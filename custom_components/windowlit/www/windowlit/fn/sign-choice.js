@@ -9,11 +9,14 @@ const NO_SIGN = /^(show|gauge|leak)$/;   // a lamp of its own, a value in words,
 const TEXT = { work: "A leak or a fault is always shown.", sun: "Shown when the path of the sun is on." };
 const byName = (a, b) => order(a.name, b.name);
 
+/** The solar panels and the home battery, when they have a place in the drawing: their signs stand on the lines of where the power goes. */
+const giversOf = (energy) => { const g = energy?.c && energy.meterPlace() && energy.givers ? energy.givers() : {}; return [["sun", "Solar panels"], ["battery", "Home battery"]].filter(([n]) => g[n] && energy.place(g[n])).map(([n, name]) => ({ id: g[n], name: say(name) })); };
+
 /** The sorts that this home has, each with its things: [{ sort, name, one: [{ id, name }] }]. The three oldest sorts are always there. */
 export function signsOf(k, hidden = signHidden()) {
   const on = (id) => k._fn?.activeOnes?.get(id), energy = on("energy"), climate = on("climate"), robots = on("robots"), pets = on("pets");
   const one = {
-    power: [...(energy?.c && energy.meterPlace() ? [{ id: "meter", name: say("The electricity meter") }] : []), ...(energy?.appliances || []).filter((x) => energy.place(x.id)).map((x) => ({ id: x.id, name: x.nameLabel })).sort(byName)],
+    power: [...(energy?.c && energy.meterPlace() ? [{ id: "meter", name: say("The electricity meter") }] : []), ...giversOf(energy), ...(energy?.appliances || []).filter((x) => energy.place(x.id)).map((x) => ({ id: x.id, name: x.nameLabel })).sort(byName)],
     indoor: (climate?.room || []).filter((r) => r.finns).map((r) => ({ id: r.gr.id, name: r.gr.nameLabel })).sort(byName),
     work: Object.entries({ ...k._data?.planItems, ...k._fmStorage }).map(([id, raw]) => [id, linked(raw)]).filter(([, f]) => f.ent && workOf(f.type, f.ent) && !NO_SIGN.test(workOf(f.type))).map(([id, f]) => ({ id, name: f.nameLabel || k._name(f.ent) })).sort(byName),
     pets: (pets?.pets || []).map((p) => ({ id: p.id, name: pets.name(p) })).sort(byName),

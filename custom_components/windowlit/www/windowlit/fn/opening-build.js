@@ -1,7 +1,7 @@
 
 
 import { DI } from "./former-delar.js";
-import { doorLik } from "./opening-type.js";
+import { doorLik, GATE_STD } from "./opening-type.js";
 
 function kil(q, a0, a1, b0, b1) {
   const o = [0, 1, 2, 3, 0, 3, 2, 1];
@@ -28,7 +28,7 @@ function strips(P) {
 
 export const OPENING_MAT = { garageDoor: { c: "#e9ebee" }, gate_fog: { c: "#a4abb3" }, frame: { c: "#f4f4f0" } };
 
-export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out }) {
+export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out, outside = out }) {
   const sort = o.type, nameLabel = (sort === "garageDoor" ? "garageport_" : doorLik(sort) ? "dorr_" : "fonster_") + o.id;
   const drawer = (a, b, k, low, high, m, q) => ({ m, ...kil(q || beacon(a, b, k), Y + low, Y + high, Y + low, Y + high) });
   const object = [], wallPieces = [], d = [];
@@ -43,11 +43,15 @@ export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out }) {
       drawer(a, b, k, low, low + 4, "frame", q && q(a, b)), drawer(a, b, k, high - 4, high, "frame", q && q(a, b)));
   };
   if (sort === "garageDoor") {
-    const n = 4, h = (y1 - y0) / n;
+    const { panels: n, flush, down } = { ...GATE_STD, ...o }, h = (y1 - y0) / n, gap = Math.min(1.5, h / 10), a = s0 + (flush ? 0 : 0.01), b = s1 - (flush ? 0 : 0.01);
+    /* Flush: the leaf fills the opening and ends one centimetre inside the outside of the wall. */
+    const leaf = (k) => { if (!flush) return beacon(a, b, k); const near = t - 0.07 + k, far = near - 2 * k, p = beacon(a, b, near), q = beacon(a, b, far); return outside > 0 ? [p[0], q[0], q[3], p[3]] : [q[1], p[1], p[2], q[2]]; };
     for (let i = 0; i < n; i++) {
-      d.push(drawer(s0 + 0.01, s1 - 0.01, 0.05, y0 + i * h + (i ? 1.5 : 0), y0 + (i + 1) * h, "garageDoor"));
-      if (i) d.push(drawer(s0 + 0.01, s1 - 0.01, 0.03, y0 + i * h, y0 + i * h + 1.5, "gate_fog"));
+      d.push(drawer(a, b, 0.05, y0 + (i ? i * h + gap : -down * 100), y0 + (i + 1) * h, "garageDoor", leaf(0.05)));
+      if (i) d.push(drawer(a, b, 0.03, y0 + i * h, y0 + i * h + gap, "gate_fog", leaf(0.03)));
     }
+    const one = [...new Set(d.map((q) => q.m))].map((m) => d.filter((q) => q.m === m).reduce((sum, { p, i }) => { const o = sum.p.length / 3; sum.p.push(...p); sum.i.push(...i.map((k) => k + o)); return sum; }, { m, p: [], i: [] }));
+    d.splice(0, d.length, ...one);   // one mesh for the panels and one for the joints, however many panels there are
   } else if (sort === "slidingDoor") {
 
     const m = (s0 + s1) / 2, side = (a, b) => { const q = beacon(a, b, 0.03), r = beacon(a, b, 0.11); return out > 0 ? [r[0], q[0], q[3], r[3]] : [q[1], r[1], r[2], q[2]]; };

@@ -18,8 +18,10 @@ export const PLACES = {
   patio: "terras|terassi*|terra[sz]a|terrazza|terrazzo|taras*",
 };
 
+const FREEZER = "freezer|\\w*frys(?!skydd|e?punkt|risk|esikr)\\w*|gefrier(?!punkt|schutz)*|vriezer*|vrieska*|vrieskist*|diepvries*|*pakasti*|congel*|zamraża*";
 const THINGS = {
-  fridge: "fridge|freezer|refriger*|kyl|kylen|kylskåp\\w*|\\w*frys(?!skydd|e?punkt|risk|esikr)\\w*|*kühlschr*|gefrier(?!punkt|schutz)*|*koelkast*|vriezer*|vrieska*|vrieskist*|diepvries*|kj?øleska[bp]*|jääkaap*|*pakasti*|frigo*|congel*|nevera*|lodówk*|lodówce|zamraża*",
+  freezer: FREEZER,
+  fridge: "fridge|refriger*|kyl|kylen|kylskåp\\w*|*kühlschr*|*koelkast*|kj?øleska[bp]*|jääkaap*|frigo*|nevera*|lodówk*|lodówce|" + FREEZER,
   dish: "dishwasher|diskmaskin\\w*|*geschirrspül*|spülmaschin*|vaatwas*|opp?vaske?maskin*|astianpesu*|lave ?vaisselle|lavavajilla*|lavastovigli*|zmywark*|zmywarce",
   washer: "washing machine|washer|tvättmaskin\\w*|*waschmaschin*|wasmachine*|vaskemaskin*|*pesukone*|lave ?linge|lavadora*|lavatric*|pralk*|pralce",
   dryer: "dryer|tumble\\w*|\\w*torktumlar\\w*|tork(?:skåp|maskin)\\w*|(?!hande|haar)*trockner*|(?:was)?droger|tørretumbl*|tørketrom*|tørr?k?eska[bp]*|kuivausrum*|sèche ?linge|secadora*|asciugatric*|suszark*|suszarce",
@@ -28,6 +30,8 @@ const THINGS = {
   box: "(?:letter|mail) ?box|parcel box|(?:post|brev|paket)låd\\w*|briefkasten*|brievenbus*|postkass*|pakk?e?t?bo(?:x|ks)*|postilaatik*|boîte aux lettres|buz[oó]n*|cassetta (?:delle lett|post)*|skrzynk[ai] (?:na listy|poczt*)",
   pool: "pool(?! ?(?:room|house|rum|raum|hus|haus))\\w*|swimming|spa|(?:spabad|badtunn)\\w*|jacuzzi|hot ?tub|whirlpool|schwimmb*|zwembad*|svømmeba*|basseng*|uima ?al*|palju*|piscin(?:a|e)|basenu?|sauna(?:n|en|ofen|ovn)?|kiuas|bastu\\w*|badstu(?:en?)?|a(?:qu|kv|kw)arium|terrarium|akvaario|acq?uario",
   water: "varmvatten\\w*|vattenvarmare|water ?heater|(?:hot|warm) ?water|dhw|(?:warm|brauch)wasser*|varmt ?van[dn]*|brugsvand*|käyttöve*|lämmin ?ve*|eau chaude|chauffe eau|agua caliente|acqua calda|scalda(?:bagno|cqua)|ciepła woda|cwu",
+  // a bed, not a bedroom ("camera da letto") and not a flower bed ("Blumenbeet")
+  bed: "(?:doppel|einzel|ehe|kinder|baby|gäste|hoch|stock|etagen|boxspring|himmel)?bett(?:en|s|kasten|rahmen|licht|leiste|beleuchtung)?|(?:\\w+persoons|kinder|baby|stapel|hoog|boxspring)bed|ledikant|(?:dobbelt|enkelt|kontinental|kø[jy]e|barne|børne|baby)?seng(?:en|e|ekant*|egavl*|elys*)?|\\w*sänky(?!kamari)\\w*|\\w*sängyn?|\\w*sängyssä|lits?|camas?|literas?|(?<!(?:camera|stanza) da |zona )letto|(?<!zona )lett(?:o|ino) (?:matrimoniale|singolo|a castello)|lettin[oi]|łóżk*|łóżecz*",
 };
 const TEST = Object.fromEntries(Object.entries(THINGS).map(([k, list]) => [k, named(list, 1)]));
 // "Cuarto de la lavadora" is a room
@@ -52,3 +56,23 @@ export function machineOf(text) {
 const OUTER = named("front door|next to|ytterdör*|bredvid|haustür*|eingangstür*|neben|voordeur*|naast|(?:hoved|yder|inngangs)dør*|ved siden|ulko ?ov*|vieres*|porte d entrée|à côté|puerta (?:de )?(?:principal|entrada)|junto|al lado|porta d ingresso|accanto|drzwi wejś*|obok");
 /** A machine or a letter box. What is not certain is a door of the house. */
 export const notADoor = (s) => thingIn(s, "box") || (thingIn(s) && !OUTER(s));
+
+/* "Today" and "tomorrow" as the sensors for waste and post say them. The whole text has to be the word: "Morgen" is a day, "Morgenrot" and "Guten Morgen" are not. */
+const DAYS = ["idag|i dag|today|heute|vandaag|tänään|aujourd'hui|hoy|oggi|dziś|dzisiaj", "imorgon|i morgon|tomorrow|morgen|imorgen|i morgen|huomenna|demain|mañana|domani|jutro"];
+const DAY_OF = new Map(DAYS.flatMap((list, n) => list.split("|").map((w) => [plainName(w), n])));
+/** 0 for today, 1 for tomorrow, null for anything else. */
+export const dayWord = (text) => DAY_OF.get(plainName(text)) ?? null;
+
+/* plant-words.js, fetched when a plant or a tree needs it. */
+const TONGUE = { nb: "no", nn: "no", dk: "da", at: "de", ch: "de", be: "nl" };
+let plants = null, coming = null, home = [];
+export const plantWords = () => plants;
+/** Also the language of the country: many have an English Home Assistant and a German garden. */
+export const homeLanguages = () => home;
+export function setHome(hass) {
+  const c = hass?.config;
+  if (hass) home = [c?.language, hass.language, c?.country].filter(Boolean).map((l) => { const [s] = l.toLowerCase().split(/[-_]/); return TONGUE[s] || s; });
+}
+export const isAbroad = () => home.some((l) => "de nl da no fi fr es it pl".includes(l));
+/** Never fails. True when they came now. */
+export const fetchPlantWords = async () => !plants && (coming ||= import(new URL("./plant-words.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { plants = m; return true; }, () => { coming = null; return false; }));

@@ -1,9 +1,10 @@
-import { adaptConfig } from "./field-names.js";
+import { settings } from "./old-words.js";
 
 import { morph } from "./quick-morph.js";
 import { Adjust, adjustmentGroup, adjustmentHint, adjustmentProblem } from "./adjust.js";
 import { esc } from "./text.js";
 import { t, lang, loadLanguage } from "./lang.js";
+import { Gather } from "./gather.js";
 loadLanguage();
 const CSS = `:host{display:block}ha-card{padding:12px 16px;border-radius:var(--ha-card-border-radius,12px);background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color)}
 .r1{display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}.r1 ha-icon{--mdc-icon-size:24px;color:var(--primary-text-color)}
@@ -21,8 +22,8 @@ class SgAdjust extends HTMLElement {
   static getStubConfig() { return { whole_theHouse: true }; }
   static async getConfigForm() { return (await import("./editor.js")).adjustForm(); }
   setConfig(c) {
-    c = adaptConfig(c);
-    if (!c || (!c.room && !c.whole_theHouse)) c = { ...c, whole_theHouse: true };
+    const given = this._given = c || {}; if (!(c = settings(given, () => { if (this._given === given) this.setConfig(given); }))) return;
+    if (!c.room && !c.whole_theHouse) c = { ...c, whole_theHouse: true };
     this._c = c; this._sig = "";
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
@@ -31,6 +32,7 @@ class SgAdjust extends HTMLElement {
     this._draw();
   }
   set hass(h) {
+    if ((this._gather ||= new Gather((x) => { this.hass = x; }, () => this._h)).later(h)) return;
     this._h = h; const L = lang(h);
     if (L !== (this._long || "sv")) { this._long = L; loadLanguage(h).then(() => { if (this._long === L) { this._sig = ""; this._draw(); } }); }
     this._draw();
@@ -43,7 +45,7 @@ class SgAdjust extends HTMLElement {
     if (c.room) return this._group(c.room);
     const groups = typeof c.groups === "string" ? [c.groups] : c.groups;
     const ids = groups == null || (Array.isArray(groups) && !groups.length)
-      ? Object.keys(st).filter(e => e.startsWith("light.") && Array.isArray(st[e]?.attributes?.entity_id))
+      ? this._just().lights.of(st).filter(e => Array.isArray(st[e]?.attributes?.entity_id))
       : Array.isArray(groups) ? groups : [];
     const G = ids.map(e => this._group(e));
     return { id: "_alla", light: [...new Set(G.flatMap((g) => g.light))], G };
@@ -71,7 +73,7 @@ class SgAdjust extends HTMLElement {
     j.assign(this._gr(), el.tagName === "INPUT" ? Number(el.value) : Number(el.dataset.v)); this._sig = ""; this._draw();
   }
   _draw() {
-    if (!this._c) return;
+    if (!this._c || !this._h) return;
     const problem = adjustmentProblem(this._h);
     if (problem) {
       if (this._sig !== problem) this.shadowRoot.innerHTML = `<ha-card style="display:block;padding:1rem"><p role="status">${esc(problem)}</p></ha-card>`;

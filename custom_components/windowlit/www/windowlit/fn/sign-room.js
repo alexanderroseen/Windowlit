@@ -4,7 +4,7 @@ import { THREE, NEAR_SIGN, signsMade } from "../overview.js";
 // aside in the picture; a value that finds no room is hidden until there is some, for example nearer by. Only the picture moves: the place in the house, and
 // what somebody has chosen to show (sign.visible), are left alone. The signs of the networks have a rule of their own in network-signs.js.
 const GAP = 3, BACK = 6;
-/* Lowest first. What has only one sign, or moves, is never hidden. */
+/* Lowest first. What has only one sign, or moves, is never hidden; nor is a sign with userData.stays, such as the meter and what gives power. */
 const RANK = { robots: 0, pets: 0, outdoor: 1, bus: 2, indoor: 3, power: 4, sun: 5 }, STAYS = new Set(["robots", "pets", "outdoor", "bus", "sun"]);
 export const rankOf = (sort) => RANK[sort] ?? 4;
 
@@ -54,7 +54,7 @@ export class SignRoom {
       const x = ((clip.x / clip.w + 1) / 2) * W, y = ((1 - clip.y / clip.w) / 2) * H, w = size.x * m * small, h = size.y * m * small;
       if (away || w < 2 || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
       key += `|${o.id},${Math.round(x)},${Math.round(y)},${Math.round(w)}`;
-      if (o.isSprite && o.userData.sort) list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: STAYS.has(o.userData.sort), spot: o.userData.spot });
+      if (o.isSprite && o.userData.sort) list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: !!o.userData.stays || STAYS.has(o.userData.sort), spot: o.userData.spot });
       else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a machine at work, a leak, a mark for something wrong: these stay where they are
     }
     if (key === this.key) return; this.key = key;

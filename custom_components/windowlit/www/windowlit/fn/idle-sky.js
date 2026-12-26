@@ -54,7 +54,7 @@ export function slab(p) {
   return `<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="${r}" style="fill:var(--sg-himmel-14,#465060)"/><path d="${d}" style="fill:var(--sg-himmel-15,#ece8dc)"${p > 0.5 ? ' transform="scale(-1,1)"' : ""}/></svg>`;
 }
 
-import { moonPhase, covered, cloudCover } from "./weather-state.js";
+import { moonPhase, covered, cloudCover, precipitation } from "./weather-state.js";
 
 export function moon(sun, weather, now = new Date(), locality = []) {
   if (!sun || sun.state !== "below_horizon") return "";
@@ -76,8 +76,9 @@ const CLOUD_PLACE = [[6, 3, 34], [44, 0, 40], [70, 9, 30], [24, 12, 28], [86, 2,
 export function skyDome(sun, weather, north, now = new Date()) {
   const blanket = cloudiness(weather), lowered = !!sun && sun.state === "below_horizon", height = Number(sun && sun.attributes && sun.attributes.elevation);
   let backdrop = "", body = "";
-  if (north && lowered && blanket < 0.6) backdrop += '<i class="vn"></i>';
-  if (lowered && blanket < 0.7) backdrop += `<svg class="vst" aria-hidden="true" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
+  const wet = !!precipitation(weather?.state);   // however clear the rest of the sky is: no stars in a snowstorm
+  if (north && lowered && blanket < 0.6 && !wet) backdrop += '<i class="vn"></i>';
+  if (lowered && blanket < 0.7 && !wet) backdrop += `<svg class="vst" aria-hidden="true" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
   backdrop += CLOUD_PLACE.slice(0, Math.round(blanket * CLOUD_PLACE.length)).map(([x, y, b], i) => `<i class="vmo" style="left:${x}%;top:${y}%;width:${b}%;animation-delay:-${i * 23}s;opacity:${lowered ? 0.14 : 0.3}"></i>`).join("");
   if (Number.isFinite(height) && height > -6 && height < 8 && blanket < 0.85) body += '<i class="vro"></i>';
   // the sun and the moon are drawn in 3D (fn/weather-layer.js): true bearing and height, behind houses, only when in view

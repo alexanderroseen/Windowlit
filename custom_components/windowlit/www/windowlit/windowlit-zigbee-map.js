@@ -26,7 +26,9 @@ class WindowlitZigbeeMap extends HTMLElement {
     wearHome(this, this.home, this.config);
     const rows = deviceRows(this.home);
     const themes = this.home?.themes;
-    const message = rows.length ? "Select a device for link quality." : emptyMessage(this.home);
+    const message = rows.length ? "Select a device for link quality." : emptyMessage(this.home), language = this.home?.language;
+    if (this.signature && rows.length && rows === this.rows && themes?.darkMode === this.dark && language === this.language) return;   // nothing it shows has changed
+    this.rows = rows; this.dark = themes?.darkMode; this.language = language;
     const signature = JSON.stringify([rows.map(([area, name, id]) => [area, name, id]), themes?.darkMode, message]);
     this.signals = new Map(rows.map(row => [row[2], row[3]]));
     if (signature === this.signature) {

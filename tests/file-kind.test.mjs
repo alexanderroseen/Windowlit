@@ -7,7 +7,7 @@ test("each kind of file finds its tool", () => {
   for (const [name, head, want] of [
     ["plan.png", "\u0089PNG\r\n", "picture"], ["IMG_1.HEIC", "\0\0\0\u0018ftypheic", "picture"], ["plan.jpg", "", "picture"],
     ["plan.svg", '<?xml version="1.0"?>\n<!-- x --><svg xmlns="a">', "lines"], ["plan.dxf", "  0\r\nSECTION\r\n  2\r\nHEADER", "lines"], ["plan.dxf", "999\nMade by a program\n0\nSECTION", "lines"],
-    ["house.glb", "glTF\u0002", "model"], ["my-house.json", '{"type":"sg-husritning"', "drawing"], ["answer.txt", "Here is the house:\n```json\n{", "drawing"],
+    ["house.glb", "glTF\u0002", "model"], ["plan.pdf", "%PDF-1.7", "pdf"], ["home.sh3d", "PK\u0003\u0004", "sh3d"], ["home.sh3x", "PK\u0003\u0004", "sh3d"], ["house.obj", "", "obj"], ["house.txt", "# Blender v4.2\n# www.blender.org\nmtllib house.mtl\no Walls\n", "obj"], ["house.obj", "v 0.1 -2 3e-2\nv 1 2 3\n", "obj"], ["my-house.json", '{"type":"sg-husritning"', "drawing"], ["answer.txt", "Here is the house:\n```json\n{", "drawing"],
   ]) assert.equal(fileKind(name, "", head), want, name);
 });
 test("the content goes before the name", () => {
@@ -20,7 +20,7 @@ test("the content goes before the name", () => {
   assert.equal(fileKind("photos.zip", "", "PK\u0003\u0004"), "zip");
 });
 test("what cannot be read says what to do instead, and the unknown is unknown", () => {
-  for (const n of ["a.pdf", "a.dwg", "a.obj", "a.ifc", "a.sh3d", "a.gltf", "a.zip"]) assert.ok(INSTEAD[fileKind(n)], n);
+  for (const n of ["a.dwg", "a.stl", "a.ifc", "a.gltf", "a.zip"]) assert.ok(INSTEAD[fileKind(n)], n);
   assert.equal(fileKind("letter.docx"), null);
   assert.equal(fileKind("photo", "image/x-new"), "picture");
 });

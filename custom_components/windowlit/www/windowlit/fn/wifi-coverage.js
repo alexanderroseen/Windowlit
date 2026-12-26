@@ -2,12 +2,15 @@
 
 
 import { THREE } from "../overview.js";
-import { obstacle } from "./rays.js";
+import { obstacle, solid } from "./rays.js";
+import { roomAt } from "./room-at.js";
 import { groundAt } from "./ground-height.js";
 
 export const STEP = 0.5, EYES = 1.0, RACK = 40;
 export const P0 = [-40, -47], EXP = 2.3;
-export const DAMPER = { inner: [3, 5], outer: [8, 12], other: [3, 5] };
+export const DAMPER = { inner: [3, 5], outer: [8, 12], other: [3, 5], floorHouse: [5, 7], floorFlat: [10, 13] };
+/* A floor between two storeys: ITU-R P.1238-9 (06/2017), table 3, residential, 2.4 and 5.2 GHz. "House" there is a wooden floor, "apartment" a concrete one.
+   A roof is among the obstacles of rays.js and counts as "other". */
 export const LIMIT = [-62, -72];
 export const clsDbm = (v) => (v >= LIMIT[0] ? 0 : v >= LIMIT[1] ? 1 : 2);
 
@@ -17,6 +20,29 @@ export const scale = () => SCALE.slice();
 export const gain = () => GAIN.slice();
 const S_MIN = 0.3, S_MAX = 1.5, G_MIN = -10, G_MAX = 15;
 const FLOOR = 0.04;
+
+
+const storeyOf = (r) => r.storey || 0, floorOf = (r) => r.y || 0;
+/** The storeys of a home, the lowest first: [{ storey, y }], y is the floor in metres. */
+export function storeys(d) {
+  const m = new Map(); for (const r of (d && d.room) || []) if (r.box) m.set(storeyOf(r), Math.min(m.get(storeyOf(r)) ?? Infinity, floorOf(r)));
+  return [...m].map(([storey, y]) => ({ storey, y })).sort((p, q) => p.storey - q.storey);
+}
+/** The storey something at the height y stands on. */
+export const storeyAt = (d, y) => { const all = storeys(d); return (all.filter((s) => s.y <= y + 0.15).pop() || all[0] || { storey: 0 }).storey; };
+
+/* The floors above the lowest storey, one obstacle for each storey: only what faces up, so that a ray is stopped once however many rooms it passes. rays.js leaves floors out, and must: cameras and the sun read the same list. */
+function slabs(d) {
+  const low = Math.min(...storeys(d).map((s) => s.storey)), all = new Map(), byName = new Map((d.object || []).map((o) => [o.n, o])), type = d.type === "apartment" ? "floorFlat" : "floorHouse";
+  for (const r of d.room || []) {
+    if (!r.box || storeyOf(r) <= low) continue;
+    const o = byName.get(r.floor), s = o && o.d && solid(o, d.material || {}), up = [], tri = all.get(storeyOf(r)) || all.set(storeyOf(r), []).get(storeyOf(r));
+    if (s) for (let j = 0, t = s.tri; j < t.length; j += 9) { const y = Math.max(t[j + 1], t[j + 4], t[j + 7]); if (y - Math.min(t[j + 1], t[j + 4], t[j + 7]) < 0.01 && y > floorOf(r) - 0.1) for (let i = 0; i < 9; i++) up.push(t[j + i]); }
+    if (!up.length) { const [x0, z0, x1, z1] = r.box, y = floorOf(r); up.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z0, x1, y, z1, x0, y, z1); }   // a floor that is not drawn
+    for (const v of up) tri.push(v);
+  }
+  return [...all].map(([storey, tri]) => { const box = new THREE.Box3(), v = new THREE.Vector3(); for (let j = 0; j < tri.length; j += 3) box.expandByPoint(v.set(tri[j], tri[j + 1], tri[j + 2])); return { n: "storey_" + storey, type, box: box.expandByScalar(0.01), tri }; });
+}
 
 
 function types(k) {
@@ -30,21 +56,39 @@ function types(k) {
     }
     return Object.assign({ type }, o);
   });
+  occ.push(...slabs(k._data));
   k._wtType = { d: k._data, occ };
   return occ;
 }
 
 
+const HEADROOM = 1.8;
+/** The points that are measured: one metre over the floor in every room of every storey, and one metre over the ground outdoors. In a flat only the home itself, what is drawn around it is not a plot.
+    at[i] is the square of point i in the picture, nx wide. */
 export function gridLines(k) {
   const d = k._data, t = d.mark && d.mark.plot; if (!t) return null;
-  const level = d.mark.level || 0, nx = Math.round((t[2] - t[0]) / STEP), nz = Math.round((t[3] - t[1]) / STEP);
-  const indoor = new Uint8Array(nx * nz), pkt = new Float32Array(nx * nz * 3), room = new Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const c = j * nx + i, x = t[0] + (i + 0.5) * STEP, z = t[1] + (j + 0.5) * STEP, r = k._roomAt(x, z);
-    indoor[c] = r ? 1 : 0; room[c] = r || null;
-    pkt[c * 3] = x; pkt[c * 3 + 1] = (r ? FLOOR : groundAt(d, x, z)) + EYES; pkt[c * 3 + 2] = z;
-  }
-  return { x0: t[0], z0: t[1], nx, nz, step: STEP, indoor, pkt, room, level };
+  const level = d.mark.level || 0, nx = Math.round((t[2] - t[0]) / STEP), nz = Math.round((t[3] - t[1]) / STEP), flat = d.type === "apartment", floors = storeys(d);
+  const at = [], indoor = [], pkt = [], room = [], add = (c, x, y, z, r) => { at.push(c); indoor.push(r ? 1 : 0); pkt.push(x, y + EYES, z); room.push(r); };
+  const own = floors.map((s) => d.room.filter((r) => r.box && storeyOf(r) === s.storey)); if (!own.length) own.push([]);
+  own.forEach((rooms, n) => {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const c = j * nx + i, x = t[0] + (i + 0.5) * STEP, z = t[1] + (j + 0.5) * STEP, r = roomAt(rooms, x, z);
+      if (r) { add(c, x, floorOf(r) + FLOOR, z, r); continue; }
+      if (n || flat) continue;
+      const g = groundAt(d, x, z), over = own.length > 1 && roomAt(d.room, x, z); if (!over || floorOf(over) - g > HEADROOM) add(c, x, g, z, null);   // under a storey that juts out it is outdoors, over a cellar it is not
+    }
+  });
+  return { x0: t[0], z0: t[1], nx, nz, n: at.length, step: STEP, at: Int32Array.from(at), indoor: Uint8Array.from(indoor), pkt: Float32Array.from(pkt), room, level, flat, floors };
+}
+
+/** What is painted while a storey is shown, null for the whole house: [{ y, on(i) }]. In every square the highest room up to that storey, each on its own floor, and the ground. */
+export function layers(grid, storey) {
+  const top = storey ?? (grid.floors[0] || { storey: 0 }).storey, seen = new Map(), out = [];
+  for (let i = 0; i < grid.n; i++) { const r = grid.room[i], was = seen.get(grid.at[i]); if (r && storeyOf(r) <= top && (was == null || storeyOf(r) > storeyOf(grid.room[was]))) seen.set(grid.at[i], i); }
+  const shown = new Set(seen.values());
+  for (const y of new Set([...shown].map((i) => floorOf(grid.room[i])))) out.push({ y: y + 0.06, on: (i) => shown.has(i) && floorOf(grid.room[i]) === y });
+  if (grid.indoor.includes(0)) out.push({ y: grid.level + 0.04, on: (i) => !grid.indoor[i] });
+  return out;
 }
 
 
@@ -97,7 +141,7 @@ export function calibrate(k, measurements) {
 
 
 export async function nodCover(k, grid, p, pause) {
-  const occ = types(k), n = grid.nx * grid.nz, r24 = new Float32Array(n).fill(-200), r5 = new Float32Array(n).fill(-200), P = grid.pkt;
+  const occ = types(k), n = grid.n, r24 = new Float32Array(n).fill(-200), r5 = new Float32Array(n).fill(-200), P = grid.pkt;
   for (let i = 0; i < n; i++) {
     const s = signal(occ, p, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
     if (s) { r24[i] = s[0]; r5[i] = s[1]; }
@@ -108,7 +152,7 @@ export async function nodCover(k, grid, p, pause) {
 
 
 export function combine(grid, itemList, band) {
-  const n = grid.nx * grid.nz, out = new Float32Array(n).fill(-200);
+  const n = grid.n, out = new Float32Array(n).fill(-200);
   for (const t of itemList) { const r = band ? t.r5 : t.r24; for (let i = 0; i < n; i++) if (r[i] > out[i]) out[i] = r[i]; }
   return out;
 }
@@ -126,11 +170,13 @@ export function sumUp(grid, v) {
 }
 
 
-export function canvas(grid, v, indoor, colors) {
+/** The picture of the points that on() keeps, seen from above. */
+export function canvas(grid, v, on, colors) {
   const P = 12, cv = document.createElement("canvas"); cv.width = grid.nx * P; cv.height = grid.nz * P;
   const x = cv.getContext("2d");
-  for (let j = 0; j < grid.nz; j++) for (let i = 0; i < grid.nx; i++) {
-    const ci = j * grid.nx + i; if (!!grid.indoor[ci] !== indoor) continue;
+  for (let ci = 0; ci < grid.n; ci++) {
+    if (!on(ci)) continue;
+    const i = grid.at[ci] % grid.nx, j = (grid.at[ci] - i) / grid.nx;
     const kl = clsDbm(v[ci]), px = i * P, py = j * P;
     x.globalAlpha = 0.5; x.fillStyle = colors[kl]; x.fillRect(px, py, P, P); x.globalAlpha = 0.9;
     if (kl === 2) { x.strokeStyle = "#ffffff"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px + 3, py + 3); x.lineTo(px + P - 3, py + P - 3); x.moveTo(px + P - 3, py + 3); x.lineTo(px + 3, py + P - 3); x.stroke(); }

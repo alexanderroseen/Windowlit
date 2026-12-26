@@ -79,6 +79,8 @@ export const drawings = () => ({
     f.sheet("a", staves.a); f.sheet("b", staves.b); f.sheet("a", [N(28, (k) => q(k, 0))]);
     f.rings("l", [[0.53, 0.444], [0.776, 0.475], [0.93, 0.53], [1, 0.61], [1, 0.834], [0.94, 0.915], [0.8, 0.97], [0.56, 0.993], [0.1, 1]].map(([r, y]) => [u, w, u * r, w * r, y * h]), 28);
   }),
+  /* A tall round shade that stands on a short foot of its own colour: in a window or on a bedside table. */
+  cylinderTableLamp: model((f, b, d, h) => { const c = [b / 2, d / 2], R = (k, y) => [...c, b / 2 * k, d / 2 * k, y], y = h * .2; f.rings("b", [R(.64, 0), R(.64, y)], 16); f.rings("a", [R(1, y), R(1, h)], 20); }),
   /* Mushroom table lamp: a cone-shaped wooden foot with a felt pad and a domed white glass shade. */
   mushroomTableLamp: model((f, b, d, h) => {
     const u = b / 2, w = d / 2, low = h * 0.57, ring = (c, l, n) => f.rings(c, l.map(([q, y]) => [u, w, u * q, w * q, y]), n);
@@ -162,6 +164,7 @@ export const rows = {
   wireCageTableLamp: {"group":"Lighting","m":[20,20,39],"f":["#c9a85c","#a88a48"],"modeKey":"surface","template":"wireCageTableLamp","linking":"light"},
   staveFootTableLamp: {"group":"Lighting","m":[19.6,19.6,29.5],"f":["#d9bd94","#b99768"],"modeKey":"surface","template":"staveFootTableLamp","linking":"light"},
   mushroomTableLamp: {"group":"Lighting","m":[23,23,29],"f":["#5b3f2c","#2a2522"],"modeKey":"surface","template":"mushroomTableLamp","linking":"light"},
+  cylinderTableLamp: {"group":"Lighting","m":[13,13,28],"f":["#f1ece0","#b9c5ca"],"modeKey":"surface","template":"cylinderTableLamp","linking":"light"},
   architectFloorLamp: {"group":"Lighting","m":[45,75,186],"f":["#1b1c1e","#e6e5e0"],"modeKey":"floor","template":"architectFloorLamp","linking":"light"},
   tripodFloorLamp: {"group":"Lighting","m":[62,62,151],"f":["#f4efe3","#a57f55"],"modeKey":"floor","template":"tripodFloorLamp","linking":"light","pal":{"metal":"#b9bbbf"}},
   cornerLightStick: {"group":"Lighting","m":[36.5,36.5,140],"f":["#2f3033","#f2efe6"],"modeKey":"floor","template":"cornerLightStick","linking":"light"},
@@ -171,6 +174,6 @@ export const rows = {
   recessedSpotPlate: {"group":"Lighting","m":[48,16,1.6],"f":["#b9bbbf","#50525b"],"modeKey":"roof","template":"recessedSpotPlate","linking":"light"},
   lightPole: {"group":"Lighting","m":[20,20,145],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","template":"lightPole","linking":"light"},
   lavaLamp: {"group":"Lighting","m":[10,10,36.8],"f":["#e0563f","#b9bec3"],"modeKey":"surface","linking":"light","template":"lavaLamp"},
-  candleLantern: {"group":"Lighting","m":[24,24,44],"f":["#f1ead8","#26282b"],"modeKey":"floor","linking":"light","template":"candleLantern"},
+  candleLantern: {"group":"Lighting","m":[24,24,44],"f":["#f1ead8","#26282b"],"modeKey":"surface","linking":"light","template":"candleLantern"},
   scentedCandle: {"group":"Lighting","m":[7.5,7.5,8.5],"f":["#efe6d2","#c9b28a"],"modeKey":"surface","linking":"light","template":"scentedCandle"},
 };

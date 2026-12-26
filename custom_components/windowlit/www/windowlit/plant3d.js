@@ -2,6 +2,7 @@
 
 import { lilac } from "./fn/lilac.js";
 import { hydrangea } from "./fn/hydrangea.js";
+import { fetchPlantWords, isAbroad, plantWords } from "./fn/name-words.js";
 import { dies, species, heightOf, shades, plantShape } from "./fn/plant-shapes.js";
 
 export const COLOR = {
@@ -66,6 +67,7 @@ const SPECIES = [["birch", /björk|birch/], ["maple", /lönn|maple/], ["rowan", 
 const SAME_NAME = new Set("juniper yew boxwood beechHedge rhododendron clematis spirea rose peony lavender tulip daffodil chives daylily coneflower blackEyedSusan strawberry tomato squash".split(" ")), KEEPS_LEAVES = /^(?:rhododendron|lavender|beechHedge)$/;
 let garden = null, coming = null;
 export function treeSpecies(v) {
+  v = inEnglish(v);
   const type = plantType(v), t = `${v.type || ""} ${v.nameLabel || ""}`.toLowerCase();
   if (/dvärg|dwarf|japansk lönn|solfjäder|japanese maple/.test(t)) return SAME_NAME.has(type) ? type : null;   // lower than the tree that is drawn
   if (type === "barrtrad") return species(type, v).bare ? (/(?:berg|svart|cembra|contorta)tall|(?:mountain|black|stone|lodgepole) pine/.test(t) ? null : "scotsPine") : /(?:ädel|silver|kungs|nordmanns|douglas|hemlock|kryp)gran|\bfir\b|krypen|juniper/.test(t) ? null : "spruce";
@@ -73,25 +75,44 @@ export function treeSpecies(v) {
   if (SAME_NAME.has(type)) return type;
   return type === "lov" && !named(OTHERS, told(v)) ? SPECIES.find(([, words]) => words.test(t))?.[0] || null : null;
 }
-/** Waits for the drawings when one of the plants needs them. Never fails: true when something new came. */
+/** Waits for the drawings, and for the names in other languages, when one of the plants needs them. Never fails: true when something new came. */
 export const fetchTrees = async (plants) => {
-  if (garden || !(plants || []).some((v) => v && treeSpecies(v))) return false;
+  const list = (plants || []).filter(Boolean), names = list.some((v) => isAbroad() || !(settled(v.type) || (!v.latin && settled(v.nameLabel)))) && await fetchPlantWords();
+  return (await fetchDrawings(list)) || names;
+};
+const fetchDrawings = async (plants) => {
+  if (garden || !plants.some(treeSpecies)) return false;
   coming ||= import(new URL("./fn/garden-plants.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { garden = m; return true; }, () => { coming = null; return false; });
   return coming;
 };
 
-export const diesDown = (v) => dies(plantType(v), v);   // its place is marked in winter
+export const diesDown = (v) => dies(plantType(v), inEnglish(v));   // its place is marked in winter
 const named = (list, t) => list.find(([, words]) => words.test(t))?.[0];
 /* The words that tell the species. A type that is a species goes before its name, for an apple can be called Holly. */
 const told = (v) => { const type = (v.type || "").toLowerCase(); return named(OTHERS, type) || named(NAMES, type) ? type : `${type} ${v.nameLabel || ""}`.toLowerCase(); };
+const settled = (text) => { const t = (text || "").trim().toLowerCase(); return /^(?:en|al)$/.test(t) || !!(named(OTHERS, t) || named(NAMES, t)); };
+/** The plant with its type in English. What somebody has chosen goes first, then the Latin name, then the name. */
+export function inEnglish(v) {
+  const words = plantWords(); if (!words || !v || words.isPlantName(v.type)) return v;
+  let sort;
+  for (const text of [v.type, v.latin, v.nameLabel]) if (text) {
+    const p = words.plantIn(text);
+    if (!p?.strong && !(p?.sure && isAbroad()) && settled(text)) return text === v.latin ? { ...v, type: text } : v;
+    if (p && !p.group) return { ...v, type: p.name };
+    sort ||= p;
+  }
+  sort ||= words.plantIn(v.category || "");
+  return sort?.group ? { ...v, type: sort.name } : v;
+}
 export function plantType(v) {
+  v = inEnglish(v); if (plantWords()?.isPlantName(v.type)) v = { ...v, nameLabel: "" };
   const t = `${v.category || ""} ${v.type || ""} ${v.nameLabel || ""}`.toLowerCase(), short = /^(?:(en)|al)$/i.exec((v.type || v.nameLabel || "").trim());
   if (short) return short[1] ? "juniper" : "lov";   // these two Swedish names are also common little words
   return named(OTHERS, told(v)) || named(NAMES, t) || named(GROUPS, t) || "perenn";
 }
 
 export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month = new Date().getMonth() + 1, snow = false, cache = {} } = {}) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); v = inEnglish(v);
   const type = plantType(v), rnd = random(v.id);
   const plant = parseInt(v.planted, 10);
   const age = Math.max(0, Math.min(4, Number.isFinite(plant) ? isIt - plant : 2));

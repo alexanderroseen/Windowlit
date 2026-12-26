@@ -1,5 +1,6 @@
 // The floor of a room as one outline, the light of a room kept inside its own walls, and which rooms a picture shows.
-import { translateData } from "./field-names.js";
+import { asNow } from "./old-words.js";
+export { roomsOf } from "./picture-rooms.js";
 
 // Boxes [x0, z0, x1, z1] in metres -> one closed outline round all of them. Rooms that do not touch are joined by a line of no width.
 export function outline(boxes) {
@@ -35,20 +36,11 @@ export function seenRooms(rooms, cut = 1) {
 }
 /** The groups that a picture shows, each with only its seen rooms, and the others: they have a name and lamps, but no place in the picture. */
 export function splitGroups(groups, rooms, cut = 1) {
-  const ids = seenRooms(rooms, cut), away = new Set((rooms || []).filter((r) => Array.isArray(r.box) && !ids.has(r.id)).flatMap((r) => [r.id, translateData(r.id)])); if (!away.size) return { seen: groups, elsewhere: [] };
+  const ids = seenRooms(rooms, cut), away = new Set((rooms || []).filter((r) => Array.isArray(r.box) && !ids.has(r.id)).flatMap((r) => [r.id, asNow(r.id)])); if (!away.size) return { seen: groups, elsewhere: [] };
   const seen = [], elsewhere = [];
   for (const g of groups) { const own = g.room || [], left = own.filter((id) => !away.has(id)); if (left.length || !own.length) seen.push(left.length === own.length ? g : { ...g, room: left }); else elsewhere.push(g); }
   return { seen, elsewhere };
 }
-/** The rooms of a saved picture. Those it does not show come last, as { id, nameLabel, light, elsewhere: true }: without a place nothing can be drawn or tapped there.
-    A picture from before this was known has every room. The view is fitted to the ground floor, so a floor that begins above the picture belongs to a storey that was cut away. */
-export function roomsOf(d) {
-  const bare = (r) => ({ id: r.id, nameLabel: r.nameLabel, light: r.light || [], elsewhere: true }), list = d.room || [];
-  if (Array.isArray(d.elsewhere)) return d.elsewhere.length ? [...list, ...d.elsewhere.map(bare)] : list;
-  const above = d.fitted ? list.filter((r) => Array.isArray(r.area) && r.area.some((q) => q[1] < 0)) : [];
-  return above.length && above.length < list.length ? [...list.filter((r) => !above.includes(r)), ...above.map(bare)] : list;
-}
-
 // Every group of the house, and the rooms no group has taken: a small bathroom without lights is still a room to tap.
 export function allGroups(d, least = 1.5) {
   const groups = d.roomGroups || [], taken = new Set(groups.flatMap((g) => g.room || [])), size = (r) => (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]);

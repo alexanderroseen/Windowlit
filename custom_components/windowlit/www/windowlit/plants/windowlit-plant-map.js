@@ -56,7 +56,7 @@ const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m
 
 // The home whose plot the map shows, chosen as in the 3D card: the drawn plan when it is used, otherwise the house file. null: there is no home yet.
 export async function homeOf(hass) {
-  const [P, B, D, F, L] = await Promise.all([import(new URL("./plantdata.js", import.meta.url).href), ...["planbuild.js", "datadir.js", "field-names.js", "lang.js"].map(part)]);
+  const [P, B, D, F, L] = await Promise.all([import(new URL("./plantdata.js", import.meta.url).href), ...["planbuild.js", "datadir.js", "old-words.js", "lang.js"].map(part)]);
   const plan = await B.readPlan(await P.readKey(hass, B.PLAN_KEY)), c = hass.config || {};
   if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude });
   const i = await D.info(hass), o = await L.options(hass), own = D.fileUrl(i, "house.json");
@@ -64,7 +64,7 @@ export async function homeOf(hass) {
   if (!url) return null;
   let a = await fetch(url); if (!a.ok && own && url !== own) a = await fetch(own);
   if (!a.ok) throw new Error("HTTP " + a.status);
-  return F.translateData(await a.json());
+  return F.asNew(await a.json());
 }
 const ring = (b) => Array.isArray(b) && b.length >= 3 && b.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
 const ends = (p, m) => ({ x0: Math.min(...p.map((q) => q[0])) - m, y0: Math.min(...p.map((q) => q[1])) - m, x1: Math.max(...p.map((q) => q[0])) + m, y1: Math.max(...p.map((q) => q[1])) + m });
@@ -469,7 +469,7 @@ class SgVaxterKarta extends HTMLElement {
       <div class="kort vik"><details id="filer"><summary>Excel and map image</summary>
         <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button><button class="k" id="las"><ha-icon icon="mdi:file-upload-outline" aria-hidden="true"></ha-icon>Read a list from Excel</button><input type="file" id="lasfil" accept=".csv,text/csv" aria-label="Read a list from Excel" hidden></div>
         <div class="lasut" id="lasut" role="region" aria-label="Read a list from Excel" tabindex="-1" hidden></div>
-        <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the Excel list.</p></details></div>
+        <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the plant list.</p></details></div>
     </div></div></div>
     <dialog id="dlg" aria-labelledby="dlgh"><form method="dialog" novalidate>
       <header><h2 id="dlgh">New plant</h2><p class="dim" id="dlgd"></p></header>

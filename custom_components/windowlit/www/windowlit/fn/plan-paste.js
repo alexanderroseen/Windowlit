@@ -19,6 +19,10 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
+  floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.
+  height in a flat roof is how far its top is above the ceiling, usually 0.2. edge in a roof is the board round it: h, out (how far it sticks out) and color. joints on an outer wall are lying lines: step (how far apart), from (metres above the floor), color.
+  look on a door: flat, half (glass in the upper half), rim (glass with a rim), full (all glass), round (a round window) or panes (three small windows), with color. frame_color on a door or a window is its frame.
+  handle on a door: start when it is at the end nearest a, none for no handle. glass on a wall makes it glass with posts: post (their width), posts (how many between the ends), header (metres of wall above the glass), color, header_color.
 - lights: entity, x, y, floor, and height above that floor. Leave them out if you do not know where they are.
 - furniture: only what you can see in the floor plan or what I have told you about. Never fill a room on your own. One row for each piece:
   type, x and y (its MIDDLE), floor, facing, and w, d and h if you know them. w goes along its back, d from the back to the front.

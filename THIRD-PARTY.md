@@ -3,6 +3,7 @@
 | Distributed files | License | Notice |
 | --- | --- | --- |
 | three.js core, controls, loaders, exporter and post-processing | MIT | three.js authors, see below |
+| pdf.js, legacy build 4.10.38 (`pdf.min.js`, `pdf.worker.min.js`), fetched only when a PDF is chosen | Apache-2.0 | Mozilla Foundation, see below |
 | Geist Latin | SIL OFL 1.1 | [Geist authors](geist-ofl.txt) |
 | Instrument Serif Latin | SIL OFL 1.1 | [Instrument Serif authors](instrumentserif-ofl.txt) |
 | Battery types (`fn/battery-types.json`), from the Battery Notes library | MIT | Andrew Jackson, see below |
@@ -17,7 +18,10 @@ Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.ope
 - **Battery Notes library** (`fn/battery-types.json`): MIT License, Copyright © 2023-2026 Andrew Jackson. https://github.com/andrew-codechimp/HA-Battery-Notes
   Manufacturers, models, battery types and quantities, shortened and with contradictory rows left out. The file names the exact revision, and the maker's page for the few rows that come from there.
 
-The [MIT license terms](LICENSE) apply to the above libraries with the copyright notices above.
+- **pdf.js** (`pdf.min.js`, `pdf.worker.min.js`): Apache License 2.0, Copyright 2024 Mozilla Foundation. https://github.com/mozilla/pdf.js
+  The files are `legacy/build/pdf.min.mjs` and `legacy/build/pdf.worker.min.mjs` of pdfjs-dist 4.10.38 with other names and no other change. Full license: [pdf.js](pdfjs-license.txt)
+
+The [MIT license terms](LICENSE) apply to the MIT-licensed libraries above, with the copyright notices above.
 
 # Fonts
 

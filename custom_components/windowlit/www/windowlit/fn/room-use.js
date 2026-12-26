@@ -18,7 +18,7 @@ const word = (label) => (TARGET_VALUES.find((r) => r[1] === label) || [/$^/])[0]
 /* What stands in a room and says what it is. The first line that fits counts: a car before a workbench, a sofa before a bed (a studio). */
 const COOKERS = "stove kitchenRow islandHob islandHobSink ovenBaseCabinet woodCooker", FIRES = "fireplace hoodedFireplace cornerBrickFireplace roundTiledStove cornerTiledStove";
 const THINGS = Object.entries({
-  garage: "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup",
+  garage: "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup",
   bath: "toilet tallCisternToilet shower bathtub builtInBathtub rainShower",
   sauna: "saunabench tieredSaunaBench saunaHeater",
   living: "sofa chaiseSofa looseCushionSofa familySofa cornerSofaLeft cornerSofaRight chaiseSofaLeft chaiseSofaRight sofaBed diningTable solidWoodTable ovalDiningTable extendingTable roundExtendingTable tvWall",

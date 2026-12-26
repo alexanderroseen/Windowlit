@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try Windowlit: a 3D home for Home Assistant</title>
+<meta name="description" content="Walk around a made-up home in 3D, turn its lights on and off and draw a house of your own. Nothing to install.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Try Windowlit: a 3D home for Home Assistant">
+<meta property="og:description" content="Walk around a made-up home in 3D, turn its lights on and off and draw a house of your own. Nothing to install.">
+<meta property="og:url" content="%ADDRESS%">
+<meta property="og:image" content="%ADDRESS%share.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="%WIDTH%">
+<meta property="og:image:height" content="%HEIGHT%">
+<meta property="og:image:alt" content="A two-storey house with a deck and a garden, by day on the left and with its lights on at night on the right.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --page: #f4f1ea; --text: #1d1d1f; --quiet: #55565c; --line: #85868c; --button: #1d1d1f; --on-button: #fff; --focus: #0b57d0; --primary-background-color: var(--page) }
+  @media (prefers-color-scheme: dark) { :root { --page: #161719; --text: #f1efe9; --quiet: #b9bac0; --line: #85868c; --button: #f1efe9; --on-button: #161719; --focus: #8ab4f8 } }
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100% }
+  body { display: flex; flex-direction: column; min-height: 100dvh; background: var(--page); color: var(--text); font: 1rem/1.4 system-ui, "Segoe UI", Roboto, sans-serif }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)) }
+  h1 { font-size: 1.125rem; margin: 0 }
+  header p { margin: 0; flex: 1 1 16rem; color: var(--quiet); font-size: .9375rem }
+  label { display: inline-flex; align-items: center; gap: 8px }
+  select, button, .get { font: inherit; min-height: 44px; min-width: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit }
+  option { background: var(--page); color: var(--text) }
+  button { cursor: pointer }
+  .get { display: inline-flex; align-items: center; background: var(--button); color: var(--on-button); border-color: var(--button); text-decoration: none; font-weight: 600 }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+  main { position: relative; flex: 1; min-height: 420px; display: flex; flex-direction: column }
+  main > windowlit-card { display: block; flex: 1; min-height: 0 }
+  #note { position: absolute; inset: 0 0 auto; z-index: 1; padding: 16px; background: var(--page) }   /* over the card, so that its size is right from the start */
+  #note:empty { display: none }
+  #ha { position: fixed; z-index: 2147483647; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 10px; background: var(--button); color: var(--on-button) }
+  #ha:empty { display: none }
+  @media (max-width: 600px) {
+    header { gap: 8px } h1 { flex: 1 } header p { flex-basis: 100%; order: 6; font-size: .875rem }
+    label { flex: 1 1 0; min-width: 0; order: 5 } label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } select { flex: 1; width: 100%; min-width: 0 }
+    .break { flex-basis: 100%; height: 0; order: 4 }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Windowlit</h1>
+  <span class="break"></span>
+  <label><span data-t>Home</span><select id="home">
+    <option value="show-home" data-t>Two-storey house</option>
+    <option value="villa-1-storey" data-t>Single-storey house</option>
+    <option value="flat-2-rooms" data-t>Two-room flat</option>
+    <option value="flat-two-levels" data-t>Flat on two levels</option>
+  </select></label>
+  <label><span data-t>Language</span><select id="language">
+%LANGUAGES%
+  </select></label>
+  <p data-t>A made-up home. What you change stays in this browser. Your own devices, live cameras and other screens need Home Assistant.</p>
+  <button type="button" id="again" data-t>Start again</button>
+  <a class="get" href="https://github.com/%REPO%#install-with-hacs" data-t>Install</a>
+</header>
+<main><div id="note" role="status" data-t>Loading the home …</div><noscript>Windowlit draws the home with JavaScript. Turn it on to try it.</noscript></main>
+<div id="ha" role="status"></div>
+<script type="module" src="site.js"></script>
+</body>
+</html>

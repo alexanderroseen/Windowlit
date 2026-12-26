@@ -11,6 +11,7 @@ const own = (d) => (d && d.own && typeof d.own === "object" ? d.own : {});
 const EMPTY = [-5, -5, 5, 5];
 const EYE = 1.2;                                        // height the camera looks at
 const VIEW = { turn: -30, tilt: 30, distance: 44, side: 26 };   // from the front left; the distance suits a 26 m wide view
+const OUTSIDE = { ...VIEW, tilt: 21 };                  // lower, so that the sky is above the house. Looking into the rooms needs the higher one
 const AIR = { house: 6, apartment: 4 };                // metres around the home in the start view
 const PAN = 40;
 
@@ -31,9 +32,10 @@ export function viewFrom(d, { turn, tilt, distance }) {
   return { pos: [x + r * Math.sin(a) * Math.cos(e), EYE + r * Math.sin(e), z + r * Math.cos(a) * Math.cos(e)], goal: [x, EYE, z] };
 }
 
-export function startView(d) {
+/** outside: the house is shown from the outside, with its roof on. A flat has no outside. */
+export function startView(d, outside = false) {
   const v = own(d).startView;
-  return v && list(v.pos, 3) && list(v.goal, 3) ? { pos: [...v.pos], goal: [...v.goal] } : viewFrom(d, VIEW);
+  return v && list(v.pos, 3) && list(v.goal, 3) ? { pos: [...v.pos], goal: [...v.goal] } : viewFrom(d, outside && d?.type !== "apartment" ? OUTSIDE : VIEW);
 }
 
 export function panLimit(d) {

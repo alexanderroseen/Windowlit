@@ -3,7 +3,7 @@
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
-import { t as tr, loc as locOf, say } from "./lang.js";
+import { t as tr, loc as locOf, loadLanguage, say } from "./lang.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 import { extras } from "./away.js";
 let HS = null; const T = (s, v) => tr(HS, s, v);
@@ -11,7 +11,7 @@ let HS = null; const T = (s, v) => tr(HS, s, v);
 const MIN = 60e3, H = 60 * MIN, FULL_DAY = 24 * H;
 const DOMAINS = new Set(["light", "binary_sensor", "lock", "cover", "person", "weather", "vacuum", "lawn_mower", "media_player", "climate"]);
 const SENSOR_DC = new Set(["temperature", "humidity", "carbon_dioxide"]);
-const HISTORY_LOG_FULL_DAY = 14;
+const HISTORY_LOG_FULL_DAY = 14, KEEP_CLOSED = 30;   // minutes the history is kept after Time travel was closed
 const SAVER = [
   { id: "motion", nameLabel: "Motion", colour: TIME_COLOR.motion },
   { id: "cctv", nameLabel: "Cameras", colour: TIME_COLOR.cctv },
@@ -37,7 +37,9 @@ const iso = (ms) => new Date(ms).toISOString();
 const loc = () => locOf(HS);
 const dayName = (ms) => new Date(ms).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
-const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? kl(ms) : `${dayName(ms)} ${kl(ms)}`);
+let clocks = new Map(), clocksOf = null;   // the time of day in words, once per minute and language: writing it is slow
+const clock = (ms) => { const l = HS && HS.locale, m = Math.floor(ms / MIN); if (l !== clocksOf || clocks.size > 5000) { clocks = new Map(); clocksOf = l; } let v = clocks.get(m); if (v === undefined) clocks.set(m, (v = kl(ms))); return v; };
+const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? clock(ms) : `${dayName(ms)} ${clock(ms)}`);
 const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min", { n: m }) : m < 48 * 60 ? (m % 60 ? T("{a} h {b} min", { a: Math.floor(m / 60), b: m % 60 }) : T("{n} h", { n: m / 60 })) : T("{n} days", { n: Math.round(m / 1440) }); };
 const sinceText = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min ago", { n: m }) : m < 48 * 60 ? T("{n} h ago", { n: Math.round(m / 60) }) : T("{n} days ago", { n: Math.round(m / 1440) }); };
 const haDomain = (id) => id.slice(0, id.indexOf("."));
@@ -45,6 +47,9 @@ const haDomain = (id) => id.slice(0, id.indexOf("."));
 function search(arr, t) { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
 
 const entry = (x) => ({ t: (x.lc != null ? x.lc : x.lu) * 1000, u: x.lu * 1000, s: x.s, a: x.a });
+
+/** With attributes there is a row for every new brightness too: only the first row of each state, as when no attributes are asked for. */
+export const stateRows = (rows) => rows.filter((x, i) => !i || x.s !== rows[i - 1].s);
 
 const entryU = (x) => ({ t: x.lu * 1000, u: x.lu * 1000, s: x.s, a: x.a });
 
@@ -57,7 +62,7 @@ export { entry, HISTORY_LOG_FULL_DAY };
 export function packRows(pairs) {
   const row = new Array(pairs.length).fill(0), ends = [];
   const order = pairs.map((_, i) => i).sort((a, b) => pairs[a][0] - pairs[b][0] || pairs[a][1] - pairs[b][1] || a - b);
-  for (const i of order) { let n = ends.findIndex((end) => end <= pairs[i][0]); if (n < 0) n = ends.length; row[i] = n; ends[n] = Math.max(pairs[i][0], pairs[i][1]); }
+  for (const i of order) { const from = pairs[i][0]; let n = 0; while (n < ends.length && ends[n] > from) n++; row[i] = n; ends[n] = Math.max(pairs[i][0], pairs[i][1]); }
   return { row, rows: ends.length };
 }
 
@@ -74,11 +79,14 @@ export default {
     this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Back to now">Now</button>';
     this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) this.assign(null); });
     k._frame_el.append(this.marker);
-    this.interval();
-    this.halted = false; const first = this.retrieve();
+    this.interval(); this.halted = false; this.wasOpen = false; this.closedFor = 0; this.drawStatus();
+    const seen = () => this.look(), styr = this.el.styr;   // the history is asked for when somebody opens the row, or chooses a time
+    if (globalThis.MutationObserver) { this.mo = new MutationObserver(seen); this.mo.observe(styr, { attributes: true, attributeFilter: ["hidden"] }); }
+    if (globalThis.IntersectionObserver) { this.io = new IntersectionObserver(seen); this.io.observe(styr); }
+    loadLanguage(k._hassLive || k._hass).then((x) => { if (x && !this.halted) this.drawStatus(); }, () => {});
     this.tm = setInterval(() => this.minut(), MIN);
     const late = (e) => console.error("sg-hus-3d: Time travel", e);
-    import("./away-section.js").then((m) => { if (this.halted) return; this.whileAway = new m.AwaySection(this, first); this.whileAway.start(); }).catch(late);
+    import("./away-section.js").then((m) => { if (this.halted) return; this.whileAway = new m.AwaySection(this); this.whileAway.start(); }).catch(late);
     import("./room-day-view.js").then((m) => { if (this.halted) return; this.roomDay = new m.RoomDayView(this); this.roomDay.draw(); }).catch(late);
   },
 
@@ -99,6 +107,7 @@ export default {
         </span>
         <div class="tidsp"><input type="range" class="tidreg" min="0" max="1440" step="1" value="1440" aria-label="Time"></div>
         <div class="tidspar" aria-hidden="true"></div>
+        <button type="button" data-act="again" hidden>Try again</button>
         <details class="ovlista tidlista"><summary>Events</summary><label class="tidfilt">Show <select aria-label="Show events from"><option value="">all tracks</option></select></label><ul></ul><button type="button" class="tidfler" data-act="multi" hidden></button></details>
         <p class="ovstatus" role="status" aria-live="polite"></p>
       </div>`;
@@ -106,7 +115,7 @@ export default {
     this.el = { st: r.querySelector(".tidst"), reg: r.querySelector(".tidreg"), day: r.querySelector(".tiddag"), saver: r.querySelector(".tidspar"),
       itemList: r.querySelector(".tidlista"), ul: r.querySelector(".tidlista ul"), sum: r.querySelector(".tidlista summary"), status: r.querySelector(".ovstatus"),
       play: r.querySelector("[data-act=play]"), now: r.querySelector(".tidstyr [data-act=now]"), speed: r.querySelector(".tidfart") };
-    this.el.blanket = r.querySelector(".tidfilt select"); this.el.multi = r.querySelector(".tidfler");
+    this.el.styr = r.querySelector(".tidstyr"); this.el.again = r.querySelector("[data-act=again]"); this.el.blanket = r.querySelector(".tidfilt select"); this.el.multi = r.querySelector(".tidfler");
     this.show = 20; this.filter = "";
     this.el.blanket.addEventListener("change", () => { this.filter = this.el.blanket.value; this.show = 20; this.drawList(); });
     const today = new Date(); this.el.day.value = this.dateValue(today);
@@ -115,6 +124,7 @@ export default {
       if (b.dataset.l) this.chooseMode(b.dataset.l);
       else if (b.dataset.act === "now") this.assign(null);
       else if (b.dataset.act === "play") this.play(!this.playing);
+      else if (b.dataset.act === "again") { this.interval(); this.load(); this.el.sum.focus(); }
       else if (b.dataset.act === "multi") { const f = this.show; this.show += 20; this.drawList(); const n = this.el.ul.querySelectorAll("button")[f]; if (n) n.focus(); }
       else if (b.dataset.t) this.skip(Number(b.dataset.t), b.dataset.ent, b.dataset.rum, b.dataset.kam);
     });
@@ -125,7 +135,7 @@ export default {
       const v = Number(this.el.reg.value) + (e.key === "PageUp" ? 60 : -60);
       this.el.reg.value = Math.max(0, Math.min(Number(this.el.reg.max), v)); this.fromSlider();
     });
-    this.el.day.addEventListener("change", () => { if (this.el.day.value) { this.t = null; this.interval(); this.retrieve(); this.assign(this.middle()); } });
+    this.el.day.addEventListener("change", () => { if (this.el.day.value) { this.t = null; this.interval(); this.load(); this.assign(this.middle()); } });
     this.el.speed.addEventListener("change", () => { this.speed = Number(this.el.speed.value); });
     this.el.saver.addEventListener("click", (e) => {
       const sv = e.target.closest("svg"); if (!sv) return;
@@ -135,7 +145,7 @@ export default {
   },
   middle() { return this.modeKey === "day" && this.middleT != null ? this.middleT : this.from + 12 * H; },
   dateValue(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
-  notify(t) { this.el.status.textContent = t; clearTimeout(this.withTm); if (t) this.withTm = setTimeout(() => { this.el.status.textContent = ""; }, 8000); },
+  notify(t, stay) { this.el.status.textContent = t; clearTimeout(this.withTm); if (t && !stay) this.withTm = setTimeout(() => { this.el.status.textContent = ""; }, 8000); },
 
   interval() {
     const now = Date.now();
@@ -149,12 +159,13 @@ export default {
   },
   chooseMode(l) {
     this.play(false);
+    const same = l === this.modeKey && l !== "day" && !this.errorText && (this.hist || this.loading);   // what is shown already is not asked for again
     this.modeKey = l;
     for (const b of this.rad.querySelectorAll("[data-l]")) b.setAttribute("aria-pressed", String(b.dataset.l === l));
     this.el.day.hidden = l !== "day";
     if (l !== "day" && this.t != null && this.t < Date.now() - (l === "7d" ? 7 : 1) * FULL_DAY) this.t = null;
     const t0 = this.t; this.t = null; this.from = null; this.interval(); this.t = t0; this.interval();
-    this.retrieve();
+    if (!same) this.load();
     if (l === "day") { this.el.day.focus(); this.assign(sameDay(this.from, Date.now()) ? Math.min(Date.now() - MIN, this.middle()) : this.middle()); }
     else this.assign(this.t);
   },
@@ -177,30 +188,49 @@ export default {
     return [...out];
   },
   busId() { const on = this.k._fn && this.k._fn.activeOnes && this.k._fn.activeOnes.get("bus"), o = (on && on.o) || data(this.k).bus; return this.k._config.bus || (o && o.sensor) || null; },
-  async retrieve() {
+  /** Somebody looks at the row, or the house stands at another time. */
+  isOpen() { const e = this.el && this.el.styr; return this.t != null || (!!e && !e.hidden && (!e.getClientRects || (e.getClientRects() || [0]).length > 0)); },
+  /** The row was opened or closed. The first opening asks for the history, a later one also when it failed. */
+  look() {
+    const open = this.isOpen(); if (this.halted || open === this.wasOpen) return;
+    this.wasOpen = open; this.closedFor = 0; if (!open || this.loading) return;
+    if (!this.hist || this.errorText) { this.interval(); this.load(); } else this.minut();
+    return true;
+  },
+  /** Forgets the history: it is asked for again when the row is opened. */
+  release() { this.nr = (this.nr || 0) + 1; this.loading = this.hist = this.overCache = this.viewCache = this.made = null; this.overKey = ""; this.attr = new Map(); this.bus = []; this.events = []; this.busy(false); this.notify(""); },
+  busy(v) { for (const e of [this.el.saver, this.el.itemList]) if (v) e.setAttribute("aria-busy", "true"); else e.removeAttribute("aria-busy"); },
+  /** What there is to ask for has changed (the network layer). */
+  retrieve() { if (!this.isOpen()) return this.release(); this.interval(); return this.load(); },
+  /** Asks for the whole period. loading: the promise, as long as it goes on. */
+  load() { const p = this.fetchAll().finally(() => { if (this.loading === p) this.loading = null; }); return (this.loading = p); },
+  async fetchAll() {
     const k = this.k, live = k._hassLive || k._hass;
-    if (!live || !live.callWS) { const nr0 = this.nr; clearTimeout(this.waitTm); this.waitTm = setTimeout(() => { if (this.nr === nr0) this.retrieve(); }, 1000); return; }
+    if (!live || !live.callWS) { const nr0 = this.nr; clearTimeout(this.waitTm); this.waitTm = setTimeout(() => { if (this.nr === nr0) this.load(); }, 1000); return; }
     const now = Date.now(), from = this.from, to = Math.min(this.to, now), nr = (this.nr || 0) + 1; this.nr = nr;
-    this.hist = null; this.attr = new Map(); this.bus = []; this.events = []; this.histFrom = from; this.histTo = to;
+    this.made = null; this.hist = null; this.attr = new Map(); this.bus = []; this.events = []; this.histFrom = from; this.histTo = to;
     this.follows = this.modeKey !== "day";
     this.errorText = "";
-    const busy = (v) => { for (const e of [this.el.saver, this.el.itemList]) if (v) e.setAttribute("aria-busy", "true"); else e.removeAttribute("aria-busy"); };
-    if (from >= to || from < now - HISTORY_LOG_FULL_DAY * FULL_DAY) { busy(false); this.hist = new Map(); this.without = true; this.drawEverything(); this.assign(this.t); return; }
+    if (from >= to || from < now - HISTORY_LOG_FULL_DAY * FULL_DAY) { this.busy(false); this.notify(""); this.hist = new Map(); this.without = true; this.drawEverything(); this.assign(this.t); return; }
     this.without = false;
-    busy(true);
-    this.notify(this.modeKey === "7d" ? "Fetching 7 days of history … (a few seconds)" : "Fetching history …");
+    this.busy(true); this.drawList(); this.drawStatus();
+    this.notify(this.modeKey === "7d" ? "Fetching 7 days of history … (a few seconds)" : "Fetching history …", true);
     const ids = this.entityList(live), busId = this.busId(), light = ids.filter((i) => haDomain(i) === "light" || haDomain(i) === "weather");
     const ask = (entity_ids, attr) => retrieveHistoryLog(live, entity_ids, from, to, attr);
     try {
       const seven = this.modeKey === "7d";
 
       const networkE = k._networkLayer && k._networkLayer.timeEntities ? k._networkLayer.timeEntities(live) : null, networkIds = networkE ? networkE.noder.concat(seven ? [] : networkE.clients) : [];
-      const [base, la, bu, na] = await Promise.all([ask(ids, false), seven || !light.length ? null : ask(light, true).catch(() => null),
-        !seven && busId && live.states[busId] ? ask([busId], true).catch(() => null) : null, networkIds.length ? ask(networkIds, true).catch(() => null) : null]);
+      // each entity is asked for once: with attributes where they are used, and without only when that failed
+      const known = new Set(ids), full = (l) => (l.length ? ask(l, true).catch(() => { const own = l.filter((id) => known.has(id)); return own.length ? ask(own, false).then((plain) => ({ plain })) : null; }) : null);
+      const network = new Set(networkIds), lamps = seven ? [] : light.filter((id) => !network.has(id)), rich = new Set([...lamps, ...networkIds]), plain = ids.filter((id) => !rich.has(id));
+      const [some, lr, bu, nr1] = await Promise.all([plain.length ? ask(plain, false) : null, full(lamps), !seven && busId && live.states[busId] ? ask([busId], true).catch(() => null) : null, full(networkIds)]);
       if (nr !== this.nr) return;
+      const la = lr && !lr.plain ? lr : null, na = nr1 && !nr1.plain ? nr1 : null, base = { ...some, ...(lr && lr.plain), ...(nr1 && nr1.plain) };
       const h = new Map();
       const start = (arr) => { const l = arr.map(entry); if (l[0].u <= from + 1000) l[0].start = true; return l; };
       for (const [id, arr] of Object.entries(base || {})) if (arr && arr.length) h.set(id, start(arr));
+      for (const [id, arr] of Object.entries(la || {})) if (arr && arr.length) h.set(id, start(stateRows(arr)));
       for (const [id, arr] of Object.entries(na || {})) if (arr && arr.length) { h.set(id, start(arr)); this.attr.set(id, arr.map(entryU)); }
       this.hist = h; this.ver = (this.ver || 0) + 1;
       for (const [id, arr] of Object.entries(la || {})) if (arr && arr.length) this.attr.set(id, arr.map(entryU));
@@ -213,22 +243,22 @@ export default {
       console.warn("sg-hus-3d: Tidsresa – historiken", e);
       this.hist = new Map(); this.without = true;
       this.errorText = "Could not get history from HA – sun and shadows still work.";
-      this.notify("");
-    } finally { if (nr === this.nr) busy(false); }
+      this.notify(this.errorText);
+    } finally { if (nr === this.nr) this.busy(false); }
     this.tallyEvents(); this.drawEverything(); this.assign(this.t);
   },
 
   follow(live) {
     if (!this.follows || !this.hist || !live || live.states === this.followRef) return;
-    this.followRef = live.states;
-    const S = live.states; let fresh = false;
+    const S = live.states, was = this.followHist === this.hist && this.followRef; let fresh = false;   // was: an entity with the same state object as last time has nothing new, and its dates are not read again
+    this.followRef = S; this.followHist = this.hist;
     for (const [id, arr] of this.hist) {
-      const s = S[id]; if (!s) continue;
+      const s = S[id]; if (!s || (was && was[id] === s)) continue;
       const t = Date.parse(s.last_changed), last = arr[arr.length - 1];
       if (t > last.t || (t === last.t && s.state !== last.s)) { arr.push({ t, u: Date.parse(s.last_updated), s: s.state }); fresh = true; this.ver++; }
     }
     for (const [id, arr] of this.attr) {
-      const s = S[id]; if (!s) continue;
+      const s = S[id]; if (!s || (was && was[id] === s)) continue;
       const u = Date.parse(s.last_updated); if (u > arr[arr.length - 1].u) arr.push({ t: u, u, s: s.state, a: s.attributes });
     }
     const b = this.busId(), bs = b && S[b];
@@ -298,6 +328,7 @@ export default {
     if (t != null && this.modeKey !== "day" && t >= now - 30e3) t = null;
     this.t = t;
     const hist = !!(t != null && t < now && this.hist && this.hist.size && t >= this.histFrom);
+    if (t != null && !this.hist && !this.loading) this.load();
     const type = t == null ? "now" : hist ? "historyLog" : t > now ? "framtid" : "without", swap = (type === "historyLog") !== (this.type === "historyLog");
     this.type = type;
     k._timeT = hist ? t : null;
@@ -339,6 +370,9 @@ export default {
     }, 100);
   },
   minut() {
+    if (this.look()) return;
+    if (!this.isOpen()) { if (this.hist && ++this.closedFor >= KEEP_CLOSED) this.release(); return; }
+    if (!this.hist) return;
     if (this.modeKey !== "day") { this.mow(); this.interval(); if (this.modified) { this.modified = false; this.tallyEvents(); } this.drawEverything(); }
     else this.assign(this.t);
   },
@@ -346,11 +380,10 @@ export default {
   mow() {
     if (!this.follows || !this.hist || this.t != null) return;
     const limit = Date.now() - (this.modeKey === "7d" ? 7 : 1) * FULL_DAY;
-    const card = (arr) => { const i = search(arr, limit); return i > 0 ? arr.slice(i) : arr; };
-    for (const [id, arr] of this.hist) this.hist.set(id, card(arr));
-    for (const [id, arr] of this.attr) this.attr.set(id, card(arr));
+    let cut = false; const card = (arr) => { const i = search(arr, limit); if (i > 0) cut = true; return i > 0 ? arr.slice(i) : arr; };
+    for (const m of [this.hist, this.attr]) for (const [id, arr] of m) { const l = card(arr); if (l !== arr) m.set(id, l); }
     this.bus = card(this.bus);
-    this.histFrom = Math.max(this.histFrom, limit); this.ver++;
+    this.histFrom = Math.max(this.histFrom, limit); if (cut) this.ver++;
   },
   update() { this.follow(this.k._hassLive); if (this.whileAway) this.whileAway.update(); },
 
@@ -363,9 +396,19 @@ export default {
     const nameOfRoom = (id) => { const r = k._entRoom(id), x = r && (k._room || []).find((q) => q.id === r); return x ? x.nameLabel.replace(/\s*\(.*\)\s*/, "").trim() : null; };
 
     const periods = (arr, active) => { const p = []; let cur = null; for (const e of arr) { const a = active(e.s); if (a && !cur) cur = { t: Math.max(e.t, this.histFrom), end: null }; else if (!a && cur) { cur.end = e.t; p.push(cur); cur = null; } } if (cur) p.push(cur); return p.filter((x) => (x.end || end) > this.histFrom); };
+    // What an entity gave last time is used again as long as its history, its names and the language are the same.
+    const all = [k._data, k._config, k._room, live.entities, live.devices, live.areas, admin, this.histTo, T("Motion: {a}"), T("{a} open"), loc()], old = this.made && this.made.all.every((x, i) => x === all[i]) ? this.made.map : null, map = new Map(); this.made = { all, map };
+    const again = (key, sig, make) => {
+      let c = old && old.get(key); const l0 = c && c.list[0];
+      if (!c || c.sig.length !== sig.length || !c.sig.every((x, i) => x === sig[i]) || (l0 && l0.end && l0.end <= this.histFrom)) { const made = make(); c = { sig, list: made.list, at: made.at }; }
+      if (c.at != null && c.list.length) c.list[0].t = Math.max(c.at, this.histFrom);   // it was already so when the period begins, and the period moves
+      map.set(key, c); return c.list;
+    };
+    const first = (l, arr) => (l.length && l[0].t === Math.max(arr[0].t, this.histFrom) ? arr[0].t : null);
     const cctvP = new Map();
     const weatherId = (k._config.weather && S[k._config.weather]) ? k._config.weather : data(k).weather && S[data(k).weather] ? data(k).weather : Object.keys(S).find((e) => e.startsWith("weather."));
     for (const [id, arr] of this.hist) {
+      if (id.startsWith("sensor.")) continue;   // a temperature is no event
       if (haDomain(id) === "weather") {
         if (id !== weatherId) continue;
         for (const sort of Object.keys(WEATHER_STYLE)) {
@@ -375,39 +418,43 @@ export default {
         }
         continue;
       }
-      const d = haDomain(id), s = S[id], dc = s && s.attributes.device_class, n = s ? nameOn(live, id) : id, ks = cameraForSensor(id);
-      if (ks) { const l = cctvP.get(ks.cctv.id) || []; for (const p of periods(arr, (v) => v === "on")) l.push({ type: ks.type, ent: id, t: p.t, end: p.end }); cctvP.set(ks.cctv.id, l); }
-      else if (d === "binary_sensor" && MOTION.has(dc)) {
-        const room = nameOfRoom(id) || n; let last = -Infinity;
-        for (const p of periods(arr, (v) => v === "on")) { if (p.t - last < 10 * MIN) { last = p.end || end; continue; } last = p.end || end; out.push({ t: p.t, saver: "motion", text: T("Motion: {a}", { a: room }), ent: id }); }
-      } else if (d === "binary_sensor" && OPENING.has(dc)) {
-        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "opening", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
-      } else if (d === "binary_sensor" && ALARM[dc]) {
-        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "alarm", text: `${T(ALARM[dc])}: ${n}`, ent: id, endText: "ended" });
-      } else if (d === "lock") {
-        for (const p of periods(arr, (v) => v === "unlocked" || v === "open" || v === "jammed")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} unlocked", { a: n }), ent: id, endText: "was locked" });
-      } else if (d === "cover") {
-        for (const p of periods(arr, (v) => v === "open" || v === "opening")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
-      } else if (d === "vacuum" || d === "lawn_mower") {
-        for (const p of periods(arr, (v) => v === "cleaning" || v === "mowing")) out.push({ t: p.t, end: p.end, saver: "robot", text: T(d === "vacuum" ? "{a} cleaned" : "{a} mowed", { a: n }), ent: id, endText: "done" });
-      } else if (admin && d === "person" && !personNot.has(id)) {   // who came and went: administrators only, as in "While you were away"
-        let previous = null;
-        for (const e of arr) {
-          if (["unknown", "unavailable"].includes(e.s)) continue;
-          const home = e.s === "home";
-          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? say("{a} came home", { a: n }) : `${say("{a} left", { a: n })}${e.s !== "not_home" ? ` (${e.s})` : ""}` });
-          previous = home;
+      const d = haDomain(id), s = S[id], dc = s && s.attributes.device_class, ks = cameraForSensor(id), sig = [arr, arr.length, dc, s && s.attributes.friendly_name, ks && ks.cctv.id, ks && ks.type];
+      let n = id;
+      // on: which states count. ev: the event of one stretch.
+      const stretches = (on, ev) => { const l = periods(arr, on); return { list: l.map(ev), at: first(l, arr) }; };
+      if (ks) { const l = cctvP.get(ks.cctv.id) || []; l.push(...again(id, sig, () => stretches((v) => v === "on", (p) => ({ type: ks.type, ent: id, t: p.t, end: p.end })))); cctvP.set(ks.cctv.id, l); continue; }
+      const made = d === "binary_sensor" && MOTION.has(dc) ? () => {
+          const room = nameOfRoom(id) || n, r = stretches((v) => v === "on", (p) => p); let last = -Infinity;
+          r.list = r.list.filter((p) => { const fresh = p.t - last >= 10 * MIN; last = p.end || end; return fresh; }).map((p) => ({ t: p.t, saver: "motion", text: T("Motion: {a}", { a: room }), ent: id })); return r;
         }
-      }
+        : d === "binary_sensor" && OPENING.has(dc) ? () => stretches((v) => v === "on", (p) => ({ t: p.t, end: p.end, saver: "opening", text: T("{a} open", { a: n }), ent: id, endText: "was closed" }))
+        : d === "binary_sensor" && ALARM[dc] ? () => stretches((v) => v === "on", (p) => ({ t: p.t, end: p.end, saver: "alarm", text: `${T(ALARM[dc])}: ${n}`, ent: id, endText: "ended" }))
+        : d === "lock" ? () => stretches((v) => v === "unlocked" || v === "open" || v === "jammed", (p) => ({ t: p.t, end: p.end, saver: "read", text: T("{a} unlocked", { a: n }), ent: id, endText: "was locked" }))
+        : d === "cover" ? () => stretches((v) => v === "open" || v === "opening", (p) => ({ t: p.t, end: p.end, saver: "read", text: T("{a} open", { a: n }), ent: id, endText: "was closed" }))
+        : d === "vacuum" || d === "lawn_mower" ? () => stretches((v) => v === "cleaning" || v === "mowing", (p) => ({ t: p.t, end: p.end, saver: "robot", text: T(d === "vacuum" ? "{a} cleaned" : "{a} mowed", { a: n }), ent: id, endText: "done" }))
+        : admin && d === "person" && !personNot.has(id) ? () => {   // who came and went: administrators only, as in "While you were away"
+          let previous = null; const list = [];
+          for (const e of arr) {
+            if (["unknown", "unavailable"].includes(e.s)) continue;
+            const home = e.s === "home";
+            if (previous != null && home !== previous && e.t >= this.histFrom) list.push({ t: e.t, saver: "atHome", text: home ? say("{a} came home", { a: n }) : `${say("{a} left", { a: n })}${e.s !== "not_home" ? ` (${e.s})` : ""}` });
+            previous = home;
+          }
+          return { list, at: null };
+        } : null;
+      if (made) for (const e of again(id, sig, () => { n = s ? nameOn(live, id) : id; return made(); })) out.push(e);
     }
 
     for (const g of k._data.roomGroups || []) {
       const ll = g.light.filter((x) => this.hist.has(x)); if (!ll.length) continue;
-      const alla = []; for (const x of ll) for (const e of this.hist.get(x)) alla.push([e.t, x, e.s]);
-      alla.sort((a, b) => a[0] - b[0]);
-      const turnedOn = new Map(), tl = [];
-      for (const [t, x, v] of alla) { const before = [...turnedOn.values()].some(Boolean); turnedOn.set(x, v === "on"); const after = [...turnedOn.values()].some(Boolean); if (before !== after) tl.push({ t, s: after ? "on" : "off" }); }
-      for (const p of periods(tl, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "light", text: T("On: {a}", { a: g.nameLabel }), room: g.room[0], endText: "off (light)" });
+      const sig = [g.nameLabel, g.room[0]]; for (const x of ll) { const l = this.hist.get(x); sig.push(x, l, l.length); }
+      for (const e of again("room " + g.id + " " + g.room[0], sig, () => {
+        const alla = []; for (const x of ll) for (const e of this.hist.get(x)) alla.push([e.t, x, e.s]);
+        alla.sort((a, b) => a[0] - b[0]);
+        const lit = new Set(), tl = [];
+        for (const [t, x, v] of alla) { const before = lit.size > 0; if (v === "on") lit.add(x); else lit.delete(x); const after = lit.size > 0; if (before !== after) tl.push({ t, s: after ? "on" : "off" }); }
+        const l = periods(tl, (v) => v === "on"); return { list: l.map((p) => ({ t: p.t, end: p.end, saver: "light", text: T("On: {a}", { a: g.nameLabel }), room: g.room[0], endText: "off (light)" })), at: first(l, tl) };
+      })) out.push(e);
     }
 
     const sett = new Map();
@@ -439,34 +486,50 @@ export default {
   },
 
   drawEverything() { this.drawSaver(); this.drawList(); this.drawStatus(); if (this.roomDay) this.roomDay.draw(); },
+  /** The tracks. Everything is drawn from one fixed point in time and the view box moves: a rectangle is worked out once, and a track where nothing is new is left as it is. */
   drawSaver() {
-    const f = this.from, span = this.to - f, now = Date.now(), x = (t) => Math.max(0, Math.min(1000, (t - f) / span * 1000));
+    const f = this.from, span = this.to - f, now = Date.now();
+    if (this.org == null || this.orgSpan !== span || Math.abs(f - this.org) > span / 2) { this.org = f; this.orgSpan = span; this.drawn = null; }
+    const org = this.org, X = (t) => (t - org) / span * 1000, shift = (this.shift = X(f)), x = (t) => Math.max(0, Math.min(1000, X(t) - shift));
     const per = new Map(SAVER.map((s) => [s.id, []]));
     for (const e of this.events) if ((e.end || now) >= f && e.t <= this.to) per.get(e.saver).push(e);
-    let html = "";
+    const rect = (e, a, y, thick) => {
+      const near = a >= 997, c = e.drawn, left = near ? shift + 997 : e.t <= f ? -1000 : X(e.t);   // the newest is kept inside the edge, what began earlier goes past it
+      if (c && !near && c.org === org && c.span === span && c.left === left && c.end === e.end && c.y === y && c.thick === thick) return c.html;
+      const right = e.end === null ? 3000 : e.end === undefined ? (left === -1000 ? shift : left) + 3 : Math.max((left === -1000 ? shift : left) + 3, X(e.end));
+      const html = `<rect x="${left.toFixed(1)}" y="${y}" width="${(right - left).toFixed(1)}" height="${thick}" rx="1.5"${e.colour ? ` fill="${e.colour}"` : ""}/>`;
+      if (!near && left !== -1000) e.drawn = { org, span, left, end: e.end, y, thick, html };
+      return html;
+    };
+    const tracks = [];
     for (const s of SAVER) {
       const l = per.get(s.id); if (!l.length) continue;
       // The drawn edges, so that two short events next to each other do not cover each other either. The weather has heights of its own: one kind at a time.
       const at = l.map((e) => { const a = Math.min(997, x(e.t)), b = e.end === undefined ? a + 3 : x(e.end || now); return [a, Math.max(a + 3, b)]; });
       const { row, rows } = s.id === "weather" ? { row: at.map(() => 0), rows: 1 } : packRows(at), high = rows > 1 ? rows * 7 + 1 : 12, thick = rows > 1 ? 6 : 10;
-      const r = l.map((e, i) => `<rect x="${at[i][0].toFixed(1)}" y="${e.y || 1 + row[i] * 7}" width="${(at[i][1] - at[i][0]).toFixed(1)}" height="${e.h || thick}" rx="1.5"${e.colour ? ` fill="${e.colour}"` : ""}/>`).join("");
-      html += `<span>${s.nameLabel}</span><svg viewBox="0 0 1000 ${high}"${rows > 1 ? ` style="height:${high}px"` : ""} aria-hidden="true" preserveAspectRatio="none" fill="${s.colour}">${r}<rect class="tidnu" y="0" width="3" height="${high}" fill="#ffffff" stroke="#171512" stroke-width="1" visibility="hidden"/></svg>`;
+      tracks.push({ s, high, rows, html: l.map((e, i) => rect(e, at[i][0], e.y || 1 + row[i] * 7, e.h || thick)).join("") });
     }
-    const middle = f + span / 2;
-    html += `<span></span><div class="tidskala"><span>${timeText(f)}</span><span>${timeText(middle)}</span><span>${this.modeKey === "day" ? timeText(this.to - MIN) : "now"}</span></div>`;
-    this.el.saver.innerHTML = html;
+    const box = (t) => `${Number(shift.toFixed(1)) || 0} 0 1000 ${t.high}`, inner = (t) => `${t.html}<rect class="tidnu" y="0" width="3" height="${t.high}" fill="#ffffff" stroke="#171512" stroke-width="1" visibility="hidden"/>`;
+    const scale = `<span>${timeText(f)}</span><span>${timeText(f + span / 2)}</span><span>${this.modeKey === "day" ? timeText(this.to - MIN) : "now"}</span>`;
+    const was = this.drawn, svg = was && was.length === tracks.length && was.every((t, i) => t.s === tracks[i].s && t.high === tracks[i].high) ? this.el.saver.querySelectorAll("svg") : [];
+    if (tracks.length && svg.length === tracks.length) {
+      tracks.forEach((t, i) => { if (t.html !== was[i].html) svg[i].innerHTML = inner(t); svg[i].setAttribute("viewBox", box(t)); });
+      const el = this.el.saver.querySelector(".tidskala"); if (el && this.scale !== scale) el.innerHTML = scale;
+    } else this.el.saver.innerHTML = tracks.map((t) => `<span>${t.s.nameLabel}</span><svg viewBox="${box(t)}"${t.rows > 1 ? ` style="height:${t.high}px"` : ""} aria-hidden="true" preserveAspectRatio="none" fill="${t.s.colour}">${inner(t)}</svg>`).join("") + `<span></span><div class="tidskala">${scale}</div>`;
+    this.drawn = tracks; this.scale = scale;
     this.drawNowDash();
   },
 
   drawNowDash() {
-    const t = this.t, x = t == null ? null : Math.max(0, Math.min(997, (t - this.from) / (this.to - this.from) * 1000 - 1.5));
+    const t = this.t, x = t == null ? null : (this.shift || 0) + Math.max(0, Math.min(997, (t - this.from) / (this.to - this.from) * 1000 - 1.5));
     for (const r of this.el.saver.querySelectorAll(".tidnu")) { r.setAttribute("visibility", x == null ? "hidden" : "visible"); if (x != null) r.setAttribute("x", x.toFixed(1)); }
   },
   drawList() {
     HS = this.k._hass;
     const now = Date.now(), alla = this.events.filter((e) => e.saver !== "bus" && !e.silent && (e.end || now) >= this.from && e.t <= this.to);
 
-    const saver = SAVER.filter((s) => s.id === this.filter || alla.some((e) => e.saver === s.id)), fs = saver.map((s) => s.id).join(",");
+    const kinds = new Set(); for (const e of alla) kinds.add(e.saver);
+    const saver = SAVER.filter((s) => s.id === this.filter || kinds.has(s.id)), fs = saver.map((s) => s.id).join(",");
     if (fs !== this.blanketSig) {
       this.blanketSig = fs;
       this.el.blanket.innerHTML = `<option value="">${T("all tracks")}</option>` + saver.map((s) => `<option value="${s.id}">${esc(s.nameLabel)}</option>`).join("");
@@ -474,16 +537,16 @@ export default {
     }
     const l = this.filter ? alla.filter((e) => e.saver === this.filter) : alla, max = this.show;
 
-    const sig = `${this.hist == null}|${this.filter}|${max}|${l.length}|${l.slice(0, max).map((e) => e.t + "-" + (e.end || "")).join(",")}`;
+    const sig = `${this.hist == null}|${this.errorText || ""}|${this.filter}|${max}|${l.length}|${l.slice(0, max).map((e) => e.t + "-" + (e.end || "")).join(",")}`;
     if (sig === this.listSig) return;
     this.listSig = sig;
     const f = this.k.shadowRoot.activeElement, focus = f && this.el.ul.contains(f) ? f.dataset.t + "|" + (f.dataset.ent || f.dataset.rum || "") : null;
-    this.el.sum.textContent = this.hist == null ? T("Events (loading …)") : T("Events ({n})", { n: l.length });
+    this.el.sum.textContent = this.hist == null ? T("Events (loading …)") : this.errorText ? T("Events") : T("Events ({n})", { n: l.length });
     this.el.ul.innerHTML = l.slice(0, max).map((e) => {
-      const time = e.end === undefined ? timeText(e.t) : `${timeText(e.t)}–${e.end ? kl(e.end) : T("now")} (${lengthM((e.end || now) - e.t)}${e.end ? "" : T(", ongoing")})`;
+      const time = e.end === undefined ? timeText(e.t) : `${timeText(e.t)}–${e.end ? clock(e.end) : T("now")} (${lengthM((e.end || now) - e.t)}${e.end ? "" : T(", ongoing")})`;
       const sp = T((SAVER.find((s) => s.id === e.saver) || { nameLabel: "Adjustment" }).nameLabel);
       return `<li><button type="button" class="ovpost" data-t="${e.t}"${e.ent ? ` data-ent="${esc(e.ent)}"` : ""}${e.room ? ` data-rum="${esc(e.room)}"` : ""}${e.cctv ? ` data-kam="${esc(e.cctv)}"` : ""}>${esc(e.text)}<span class="kat">${time} · ${sp}</span></button></li>`;
-    }).join("") || '<li class="ovs">No events in this interval.</li>';
+    }).join("") || `<li class="ovs">${this.hist == null ? "Loading …" : this.errorText || "No events in this interval."}</li>`;
     const remaining = l.length - max;
     this.el.multi.hidden = remaining <= 0;
     this.el.multi.textContent = say("Show {n} more ({m} left)", { n: Math.min(20, Math.max(0, remaining)), m: Math.max(0, remaining) });
@@ -506,7 +569,7 @@ export default {
     this.rad.classList.toggle("bakat", t != null);
     if (t != null) this.openUp(true);
     this.drawNowDash(); if (this.roomDay && this.modeKey === "7d") this.roomDay.draw();   // another day
-    el.now.hidden = t == null;
+    el.now.hidden = t == null; if (el.again) el.again.hidden = !this.errorText;
     this.marker.hidden = t == null;
     if (t != null) this.marker.firstElementChild.textContent = `${T("Time travel")} · ${timeText(t, now)}`;
     const v = t == null ? Number(el.reg.max) : Math.round((t - this.from) / MIN);
@@ -518,7 +581,7 @@ export default {
   stop() {
     const k = this.k; if (!k) return;
     this.halted = true; if (this.whileAway) this.whileAway.stop(); this.whileAway = this.roomDay = null;
-    clearInterval(this.tm); clearInterval(this.st); clearTimeout(this.waitTm); clearTimeout(this.withTm);
+    clearInterval(this.tm); clearInterval(this.st); clearTimeout(this.waitTm); clearTimeout(this.withTm); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect(); this.mo = this.io = null;
     if (this.spTm) { clearTimeout(this.spTm); k._message(""); }
     if (this.drawTm) cancelAnimationFrame(this.drawTm);
     this.nr = (this.nr || 0) + 1;

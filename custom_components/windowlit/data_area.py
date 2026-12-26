@@ -15,6 +15,8 @@ IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".j
 LANG_DIR = "lang"
 SHIPPED = Path(__file__).with_name("lang")   # the languages that come with Windowlit
 PACK_FROM, PACK_KEEP = 64 * 1024, 8 * 1024 * 1024   # bytes: a smaller file goes out as it is; the packed copies kept in memory together
+TYPES = {".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".css": "text/css"}   # text that shrinks
+_KEEPING = threading.Lock()
 SET_OLD, SET_NEW = {"house": "hus", "plot": "tomt"}, {"hus": "house", "tomt": "plot"}   # picture sets; "plan" has the same name in both
 
 
@@ -132,27 +134,48 @@ def split_key(path, token):
     return rel if rel and hmac.compare_digest(key.encode(), token.encode()) else None
 
 
-def packed(f, kept):
-    """A large JSON file as (gzip bytes, etag), packed once per version of the file; None = send the file as it is.
-    A drawn house shrinks to about a fifth. A copy beside it (<name>.gz) that is as new is left to the web server, an older one is not used."""
-    if f.suffix != ".json":
+def packed(f, kept, types=(".json",), least=None):
+    """A file of text as (gzip bytes, etag), packed once per version of the file; None = send the file as it is.
+    A drawn house shrinks to about a fifth, the card's code to a third. The file is looked at every time, so what is sent is never older than the file."""
+    if f.suffix not in types:
         return None
     st = f.stat()
-    if st.st_size < PACK_FROM:
+    if st.st_size < (PACK_FROM if least is None else least):
         return None
-    try:
-        if f.with_name(f.name + ".gz").stat().st_mtime >= st.st_mtime - 10:   # the two are uploaded one after the other
-            return None
-    except OSError:
-        pass
-    tag = f"{st.st_mtime_ns:x}-{st.st_size:x}-gz"
-    hit = kept.pop(str(f), None)
-    if hit is None or hit[1] != tag:
-        hit = (gzip.compress(f.read_bytes(), 6, mtime=0), tag)
-    kept[str(f)] = hit   # last = used most recently
-    while len(kept) > 1 and sum(len(b) for b, _ in kept.values()) > PACK_KEEP:
-        kept.pop(next(iter(kept)))
+    tag = f"{st.st_mtime_ns:x}-{st.st_ctime_ns:x}-{st.st_size:x}-gz"   # ctime: also a file that was replaced by one with the same time and size
+    with _KEEPING:
+        hit = kept.pop(str(f), None)
+        if hit is not None and hit[1] == tag:
+            kept[str(f)] = hit   # last = used most recently
+            return hit
+    hit = (gzip.compress(f.read_bytes(), 6, mtime=0), tag)
+    with _KEEPING:
+        kept[str(f)] = hit
+        while len(kept) > 1 and sum(len(b) for b, _ in kept.values()) > PACK_KEEP:
+            kept.pop(next(iter(kept)))
     return hit
+
+
+def reply(f, headers, kept, extra=None, **which):
+    """The answer with one file: packed for whoever reads gzip, else the bytes of the file. The same content both ways."""
+    from aiohttp import web
+    extra = dict(extra or {})
+    if f.suffix in TYPES:
+        extra["Vary"] = "Accept-Encoding"
+    hit = packed(f, kept, **which) if takes_gzip(headers) else None
+    if hit:
+        body, tag = hit
+        head = {**extra, "ETag": f'"{tag}"', "Last-Modified": formatdate(f.stat().st_mtime, usegmt=True)}
+        if f'"{tag}"' in headers.get("If-None-Match", ""):
+            return web.Response(status=304, headers=head)
+        return web.Response(body=body, headers={**head, "Content-Type": TYPES[f.suffix], "Content-Encoding": "gzip"})
+    if f.suffix in TYPES:
+        extra["Content-Type"] = TYPES[f.suffix]
+    if any(f.with_name(f.name + end).exists() for end in (".gz", ".br")):   # the web server would send that copy without asking how old it is
+        return web.Response(body=f.read_bytes(), headers={"Content-Type": "application/octet-stream", **extra})
+    r = web.FileResponse(f)   # knows Range, HEAD and If-None-Match by itself
+    r.headers.update(extra)
+    return r
 
 
 def takes_gzip(headers):
@@ -204,6 +227,8 @@ def register(hass):
                 return web.Response(status=404)
             return await hass.async_add_executor_job(self._file, rel, request.headers)
 
+        head = get
+
         def _file(self, path, headers):
             base = self.root.resolve()
             for rel in (path, (lambda p: (p.parent / old_name(p.name)).as_posix() if old_name(p.name) else None)(Path(path))):
@@ -212,29 +237,20 @@ def register(hass):
                 try:
                     f = (base / rel).resolve()
                     if f.is_file() and f.is_relative_to(base):
-                        return self._packed(f, headers) or web.FileResponse(f)
+                        return self._reply(f, headers)
                 except (OSError, ValueError):
                     pass
             try:   # not in the data area: a language that came with Windowlit
                 f = languages(base).get(Path(path).stem) if re.fullmatch(LANG_DIR + r"/[a-z]{2,3}\.json", path) else None
                 if f:
-                    return self._packed(f, headers) or web.FileResponse(f)
+                    return self._reply(f, headers)
             except OSError:
                 pass
             return web.Response(status=404)
 
-        def _packed(self, f, headers):
-            if not takes_gzip(headers):
-                return None
+        def _reply(self, f, headers):
             with self.packing:   # two screens that start at once pack the file once
-                hit = packed(f, self.kept)
-            if hit is None:
-                return None
-            body, tag = hit
-            head = {"ETag": f'"{tag}"', "Vary": "Accept-Encoding", "Last-Modified": formatdate(f.stat().st_mtime, usegmt=True)}
-            if f'"{tag}"' in headers.get("If-None-Match", ""):
-                return web.Response(status=304, headers=head)
-            return web.Response(body=body, headers={**head, "Content-Type": "application/json", "Content-Encoding": "gzip"})
+                return reply(f, headers, self.kept)
 
     @websocket_api.websocket_command({vol.Required("type"): "windowlit/data_info"})
     @websocket_api.async_response

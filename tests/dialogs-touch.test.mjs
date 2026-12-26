@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 // Questions, fingers and shaders, as far as they can be tried without a browser. How it looks, how a real touch screen reports fingers
 // and whether a real graphics card compiles the shaders is not tried here.
@@ -98,7 +98,10 @@ test('a feature that could not be fetched is asked for under a new address the n
   const { Features } = await import(W + 'functions.js'), F = Object.assign(Object.create(Features.prototype), { failed: new Map() });
   await assert.rejects(F._fetch('no-such-feature')); assert.equal(F.failed.get('no-such-feature'), 1);
   F.failed.set('compass', 1); const again = await F._fetch('compass'); F.failed.clear(); const plain = await F._fetch('compass');
-  assert.ok(again.default); assert.notEqual(again, plain); assert.equal(await F._fetch('compass'), plain);
+  assert.ok(again.default);
+  // In a release with few files a second copy would be a second copy of everything in the pack: the new address is only used when the usual one cannot give it.
+  if (existsSync(new URL(W + 'pack/load.js', import.meta.url))) assert.equal(again, plain); else assert.notEqual(again, plain);
+  assert.equal(await F._fetch('compass'), plain);
 });
 
 // three.js changes the names of its shader pieces now and then. A replace() that finds nothing says nothing: the effect is just gone.

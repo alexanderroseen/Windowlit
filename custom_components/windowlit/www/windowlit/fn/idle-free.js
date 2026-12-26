@@ -61,7 +61,7 @@ function textAreas(rest) {
 }
 function apply(k, s) {
   const c = k._cam; if (!c || !c.setViewOffset) return;
-  if (Math.abs(s.x) + Math.abs(s.y) < 1e-4) { if (c.view && c.view.enabled) c.clearViewOffset(); } else c.setViewOffset(1, 1, -s.x, -s.y, 1, 1);
+  if (Math.abs(s.x) + Math.abs(s.y) < 1e-4) { if (c.view && c.view.enabled) c.clearViewOffset(); } else c.setViewOffset(c.aspect, 1, -s.x * c.aspect, -s.y, c.aspect, 1);   // three.js sets the aspect of the camera to the first two
 }
 
 /** One per rest. angles(): the angles the camera passes; pose: { m, e, l }; box and height: the house. */

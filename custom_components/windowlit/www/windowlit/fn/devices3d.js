@@ -14,6 +14,7 @@ import { groundAt } from "./ground-height.js";
 import { doorAuto } from "./door-type.js";
 import { showStatus } from "./style.js";
 import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
+import { roomHtml, roomIn } from "./area-button.js";
 import { character, sprite, cloth } from "../overview.js";
 import { withoutClass } from "./item-names.js";
 let itemsName, esc, CSS_escape;
@@ -34,7 +35,7 @@ function entCat(id, st, dev) {
   }
   if (dom === "lock" || dom === "cover") return "read";
   if (dom === "camera") return /_map/.test(id) ? null : "camera";
-  if (dom === "binary_sensor") return ["motion", "occupancy", "presence"].includes(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "smoke" ? "brand" : dc === "moisture" ? "leak" : null;
+  if (dom === "binary_sensor") return ["motion", "occupancy", "presence", "moving"].includes(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "smoke" ? "brand" : dc === "moisture" ? "leak" : null;
   if (dom === "sensor") return dc === "temperature" ? "temp" : null;
   if (dom === "event") return /_action$/.test(id) ? "button" : null;
   if (dom === "vacuum" || dom === "lawn_mower") return "robot";
@@ -42,9 +43,6 @@ function entCat(id, st, dev) {
   return null;
 }
 
-export function outsideOfMowSeason(seasonal, now = new Date()) {
-  return mowRest(null, seasonal, null, now);
-}
 export function entCondition(cat, st, opt = {}) {
   const s = st ? st.state : "unavailable", out = { active: false, error: s === "unavailable", idle: false, text: "", desc: s };
   if (cat === "robot" && st && st.entity_id.startsWith("lawn_mower.") && opt.winter && !["mowing", "returning"].includes(s)) {
@@ -212,8 +210,8 @@ class Devices3d {
       }
       if (dd.size) for (let i = alla.length - 1; i >= 0; i--) { const x = alla[i]; if (dd.has(x.e.device_id + "|" + x.cat) || dd.has(x.e.device_id + "|*")) alla.splice(i, 1); }
     }
-    const click = new Set(Object.values(d.clickable || {}));
-    const prio = (x) => (click.has(x.e.entity_id) ? 0 : 20) + (x.e.platform === "music_assistant" ? 10 : 0) + (/_(main|clear)$/.test(x.e.entity_id) ? 0 : 2) + (/_(rorelse|occupancy|motion)$/.test(x.e.entity_id) ? 0 : 1);
+    const click = new Set(Object.values(d.clickable || {})), own = new Set(this._entCatalogue().map(([ent]) => ent));   // of two that say the same on one device, the one that a thing in the home is connected to: the symbol sits on the thing
+    const prio = (x) => (own.has(x.e.entity_id) ? -100 : 0) + (click.has(x.e.entity_id) ? 0 : 20) + (x.e.platform === "music_assistant" ? 10 : 0) + (/_(main|clear)$/.test(x.e.entity_id) ? 0 : 2) + (/_(rorelse|occupancy|motion)$/.test(x.e.entity_id) ? 0 : 1);
     const bestOf = {};
     for (const x of alla) {
       if (x.cat === "motion" && hasCamera.has(x.e.device_id)) continue;
@@ -442,10 +440,10 @@ class Devices3d {
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">${say("Next to place ({n} left)", { n: this._entNotExposed().length })}</button>` : ""}` : ""}
       ${conn}
       <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
-      ${this._entMove ? "" : whyHtml(this)}
+      ${this._entMove ? "" : whyHtml(this) + roomHtml(this, u.id)}
       ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
-    whyIn(this, this._panel, u.id);
+    whyIn(this, this._panel, u.id); roomIn(this, this._panel, u.id);
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);
     (f || this._panel.querySelector(".x")).focus({ preventScroll: true });

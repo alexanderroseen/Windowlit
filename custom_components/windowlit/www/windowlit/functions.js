@@ -1,5 +1,7 @@
 import { offline } from "./fn/control.js";
-import { adaptSource, moduleFile, translateData } from "./fn/field-names.js";
+import { moduleFile } from "./fn/module-file.js";
+import { adaptSource } from "./fn/new-source.js";
+import { asNow, ready } from "./fn/old-words.js";
 
 import { hasMowerMap } from "./fn/device-maps.js";
 
@@ -147,7 +149,10 @@ export const costText = (k) => COST[k] || k;
 const KEY = "sg_hus_skarmar";
 const LS_VIEW = "sg_hus_skarm_vy", LS_ID = "sg_hus_skarm_id", LS_TYPE = "sg_hus_skarm_typ", LS_CUSTOM = "sg_hus_skarm_egna", LS_CACHE = "sg_hus_skarmar_cache";
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const lsJson = (k, d) => { try { return translateData(JSON.parse(ls.get(k))) || d; } catch (e) { return d; } };
+const lsJson = (k, d) => { try { return asNow(JSON.parse(ls.get(k))) || d; } catch (e) { return d; } };
+
+/** Before the first Features: what this display has saved can have the names of before. */
+export const savedReady = () => ready([LS_TYPE, LS_CACHE, LS_CUSTOM, LS_VIEW].map((k) => { const x = ls.get(k); try { return JSON.parse(x); } catch (e) { return x; } }));
 
 export function guessType() {
   const w = Math.min(screen.width || innerWidth, screen.height || innerHeight);
@@ -158,7 +163,7 @@ export function guessType() {
 export function denHasTheDisplay() {
   let id = ls.get(LS_ID);
   if (!id || !/^[a-z0-9]{6,20}$/.test(id)) { id = "s" + Math.random().toString(36).slice(2, 10); ls.set(LS_ID, id); }
-  let type = translateData(ls.get(LS_TYPE));
+  let type = asNow(ls.get(LS_TYPE));
   if (!TYPES.some(([t]) => t === type)) { type = guessType(); ls.set(LS_TYPE, type); }
   return { id, type };
 }

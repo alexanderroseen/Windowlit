@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 globalThis.self ??= globalThis; globalThis.location ??= { search: '' };
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
-const { linesFor, lineWidth, bow, nearest, geometry, LINES_MAX } = await import(new URL('energy-lines.js', base));
+const { linesFor, sourcesFor, pace, lineWidth, bow, nearest, geometry, LINES_MAX } = await import(new URL('energy-lines.js', base));
 const at = (x, z, y = 1) => ({ x, y, z }), meter = at(0, 0), item = (id, w) => ({ id, nameLabel: id, w });
 
 test('the lines are the appliances that draw the most, never more than six', () => {
@@ -35,6 +35,17 @@ test('all lines are one mesh', () => {
   const l = linesFor([item('a', 50), item('b', 500)], (id) => (id === 'a' ? at(4, 0) : at(0, 5)), meter), g = geometry(l, meter, () => ({ r: 1, g: 1, b: 0 }));
   assert.equal(g.getAttribute('position').count, 2 * 25 * 2); assert.equal(g.index.count, 2 * 24 * 6);
   for (const n of ['position', 'next', 'info', 'tint']) assert.ok([...g.getAttribute(n).array].every(Number.isFinite), n);
+});
+test('the sun and a battery that gives run to the meter, a battery that charges runs from it, and a dark sun has no line', () => {
+  const places = { s: at(4, 0), b: at(0, 5) }, ids = { sun: 's', battery: 'b' }, names = { sun: 'Solar panels', battery: 'Home battery' }, ask = (sun, battery) => sourcesFor({ sun: { w: sun }, battery: { w: battery } }, ids, (id) => places[id], meter, names);
+  assert.deepEqual(ask(4200, -1800).map((l) => [l.kind, l.w, l.into]), [['sun', 4200, true], ['battery', 1800, false]]);
+  assert.deepEqual(ask(0, 900).map((l) => [l.kind, l.into]), [['battery', true]]); assert.deepEqual(ask(null, null), []); assert.deepEqual(sourcesFor(null, ids, () => null, meter, names), []);
+  const l = ask(4200, -1800); geometry(l, meter, () => { throw new Error('a source has its own colour'); });
+  assert.deepEqual([l[0].path[0][0], l[0].path.at(-1)[0]].map(Math.round), [4, 0], 'from the panels to the meter'); assert.deepEqual([l[1].path[0][2], l[1].path.at(-1)[2]].map(Math.round), [0, 5], 'from the meter to the battery');
+  assert.ok(l.every((x) => x.itemList[0].nameLabel), 'colour alone does not say what it is');
+});
+test('the dots run faster when there is more, in whole steps', () => {
+  assert.deepEqual([50, 900, 4000].map(pace), [1, 2, 3]);
 });
 test('a finger beside a line means that line; far away or behind the camera means none', () => {
   const a = { key: 'a', px: [{ x: 0, y: 0 }, { x: 100, y: 0 }] }, b = { key: 'b', px: [{ x: 0, y: 30 }, { x: 100, y: 30 }] }, c = { key: 'c', px: [{ x: 0, y: 60, hidden: true }, { x: 100, y: 60 }] };

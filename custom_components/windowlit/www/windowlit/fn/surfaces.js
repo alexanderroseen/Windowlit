@@ -266,8 +266,8 @@ export default {
   },
   async clearMedia(media) {
     if (!media || Object.values(this.data.surfaces).some((e) => e.media === media)) return;
-    await M.takeAway(this.hass(), media);
     this.texC.delete(media);
+    if (!(await (await import("./multi-house.js")).pictureIsUsed(this.k, media))) await M.takeAway(this.hass(), media);   // another house or a restore point can have it
   },
   async imageUrl(media) {
     const c = this.urlC.get(media); if (c && c.t > Date.now()) return c.u;

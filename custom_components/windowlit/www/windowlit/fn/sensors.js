@@ -5,6 +5,7 @@
 import { button, esc, number, notify, textSign, release, THREE, ovStatus, ovIndoor, character, sprite, cloth, strypt, decal } from "../overview.js";
 import { doorPlaced, doorRead, doorSave, doorsOftenOpen, whereAsked, DOOR_CHOICE } from "./door-type.js";
 import { helpers, notHouse } from "./house-openings.js";
+import { houseId } from "./house-frame.js";
 import { drawnDoor, leadsOut } from "./outer-doors.js";
 import { saverError } from "./commands.js";
 import { readHeat, saveHeat, heatFor, heatInfo, normal } from "./heat.js";
@@ -49,7 +50,7 @@ export default {
     if (this.error) this.notify("");
     this.update(this.k._hassLive || this.k._hass, true);
     const h = this.k && (this.k._hassLive || this.k._hass);
-    if (h && h.states) doorsOftenOpen(this.k, h).then((s) => { if (s.size && this.k && !this.stopped) { this.often = s; this.update(this.k._hass, true); } });
+    if (h && h.states) doorsOftenOpen(this.k, h, Date.now(), houseId()).then((s) => { if (s.size && this.k && !this.stopped) { this.often = s; this.update(this.k._hass, true); } });
   },
   update(h, force) {
     if (!this.k) return;

@@ -1,7 +1,6 @@
 import { bulbFamily } from "./lang-terms.js";
 import { wordOf } from "./zigbee-shapes.js";
 import { say } from "./lang.js";
-import { translateData } from "./field-names.js";
 
 import * as THREE from "../three.module.min.js";
 import { variant, variantHeight, variantMeasure } from "./lamp-variants.js";
@@ -174,7 +173,7 @@ export function loadShapes() {
 }
 export function loadCatalog() {
   if (CAT) return Promise.resolve(CAT);
-  return (catP ||= fetch(address("./lamp-catalog.json")).then((r) => (r.ok ? r.json().then(translateData) : null))
+  return (catP ||= fetch(address("./lamp-catalog.json")).then((r) => (r.ok ? r.json() : null))
     .then((j) => { if (!j || !j.k) throw new Error("no catalog"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
     .catch(() => { catP = null; return {}; }));
 }

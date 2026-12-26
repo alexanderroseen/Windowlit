@@ -67,6 +67,22 @@ export const drawings = () => ({
     B("dark", 4.5, 41, 9, 10, 49.5, 70.5); for (const i of [0, 1, 2]) for (const k of N(5 - (i % 2), (k) => k)) { const u = 8.6 + k * 7.1 + (i % 2) * 3.5, y = 49.6 + i * 6.6; R.ring("log", u, 6.5, [[1.2, y], [3.4, y + 1.6], [2.8, y + 4.4], [0.6, y + 7]], 6); }
     end("b", 22.75, 1.9, 79, 5, 12); end("dark", 22.75, 1.8, 79, 3.4, 12); gable(R, 0, 45.5, 0, 15, 68, 99, 2.2);
   }),
+  /* Automatic pet feeder: a foot with a bowl in front, a round body and a hopper that is seen through, with food in it under a lid. */
+  petFeeder: model((f, b, d, h) => {
+    const u = b / 2, w = d * 0.58, y1 = h * 0.4, y2 = h * 0.9, R = (c, l, n = 24) => f.rings(c, l.map(([r, y]) => [u, w, b / 2 * r, d * 0.42 * r, y]), n);
+    f.plump("a", b * 0.16, b * 0.84, d * 0.02, d * 0.98, 0, h * 0.07, 0.012); f.loft("a", [[h * 0.06, 0.62, 0.3], [h * 0.2, 0.6, 0.29], [y1, 0.76, 0.33]].map(([y, p, q]) => N(20, (k) => { const v = 2 * PI * k / 20, e = (x) => Math.sign(x) * Math.abs(x) ** 0.6; return [u + b / 2 * p * e(cos(v)), w - d * q * e(sin(v)), y]; })));
+    R("b", [[0.72, y1 - 0.004], [0.98, h * 0.56], [1, y2]]); R("food", [[0.68, y1], [0.92, h * 0.56], [0.94, h * 0.7], [0.4, h * 0.735]], 18); R("a", [[1, y2 - 0.004], [1, h * 0.95], [0.9, h * 0.985], [0.5, h]]);
+    const v = d * 0.2, r = min(b * 0.27, d * 0.19); f.rings("steel", [[u, v, r * 0.8, r * 0.8, h * 0.066], [u, v, r, r, h * 0.15]], 22); f.rings("food", [[u, v, r * 0.86, r * 0.86, h * 0.148], [u, v, r * 0.5, r * 0.5, h * 0.165]], 14); f.box("dark", u - b * 0.12, u + b * 0.12, d * 0.255, d * 0.3, h * 0.2, h * 0.34); f.part("led", () => f.box("led", u - 0.004, u + 0.004, d * 0.19, d * 0.27, h * 0.365, h * 0.378));
+  }),
+  /* Dog crate of steel wire: frames, thin bars, a tray in the bottom and a door with two latches at the short end in front. A larger one gets more bars. */
+  dogCrate: model((f, b, d, h) => {
+    const r = 0.004, t = 0.0016, nb = max(4, round(b / 0.045)), nd = max(4, round(d / 0.045)), nh = max(3, round(h / 0.12)), Q = [], bar = (p, q, o) => Q.push([p.map((v, k) => v - o[k]), q.map((v, k) => v - o[k]), q.map((v, k) => v + o[k]), p.map((v, k) => v + o[k])]);
+    for (const w of [0, d]) { N(nb - 1, (k) => bar([b * (k + 1) / nb, w, 0], [b * (k + 1) / nb, w, h], [t, 0, 0])); N(nh - 1, (k) => bar([0, w, h * (k + 1) / nh], [b, w, h * (k + 1) / nh], [0, 0, t])); } for (const u of [0, b]) { N(nd - 1, (k) => bar([u, d * (k + 1) / nd, 0], [u, d * (k + 1) / nd, h], [0, t, 0])); N(nh - 1, (k) => bar([u, 0, h * (k + 1) / nh], [u, d, h * (k + 1) / nh], [0, 0, t])); }
+    N(nb - 1, (k) => bar([b * (k + 1) / nb, 0, h], [b * (k + 1) / nb, d, h], [t, 0, 0])); N(max(2, round(d / 0.2)) - 1, (k, n = max(2, round(d / 0.2))) => bar([0, d * (k + 1) / n, h], [b, d * (k + 1) / n, h], [0, t, 0])); f.sheet("a", Q, [0]);
+    for (const y of [r, h - r]) f.pipe("a", [[r, r, y], [b - r, r, y], [b - r, d - r, y], [r, d - r, y]], r, 5, true); for (const u of [r, b - r]) for (const w of [r, d - r]) f.pipe("a", [[u, w, 0], [u, w, h]], r, 5);
+    const u1 = b * 0.18, u2 = b * 0.82, y1 = h * 0.1, y2 = h * 0.86; f.pipe("a", [[u1, 0, y1], [u2, 0, y1], [u2, 0, y2], [u1, 0, y2]], r, 5, true); for (const y of [0.3, 0.66]) { f.pipe("a", [[u2 - b * 0.12, -0.004, h * y], [u2 + b * 0.05, -0.004, h * y]], 0.0035, 5); f.pipe("a", [[u2 - b * 0.1, -0.004, h * y], [u2 - b * 0.1, -0.008, h * y - 0.03]], 0.003, 5); }
+    f.box("b", 0.01, b - 0.01, 0.01, d - 0.01, 0.006, 0.012); for (const [p, q, w1, w2] of [[0.01, b - 0.01, 0.01, 0.014], [0.01, b - 0.01, d - 0.014, d - 0.01], [0.01, 0.014, 0.014, d - 0.014], [b - 0.014, b - 0.01, 0.014, d - 0.014]]) f.box("b", p, q, w1, w2, 0.012, 0.04);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -79,4 +95,6 @@ export const rows = {
   rabbitHutch: {"group":"Outdoor","m":[147,53,86],"f":["#b88c60","#f2efe6"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#4f6b52","joint":"#9a7249","wire":"#8f959c","metal":"#3a3c40"},"template":"rabbitHutch"},
   beehive: {"group":"Outdoor","m":[46,56,100],"f":["#f0ece0","#a57f55"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#b9bec3","second":"#8fb0bf","dark":"#26221e"},"template":"beehive"},
   insectHotel: {"group":"Outdoor","m":[45.5,15,99],"f":["#b88c60","#d9bd8a"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#5a4a3a","dark":"#2a211b","reed":"#e3cd9c","log":"#7a5a3e"},"template":"insectHotel"},
+  petFeeder: {"linking":"sensor","group":"Other","m":[33,31.8,38.1],"f":["#f1f1ee","#8d949a"],"modeKey":"floor","pal":{"food":"#8a5f3c","steel":"#c3c8cb","dark":"#33363a","led":"#7fb4e0"},"template":"petFeeder"},
+  dogCrate: {"group":"Other","m":[71,107,76],"f":["#2b2d31","#3c3f45"],"modeKey":"floor","template":"dogCrate"},
 };

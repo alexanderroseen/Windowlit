@@ -19,6 +19,7 @@ import { groundAt } from "./ground-height.js";
 import { esc, THREE, release, kl, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
+import { roomAt, storeyNow } from "./room-at.js";
 import { arcPoint, linkLine, linkMesh, networkScen, points } from "./network-visual.js";
 import { nameSign, RANK, settle, spread } from "./network-signs.js";
 import { keepButton, NetworkShow, showHtml } from "./network-show.js";
@@ -409,10 +410,42 @@ export default {
   start3d(n, i) {
     const p = this.pos[n.id] || (this.k._data.network && this.k._data.network.start && this.k._data.network.start[n.id]);
     if (p) return { p: new THREE.Vector3(p[0], p[1], p[2]), type: this.pos[n.id] ? "saved" : "start" };
-    let e = null;
-    if (this.k._entPoint) for (const id of n.ents || (n.ent ? [n.ent] : [])) if ((e = this.k._entPoint(id))) break;
-    if (e) return { p: new THREE.Vector3(e.x, 1, e.z), type: "room" };
+    let e = null; const ents = n.ents || (n.ent ? [n.ent] : []);
+    if (this.k._entPoint) for (const id of ents) if ((e = this.k._entPoint(id))) break;
+    if (e) return { p: new THREE.Vector3(e.x, this.floorUnder(e, ents.find((id) => this.k._entPoint(id))) + 1, e.z), type: "room" };
     return { p: new THREE.Vector3(1 + i * 0.8, groundAt(this.k._data, 1 + i * 0.8, 11.6) + 0.6, 11.6), type: "not" };
+  },
+  /** The floor under a thing: that of the room it belongs to when it lies there, else of the room at its height. */
+  floorUnder(p, ent) {
+    const R = this.k._data.room || [], id = ent && this.k._entRoom && this.k._entRoom(ent), own = id && R.find((q) => q.id === id && q.box && p.x >= q.box[0] && p.x <= q.box[2] && p.z >= q.box[1] && p.z <= q.box[3]), at = own || roomAt(R, p.x, p.z, { y: p.y });
+    return (at && at.y) || 0;
+  },
+  /** One metre over the floor that is shown, where something new is put. */
+  standsAt(x, z) { const s = storeyNow(this.k), at = roomAt(this.k._data.room, x, z, { storey: s }); return (at ? at.y || 0 : (WT.storeys(this.k._data).find((q) => q.storey === s) || {}).y || 0) + 1; },
+  floorName(storey) { return this.say("Floor {n}", { n: storey + 1 }); },
+  /** The name of a room, with its floor in a home that has several. */
+  roomName(r) { return WT.storeys(this.k._data).length > 1 ? `${r.nameLabel} · ${this.floorName(r.storey || 0)}` : r.nameLabel; },
+  floorChoice(id) {
+    const m = this.mesh.get(id), all = WT.storeys(this.k._data); if (!m || m.userData.type === "not" || all.length < 2 || (id !== "test" && this.k._isLast("network", id)) || this.k._multiIds()) return "";
+    const now = WT.storeyAt(this.k._data, m.position.y);
+    return `<div class="nband" role="group" aria-label="${esc(this.say("Floor the node stands on"))}">${all.map(({ storey }) => `<button type="button" data-act="network" data-n="nodefloor" data-s="${storey}" data-key="nf${storey}" aria-pressed="${storey === now}">${storey === now ? "✓ " : ""}${esc(this.floorName(storey))}</button>`).join("")}</div>`;
+  },
+  /** Puts the chosen node on another floor, as high over it as before, and shows that floor. */
+  async toFloor(storey) {
+    const id = this.selected, m = this.mesh.get(id), all = WT.storeys(this.k._data), k = this.k; if (!m || (id !== "test" && k._readStop("network", id))) return;
+    const now = WT.storeyAt(k._data, m.position.y), y = (s) => all.find((q) => q.storey === s).y; if (now === storey || !all.some((q) => q.storey === storey)) return;
+    if (k._undoNote) k._undoNote("network", id, k._undoPos("network", id));
+    m.position.y += y(storey) - y(now); m.userData.type = "saved"; this.drawLinks(); this.showFloor(storey); k._drawNow();
+    const p = k._panel, group = p && p.querySelector('[data-n="nodefloor"]'); if (group) { group.parentElement.outerHTML = this.floorChoice(id); const b = p.querySelector(`[data-n="nodefloor"][data-s="${storey}"]`); if (b) b.focus({ preventScroll: true }); }
+    await this.save(id);
+  },
+  /** The picture goes to a floor, when it is not there already. */
+  showFloor(storey) { const S = this.k._storeys; if (S && S.choose && WT.storeys(this.k._data).length > 1 && (this.k._storey ?? 0) !== storey) S.choose(storey); },
+  toRoom(r) {
+    const k = this.k, x = (r.box[0] + r.box[2]) / 2, z = (r.box[1] + r.box[3]) / 2, y = r.y || 0; this.showFloor(r.storey || 0);
+    if (!y || !k._fly) return k._flyTo && k._flyTo(x, z, 9, y);
+    const goal = new THREE.Vector3(x, y + 0.4, z), way = k._cam.position.clone().sub(k._controls.target).normalize(); way.y = Math.max(way.y, 0.55);   // as _flyTo, which aims at the ground floor
+    return k._fly(goal, goal.clone().addScaledVector(way.normalize(), 9));
   },
   place(id) { const m = this.mesh.get(id); return m && m.userData.type !== "not" ? m.position : null; },
   height(id) { const m = this.mesh.get(id); return m ? m.position.y : 0; },
@@ -641,6 +674,7 @@ export default {
   scale() {
     if (!this.group) return;
     const f = scaleGroup(this.group, this.k);
+    if (this.coverGrp && this.coverStorey !== (this.k._storey ?? null)) this.coverShow();   // another floor was chosen: what is calculated holds for all of them
     for (const part of this.mesh.values()) part.userData.radius = Math.max(22, (part.userData.icon.userData.px * f) / 2 + 4);
     settle(this.k, this, [this.group], [...this.mesh].map(([id, m]) => ({ id, p: m.position, r: m.userData.icon.userData.px / 2 })), this.selected, this.ver);
   },
@@ -692,7 +726,7 @@ export default {
   async newNod() {
     const t = this.k._controls.target, id = "manuell:" + Date.now().toString(36);
     try {
-      const p = [Math.round(t.x * 100) / 100, 1, Math.round(t.z * 100) / 100];
+      const p = [Math.round(t.x * 100) / 100, Math.round(this.standsAt(t.x, t.z) * 100) / 100, Math.round(t.z * 100) / 100];
       this.pos = await this.k._others(POS, (pos) => { const itemList = pos._manual || []; itemList.push({ id, nameLabel: this.say("Access point {n}", { n: itemList.length + 1 }) }); pos._manual = itemList; pos[id] = p; });
     } catch (e) { return this.status("Could not add – the source is not responding."); }
     this.build(); this.draw(); this.move = true; this.sync(); this.show(id);
@@ -794,7 +828,7 @@ export default {
     const customRow = this.rad().filter((a) => a.nod === id);
     this.selected = id;
     let h = `${phHtml(esc(n.nameLabel))}
-      ${this.move ? this.k._finHtml("network", id, "Move the node", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") : ""}
+      ${this.move ? this.k._finHtml("network", id, "Move the node", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") + this.floorChoice(id) : ""}
       <div class="vx"><dl>${dd("Role", n.roll === "main" ? "Main node (internet)" : n.manual ? "Access point (added by hand)" : "Node")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Model", n.modelRef)}${dd("Firmware", n.fw)}
       ${n.link ? dd(esc(this.say("Link to {a}", { a: x.nameLabel(n.parentEl) })), n.online === false ? this.say("last known: {a}", { a: n.link.rad }) : `${n.link.rad}${k && !n.link.wired ? ` (${small(this.k._hass, k)})` : ""}`) : ""}${n.manual ? "" : dd("Clients", `${kl2.length}${bandTxt ? ` (${bandTxt})` : ""}`)}
       ${this.flowRow(this.say("Current traffic"), "own:" + id)}${total(n.flow) > total(n.traffic) ? this.flowRow(this.say("On the line to {a}", { a: x.nameLabel(n.parentEl) }), "line:" + id) : ""}${this.flowRow(this.say("Internet right now"), "internet:" + id)}${dd("Position", placeTxt)}</dl></div>
@@ -843,7 +877,7 @@ export default {
     }
     const cal = () => [...WT.scale(), ...WT.gain()].map((v) => v.toFixed(3)).join(), before = cal(); this.coverCal = WT.calibrate(k, mat);
     if (cal() !== before) this.coverCache.clear();
-    const sig = JSON.stringify([cal(), ...job.map(([id, p]) => [id, p.x.toFixed(2), p.z.toFixed(2)])]);
+    const sig = JSON.stringify([cal(), ...job.map(([id, p]) => [id, p.x.toFixed(2), p.y.toFixed(2), p.z.toFixed(2)])]);
     if (this.counts != null && this.coverRun === sig) return;
     if (this.coverRes && this.coverRes.sig === sig) return this.coverShow();
     const nr = ++this.coverNr; this.coverRun = sig;
@@ -883,11 +917,12 @@ export default {
       R.now = WT.combine(G, itemList(false), this.band);
       R.including = this.test && R.per.has("test") ? WT.combine(G, itemList(true), this.band) : null;
       const v = R.including || R.now, g = new THREE.Group(), colour = CLS.map((x) => x[3]); g.name = "wifitackning";
-      for (const indoor of [true, false]) {
-        const tex = character(WT.canvas(G, v, indoor, colour)); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      this.coverStorey = this.k._storey ?? null;
+      for (const { y, on } of WT.layers(G, this.coverStorey)) {
+        const tex = character(WT.canvas(G, v, on, colour)); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
         const geo = new THREE.PlaneGeometry(G.nx * G.step, G.nz * G.step); geo.rotateX(-Math.PI / 2);
         const m = decal(geo, tex);
-        m.position.set(G.x0 + (G.nx * G.step) / 2, indoor ? 0.06 : G.level + 0.04, G.z0 + (G.nz * G.step) / 2); m.renderOrder = 6; g.add(m);
+        m.position.set(G.x0 + (G.nx * G.step) / 2, y, G.z0 + (G.nz * G.step) / 2); m.renderOrder = 6; g.add(m);
       }
       this.coverGrp = g; this.k._scen.add(g); this.k._drawNow();
     }
@@ -905,10 +940,11 @@ export default {
       <p class="sam tackpr" aria-live="polite">${this.counts != null ? "Calculating coverage …" : ""}</p>`;
     if (R && R.error) h += `<p class="varn">${esc(R.error)}</p>`;
     else if (R && R.now) {
-      const S = WT.sumUp(G, R.now), sv = S.room.filter((r) => r.kl > 0).slice(0, 5);
-      h += `<p class="sam"><strong>${esc(this.say("The house at {b}: {n} % good · {m} % medium · {w} % weak.", { b: bandT, n: S.indoor[0], m: S.indoor[1], w: S.indoor[2] }))}</strong> ${esc(this.say("The plot: {n} % good · {m} % medium · {w} % weak.", { n: S.outdoor[0], m: S.outdoor[1], w: S.outdoor[2] }))}</p>`;
-      h += sv.length ? `<p class="sam">Weakest indoors:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(r.room.nameLabel)}<span class="kat">${esc(this.say("{q} – about {n} dBm", { q: this.say(CLS[r.kl][2]), n: Math.round(r.including) }))}</span></button></li>`).join("")}</ul>` : `<p class="sam">${esc(this.say("All rooms have good coverage at {b}.", { b: bandT }))}</p>`;
-      h += `<p class="sam">${esc([this.say("On the floor: dot = good (at least {n} dBm), plain = medium, cross = weak or none (under {m} dBm).", { n: WT.LIMIT[0], m: WT.LIMIT[1] }), this.say(R.noder.length === 1 ? "Calculated from {n} node position in 3D and the walls' attenuation{a}." : "Calculated from {n} node positions in 3D and the walls' attenuation{a}.", { n: R.noder.length, a: this.calText() + (R.away.length ? this.say("; not counted (offline or without a location): {a}", { a: R.away.join(", ") }) : "") }), this.say("Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.")].join(" "))}</p>`;
+      const many = G.floors.length > 1, S = WT.sumUp(G, R.now), sv = S.room.filter((r) => r.kl > 0).slice(0, 5);
+      h += `<p class="sam"><strong>${esc(this.say(G.flat ? "The home at {b}: {n} % good · {m} % medium · {w} % weak." : "The house at {b}: {n} % good · {m} % medium · {w} % weak.", { b: bandT, n: S.indoor[0], m: S.indoor[1], w: S.indoor[2] }))}</strong>${G.flat ? "" : ` ${esc(this.say("The plot: {n} % good · {m} % medium · {w} % weak.", { n: S.outdoor[0], m: S.outdoor[1], w: S.outdoor[2] }))}`}</p>`;
+      if (many) h += `<p class="sam">${esc(this.say("The figures count all floors. The picture shows {a}.", { a: this.floorName(this.k._storey ?? G.floors[0].storey) }))}</p>`;
+      h += sv.length ? `<p class="sam">Weakest indoors:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(this.roomName(r.room))}<span class="kat">${esc(this.say("{q} – about {n} dBm", { q: this.say(CLS[r.kl][2]), n: Math.round(r.including) }))}</span></button></li>`).join("")}</ul>` : `<p class="sam">${esc(this.say("All rooms have good coverage at {b}.", { b: bandT }))}</p>`;
+      h += `<p class="sam">${esc([this.say("On the floor: dot = good (at least {n} dBm), plain = medium, cross = weak or none (under {m} dBm).", { n: WT.LIMIT[0], m: WT.LIMIT[1] }), this.say(many ? (R.noder.length === 1 ? "Calculated from {n} node position in 3D and what the walls and floors dampen{a}." : "Calculated from {n} node positions in 3D and what the walls and floors dampen{a}.") : R.noder.length === 1 ? "Calculated from {n} node position in 3D and the walls' attenuation{a}." : "Calculated from {n} node positions in 3D and the walls' attenuation{a}.", { n: R.noder.length, a: this.calText() + (R.away.length ? this.say("; not counted (offline or without a location): {a}", { a: R.away.join(", ") }) : "") }), this.say("Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.")].join(" "))}</p>`;
     }
     return h + `<button type="button" class="alla" data-act="network" data-n="test">Try a new node here</button></section>`;
   },
@@ -924,14 +960,14 @@ export default {
   },
   testStart(of) {
     const m = of && this.mesh.get(of), n = of && this.network.noder.find((q) => q.id === of), t = this.k._controls.target;
-    const p = m ? m.position.clone().add(new THREE.Vector3(1.5, 0, 0)) : new THREE.Vector3(t.x, 1, t.z);
+    const p = m ? m.position.clone().add(new THREE.Vector3(1.5, 0, 0)) : new THREE.Vector3(t.x, this.standsAt(t.x, t.z), t.z);
     this.testClear(); this.test = { of: m ? of : null, nameLabel: n ? n.nameLabel : this.say("New node"), p };
     this.cover = true; this.sync(); this.draw(); this.showTest();
   },
   showTest() {
     const P = this.test; if (!P) return this.showOverview();
     let h = `${phHtml(esc(this.say("Test: {a}", { a: P.nameLabel })))}
-      ${this.k._finHtml("network", "test", "Move the test node", 'data-act="network" data-n="step"', "")}
+      ${this.k._finHtml("network", "test", "Move the test node", 'data-act="network" data-n="step"', "")}${this.floorChoice("test")}
       <div class="vx provres">${this.testResult()}</div>
       <p class="sam">${[this.say("Drag the semi-transparent node labeled \"Test\", or use the arrows. The coverage is recalculated when you release."), P.of ? this.say("The real node stays put until you save.") : "", this.say("Estimate, not measured.")].filter(Boolean).join(" ")}</p>`;
     if (P.of) h += `<button type="button" class="alla" data-act="network" data-n="provspara">I have moved it here – save the place</button>`;
@@ -949,18 +985,18 @@ export default {
     const n = P.of && this.network.noder.find((q) => q.id === P.of), far = n ? n.parentEl : (this.network.noder.find((q) => q.roll === "main") || {}).id;
     const fm = far && this.mesh.get(far), gm = this.mesh.get("test"), L = fm && gm ? WT.link(this.k, gm.position, fm.position) : null;
     const lk = (v) => this.say("{q} (about {n} dBm)", { q: small(this.k._hass, CLS[WT.clsDbm(v)]), n: Math.round(v) }), change = (a, b) => esc(this.say("now {n} % → with the test {m} %", { n: a, m: b }));
-    let h = `<dl><dt>${esc(this.say("Good indoor coverage ({b})", { b: bandT }))}</dt><dd>${change(A.indoor[0], B.indoor[0])}</dd><dt>Weak indoor coverage</dt><dd>${change(A.indoor[2], B.indoor[2])}</dd><dt>Good outdoor coverage</dt><dd>${change(A.outdoor[0], B.outdoor[0])}</dd>`;
+    let h = `<dl><dt>${esc(this.say("Good indoor coverage ({b})", { b: bandT }))}</dt><dd>${change(A.indoor[0], B.indoor[0])}</dd><dt>Weak indoor coverage</dt><dd>${change(A.indoor[2], B.indoor[2])}</dd>${G.flat ? "" : `<dt>Good outdoor coverage</dt><dd>${change(A.outdoor[0], B.outdoor[0])}</dd>`}`;
     if (fm) h += `<dt>${esc(this.say("Link to {a} (estimated)", { a: this.help().nameLabel(far) }))}</dt><dd>${L ? esc(`2.4 GHz ${lk(L[0])} · 5 GHz ${lk(L[1])}`) : esc(this.say("out of range"))}${n && n.link ? ` · ${esc(this.say("measured today: {a}", { a: n.link.rad }))}` : ""}</dd>`;
     h += `</dl>`;
-    h += changeOf.length ? `<ul class="nleg">${changeOf.map(([a, b]) => `<li>${esc(this.say(b.kl < a.kl ? "{a}: {b} → {c} (better)" : "{a}: {b} → {c} (worse)", { a: b.room.nameLabel, b: small(this.k._hass, CLS[a.kl]), c: small(this.k._hass, CLS[b.kl]) }))}</li>`).join("")}</ul>` : `<p class="sam">${esc(this.say("No room changes class at {b}.", { b: bandT }))}</p>`;
+    h += changeOf.length ? `<ul class="nleg">${changeOf.map(([a, b]) => `<li>${esc(this.say(b.kl < a.kl ? "{a}: {b} → {c} (better)" : "{a}: {b} → {c} (worse)", { a: this.roomName(b.room), b: small(this.k._hass, CLS[a.kl]), c: small(this.k._hass, CLS[b.kl]) }))}</li>`).join("")}</ul>` : `<p class="sam">${esc(this.say("No room changes class at {b}.", { b: bandT }))}</p>`;
     return h;
   },
-  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return this.say("Calculated: the house {n} % good with the test, {m} % now.", { n: B.indoor[0], m: A.indoor[0] }); },
+  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return this.say(this.coverGrid.flat ? "Calculated: the home {n} % good with the test, {m} % now." : "Calculated: the house {n} % good with the test, {m} % now.", { n: B.indoor[0], m: A.indoor[0] }); },
   async testSave() {
     const P = this.test, m = P && P.of && this.mesh.get(P.of), g = this.mesh.get("test"); if (!m || !g) return; if (this.k._isLast("network", P.of)) return this.status("The mode is locked. Unlock to change.");
-    const of = P.of, previously = [m.position.x, m.position.z, m.userData.type], before = this.k._undoPos("network", of); this.k._saverForget(["test", of], ["network"]);
-    m.position.x = g.position.x; m.position.z = g.position.z; m.userData.type = "saved";
-    if (!(await this.save(of))) { [m.position.x, m.position.z, m.userData.type] = previously; this.drawLinks(); this.k._drawNow(); return; }
+    const of = P.of, previously = [m.position.x, m.position.y, m.position.z, m.userData.type], before = this.k._undoPos("network", of); this.k._saverForget(["test", of], ["network"]);
+    m.position.copy(g.position); m.userData.type = "saved";
+    if (!(await this.save(of))) { [m.position.x, m.position.y, m.position.z, m.userData.type] = previously; this.drawLinks(); this.k._drawNow(); return; }
     this.testClear(); this.k._undoNote("network", of, before);
     this.test = null; this.draw(); this.show(of); this.status("Saved.");
   },
@@ -971,7 +1007,8 @@ export default {
     if (n.startsWith("till-")) return swapNetwork(this.k, n.slice(5));
     if (n === "step") return this.step(b.dataset.d);
     if (n === "band") { this.band = +b.dataset.b; return this.coverShow(); }
-    if (n === "room") { const r = (this.k._data.room || []).find((q) => q.id === b.dataset.id); return r && this.k._flyTo && this.k._flyTo((r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2, 9); }
+    if (n === "room") { const r = (this.k._data.room || []).find((q) => q.id === b.dataset.id); return r && this.toRoom(r); }
+    if (n === "nodefloor") return this.toFloor(+b.dataset.s);
     if (n === "test") return this.testStart(b.dataset.id || null);
     if (n === "provspara") return this.testSave();
     if (n === "provslut") return this.testEnd();

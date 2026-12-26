@@ -1,10 +1,14 @@
 # Windowlit
 
-Your home in 3D in Home Assistant, where you see which windows are lit, which door is open, and what needs you.
+Your home in 3D in Home Assistant. Ask a light why it came on, go back to see the house as it was yesterday, and see at a glance which door is open and what needs you.
 
 ![A made-up two-storey house in Windowlit, from daylight on the left to night on the right, where the windows light up](images/house-day-to-night.webp)
 
 You draw the house yourself, or start from a made-up one. No CAD file is needed. Everything in the pictures is a made-up home called `show-home`, and you can [try it](DEMO.md) without touching a real light.
+
+- **See your home.** Lights, doors, warmth and weather, where they are in the house.
+- **Understand your home.** Ask a light **Why?** and see what turned it on. Drag [Time travel](docs/3D-VIEW.md) back to see the house as it was at 14:15 yesterday.
+- **Shape your home.** Draw the rooms, furnish them, and try a new sofa or another wall colour before you buy.
 
 [Install](#install-with-hacs) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
 
@@ -40,7 +44,7 @@ You can also walk around in it at eye level, and see how the light falls.
 
 **Good night** shows what is still open, unlocked or on, and turns off the rest when you say so. The tablet on the wall becomes a calm picture of the house, with the clock and the next bus.
 
-![The screensaver: the house in the evening with a clock, the weather and the next bus](images/screensaver.webp)
+![The screensaver: the house in the evening with a clock, the weather and when the washing is done](images/screensaver.webp)
 
 [Wall tablet and screensaver](SCREENSAVER.md)
 
@@ -66,7 +70,7 @@ You need [HACS](https://www.hacs.xyz/), Home Assistant 2025.1.0 or later, and an
 2. If the search is empty, open the three-dot menu in HACS → **Custom repositories**. Enter `https://github.com/alexanderroseen/Windowlit`, choose the type **Integration** and select **Add**. Then search again. [More about custom repositories](https://www.hacs.xyz/docs/faq/custom_repositories/).
 3. Open Windowlit, choose **Download** and confirm. Restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration**. Select **Windowlit** and confirm. There is nothing to fill in.
-5. Reload the browser page. **Windowlit** is now in the sidebar. Open it: you see a fictional flat until you draw your own home.
+5. Reload the browser page. **Windowlit** is now in the sidebar. Open it: you see a furnished example home until you draw your own. Its lights are made up: turn them on and off as you like, nothing in your home changes.
 
 **Without HACS:** copy the folder `custom_components/windowlit` from this repository to `/config/custom_components/windowlit`, then restart Home Assistant and continue with step 4.
 

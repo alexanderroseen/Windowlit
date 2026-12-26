@@ -1,5 +1,5 @@
 
-import { translateData } from "./field-names.js";
+import { asNew, asNow, ready } from "./old-words.js";
 import * as registry from "../plants/plantdata.js";
 import { info, fileUrl } from "./datadir.js";
 
@@ -10,15 +10,15 @@ export const follow = registry["folj"];
 export const savePos = registry["sparaPos"];
 
 export function itemList(raw, file) {
-  return translateData(registry["itemList"](raw, file));
+  return asNow(registry["itemList"](raw, file));   // both came through asNew
 }
 
 export async function load(hass, url) {
   const result = await registry["ladda"](hass, url);
-  const file = result.fil || {};
+  const file = result.fil || {}; await ready(file["plants"]);
   return {
     fil: { ...file, mow_fixed: file["mow_fixed"] || [] },
-    plants: translateData(result["plants"]),
+    plants: await asNew(result["plants"]),
     pos: result.pos,
     source: result.source, regFel: result.regFel,
   };

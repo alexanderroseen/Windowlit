@@ -6,6 +6,7 @@ import { cleanEnt } from "./control.js";
 import { esc, styleEl } from "../overview.js";
 import { icon } from "./icons.js";
 import { tryAgain } from "./try-again.js";
+import { roomHtml, roomIn } from "./area-button.js";
 const dom = (e) => String(e).split(".")[0];
 const TONES = [["Warm", 2700], ["Neutral", 3500], ["Cold", 5000]];
 const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Yellow", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Purple", [150, 60, 255]], ["Pink", [255, 90, 170]]];
@@ -116,7 +117,7 @@ export class QuickMenu {
     } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volume</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
     else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
     else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
-    out.push(whyHtml(k));
+    out.push(whyHtml(k), roomHtml(k, e));
     const V = k._common;
     if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usual" : "Add to My favourites")}</div>`);
     if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Ask first"><span class="sg-br-namn">Ask first</span><span class="sg-br-lage">${f ? "On" : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
@@ -129,7 +130,7 @@ export class QuickMenu {
 
   connect(el) {
     const m = el.querySelector(".sgmeny"), k = this.k, S = k._control; if (!m) return;
-    whyIn(k, el, this.ent);
+    whyIn(k, el, this.ent); roomIn(k, el, this.ent);
     m.addEventListener("click", (ev) => {
       const b = ev.target.closest("button"); if (!b || !this.ent) return;
       const e = this.ent, d = dom(e), v = b.dataset.v;

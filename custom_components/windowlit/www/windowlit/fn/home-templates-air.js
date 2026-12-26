@@ -57,6 +57,29 @@ export const drawings = () => ({
     f.box("dark", b * .05, b * .95, .003, .008, h * .08, h * .63); N(11, (k) => { const y = h * (.085 + .54 * k / 11); f.box("a", b * .05, b * .95, 0, .006, y, y + h * .026); });
     for (const u of [e - .001, b - e + .001]) f.sheet("dark", N(8, (k) => { const v = w + (d - w) * (.45 + .06 * k); return [[u, v, h * .25], [u, v + (d - w) * .025, h * .25], [u, v + (d - w) * .025, h * .75], [u, v, h * .75]]; }), [0]);
   }),
+  /* Electric baseboard heater low along a wall: a folded front over a row of fins, open below and above, and two end caps. */
+  baseboardHeater: model((f, b, d, h) => {
+    const e = min(0.05, b * 0.08), n = min(70, max(6, round((b - 2 * e) / 0.018))), s = (b - 2 * e) / n, y1 = h * 0.24, y2 = h * 0.76, t = min(0.004, d * 0.08);
+    f.box("a", 0, b, d - t, d, 0, h); for (const u of [0, b - e]) f.loft("a", [u, u + e].map((v) => [[v, d, 0], [v, 0, 0], [v, 0, h * 0.82], [v, d * 0.32, h], [v, d, h]]));
+    f.box("a", e, b - e, t * 0.3, t * 1.3, y1, y2); f.box("a", e, b - e, t * 1.3, d * 0.2, y1, y1 + t); f.loft("a", [e, b - e].map((v) => [[v, d, h - t], [v, d * 0.4, h - t], [v, d * 0.2, h * 0.88], [v, d * 0.2, h * 0.91], [v, d * 0.4, h], [v, d, h]]));
+    f.sheet("b", N(n - 1, (k) => { const u = e + (k + 1) * s; return [[u, d * 0.22, h * 0.3], [u, d * 0.86, h * 0.3], [u, d * 0.86, h * 0.68], [u, d * 0.22, h * 0.68]]; }), [0, 1]); f.pipe("b", [[e, d * 0.54, h * 0.49], [b - e, d * 0.54, h * 0.49]], min(0.008, d * 0.14), 8); f.box("dark", e, b - e, d - t * 1.5, d - t, 0, h * 0.86);
+    f.pipe("dark", [[b - e * 0.5, 0.001, h * 0.5], [b - e * 0.5, -0.0005, h * 0.5]], min(e * 0.2, 0.01), 12);
+  }),
+  /* Portable fan heater: an upright case on an oval foot, with a grille of thin bars in front, a dark element behind it, a display on top and a handle at the back. */
+  spaceHeater: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, y1 = min(0.05, h * 0.09), y2 = h - 0.012, r = b * 0.42, g = d * 0.13, n = min(34, max(8, round((y2 - y1) * 0.62 / 0.014))), a = y1 + (y2 - y1) * 0.12, s = (y2 - y1) * 0.62 / n;
+    f.rings("b", [[u, w, b / 2, d / 2, 0], [u, w, b / 2, d / 2, y1 * 0.35], [u, w, b * 0.36, d * 0.36, y1 * 0.75]], 28); f.rings("b", [[u, w, b * 0.22, d * 0.22, y1 * 0.7], [u, w, b * 0.22, d * 0.22, y1]], 16);
+    f.plump("a", u - r, u + r, g, d * 0.92, y1, y2, min(0.035, b * 0.2)); f.box("glow", u - r * 0.72, u + r * 0.72, g - 0.001, g + 0.004, a, a + n * s); for (const q of [-1, 1]) f.box("a", u + q * r * 0.78 - 0.006, u + q * r * 0.78 + 0.006, g - 0.008, g + 0.01, a - 0.006, a + n * s + 0.006); for (const y of [a - 0.006, a + n * s]) f.box("a", u - r * 0.78, u + r * 0.78, g - 0.008, g + 0.01, y, y + 0.006);
+    N(n, (k) => f.box("b", u - r * 0.76, u + r * 0.76, g - 0.007, g - 0.003, a + (k + 0.25) * s, a + (k + 0.65) * s)); f.box("b", u - r * 0.5, u + r * 0.5, g - 0.002, g + 0.003, y1 + (y2 - y1) * 0.8, y1 + (y2 - y1) * 0.9); f.box("led", u - r * 0.22, u + r * 0.22, g - 0.003, g - 0.002, y1 + (y2 - y1) * 0.825, y1 + (y2 - y1) * 0.875);
+    f.rings("b", [[u, d * 0.5, r * 0.62, r * 0.5, y2 - 0.001], [u, d * 0.5, r * 0.6, r * 0.48, y2 + 0.004]], 20); for (const k of [-1, 0, 1]) f.box("led", u + k * r * 0.3 - 0.006, u + k * r * 0.3 + 0.006, d * 0.5 - 0.006, d * 0.5 + 0.006, y2 + 0.004, y2 + 0.005); f.pipe("a", [[u - r * 0.6, d * 0.8, y2 - 0.002], [u - r * 0.5, d * 0.84, h - 0.005], [u + r * 0.5, d * 0.84, h - 0.005], [u + r * 0.6, d * 0.8, y2 - 0.002]], 0.005, 6);
+  }),
+  /* Fireplace with a wide opening for a wall, or set into it: a frame, a dark box, a bed of stones or coloured glass and a row of flames. */
+  wallFireplace: model((f, b, d, h) => {
+    const e = min(0.055, h * 0.14), g = min(0.012, d * 0.15), y1 = e * 1.5, y2 = h - e * 1.2, n = min(15, max(4, round((b - 2 * e) / 0.09))), s = (b - 2 * e) / n, m = d * 0.55, k3 = [0.6, 0.86, 0.5, 0.98, 0.7, 0.9, 0.56];
+    f.box("a", 0, b, g, d, 0, y1); f.box("a", 0, b, g, d, y2, h); f.box("a", 0, e, g, d, y1, y2); f.box("a", b - e, b, g, d, y1, y2); f.box("dark", e, b - e, d - 0.006, d, y1, y2); for (const [p, q, r, z] of [[0, b, 0, y1], [0, b, y2, h], [0, e, y1, y2], [b - e, b, y1, y2]]) f.box("a", p, q, 0, g, r, z);
+    f.box("dark", e, b - e, g, d - 0.006, y1, y1 + 0.002); N(2 * n, (k) => { const u = e + (k + 0.5) * s / 2, w = m + (k % 2 ? 0.2 : -0.16) * d, r = min(0.03, s * 0.36), q = r * (0.7 + 0.3 * ((k * 5) % 3) / 2); f.rings(k % 3 ? "b" : "ember", [[u, w, r * 0.8, r * 0.7, y1], [u, w, r, r * 0.8, y1 + q * 0.6], [u + r * 0.1, w, r * 0.45, r * 0.4, y1 + q * 1.1]], 7); });
+    const H = y2 - y1; f.sheet("flame", N(n, (k) => { const u = e + (k + 0.5) * s, t = H * 0.72 * k3[k % 7], v = s * 0.46; return [[u - v, m, y1 + 0.01], [u + v, m, y1 + 0.01], [u + v * 0.8, m, y1 + t * 0.4], [u + v * 0.12, m, y1 + t], [u - v * 0.7, m, y1 + t * 0.45]]; }), [0]); f.sheet("core", N(n, (k) => { const u = e + (k + 0.5) * s, t = H * 0.42 * k3[(k + 2) % 7], v = s * 0.24; return [[u - v, m - 0.004, y1 + 0.01], [u + v, m - 0.004, y1 + 0.01], [u + v * 0.7, m - 0.004, y1 + t * 0.5], [u - v * 0.1, m - 0.004, y1 + t]]; }), [0]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -70,4 +93,7 @@ export const rows = {
   bathroomFan: {"group":"Heating","m":[16,3.7,16],"f":["#f4f4f2","#5a5f66"],"modeKey":"floor","mount":"wall","up":215,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"led":"#7fd0a8"},"template":"bathroomFan"},
   furnace: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[44.5,74.3,83.8],"f":["#8f979e","#a9b0b6"],"modeKey":"floor","pal":{"dark":"#2b2e32","steel":"#c9ccd0","label":"#f1efe6"},"template":"furnace"},
   windowAirConditioner: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[54.6,47,34.3],"f":["#f1f1ee","#b9bdc0"],"modeKey":"floor","mount":"wall","up":90,"pal":{"dark":"#3a3d42","led":"#7fc3d8"},"template":"windowAirConditioner"},
+  baseboardHeater: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[122,6.4,17.1],"f":["#f2f1ec","#b9bec2"],"modeKey":"floor","place":"indoor","turn":"bort-fran-vagg","pal":{"dark":"#34373b"},"template":"baseboardHeater"},
+  spaceHeater: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[18.4,21.6,58.4],"f":["#a7abae","#2c2e32"],"modeKey":"floor","place":"indoor","turn":"mot-rum","pal":{"glow":"#3a2a24","led":"#e2873a"},"template":"spaceHeater"},
+  wallFireplace: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[127,14,54.4],"f":["#26282b","#cfd4d6"],"modeKey":"floor","place":"indoor","mount":"wall","up":45,"pal":{"dark":"#17181a","ember":"#b5562a","flame":"#e2873a","core":"#f3c56b"},"template":"wallFireplace"},
 };

@@ -163,7 +163,7 @@ export const PLAIN_SHAPES = Object.keys(DRAW);
 // Things that hang, lie or stand: they keep upright when seen from above, instead of turning their front to the eye.
 export const UPRIGHT = ["leak", "presence", "fan", "blind", "valve", "thermostat", "airSensor"];
 
-/* What lamps, trees and a few other things are called in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish. Swedish and English have their own words in lamp-models.js, zigbee3d.js and tree-shapes.js, and those go first.
+/* What lamps and a few other things are called in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish. Swedish and English have their own words in lamp-models.js and zigbee3d.js, and those go first.
    "_" is any word for a lamp at the end of a longer word: "Nachttischlampe". Accents and dots count for nothing, neither here nor in the name. */
 const WORDS = {
   lamp: {
@@ -181,14 +181,6 @@ const WORDS = {
     wallLamp: "an der wand|aan de (?:wand|muur)|på veggen|seinällä|au mur|en la pared|sulla parete|na ścianie",
     tableLamp: "nachttisch|schreibtisch|nachtkastje|table de chevet|mesita|mesilla|comodino|scrivania",
   },
-  tree: {
-    birch: "birke\\b|\\bbirk\\b|birketræ|\\bberk\\b|bjørk|koivu|bouleau|abedul|betulla|brzoza",
-    rowan: "eberesche|vogelbeer|lijsterbes|pihlaja|sorbier|jarzębina",
-    maple: "ahorn|esdoorn|lønn|vaahtera|érable|\\barce\\b|\\bacero\\b|\\bklon\\b",
-    thuja: "lebensbaum|levensboom|livstræ|\\btu[iy]a\\b",
-    spruce: "fichte|tanne\\b|(?:fijn|zilver)spar\\b|kuusi|épicéa|\\bsapin|\\babet[eo]\\b|świerk|jodła",
-    pine: "kiefer\\b|grove den|fyrretræ|furutre|\\bmänty|\\bpino?\\b(?! (?:oak|cherry))|sosna",
-  },
   is: {
     wall: "\\bwand(?![ea])|\\bmuur(?!i)|\\bvægt|\\bvegg|seinä|\\bmural|au mur|\\bpared\\b|\\bparete\\b|ścien",
     floorHeating: "fußboden|vloerverwarm|gulvvarme|lattialämm|plancher chauff|suelo radiante|a pavimento|podłogow",
@@ -202,7 +194,7 @@ const LAMP = "(?:lamp(?![ao])|leuchte|licht|beleucht|verlicht|lys|valais|valo)";
 const LETTERS = { ß: "ss", ø: "o", æ: "a", ł: "l", ae: "a", oe: "o", ue: "u" };   // an id in Home Assistant has "vaeglampe" for "Væglampe"
 const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß|ø|æ|ł|[aou]e/g, (c) => LETTERS[c]);
 const read = new Map();   // a list becomes a pattern the first time it is asked for
-/** What a name says in one of the nine languages, or null. list = lamp, place, tree or is. The word that comes first in the name decides: "Stehlampe neben der Wandleuchte" is a floor lamp. */
+/** What a name says in one of the nine languages, or null. list = lamp, place or is. The word that comes first in the name decides: "Stehlampe neben der Wandleuchte" is a floor lamp. */
 export function wordOf(list, name, only) {
   if (!read.has(list)) read.set(list, Object.entries(WORDS[list]).map(([k, s]) => [k, new RegExp(plain(s).replace(/_/g, LAMP))]));
   const text = plain(String(name || "")).replace(/[_.'’]+/g, " "); let hit = null, first = Infinity;

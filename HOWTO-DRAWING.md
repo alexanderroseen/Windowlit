@@ -40,12 +40,16 @@ Under **Start from … → I already have …**, choose **Open what you have …
 | You have | What happens |
 |---|---|
 | A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, then draw the walls on top. |
+| A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
-| The whole house as a 3D model, `.glb` | It is [shown as it is](#a-house-you-already-have-as-a-3d-model), and its walls and rooms become the drawing. |
+| A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
+| The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](#a-house-you-already-have-as-a-3d-model), and its walls and rooms become the drawing. |
 | A drawing saved from Windowlit, `.json` | It is opened. |
 | The answer of an AI assistant | It is [checked and shown](#let-an-ai-assistant-draw-it) before you use it. |
 
-Not read: PDF (save the page as a picture), DWG and IFC (export as DXF or SVG), Sweet Home 3D (export the plan as SVG) and other 3D formats such as OBJ or USDZ (export as `.glb` from Blender). Windowlit says so if you choose one.
+A file from Sweet Home 3D before version 5.3 has to be opened in a newer version and saved again. An `.obj` has its colours in another file, so the house is grey: export it as `.glb` to keep them. A PDF with a password has to be printed to a new PDF without one.
+
+Not read: DWG and IFC (export as DXF or SVG) and other 3D formats such as USDZ (export as `.glb` from Blender). Windowlit says so if you choose one.
 
 A picture is saved in the media folder of Home Assistant when you save the drawing, without its location and at most 2000 pixels wide. The other files are only read in your browser, except a 3D model, which is saved with the house.
 
@@ -141,6 +145,10 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
+  floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.
+  height in a flat roof is how far its top is above the ceiling, usually 0.2. edge in a roof is the board round it: h, out (how far it sticks out) and color. joints on an outer wall are lying lines: step (how far apart), from (metres above the floor), color.
+  look on a door: flat, half (glass in the upper half), rim (glass with a rim), full (all glass), round (a round window) or panes (three small windows), with color. frame_color on a door or a window is its frame.
+  handle on a door: start when it is at the end nearest a, none for no handle. glass on a wall makes it glass with posts: post (their width), posts (how many between the ends), header (metres of wall above the glass), color, header_color.
 - lights: entity, x, y, floor, and height above that floor. Leave them out if you do not know where they are.
 - furniture: only what you can see in the floor plan or what I have told you about. Never fill a room on your own. One row for each piece:
   type, x and y (its MIDDLE), floor, facing, and w, d and h if you know them. w goes along its back, d from the back to the front.

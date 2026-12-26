@@ -72,6 +72,15 @@ export const drawings = () => ({
     B("a", 28, 36, 100, 108, 8, 134); R.loft("a", [29, 35].map((u) => [[u, 108, 130], [u, 108, 139], [u, 32, 180], [u, 28, 176]])); B("b", 25, 39, 107, 114, 52, 84); R.pipe("b", [[32, 98, 62], [32, 85, 104]], 0.03, 10); R.pipe("metal", [[32, 86, 102], [32, 71, 150]], 0.014, 8); B("b", 29.5, 34.5, 96, 101, 58, 66); R.pipe("metal", [[32, 31, 175], [32, 31, 160]], 0.012, 8);
     R.pipe("a", [[8, 31, 150], [14, 31, 157], [32, 31, 160], [50, 31, 157], [56, 31, 150]], 0.016, 8); for (const u of [8, 56]) for (const q of [-1, 1]) R.pipe("a", [[u, 31, 150], [u, 31 + q * 9, 146], [u, 31 + q * 10, 151]], 0.008, 6);
   }),
+  /* Home elevator without a shaft: a cabin with windows and a half-height door that runs between two posts from the floor to the ceiling. */
+  homeElevator: model((f, b, d, h) => {
+    const p = min(0.09, b * 0.09), u1 = p + 0.005, u2 = b - u1, w = d * 0.5, t = 0.03, y0 = 0.05, y1 = min(1.1, h * 0.46), y2 = h * 0.83, k = 0.035, m = (u1 + u2) / 2;
+    for (const u of [0, b - p]) { f.box("steel", u, u + p, w - 0.06, w + 0.06, 0, h); f.box("dark", u ? u - 0.004 : u + p, u ? u : u + p + 0.004, w - 0.02, w + 0.02, 0, h); }
+    f.soft("a", u1, u2, 0, d, 0, y0, 0.012); f.box("b", u1 + t, u2 - t, 0.02, d - t, y0, y0 + 0.006); f.soft("a", u1, u2, 0, d, y2, h * 0.985, 0.05); f.box("glow", m - 0.18, m + 0.18, w - 0.1, w + 0.1, y2 - 0.004, y2);
+    f.box("a", u1, u2, d - t, d, y0, y1); f.box("glass", u1 + k, u2 - k, d - t * 0.6, d - t * 0.4, y1, y2); for (const u of [u1, u2 - t]) { f.box("a", u, u + t, k, d - t, y0, y1); f.box("glass", u + t * 0.4, u + t * 0.6, k, d - k, y1, y2); for (const v of [0, d - k]) f.box("a", u, u + k * (u === u1 ? 1 : 0.86), v, v + k, y0, y2); }
+    f.box("a", u1 + k, u2 - k, 0.008, 0.03, y0 + 0.006, y1); f.box("b", u1 + k + 0.03, u2 - k - 0.03, 0.004, 0.009, y0 + 0.06, y1 - 0.06); f.box("steel", u2 - k - 0.09, u2 - k - 0.07, -0.02, 0.006, y1 * 0.62, y1 * 0.86); for (const y of [0.62, 0.84]) f.box("steel", u2 - k - 0.09, u2 - k - 0.07, -0.02, 0.008, y1 * y, y1 * (y + 0.02));
+    f.pipe("steel", [[u1 + t, d * 0.3, y1 * 0.88], [u1 + t + 0.05, d * 0.34, y1 * 0.88], [u1 + t + 0.05, d * 0.8, y1 * 0.88], [u1 + t, d * 0.84, y1 * 0.88]], 0.014, 8); f.box("steel", u2 - t - 0.02, u2 - t, w - 0.06, w + 0.06, y1 * 0.96, y1 * 0.96 + 0.26); for (const v of [0, 1, 2]) f.box(v ? "glow" : "stop", u2 - t - 0.026, u2 - t - 0.02, w - 0.018, w + 0.018, y1 * 0.96 + 0.03 + 0.075 * v, y1 * 0.96 + 0.066 + 0.075 * v);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -85,4 +94,5 @@ export const rows = {
   grabRail: {"group":"Other","m":[45,8.2,3.2],"f":["#c3c7cb","#a9aeb4"],"modeKey":"floor","mount":"wall","up":90,"template":"grabRail"},
   hospitalBed: {"group":"Other","m":[102,224,100],"f":["#dfe7ea","#a9b2b8"],"modeKey":"floor","pal":{"wood":"#c9a271","dark":"#33363a","white":"#f6f7f6"},"template":"hospitalBed"},
   patientLift: {"group":"Other","m":[64,122,180],"f":["#e9ecee","#3f6f8a"],"modeKey":"floor","pal":{"dark":"#33363a","metal":"#b9bec3"},"template":"patientLift"},
+  homeElevator: {"group":"Other","m":[105,76.5,239],"f":["#eceae4","#9a9f9d"],"modeKey":"floor","pal":{"steel":"#b9bec3","dark":"#2b2d31","glow":"#f4e8c8","stop":"#c8483a"},"template":"homeElevator"},
 };

@@ -1,5 +1,5 @@
 // One room's day in Time travel: when it was used, when its lamps were lit, and what the history does not know. The numbers are room-day.js's, from the
-// history Time travel has already fetched: nothing is asked for here. Not known is written "Not known" and drawn striped, never as empty.
+// history Time travel fetches when it is opened: nothing is asked for here. Not known is written "Not known" and drawn striped, never as empty.
 import { roomDay, roomSources, dayOf } from "./room-day.js";
 import { TIME_COLOR } from "./style.js";
 import { esc } from "./text.js";

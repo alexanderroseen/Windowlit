@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 
 /* The catalogue is divided into parts, so that a home fetches the drawings of the furniture it has and not of everything there is. */
 globalThis.self = globalThis;
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), fetched = []; let offline = '';
+const packed = existsSync(new URL('../pack/load.js', base)), PACK = new URL('../pack/', base).href;   // a release with few files: the parts lie together in packs
 registerHooks({ load(url, context, next) {
-  const name = url.startsWith(base.href) ? url.slice(base.href.length) : ''; if (name) fetched.push(name);
+  const name = url.startsWith(base.href) ? url.slice(base.href.length) : url.startsWith(PACK) ? 'pack/' + url.slice(PACK.length) : ''; if (name) fetched.push(name);
   if (offline && name === offline) throw new Error('offline');
   return next(url, context);
 } });
@@ -19,6 +21,7 @@ test('a home with three pieces of furniture fetches their three parts and nothin
   const home = { fm_a: { type: 'mirrorCabinet' }, fm_b: { type: 'nightstand' }, fm_c: { type: 'ribbedDoorMat' }, fm_d: { type: 'sofa' }, fm_e: { type: 'ribbedDoorMat' }, fm_f: { hidden: true }, fm_g: null };
   assert.deepEqual(partsFor(home), ['bathroom', 'simple', 'textiles']); fetched.length = 0;
   await Promise.all(partsFor(home).map(loadPart));
+  if (packed) return assert.deepEqual(fetched.filter((name) => /catalogue|drawing|home-templates/.test(name)), ['pack/catalogue.js'], 'the pack with the common parts, no other part of the catalogue');
   assert.deepEqual([...fetched].sort(), ['former.js', 'home-templates-base.js', 'home-templates-bathroom.js', 'home-templates-simple.js', 'home-templates-textiles.js']);
 });
 test('what stands in different homes lies in different parts: a socket does not fetch the speakers, nor a car the caravan', () => {
@@ -32,8 +35,9 @@ test('a home with only the furniture that is drawn from the start fetches no par
 test('a part is fetched once, and a part that failed can be fetched again', async () => {
   fetched.length = 0; await loadPart('bathroom'); assert.deepEqual(fetched, []);
   assert.equal(loadPart('laundry'), loadPart('laundry'));
-  offline = 'home-templates-fitness.js'; await assert.rejects(loadPart('fitness')); offline = '';
-  assert.ok((await loadPart('fitness')).rows.dumbbellStand);
+  const [part, type, file] = packed ? ['gardening', 'gardenGate', 'pack/catalogue-garden.js'] : ['fitness', 'dumbbellStand', 'home-templates-fitness.js'];
+  offline = file; await assert.rejects(loadPart(part)); offline = '';
+  assert.ok((await loadPart(part)).rows[type]);
 });
 test('every type lies in one part, and the part has its drawing and the same row as the catalogue', async () => {
   const { loadCatalogue, partErrors, partRows } = await import('./check-catalogue.mjs'), all = await loadCatalogue();
@@ -55,5 +59,6 @@ test('home-templates.js has every drawing of the parts, with exactly the same po
 });
 test('the tools have the same solid as the garden, so that a sofa does not fetch the garden', async () => {
   const [tools, garden] = await Promise.all(['home-templates-base.js', 'garden-templates.js'].map((name) => import(new URL(name, base))));
-  assert.equal(String(tools.solid).replaceAll('\r', ''), String(garden.solid).replaceAll('\r', ''));
+  const text = (f) => String(f).replaceAll('\r', '').replace(/^function [\w$]+/, 'function');   // in a pack one of them has another name
+  assert.equal(text(tools.solid), text(garden.solid));
 });

@@ -1,6 +1,6 @@
-// Energy: thin lines from the electricity meter to what draws the most. One mesh, one draw call; the width on the screen is the power.
+// Energy: thin lines from the electricity meter to what draws the most, and to it from what gives: solar panels and a home battery. One mesh, one draw call; the width on the screen is the power.
 // Loaded by energy.js when a meter with a place and an appliance with a place are found. Nothing here is specific to one home.
-import { THREE, textSign, tagSign } from "../overview.js";
+import { THREE, textSign, tagSign, heedSign } from "../overview.js";
 import { powerText } from "./system/units.js";
 
 export const LINES_MAX = 6, LINE_MIN_W = 5, FULL_W = 3000, FLOW_MS = 30000;
@@ -22,6 +22,21 @@ export function linesFor(appliances, place, meter, max = LINES_MAX) {
   return [...at.values()].sort((a, b) => b.w - a.w).slice(0, max);
 }
 
+const GIVES = { sun: 0xffd23d, battery: 0x58d6a6 };
+/** What gives power to the home, or is filled by it: the solar panels, and the battery, which goes both ways. view = readEnergy, ids = { sun, battery }. into = towards the meter. */
+export function sourcesFor(view, ids, place, meter, names) {
+  const out = [];
+  if (meter && view) for (const kind of ["sun", "battery"]) {
+    const w = view[kind] && view[kind].w, id = ids[kind], p = id && w != null && Math.abs(w) >= LINE_MIN_W && (kind !== "sun" || w > 0) ? place(id) : null;
+    if (!p || Math.hypot(p.x - meter.x, p.y - meter.y, p.z - meter.z) < 0.3) continue;
+    out.push({ key: kind, kind, p, w: Math.abs(w), into: w > 0, tint: GIVES[kind], itemList: [{ id, nameLabel: names[kind], w: Math.abs(w) }] });
+  }
+  return out;
+}
+/** How fast the dots run: whole steps, so that they never jump when the time starts again. */
+export const pace = (w) => (w < 500 ? 1 : w < 2000 ? 2 : 3);
+const hue = (l, color) => (l.tint != null ? new THREE.Color(l.tint) : color(l.w));
+
 /** A bow over the furniture, higher the further it goes. */
 export function bow(a, b, n = STEPS) {
   const far = Math.hypot(b.x - a.x, b.z - a.z), top = 2 * (Math.max(a.y, b.y) + 0.4 + far * 0.16) - (a.y + b.y) / 2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, out = [];
@@ -40,17 +55,17 @@ export function nearest(lines, x, y, reach = 18) {
   return best;
 }
 
-const VERT = `attribute vec3 next; attribute vec4 info; attribute vec3 tint; uniform vec2 size; varying vec3 vTint; varying vec3 vAt;
+export const VERT = `attribute vec3 next; attribute vec4 info; attribute vec3 tint; uniform vec2 size; varying vec3 vTint; varying vec4 vAt;
 void main(){
   vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(next, 1.0);
   vec2 way = (b.xy / b.w - a.xy / a.w) * size * info.w; float far = length(way); way = far > 0.0001 ? way / far : vec2(1.0, 0.0);
   float half_ = info.y * 0.5 + ${CASING.toFixed(1)};
   a.xy += vec2(-way.y, way.x) * info.x * half_ * 2.0 / size * a.w;
-  vTint = tint; vAt = vec3(info.x * half_, info.y * 0.5, info.z); gl_Position = a;
+  vTint = tint; vAt = vec4(info.x * half_, info.y * 0.5, info.z, abs(info.w)); gl_Position = a;
 }`;
-const FRAG = `uniform float time, flow; varying vec3 vTint; varying vec3 vAt;
+export const FRAG = `uniform float time, flow; varying vec3 vTint; varying vec4 vAt;
 void main(){
-  float edge = abs(vAt.x), core = 1.0 - smoothstep(vAt.y - 0.4, vAt.y + 0.4, edge), wave = fract(vAt.z * 0.45 - time);
+  float edge = abs(vAt.x), core = 1.0 - smoothstep(vAt.y - 0.4, vAt.y + 0.4, edge), wave = fract(vAt.z * 0.45 - time * floor(vAt.w + 0.5));
   float spot = flow * smoothstep(0.62, 0.9, wave) * (1.0 - smoothstep(0.9, 1.0, wave));
   gl_FragColor = vec4(mix(vec3(0.02), mix(vTint, vec3(1.0), spot * 0.75), core), mix(0.7, 1.0, core));
   #include <colorspace_fragment>
@@ -59,11 +74,11 @@ void main(){
 export function geometry(lines, meter, color) {
   const pos = [], next = [], info = [], tint = [], index = [];
   for (const l of lines) {
-    const p = (l.path = bow(meter, l.p)), c = color(l.w), wide = lineWidth(l.w); let along = 0;
+    const p = (l.path = l.into ? bow(l.p, meter) : bow(meter, l.p)), c = hue(l, color), v = pace(l.w), wide = lineWidth(l.w); let along = 0;
     p.forEach((q, i) => {
       if (i) along += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1], q[2] - p[i - 1][2]);
       const last = i === p.length - 1, o = p[last ? i - 1 : i + 1], n = pos.length / 3;
-      for (const side of [-1, 1]) { pos.push(...q); next.push(...o); info.push(side, wide, along, last ? -1 : 1); tint.push(c.r, c.g, c.b); }
+      for (const side of [-1, 1]) { pos.push(...q); next.push(...o); info.push(side, wide, along, last ? -v : v); tint.push(c.r, c.g, c.b); }
       if (!last) index.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
     });
   }
@@ -74,7 +89,8 @@ export function geometry(lines, meter, color) {
 }
 
 export class EnergyLines {
-  constructor(k, group, { color, chosen }) {
+  constructor(k, group, { color, chosen, say }) {
+    this.say = say;   // what a battery does, in words
     this.k = k; this.group = group; this.color = color; this.onChosen = chosen; this.lines = []; this.keyName = ""; this.pick = null; this.now = 0;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { size: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, flow: { value: 0 } } });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.name = "energy_lines"; this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; this.mesh.raycast = () => {}; this.mesh.visible = false;
@@ -86,38 +102,45 @@ export class EnergyLines {
   }
   shows(id) { return this.mesh.visible && this.lines.some((l) => l.itemList.some((x) => x.id === id)); }
   /** Returns true when something in the picture changed. */
-  update(lines, meter, total) {
+  update(lines, meter, total, grid = null) {
     const was = this.keyName;
-    this.keyName = lines.length ? [meter.x, meter.y, meter.z].map((v) => v.toFixed(2)).join() + "|" + lines.map((l) => `${l.key}:${Math.round(lineWidth(l.w) * 4)}:${this.color(l.w).getHexString()}`).join("|") : "";
+    this.keyName = lines.length ? [meter.x, meter.y, meter.z].map((v) => v.toFixed(2)).join() + "|" + lines.map((l) => `${l.key}:${l.into ? "in" : ""}:${pace(l.w)}:${Math.round(lineWidth(l.w) * 4)}:${hue(l, this.color).getHexString()}`).join("|") : "";
     const fresh = this.keyName !== was, paths = new Map(this.lines.map((l) => [l.key, l.path]));
     this.lines = lines; for (const l of lines) l.path = paths.get(l.key);
     if (fresh) {
       this.mesh.geometry.dispose(); this.mesh.geometry = geometry(lines, meter, this.color); this.mesh.visible = !!lines.length;
       if (!was && lines.length) this.start = performance.now();
     }
-    const text = lines.length && total != null ? powerText(total) : "";
+    const said = lines.length && total != null ? [powerText(total), ...(grid ? [grid] : [])] : [], text = said.join("|"), changed = this.drawTags();
     if (text !== this.totalText || (text && fresh)) {
       this.totalText = text; this.away("hub");
-      if (text) { this.hub = tagSign(textSign([text], { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power", "meter"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.group.add(this.hub); }
+      if (text) { this.hub = tagSign(textSign(said, said.length > 1 ? { width: 400, height: 150, scale: 3.0, frame: "#ffd23d" } : { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power", "meter"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.hub.userData.stays = true; this.group.add(this.hub); }
       return this.drawPick() || true;
     }
-    return this.drawPick() || fresh;
+    return this.drawPick() || fresh || changed;
   }
   choose(key) { this.pick = key; const l = this.lines.find((x) => x.key === key); this.drawPick(); this.onChosen(l || null); this.k._drawNow(); }
   chooseItem(id) { const l = this.lines.find((x) => x.itemList.some((y) => y.id === id)); if (l) this.choose(l.key); return !!l; }
   drawPick() {
-    const l = this.lines.find((x) => x.key === this.pick), rows = l ? (l.itemList.length > 3 ? [...l.itemList.slice(0, 2).map((x) => `${x.nameLabel} ${powerText(x.w)}`), `+${l.itemList.length - 2}: ${powerText(l.itemList.slice(2).reduce((s, x) => s + x.w, 0))}`] : l.itemList.length > 1 ? l.itemList.map((x) => `${x.nameLabel} ${powerText(x.w)}`) : [l.itemList[0].nameLabel, powerText(l.w)]) : null, key = rows ? l.key + rows.join("|") : "";
+    const l = this.lines.find((x) => x.key === this.pick), rows = l && !l.kind ? (l.itemList.length > 3 ? [...l.itemList.slice(0, 2).map((x) => `${x.nameLabel} ${powerText(x.w)}`), `+${l.itemList.length - 2}: ${powerText(l.itemList.slice(2).reduce((s, x) => s + x.w, 0))}`] : l.itemList.length > 1 ? l.itemList.map((x) => `${x.nameLabel} ${powerText(x.w)}`) : [l.itemList[0].nameLabel, powerText(l.w)]) : null, key = rows ? l.key + rows.join("|") : "";
     if (key === (this.pickKey || "")) return false;
     this.pickKey = key; this.away("sign");
-    if (rows) { this.sign = textSign(rows, { width: 320, height: 70 + 60 * rows.length, scale: 2.8, frame: "#" + this.color(l.w).getHexString() }); this.sign.position.set(l.p.x, l.p.y + 0.9, l.p.z); this.sign.renderOrder = 25; this.sign.name = "energy_pick"; this.group.add(this.sign); }
+    if (rows) { this.sign = textSign(rows, { width: 320, height: 70 + 60 * rows.length, scale: 2.8, frame: "#" + this.color(l.w).getHexString() }); this.sign.position.set(l.p.x, l.p.y + 0.9, l.p.z); this.sign.renderOrder = 25; this.sign.name = "energy_pick"; heedSign(this.sign); this.group.add(this.sign); }
+    return true;
+  }
+  /* What gives has its name and its power in sight without a press: colour alone does not say what it is. */
+  drawTags() {
+    const l = this.lines.filter((x) => x.kind), key = l.map((x) => `${x.key}${powerText(x.w)}${x.p.x},${x.p.z}`).join("|"); if (key === (this.tagKey || "")) return false;
+    this.tagKey = key; for (const s of this.tags || []) { s.material.map.dispose(); s.material.dispose(); s.parent && s.parent.remove(s); }
+    this.tags = l.map((x) => { const s = textSign([x.itemList[0].nameLabel, (this.say && this.say(x)) || powerText(x.w)], { width: 320, height: 150, scale: 2.6, frame: "#" + hue(x, this.color).getHexString() }); s.position.set(x.p.x, x.p.y + 0.7, x.p.z); s.renderOrder = 24; s.name = "energy_source"; tagSign(s, "power", x.itemList[0].id).userData.stays = true; this.group.add(s); return s; });
     return true;
   }
   away(n) { const s = this[n]; if (!s) return; s.material.map.dispose(); s.material.dispose(); s.parent && s.parent.remove(s); this[n] = null; }
   frame(r) {
     const u = this.mat.uniforms, now = performance.now(), k = this.k; r.getSize(u.size.value);
-    const on = !k._withoutMotion() && now - this.start < FLOW_MS; u.flow.value = on ? 1 : 0;
-    if (!on) return;
-    u.time.value = ((now - this.start) / 2200) % 1;
+    const on = !k._withoutMotion() && now - this.start < FLOW_MS; u.flow.value = on || k._flowTime != null ? 1 : 0;   // _flowTime: seconds, for a film that is drawn picture by picture
+    if (!on && k._flowTime == null) return;
+    u.time.value = (k._flowTime != null ? k._flowTime / 2.2 : (now - this.start) / 2200) % 1; if (k._flowTime != null) return;
     if (this.waiting) return; this.waiting = true;
     setTimeout(() => { this.waiting = false; if (this.mesh.parent && this.group.visible && k.isConnected) k._drawNow(); }, 45);
   }
@@ -136,6 +159,6 @@ export class EnergyLines {
   }
   stop() {
     const c = this.canvas; if (c) { c.removeEventListener("pointerdown", this.down, true); c.removeEventListener("pointerup", this.up, true); }
-    this.away("hub"); this.away("sign"); this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.parent && this.mesh.parent.remove(this.mesh); this.lines = [];
+    this.lines = []; this.drawTags(); this.away("hub"); this.away("sign"); this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.parent && this.mesh.parent.remove(this.mesh); this.lines = [];
   }
 }

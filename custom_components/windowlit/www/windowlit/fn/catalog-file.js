@@ -1,23 +1,11 @@
 
-import { glbError, CAT_ID, TYPES, newItemId, URL_RE, typeOf, validOnesMeasure, lampField, validOnesColors, nameError } from "./kit.js";
+import { glbError, CAT_ID, TYPES, URL_RE, typeOf, validOnesMeasure, lampField, validOnesColors, nameError } from "./kit.js";
 import { LAMP_FIELD } from "./lamp-build.js";
 export const CATALOG_FORMAT = "sg-katalog", CATALOG_VERSION = 1;
 
 export function catalogFil(custom) {
   return { format: CATALOG_FORMAT, version: CATALOG_VERSION, created: new Date().toISOString(), about: "Custom items for the card: type (kit shape), size in cm [width, depth, height], colors #rrggbb, link as reference.",
     types: Object.keys(TYPES), items: Object.entries(custom).map(([id, x]) => Object.assign({ id }, x)) };
-}
-export function readCatalogFil(t) {
-  if (!t || t.format !== CATALOG_FORMAT) return { error: "The file is not a catalogue file (format sg-katalog)." };
-  if (!Number.isInteger(t.version) || t.version > CATALOG_VERSION) return { error: "The catalogue file has a version the card does not understand." };
-  if (!Array.isArray(t.items)) return { error: "The catalog file has no items list." };
-  const out = {}; let error = 0;
-  for (const p of t.items.slice(0, 500)) {
-    if (!p || typeof p !== "object") { error++; continue; }
-    const { id, ...x } = p, nid = CAT_ID.test(id) && !(id in out) ? id : newItemId("kat_");
-    if (validCatalogEntry(nid, x) === true) out[nid] = x; else error++;
-  }
-  return { poster: out, error };
 }
 export function validCatalogEntry(id, x) {
   if (!CAT_ID.test(id)) return "invalid catalog id";

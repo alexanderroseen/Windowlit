@@ -90,7 +90,7 @@
   ]
  },
  "Plum": {
-  "latin": "Prunus (domestica / salicina × ussuriensis)",
+  "latin": "Prunus domestica / salicina × ussuriensis",
   "sol": "Full sun",
   "solMin": 6,
   "jord": "Rich in humus; clay soil is fine if drained",
@@ -445,7 +445,7 @@
   "lowest": -40
  },
  "Spindle": {
-  "latin": "Euonymus (europaeus / alatus)",
+  "latin": "Euonymus europaeus / alatus",
   "sol": "Sun to part shade",
   "solMin": 3,
   "jord": "Normal garden soil",

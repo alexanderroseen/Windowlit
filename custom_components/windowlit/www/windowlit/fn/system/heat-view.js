@@ -4,7 +4,8 @@ import { t } from "../lang.js";
 import { okS } from "./contract.js";
 import { noHeating } from "./heat-find.js";
 import { HEAT_SOURCES, mainKind } from "./heat-sources.js";
-import { name, num, tempHome, watt } from "./units.js";
+import { workState } from "../item-state.js";
+import { isPower, name, num, powerText, tempHome, watt } from "./units.js";
 
 const n = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const LIVE = ["thermostats", "hotWater", "hotWaterTemp", "supply", "returnTemp", "power", "heatPower", "cop", "thermometers"];
@@ -57,4 +58,46 @@ export function heatingRows(h, v, fmt) {
   if (v.heatPower != null) put("heatPower", t(h, "Gives {p} of heat", { p: fmt.power(v.heatPower) }));
   if (v.cop != null) put("cop", t(h, "Efficiency (COP) {v}", { v: fmt.number(v.cop, 1) }));
   return out;
+}
+
+/* The ground source heat pump: what it does with the ground, which rooms it reaches, and the same in words. The picture is in fn/ground-heat.js. */
+export const PUMP = "groundSourceHeatPump";
+const KINDS = ["floor", "element", "electricHeater", "none"], FROM_GROUND = new Set(["ground", "heatpump"]);
+/** The rooms with underfloor heating: what somebody has chosen under Heat balance (saved = sg_varme), else what the model says. The same rule as heatFor in fn/heat.js. */
+export const floorRooms = (rooms, saved) => (rooms || []).filter((r) => { const own = saved && saved.heat && saved.heat[r.id]; return (KINDS.includes(own) ? own : r.heat) === "floor"; });
+
+/** What the pump does: { mode: "heat" (up from the ground) | "cool" (down into it) | "still" | "unknown", w: electric power or null }. item: the pump, v: readHeating or null.
+    First what the pump is connected to says, then the confirmed power of the heating, when nothing but a heat pump is in it. A pump that only says that it runs takes heat from the ground, unless a thermostat cools and none heats. */
+export function groundState(h, item, v) {
+  const s = item.ent && h.states[item.ent], own = s && isPower(s) ? watt(s) : null, only = !!v && v.sources.length > 0 && v.sources.every((x) => FROM_GROUND.has(x.id)), w = own ?? (only ? v.power : null);
+  const says = (x) => (!x.known || (!x.sign && x.word === "on") ? null : x.sign === "heat" ? "heat" : x.sign === "cool" ? "cool" : x.sign === "run" ? "run" : x.sign ? null : "still");
+  let mode = s ? says(workState(PUMP, s)) : null;
+  if (!mode && w != null) mode = says(workState(PUMP, { entity_id: `sensor.${PUMP}`, state: String(w), attributes: { device_class: "power", unit_of_measurement: "W" } }));
+  if (mode === "run") { const does = (v ? v.thermostats : []).filter((x) => x.kind !== "air").map((x) => x.does); mode = does.includes("cooling") && !does.some((x) => x === "heating" || x === "preheating") ? "cool" : "heat"; }
+  return { mode: mode || "unknown", w: w == null ? null : Math.max(0, w) };
+}
+
+/** The first line says what is in the ground, with the real figures; what is not known is not there. */
+export function groundName(h, g) {
+  if (g.kind === "loop") return [t(h, "Loop in the ground"), ...(g.length ? [t(h, "{n} m of pipe", { n: g.length })] : [])];
+  return [g.count > 1 ? t(h, "{n} boreholes", { n: g.count }) : t(h, "Borehole"), ...(g.depth ? [t(h, g.count > 1 ? "{n} m deep each" : "{n} m deep", { n: g.depth })] : [])];
+}
+/** The same as the picture, in words. o: { rooms: names of the rooms with underfloor heating, placed: false when there is no room for it on the plot } */
+export function groundText(h, g, st, o = {}) {
+  const out = [groundName(h, g).join(", ")];
+  if (o.placed === false) out.push(t(h, g.kind === "loop" ? "There is no room for the loop under the grass, so it is not drawn" : "There is no room for the borehole there, so it is not drawn"));
+  out.push(t(h, { heat: "Heat goes up from the ground to the heat pump", cool: "Heat goes from the home down into the ground", still: "The heat pump is resting", unknown: "It is not known whether the heat pump is working" }[st.mode]));
+  if (st.w != null && (st.mode === "heat" || st.mode === "cool")) out.push(t(h, "The heat pump uses {p}", { p: powerText(st.w) }));
+  out.push(o.rooms && o.rooms.length ? t(h, "Underfloor heating: {l}", { l: o.rooms.join(", ") }) : t(h, "No room is marked with underfloor heating"));
+  return out.join(". ") + ".";
+}
+
+/** Shows it or takes it away, and gives the text for the row ("" = nothing to say). o: the layer (o.k = the card, o.heating = readHeating). Off, in a flat or without a choice nothing is loaded and nothing is drawn. */
+export function showGround(o, h, on) {
+  const k = o.k, any = on && k._data && k._data.type !== "apartment" && Object.values(k._fmStorage || {}).some((f) => f && f.type === PUMP && f.ground && !f.hidden);
+  o.groundOn = !!any;
+  if (!any) { if (o.ground) { o.ground.stop(); o.ground = null; } return ""; }
+  if (!o.groundLib) { o.groundLoad ||= import("../ground-heat.js").then((m) => { o.groundLib = m; if (o.groundOn) o.update(k._hass, true); }).catch((e) => { o.groundLoad = null; console.error("windowlit: the heat from the ground could not be loaded", e); }); return ""; }
+  o.ground ||= new o.groundLib.GroundHeat(k, () => { if (o.groundOn) o.update(k._hass, true); });
+  return o.ground.update(h, o.heating);
 }

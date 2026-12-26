@@ -176,7 +176,7 @@ test('a shed from the catalogue has a roof that can turn white: a part of its ow
     const wide = (q, a) => { const v = q.p.filter((_, i) => i % 3 === a); return Math.max(...v) - Math.min(...v); };
     assert.ok(wide(white[0], 0) * wide(white[0], 2) > share * t.m[0] * t.m[1], `${type}: the snow covers it`);
   }
-  for (const type of ['playhouse', 'pitchedShed', 'porchPlayhouse', 'slopedWoodStore', 'sheetPatioRoof', 'carport', 'patioRoof']) {
+  for (const type of ['playhouse', 'pitchedShed', 'porchPlayhouse', 'slopedWoodStore', 'sheetPatioRoof', 'cornerPatioRoofLeft', 'cornerPatioRoofRight', 'carport', 'patioRoof']) {
     const t = TYPES[type], { o } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }), white = o.d.filter((part) => part.snow);
     assert.equal(white.length, 1, type); const v = (a) => white[0].p.filter((_, i) => i % 3 === a), wide = (a) => Math.max(...v(a)) - Math.min(...v(a));
     assert.ok(wide(0) * wide(2) > 0.9 * t.m[0] * t.m[1] && Math.max(...v(1)) > 0.95 * t.m[2], `${type}: the snow covers the roof`);
@@ -205,7 +205,7 @@ test('solar panels lie on the roof of a carport, a patio roof and a shed, in its
     const layer = { fm_carrier01: item(id, 30, 5, 0, { aimDir }) }, d = furnished(HOMES.none, layer), v = aimDir * Math.PI / 180, q = TYPES[id].m[1] < 150 ? 0 : TYPES[id].m[1] / 400, x = 30 + q * Math.sin(v), z = 5 + q * Math.cos(v);
     for (const type of ON_ROOF) {
       const e = editor(d, layer), why = `${type} on ${id} turned ${aimDir}`; e.type(type); if (type === 'solarRoofPanels') { e.m.others({ target: { dataset: { f: 'm0' }, value: '90' } }, false); e.m.others({ target: { dataset: { f: 'm1' }, value: '80' } }, false); }
-      const u = e.tap(x, top(d, x, z), z); assert.ok(Math.hypot(u.x - x, u.z - z) < 0.001, why); assert.equal(u.roof, true, why); assert.ok(u.y > 1, why); if (type === 'solarRoofPanels' || UPRIGHT.has(type)) even(d, u, why, id === 'sheetPatioRoof' ? 0.032 : 0.025);   // the strips over its joints are 3 cm high
+      const u = e.tap(x, top(d, x, z), z); assert.ok(Math.hypot(u.x - x, u.z - z) < 0.001, why); assert.equal(u.roof, true, why); assert.ok(u.y > 1, why); if (type === 'solarRoofPanels' || UPRIGHT.has(type)) even(d, u, why, /PatioRoof/.test(id) ? 0.032 : 0.025);   // the strips over its joints are 3 cm high
       const w = u.aimDir * Math.PI / 180, fall = top(d, x, z) - top(d, x + Math.sin(w) * 0.1, z + Math.cos(w) * 0.1);
       if (/slopes/.test(e.said.at(-1))) { if (!UPRIGHT.has(type)) { sloping++; assert.ok(fall > 0.005, why + ': the low side is the front'); } } else assert.match(e.said.at(-1), /^On a flat roof\./, why);
     }

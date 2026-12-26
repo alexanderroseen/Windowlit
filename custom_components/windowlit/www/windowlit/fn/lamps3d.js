@@ -1051,7 +1051,7 @@ class Lamps3d {
     const mats = [];
     for (const G of this._glowL || []) { mats.push(G.halo.material); if (G.pool) mats.push(G.pool.material); if (G.sheen) mats.push(G.sheen.mat); }
     for (const U of this._upDownward || []) for (const m of U.pylon) mats.push(m.material);
-    for (const m of mats) if (m && !m.toneMapped) { m.toneMapped = true; m.needsUpdate = true; }
+    for (const m of mats) if (m && !m.toneMapped) { m.toneMapped = true; if (m.blending === THREE.AdditiveBlending) m.defines = { ...m.defines, LIGHT_LAYER: 1 }; m.needsUpdate = true; }
     const including = this._lightWith || new Set((this._point || []).map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
     const own = this._lightOwn, L = [], room = (this._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
     for (const k of known) {

@@ -6,7 +6,7 @@ import { DRAWING_COLOR as RF, ask } from "./style.js";
 import { OUTDOOR, surface, planMode } from "./planbuild.js";
 import { t as say, say as tell } from "./lang.js";
 import { chooseArea, linkedPlan, outdoorAreas } from "./room-areas.js";
-import { MATERIAL } from "./planbuild-ground.js";
+import { MATERIAL, SURFACE_H, isWet, surfaceHeight } from "./planbuild-ground.js";
 import { bedMethods, BED_TOOL } from "./drawer-borders.js";
 import { greeneryMethods, GREENERY_TOOLS, num, r2, lengthM, readLine, text as cornerText, choice } from "./drawer-green.js";
 
@@ -72,12 +72,15 @@ export const outdoorMethods = {
       ${this.bedList(v)}
       ${plot ? `<div class="rtpost" role="group" aria-label="Plot boundary"><p class="rthj">${esc(tell("Plot boundary {a} m²", { a: number(Math.abs(surface(plot)), 0) }))}</p>${corner("plot", plot)}<button type="button" class="rtk" data-kr="outdoor:away:plot">Remove the plot boundary</button></div>` : ""}
       ${mark.map((m, i) => `<div class="rtpost" role="group" aria-label="${esc(tell("Ground surface {n}", { n: i + 1 }))}"><label for="rtus-${esc(m.id)}">${esc(tell("Ground surface {n}, {a} m²", { n: i + 1, a: number(Math.abs(surface(m.p)), 0) }))}<select id="rtus-${esc(m.id)}" data-ute="sort:${esc(m.id)}">${choice(SORT, m.sort)}</select></label>
+        ${isWet(m.sort) ? "" : `<div class="rtpar"><label for="rtuc-${esc(m.id)}">Colour<input id="rtuc-${esc(m.id)}" data-ute="colour:${esc(m.id)}" type="color" style="min-height:44px" value="${esc(m.colour || MATERIAL[m.sort].c)}"></label>
+        <label for="rtuv-${esc(m.id)}">Height above the ground (m)<input id="rtuv-${esc(m.id)}" data-ute="over:${esc(m.id)}" inputmode="decimal" value="${esc(number(m.h == null ? surfaceHeight(m.sort) : m.h, 2))}" autocomplete="off"></label></div>`}
         ${corner(m.id, m.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(m.id)}">${esc(tell("Remove ground surface {n}", { n: i + 1 }))}</button></div>`).join("")}
       ${deck.map((d, i) => `<div class="rtpost" role="group" aria-label="${esc(tell("Deck {n}", { n: i + 1 }))}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">${esc(tell("Deck {n}: height (m)", { n: i + 1 }))}<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
         <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>${esc(tell("Edge {n} ({a} m)", { n: k + 1, a: number(lengthM(q, d.p[(k + 1) % d.p.length]), 1) }))}</option>`).join("")}</select></label>
+        <label for="rtuc-${esc(d.id)}">Colour<input type="color" style="min-height:44px" id="rtuc-${esc(d.id)}" data-ute="colour:${esc(d.id)}" value="${esc(d.colour || MATERIAL.wood.c)}"></label>
         ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">${esc(tell("Remove deck {n}", { n: i + 1 }))}</button></div>`).join("")}</div></details>
-      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div><div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>
+      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this._neighbourHouse ? `<p class="rthj">${esc(tell("Neighbours and roads are only shown around the main house. They are fetched for the place set in Home Assistant, and this house has no place of its own."))}</p>` : `<div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>`}
       ${this.outdoorRoadPanel()}</div></details></div>`;
   },
 
@@ -87,7 +90,9 @@ export const outdoorMethods = {
     this._neighbourLast = true;
     this._neighbourData = null;
     try {
-      const g = await this.k._readOut("sg_grannskap"); this._neighbourAbout = g && g.fetched ? String(g.fetched) : "";
+      // It lies around the place set in Home Assistant, the main house's: around another house it would be somebody else's street.
+      this._neighbourHouse = (this.k._source && (await this.k._source()).house) || "";
+      const all = await this.k._readOut("sg_grannskap"), g = all && (all.house ?? "#") === "#" + this._neighbourHouse ? all : null; this._neighbourAbout = g && g.fetched ? String(g.fetched) : "";
       if (g && g.roads && g.roads.length) { this._roadLib ||= { ...(await import("./road-place.js")), ...(await import("./planbuild-neighbors.js")) }; this._neighbourData = g; }
     } catch (e) { this._neighbourAbout = ""; }
     this.drawSide(); this.draw();
@@ -164,6 +169,7 @@ export const outdoorMethods = {
     this.drawSide();
   },
   async outdoorNeighbour() {
+    if (this._neighbourHouse) return;
     const h = this.k._hassLive || this.k._hass;
     if (!h || !h.callWS) return this.notify("The neighbourhood can only be fetched in Home Assistant.", true);
     const ja = await ask(this.k, { title: "Fetch the neighbourhood?", text: "Your home’s approximate location (±100 m) is sent to OpenStreetMap to fetch nearby houses and roads. No name or address is sent. Data © OpenStreetMap contributors (ODbL).", ja: "Fetch", no: "Cancel" });
@@ -203,8 +209,10 @@ export const outdoorMethods = {
       if (other) return error(tell("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || tell("another room") }));
       this.before(); chooseArea(x, t.value);
     }
-    else if (a === "sort") { this.before(); x.sort = t.value; }
+    else if (a === "sort") { this.before(); x.sort = t.value; delete x.colour; delete x.h; }   // the colour and the height were those of the other kind
     else if (a === "railing") { this.before(); x.railing = t.value; }
+    else if (a === "colour") { this.before(); if (x.sort && t.value === MATERIAL[x.sort].c) delete x.colour; else x.colour = t.value; }
+    else if (a === "over") { const n = num(t.value), [low, high] = SURFACE_H; if (!(n >= low && n <= high)) return error(tell("Write a height between {a} and {b} metres.", { a: low, b: number(high, 1) })); this.before(); if (Math.abs(n - surfaceHeight(x.sort)) < 0.005) delete x.h; else x.h = r2(n); }
     else if (a === "stairs") { this.before(); const k = t.value === "" ? null : Number(t.value); x.stairs = k == null ? null : { edge: k, pos: Math.max(0, r2(lengthM(x.p[k], x.p[(k + 1) % x.p.length]) / 2 - 0.6)), width: 1.2 }; }
     this.outdoorNewItem(); return true;
   },
@@ -279,9 +287,9 @@ export const outdoorMethods = {
     };
     x.font = "600 13px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
     this.outdoorRoadDraw(x, label);
-    for (const m of pl.mark || []) { x.globalAlpha = 0.55; track(m.p); x.fillStyle = sortColor(m.sort); x.fill(); x.globalAlpha = 1; pattern(m.sort, m.p); }
+    for (const m of pl.mark || []) { x.globalAlpha = 0.55; track(m.p); x.fillStyle = m.colour || sortColor(m.sort); x.fill(); x.globalAlpha = 1; pattern(m.sort, m.p); }
     for (const d of pl.deck || []) {
-      x.globalAlpha = 0.75; track(d.p); x.fillStyle = MATERIAL.wood.c; x.fill(); x.globalAlpha = 1; pattern("trall", d.p); x.strokeStyle = RF.text; x.lineWidth = 1.5; track(d.p); x.stroke();
+      x.globalAlpha = 0.75; track(d.p); x.fillStyle = d.colour || MATERIAL.wood.c; x.fill(); x.globalAlpha = 1; pattern("trall", d.p); x.strokeStyle = RF.text; x.lineWidth = 1.5; track(d.p); x.stroke();
       const t = d.stairs; if (t && d.p[t.edge]) {
         const a = d.p[t.edge], b = d.p[(t.edge + 1) % d.p.length], L = lengthM(a, b) || 1, pt = (m) => this.toSk([a[0] + (b[0] - a[0]) * m / L, a[1] + (b[1] - a[1]) * m / L]);
         x.strokeStyle = RF.current; x.lineWidth = 7; x.beginPath(); x.moveTo(...pt(Math.min(t.pos, L))); x.lineTo(...pt(Math.min(t.pos + t.width, L))); x.stroke();

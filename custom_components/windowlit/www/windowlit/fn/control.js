@@ -5,24 +5,10 @@ import { ask } from "./style.js";
 import { listCard, say, why } from "./lang.js";
 import { linked } from "./inred-ha.js";
 import { timeText, workOf } from "./item-state.js";
-import { named, thingIn } from "./name-words.js";
+import { ON_OF, asksOff, OFF_WORDS } from "./ask-first.js";
 
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
 const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
-const ON_OF = new Set(["switch", "fan", "input_boolean", "humidifier"]);
-// What does harm when it is switched off by mistake. Fridges and hot water are in name-words.js; here is the rest: aquariums, ventilation and boilers, pumps, networks, alarms and
-// medical equipment. The first line reads parts of words, so "Kylpyhuone" (a bathroom), "Decoration", "Pumpkin" and "Servering" are taken out. A fan ("Lüfter", "Ventilador") is not ventilation.
-const IMPORTANT = /frys|kyl(?!py|ie|e(?!n|l))|freezer|fridge|router|modem|server(?!ing)|proxmox|\bnas\b|deco(?!r)|unifi|pump(?!kin)|varmvatten|akvari|larm|ventilation|ftx/i;
-const HARM = named("kühl(?:truhe|box)*|koelvries*|kylmiö*|kylmäkaap*|viinikaap*|chłodziark*|heladera|surgelatore"
-  + "|*a(?:qu|kv|kw)ari*|*akvaario*|acuario*|acquari*|terrari*|terraario*|pecera"
-  + "|*lüftung(?:s*)?|kwl|*ventilatiesysteem|*ventilatie(?:box|unit)?|wtw|*ventilasjon*|*ilmanvaihto*|vmc|ventilación|ventilazione|wentylacj*|rekuperat*|mvhr"
-  + "|boiler(?! ?(?:room|raum|ruimte))*|*heizkessel*|durchlauferhitzer*|cv ?ketel|chaudière|cumulus|caldera|caldaia|calentador(?: de agua)?|termo eléctrico|bojler*|kocioł|kotła|podgrzewacz* wody|*varaaja*|vandvarmer*|varmt(?:vands|vanns)*"
-  + "|*pomp|pompes?|pomp(?:a|y)|bombas?(?: de)?|*pumppu*"
-  + "|routeur|ruter*|reitit*|rúter|enrutador|modeemi*|módem|serveur|servidor|palvelin*|palvelime*|serwer*|fritz ?box*|(?:free|live)box"
-  + "|*hälyt*|*varoit*|antifurt*|einbruch*|inbraak*"
-  + "|cpap|bipap|respira(?:t|d)*|andningsapparat*|(?:medical|breathing) (?:device|equipment|machine|cpap)|medicinsk(?:t|a)?|medizin(?:isch|gerät|technik)*|medisch*|medisinsk*|lääkint*|appareil médical|(?:equipo|aparato) médico|(?:apparecchio|dispositivo) medico|medyczn*"
-  + "|oxygen*|syrgas*|*sauerstoff*|*zuurstof*|(?:oksygen|syre|ilt)(?:koncentrator|konsentrator|apparat)*|happi(?:rikas|kone|laite)*|oxygène|oxígeno|ossigeno|tlenu|tlenow*|*beatmung*|beademing*|hengityskone*|dial(?:ys|is|iz)*|insulin*|insuliin*");
-const important = (s) => IMPORTANT.test(s) || thingIn(s, "fridge water") || HARM(s);
 const DEAD = new Set(["unavailable", "unknown"]);
 const QUESTIONS = {
   "lock.unlock": ["Unlock", "The door can be opened from outside until it is locked again."], "lock.open": ["Open", "The door opens."], "lock.lock": ["Lock", ""],
@@ -83,7 +69,7 @@ export class Control {
   responding(ent) { const s = this.k._stat(ent); return !!s && !DEAD.has(s.state); }
   turnedOn(ent) { return this.responding(ent) && onMode(ent, this.k._stat(ent)); }
 
-  askFirst(ent, turnedOn) { const v = this.k._common && this.k._common.ask[ent]; return typeof v === "boolean" ? v : !turnedOn && this.controllable(ent) === "turnedOn" && important(ent + " " + this.k._name(ent)); }
+  askFirst(ent, turnedOn) { const v = this.k._common && this.k._common.ask[ent]; return turnedOn ? v === true : asksOff(ent, this.k._name(ent), v); }   // the quick card and the dashboard have the same rule for off
 
   modeText(ent) {
     const s = this.k._stat(ent); if (!s) return "Does not exist";
@@ -189,7 +175,8 @@ export class Control {
     if (!goal.length) { if (deadOnes.length) this.receipt(say("{a} is not responding right now.", { a: listCard(k._hass, deadOnes.map((e) => k._name(e))) }), { error: true }); return false; }
     const fr = goal.filter((e) => this.askFirst(e, turnedOn));
     if (fr.length) {
-      if (!(await ask(k, { title: say(fr.every((e) => dom(e) === "light") ? (turnedOn ? "Turn on {a}?" : "Turn off {a}?") : turnedOn ? "Switch on {a}?" : "Switch off {a}?", { a: listCard(k._hass, fr.map((e) => k._name(e))) }), text: turnedOn ? "It is set to ask first." : "Is usually on, or is set to ask first.", ja: fr.every((e) => dom(e) === "light") ? (turnedOn ? "Turn on" : "Turn off") : turnedOn ? "Switch on" : "Switch off", no: "Cancel", dangerous: !turnedOn }))) return false;
+      const [title, text, ja] = !turnedOn ? OFF_WORDS(fr) : fr.every((e) => dom(e) === "light") ? ["Turn on {a}?", "It is set to ask first.", "Turn on"] : ["Switch on {a}?", "It is set to ask first.", "Switch on"];
+      if (!(await ask(k, { title: say(title, { a: listCard(k._hass, fr.map((e) => k._name(e))) }), text, ja, no: "Cancel", dangerous: !turnedOn }))) return false;
       goal = goal.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn); if (!goal.length || this.blocked(goal[0])) return false;
     }
     const before = goal.map((e) => [e, this.remembers(e)]), light = goal.every((e) => dom(e) === "light"), nameLabel = o.nameLabel || listCard(k._hass, goal.map((e) => k._name(e)));

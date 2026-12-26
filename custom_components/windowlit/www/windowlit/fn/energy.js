@@ -240,14 +240,31 @@ export default {
   },
 
   // Lines from the meter to what draws the most. Without a place for the meter there are none, and the numbers stand by the appliances as before.
-  meterPlace() { return this.c.total && this.total != null ? this.place(this.c.total) : null; },
+  meterPlace() {
+    if (!this.c.total || this.total == null) return null;
+    const p = (this.c.sys && ((this.k._fn.sysLib && this.k._fn.sysLib.bound(this.k, "energy")) || {}).parts) || {};
+    return this.place(this.standing([this.c.total, ...["total", "house"].flatMap((r) => (p[r] || []).map((x) => x.id)).filter(Boolean)]) || this.c.total);
+  },
+  /* The first that stands somewhere of its own in the drawing: the middle of its room is only a guess. */
+  standing(ids) {
+    const R = this.h.entities || {}, ank = this.anchor || (this.anchor = this.k._entAnchor ? this.k._entAnchor() : {}), of = (id) => R[id] && R[id].device_id;
+    return ids.find((id) => this.c.items[id] || ank[id] || (of(id) && Object.values(R).some((e) => e.device_id === of(id) && ank[e.entity_id])));
+  },
+  /* The sensors of the solar panels and the home battery: first the one that has a place of its own in the drawing. */
+  givers() {
+    const p = ((this.k._fn.sysLib && this.k._fn.sysLib.bound(this.k, "energy")) || {}).parts || {}, one = (...roles) => { const l = roles.flatMap((r) => p[r] || []).map((x) => x.id).filter(Boolean); return this.standing(l) || l.find((id) => this.place(id)); };
+    return { sun: one("sun"), battery: one("batteryPower", "battery") };
+  },
+  gives() { const v = this.c.sys && this.view; return !!v && !!((v.sun && v.sun.w >= MIN_W) || (v.battery && Math.abs(v.battery.w || 0) >= MIN_W)); },
   drawLines() {
-    const meter = this.flow ? this.meterPlace() : null, has = meter && this.appliances.some((x) => x.w != null && x.w >= MIN_W && this.place(x.id));
+    const meter = this.flow ? this.meterPlace() : null, has = meter && (this.appliances.some((x) => x.w != null && x.w >= MIN_W && this.place(x.id)) || this.gives());
     if (has && !this.linesLib) { this.linesLoad ||= import(new URL("./energy-lines.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { this.linesLib = m; if (this.grp) this.draw3d(); }).catch((e) => { console.error("windowlit: the energy lines could not be loaded", e); }); return false; }
     if (!this.linesLib) return false;
     if (!has) { if (!this.lines) return false; this.lines.stop(); this.lines = null; return true; }
-    this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: elColor, chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${this.catText(x)}`).join(" · ") : "") });
-    return this.lines.update(this.linesLib.linesFor(this.appliances, (id) => this.place(id), meter), meter, this.total);
+    this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: elColor, say: (l) => (l.kind === "battery" ? tr(this.h, l.into ? "Gives {p}" : "Charges {p}", { p: powerText(l.w) }) : ""), chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${l.kind ? powerText(x.w) : this.catText(x)}`).join(" · ") : "") });
+    const v = this.c.sys ? this.view : null, place = (id) => this.place(id), g = v && !this.gridOnly && v.has && (v.has.sun || v.has.battery) ? v.grid.w : null;
+    const give = this.linesLib.sourcesFor(v, this.givers(), place, meter, { sun: tr(this.h, "Solar panels"), battery: tr(this.h, "Home battery") });
+    return this.lines.update([...give, ...this.linesLib.linesFor(this.appliances, place, meter)], meter, this.total, g != null ? tr(this.h, g < 0 ? "Sells {p}" : "Buys {p}", { p: powerText(Math.abs(g)) }) : null);
   },
 
   perRoom() {
@@ -315,7 +332,7 @@ export default {
     if (turnedOn) {
       if (k._mode && k._mode.opens) k._mode.opens("energyLines");
       if (!this.lifted) { this.lifted = k._displayMode !== 1; if (this.lifted) { k.show("inomhus"); this.liftNr = k._displayModeNr; } }
-      this.notify(tr(this.h, "Lines go from the electricity meter to what uses the most. Tap a line to see how much."));
+      this.notify(tr(this.h, this.gives() ? "The dots run the way the electricity goes, faster when it is more. Tap a line to see how much." : "Lines go from the electricity meter to what uses the most. Tap a line to see how much."));
     } else { this.returnTo(); this.notify(""); }
     this.draw(); this.draw3d();
   },

@@ -72,9 +72,11 @@ function ytIndex(card) {
   return l;
 }
 
+/* A pot stands in a greenhouse and under a patio roof or a parasol, not on top of them. */
+const OPEN = /^(greenhouse|carport|partyTent|awningOpen)$|patioRoof|parasol/i;
 function ytGoal(card) {
   if (card._ytGoalL && card._ytGoalA === card._pickGoal && card._ytGoalN === card._pickGoal.length) return card._ytGoalL;
-  const not = new Set([card._roof, card._wall, card._carU, card._carG]), arm = new Set(card._armMesh || []), open = (m) => card._fmStorage?.[m.name]?.type === "greenhouse";   // a pot stands in it, not on its roof
+  const not = new Set([card._roof, card._wall, card._carU, card._carG]), arm = new Set(card._armMesh || []), open = (m) => OPEN.test(card._fmStorage?.[m.name]?.type || "");
   card._ytGoalL = card._pickGoal.filter((m) => m.isMesh && !not.has(m.parent) && !arm.has(m) && !open(m) && !(m.material && m.material.transparent) && !NOT_SURFACE.test(m.name || ""));
   card._ytGoalN = card._pickGoal.length; card._ytGoalA = card._pickGoal; card._ytGoalG = null;
   return card._ytGoalL;

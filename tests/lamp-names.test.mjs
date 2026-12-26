@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THREE, drawn, lampHome } from './lamp-home.mjs';
 const W = '../custom_components/windowlit/www/windowlit/';
-const { feelAgain } = await import(W + 'fn/lamp-models.js'), { speciesOf } = await import(W + 'fn/tree-shapes.js'), { plantType } = await import(W + 'plant3d.js'), { species } = await import(W + 'fn/plant-shapes.js');
+const { fetchPlantWords, plantWords, setHome } = await import(W + 'fn/name-words.js'), { feelAgain } = await import(W + 'fn/lamp-models.js'), { speciesOf } = await import(W + 'fn/tree-shapes.js'), { plantType } = await import(W + 'plant3d.js'), { species } = await import(W + 'fn/plant-shapes.js');
 const shape = (name, choice, saved) => feelAgain(null, name, choice, saved).fam;
 const each = (text, f) => { for (const row of text.trim().split('\n')) { const [name, want] = row.split('|').map((s) => s.trim()); f(name, want); } };
 
@@ -238,11 +238,14 @@ const TREES = {   // the species comes first in the name, a tree nobody draws is
   yew: `Idegran|Idegranen|Yew`,
   deciduous: `Asp|Sälg|Pil|Tårpil|Poppel|Klibbal|Al|Kastanj|Hästkastanj|Valnötsträd|Magnolia|Lövträd|Aspen|Willow|Weeping willow|Poplar|Alder|Horse chestnut|Walnut tree|Broad-leaved tree`,
   young: `Ungt träd|Young tree` };
-test('the name of a tree gives its species in Swedish and English', () => {
+test('the name of a tree gives its species in Swedish and English', async () => {
   for (const [want, names] of Object.entries(TREES)) for (const nameLabel of names.split('|')) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
   for (const [nameLabel, want] of [['Äppelträd', 'appleTree'], ['Oak', 'oak'], ['Tree', 'young']]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 3 }), want, `${nameLabel}, 3 m`);
-  for (const [nameLabel, want] of [['Pino al lado de la casa', 'pine'], ['Sosna z boku', 'pine'], ['En björk', 'birch'], ['Kristallen', 'rowan'], ['Grannens träd', 'rowan'], ["Al's tree", 'rowan'], ['Trädet på Lindö', 'rowan']]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
+  for (const [nameLabel, want] of [['En björk', 'birch'], ['Kristallen', 'rowan'], ['Grannens träd', 'rowan'], ["Al's tree", 'rowan'], ['Trädet på Lindö', 'rowan']]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
   assert.equal(speciesOf({ nameLabel: 'Eken', species: 'birch' }), 'birch', 'what somebody has chosen goes first');
+  await fetchPlantWords();
+  for (const [nameLabel, language] of [['Pino al lado de la casa', 'es'], ['Sosna z boku', 'pl']]) { setHome({ language }); assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), 'pine', nameLabel); }
+  setHome({ language: 'en' });
 });
 test('the trees and the lamps of the first house are what they were', async () => {
   const { zbHeight } = await import(W + 'fn/zigbee3d.js');
@@ -256,7 +259,7 @@ test('a lamp nobody has placed hangs or stands at the same height in both langua
   for (const [name, h] of [['Table lamp', 1], ['Bedside lamp', 1], ['Golvlampa', 1.4]]) assert.equal(zbHeight('e27', name, true), h, name);
 });
 
-/* German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish: the words are in zigbee-shapes.js. */
+/* German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish: the words are in zigbee-shapes.js, those for trees and plants in plant-words.js. */
 const { wordOf, kindHeight, kindOf } = await import(W + 'fn/zigbee-shapes.js'), word = (n) => wordOf('lamp', n) || wordOf('place', n);
 const LANGUAGES = `
   Stehlampe Wohnzimmer | floorLamp
@@ -411,8 +414,9 @@ const LANGUAGES = `
 test('the words of nine more languages: what a lamp is, with and without accents, and only whole words', () => each(LANGUAGES, (n, want) => {
   const got = word(n); if (want === 'lightBulb' || /stripe?\b|spots?\b/i.test(n)) assert.ok(got === null || got === want, `${n}: ${got}`); else assert.equal(got, want, n);   // a strip and a spot are called the same in most languages
 }));
-test('no Swedish or English name is taken for a word of another language', () => {
-  for (const n of ['Golvlampan i hörnet', 'Bordslampa', 'Taklampa över matbordet', 'Vägglampa hall', 'Utelampan', 'Tak', 'Bad', 'Bord', 'Väggar', 'Mur', 'Spår', 'Table lamp by the wall', 'Wall lamp', 'Floor lamp', 'Table', 'Wand', 'Loft', 'Garden path', 'Stable', 'Mural light', 'Exterior light']) for (const list of ['lamp', 'place', 'tree']) assert.equal(wordOf(list, n), null, `${list} ${n}`);
+test('no Swedish or English name is taken for a word of another language', async () => {
+  await fetchPlantWords();
+  for (const n of ['Golvlampan i hörnet', 'Bordslampa', 'Taklampa över matbordet', 'Vägglampa hall', 'Utelampan', 'Tak', 'Bad', 'Bord', 'Väggar', 'Mur', 'Spår', 'Table lamp by the wall', 'Wall lamp', 'Floor lamp', 'Table', 'Wand', 'Loft', 'Garden path', 'Stable', 'Mural light', 'Exterior light']) { for (const list of ['lamp', 'place']) assert.equal(wordOf(list, n), null, `${list} ${n}`); for (const language of ['sv', 'en']) { setHome({ language }); assert.equal(plantWords().plantIn(n), null, `plant ${n}`); } }
 });
 test('a thermostat on the wall, an air purifier, a valve, rain and presence in the nine languages', () => {
   each(`
@@ -469,7 +473,7 @@ test('in the room a German floor lamp stands on the floor, and one that is saved
   const k = await lampHome(d, { entities: named('Stehlampe Flur') }); assert.equal(k._newerL[ID].modelRef.fam, 'floorLamp'); assert.ok(middle(k) < 1.2, `${middle(k)}`);
   for (const modeKey of ['roof', 'own']) { const hung = await lampHome(d, { entities: named('Stehlampe Flur'), positions: { [ID]: { x: x0 + 1, z: z0 + 1, modeKey, h: 2.2 } } }); assert.equal(hung._newerL[ID].modelRef.fam, 'lightBulb', modeKey); assert.ok(Math.abs(middle(hung) - 2.2) < 0.01, modeKey); }
 });
-test('the common trees in the nine languages, and no other tree becomes one of them', () => each(`
+test('the common trees in the nine languages, and no other tree becomes one of them', async () => { await fetchPlantWords(); for (const language of ['de', 'nl', 'da', 'nb', 'fi', 'fr', 'es', 'it', 'pl']) { setHome({ language }); each(`
   Birke | birch
   Hängebirke | birch
   Berk | birch
@@ -513,7 +517,9 @@ test('the common trees in the nine languages, and no other tree becomes one of t
   Pin oak | oak
   Lisbon tree | rowan
   Tannenberg | rowan
-  Eiche | rowan`, (nameLabel, want) => assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel)));
+  Eiche | oak
+  Eichhorn | rowan
+  Birkenstock | rowan`, (nameLabel, want) => { if (nameLabel !== 'Arce rojo' || language === 'es') assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, `${nameLabel} in ${language}`); }); } setHome({ language: 'en' }); });
 
 const PLANTS = `Humle|Hops;Björnbär|Blackberry;Hallon|Raspberry;Gula hallon|Yellow raspberry;Höst hallon|Autumn raspberry;Blåbärstry|Honeyberry;Blåbär|Blueberry;Svarta vinbär|Blackcurrant;Vita vinbär|White currant;Röda vinbär|Red currant;Krusbär|Gooseberry;Benved|Spindle tree;Benved|Burning bush;Körsbärsbuske|Bush cherry;Vipphortensia|Panicle hydrangea;Syrenhortensia|Panicle hydrangea;Hortensia|Hydrangea;Tuvrör|Feather reed grass;Funkia|Hosta;Snöbollsbuske|Guelder rose;Snöboll|Snowball bush;Schersmin|Mock orange;Syren|Lilac;Spirea|Bridal wreath;Tuja|Arborvitae;Enbuske|Juniper;Rabarber|Rhubarb;Gräslök|Chives;Prydnadsgräs|Ornamental grass;Prydnadsapel|Crab apple;Gran|Spruce;Silvergran|Colorado fir;Tall|Scots pine;Rönn|Mountain ash;Lönn|Maple;Björk|Birch;Ek|Oak;Ask|Ash;Alm|Elm;Lind|Lime tree;Hägg|Bird cherry;Äpple|Apple tree;Päron|Pear;Plommon|Plum;Körsbär|Cherry;Buske|Shrub;Träd|Tree;Pion|Peony;Lavendel|Lavender;Tulpan|Tulip;Ros|Rose;Daglilja|Daylily;Solhatt|Coneflower;Rudbeckia|Black-eyed Susan;Påsklilja|Daffodil`.split(';').map((p) => p.split('|'));
 test('a plant is drawn the same in both languages, and every kind in the list is found', async () => {

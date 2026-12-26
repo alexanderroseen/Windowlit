@@ -34,6 +34,8 @@ function normRegions(v) {
   const out = { room: {}, deviceList: {} }, room = v && typeof v.room === "object" && v.room ? v.room : {}, enh = v && typeof v.deviceList === "object" && v.deviceList ? v.deviceList : {};
   for (const [id, r] of Object.entries(room).slice(0, 200)) if (/^[a-z0-9_]{1,60}$/.test(id) && r && typeof r.nameLabel === "string" && r.nameLabel.trim()) out.room[id] = { nameLabel: r.nameLabel.trim().slice(0, 60) };
   for (const [id, r] of Object.entries(enh).slice(0, 2000)) if (/^[\w.:-]{1,120}$/.test(id) && typeof r === "string" && out.room[r]) out.deviceList[id] = r;
+  const away = v && typeof v.away === "object" && !Array.isArray(v.away) ? Object.keys(v.away || {}).filter((id) => /^(device|entity):[\w.:-]{1,120}$/.test(id)).slice(0, 2000) : [];   // the things that need no room (fn/area-view.js)
+  if (away.length) out.away = Object.fromEntries(away.map((id) => [id, true]));
   return out;
 }
 const { normSystem } = await import(new URL("./fn/system.js" + new URL(import.meta.url).search, import.meta.url).href);
@@ -173,7 +175,7 @@ export async function deviceRooms(card, button) {
 
 export async function restore(card, button) {
   const m = await import(new URL("./fn/restore.js" + new URL(import.meta.url).search, import.meta.url).href);
-  return m.show(card, button, { openUpDialog, PART_NAME });
+  return m.show(card, button, { openUpDialog: openReal, PART_NAME });
 }
 
 export function verify(text, present, card) {
@@ -297,7 +299,7 @@ export async function saveUnique(source, text) {
 
 async function readFil(card, fil, button) {
   const esc = card._twinHelp().esc;
-  const dlg = openUpDialog(card, button, "Load twin file");
+  const dlg = openReal(card, button, "Load twin file");
   dlg.content(`<p class="sam">${esc(say("Reading {a} …", { a: fil.name }))}</p>`, []);
   if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">${esc(say("The file is too large ({a} MB). A twin file may be at most 5 MB. Nothing has changed.", { a: (fil.size / 1048576).toFixed(1).replace(".", globalThis.sgD || ".") }))}</p>`, [["close", "Close"]]);
   let text, now;
@@ -356,6 +358,8 @@ async function readFil(card, fil, button) {
 
 /** The drawing with measures, floor by floor: the same box as the other exports. */
 export async function drawing(card, button) { return (await import(new URL("./fn/plan-sheet-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
+/** A box that writes to the home: over the example home it works with the real one. */
+function openReal(card, button, heading) { const d = openUpDialog(card, button, heading); card._example?.leave(); d.onClose(() => card._example?.enter()); return d; }
 export function openUpDialog(card, button, heading) {
   const rotation = card.shadowRoot, frame = rotation.querySelector(".ram"), esc = card._twinHelp().esc;
   card._tvDialog?.close(); rotation.querySelector(".tvdialog")?.remove();

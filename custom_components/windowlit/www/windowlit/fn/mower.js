@@ -8,7 +8,8 @@ import { mowerMap } from "./device-maps.js";
 import { robotBase } from "./house-frame.js";
 import { inRing } from "./room-at.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
-import { translateData } from "./field-names.js";
+import { asNew } from "./old-words.js";
+import { onDevice } from "./quick-changes.js";
 
 export const MOWING = ["mowing", "returning", "paused"], MOVING = ["mowing", "returning"];
 const OLD_MS = 15 * 60e3, FIT_M = 80, NEAR_HOME_M = 1000, EXACT_M = 1, BESIDE_M = 3;
@@ -19,7 +20,7 @@ const silent = (s) => !s || s.state === "unavailable" || s.state === "unknown";
 // every entity of the mower's own device
 const siblings = (hass, id) => {
   const E = hass?.entities || {}, dev = E[id]?.device_id;
-  return dev ? Object.keys(E).filter((e) => e !== id && E[e].device_id === dev && hass.states?.[e]) : [];
+  return dev ? onDevice(hass, dev).filter((e) => e !== id && hass.states?.[e]) : [];
 };
 const degrees = (a) => {
   const lat = num(a?.latitude ?? a?.lat), lon = num(a?.longitude ?? a?.lon ?? a?.lng);
@@ -152,7 +153,7 @@ export function mowerBattery(hass, id) {
 export async function savedLawn(hass) {
   const r = await fetch(fileUrl(await areaInfo(hass), "grasmatta.json") || new URL("./grasmatta.json" + new URL(import.meta.url).search, import.meta.url));
   if (!r.ok) throw new Error("HTTP " + r.status);
-  return translateData(await r.json());
+  return asNew(await r.json());
 }
 
 export const mowerList = (hass, selected) => (selected ? [selected] : Object.keys(hass?.states || {}).sort()).filter((id) => id.startsWith("lawn_mower.") && hass?.states?.[id] && !hass.entities?.[id]?.hidden);

@@ -23,7 +23,15 @@ export function validRead(id, x) {
 const clear = (v) => { const out = {}; if (v && typeof v === "object" && !Array.isArray(v)) for (const [n, x] of Object.entries(v)) if (validRead(n, x) === true) out[n] = { ...(x.nameLabel !== undefined ? { nameLabel: x.nameLabel } : {}), ...(x.t !== undefined ? { t: x.t } : {}) }; return out; };
 const SELECTED = { lamp: "_lampSelected", ent: "_entSelected", zb: "_zbSelected", plantItem: "_plantSelected" };
 const INTERLOCK = { _lampStep: "lamp", _lampAssignMode: "lamp", _lampAssignHeight: "lamp", _lampReset: "lamp", _lampTurn: "lamp", _lampModCurrent: "lamp", _entStep: "ent", _entAssignMode: "ent", _entAssignHeight: "ent", _entReset: "ent", _entTurn: "ent", _entConnect: "ent", _zbStep: "zb", _plantStep: "plantItem" };
-const SIT = /stol|pall/, TABLE = /bord/, NOT_COLLISION = /matta|golvskydd|gardin|plattor|utekok_golv|stigplatta/;
+/* What may be in the same place: a seat under a table, and what lies on the floor or hangs like cloth. The Swedish words are for things that a house was imported with, whose
+   names say what they are. Everything from the catalogue is known by its type, whole: a tableLamp is no table. Armchairs and sofas are too high to go under one. */
+const kinds = (words, types) => { const all = new Set(types.toLowerCase().split(/\s+/)); return { test: (s) => words.test(s) || s.toLowerCase().split(" ").some((w) => all.has(w)) }; };
+const SIT = kinds(/stol|pall/, `chair barstool ladderBackChair curvedBackChair slattedBench officechair gamingChair foldingChair growingHighChair wheelchair hallBench
+  pouffe lidPouffe squarePouffe ropeFootstool showerStool stepStool`);
+const TABLE = kinds(/bord/, `coffeeTable diningTable sidetable tripodSideTable roundGlassTable solidWoodTable roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable
+  roundExtendingTable gatelegTable desk monitorDesk writingBureau sitStandDesk cornerDeskLeft cornerDeskRight drawerDesk schoolDesk dressingTable loftBed octagonTable loungeTable plankGardenTable wickerTable`);
+const NOT_COLLISION = kinds(/matta|golvskydd|gardin|plattor|utekok_golv|stigplatta/, `rug roundRug shaggyRug roundShaggyRug stripedRug linedRug spottedRug patternedRug fringedRagRug ribbedDoorMat tatami yogaMat rubberTiles
+  floorGuard tiles yardSteppingStone curtain openCurtain slidingPanel panelCurtainTrack cornerShowerCurtain rolledBlind venetianBlind throwCushion mosquitoNet`);
 /* Things stand inside a greenhouse. Two of them are still in the way of each other, and so is the wall of the house. */
 const OPEN = /greenhouse/;
 export function dependencies() {}

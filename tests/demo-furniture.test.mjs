@@ -13,7 +13,7 @@ const area = (u) => box(u.x, u.z, ...(u.aimDir % 180 ? [u.m[1], u.m[0]] : [u.m[0
 const wallBox = (w) => [Math.min(w.a[0], w.b[0]) - (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.min(w.a[1], w.b[1]) - (w.a[1] === w.b[1] ? w.t / 2 : 0), Math.max(w.a[0], w.b[0]) + (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.max(w.a[1], w.b[1]) + (w.a[1] === w.b[1] ? w.t / 2 : 0)];
 /** What a person would find wrong with how the home is furnished. */
 export function faults(home) {
-  const out = [], H = (home.ceilHeight || 2.5) + 0.3, level = (u) => Math.floor(((u.y || 0) + 0.05) / H), beside = (u, v) => low(u) < low(v) + v.m[2] / 100 - 0.005 && low(v) < low(u) + u.m[2] / 100 - 0.005, F = home.furniture.filter((u) => !FLAT.has(u.type)), name = (u) => `${u.name} ${u.x};${u.z}`;
+  const out = [], H = (home.ceilHeight || 2.5) + 0.3, level = (u) => Math.floor(((u.y || 0) + 0.05) / H), beside = (u, v) => low(u) < low(v) + v.m[2] / 100 - 0.005 && low(v) < low(u) + u.m[2] / 100 - 0.005, F = home.furniture.filter((u) => !FLAT.has(u.type) && KINDS[u.type]?.mount !== 'roof'), name = (u) => `${u.name} ${u.x};${u.z}`;
   const walls = home.wallList.map((w) => ({ ...w, box: wallBox(w) })), on = (s) => walls.filter((w) => (w.storey || 0) === s);
   for (const [i, u] of F.entries()) {
     const a = area(u), s = level(u);

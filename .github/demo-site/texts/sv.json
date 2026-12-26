@@ -1,0 +1,14 @@
+{
+  "Home": "Hem",
+  "Language": "Språk",
+  "Two-storey house": "Tvåvåningshus",
+  "Single-storey house": "Enplanshus",
+  "Two-room flat": "Tvårumslägenhet",
+  "Flat on two levels": "Lägenhet i två plan",
+  "A made-up home. What you change stays in this browser. Your own devices, live cameras and other screens need Home Assistant.": "Ett påhittat hem. Det du ändrar stannar i webbläsaren. Egna enheter, livebild från kameror och andra skärmar kräver Home Assistant.",
+  "Start again": "Börja om",
+  "Install": "Installera",
+  "Loading the home …": "Hämtar hemmet …",
+  "This opens in Home Assistant, and this page has none.": "Det här öppnas i Home Assistant, som inte finns på den här sidan.",
+  "The home could not be shown. It needs a browser from 2023 or later with 3D graphics turned on. Reload the page to try again.": "Hemmet kunde inte visas. Det behövs en webbläsare från 2023 eller senare med 3D-grafik påslagen. Ladda om sidan för att försöka igen."
+}

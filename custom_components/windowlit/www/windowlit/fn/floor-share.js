@@ -1,7 +1,7 @@
 /* How much of a lamp's light a floor gives back. The light is added on top of the floor, so a dark floor would glow like a pale one.
-   1 is pale parquet, which is what the lamps are set for. LEAST keeps a lit room readable on the darkest floor. */
-const PALE = [0xdc, 0xbd, 0x90], LEAST = 0.42, STRIP = /_(?:fog|eklist)/;
-export const share = (hex) => { const v = /^#([0-9a-f]{6})$/i.exec(hex || ""); return v ? PALE.map((p, i) => Math.min(1, Math.max(LEAST, parseInt(v[1].slice(i * 2, i * 2 + 2), 16) / p))) : [1, 1, 1]; };
+   1 is pale parquet, which is what the lamps are set for. LEAST keeps a lit room readable on the darkest floor. By day it is seen anyway, and slate would look brown. */
+const PALE = [0xdc, 0xbd, 0x90], LEAST = 0.42, LEAST_BY_DAY = 0.12, STRIP = /_(?:fog|eklist)/;
+export const share = (hex, night = 1) => { const least = LEAST_BY_DAY + (LEAST - LEAST_BY_DAY) * night; const v = /^#([0-9a-f]{6})$/i.exec(hex || ""); return v ? PALE.map((p, i) => Math.min(1, Math.max(least, parseInt(v[1].slice(i * 2, i * 2 + 2), 16) / p))) : [1, 1, 1]; };
 // The share for every cell of a light map, from what lies there: the floor, or a rug on it. The map lies 6.5 cm up, so nothing higher is lit by it.
 export function floorShare(data, k, floor) {
   const n = k.nx * k.nz, out = new Float32Array(n * 3).fill(1), top = new Float32Array(n).fill(-Infinity), M = data.material || {};

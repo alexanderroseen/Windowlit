@@ -48,7 +48,8 @@ const same = (a, b, why) => { if (a === b) return; const [x, y] = [a, b].map((q)
 const at = (k, p) => { const q = p.clone().project(k._cam); return { clientX: ((q.x + 1) / 2) * 1024, clientY: ((1 - q.y) / 2) * 768 }; };
 
 test('the home is the same before, during and after, and everything borrowed is given back', async () => {
-  const H = await home(), { k, s, r, cam } = H, render = r.render, all = state(H), still = state(H, { walls: false }), view = [cam.position.toArray(), k._controls.target.toArray()], own = Object.keys(k).sort().join();
+  const H = await home(), { k, s, r, cam } = H; await k._source(); await k._lampTracking((m) => m.read(k));   // what the card fetches by itself in the background is here first, so that it is not taken for something of the floors
+  const render = r.render, all = state(H), still = state(H, { walls: false }), view = [cam.position.toArray(), k._controls.target.toArray()], own = Object.keys(k).sort().join();
   await s.toggleApart(); assert.ok(s.apart); assert.notEqual(r.render, render); H.draw();
   same(state(H, { walls: false }), still, 'during'); assert.equal(k._storeyAbove, null);
   await s.toggleApart(); assert.equal(s.apart, null); same(state(H), all, 'after'); assert.equal(r.render, render); assert.equal(V.prototype.project, PROJECT);

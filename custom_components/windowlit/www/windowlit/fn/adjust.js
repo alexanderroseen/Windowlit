@@ -27,14 +27,15 @@ export function adjustmentHint(states, group) {
 
 import { esc } from "./text.js";
 import { say } from "./lang.js";
+import { Kind } from "./quick-changes.js";
 const HJ = "input_text.sg_justera";
 const hs = (s) => { let h = 5381; for (const c of String(s)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); };
 const pct = (o) => (o ? say("{a} % from the scene", { a: `${o > 0 ? "+" : "−"}${Math.abs(o)}` }) : "As the scene");
 export class Adjust {
-  constructor(k) { this.k = k; this.sent = this.sett = ""; this.own = new Set(); this.flight = {}; this.base = {}; this.eo = {}; this.sc = null; }
+  constructor(k) { this.k = k; this.sent = this.sett = ""; this.own = new Set(); this.flight = {}; this.base = {}; this.eo = {}; this.sc = null; this.scenes = new Kind("scene"); this.lights = new Kind("light"); }
   koll() {
     const st = this.k._hass?.states || {}; let m = "";
-    for (const id in st) if (id.startsWith("scene.") && /^\d/.test(st[id]?.state) && st[id].state > m) m = st[id].state;
+    for (const id of this.scenes.of(st)) if (/^\d/.test(st[id]?.state) && st[id].state > m) m = st[id].state;
     if (this.sc !== null && m !== this.sc) { this.base = {}; this.eo = {}; }
     this.sc = m; this.sync();
   }
@@ -46,7 +47,7 @@ export class Adjust {
     this.sett = v; let j; try { j = JSON.parse(v); } catch (e) { return; }
     const eo = {}, rev = {};
     if (!j || j.t !== hs(this.sc) || !j.v || typeof j.v !== "object" || Array.isArray(j.v)) return;
-    for (const e in this.k._hass.states) if (e.startsWith("light.")) rev[hs(e)] = e;
+    for (const e of this.lights.of(this.k._hass.states)) rev[hs(e)] = e;
     for (const [offset, ids] of Object.entries(j.v)) {
       const value = Number(offset);
       if (!Number.isInteger(value) || Math.abs(value) > 50 || value % 10 || !Array.isArray(ids)) continue;

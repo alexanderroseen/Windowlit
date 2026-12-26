@@ -4,17 +4,15 @@
 const EXT = { svg: "lines", dxf: "lines", glb: "model", json: "drawing", txt: "drawing", md: "drawing", jpg: "picture", jpeg: "picture", png: "picture", webp: "picture", heic: "picture", heif: "picture", avif: "picture", gif: "picture", bmp: "picture", tif: "picture", tiff: "picture" };
 /** What cannot be read, and what to do instead. The texts are keys in the languages. */
 export const INSTEAD = {
-  pdf: "it is a PDF. Open it, save the page or take a screenshot of it as a picture (PNG or JPG), and choose that",
   dwg: "DWG cannot be read. Export the drawing as DXF or SVG in the drawing program",
   gltf: "it is a 3D model in several parts. Export it as one .glb file",
   mesh: "this kind of 3D model cannot be read. Open it in Blender (free) and export it as glTF Binary (.glb)",
-  sh3d: "Sweet Home 3D files cannot be read. In Sweet Home 3D, choose Plan → Export to SVG format, and choose that file",
   ifc: "IFC cannot be read. Export the floor plan as DXF or SVG, or the whole house as .glb",
   zip: "it is a zip file. Unpack it and choose the file inside",
 };
-const NOT = { pdf: "pdf", dwg: "dwg", gltf: "gltf", obj: "mesh", stl: "mesh", fbx: "mesh", "3ds": "mesh", dae: "mesh", usdz: "mesh", usd: "mesh", skp: "mesh", blend: "mesh", ply: "mesh", sh3d: "sh3d", ifc: "ifc", zip: "zip" };
+const NOT = { pdf: "pdf", dwg: "dwg", gltf: "gltf", obj: "obj", stl: "mesh", fbx: "mesh", "3ds": "mesh", dae: "mesh", usdz: "mesh", usd: "mesh", skp: "mesh", blend: "mesh", ply: "mesh", sh3d: "sh3d", sh3x: "sh3d", ifc: "ifc", zip: "zip" };
 
-/** The first bytes of the file as text, its name and its type → "picture", "lines", "model", "drawing", a key of INSTEAD, or null. */
+/** The first bytes of the file as text, its name and its type → "picture", "lines", "model", "drawing", "pdf", "sh3d", "obj" (plan-import.js), a key of INSTEAD, or null. */
 export function fileKind(name, type = "", head = "") {
   const ext = (/\.([a-z0-9]+)$/i.exec(name || "") || [])[1]?.toLowerCase() || "", t = head.replace(/^\ufeff/, "").trimStart();
   if (head.startsWith("glTF")) return "model";
@@ -27,6 +25,7 @@ export function fileKind(name, type = "", head = "") {
   if (/^\{[\s\S]*"asset"\s*:/.test(t) || ext === "gltf") return "gltf";
   if (/^[{[]/.test(t)) return "drawing";
   if (/^(999[\s\S]*?\n\s*)?0\s*\r?\n\s*SECTION/.test(t)) return "lines";
+  if (/^(#[^\n]*\n\s*)*(mtllib\s|[og]\s+\S[^\n]*\n\s*(#[^\n]*\n\s*)*(v|usemtl)\s|v\s+-?[\d.]+(e[-+]?\d+)?\s+-?[\d.])/i.test(t)) return "obj";
   if (NOT[ext]) return NOT[ext];
   return EXT[ext] || (/svg/.test(type) ? "lines" : /^image\//.test(type) ? "picture" : null);
 }

@@ -1,5 +1,5 @@
 import { vacuumMap } from "./device-maps.js";
-import { translateData } from "./field-names.js";
+import { asNew } from "./old-words.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 import { icon } from "./icons.js";
 
@@ -7,6 +7,7 @@ import { esc, kl, release, textSign, tagSign, lightSign, THREE, ovStatus, ovIndo
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
 import { assign, t as tr } from "./lang.js";
+import { onDevice } from "./quick-changes.js";
 import { robotBase } from "./house-frame.js";
 import { MOWING, keepFit, keepTurn, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
@@ -32,7 +33,7 @@ export function interpretPos(v) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, a: Number.isFinite(a) ? a : null } : null;
 }
 let mapP = null;
-const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
+const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(asNew) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
 const MAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -245,7 +246,7 @@ export default {
       if (E[id] && (E[id].hidden || E[id].entity_category)) continue;
       const o = id.split(".")[1], st = S[id];
       let mapData = S[`camera.${o}_map`];
-      if (!mapData && E[id] && E[id].device_id) { const c = Object.values(E).find((e) => e.device_id === E[id].device_id && e.entity_id.startsWith("camera.") && S[e.entity_id] && S[e.entity_id].attributes.vacuum_position); mapData = c && S[c.entity_id]; }
+      if (!mapData && E[id] && E[id].device_id) { const c = onDevice(h, E[id].device_id).map((e) => E[e]).find((e) => e.entity_id.startsWith("camera.") && S[e.entity_id] && S[e.entity_id].attributes.vacuum_position); mapData = c && S[c.entity_id]; }
       out.push({ id, dom, st, o, mapData: vacuumMap(st, mapData), nameLabel: st.attributes.friendly_name || o });
     }
     return out.sort((a, b) => (a.dom === "vacuum" ? 0 : 1) - (b.dom === "vacuum" ? 0 : 1));

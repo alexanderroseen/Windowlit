@@ -28,7 +28,10 @@
       "w": 0.6,
       "d": 0.6
      }
-    ]
+    ],
+    "eaves": 0.5,
+    "colour": "#85503f",
+    "cover": "tiles"
    }
   },
   {
@@ -39,7 +42,10 @@
    "roof": {
     "form": "monoPitch",
     "slope": 8,
-    "slopeDir": 90
+    "slopeDir": 90,
+    "eaves": 0.3,
+    "colour": "#85503f",
+    "cover": "tiles"
    }
   },
   {
@@ -49,7 +55,10 @@
    "ceilHeight": 2.2,
    "roof": {
     "form": "hipRoof",
-    "slope": 25
+    "slope": 25,
+    "eaves": 0.25,
+    "colour": "#85503f",
+    "cover": "tiles"
    }
   }
  ],
@@ -64,7 +73,9 @@
     14,
     0
    ],
-   "t": 0.3
+   "t": 0.3,
+   "facade": "lap",
+   "colour": "#e3cf97"
   },
   {
    "id": "o",
@@ -76,7 +87,9 @@
     14,
     9
    ],
-   "t": 0.3
+   "t": 0.3,
+   "facade": "lap",
+   "colour": "#e3cf97"
   },
   {
    "id": "s",
@@ -88,7 +101,9 @@
     0,
     9
    ],
-   "t": 0.3
+   "t": 0.3,
+   "facade": "lap",
+   "colour": "#e3cf97"
   },
   {
    "id": "w",
@@ -100,7 +115,9 @@
     0,
     0
    ],
-   "t": 0.3
+   "t": 0.3,
+   "facade": "lap",
+   "colour": "#e3cf97"
   },
   {
    "id": "i1",
@@ -173,7 +190,9 @@
     1
    ],
    "t": 0.2,
-   "body": "k2"
+   "body": "k2",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "g2",
@@ -186,7 +205,9 @@
     9
    ],
    "t": 0.2,
-   "body": "k2"
+   "body": "k2",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "g3",
@@ -199,7 +220,9 @@
     9
    ],
    "t": 0.2,
-   "body": "k2"
+   "body": "k2",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "f1",
@@ -212,7 +235,9 @@
     0
    ],
    "t": 0.15,
-   "body": "k3"
+   "body": "k3",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "f2",
@@ -225,7 +250,9 @@
     3
    ],
    "t": 0.15,
-   "body": "k3"
+   "body": "k3",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "f3",
@@ -238,7 +265,9 @@
     3
    ],
    "t": 0.15,
-   "body": "k3"
+   "body": "k3",
+   "facade": "panel",
+   "colour": "#8a5f42"
   },
   {
    "id": "f4",
@@ -251,7 +280,9 @@
     0
    ],
    "t": 0.15,
-   "body": "k3"
+   "body": "k3",
+   "facade": "panel",
+   "colour": "#8a5f42"
   }
  ],
  "room": [
@@ -869,23 +900,39 @@
    "demo"
   ],
   [
-   "light.demo_outdoor_spot_1",
-   "demo_outdoor_spot_1",
-   "Garden spotlight 1",
-   "spotlight",
+   "light.demo_outdoor_path_1",
+   "demo_outdoor_path_1",
+   "Path light 1",
+   "bulb",
    "outdoor",
    "on",
-   {},
+   {
+    "brightness": 160
+   },
    "demo"
   ],
   [
-   "light.demo_outdoor_spot_2",
-   "demo_outdoor_spot_2",
-   "Garden spotlight 2",
-   "spotlight",
+   "light.demo_outdoor_path_2",
+   "demo_outdoor_path_2",
+   "Path light 2",
+   "bulb",
    "outdoor",
    "on",
-   {},
+   {
+    "brightness": 160
+   },
+   "demo"
+  ],
+  [
+   "light.demo_outdoor_lantern",
+   "demo_outdoor_lantern",
+   "Lantern on the deck",
+   "bulb",
+   "outdoor",
+   "on",
+   {
+    "brightness": 120
+   },
    "demo"
   ],
   [
@@ -2225,27 +2272,10 @@
    ]
   },
   {
-   "type": "tiles",
-   "name": "Path or paving",
-   "x": 3,
-   "z": 11.3,
-   "aimDir": 0,
-   "m": [
-    420,
-    360,
-    4
-   ],
-   "f": [
-    "#a9a8a3",
-    "#8c8b86"
-   ],
-   "y": -0.45
-  },
-  {
    "type": "plankGardenTable",
    "name": "Garden table of thick planks",
-   "x": 3,
-   "z": 11.3,
+   "x": 3.5,
+   "z": 12.25,
    "aimDir": 0,
    "m": [
     180,
@@ -2256,13 +2286,13 @@
     "#5c4232",
     "#9aa0a8"
    ],
-   "y": -0.41
+   "y": -0.4
   },
   {
    "type": "foldingChair",
    "name": "Folding chair",
-   "x": 2.5,
-   "z": 10.55,
+   "x": 3.0,
+   "z": 11.5,
    "aimDir": 0,
    "m": [
     55,
@@ -2273,13 +2303,13 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": -0.41
+   "y": -0.4
   },
   {
    "type": "foldingChair",
    "name": "Folding chair",
-   "x": 3.5,
-   "z": 10.55,
+   "x": 4.0,
+   "z": 11.5,
    "aimDir": 0,
    "m": [
     55,
@@ -2290,13 +2320,13 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": -0.41
+   "y": -0.4
   },
   {
    "type": "foldingChair",
    "name": "Folding chair",
-   "x": 2.5,
-   "z": 12.05,
+   "x": 3.0,
+   "z": 13.0,
    "aimDir": 180,
    "m": [
     55,
@@ -2307,13 +2337,13 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": -0.41
+   "y": -0.4
   },
   {
    "type": "foldingChair",
    "name": "Folding chair",
-   "x": 3.5,
-   "z": 12.05,
+   "x": 4.0,
+   "z": 13.0,
    "aimDir": 180,
    "m": [
     55,
@@ -2324,7 +2354,7 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": -0.41
+   "y": -0.4
   },
   {
    "type": "appleTree",
@@ -2465,6 +2495,180 @@
     "#4a4d52",
     "#9ccf6a"
    ]
+  },
+  {
+   "type": "parasol",
+   "name": "Parasol",
+   "x": 1.35,
+   "z": 12.25,
+   "aimDir": 0,
+   "m": [
+    240,
+    240,
+    240
+   ],
+   "f": [
+    "#efe6d2",
+    "#4a4a4a"
+   ],
+   "y": -0.4
+  },
+  {
+   "type": "candleLantern",
+   "name": "Lantern",
+   "x": 4.85,
+   "z": 13.4,
+   "aimDir": 0,
+   "m": [
+    24,
+    24,
+    44
+   ],
+   "f": [
+    "#f1ead8",
+    "#26282b"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_lantern"
+  },
+  {
+   "type": "postLantern",
+   "name": "Path light",
+   "x": 9.8,
+   "z": 12.15,
+   "aimDir": 0,
+   "m": [
+    14.5,
+    14.5,
+    60
+   ],
+   "f": [
+    "#1d1d1f",
+    "#dfe8ea"
+   ],
+   "y": -0.45,
+   "entity": "light.demo_outdoor_path_1"
+  },
+  {
+   "type": "postLantern",
+   "name": "Path light",
+   "x": 13.9,
+   "z": 12.15,
+   "aimDir": 0,
+   "m": [
+    14.5,
+    14.5,
+    60
+   ],
+   "f": [
+    "#1d1d1f",
+    "#dfe8ea"
+   ],
+   "y": -0.45,
+   "entity": "light.demo_outdoor_path_2"
+  },
+  {
+   "type": "birch",
+   "name": "Birch",
+   "x": 10.4,
+   "z": -2.15,
+   "aimDir": 0,
+   "m": [
+    360,
+    360,
+    850
+   ],
+   "f": [
+    "#7aa84a",
+    "#e8e4dc"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "lavender",
+   "name": "Lavender",
+   "x": 11.55,
+   "z": 10.05,
+   "aimDir": 0,
+   "m": [
+    50,
+    50,
+    45
+   ],
+   "f": [
+    "#83947a",
+    "#7b62b5"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "lavender",
+   "name": "Lavender",
+   "x": 12.8,
+   "z": 10.05,
+   "aimDir": 0,
+   "m": [
+    50,
+    50,
+    45
+   ],
+   "f": [
+    "#83947a",
+    "#7b62b5"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "bigleafHydrangea",
+   "name": "Bigleaf hydrangea",
+   "x": -0.8,
+   "z": 5.5,
+   "aimDir": 0,
+   "m": [
+    100,
+    100,
+    90
+   ],
+   "f": [
+    "#4e7d3a",
+    "#e7a3c0"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "bigleafHydrangea",
+   "name": "Bigleaf hydrangea",
+   "x": -0.8,
+   "z": 7.0,
+   "aimDir": 0,
+   "m": [
+    100,
+    100,
+    90
+   ],
+   "f": [
+    "#4e7d3a",
+    "#e7a3c0"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "upDownWallLamp",
+   "name": "Entrance light",
+   "x": 8.55,
+   "z": 9.215,
+   "aimDir": 0,
+   "m": [
+    8.4,
+    12.2,
+    20
+   ],
+   "f": [
+    "#1b1c1e",
+    "#2a2c2f"
+   ],
+   "y": 1.75,
+   "entity": "light.demo_outdoor_entrance"
   }
  ],
  "underlay": [],
@@ -2623,6 +2827,128 @@
      10.4
     ]
    ]
+  }
+ ],
+ "deck": [
+  {
+   "id": "terrace",
+   "p": [
+    [
+     0.8,
+     9.15
+    ],
+    [
+     5.2,
+     9.15
+    ],
+    [
+     5.2,
+     10.3
+    ],
+    [
+     0.8,
+     10.3
+    ]
+   ],
+   "h": 0.3,
+   "railing": "none",
+   "colour": "#a5764a"
+  },
+  {
+   "id": "step",
+   "p": [
+    [
+     1.6,
+     10.3
+    ],
+    [
+     4.4,
+     10.3
+    ],
+    [
+     4.4,
+     10.65
+    ],
+    [
+     1.6,
+     10.65
+    ]
+   ],
+   "h": 0.17,
+   "railing": "none",
+   "colour": "#a5764a"
+  },
+  {
+   "id": "low",
+   "p": [
+    [
+     0.8,
+     10.3
+    ],
+    [
+     5.2,
+     10.3
+    ],
+    [
+     5.2,
+     13.7
+    ],
+    [
+     0.8,
+     13.7
+    ]
+   ],
+   "h": 0.05,
+   "railing": "none",
+   "colour": "#a5764a"
+  },
+  {
+   "id": "porch",
+   "p": [
+    [
+     6.65,
+     9.15
+    ],
+    [
+     8.35,
+     9.15
+    ],
+    [
+     8.35,
+     10.25
+    ],
+    [
+     6.65,
+     10.25
+    ]
+   ],
+   "h": 0.3,
+   "railing": "none",
+   "colour": "#a5764a"
+  },
+  {
+   "id": "doorstep",
+   "p": [
+    [
+     6.9,
+     10.25
+    ],
+    [
+     8.1,
+     10.25
+    ],
+    [
+     8.1,
+     10.6
+    ],
+    [
+     6.9,
+     10.6
+    ]
+   ],
+   "h": 0.15,
+   "railing": "none",
+   "colour": "#a5764a"
   }
  ],
  "lines": [

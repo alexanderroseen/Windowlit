@@ -72,7 +72,7 @@ export default {
   glow(h) {
     const k = this.k; if (!h || !h.states || !k._scen || !k._roomGroup) return;
     const now = k._now ? k._now() : Date.now(), out = {};
-    const sensors = Object.entries(h.states).filter(([id, s]) => id.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(s.attributes.device_class));
+    const sensors = []; for (const id in h.states) if (id.startsWith("binary_sensor.")) { const s = h.states[id]; if (["motion", "occupancy", "presence"].includes(s.attributes.device_class)) sensors.push([id, s]); }
 
     const road = [];
     const per = {}; for (const [, s] of sensors) { const k2 = String(s.last_changed || "").slice(0, 19); per[k2] = (per[k2] || 0) + 1; }
@@ -83,7 +83,7 @@ export default {
       if (k._timeT == null && per[String(s.last_changed || "").slice(0, 19)] < 3) road.push({ gid: g.id, t: Date.parse(s.last_changed || 0) || 0 });
       if (s.state !== "on" && (s.state !== "off" || !(age < GLOW_MIN))) continue;
       const f = 1 - age / GLOW_MIN, i = 0.06 + 0.2 * f;
-      if (!out[g.id] || out[g.id].i < i) out[g.id] = { c: GLOW, i: Math.round(i * 50) / 50 };
+      if (!out[g.id] || out[g.id].i < i) out[g.id] = { c: GLOW, i: Math.round(i * 50) / 50, soft: true };
     }
 
     if (this.waves) this.waves.assign(road);

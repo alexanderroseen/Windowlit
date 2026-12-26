@@ -26,7 +26,7 @@ import { carried } from "./string-shape.js";
 import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
 import { say, why, byName } from "./lang.js";
-import { HANG, hangs } from "./wall-items.js";
+import { HANG, canRaise, hangs } from "./wall-items.js";
 import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
 
@@ -116,7 +116,7 @@ export default {
     if (this.ofFollow) try { this.ofFollow(); } catch (e) {}
     if (this.tangAc) this.tangAc.abort();
     if (k._pressHook === this.hook) k._pressHook = null;
-    clearTimeout(this.stm); this.cornerClose();
+    clearTimeout(this.stm); this.cornerClose(); if (this.gh) { this.gh.stop(); this.gh = null; }
     if (this.furnish) { if (!k._fmBuilding) this.furnish.leave(true); this.furnish.teardown(); } if (this.vv) this.vv.teardown();
     this.clearRatio();
     if (this.admin) k._ovTakeAway("items");
@@ -154,8 +154,14 @@ export default {
   layer() { return normLayer(this.k._fmStorage); },
   changedOutside(v) {
     if (this.saving || this.k._fmBuilding || JSON.stringify(normLayer(v)) === JSON.stringify(this.layer())) return;
+    if (this.k._drawingNow) { this.outside = true; return; }   // the drawing tool is open: when it closes
     if (this.draft || this.base) { this.waiting = true; this.notify("The objects were changed on another screen. The house is rebuilt when you are done here."); return; }
     this.clearUndo(); this.rebuild("", this.turnedOn);
+  },
+  /** The drawing tool has closed. A drawing that was saved rebuilds the house itself, right away. */
+  drawn() {
+    if (!this.outside) return; this.outside = false; const example = !!this.k._data?.exampleHouse;
+    setTimeout(() => { if (this.stop_ || this.k._fmBuilding || this.k._drawingNow) return; this.clearUndo(); this.rebuild(example ? "" : "The objects have been updated from another screen.", false); }, 0);
   },
   async write(others) {
     this.k._fmStorage = await this.k._others(FM_KEY, (v) => { others(v); });
@@ -216,6 +222,12 @@ export default {
           <button type="button" data-valj="snap" aria-pressed="${this.furnish.snap}">Snap to walls when I drag</button>
         </div>`;
   },
+  /* What a ground source heat pump has in the ground (fn/ground-heat.js): read when such a pump is opened. */
+  groundLib() {
+    const u = this.draft; if (this.gl || !u || u.type !== "groundSourceHeatPump") return this.gl;
+    this.glP ||= import("./ground-heat.js").then((m) => { this.gl = m; if (!this.stop_ && this.draft) this.draw(); }).catch((e) => { this.glP = null; this.k._error("the heat from the ground", e); });
+    return null;
+  },
   busy() { if (this.saving) { this.notify("Saving … wait until it is done."); return true; } return false; },
   esc() {
     if (this.busy()) return;
@@ -233,6 +245,7 @@ export default {
   press(e) {
     const k = this.k;
     if (k._pressHook !== this.hook || this.busy() || this.cornerEd) return;
+    if (this.gl && this.gl.press(this, e)) return;
     let tr = k._pickUp(e);
     if (this.draft) {
       if (!this.draft.type) return this.notify("Choose what it is first.");
@@ -494,7 +507,7 @@ export default {
   copy() {
     const u = this.draft, k = this.k; if (!u || !u.type || this.busy()) return this.notify("Select a piece of furniture first (tap it), then Copy.");
     if (u.type === "modelRef") this.clipboard = { id: u.id, modelRef: u.modelRef, nameLabel: u.copyOf ? u.nameLabel : k._itemsName(u.modelRef), x: u.x, z: u.z, y: u.y, aimDir: u.aimDir, b: u.m[0] / 100, d: u.m[1] / 100 };
-    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: { ...this.lampField(u, true), ...(hangs(TYPES[u.type]) ? { height: u.height } : {}) }, x: u.x, z: u.z, y: u.y, b: u.m[0] / 100, d: u.m[1] / 100 };
+    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: { ...this.lampField(u, true), ...(hangs(TYPES[u.type]) || this.raised(u) ? { height: u.height } : {}) }, x: u.x, z: u.z, y: u.y, b: u.m[0] / 100, d: u.m[1] / 100 };
     this.draw(); this.notify(say("{a} copied. Tap Paste (Ctrl+V) – in this room or another.", { a: this.clipboard.nameLabel }));
   },
   duplicate() {
@@ -507,7 +520,7 @@ export default {
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || Math.abs(s.y - u.y) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
-    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005);
+    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005);
   },
   paste() {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
@@ -598,7 +611,7 @@ export default {
     const f = settle(this.k._data, this.layer()[id]); if (!f) return;
     if (f.copyOf) return this.modelRefDraft(f.copyOf, { id, fresh: false, copyOf: true, nameLabel: f.nameLabel, x: f.x, z: f.z, y: f.y, aimDir: f.aimDir });
     this.base = null; this.clearRatio();
-    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]);
+    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]); this.raiseFill(this.draft, TYPES[f.type]); this.draft.startY = this.draft.y;
     for (const m of this.k._meshPerName[id] || []) m.visible = false;
     this.concealedOwnOne = id;
     this.showRatio(); this.k._collisionStart(); this.furnish.begin(); this.draw(true);
@@ -625,9 +638,15 @@ export default {
       u.y = Math.round(((g ? g.y : k._floorY || 0) + u.height) * 1000) / 1000; u.turnedOn = null; this.assignUnderlay(u, g); return;
     }
     if (this.roofLand(u, TYPES[u.type])) return this.assignUnderlay(u);
-    const t = TYPES[u.type], without = [...(k._meshPerName[u.id] || []), ...(u.replaces ? family(k._data, u.replaces).flatMap((x) => k._meshPerName[x] || []) : [])];
+    const { y, turnedOn, floor } = this.restAt(u, TYPES[u.type], this.raised(u));
+    u.y = Math.round(y * 1000) / 1000; u.turnedOn = turnedOn; this.assignUnderlay(u, floor);
+  },
+  /** Where it ends up by itself in the point where it is, or at its own height above the floor when raised. */
+  restAt(u, t, raised) {
+    const k = this.k, without = [...(k._meshPerName[u.id] || []), ...(u.replaces ? family(k._data, u.replaces).flatMap((x) => k._meshPerName[x] || []) : [])];
     const floor = surfaceUnder(k, u.x, u.z, { floor: true, deck: true, without });
     let y = floor ? floor.y : (k._floorY != null ? k._floorY : 0), turnedOn = null;
+    if (raised) return { y: y + u.height / 100, turnedOn, floor };
     if (t.modeKey === "surface" && !hangs(t)) {
       let from, r = null;
       for (let i = 0; i < 4; i++) {
@@ -638,7 +657,7 @@ export default {
       if (r && r.y > y - 0.001) { y = r.y; turnedOn = /^(golv_|mark|ground_plot)/.test(r.turnedOn) ? null : r.turnedOn; }
     }
     if (t.modeKey === "height") y += (u.height || 0) / 100; else y += this.hangLift(u, t) + this.ceilLift(u, t);
-    u.y = Math.round(y * 1000) / 1000; u.turnedOn = turnedOn; this.assignUnderlay(u, floor);
+    return { y, turnedOn, floor };
   },
   last() { const u = this.draft; return !!(u && u.type && !u.fresh && this.k._isLast("fm", u.id)); },
   canBeHidden(g) { return canBeHidden(this.k._data, g); },
@@ -651,7 +670,7 @@ export default {
     const t = TYPES[u.type];
     if (fromCeiling(t) || this.ceilHangs(u, t)) return `${i}, ${say("hangs from the ceiling")}.`;
     if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ceilOf(k._data, room) * 100) < 3 ? `${i}, ${say("mounted on the ceiling")}.` : `${i}, ${over(u.height / 100)}.`;
-    if (hangs(t) && u.height >= 1) return `${i}, ${over(u.height / 100)}.`;
+    if ((hangs(t) || this.raised(u, t)) && u.height >= 1) return `${i}, ${over(u.height / 100)}.`;
     if (u.turnedOn) return `${i}, ${say("is at {a}, {h} up", { a: tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn))), h: m2(u.y - (this.floorUnder(u) || 0)) })}.`;
     if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ${say(l && l.lift > 0 ? "on top of another rug" : G[3])}.`; }
     return `${i}, ${on}.`;
@@ -753,6 +772,8 @@ export default {
     if (link) entry.link = link;
     if (u.replaces) entry.replaces = u.replaces;
     if (u.glb) entry.glb = u.glb;
+    if (u.type === "groundSourceHeatPump" && u.ground) entry.ground = { ...u.ground };
+    if (TYPES[u.type].modeKey === "roof" && this.raised(u)) entry.raised = true;
     if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
@@ -823,6 +844,7 @@ export default {
     e.stopPropagation();
     if (a === "bortval") return this.k._redTakeAway();
     if (/^blk/.test(a)) return this.blk && this.blk.click(a, b);
+    if (/^gh/.test(a)) return this.gl && this.gl.click(this, a, b);
     if (/^rg/.test(a)) return this.rg && this.rg.click(a);
     if (a === "export-model") return import("./glb-view.js").then(m=>m.downloadFurniture(this));
     if (a === "shape") return import("./glb-view.js").then(m=>m.choose(this,this.draft));
@@ -861,6 +883,7 @@ export default {
     if (a === "bytut") return this.swapOut(selected);
     if (a === "hide") return this.hide(selected);
     if (a === "copy") return this.copy();
+    if (a === "setdown") return this.setDown();
     if (a === "duplicate") return this.duplicate();
     if (a === "paste") { const iBars = this.furnish.bars.contains(b); this.paste(); if (!iBars) forward(); return; }
     if (a === "roofback") return this.roofPutBack();
@@ -879,18 +902,20 @@ export default {
     if (el.classList && el.classList.contains("fmfil")) { if (done) { const fil = el.files && el.files[0]; el.value = ""; this.readInCatalog(fil); } return; }
     if (f === "choose") return;
     const u = this.draft; if (!u || !f) return;
+    if (/^gh/.test(f)) return this.gl && this.gl.changed(this, f, el, done);
     if (f === "nameLabel") u.nameLabel = el.value;
     else if (f === "link") u.link = el.value;
     else if (f === "cat") u.iCatalog = el.checked;
     else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
     else if (this.lampOthers(f, el, done)) return;
-    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= (TYPES[u.type].lm ? 0.5 : 1) && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
+    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
     else if (/^f[01]$/.test(f)) { u.f[+f[1]] = el.value; this.showRatio(); }
     else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { u.aimDir = ((Math.round(v) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); } }
     if (done && (/^(m[012]|rikt)$/.test(f) || (u.roof && f === "aimDir"))) this.draw();
   },
   draw(focus) {
     const p = this.panel; if (!p) return;
+    if (this.groundLib()) this.gl.preview(this);
     if (focus && this.furnish.iBarsFocus()) focus = false;
     if (this.cornerEd && !this.cornerEd._slingGoes()) this.cornerClose();
     this.furnish.drawBars(); if (this.vv) this.vv.drawSoon();
@@ -939,15 +964,16 @@ export default {
         <button type="button" class="alla" data-fm="export-model" style="min-height:44px">${u.glb ? "Download original .glb" : "Export furniture as .glb"}</button>
         ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>
           <button type="button" class="alla" data-fm="shape">Custom 3D model (.glb) …</button>
-          <label>Width (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
-          <label>Depth (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
-          <label>${roof ? "Drop from the ceiling (cm)" : this.roofLeans(u) ? "Height (cm), from the slope of the roof" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"${this.roofLeans(u) ? " readonly" : ""}></label>
-          ${this.hangHtml(u, t)}
+          <label>Width (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m0" value="${u.m[0]}"></label>
+          <label>Depth (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m1" value="${u.m[1]}"></label>
+          <label>${roof ? "Drop from the ceiling (cm)" : this.roofLeans(u) ? "Height (cm), from the slope of the roof" : "Height (cm)"}<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m2" value="${u.m[2]}"${this.roofLeans(u) ? " readonly" : ""}></label>
+          ${this.hangHtml(u, t)}${this.raiseHtml(u, t)}
           ${TURN_ROW(u)}
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
           <label>Second color (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
         ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
+        ${this.gl ? this.gl.html(this, u) : ""}
         ${this.lampConnectHtml(u)}
         <fieldset><legend>Name and product</legend>
           <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>

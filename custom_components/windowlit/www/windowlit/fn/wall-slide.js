@@ -26,7 +26,7 @@ export function reachOf(line, walls, rooms, openings) {
 export function slide(line, d, walls, rooms, openings) {
   const [lo, hi] = reachOf(line, walls, rooms, openings), by = Math.min(hi, Math.max(lo, d)) || 0, to = (p) => (line.on(p) ? [r2(p[0] + line.n[0] * by), r2(p[1] + line.n[1] * by)] : p), longer = {};
   const W = walls.map((w) => { const a = to(w.a), b = to(w.b); if (a === w.a && b === w.b) return w; if (a !== w.a && b === w.b) longer[w.id] = Math.hypot(b[0] - a[0], b[1] - a[1]) - Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return { ...w, a, b }; });
-  return { d: by, walls: W, rooms: rooms.map((r) => (r.p.some(line.on) ? { ...r, p: r.p.map(to) } : r)), openings: openings.map((o) => (longer[o.wall] ? { ...o, pos: r2(o.pos + longer[o.wall]) } : o)) };
+  return { d: by, walls: W, rooms: rooms.map((r) => (r.p.some(line.on) ? { ...r, p: r.p.map(to), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(to) })) } : {}) } : r)), openings: openings.map((o) => (longer[o.wall] ? { ...o, pos: r2(o.pos + longer[o.wall]) } : o)) };
 }
 /** Where it wants to stop: in line with a wall on the floor above or below within 15 cm, else on whole decimetres. */
 export function settle(line, d, others) {

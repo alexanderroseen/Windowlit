@@ -92,7 +92,7 @@ export function flag(tv, P, tree) {
   const k = tv.k, h = k._hassLive || k._hass, c = k._config || {};
   const turnedOn = partOn(c, "flaggstang") && !!flagDay(new Date(), h, c);
   if (turnedOn && !tv.fl && P && tv.view) {
-    const p = place(k, P, tv.view.a, tree());
+    const p = k._flagAt || place(k, P, tv.view.a, tree());
     if (p) { tv.fl = close(k, p, tv.view.a, landOf(h)); k._scen.add(tv.fl); }
   } else if (!turnedOn && tv.fl) flagOf(tv);
 }

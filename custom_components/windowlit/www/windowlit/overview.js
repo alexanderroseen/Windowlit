@@ -148,11 +148,12 @@ export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "
 }
 
 
+/** The next picture of what moves by itself: weather, pets and the bus. At most 30 a second in every quality, whatever the screen can show. Whoever turns the house gets every picture the screen can (_drawNow).
+ *  28 ms after the last one: the picture then waits for the screen's own beat, and with 33 it would miss every second one at 60 Hz. The time that is due keeps a faster screen from getting ahead. */
 export function nextCell(card) {
-  if (!card._scen || card._withoutMotion()) return;
-  if (card._q === "high") { card._drawNow(); return; }
-  if (card._ovTm) return;
-  card._ovTm = setTimeout(() => { card._ovTm = 0; card._drawNow(); }, 28 - performance.now() + card._latest);
+  if (!card._scen || card._withoutMotion() || card._ovTm) return;
+  card._ovDue = Math.max((card._ovDue || 0) + 1000 / 30, card._latest + 28);
+  card._ovTm = setTimeout(() => { card._ovTm = 0; card._drawNow(); }, card._ovDue - performance.now());
 }
 
 

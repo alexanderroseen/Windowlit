@@ -1,0 +1,55 @@
+// What a drawing can say about the ground, a garage door and a roof on posts beyond the usual: its own colour, its own height, its panels.   node --test tests/drawn-as-it-is.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+globalThis.self = globalThis;
+const base = '../custom_components/windowlit/www/windowlit/';
+const { buildHouseEverything, normPlan } = await import(base + 'fn/planbuild.js');
+const { planForm, planToStorage } = await import(base + 'fn/planbuild-format.js');
+const { surfaceHeight } = await import(base + 'fn/planbuild-ground.js');
+const kit = await import(base + 'fn/kit.js'); await kit.types(async (p) => JSON.parse(readFileSync(new URL(base + 'fn/' + p, import.meta.url), 'utf8')));
+const file = (more) => ({ v: 2, name: 'Test', bodies: [{ id: 'k1', type: 'house', floors: 1, ceiling: 2.5 }], walls: [['w1', [0, 0], [8, 0]], ['w2', [8, 0], [8, 6]], ['w3', [8, 6], [0, 6]], ['w4', [0, 6], [0, 0]]].map(([id, a, b]) => ({ id, a, b, t: 0.2, floor: 0, body: 'k1' })),
+  rooms: [{ id: 'r1', name: 'Garage', p: [[0, 0], [8, 0], [8, 6], [0, 6]], floor: 0, body: 'k1' }], ...more });
+const SQUARE = [[10, 0], [14, 0], [14, 4], [10, 4]], built = (more) => buildHouseEverything(planForm(file(more)));
+const span = (o, k, m = () => true) => { const v = o.d.filter(m).flatMap((q) => q.p.filter((_, i) => i % 3 === k)); return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))]; }, find = (d, n) => d.object.find((o) => o.n === n);
+
+test('a ground surface keeps its own colour and height, and its texture', async () => {
+  const d = await built({ ground: [{ id: 'a', kind: 'asphalt', p: SQUARE }, { id: 'b', kind: 'paving', p: SQUARE, color: '#8C4A3E', h: 0.035 }, { id: 'c', kind: 'gravel', p: SQUARE, h: 0.3 }] });
+  const a = find(d, 'mark_asphalt_a'), b = find(d, 'mark_tiles_b'), c = find(d, 'mark_gravel_c');
+  assert.equal(a.d[0].m, 'asphalt'); assert.deepEqual(span(a, 1), [-46, -44], 'as before');
+  assert.equal(b.d[0].m, 'fm_8c4a3e__tiles'); assert.deepEqual(d.material[b.d[0].m], { c: '#8c4a3e' }); assert.deepEqual(span(b, 1), [-46, -41.5], 'to the millimetre');
+  assert.equal(c.d[0].m, 'gravel'); assert.deepEqual(span(c, 1), [-46, -15], 'a high one has an edge all the way down to the ground');
+  const { textureName } = await import(base + 'fn/material-names.js'); assert.equal(textureName(b.d[0].m), 'tiles');
+});
+test('what is not a colour or a height is left out, and water has neither', async () => {
+  const d = await built({ ground: [{ id: 'a', kind: 'paving', p: SQUARE, color: 'red', h: 'high' }, { id: 'b', kind: 'water', p: SQUARE, color: '#ffffff', h: 0.4 }, { id: 'c', kind: 'paving', p: SQUARE, h: 9 }] });
+  assert.equal(find(d, 'mark_tiles_a').d[0].m, 'tiles'); assert.equal(span(find(d, 'mark_tiles_a'), 1)[1], -45 + 100 * surfaceHeight('tiles')); assert.equal(find(d, 'mark_water_b').d[0].m, 'water'); assert.equal(span(find(d, 'mark_water_b'), 1)[1], -38); assert.equal(span(find(d, 'mark_tiles_c'), 1)[1], 5);
+});
+test('a home without any of this is drawn and saved exactly as before', async () => {
+  const plain = file({ ground: [{ id: 'a', kind: 'asphalt', p: SQUARE, depth: 1.4 }], openings: [{ id: 'g', wall: 'w2', type: 'garage_door', pos: 3, width: 2.5, height: 2.1, sill: 0, hinge: 'top', out: -1 }] }), saved = planToStorage(planForm(plain));
+  assert.deepEqual(saved.ground, plain.ground); assert.deepEqual(Object.keys(saved.openings[0]).filter((k) => ['panels', 'flush', 'down'].includes(k)), []);
+  const g = find(await built(plain), 'garageport_g'); assert.deepEqual(span(g, 1), [0, 210]); assert.equal(g.d.length, 2); assert.deepEqual(g.d.map((q) => q.i.length / 36), [4, 3], 'four panels and three joints');
+});
+test('a garage door: its panels, flush with the outside whichever way it opens, and down past the floor', async () => {
+  const gate = { id: 'g', wall: 'w2', type: 'garage_door', pos: 3, width: 2.5, height: 2, panels: 16, flush: true, down: 0.4 };
+  for (const [a, b] of [[[8, 0], [8, 6]], [[8, 6], [8, 0]]]) for (const out of [1, -1]) {
+    const more = file({ openings: [{ ...gate, out }] }); Object.assign(more.walls[1], { a, b }); const d = await buildHouseEverything(planForm(more)), g = find(d, 'garageport_g'), wall = find(d, 'vagg_w2'), [, face] = span(wall, 0);
+    assert.deepEqual(span(g, 1), [-40, 200]); assert.deepEqual(g.d.map((q) => q.i.length / 36), [16, 15]); const [x1, x2] = span(g, 0); assert.ok(Math.abs(face - 1 - x2) <= 1 && Math.abs(x2 - x1 - 5) <= 1, `${x1}-${x2} in a wall to ${face}`);
+    const joint = span(g, 0, (q) => q.m === 'gate_fog'); assert.ok(joint[1] < x2, 'the joints lie deeper than the panels');
+  }
+  const saved = planToStorage(planForm(file({ openings: [gate] }))).openings[0]; assert.deepEqual([saved.panels, saved.flush, saved.down], [16, true, 0.4]); assert.deepEqual(planToStorage(planForm(planToStorage(planForm(file({ openings: [gate] }))))).openings[0], saved);
+  const door = normPlan(planForm(file({ openings: [{ ...gate, type: 'door', width: 0.9 }] }))).openings[0]; assert.deepEqual(['panels', 'flush', 'down'].filter((k) => k in door), [], 'only a garage door has them');
+  const wild = normPlan(planForm(file({ openings: [{ ...gate, panels: 900, down: 7 }] }))).openings[0]; assert.deepEqual([wild.panels, wild.down], [24, 1]);
+});
+test('a roof on posts: what hangs above goes with the roof of the house, and the posts stay', () => {
+  for (const type of ['sheetPatioRoof', 'cornerPatioRoofLeft', 'cornerPatioRoofRight', 'entrancePorch']) {
+    const { o, material } = kit.buildObject('fm_t', { type, m: kit.TYPES[type].m, x: 0, y: 0, z: 0 }), over = o.d.filter((q) => q.over), rest = o.d.filter((q) => !q.over);
+    assert.ok(over.length && rest.length, type); assert.ok(over.every((q) => span({ d: [q] }, 1)[0] > 0.8 * kit.TYPES[type].m[2]), type + ': only what is high'); assert.ok(span({ d: rest }, 1)[0] < 1, type + ': the rest stands on the ground');
+    if (type !== 'entrancePorch') { const sheet = over.find((q) => /__channelPlastic$/.test(q.m)); assert.equal(material[sheet.m].o, 0.9); assert.ok(sheet.snow, 'and turns white in winter'); }
+  }
+});
+test('the two corner roofs are each other in a mirror, and the last post stands at the wall', () => {
+  const at = (type) => { const { o } = kit.buildObject('fm_t', { type, m: [434, 320, 269], x: 0, y: 0, z: 0 }), p = o.d.filter((q) => !q.over).flatMap((q) => q.p); return [...new Set(p.filter((_, i) => i % 3 === 0).map((v) => Math.round(v)))].sort((a, b) => a - b); };
+  const left = at('cornerPatioRoofLeft'), right = at('cornerPatioRoofRight'); assert.deepEqual(left.map((v) => -v + 0).sort((a, b) => a - b), right); assert.equal(left[0], -217, 'at the wall'); assert.equal(right[0], -187, '30 cm in from the free end');
+});

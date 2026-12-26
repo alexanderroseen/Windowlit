@@ -40,6 +40,7 @@ export default {
     this.k = ctx.card;
     const v = new URL(import.meta.url).search;
     const [f, plants] = await Promise.all([import(new URL("./tree-shapes.js" + v, import.meta.url).href), import(new URL("./garden-plants.js" + v, import.meta.url).href)]);
+    await f.fetchTreeNames(this.k._data.tree, this.k._hass);
     if (this.stopped || !this.k._scen) return;
     this.f = f; this.plants = plants;
     this.build();

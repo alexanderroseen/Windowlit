@@ -15,13 +15,13 @@ const WHITE = { woodshed: 0.95, entrancePorch: 0.8, caravan: 0.6, parcelBox: 0.9
 const WITHOUT = {
   'glass, plastic or panels that are looked at or through': 'growTunnel solarRoofPanels solarGroundPanels solarWaterHeater',
   'plants without seasons, drawn as one green shape': 'shrub hedge flowerbed',
-  'ground, floors, steps and earth': 'tiles yardSteppingStone plankDeck deckStairs deckStep jetty mowZone raisedBed yardRaisedBed concretePlanter grassPlanter',
+  'ground, floors, steps and earth': 'tiles yardSteppingStone plankDeck deckStairs deckStep gardenEdging jetty mowZone raisedBed yardRaisedBed concretePlanter grassPlanter',
   'open water': 'hotTub pool yardSpa roundTub gardenPond gardenFountain birdBath poolLadder poolRobot',
   'tables, benches, seats and worktops': 'picnic sunLounger framedSofa foldingChair octagonTable loungeSofa loungeArmchair loungeTable quiltedHammock kidsPicnicTable plankGardenTable ropeLoungeSeat bandedBowlChair squareTubeSofa wickerSofa wickerArmchair wickerTable hangingChair workBench blockCounter gasPrepTable wheeledPrepCart outdoorkitchen yardOutdoorKitchen',
   'open hearths, ovens, chimneys and machines that are warm': 'grill pizzaOven pizzaOven2 stoneGrill stoneGrill2 paellaGrill fireBowl fireBasket patioHeater coveredChimney roofVentPipe heatPumpOutdoorUnit evCharger spaPump poolPump portableGenerator',
   'only sides, posts, bars and thin edges': 'fence slatFence deckRail plinthTrim crossBracedDoor lyingBoardCladding lyingSlatScreen climbingTrellis gardenWall gardenGate doubleGate flagpole rotaryDryer weatherStation outdoorShower basketballHoop footballGoal satelliteDish tvAntenna homeWindTurbine roofLadder snowGuard downpipe gutter windowShutter rollerShutter externalBlind maypole scaffold extensionLadder foldedParasol yardParasol',
   'cloth that is rolled in, and then has a case of its own': 'awningOpen awningClosed',
-  'vehicles in use, and what goes on them': 'car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup roofBox bikeRack utilityTrailer boatOnTrailer quadBike snowmobile waterScooter motorcycle moped bicycle electricBicycle cargoBike kickScooter electricScooter pram kayak canoe sailingDinghy surfboard',
+  'vehicles in use, and what goes on them': 'car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup roofBox bikeRack utilityTrailer boatOnTrailer quadBike snowmobile waterScooter motorcycle moped bicycle electricBicycle cargoBike kickScooter electricScooter pram kayak canoe sailingDinghy surfboard',
   'tools, toys and small things without a roof or a lid': 'trampoline yardTrampoline swing yardSwing gardenSlide seesaw robotMower rideOnMower snowBlower wheelbarrow pressureWasher lawnSprinkler hoseReel logSplitter chainsaw hedgeTrimmer tableSaw drillPress handWaterPump wateringCan airCompressor tyreRack skiRack benchVise trolleyJack gasBottle gardenStatue gardenGnome parcel parcelPile',
   'white already': 'snowman',
 };

@@ -10,9 +10,19 @@ import { bent, validOnesCorner } from "./lamp-bend.js";
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
+const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const validNr = (v) => typeof v === "string" && NR.test(v);
+
+/* Where a ground source heat pump takes its heat, on the pump itself: { kind: "borehole", count, depth } or { kind: "loop", length }, metres. depth and length are only there when somebody has said them.
+   x, z: moved there by hand, otherwise fn/ground-heat.js finds the place. No field: nobody has chosen, and nothing is drawn. */
+export const GROUND_LIMIT = { count: [1, 10], depth: [10, 500], length: [10, 3000] };
+export function validGround(g) {
+  if (!g || typeof g !== "object" || Array.isArray(g) || !["borehole", "loop"].includes(g.kind)) return false;
+  const own = g.kind === "borehole" ? ["count", "depth"] : ["length"], place = (v) => Number.isFinite(v) && Math.abs(v) <= 500;
+  if (Object.keys(g).some((k) => !["kind", "x", "z", ...own].includes(k)) || ("x" in g) !== ("z" in g) || ("x" in g && !(place(g.x) && place(g.z)))) return false;
+  return own.every((k) => (k in g ? integer(g[k], ...GROUND_LIMIT[k]) : k !== "count"));
+}
 
 export function validOnesLampField(x, lighting, lm) {
   if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "faulty link to a lamp";

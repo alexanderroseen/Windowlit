@@ -173,8 +173,9 @@ test('in the card: on the picture of the plan the rooms say where the things are
   const [, b, img] = await show('plan'); assert.ok(img, 'the picture, not the drawing'); const l = shown(b); assert.deepEqual(l.map((x) => x.dataset.value), ['m wm', 'u sensor.kettle']); assert.deepEqual(l[0]._at.map(Math.round), [50, 150], 'x 7 of 8 and z 1 of 4, turned half a turn'); assert.equal(b.querySelectorAll('.c').length, 2);
   const [, s, picture] = await show('section'); assert.ok(picture); assert.equal(s.querySelector('.vts'), null); assert.equal(s.querySelector('.vlw'), null);
 });
+const gathered = () => new Promise((r) => setTimeout(r, 300));   // a value that is neither an alarm nor an answer comes within 250 ms
 test('in the card: a new number is written in the same sign and the picture is not drawn again', async () => {
   const h = home({ saved: { sg_foremal: LAYER } }), k = await card(h, { also: ['meter'] }); size(k); k._about(); await wait(); const b = size(k); k._about(); const el = shown(b)[0]; let drawn = 0; const was = k._drawImage; k._drawImage = function (...a) { drawn++; return was.apply(this, a); };
-  k.hass = { ...h, states: { ...h.states, 'sensor.grid': { ...h.states['sensor.grid'], state: '950' } } }; assert.equal(shown(b)[0], el); assert.match(el.textContent, /950 W/); assert.equal(drawn, 0);
-  k.hass = { ...k._h, states: { ...k._h.states, 'sensor.grid': { ...h.states['sensor.grid'], state: 'unavailable' } } }; assert.equal(b.querySelector('.vts'), null, 'no answer, no sign'); k.remove();
+  k.hass = { ...h, states: { ...h.states, 'sensor.grid': { ...h.states['sensor.grid'], state: '950' } } }; await gathered(); assert.equal(shown(b)[0], el); assert.match(el.textContent, /950 W/); assert.equal(drawn, 0);
+  k.hass = { ...k._h, states: { ...k._h.states, 'sensor.grid': { ...h.states['sensor.grid'], state: 'unavailable' } } }; await gathered(); assert.equal(b.querySelector('.vts'), null, 'no answer, no sign'); k.remove();
 });

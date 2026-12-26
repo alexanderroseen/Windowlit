@@ -38,7 +38,8 @@ export function obstacleMap(data, k, floor) {
 
 // What the light outside falls on where it is not the ground: a deck, a stair, a patio. Height over the level of the ground in each square, 0 = no deck. On a slope a deck in a hollow is below 0.
 // Only what is flat and large enough to stand on counts. A table on the deck is an obstacle, not a floor.
-const FLAT_M2 = 3, HIGHEST = 1.2;
+const FLAT_M2 = 3, STEP_M2 = 0.3, HIGHEST = 1.2;   // a step along a deck is narrow, but the lamps in the edge above shine on it
+const DECK = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i;
 export function deckMap(data, k, ground) {
   const top = new Float32Array(k.nx * k.nz), hill = slopes(data), [low, high] = hill ? span(data) : [0, 0], rise = hill && new Float32Array(k.nx * k.nz).fill(NaN); let any = false;
   const stands = (q, i, j, y) => { if (Number.isNaN(rise[q])) rise[q] = groundRise(data, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step); return y - rise[q] >= 0.04 && y - rise[q] <= HIGHEST; };
@@ -53,7 +54,7 @@ export function deckMap(data, k, ground) {
         const key = Math.round(y * 20), f = flat.get(key) || flat.set(key, { m2: 0, tri: [] }).get(key); f.m2 += m2; f.tri.push([a, b, c, y]);
       }
       for (const f of flat.values()) {
-        if (f.m2 < FLAT_M2) continue; any = true;
+        if (f.m2 < (DECK.test(o.n || "") ? STEP_M2 : FLAT_M2)) continue; any = true;
         for (const [a, b, c, y] of f.tri) {
           const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2])), n = Math.min(200, Math.max(1, Math.ceil(l / (k.step * 0.7))));
           for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
@@ -101,6 +102,22 @@ function outsideBox(material) {
   material.customProgramCacheKey = () => "deck-box";
   return box;
 }
+/** Light on a deck shows its boards: the sheet lies on top of them, and without their pattern in it strong lamps would paint the deck in one flat colour.
+ *  Only where there is a deck (k.top), and only when the boards themselves have a pattern: the same one, at the same place. */
+const BOARD = 0.8;
+function onBoards(material, k, card) {
+  const wood = (card._allMat || []).find((m) => m.userData.surface === "wood" && m.surfacePattern); if (!k.top || !wood) return null;
+  const where = new Uint8Array(k.nx * k.nz * 4); for (let q = 0; q < k.nx * k.nz; q++) where[q * 4] = k.top[q] ? 255 : 0;
+  const at = new THREE.DataTexture(where, k.nx, k.nz, THREE.RGBAFormat), { uSgTex, uSgScale } = wood.surfacePattern;
+  at.magFilter = at.minFilter = THREE.LinearFilter; at.needsUpdate = true;
+  material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { boardAt: { value: at }, boardTex: uSgTex, boardScale: uSgScale });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vBoard;\nuniform float boardScale;").replace("#include <project_vertex>", "#include <project_vertex>\nvBoard = (modelMatrix * vec4(transformed, 1.0)).xz * boardScale;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vBoard;\nuniform sampler2D boardAt;\nuniform sampler2D boardTex;").replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.rgb *= 1.0 + texture2D(boardAt, vMapUv).r * ${BOARD.toFixed(2)} * (texture2D(boardTex, vBoard).r - 0.5) * 2.0;`);
+  };
+  material.customProgramCacheKey = () => "deck-boards";
+  return at;
+}
 const K = 2.25, A = 0.85;
 
 
@@ -139,6 +156,8 @@ function tally(job) {
         const h = Math.max(0.25, p[1] - y), rad = Math.min(L.rad, Math.max(1, Math.cbrt(per * h / 0.004)));
         const i1 = Math.max(0, Math.floor((p[0] - rad - x0) / step)), i2 = Math.min(nx - 1, Math.ceil((p[0] + rad - x0) / step));
         const j1 = Math.max(0, Math.floor((p[2] - rad - z0) / step)), j2 = Math.min(nz - 1, Math.ceil((p[2] + rad - z0) / step));
+        // a small lamp in the edge of a deck shines along the boards: the deck itself hides the ground beside it, and that is what makes the edge show
+        let edge = false; if (top) { const a = Math.floor((p[0] - x0) / step), c = Math.floor((p[2] - z0) / step), m = Math.max(1, Math.round(0.2 / step)); for (let j = Math.max(0, c - m); j <= Math.min(nz - 1, c + m) && !edge; j++) for (let i = Math.max(0, a - m); i <= Math.min(nx - 1, a + m); i++) { const T = top[j * nx + i]; if (T > 0.05 && p[1] - y - T < 0.4 && p[1] - y - T > -0.2) { edge = true; break; } } }
         for (let j = j1; j <= j2; j++) {
           const z = z0 + (j + 0.5) * step;
           if (rr && (z < rr[1] || z > rr[3])) continue;
@@ -148,9 +167,10 @@ function tally(job) {
             if (rr && (x < rr[0] || x > rr[2])) continue;
             if (notI && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
             const dx = x - p[0], dz = z - p[2], end = top ? top[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
-            const hu = end ? Math.max(0.25, hh) : h, d2 = dx * dx + dz * dz + hu * hu;
+            const hu = end ? Math.max(edge ? 0.18 : 0.25, hh) : h, d2 = dx * dx + dz * dz + hu * hu;
             let e = per * hu / (d2 * Math.sqrt(d2));
             if (occ) { if (e < 0.003) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
+            if (edge) e *= end ? 0.35 : 0.05;   // a small lamp: a pool of its own for each, not one bright band
             r[q] += e * L.c[0]; g[q] += e * L.c[1]; b[q] += e * L.c[2];
           }
         }
@@ -174,7 +194,7 @@ function tally(job) {
     let max = 0;
     for (let q = 0; q < n; q++) {
       if (!indoor[q]) continue;
-      let er = r[q] + 0.25 * sr[q], eg = g[q] + 0.25 * sg[q], eb = b[q] + 0.25 * sb[q]; const e = Math.max(er, eg, eb);
+      const sc = top ? 0.1 : 0.25; let er = r[q] + sc * sr[q], eg = g[q] + sc * sg[q], eb = b[q] + sc * sb[q]; const e = Math.max(er, eg, eb);
       if (e <= 1e-4 && !occ) continue;
       // outside nothing takes the edge off the colour as a floor does indoors: a warm lamp is warm all the way out, not red
       if (!mask && e > 1e-4) { er = e * Math.pow(er / e, 1 / 2.2); eg = e * Math.pow(eg / e, 1 / 2.2); eb = e * Math.pow(eb / e, 1 / 2.2); }
@@ -261,7 +281,9 @@ export class LightMap {
         const geo = new THREE.PlaneGeometry(1, 1, fresh ? Math.min(64, Math.ceil(k.nx / 2)) : 1, fresh ? Math.min(64, Math.ceil(k.nz / 2)) : 1), uv = geo.attributes.uv;
         for (let q = 0; q < uv.count; q++) uv.setY(q, 1 - uv.getY(q));
         m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+        m.material.defines = { LIGHT_LAYER: 1 };   // scene-look.js
         m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.userData = { nx: k.nx, nz: k.nz, ...(id === "outdoor" ? { box: outsideBox(m.material) } : {}) }; m.name = "ljuskarta_" + id;
+        if (id === "deck") m.userData.boards = onBoards(m.material, k, this.k);
         this.k._scen.add(m); this.mesh[id] = m;
       } else { m.material.map.image.data = r.image; }
       m.material.map.needsUpdate = true;
@@ -288,7 +310,7 @@ export class LightMap {
       const ma = o.isMesh && o !== m && o.visible && (Array.isArray(o.material) ? o.material[0] : o.material);
       if (!ma || ma.transparent || ma.blending === THREE.AdditiveBlending) return;
       const b = new THREE.Box3().setFromObject(o);
-      const deck = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i.test(o.name);
+      const deck = DECK.test(o.name);
       const limit = deck ? 1.5 : .6;
       if (b.max.y > y0 + low - .05 && b.min.y < y0 + top + limit && (/^(?:mark_|ground_plot)/.test(o.name) || b.max.y < y0 + top + limit && b.max.y - b.min.y < limit)) surfaces.push(o);
     });
@@ -301,7 +323,7 @@ export class LightMap {
     }
     P.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
-  _away(m) { m.removeFromParent(); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+  _away(m) { m.removeFromParent(); m.userData.boards?.dispose(); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
   hide() { for (const m of Object.values(this.mesh)) m.visible = false; this.keyName = ""; }
   close() { for (const m of Object.values(this.mesh)) this._away(m); this.mesh = {}; if (this.w) this.w.terminate(); }
 }

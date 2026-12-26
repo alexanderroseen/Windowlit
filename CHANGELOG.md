@@ -1,5 +1,65 @@
 # Windowlit changelog
 
+## 0.4.4
+
+3D view
+- The first time you open an example home on a screen, its lights come on one room at a time, in under two seconds. Touch the picture and they are all on. A home you have drawn never waits for it, and neither does somebody who has asked for less motion.
+- The box over the example home says what Windowlit is for: see, understand and shape your home. Close it once and it stays short.
+- The example villa has a facade, a tiled roof, a deck, lamps by the door and along the path, and plants round it.
+- Before you have drawn your home you see the furnished show home, and its made-up lights can be turned on and off. Nothing in your own home changes. It was an empty flat where no light answered.
+- Things without a room: under Explore you see every device in Home Assistant that has no area, with the room its name or its place in the house suggests. Put it there with one press, or all of them at once. Windowlit first tells you which automations are aimed at that room and will include the thing. Every move can be undone, and what needs no room is put aside.
+- Change room from the box of a lamp or another thing in the 3D view.
+- Make two rooms one: everything in the first moves to the second. An empty room is only removed when you say so, and never while an automation, a dashboard or your drawing uses it.
+- The mark of a room where something moved is faint at night. It made a dark floor almost white.
+- Where the power goes shows where it comes from too: lines from the solar panels and the home battery, with dots that run the way the electricity goes, faster when it is more. The meter says how much you buy or sell.
+- The weather is seen in the sky: rain and clouds make it grey, and in fog the street behind the home disappears.
+- The show home has solar panels, an inverter, a home battery, an electric panel, a sauna, an exercise bike and an alarm panel, and its sensors sit where they would in a real home. Sun and battery follow the time of day and of the year.
+- Choose where the flag stands on flag days: Settings, Screensaver, The flag on flag days. Press the plot, and save.
+- A wall that meets an outer wall at a window stops at its face. Its end stood in the glass and flickered. Build a drawn home again by saving it to get it.
+- A ground source heat pump shows where its heat comes from: choose boreholes or a loop in the box of the pump, and turn on the heat map. The place is suggested clear of pools, sheds and saunas, and can be moved. The way to the rooms with underfloor heating is shown too.
+- The signs of the electricity meter, the solar panels and the home battery no longer cover each other, and can be hidden one by one.
+- A wall and north can have any angle, not only steps of 15 degrees. The length of a slanted wall can be changed without turning it.
+- A door and a window can stand edge to edge. A new one beside another moves aside or becomes narrower instead of being refused.
+- A tree has a name of its own: Draw the house, Plot, Everything on the plot.
+- A tree can be one of the plants in your plant list: choose it in the same place. Only a sensor could be chosen before.
+- A tree has its lamps: choose them in the same place, and they are in the box of the tree in the 3D view.
+- A room, and another floor in a part of it, is closed by a tap on its first corner wherever that corner is. Off the grid the tap landed beside it and added one more corner.
+- Another floor in a part of a room can be a narrow strip, such as in a doorway.
+- A deck has a colour of its own: Draw the house, Plot, Everything on the plot. The boards, the railing and the stairs follow it.
+- When you add one thing after another, the tool stays open. It went back to the list of tools each time a thing was saved.
+- A thing is saved in about half the time, and the house stays in the picture while it is built again.
+- Motion sensors for the wall, a corner and the ceiling, and robot vacuums and mowers, can be connected to your own. Lamps, herbs and lanterns stand on the table when there is one.
+- Lighter for the tablet in a home where much is measured: the 3D view and the quick card take in the changes a few times a second instead of every one. An alarm, the doorbell and what you press yourself never wait.
+- A roof can have an edge round it, with its height, how far it sticks out and its colour: Draw the house, Roof. A flat roof gets a board all the way round, a gable roof its bargeboards.
+- A flat roof can lie higher above the ceiling, and the walls go up to it: Draw the house, Roof.
+- The drawing tool stays open when somebody changes the furniture on another screen. It closed, and what was not saved was lost. It also opens when you press it while the home is still loading.
+- A facade can have lying joints, with the distance between them: Draw the house, Materials. A kerb is drawn as a line on the plot and follows the ground: Draw the house, Plot.
+- A door has a look: flat, half glass, glass with a rim, all glass, a round window or three small ones, with its colour, its thickness and the side of its handle. Doors and windows can have a frame of their own colour: Draw the house, press the door or the window.
+- A wall can be glass with posts, at any angle. Two that meet share the post in the corner: Draw the house, press the wall, The wall is made of.
+- The sheds with eaves have lying boards on the walls.
+- A bath that heats and is almost there says 39°, not 39 → 39°.
+- The screensaver shows no stars while it snows or rains.
+- More files can become your drawing: a PDF (choose the page, and it is the picture you draw on), a home from Sweet Home 3D (`.sh3d`: walls, rooms, doors, windows and the furniture that is in the catalogue) and a house as `.obj`. You see a home before it is used, with a list of what did not come along.
+- A chair under a table and a curtain behind a sofa no longer give "Collides with". Lamps, screens and real collisions still do.
+- The day for the bins is right west of Greenwich, and when the screen has another time zone than the home. "Morgen", "demain", "27.12.2026" and the like are understood in eleven languages.
+- A sensor on a freezer or a letter box, and a light strip under a bed, start at the right height in eleven languages. What you have placed stays where it is.
+- The first picture of a drawn house is from lower down, with the sky above the roof. Choose Inside, and the camera rises so that you see into the rooms.
+- The first time you open a house on a screen, its lights come on room by room. Touch the picture to skip it. It does not happen if your device asks for less motion.
+- Lights no longer glare over the front of the house in the middle of the day, the lawn goes on outside the plot in the same green, and the ground fades into the sky.
+- With several houses, each one has its own drafts in Plan, and neighbours are only drawn around the main house. Removing a house also removes its pictures. A house that is removed on another screen says so.
+
+Home and the quick card
+- The evening and night pictures of the house have quiet grey surroundings instead of a large blue field. Draw the pictures again to get them.
+- Every small lamp along a deck is seen by itself also when it is dimmed, instead of one blurred band, and the boards show in the light. A lamp outside no longer brings the light of the lamps beside it. Pictures are saved with a little more detail.
+- Changing between the plan and the section on a phone no longer shows the wide picture, cut off and stretched, for a moment.
+- A room can have its own floor colour and another floor in a part of it, with a strip between them. A wall can be painted or have standing boards towards a room. All of it is chosen in the drawing tool.
+- A dark floor keeps its colour by day when a lamp is on, instead of turning brown.
+- A warm lamp on an outside wall is warm in Focus, Neon and Sketch too. It was pink, with a hard edge.
+- Things can be placed at the height you choose: an oven in a tall cabinet, a light strip behind the television, a ceiling lamp that hangs lower. Write the height above the floor when you add or edit something. It keeps that height when you move it, and Set it down puts it back.
+
+Screensaver
+- The house keeps its shape when it moves aside for the clock and the texts. It was drawn too wide, and part of it could be outside the picture.
+
 ## 0.4.3
 
 3D view

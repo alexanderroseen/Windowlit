@@ -17,11 +17,12 @@ function ha(data = {}, o = {}) {
   const H = { data, asked: [], turns: {}, ...o };
   H.callWS = async (m) => {
     m = structuredClone(m); if (m.key) H.asked.push([/read|get/.test(m.type) ? "read" : "write", m.key]);
+    if (m.type === "media_source/local_source/remove") { if (H.keepsMedia) refuse("unknown_error"); (H.dropped ||= []).push(m.media_content_id.split("/").pop()); return {}; }
     if (m.type === "windowlit/data_info") return { url: "/windowlit_data/", files: H.file ? { "plants.json": 1 } : {} };
     const old = /^frontend\/(get|set)_system_data$/.exec(m.type); if (!old && (H.missing || !/^windowlit\/(read|write)$/.test(m.type))) refuse("unknown_command");
     if (old ? old[1] === "get" : m.type === "windowlit/read") return { value: copy(!old || H.missing ? H.data[m.key] : null), ...(old ? {} : { exists: m.key in H.data, version: "v" + (H.turns[m.key] || 0) }) };
     if ("version" in m && m.version !== "v" + (H.turns[m.key] || 0)) refuse("conflict"); if (H.fails?.(m.key)) refuse("not_saved");
-    H.data[m.key] = copy(m.value); H.turns[m.key] = (H.turns[m.key] || 0) + 1; return {};
+    H.data[m.key] = copy(m.value); H.turns[m.key] = (H.turns[m.key] || 0) + 1; for (const [key, cb] of H.followers || []) if (key === m.key) cb({ value: copy(m.value), exists: true }); return {};
   };
   return H;
 }
@@ -144,11 +145,141 @@ test("Undo of a list tells which plants were left, by name", () => {
   view._tellLeft(["V001", ...Array(6).fill("V002")], before); assert.match(said, /Plum Ive, Oak, Oak, Oak, Oak and 2 more/);
 });
 
+const { default: Plan, strayDrafts, moveDraft } = await at("fn/planning.js"), { outdoorMethods } = await at("fn/drawer-outdoor.js"), DRAFTS = "sg_utkast";
+const PL = await at("fn/planbuild-format.js"), row = (trunk) => ({ move: trunk ? { [trunk]: { dx: 1, dz: 0, rotation: 0, away: false } } : {}, freshOnes: [] }), draft = (id, trunk, o = {}) => ({ id, nameLabel: "Draft " + id, ...row(trunk), ...o });
+const box = (id) => ({ id, type: "sofa", nameLabel: "Box", x: 1, z: 1, y: 0, b: 1, d: 1, h: 1, rotation: 0 });
+/** The page with what the card knows of the house it shows: names are the things in it. */
+const showing = (p, names) => Object.assign(p.k, { _data: { object: names.map((n) => ({ n })) }, _fmStorage: {}, _retrieveHouse: async () => ({ object: [{ n: "mobel_sofa" }, { n: "mobel_table_top" }] }) });
+const drafts = () => ({ [LIST]: copy(TWO), sg_planritning__cottage: PL.planToStorage(H.startPlan("The cottage")), sg_foremal__cottage: { fm_stove1: { type: "sofa", x: 1, z: 1 } }, sg_foremal: { fm_lamp1: { type: "sofa", x: 1, z: 1 } },
+  [DRAFTS]: { v: 1, active: "a", draft: [draft("a", "mobel_table"), draft("b", "fm_stove1", { freshOnes: [box("n1")] }), draft("c", null, { freshOnes: [box("n2")] }), draft("d", "fm_gone1"), draft("e", "fm_lamp1"), draft("f", "fm_stove1", { move: { fm_stove1: { dx: 1, dz: 0, rotation: 0, away: false }, mobel_sofa: { dx: 0, dz: 2, rotation: 0, away: false } } })] } });
+const inPlan = (p) => Object.assign(Object.create(Plan), { k: p.k, admin: true, U: { v: 1, active: null, draft: [] }, deleted: new Set(), base: new Map(), last: false, modeKey: "draft", draftDraw() {}, draw() {}, notify(t) { this.said = t; } });
+test("each house has its own drafts, and those that were saved stay with the main house", async () => {
+  for (const missing of [false, true]) {
+    const h = ha(drafts(), { missing }), start = copy(h.data), main = await page(h), cottage = await page(h, "cottage"), m = inPlan(main), c = inPlan(cottage);
+    await m.retrieve(); await c.retrieve(); assert.deepEqual([m.U.draft.map((u) => u.id), c.U.draft], [["a", "b", "c", "d", "e", "f"], []], "nothing is gone, and nothing is in the wrong house");
+    c.U.draft.push(draft("x", null, { freshOnes: [box("n3")] })); await c.writeDraft(cottage.k); assert.deepEqual(h.data[DRAFTS], start[DRAFTS]); assert.deepEqual(h.data[DRAFTS + "__cottage"].draft.map((u) => u.id), ["x"]);
+    m.U.draft[0].nameLabel = "New name"; await m.writeDraft(main.k); assert.equal(h.data[DRAFTS].draft[0].nameLabel, "New name"); assert.equal(h.data[DRAFTS].draft.length, 6); assert.equal(h.data[DRAFTS + "__cottage"].draft.length, 1);
+  }
+});
+test("a saved draft whose things are only in another house is listed in both houses, and is only moved after a yes", async () => {
+  for (const house of ["", "cottage"]) {
+    const h = ha(drafts()), p = await page(h, house); showing(p, house ? ["fm_stove1", "vagg_a"] : ["mobel_sofa", "mobel_table_top", "fm_lamp1"]); const start = copy(h.data);
+    assert.deepEqual((await strayDrafts(p.k)).map((s) => [s.draft.id, s.id, s.nameLabel]), [["b", "cottage", "The cottage"]], "not one with something in the main house, with nothing but new things, or with a thing that is gone everywhere");
+    const m = inPlan(p); await m.openUpDraft(); assert.match(m.strayList(), /unknown house \(1\).*Draft b · unknown house.*Move to The cottage/s); assert.deepEqual(h.data, start, "to look changes nothing");
+    if (!house) assert.equal(m.mainHere, true);
+    const pages = dialogs(); p.k.shadowRoot = pages.root; let asked = m.moveStray(m.strays[0]); await pages.next(); pages.press(1); await asked; assert.deepEqual(h.data, start, "no is no");
+    asked = m.moveStray(m.strays[0]); assert.match((await pages.next()).html, /Draft b to The cottage/); pages.press(0); await asked;
+    assert.deepEqual(h.data[DRAFTS].draft.map((u) => u.id), ["a", "c", "d", "e", "f"]); assert.deepEqual(JSON.parse(JSON.stringify(h.data[DRAFTS + "__cottage"].draft)), [start[DRAFTS].draft[1]]); assert.deepEqual([m.strays, m.strayList()], [[], ""]); assert.match(m.said, /is now in The cottage/);
+    assert.equal(m.U.draft.some((u) => u.id === "b"), !!house); await m.writeDraft(p.k); assert.equal(h.data[DRAFTS].draft.length, 5); assert.equal(h.data[DRAFTS + "__cottage"].draft.filter((u) => u.id === "b").length, 1, "a page that is open does not put it back");
+  }
+});
+test("a draft removed on one screen does not come back from another that has it open, but one that was changed there is kept", async () => {
+  const h = ha(drafts()), [p, q] = [await page(h), await page(h)], a = inPlan(p), b = inPlan(q), ids = () => h.data[DRAFTS].draft.map((u) => u.id); await a.retrieve(); await b.retrieve();
+  b.U.active = "c"; b.U.draft.find((u) => u.id === "d").nameLabel = "Changed here";
+  for (const id of ["c", "d"]) { a.deleted.add(id); a.U.draft = a.U.draft.filter((u) => u.id !== id); } await a.writeDraft(p.k); assert.deepEqual(ids(), ["a", "b", "e", "f"]);
+  await b.writeDraft(q.k); assert.deepEqual(ids(), ["a", "b", "d", "e", "f"]); assert.equal(h.data[DRAFTS].draft[2].nameLabel, "Changed here"); assert.equal(b.U.active, "a", "the one that was shown is gone"); assert.equal(b.swapped, true);
+  a.U.draft = []; h.data[DRAFTS].draft = []; h.turns[DRAFTS]++; await b.retrieve(); assert.equal(b.U.draft.length, 1, "always one to work in"); assert.match(b.U.draft[0].nameLabel, /^Draft 1/);
+});
+test("a picture on a surface is only deleted when no house and no restore point has it", async () => {
+  const { default: Surfaces } = await at("fn/surfaces.js"), pic = (n) => `media-source://media_source/local/sgytor/${n}.jpg`, on = (n) => ({ surfaces: { "floor:r1": { type: "photo", media: pic(n), scale: 1 } } });
+  const h = ha({ [LIST]: copy(TWO), sg_ytor: { surfaces: {} }, sg_ytor__cottage: on("shared"), [POINTS]: { points: [{ id: "p", values: { sg_planritning: { underlay: pic("point") } } }] } }), p = await page(h);
+  const s = Object.assign(Object.create(Surfaces), { k: Object.assign(p.k, { _hassLive: p.hass }), data: { surfaces: {} }, texC: new Map() });
+  for (const n of ["shared", "point", "alone"]) await s.clearMedia(pic(n)); assert.deepEqual(h.dropped, ["alone.jpg"]);
+  const ask = p.hass.callWS; p.hass.callWS = async (m) => (m.key === "sg_ytor__cottage" ? refuse("unknown_error") : ask(m)); await s.clearMedia(pic("other")); assert.deepEqual(h.dropped, ["alone.jpg"], "not when a house cannot be read");
+});
+test("moving a draft never loses one: not when a save fails, and not when somebody changes it meanwhile", async () => {
+  const h = ha(drafts()), p = await page(h); showing(p, ["mobel_sofa"]); const start = copy(h.data);
+  h.fails = (k) => k === DRAFTS + "__cottage"; await assert.rejects(moveDraft(p.k, "b", "cottage")); assert.deepEqual(h.data[DRAFTS], start[DRAFTS]);
+  h.fails = (k) => k === DRAFTS; await assert.rejects(moveDraft(p.k, "b", "cottage")); assert.deepEqual(h.data[DRAFTS], start[DRAFTS]); h.fails = null;
+  assert.equal(await moveDraft(p.k, "b", "cottage"), true); assert.equal(h.data[DRAFTS + "__cottage"].draft.length, 1, "not twice after a try that failed");
+  const g = ha({ ...drafts(), [DRAFTS + "__cottage"]: { v: 1, active: "b", draft: [draft("b", null, { nameLabel: "Another b" })] } }), q = await page(g), ask = q.hass.callWS; showing(q, ["mobel_sofa"]);
+  q.hass.callWS = async (m) => { const r = await ask(m); if (m.type === "windowlit/write" && m.key === DRAFTS + "__cottage") g.data[DRAFTS].draft[1].nameLabel = "Changed"; return r; };
+  assert.equal(await moveDraft(q.k, "b", "cottage"), false); assert.equal(g.data[DRAFTS].draft[1].nameLabel, "Changed"); assert.deepEqual(g.data[DRAFTS + "__cottage"].draft.map((u) => [u.id, u.nameLabel]), [["b", "Another b"], ["b_2", "Draft b"]]);
+  const unread = ha(drafts()), r = await page(unread, "cottage"); showing(r, ["fm_stove1"]); r.k._retrieveHouse = async () => { throw new Error("No contact"); }; const quiet = console.warn; console.warn = () => {}; const v = inPlan(r); await v.openUpDraft(); console.warn = quiet; assert.deepEqual(v.strays, [], "the main house cannot be read: nothing is said about whose it is");
+});
+test("a house called Förslag never shares its drafts with the proposals", async () => {
+  const S = await at("datasource.js"), h = ha({ [LIST]: [] }), p = await page(h); assert.equal(await H.create(p.k, "Förslag"), "forslag2"); assert.equal(S.houseKey(DRAFTS, "forslag"), "sg_utkast__forslag__house");
+  const g = ha({ [LIST]: [{ id: "forslag", nameLabel: "Förslag" }], sg_utkast__forslag: { v: 1, list: [{ id: "b", house: "#" }], gone: [] }, sg_utkast__forslag__house: { v: 1, active: null, draft: [draft("x")] } }), q = await page(g);
+  assert.equal(await H.takeAway(q.k, "forslag"), 0); assert.equal(g.data.sg_utkast__forslag.list.length, 1); assert.equal(g.data.sg_utkast__forslag__house, null);
+});
+
+const drawerOf = async (p) => { const d = Object.assign(Object.create(outdoorMethods), { plan: { plot: { p: [[0, 0], [9, 0], [9, 9]] } }, k: p.k, drawSide() {}, draw() {}, fold: () => "", regions: () => [], tools: "tgrans", notify() {} }); await d.outdoorNeighbourRead(); const el = { innerHTML: "", querySelector: () => null }; for (const f of ["greeneryPanel", "bedPanel", "greeneryList", "bedList", "outdoorAreaPanel", "outdoorRoadPanel"]) d[f] = () => ""; d.outdoorPanel(el); clearTimeout(0); return { d, html: el.innerHTML }; };
+test("the neighbours are only around the house they were fetched for, and the other house says why there are none", async () => {
+  for (const mark of [{}, { house: "#" }]) {
+    const h = ha({ [LIST]: copy(TWO), sg_grannskap: { v: 1, ...mark, fetched: "2026-12-20", buildings: [], roads: [{ type: "residential", p: [[59, 18], [59.001, 18]] }], woods: [] } }), m = await drawerOf(await page(h)), c = await drawerOf(await page(h, "cottage"));
+    assert.ok(m.d._neighbourData); assert.match(m.html, /outdoor:neighbour"/); assert.match(m.html, /2026-12-20/); assert.doesNotMatch(m.html, /only shown around/);
+    assert.equal(c.d._neighbourData, null); assert.doesNotMatch(c.html, /outdoor:neighbour"|outdoor:grannbort|2026-12-20/); assert.match(c.html, /only shown around the main house.*no place of its own/); await c.d.outdoorNeighbour(); assert.ok(!h.asked.some((x) => x[0] === "write"));
+  }
+  const card = (await import("node:fs")).readFileSync(new URL("windowlit-card.js", W), "utf8").match(/const g = await this\._readOut\("sg_grannskap"\); if \((.*?)\) neighbourhood = g;/)[1], draws = new Function("g", "house", `return (async function () { return ${card}; }).call({ _source: async () => ({ house }) })`);
+  assert.deepEqual([await draws({ v: 1 }, ""), await draws({ v: 1 }, undefined), await draws({ v: 1, house: "#" }, ""), await draws({ v: 1 }, "cottage"), await draws({ v: 1, house: "#" }, "cottage")], [true, true, true, false, false], "the card itself has the same rule, also for the demo and MQTT");
+});
+
+const PIC = (n) => `media-source://media_source/local/sgytor/${n}.jpg`, photo = (n) => ({ type: "photo", media: PIC(n), scale: 1, t: "" });
+const pictures = () => ({ [LIST]: [...TWO, { id: "barn", nameLabel: "The barn" }], sg_ytor: { v: 1, surfaces: { "golv:r1": photo("yta_main") } }, sg_ytor__barn: { v: 1, surfaces: { fasad: photo("yta_barn") } },
+  sg_ytor__cottage: { v: 1, surfaces: { "golv:r1": photo("yta_own"), "vagg:r1": photo("yta_main"), fasad: photo("yta_barn"), tak: photo("yta_point") } }, sg_planritning__cottage: { underlay: [{ media: PIC("underlag_own") }] },
+  [POINTS]: { points: [{ id: "p", t: Date.now(), house: "#", keyName: "sg_ytor", before: { v: 1, surfaces: { tak: photo("yta_point") } } }, { id: "q", t: Date.now(), house: "#cottage", keyName: "sg_ytor", before: { v: 1, surfaces: { tak: photo("yta_older") } } }], basket: [] } });
+test("the pictures of a removed house go with it, but never one that another house or a restore point uses", async () => {
+  const h = ha(pictures()), p = await page(h, "cottage"), out = {}; assert.match(await H.removeText(p.k, "cottage", "The cottage"), /Custom surfaces and their pictures/);
+  assert.equal(await H.takeAway(p.k, "cottage", out), 0); assert.deepEqual(h.dropped.sort(), ["underlag_own.jpg", "yta_older.jpg", "yta_own.jpg"]); assert.equal(out.pictures, 0); assert.equal(H.leftText(0, out.pictures), "");
+});
+test("a picture is left, and that is said, when it is not certain that nothing uses it", async () => {
+  const quiet = console.warn; console.warn = () => {};
+  try {
+    const h = ha(pictures()), p = await page(h), read = h.callWS, out = {}; p.hass.callWS = async (m) => (m.type === "windowlit/read" && m.key === "sg_ytor__barn" ? refuse("timeout") : read(m));
+    await H.takeAway(p.k, "cottage", out); assert.deepEqual([h.dropped, out.pictures], [undefined, 6 - 0]); assert.match(H.leftText(0, out.pictures), /media folder \(sgytor\): 6\./);
+    const g = ha(pictures()), q = await page(g); g.fails = (k) => k === "sg_ytor__cottage"; assert.equal(await H.takeAway(q.k, "cottage", out), 1); assert.equal(g.dropped, undefined); assert.ok(out.pictures);
+    const f = ha(pictures(), { keepsMedia: true }), r = await page(f); await H.takeAway(r.k, "cottage", out); assert.equal(out.pictures, 3, "Home Assistant did not delete them");
+    const l = ha(pictures()), s = await page(l); s.source.storage = {}; await H.takeAway(s.k, "cottage", out); assert.deepEqual([l.dropped, out.pictures], [undefined, 6], "saved in the browser: other browsers cannot be seen");
+  } finally { console.warn = quiet; }
+});
+
+/** Just enough of a page for a question: the card on it, the open dialogs and their buttons. */
+function dialogs() {
+  const root = { nodeType: 11, list: [], appendChild(d) { this.list.push(d); }, querySelectorAll: () => [] }, tick = () => new Promise((ok) => setTimeout(ok, 2));
+  class Dialog extends EventTarget {
+    open = false; setAttribute() {} getRootNode() { return root; } remove() { root.list = root.list.filter((d) => d !== this); } showModal() { this.open = true; } close() { this.open = false; }
+    set innerHTML(x) { this.html = x; this.buttons = [...x.matchAll(/data-i="(\d+)"/g)].map((m) => ({ dataset: { i: m[1] }, closest() { return this; }, focus() {} })); } querySelector(q) { return this.buttons[Number(q.match(/data-i="(\d+)"/)?.[1])]; }
+  }
+  const card = { shadowRoot: root, _sourceRaw() {} }; globalThis.document = { hidden: false, body: root, addEventListener() {}, removeEventListener() {}, createElement: () => new Dialog(), querySelectorAll: () => [{ shadowRoot: null }, { shadowRoot: { querySelectorAll: () => [card] } }] };
+  return { root, card, tick, next: async () => { for (let i = 0; i < 500 && !root.list.length; i++) await tick(); assert.equal(root.list.length, 1, "one question"); return root.list[0]; }, press(i) { const e = new Event("click"), d = root.list[0]; Object.defineProperty(e, "target", { value: d.buttons[i] }); d.dispatchEvent(e); } };
+}
+const live = (h, p) => { h.followers ||= []; p.hass.connection = { subscribeMessage: async (cb, m) => { const f = [m.key, cb]; h.followers.push(f); cb({ value: copy(h.data[m.key]), exists: m.key in h.data }); return () => {}; } }; };
+test("a house that is removed on another screen says so, offers the main house and saves nothing more", async () => {
+  const h = ha(lamps()), c = await page(h, "cottage"), main = await page(h), d = dialogs(); live(h, c); await c.source.readOut(LAMPS); for (let i = 0; i < 100 && !h.followers.length; i++) await d.tick();
+  await c.move("light.stove", 6); assert.equal(d.root.list.length, 0); await H.takeAway(main.k, "cottage"); const q = await d.next(); assert.match(q.html, /The cottage was removed on another screen/); assert.match(q.html, /Show the main house/); d.press(1); await d.tick();
+  const start = copy(h.data); for (const f of [() => c.move("light.stove", 7), () => c.k._writeTo("sg_buss__cottage", { route: [] }), () => c.k._others("sg_utkast__forslag", (v) => { v.list = [1]; })]) await assert.rejects(f(), /removed on another screen\. Nothing was saved/);
+  assert.deepEqual(h.data, start); await d.next(); d.press(1); await d.tick(); const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator"); Object.defineProperty(globalThis, "navigator", { value: { userActivity: { isActive: false } }, configurable: true });
+  await assert.rejects(c.move("light.stove", 8)); for (let i = 0; i < 20; i++) await d.tick(); assert.equal(d.root.list.length, 0, "no new question when the page saves by itself"); if (nav) Object.defineProperty(globalThis, "navigator", nav); else delete globalThis.navigator;
+  await assert.rejects(c.move("light.stove", 8)); await d.next(); let loaded = 0; localStorage.sg_hus_id = "cottage"; localStorage.removeItem = (k) => { delete localStorage[k]; }; globalThis.location.reload = () => { loaded++; }; d.press(0); for (let i = 0; i < 300 && !loaded; i++) await d.tick();
+  assert.deepEqual([loaded, localStorage.sg_hus_id], [1, undefined]); await main.move("light.kitchen", 4); assert.deepEqual(h.data[LAMPS], { "light.kitchen": [4, 4] }); delete localStorage.removeItem;
+});
+test("the plant map saves nothing more in a house that was removed on another screen", async () => {
+  delete globalThis.document; const h = ha(garden()), c = await page(h, "cottage"), main = await page(h); await c.D.sparaPos(c.hass, "V001", [2, 2]); await H.takeAway(main.k, "cottage"); const start = copy(h.data);
+  for (const f of [() => c.D.sparaPos(c.hass, "V001", [3, 3]), () => c.D.sparaVaxt(c.hass, { type: "Oak" }), () => c.D.saveKey(c.hass, "sg_plant_months", { earlier: 1 })]) await assert.rejects(f(), /removed on another screen/);
+  assert.deepEqual(h.data, start); await main.D.sparaPos(main.hass, "V001", [4, 4]); assert.deepEqual(h.data.sg_vaxt_pos, { V001: [4, 4] });
+});
+test("the page that removes its own house gets no question, and a list that is missing or cannot be read says nothing", async () => {
+  const h = ha(lamps()), c = await page(h, "cottage"), d = dialogs(); live(h, c); await c.source.readOut(LAMPS); for (let i = 0; i < 100 && !h.followers.length; i++) await d.tick();
+  assert.equal(await H.takeAway(c.k, "cottage"), 0); for (let i = 0; i < 20; i++) await d.tick(); assert.equal(d.root.list.length, 0);
+  const g = ha({ [LAMPS + "__cottage"]: {} }), p = await page(g, "cottage"); live(g, p); await p.move("light.stove", 1); assert.deepEqual(g.data[LAMPS + "__cottage"], { "light.stove": [1, 1] }); for (let i = 0; i < 20; i++) await d.tick(); assert.equal(d.root.list.length, 0);
+  g.data[LIST] = copy(TWO); const read = g.callWS; p.hass.callWS = async (m) => (m.key === LIST ? refuse("timeout") : read(m)); await assert.rejects(p.move("light.stove", 2), { code: "timeout" });
+  const S = await at("datasource.js?copy=" + ++copies), db = { [LIST]: [] }, store = { readOut: async (k) => copy(db[k]), writeTo: async (k, v) => { db[k] = copy(v); }, follow: (k, cb) => { cb(copy(db[k])); }, canWriteTo: () => true };
+  await assert.rejects(S.withStorage(S.haSource(() => ({}), "cottage"), store).writeTo(LAMPS, {}), /removed on another screen/, "a home that saves in the browser too"); await d.next(); d.press(1); await d.tick(); delete globalThis.document;
+});
+
+test("over MQTT and in the demo no house can be chosen or made, and it says why", async () => {
+  const fieldset = async (source) => { const f = { dataset: {}, innerHTML: "" }; await H.draw({ dlg: { querySelector: () => f }, k: { _source: async () => source, _readOut: async () => copy(TWO) }, notify() {} }); return f; };
+  delete localStorage.sg_hus_id; const { mqttSource } = await at("datasource/mqtt.js"), mqtt = mqttSource({}), m = await fieldset(mqtt); assert.match(m.innerHTML, /Over MQTT there is only one house/); assert.doesNotMatch(m.innerHTML, /<select|<input|data-hus-ny|data-hus-main/);
+  assert.match((await fieldset({ type: "demo" })).innerHTML, /The demo has only one house/); localStorage.sg_hus_id = "cottage"; assert.match((await fieldset(mqtt)).innerHTML, /data-hus-main/); delete localStorage.sg_hus_id;
+  const h = await fieldset((await page(ha(lamps()))).source); assert.match(h.innerHTML, /<select id="rthus"/); assert.match(h.innerHTML, /data-hus-ny/); mqtt.close?.();
+});
+
 test("a home with one house reads and saves under the same names as before, with and without the integration", async () => {
   for (const missing of [false, true]) {
     const h = ha({ [LAMPS]: { "light.a": [1, 1] }, ...garden(), [LIST]: null }, { missing }), p = await page(h), seen = () => { const l = [...new Set(h.asked.map((x) => x.join(" ")))].filter((x) => !/sg_version/.test(x)).sort(); h.asked.length = 0; return l; };
     await p.move("light.a", 2); const [pt] = (await p.points()).points; await p.S.restorePoint(p.source, pt); assert.deepEqual(seen(), ["read sg_aterstallning", "read sg_lampor_pos", "write sg_aterstallning", "write sg_lampor_pos"]);
     await p.D.ladda(p.hass, "/x"); await p.D.sparaVaxt(p.hass, { type: "Oak" }); await p.D.sparaPos(p.hass, "V002", [1, 2]); await p.D.saveKey(p.hass, "sg_plant_months", { earlier: 0 }); assert.deepEqual(seen(), ["read sg_vaxt_pos", "read sg_vaxter", "write sg_plant_months", "write sg_vaxt_pos", "write sg_vaxter"]);
+    const d = inPlan(p); showing(p, ["mobel_sofa"]); h.data[DRAFTS] = { v: 1, active: "a", draft: [draft("a", "mobel_sofa")] }; await d.openUpDraft(); await d.writeDraft(p.k); await drawerOf(p); assert.deepEqual(d.U.draft.map((u) => u.id), ["a"]); assert.deepEqual(seen(), ["read sg_grannskap", "read sg_utkast", "write sg_utkast"]);
     assert.ok(Object.keys(h.data).every((k) => !k.includes("__")));
   }
 });

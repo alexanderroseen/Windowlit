@@ -15,7 +15,7 @@ const outward = (f, c, faces, o) => f.sheet(c, faces.map((q) => {
 /* One drawing for every car. All measurements are in metres, from the nose and from the ground, for a car of the size [length, width, height]:
    axles, r = the wheels · roof = the outline from the side · waist = the lower edge of the windows · low = the lower edge of the body
    screen, back = where the windscreen and the rear window lie · glass = the side windows · posts = the dark posts between them · doors = the door gaps
-   bed = the open load bed of a pickup · tail = the rear lamps: lower edge, upper edge and how far in they reach · slide = a sliding door, on the right side */
+   bed = the open load bed of a pickup · tail = the rear lamps: lower edge, upper edge and how far in they reach · slide = a sliding door, on the right side or on both */
 const car = (s) => model((f, b, d, h) => {
   const [L, W, H] = s.size, X = b / L, Z = d / W, Y = h / H, half0 = W / 2 - 0.035, P = (v, x, y) => [v * X, d / 2 - x * Z, y * Y];
   const roof = along(s.roof), waist = along(s.waist), low = along(s.low || [[0, 0.3], [0.3, 0.2], [L - 0.35, 0.2], [L, 0.34]]), plan = along(s.plan || [[0, 0.72], [0.1, 0.87], [0.32, 0.96], [0.75, 1], [L - 0.6, 1], [L - 0.12, 0.95], [L, 0.88]]), lean = s.lean ?? 0.27;
@@ -42,7 +42,7 @@ const car = (s) => model((f, b, d, h) => {
   const side = (v, y) => { const p = cut(v).p; for (let k = 0; k + 1 < p.length; k++) if (y <= p[k + 1][1]) return p[k][0] + (p[k + 1][0] - p[k][0]) * max(0, (y - p[k][1]) / (p[k + 1][1] - p[k][1] || 1)); return p[5][0]; };
   const line = (v, y1, y2, t = 0.012, e = [-1, 1], c = "b") => { const ys = [y1, ...cut(v).p.map((q) => q[1]).filter((y) => y > y1 + 0.02 && y < y2 - 0.02), y2]; for (const k of e) ys.slice(1).forEach((y, j) => put(c, ...[[v - t / 2, ys[j]], [v + t / 2, ys[j]], [v + t / 2, y], [v - t / 2, y]].map(([x, q]) => P(x, k * (side(x, q) + 0.004), q)))); };
   for (const v of s.doors) line(v, low(v) + 0.12, waist(v) - 0.01); for (const v of s.handles || []) line(v, waist(v) - 0.13, waist(v) - 0.1, 0.17);
-  if (s.slide) { const [v1, v2, y1, y2] = s.slide; for (const v of [v1, v2]) line(v, y1, y2, 0.012, [-1]); line((v2 + L) / 2 - 0.1, s.rail, s.rail + 0.025, L - v2 - 0.4, [-1]); }
+  if (s.slide) { const [v1, v2, y1, y2] = s.slide; const e = s.both ? [-1, 1] : [-1]; for (const v of [v1, v2]) line(v, y1, y2, 0.012, e); line((v2 + L) / 2 - 0.1, s.rail, s.rail + 0.025, L - v2 - 0.4, e); }
   if (s.flap) line(s.flap, waist(s.flap) - 0.19, waist(s.flap) - 0.06, 0.13, [-1]);
   const R = s.r;
   for (const v of s.axles) for (const e of [-1, 1]) { const y0 = low(v) - 0.01, a0 = -Math.asin((R - y0) / (R * 1.09)), n = 12, x = half0 + 0.003; put("b", ...N(n + 1, (k) => { const a = a0 + (PI - 2 * a0) * k / n, q = P(v, e * x, R + R * 1.09 * sin(a)); return [q[0] + R * 1.09 * Y * cos(a), q[1], q[2]]; })); }
@@ -96,6 +96,10 @@ export const drawings = () => ({
     N(n, (k) => f.box("a", 0.03, b - 0.03, 0.03 + J * k, 0.07 + J * k, y, y + 0.1)); for (const u of [0, b - 0.022]) f.box("a", u, u + 0.022, 0, d, y - 0.02, h - 0.012); for (const w of [0, d - 0.022]) f.box("a", 0.022, b - 0.022, w, w + 0.022, y - 0.02, h - 0.012); f.box("wood", 0.022, b - 0.022, 0.022, d - 0.022, h - 0.07, h - 0.04); f.box("b", 0.004, b - 0.004, 0.004, d - 0.004, h - 0.04, h);
     const k = max(1, round(d / 1.1)); f.sheet("seam", N(k - 1, (j) => { const w = (j + 1) * d / k; return [[0.01, w - 0.012, h + 0.001], [b - 0.01, w - 0.012, h + 0.001], [b - 0.01, w + 0.012, h + 0.001], [0.01, w + 0.012, h + 0.001]]; }), [0, 1]);
   }),
+  /* Minivan: a short sloping nose, a long flat roof, windows all the way back and a sliding door on both sides. */
+  carMinivan: car({ size: [5.17, 1.99, 1.74], axles: [0.98, 4.04], r: 0.35, head: 0.34, tail: [0.95, 1.12, 0.62], sign: 0.72, grille: [0.56, 0.16, 0.36], lean: 0.2, both: 1,
+    roof: [[0, 0.8], [0.12, 0.92], [0.5, 1.02], [1.12, 1.12], [1.6, 1.4], [2.1, 1.63], [2.6, 1.72], [3.2, 1.74], [4.3, 1.71], [4.75, 1.65], [5.06, 1.2], [5.17, 1.13]], waist: [[0, 0.95], [1.12, 1.05], [3.6, 1.08], [4.75, 1.14], [5.06, 1.18], [5.17, 1.13]],
+    screen: [1.12, 2.1], back: [4.75, 5.06], glass: [1.36, 4.66], posts: [2.5, 3.66], doors: [1.6, 2.54, 3.68], handles: [2.38, 2.72], slide: [2.54, 3.68, 0.36, 1.0], rail: 1.0, mirror: 1.82, rails: [2.55, 4.4] }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -107,4 +111,5 @@ export const rows = {
   carVan: {"group":"Outdoor","m":[490,190,199],"f":["#eceeef","#2b2d30"],"modeKey":"floor","template":"carVan","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
   carPickup: {"group":"Outdoor","m":[533,186,182],"f":["#56606a","#1f2124"],"modeKey":"floor","template":"carPickup","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9","bed":"#45484c"},"linking":"device_tracker"},
   carport: {"group":"Outdoor","m":[360,512,232],"f":["#b08d62","#3a3d41"],"modeKey":"floor","carries":"roof","template":"carport","pal":{"wood":"#c9ab80","metal":"#8b9197","seam":"#505459"}},
+  carMinivan: {"linking":"device_tracker","group":"Outdoor","m":[517,199,174],"f":["#7f8890","#232528"],"modeKey":"floor","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"template":"carMinivan"},
 };

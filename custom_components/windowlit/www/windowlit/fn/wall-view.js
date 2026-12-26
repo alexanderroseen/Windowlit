@@ -131,7 +131,7 @@ export class WallView {
       const t = TYPES[u.type], own = u.type === "modelRef";
       this.lifts.set(u, !u.roof && !(t && this.m.ceilHangs(u, t)) && (own ? this.isHung({ ...H, id: u.modelRef }, G, floor) : hangs(t) || t.modeKey === "height"));
     }
-    return this.lifts.get(u);
+    return this.lifts.get(u) || this.m.raised(u);
   }
 
   // ---------- the drawing ----------

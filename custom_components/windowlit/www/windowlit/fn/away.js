@@ -253,10 +253,50 @@ export async function changes(h, ids, from, to) {
   for (const [id, l] of Object.entries(v || {})) if (l && l.length) out.set(id, l.map((x) => ({ t: (x.lc != null ? x.lc : x.lu) * 1000, s: x.s })));
   return out;
 }
+const ACTIVE = new Set(["on", "open", "opening", "unlocked", "jammed", "triggered", "cleaning", "mowing"]);
+/** The least that has to be asked for. First the people: they say when you left. Then the rest, from that moment on, without the lamps that are off.
+ *  Last, of the few things that were open, lit or silent already when you left, what came before: a state that is a day old at most tells since when.
+ *  p gets its from, cut and kind here. ask(ids, from, to) -> Map. Returns the history, or null when you were not away after all.
+ *  homeOnly: "since when" goes as far back as the question about the people, and not away is all there is to say; p.sure: their history says so. */
+export async function least(p, { ids, persons, me, W, states: S, now, home, ask, homeOnly = false }) {
+  const limit = now - MAX_DAYS * DAY, day = now - DAY, given = p.from != null, seen = p.seen && now - p.seen >= GAP ? Math.max(p.seen, limit) : 0;
+  if (given && p.from < limit) { p.from = limit; p.cut = true; }
+  const back = given ? p.from : home ? home - H : 0, first = Math.max(limit, homeOnly ? back : Math.min(day, back, seen || Infinity)), who = [...new Set([...persons, ...(me ? [me] : [])])], lamps = new Set(W.lamps.flatMap((g) => g.ids));
+  const rest = ids.filter((id) => !who.includes(id) && !(lamps.has(id) && S[id] && S[id].state === "off")), some = (from) => (rest.length ? ask(rest, from, now) : new Map());
+  const hist = who.length ? await ask(who, first, now) : new Map(); if (!hist) return null;
+  let more = null;
+  if (!given) {
+    const a = absence(hist.get(me), p.to);
+    if (a && p.to - a.from >= AWAY_MIN && !(p.kind === "home" && Math.abs(a.to - p.to) > 5 * MIN)) { p.from = a.from; p.cut = a.cut; }
+    else if (homeOnly) { p.sure = hist.has(me); return null; }
+    else {   // not away after all: a restart also changes "last changed"
+      if (!hist.size) { more = await some(seen || now - H); if (!more) return null; if (!more.size) return more; }   // no history at all is said, not taken for "not away"
+      if (!seen) return null;
+      Object.assign(p, { kind: "seen", from: seen, cut: p.seen < limit, to: now });
+    }
+  }
+  // how far back "since when" is answered: a day, and when you had left before that as far as we looked for you
+  const from = (l, at) => { let i = l.length - 1; while (i > 0 && l[i].t > at) i--; return l[i].t < at ? [{ ...l[i], t: at }, ...l.slice(i + 1)] : l; };
+  const longer = !given && hist.has(me) && (absence(from(hist.get(me), day), p.to) || {}).cut, far = homeOnly ? first : longer ? Math.max(limit, home ? home - H : 0) : day;
+  const reach = far > p.from + MIN ? p.from : far, start = Math.max(reach, p.from - MIN), old = [], none = new Set([...W.parcels, ...W.bells].map((x) => x.id));
+  more ||= await some(start); if (!more) return null;
+  for (const [id, l] of more) {
+    const e = l[0]; if (e.t > p.from || reach >= e.t) continue;
+    if (DEAD.has(e.s) ? PRESSED.has(dom(id)) : none.has(id) || !ACTIVE.has(e.s)) continue;
+    // Home Assistant's "last changed" is not enough: a lock that jams, a door that was silent for a moment and a restart all move it
+    if (!lamps.has(id) || l.every((x) => ACTIVE.has(x.s) || DEAD.has(x.s))) old.push(id);
+  }
+  // "Any door open" is only a row when no door of its own was behind it, also before you left
+  if (old.some((id) => W.sums && W.sums.has(id))) for (const id of [...W.doors.map((d) => d.id), ...W.alarms]) if (more.has(id) && !old.includes(id)) old.push(id);
+  if (old.length) { const past = await ask(old, reach, start); if (!past) return null; for (const [id, l] of past) more.set(id, [...l.filter((e) => e.t < more.get(id)[0].t), ...more.get(id)]); }
+  for (const [id, l] of hist) hist.set(id, from(l, reach));   // where somebody was long before that says nothing about today, when they have been silent since
+  return new Map([...hist, ...more]);
+}
 const KEPT = new Map();   // the last answer per account: Home Assistant builds a new card when we come back from another view, and that is no new opening
 
 export class Away {
-  /** o: { hass(), admin(), conf(), persons(h), watch(h), name(id), changed(), homeOnly, prepare(h)?, entrance(h)?, visits()?, reuse(from, ids, now)?: a history that is already here, or null } */
+  /** o: { hass(), admin(), conf(), persons(h), watch(h), name(id), changed(), homeOnly, prepare(h)?, entrance(h)?, visits()?, reuse(from, ids, now)?: a history that is already here, or null,
+   *  least: ask with least() instead of for everything at once } */
   constructor(o) { this.o = o; this.nr = 0; this.calls = 0; this.p = this.hist = this.r = null; this.error = false; }
   key(h = this.o.hass()) { return "windowlit-away:" + ((h && h.user && h.user.id) || ""); }
   store() { try { const v = JSON.parse(localStorage.getItem(this.key()) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return this.mem || {}; } }
@@ -280,6 +320,7 @@ export class Away {
     const nr = this.nr, gone = () => nr !== this.nr, st = this.store(), me = personOf(h), homeOnly = !!this.o.homeOnly;
     let p = again || decide({ states: h.states, me, seen: this.o.seen ? this.o.seen() : 0, closed: st.closed || 0, open: st.open, now, homeOnly });
     if (!p) { this.atHome(now); return this.o.changed(); }
+    if (homeOnly && !again && p.kind === "home" && p.from == null && st.none === p.to) { this.atHome(now); return this.o.changed(); }   // answered already, before the page was loaded anew
     p = { at: now, ...p }; this.p = p; const kept = again ? null : KEPT.get(this.kept());
     if (kept && kept.kind === p.kind && kept.to === p.to && homeOnly) { if (!kept.hist) { this.clear(); return; } Object.assign(p, { from: kept.from, cut: kept.cut }); this.show(kept.hist); return this.o.changed(); }
     this.o.changed(); loadLanguage(h).then((x) => { if (x && !gone()) this.o.changed(); }, () => {});
@@ -289,17 +330,22 @@ export class Away {
       const ids = [...new Set([...W.doors, ...W.bells, ...W.parcels].map((d) => d.id).concat(W.alarms, W.lamps.flatMap((g) => g.ids), W.robots, persons, me ? [me] : []))];
       let hist = this.o.reuse ? await this.o.reuse(p.from, ids, now) : null, asked = false; if (gone()) return;
       const away = () => absence(hist.get(me), p.to), limit = now - MAX_DAYS * DAY, ask = async (from) => { if (asked) return hist; asked = true; this.calls++; return changes(this.o.hass(), ids, from, now); };
-      let a = hist && p.from == null ? away() : null;
-      if (!hist || (a && a.cut)) {
+      let a = hist && p.from == null ? away() : null, done = false;
+      if (this.o.least && (!hist || (a && a.cut))) {
+        const part = async (l, from, to) => { this.calls++; const x = await changes(this.o.hass(), l, from, to); return gone() ? null : x; };
+        hist = await least(p, { ids, persons, me, W, states: h.states, now, home: st.home < p.to ? st.home : st.before, ask: part, homeOnly }); if (gone()) return;
+        if (!hist) { if (homeOnly) this.notAway(p, now); this.clear(); return this.o.changed(); }
+        done = true;
+      } else if (!hist || (a && a.cut)) {
         // when this page last saw you at home is before you left: no need to look further back (an hour more, for clocks that differ)
         const home = st.home < p.to ? st.home : st.before; let from = p.from == null ? Math.max(limit, p.kind !== "seen" && home ? home - H : 0) : p.from;
         if (from < limit) { from = p.from = limit; p.cut = true; }
         hist = await ask(from); if (gone()) return;
         if (p.from == null) a = away();
       }
-      if (p.from == null) {
+      if (p.from == null && !done) {
         if (!a || p.to - a.from < AWAY_MIN || (p.kind === "home" && Math.abs(a.to - p.to) > 5 * MIN)) {   // not away after all: a restart also changes "last changed"
-          if (homeOnly) { KEPT.set(this.kept(), { kind: p.kind, to: p.to, hist: null }); this.atHome(now); this.clear(); return this.o.changed(); }
+          if (homeOnly) { this.notAway(p, now); this.clear(); return this.o.changed(); }
           if (hist.size) { if (!(p.seen && now - p.seen >= GAP)) { this.clear(); return this.o.changed(); } p.kind = "seen"; p.from = Math.max(p.seen, limit); p.cut = p.seen < limit; p.to = now; const first = Math.min(...[...hist.values()].map((l) => l[0].t)); if (first > p.from + MIN) hist = await ask(p.from); if (gone()) return; }
         } else { p.from = a.from; p.cut = a.cut; }
       }
@@ -311,6 +357,8 @@ export class Away {
     }
     this.o.changed();
   }
+  /** Home only: this coming home was none (a short walk, a restart). The same question is not asked again, and when the history was there to say so not after a reload either. */
+  notAway(p, now) { KEPT.set(this.kept(), { kind: p.kind, to: p.to, hist: null }); this.atHome(now); if (p.sure) this.save({ none: p.to }); }
   show(hist) { this.hist = hist; this.last = null; this.follow(); }
   // when I left is only in the history: without it, answer for the time since this screen was last looked at
   sinceSeen(p, now) { if (p.from == null && p.seen) Object.assign(p, { kind: "seen", from: p.seen, to: now }); }

@@ -119,10 +119,10 @@ let card, no = 0; afterEach(() => { clean(); card = null; memory.clear(); histor
 const HIST = (o = {}) => ({ 'person.me': [['home', -1], ['not_home', 0], ['home', 9]], 'person.kim': [['home', -1], ['not_home', 0.1]], ...Object.fromEntries(Object.entries(things).filter(([e]) => /^(lock|binary_sensor)\./.test(e)).map(([e, v]) => [e, [[v[0], -1]]])), 'binary_sensor.d': [['off', -1]], ...o });
 const rowsOf = (hist, from) => Object.fromEntries(Object.entries(hist).filter(([, l]) => l).map(([id, l]) => [id, l.map(([s, h]) => ({ s, lu: Math.max(at(h), from) / 1000 }))]));
 async function open({ hist = HIST(), admin = true, user = 'u' + ++no, over = {}, config = {}, fail = false, person = true, came = 9 } = {}) {
-  const asked = [], h = house({ 'person.me': ['home', { friendly_name: 'Robin', ...(person ? { user_id: user } : {}) }], 'person.kim': ['not_home', { friendly_name: 'Kim' }], ...over });
+  const asked = [], rest = [], h = house({ 'person.me': ['home', { friendly_name: 'Robin', ...(person ? { user_id: user } : {}) }], 'person.kim': ['not_home', { friendly_name: 'Kim' }], ...over });
   h.user = { id: user, name: 'x', is_admin: admin }; const was = h.callWS; const set = (id, h0) => { if (h.states[id]) h.states[id] = { ...h.states[id], last_changed: iso(at(h0)) }; }; for (const [id, l] of Object.entries(hist)) set(id, !l || l.at(-1)[1] < 0 ? 1 : l.at(-1)[1]); set('person.me', came);
-  h.callWS = async (m) => { if (m.type !== 'history/history_during_period' || !m.entity_ids.includes('person.me')) return was ? was(m) : {}; asked.push(m); if (typeof fail === 'function' ? fail() : fail) throw new Error('down'); return rowsOf(hist, Date.parse(m.start_time)); };
-  card = await page(h, config); await ticks(80); card.redraw(); await ticks(80); return { k: card, asked, h };
+  h.callWS = async (m) => { if (m.type !== 'history/history_during_period' || !m.significant_changes_only) return was ? was(m) : {}; if (m.entity_ids.includes('person.me')) asked.push(m); else rest.push(m); if (typeof fail === 'function' ? fail() : fail) throw new Error('down'); return rowsOf(hist, Date.parse(m.start_time)); };
+  card = await page(h, config); await ticks(80); card.redraw(); await ticks(80); return { k: card, asked, rest, h };
 }
 const line = (k) => k.$('.back [data-away=open]'), sheet = (k) => k.$('.eve.away');
 test('Home: one line when you come home, a sheet with what happened, and when it has been read it does not come back', async () => {

@@ -47,3 +47,13 @@ test('the same picture is not counted twice, and storeys apart are counted where
   store.clear(); const k = cardOf(), a = sprite(k, 0, 0, 'indoor', 'a'), b = sprite(k, 0, 0.1, 'power', 'b'), r = new SignRoom(k); r.frame(); const c = b.center.clone(); b.center.set(9, 9); r.frame(); assert.equal(b.center.x, 9);
   k._inPicture = (p) => { if (p.y > 0.05) p.y += 5; return p; }; r.frame(); assert.deepEqual(b.center.toArray(), [0.5, 0.5]); assert.ok(a && c);
 });
+test('the meter, the solar panels and the battery make room for each other and are never hidden; one that is not wanted is', async () => {
+  globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({ measureText: () => ({ width: 50 }) }, { get: (o, n) => o[n] ?? (() => {}), set: () => true }) }) };
+  const { EnergyLines, sourcesFor } = await import(W + 'fn/energy-lines.js');
+  store.clear(); const k = cardOf(), group = new THREE.Group(), r = new SignRoom(k), meter = { x: 0, y: 0, z: 0 }, places = { s: { x: 0.4, y: -0.3, z: 0 }, b: { x: 0.6, y: -0.2, z: 0 } }; k._scen.add(group);
+  const lines = new EnergyLines(k, group, { color: () => new THREE.Color(1, 0, 0), chosen() {}, say: () => 'Charges 1.2 kW' });
+  lines.update(sourcesFor({ sun: { w: 5700 }, battery: { w: -1200 } }, { sun: 's', battery: 'b' }, (id) => places[id], meter, { sun: 'Solar panels', battery: 'Home battery' }), meter, 4300, 'Sells 291 W');
+  const all = [lines.hub, ...lines.tags]; assert.equal(all.length, 3); for (let i = 0; i < 60; i++) sprite(k, 0.3, 0, 'indoor', 'r' + i); r.frame();
+  assert.ok(all.every((s) => s.material.visible), 'there is only one of each'); assert.ok(all.filter((s) => s.center.x !== 0.5 || s.center.y !== 0.5).length >= 2, 'they have moved apart');
+  O.setSign('power:b', false); O.showSigns(k._scen); assert.deepEqual(all.map((s) => s.visible), [true, true, false]);
+});

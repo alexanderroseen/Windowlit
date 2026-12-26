@@ -2,14 +2,14 @@
 
 import { esc, nameOn } from "../overview.js";
 import { retrieveHistoryLog, entry, HISTORY_LOG_FULL_DAY } from "./time.js";
-import { say, hhmm } from "./lang.js";
+import { say, hhmm, loadLanguage } from "./lang.js";
 
 const MIN = 60e3, FULL_DAY = 24 * 60 * MIN;
 const WINDOW_PANE = 20;
 const SHARE = 0.7;
 const LEAST = { alla: 5, weekday: 4, weekend: 3 };
 const MAX_SUGGESTION = 12;
-const HIDDEN_ONES = "sg_monster_dolda";
+const HIDDEN_ONES = "sg_monster_dolda", LOOKING = "Looking for habits in history … (a few seconds)";
 
 const DOM = {
   light: ["on", "off", ["turns on", "turn on "], ["turns off", "turn off "], "turn_on", "turn_off"],
@@ -169,33 +169,49 @@ function toast(message) {
 export default {
   start(ctx) {
     this.k = ctx.card; this.itemList = []; this.hiddenOnes = readHiddenOnes(); this.status = ""; this.yamlFor = null;
+    this.halted = this.wasOpen = this.asked = this.loading = this.failed = false; this.day = 0;   // asked: somebody has opened the row, and there is an answer or one is on its way
     this.rad = this.k._ovRow("pattern");
     this.rad.innerHTML = `${ICON}<span class="ovt" role="status"></span><button type="button" data-act="seek">Search again</button><div class="ovlista" data-vikt></div>`;
     this.el = { t: this.rad.querySelector(".ovt"), itemList: this.rad.querySelector(".ovlista"), seek: this.rad.querySelector('[data-act="seek"]') };
     this.openUp = this.k._ovFold(this.rad, "Suggestion", this.el.itemList);
     this.rad.addEventListener("click", (e) => this.click(e));
-    this.seek();
+    this.draw();
+    const seen = () => this.look(), list = this.el.itemList;   // two weeks of history are asked for when somebody opens the row, not each time the 3D card is shown
+    if (globalThis.MutationObserver) { this.mo = new MutationObserver(seen); this.mo.observe(list, { attributes: true, attributeFilter: ["hidden"] }); }
+    if (globalThis.IntersectionObserver) { this.io = new IntersectionObserver(seen); this.io.observe(list); }
+    loadLanguage(this.k._hassLive || this.k._hass).then((x) => { if (x && !this.halted) this.draw(); }, () => {});
   },
+  isOpen() { const e = this.el.itemList; return !e.hidden && (!e.getClientRects || (e.getClientRects() || [0]).length > 0); },
+  today() { const h = this.k._hassLive || this.k._hass; return parts(Date.now(), h && h.config && h.config.time_zone).day; },
+  /** The row was opened or closed. The first opening searches; a later one when it failed, or when a new day has given one more day to count. */
+  look() {
+    const open = this.isOpen(); if (this.halted || open === this.wasOpen) return;
+    this.wasOpen = open;
+    if (!open) { if (this.vt) { this.wait(0); this.loading = false; this.asked = this.day > 0; this.status = ""; this.busyList(false); this.draw(); } return; }   // still no connection: nothing is asked for a closed row
+    if (!this.loading && (!this.asked || this.failed || this.day !== this.today())) this.seek();
+  },
+  wait(ms) { clearTimeout(this.vt); this.vt = ms ? setTimeout(() => { this.vt = 0; this.seek(); }, ms) : 0; },
+  busyList(v) { if (v) this.el.itemList.setAttribute("aria-busy", "true"); else this.el.itemList.removeAttribute("aria-busy"); this.el.seek.disabled = v; },
   async seek() {
-    const k = this.k, live = k._hassLive || k._hass;
-    if (!live || !live.callWS || !live.states) { clearTimeout(this.vt); this.vt = setTimeout(() => this.seek(), 1000); return; }
+    const k = this.k, live = k._hassLive || k._hass; this.asked = this.loading = true; this.failed = false;
+    if (!live || !live.callWS || !live.states) { this.status = LOOKING; this.busyList(true); this.draw(); this.wait(1000); return; }
     const nr = (this.nr || 0) + 1; this.nr = nr;
 
     const ids = Object.keys(live.states).filter((id) => DOM[id.split(".")[0]] && !Array.isArray(live.states[id].attributes && live.states[id].attributes.entity_id)
       && !(live.entities && live.entities[id] && (live.entities[id].entity_category || live.entities[id].hidden)));
-    this.status = "Looking for habits in history … (a few seconds)"; this.el.itemList.setAttribute("aria-busy", "true"); this.el.seek.disabled = true; this.draw();
+    this.status = LOOKING; this.busyList(true); this.draw();
     try {
-      const now = Date.now(), reply = ids.length ? await retrieveHistoryLog(live, ids, midnight(now - HISTORY_LOG_FULL_DAY * FULL_DAY), now, false) : {};
+      const now = Date.now(), day = this.today(), reply = ids.length ? await retrieveHistoryLog(live, ids, midnight(now - HISTORY_LOG_FULL_DAY * FULL_DAY), now, false) : {};
       if (nr !== this.nr) return;
       this.itemList = suggestion(reply, live.states, now, live.config && live.config.time_zone);
       await this.alreadyAutomation(live);
       if (nr !== this.nr) return;
-      this.status = "";
+      this.status = ""; this.day = day;
     } catch (e) {
       if (nr !== this.nr) return;
       console.warn("sg-hus-3d: Patterns – the history", e);
-      this.itemList = []; this.status = "Could not get history from HA. Try Search again.";
-    } finally { if (nr === this.nr) { this.el.itemList.removeAttribute("aria-busy"); this.el.seek.disabled = false; } }
+      this.itemList = []; this.failed = true; this.day = 0; this.status = "Could not get history from HA. Try Search again.";
+    } finally { if (nr === this.nr) { this.loading = false; this.busyList(false); } }
     this.draw();
   },
 
@@ -210,7 +226,9 @@ export default {
   visibleOnes() { return this.itemList.filter((f) => !this.hiddenOnes.has(f.keyName)).slice(0, MAX_SUGGESTION); },
   draw() {
     const L = this.visibleOnes(), hiddenOnes = this.itemList.length - this.itemList.filter((f) => !this.hiddenOnes.has(f.keyName)).length, live = this.k._hassLive || this.k._hass;
+    this.el.seek.hidden = !this.asked;   // before the first opening there is nothing to search again
     this.el.t.innerHTML = this.status ? esc(this.status)
+      : !this.asked ? `<b>${esc(say("Pattern:"))}</b> ${esc(say("looks for habits in the last two weeks when you open the suggestions"))}`
       : `<b>${esc(say("Pattern:"))}</b> ${L.length ? esc(say(L.length === 1 ? "one habit that could become an automation" : "{n} habits that could become automations", { n: L.length })) : esc(say("no clear habits in the last two weeks"))}${hiddenOnes ? ` <span class="ovs">${esc(say("({n} hidden)", { n: hiddenOnes }))}</span>` : ""}`;
     const rows = L.map((f) => {
       const auto = (f.auto || []).map((a) => nameOn(live, a));
@@ -251,5 +269,5 @@ export default {
     }
   },
   focus(sel) { const el = this.rad.querySelector(sel); if (el) el.focus(); return !!el; },
-  stop() { clearTimeout(this.vt); this.nr = (this.nr || 0) + 1; if (this.k) this.k._ovTakeAway("pattern"); },
+  stop() { this.halted = true; clearTimeout(this.vt); this.vt = 0; if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect(); this.nr = (this.nr || 0) + 1; if (this.k) this.k._ovTakeAway("pattern"); },
 };

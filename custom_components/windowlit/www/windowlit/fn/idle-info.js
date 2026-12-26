@@ -5,6 +5,8 @@ import { connect, place } from "./astro.js";
 import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
+import { homeDay } from "./idle-bin.js";
+import { dayWord } from "./name-words.js";
 import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
@@ -20,15 +22,30 @@ const DAY = 864e5, theDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.get
 const empty = (s) => !s || /^(unknown|unavailable|none|ingen|)$/i.test(s.state);
 const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) || id);
 
-export function daysTo(s, now = new Date()) {
-  if (empty(s)) return null;
-  const st = s.attributes && s.attributes.start_time, v = st || s.state;
-  const rel = !st && /^\d{1,3}$/.test(v) ? Number(v) : /^(i ?dag|today)$/i.test(v) ? 0 : /^(i ?morgon|tomorrow)$/i.test(v) ? 1 : null;
-  if (rel !== null) {   // "tomorrow" said yesterday is today: count from the day the sensor said it
-    const said = new Date(s.last_updated || s.last_changed || now); return rel - (Number.isFinite(said.getTime()) ? Math.max(0, Math.round((theDay(now) - theDay(said)) / DAY)) : 0);
+/** The date in a text, as homeDay() writes it, or null. A date without a time zone is that date in the home, wherever the screen is. */
+function dateIn(v, zone) {
+  let m = /^(\d{4})-(\d\d)-(\d\d)/.exec(v);
+  if (m) {
+    const d = new Date(v.replace(" ", "T")); if (!Number.isFinite(d.getTime())) return null;
+    return /\d\s?(?:z|[+-]\d\d(?::?\d\d)?)$/i.test(v.slice(10)) ? homeDay(d, zone) : Date.UTC(+m[1], m[2] - 1, +m[3]);
   }
-  const d = /^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.replace(" ", "T")) : null;
-  return d && Number.isFinite(d.getTime()) ? Math.round((theDay(d) - theDay(now)) / DAY) : null;
+  // 27.12.2026 has the day first. With a slash or a hyphen it depends on the country: only what can be read in one way is a date.
+  m = /^(\d\d?)([./-])(\d\d?)\2(\d{4})(?:$|[ T,])/.exec(v); if (!m) return null;
+  let day = +m[1], month = +m[3];
+  if (m[2] !== "." && day !== month) { if (day <= 12 && month <= 12) return null; if (month > 12) [day, month] = [month, day]; }
+  const at = new Date(Date.UTC(+m[4], month - 1, day)); return at.getUTCMonth() === month - 1 && at.getUTCDate() === day ? at.getTime() : null;
+}
+
+/** Days left until what a sensor or a calendar says. zone = the time zone of the home. */
+export function daysTo(s, now = new Date(), zone) {
+  if (empty(s)) return null;
+  const st = s.attributes && s.attributes.start_time, v = String(st || s.state).trim();
+  const rel = !st && /^\d{1,3}$/.test(v) ? Number(v) : dayWord(v);
+  if (rel !== null) {   // "tomorrow" said yesterday is today: count from the day the sensor said it
+    const said = new Date(s.last_updated || s.last_changed || now); return rel - (Number.isFinite(said.getTime()) ? Math.max(0, Math.round((homeDay(now, zone) - homeDay(said, zone)) / DAY)) : 0);
+  }
+  const d = dateIn(v, zone);
+  return d === null ? null : Math.round((d - homeDay(now, zone)) / DAY);
 }
 
 
@@ -138,7 +155,7 @@ const I = {
 
   rad(lost) {
     const k = this.k, h = k._hassLive || k._hass;
-    draw.call(this, daysTo, partOn(k._config || {}, "dygn") && fullDay(k._config) === "night", lost);
+    draw.call(this, (s, now) => daysTo(s, now, h?.config?.time_zone), partOn(k._config || {}, "dygn") && fullDay(k._config) === "night", lost);
     this.room = "";
 
     const grp = ((k._data && k._data.roomGroups) || []).filter((g) => g.light && g.light.length);

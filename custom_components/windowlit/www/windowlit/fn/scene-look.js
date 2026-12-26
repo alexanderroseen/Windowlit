@@ -16,19 +16,25 @@ export const LOOKS = {
 };
 const colours = (look) => THEMES[LOOKS[look].theme || look][LOOKS[look].mode || "dark"];
 const three = (f) => `vec3( ${f} )`;
+/** A warm lamp on a wall that the moon shines on: orange and blue make pink. The blue goes, but a lamp that is pink or violet by choice is much stronger in its colour and stays so. */
+const WARM = "vec3( o.rg, o.r > o.g ? min( o.b, mix( o.g - 0.5 * ( o.r - o.g ), o.b, smoothstep( 0.45, 0.6, ( hi - lo ) / max( hi, 0.001 ) ) ) ) : o.b )";
+/** Light that is laid over a surface is added to colours that have already been through the step, so it may not go through it once more: it would get an edge where the step begins to keep a colour,
+    and orange on a blue wall would be pink. It comes softly, and what is warm brings no blue. On paper there is nothing to add to: a lit wall is coloured in by its own light. */
+export const LAYER = "LIGHT_LAYER";
+const laid = (L) => `\n#ifdef ${LAYER}\n  return ${L.mode === "light" ? "vec3( 0.0 )" : "vec3( o.rg * 0.8, o.b * ( 0.8 - 0.7 * smoothstep( 0.0, 0.4, ( o.r - o.b ) / max( hi, 0.001 ) ) ) )"};\n#endif\n`;
 /** From light to colour: o is what Graphite shows. keep: how much of its own colour it has. tone: snow in the sun is not much lighter than a wall at night, but what is quite white can still be read. */
-export const gradeOf = (L) => (L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( vec3 color ) { vec3 o = NeutralToneMapping( color ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );
-  float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.08, 0.28, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
+export const gradeOf = (L) => (L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( vec3 color ) { vec3 o = NeutralToneMapping( color ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
+  float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
   vec3 tone = ${three(L.low)} + ${three(L.high)} * ( 0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 ) ) + vec3( 0.6 * pow( clamp( l, 0.0, 1.0 ), 24.0 ) );
-  return mix( tone, o * 0.95, keep ); }`);
+  return mix( tone, ${WARM} * 0.95, keep ); }`);
 /** A drawing: from the shade of the pencil to the bare paper, with strokes where it is darkest. What is lit is coloured in, as with a crayon: on paper it takes light away, on blue it shines.
     A line of the pencil is less than no light (INK), which nothing else in the scene is: that is how it is told from a dark wall. */
 const INK = -4;
-const drawnOf = (L) => `vec3 ${L.step}( vec3 color ) { float ink = clamp( max( color.r, max( color.g, color.b ) ) / ${INK.toFixed(1)}, 0.0, 1.0 ); vec3 o = NeutralToneMapping( max( color, vec3( 0.0 ) ) ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );
-  float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.08, 0.28, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
+const drawnOf = (L) => `vec3 ${L.step}( vec3 color ) { float ink = clamp( max( color.r, max( color.g, color.b ) ) / ${INK.toFixed(1)}, 0.0, 1.0 ); vec3 o = NeutralToneMapping( max( color, vec3( 0.0 ) ) ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
+  float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
   float s = clamp( 1.12 * l / ( l + ${L.mode === "light" ? "0.028" : "0.045"} ), 0.0, 1.0 ), stroke = smoothstep( 0.28, 0.5, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) - 0.5 ) );
   vec3 tone = mix( ${three(L.low)}, ${three(L.high)}, s ) * ( 1.0 - ${L.pencil.toFixed(2)} * stroke * ( 1.0 - smoothstep( 0.08, 0.32, s ) ) );
-  return mix( mix( tone, ${L.mode === "light" ? `${three(L.high)} * mix( vec3( 1.0 ), pow( o / max( hi, 0.001 ), vec3( 1.0, 0.6, 1.6 ) ), 0.8 )` : "o * 0.95"}, keep ), ${three(L.ink)}, ink ); }`;
+  return mix( mix( tone, ${L.mode === "light" ? `${three(L.high)} * mix( vec3( 1.0 ), pow( o / max( hi, 0.001 ), vec3( 1.0, 0.6, 1.6 ) ), 0.8 )` : `${WARM} * 0.95`}, keep ), ${three(L.ink)}, ink ); }`;
 /** The text of three.js with our steps in it. A text without the places leaves everything as it is. */
 export function withSteps(chunk) {
   let s = chunk; for (const L of Object.values(LOOKS)) { const at = new RegExp(`vec3 ${L.step}\\( vec3 color \\) \\{[^}]*\\}`); if (!at.test(s) || !/vec3 NeutralToneMapping\(/.test(s)) return null; s = s.replace(at, ""); }

@@ -72,7 +72,8 @@ def parse(reply, lat, lon, b, now=None):
     def distance_squared(h):
         return min((x[0] - lat) ** 2 + (x[1] - lon) ** 2 for x in h["p"])
     buildings.sort(key=distance_squared)
-    result = {"v": 1, "fetched": now or time.strftime("%Y-%m-%d"), "bbox": b, "source": "OpenStreetMap contributors (ODbL)",
+    # "#" is the main house: the place is the one set in Home Assistant. One saved before this was written down has no "house" and is the main house's too.
+    result = {"v": 1, "house": "#", "fetched": now or time.strftime("%Y-%m-%d"), "bbox": b, "source": "OpenStreetMap contributors (ODbL)",
           "buildings": buildings[:MAX_BUILDINGS], "roads": roads, "woods": forest}
     import json
     while len(json.dumps(result)) > MAX_BYTES and (result["woods"] or result["roads"] or len(result["buildings"]) > 20):

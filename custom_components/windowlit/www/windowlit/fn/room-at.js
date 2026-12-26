@@ -46,7 +46,7 @@ const tops = new WeakMap();
 export function floorTop(d, r) {
   if (!tops.has(d)) tops.set(d, new Map());
   const m = tops.get(d); if (m.has(r.id)) return m.get(r.id);
-  let y = -Infinity; for (const o of d.object || []) if (o.n === r.floor) for (const { p = [] } of o.d || []) for (let i = 1; i < p.length; i += 3) if (p[i] > y) y = p[i];
+  let y = -Infinity; for (const o of d.object || []) if (o.n === r.floor) for (const { p = [], strip } of o.d || []) for (let i = 1; !strip && i < p.length; i += 3) if (p[i] > y) y = p[i];
   y = Number.isFinite(y) ? y / 100 : floorOf(r) + 0.04; m.set(r.id, y); return y;
 }
 

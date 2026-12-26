@@ -1,4 +1,4 @@
-import { translateData } from "./field-names.js";
+import { asNew } from "./old-words.js";
 
 
 
@@ -70,7 +70,7 @@ export default {
     try {
       let d = null;
       try { if (!this.k._data?.drawn) d = await this.k._readOut(KEY); } catch (e) {}
-      if ((!d || !d.views) && this.base) { const r = await fetch(this.base + "index.json", { cache: "no-cache" }); if (r.ok) d = await r.json().then(translateData); }
+      if ((!d || !d.views) && this.base) { const r = await fetch(this.base + "index.json", { cache: "no-cache" }); if (r.ok) d = await r.json().then(asNew); }
       if (!d || !Array.isArray(d.views) || !d.views.length || !d.prefix) throw new Error("no index");
       if (!this.index || d.prefix !== this.index.prefix) { this.index = d; this.url.clear(); this.view = Math.min(this.view, d.views.length - 1); }
     } catch (e) { if (!this.index) this.index = null; }

@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 
 /* What one plant in the window costs to fetch. This has to be first: a module is fetched only once. */
 globalThis.self = globalThis;
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), fetched = [];
-registerHooks({ load(url, context, next) { if (url.startsWith(base.href)) fetched.push(url.slice(base.href.length)); return next(url, context); } });
+const packed = existsSync(new URL('../pack/load.js', base)), PACK = new URL('../pack/', base).href;   // a release with few files: the parts lie together in packs
+registerHooks({ load(url, context, next) { if (url.startsWith(base.href)) fetched.push(url.slice(base.href.length)); else if (url.startsWith(PACK) && /catalogue|drawing/.test(url)) fetched.push('../pack/' + url.slice(PACK.length)); return next(url, context); } });
 const { partsFor, loadPart } = await import(new URL('home-templates-parts.js', base)); fetched.length = 0;
 const onePlant = partsFor({ fm_a: { type: 'monstera' }, fm_b: { type: 'sofa' } }); await Promise.all(onePlant.map(loadPart));
 const files = [...fetched].sort(), size = async (names) => (await Promise.all(names.map((name) => stat(new URL(name, base))))).reduce((sum, file) => sum + file.size, 0) / 1000;
@@ -26,10 +28,10 @@ const SMALL = ['mothOrchid', 'snakePlant', 'aloeVera', 'columnCactus', 'poinsett
 test('twenty-three house plants are drawn in a pot', () => assert.deepEqual(POTTED_TYPES, [...FIRST, ...Object.keys(POT)]));
 
 test('a home with one house plant fetches the plants in pots and not the garden', async (t) => {
-  assert.deepEqual(onePlant, ['potted']); assert.deepEqual(files, ['home-templates-base.js', 'home-templates-potted.js', 'potted-plants.js']);
+  assert.deepEqual(onePlant, ['potted']); assert.deepEqual(files, packed ? ['../pack/catalogue.js'] : ['home-templates-base.js', 'home-templates-potted.js', 'potted-plants.js']);
   const kB = await size(files), outside = await size(['garden-plants.js', 'home-templates-plants.js', 'plant-shapes.js', 'tree-shapes.js', 'hydrangea.js']);
   t.diagnostic(`one house plant: ${kB.toFixed(1)} kB in ${files.length} files; the trees and shrubs it does not fetch: ${outside.toFixed(1)} kB`);
-  assert.ok(kB < 60, `${kB} kB`);
+  assert.ok(kB < (packed ? 220 : 60), `${kB} kB`);   // packed: with everything else that is common in a home
 });
 
 /* The first six were moved from plant-templates.js to a file of their own. These are the prints of every point, triangle and colour before the move, in four sizes.
@@ -49,7 +51,8 @@ test('plant-templates.js still answers for every plant, and the two files share 
 });
 test('the small tools that are copied, so that a house plant does not fetch the trees, are the same', async () => {
   const text = async (name) => (await readFile(new URL(name, base), 'utf8')).replaceAll('\r', ''), box = (s) => s.match(/function box\(p\).*\n/)[0];
-  assert.equal(String(potted.random).replaceAll('\r', ''), String((await import(new URL('tree-shapes.js', base))).random).replaceAll('\r', ''));
+  const code = (f) => String(f).replaceAll('\r', '').replace(/^function [\w$]+/, 'function');   // in a pack one of them has another name
+  assert.equal(code(potted.random), code((await import(new URL('tree-shapes.js', base))).random));
   assert.equal(box(await text('potted-plants.js')), box(await text('garden-plants.js')));
 });
 

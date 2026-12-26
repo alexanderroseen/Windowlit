@@ -74,11 +74,13 @@ const leaks = (text) => [...idsIn(text).filter((e) => KNOWN_IDS.has(hash(e))), .
 
 test('no entity id or position from the home where the card was made', () => {
   assert.ok(files.length > 200, 'the source files were not found');
-  const found = [];
+  const found = [], declared = new Set();
   for (const f of files) {
     let hits = leaks(readFileSync(f, 'utf8'));
     // the storage format of drawn homes has one fixed point, declared once
-    if (/fn[\\/]planbuild\.js$/.test(f)) { const i = hits.indexOf('10.4,-0.6'); if (i >= 0) hits = hits.toSpliced(i, 1); }
+    // (in a release with few files: once in all the packs together)
+    const at = /fn[\\/]planbuild\.js$/.test(f) ? 'planbuild' : /windowlit[\\/]pack[\\/][\w-]+\.js$/.test(f) ? 'packs' : null, i = hits.indexOf('10.4,-0.6');
+    if (at && i >= 0 && !declared.has(at)) { declared.add(at); hits = hits.toSpliced(i, 1); }
     if (hits.length) found.push(`${f.slice(ROOT.length)}: ${[...new Set(hits)].join(' ')}`);
   }
   assert.deepEqual(found, []);
@@ -218,4 +220,16 @@ test('the plant map uses the sensors of the package unless the home names others
   assert.equal(weatherSensors({}, null).state, 'sensor.garden_weather_state');
   const own = weatherSensors({ weather_sensors: { rain_7_days: 'sensor.card' } }, { weatherSensors: { rain_7_days: 'sensor.file', state: 'sensor.mine', lowest_48_h: 'not an id' } });
   assert.deepEqual([own.rain_7_days, own.state, own.lowest_48_h], ['sensor.card', 'sensor.mine', 'sensor.lowest_temperature_next_48_h']);
+});
+
+test('a wall that meets another at a window stops at its face, and fills the corner everywhere else', async () => {
+  const { wallEnds } = await import(W + 'fn/planbuild.js'), r = (l) => l.map((v) => Math.round(v * 1000) / 1000);
+  const outer = { id: 'o', a: [4, 0], b: [4, 6], t: 0.3 }, inner = { id: 'i', a: [0, 3], b: [4, 3], t: 0.1 }, wall = (pos, width = 0.8) => ({ wallList: [outer, inner], openings: pos == null ? [] : [{ wall: 'o', pos, width }] });
+  assert.deepEqual(r(wallEnds(inner, wall())), [-0.05, 4.05], 'no window'); assert.deepEqual(r(wallEnds(inner, wall(3))), [-0.05, 3.85], 'at the window');
+  assert.deepEqual(r(wallEnds(inner, wall(3.42))), [-0.05, 3.85], 'a few centimetres of it are enough'); assert.deepEqual(r(wallEnds(inner, wall(5))), [-0.05, 4.05], 'the window is further on');
+  const turned = { ...inner, a: inner.b, b: inner.a }; assert.deepEqual(r(wallEnds(turned, { ...wall(3), wallList: [outer, turned] })), [0.15, 4.05], 'drawn the other way');
+  const beyond = { ...inner, a: [8, 3] }; assert.deepEqual(r(wallEnds(beyond, { ...wall(3), wallList: [outer, beyond] })), [-0.05, 3.85], 'from the other side');
+  const short = { ...inner, b: [3.9, 3] }; assert.deepEqual(r(wallEnds(short, { ...wall(3), wallList: [outer, short] })), [-0.05, 3.85], 'drawn to somewhere inside the wall');
+  const upstairs = { ...inner, storey: 1 }; assert.deepEqual(r(wallEnds(upstairs, { ...wall(3), wallList: [outer, upstairs] })), [-0.05, 4.05]);
+  assert.deepEqual(r(wallEnds({ ...inner, b: [6, 3] }, wall(3))), [-0.05, 6.05], 'a wall that goes through is left alone');
 });

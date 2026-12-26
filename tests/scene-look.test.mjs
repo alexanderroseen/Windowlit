@@ -6,11 +6,14 @@ import { readFileSync } from 'node:fs';
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { LOOKS, SceneLook, band, byHand, inkSign, withSteps } = await import(W + 'fn/scene-look.js'), { SCENE_LOOKS, THEMES } = await import(W + 'fn/themes.js'), { THREE } = await import(W + 'overview.js');
 
+const step = (a, c, x) => { const t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
+/** The colour of a lamp that is kept: a warm one brings no blue, one that is pink by choice does. */
+const warm = ([r, g, b]) => { const hi = Math.max(r, g, b), lo = Math.min(r, g, b), w = g - 0.5 * (r - g); return [r, g, r > g ? Math.min(b, w + (b - w) * step(0.45, 0.6, (hi - lo) / Math.max(hi, 0.001))) : b]; };
 /** The step as it is written for the graphics card, worked out here. The colour comes in as Graphite shows it. */
 function shown(look, [r, g, b]) {
   const L = LOOKS[look], v = (s) => s.split(',').map(Number), low = v(L.low), high = v(L.high), ss = (a, c, x) => { const t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
-  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = 0.2126 * r + 0.7152 * g + 0.0722 * b, keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.08, 0.28, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
-  return [r, g, b].map((o, i) => (low[i] + high[i] * 0.9 * l ** 1.1 / (l + 0.22) + 0.6 * l ** 24) * (1 - keep) + o * 0.95 * keep);
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = 0.2126 * r + 0.7152 * g + 0.0722 * b, keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.06, 0.4, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
+  return warm([r, g, b]).map((o, i) => (low[i] + high[i] * 0.9 * l ** 1.1 / (l + 0.22) + 0.6 * l ** 24) * (1 - keep) + o * 0.95 * keep);
 }
 const DARK = SCENE_LOOKS.filter((l) => LOOKS[l].pencil == null), DRAWN = SCENE_LOOKS.filter((l) => LOOKS[l].pencil != null);
 const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -22,7 +25,7 @@ test('the themes with a look of their own are always dark, and each has its own 
 test('the steps fit in the three.js that comes with the card, and another three.js is left alone', () => {
   const chunk = THREE.ShaderChunk.tonemapping_pars_fragment, s = withSteps(chunk); assert.ok(s); for (const L of Object.values(LOOKS)) assert.equal(s.split(`vec3 ${L.step}(`).length, 2, 'once');
   assert.ok(s.indexOf('vec3 NeutralToneMapping(') < s.indexOf('vec3 CustomToneMapping(')); assert.equal((s.match(/\{/g) || []).length, (s.match(/\}/g) || []).length); assert.equal(withSteps('void main() {}'), null);
-  for (const n of ['0.55, 0.65', '0.3, 0.45', '0.02, 0.12', 'o.r - o.b +', '0.08, 0.28', '0.0, 0.16', '0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 )']) assert.ok(s.includes(n), 'the same numbers as in this test: ' + n);
+  for (const n of ['0.55, 0.65', '0.3, 0.45', '0.02, 0.12', 'o.r - o.b +', '0.06, 0.4', '0.45, 0.6', '0.0, 0.16', '0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 )']) assert.ok(s.includes(n), 'the same numbers as in this test: ' + n);
 });
 test('a lit floor stays warm and is much lighter than snow, walls and sky', () => {
   for (const look of DARK) {
@@ -30,6 +33,17 @@ test('a lit floor stays warm and is much lighter than snow, walls and sky', () =
     for (const [n, c] of Object.entries({ snow: [0.5, 0.52, 0.6], wall: [0.2, 0.2, 0.22], sky: [0.1, 0.2, 0.45] })) assert.ok(light(lit) > 2 * light(shown(look, c)), `${look}: ${n}`);
     const flag = shown(look, [0, 0.35, 0.68]); assert.ok(flag[2] > 0.5 && flag[2] > flag[0] * 4, 'a flag keeps its blue'); const ring = shown(look, [0.86, 0.78, 0.9]); assert.ok(light(ring) < 0.35, 'where the glow of a lamp fades out on a moonlit wall there is no pale ring'); assert.ok(light(shown(look, [1, 1, 1])) > 0.6, 'what is written in white can still be read');
   }
+});
+test('a warm lamp on a wall in the moonlight is warm, not pink, and has no edge; a lamp that is pink by choice stays pink', () => {
+  for (const look of DARK) {   // the wall and the lamp as they were measured in the show home
+    const wall = [0.29, 0.34, 0.51], lamp = [0.77, 0.52, 0.56], near = shown(look, lamp), pink = shown(look, [0.95, 0.35, 0.75]); assert.ok(near[0] > near[1] && near[1] > near[2], `${look}: ${near}`); assert.ok(pink[2] > 0.6 && pink[2] > pink[1] * 1.5, `${look}: ${pink}`);
+    let was = light(shown(look, wall)), most = 0; for (let i = 1; i <= 20; i++) { const l = light(shown(look, wall.map((v, j) => v + (lamp[j] - v) * i / 20))); most = Math.max(most, Math.abs(l - was)); was = l; } assert.ok(most < 0.07, `${look}: no edge, ${most}`);
+  }
+});
+test('light laid over a wall goes past the step: it has no edge, and a warm lamp on a blue wall is not pink', () => {
+  const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment) || THREE.ShaderChunk.tonemapping_pars_fragment;
+  for (const L of Object.values(LOOKS)) { const f = s.slice(s.indexOf(`vec3 ${L.step}(`)), at = f.indexOf('#ifdef LIGHT_LAYER'), first = f.indexOf('float keep'); assert.ok(at > 0 && at < first && f.indexOf('#endif') < first, `${L.step}: before what makes the edge`); assert.match(f.slice(at - 1, first), /\n#ifdef LIGHT_LAYER\n {2}return [^\n]+;\n#endif\n/, 'a line of its own each'); }
+  for (const file of ['wall-glow.js', 'light-map.js']) assert.match(readFileSync(new URL(W + 'fn/' + file), 'utf8'), /material\.defines = \{ LIGHT_LAYER: 1 \}/, file);
 });
 test('going back is exact: the step, the sky and the walls', () => {
   const sky = {}, wall = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 0.2), new THREE.MeshLambertMaterial()), sofa = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial()), scen = new THREE.Scene(); wall.name = 'samling_v|wall'; sofa.name = 'sofa'; scen.add(wall, sofa); scen.background = sky;
@@ -66,12 +80,12 @@ test('the pictures of a theme are only used by that theme, and only in a home th
 /** The step of a drawing, away from the strokes in the shade. */
 function drawn(look, c) {
   const L = LOOKS[look], v = (x) => x.split(',').map(Number), low = v(L.low), high = v(L.high), ink = Math.min(1, Math.max(0, Math.max(...c) / -4)), [r, g, b] = c.map((x) => Math.max(0, x)), ss = (a, z, x) => { const t = Math.min(1, Math.max(0, (x - a) / (z - a))); return t * t * (3 - 2 * t); };
-  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = light([r, g, b]), s = Math.min(1, 1.12 * l / (l + (L.mode === 'light' ? 0.028 : 0.045))), keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.08, 0.28, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
-  return [r, g, b].map((o, i) => { const tone = low[i] + (high[i] - low[i]) * s, lit = L.mode === 'light' ? high[i] * (0.2 + 0.8 * (o / Math.max(hi, 0.001)) ** [1, 0.6, 1.6][i]) : o * 0.95; return (tone + (lit - tone) * keep) * (1 - ink) + v(L.ink)[i] * ink; });
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = light([r, g, b]), s = Math.min(1, 1.12 * l / (l + (L.mode === 'light' ? 0.028 : 0.045))), keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.06, 0.4, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
+  return [r, g, b].map((o, i) => { const tone = low[i] + (high[i] - low[i]) * s, lit = L.mode === 'light' ? high[i] * (0.2 + 0.8 * (o / Math.max(hi, 0.001)) ** [1, 0.6, 1.6][i]) : warm([r, g, b])[i] * 0.95; return (tone + (lit - tone) * keep) * (1 - ink) + v(L.ink)[i] * ink; });
 }
 const seen = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 test('a drawing: lines and words are read on the brightest and the darkest of it, and what is lit is coloured in', () => {
-  const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment) || THREE.ShaderChunk.tonemapping_pars_fragment; for (const n of ['0.028', '1.12 * l', 'vec3( 1.0, 0.6, 1.6 )', '/ -4.0', 'o * 0.95']) assert.ok(s.includes(n), n);
+  const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment) || THREE.ShaderChunk.tonemapping_pars_fragment; for (const n of ['0.028', '1.12 * l', 'vec3( 1.0, 0.6, 1.6 )', '/ -4.0', ') * 0.95']) assert.ok(s.includes(n), n);
   for (const look of DRAWN) {
     const ink = drawn(look, [-4, -4, -4]), plate = drawn(look, [0, 0, 0]).map((v) => v * (1 - LOOKS[look].pencil)), paper = drawn(look, [0.7, 0.7, 0.7]); assert.ok(seen(ink, plate) >= 4.5, `${look}: a word on its plate ${seen(ink, plate)}`); assert.ok(seen(ink, paper) >= 3, `${look}: a line on the paper`);
     const lit = drawn(look, [0.8, 0.45, 0.15]); assert.ok(lit[0] > 2 * lit[2] && paper[0] < 1.5 * paper[2], `${look}: only what is lit is yellow`);

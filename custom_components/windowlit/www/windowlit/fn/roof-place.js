@@ -44,7 +44,7 @@ function leanTo(l, m, from, to) {
 }
 const onRoof = (t) => !!t && t.mount === "roof";
 /** Hangs from the ceiling in the drawing itself, whatever y it has. */
-export const fromCeiling = (t) => !!t && t.modeKey === "roof" && t.upDrawn === undefined;
+export { fromCeiling } from "./wall-items.js";
 /* The drawing starts at 0, and y lifts it to the ceiling: what stood on the floor before stays there. */
 const lifted = (t) => !!t && t.modeKey === "roof" && t.upDrawn === 0;
 

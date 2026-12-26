@@ -19,7 +19,7 @@ export function outsideLamps(d, groups, proj, states) {
   // the ones with most points in the picture first: they are the ones that would be missed
   return [...by.values()].sort((a, b) => b.pts.length - a.pts.length).slice(0, MOST).map(({ light, pts }) => {
     const c = [0, 1].map((i) => pts.reduce((s, q) => s + q[i], 0) / pts.length), far = (q) => Math.hypot(q[0] - c[0], q[1] - c[1]);
-    return { light, at: pts.reduce((a, q) => (far(q) < far(a) ? q : a)).map((v) => r4(Math.min(1, Math.max(0, v)))) };   // on a lamp, not between two
+    return { light, points: pts.length, at: pts.reduce((a, q) => (far(q) < far(a) ? q : a)).map((v) => r4(Math.min(1, Math.max(0, v)))) };   // on a lamp, not between two
   });
 }
 

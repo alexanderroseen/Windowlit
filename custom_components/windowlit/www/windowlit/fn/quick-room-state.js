@@ -82,7 +82,7 @@ function sharePools(glows, rooms, most) {
 }
 
 // ---------- the action ----------
-/** Turn off everything that is lit in the room, or null when there is nothing to turn off. */
+/** Turn off everything that is lit in the room, or null when there is nothing to turn off. Whoever sends it asks first about what risky() in ask-first.js finds in it. */
 export function turnOffRoom(hass, lights) {
   const ids = lights.filter((e) => canControl(hass, e) && isOn(hass.states[e]));
   return ids.length ? { count: ids.length, call: { domain: ids.every((e) => dom(e) === "light") ? "light" : "homeassistant", service: "turn_off", data: {}, target: { entity_id: ids } } } : null;

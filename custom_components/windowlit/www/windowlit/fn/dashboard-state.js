@@ -186,12 +186,19 @@ export class Says {
 // Guests: no locks, cameras, calendars, people or history. The babysitter: the same, but sees whether the doors are locked, as in the 3D card's babysitter panel, and cannot change it.
 // Alarms are always shown. It hides, it does not protect: whoever can use the screen can still open Home Assistant.
 const SITTER = "input_boolean.barnvaktslage", PRIVATE = new Set(["lock", "camera", "image", "calendar", "person", "device_tracker", "event"]);
-let named = null;
-/** The switches guestOn() listens to. Asked one at a time, and only when the home has got more or fewer entities. */
+const LOOK_MS = 250, asked = new Map(), isSwitch = (e) => e.startsWith("input_boolean.");
+/** The switches guestOn() listens to. The whole home is looked through for new ones when its registry or its settings have changed, and otherwise at most every 250 ms: never for each change.
+    One that the settings name, or that the registry knows, is seen at once when it comes, also after a restart. */
 function guestSwitches(h, c) {
-  const n = Object.keys(h.states).length, k = [c.guest, c.guest_ent, c.vila_guest].join("|"); if (named && named.n === n && named.k === k && named.l.every((e) => h.states[e])) return named.l;
-  const l = [...new Set([...entries(c.guest_ent || c.guest).map((x) => x.entity), ...Object.keys(h.states).filter((e) => e.startsWith("input_boolean."))])].filter((e) => guestOn({ [e]: { state: "on" } }, c)); named = { n, k, l }; return l;
+  const k = [c.guest, c.guest_ent, c.vila_guest].map((x) => JSON.stringify(x)).join("|"), now = performance.now(); let a = asked.get(k);
+  if (!a || a.entities !== h.entities || a.config !== h.config || !(now - a.at < LOOK_MS)) {
+    const own = entries(c.guest_ent || c.guest).map((x) => x.entity), listens = (e) => guestOn({ [e]: { state: "on" } }, c);
+    if (asked.size > 8) asked.clear(); asked.set(k, (a = { entities: h.entities, config: h.config, at: now, own: own.filter(listens), may: [...new Set([...Object.keys(h.entities || {}).filter(isSwitch), ...Object.keys(h.states).filter(isSwitch)])].filter((e) => !own.includes(e) && listens(e)).sort() }));
+  }
+  return [...new Set([...a.own, ...a.may.filter((e) => h.states[e])])];
 }
+/** The next question looks through the whole home. */
+export const lookAgain = () => asked.clear();
 /** "", "guest" or "sitter". was: the last answer, kept while the switch gives none, as in a restart: that is not when everything should be shown. */
 export function hidesNow(h, c, was = "") {
   const sitter = c.childGuard_entity || SITTER, l = guestSwitches(h, c); if (state(h, sitter) === "on") return "sitter"; if (guestOn(Object.fromEntries(l.map((e) => [e, h.states[e]])), c)) return "guest";

@@ -67,6 +67,19 @@ test('a device that is placed now stays at the height it was placed at', async (
   assert.equal(height(await draw(old._saved), 'leak'), 1.2, 'moving one from before sideways leaves its height');
 });
 
+test('a sensor that is connected to a thing in the home is drawn on the thing, small, and nowhere else', async () => {
+  DEVICES.move = ['Hall motion', { 'sensor.move_battery': 'battery', 'sensor.move_lux': 'illuminance', 'binary_sensor.move': 'occupancy' }]; DEVICES.bulb = ['Lamp', { 'light.bulb': undefined }];
+  try {
+    const box = (x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05)); m.geometry.computeBoundingBox(); m.position.set(x, y, z); return [m]; };
+    const put = async (link, pos) => { const k = card(pos); k._data.hooks.lampObject = link; k._meshPerName = { fm_move0001: box(3, 2.1, 1), fm_lamp0001: box(1, 1, 1) }; await k._zigbee(true); return k; }, spot = (k, id) => part(k, id).position.toArray().map((v) => Math.round(v * 100) / 100);
+    for (const pos of [{}, { move: [50, 50, 1.2] }]) {
+      const k = await put({ fm_move0001: 'binary_sensor.move' }, pos); assert.deepEqual(spot(k, 'move'), [3, 2.1, 1], 'also when its first entity is another one, and when it was placed by hand before'); assert.equal(part(k, 'move').userData.discrete, true);
+      assert.equal([...k._zbMesh.keys()].filter((id) => id === 'move').length, 1); assert.deepEqual(k._saved, pos, 'nothing is saved');
+    }
+    const free = await put({}, { move: [50, 50, 1.2] }); assert.deepEqual(spot(free, 'move'), [5, 1.2, 5], 'without the connection it is where it was placed'); assert.equal(part(free, 'move').userData.discrete, false);
+    const lamp = await put({ fm_lamp0001: 'light.bulb' }, { bulb: [50, 50, 1.2] }); assert.deepEqual([spot(lamp, 'bulb')[0], spot(lamp, 'bulb')[2]], [5, 5], 'a lamp as before');
+  } finally { delete DEVICES.move; delete DEVICES.bulb; }
+});
 test('known models keep their type and height', () => { for (const [type, h] of [['smokeAlarm', 2.38], ['soilSensor', 0.4], ['lightSensor', 1.6], ['read', 1.05], ['unknown', 1.2]]) assert.equal(zbHeight(type, 'x'), h, type); });
 
 test('a home with shapes of its own keeps them, and the rest get the plain ones', async () => {

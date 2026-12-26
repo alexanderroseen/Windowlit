@@ -20,7 +20,7 @@ else {
   const BROWSER = new Set(`CSS DOMParser FileReader HTMLCanvasElement HTMLElement Image IntersectionObserver MediaRecorder MutationObserver Option ResizeObserver
     WheelEvent Worker XMLHttpRequest addEventListener cancelAnimationFrame confirm createImageBitmap customElements document getComputedStyle history indexedDB
     innerHeight innerWidth localStorage location matchMedia navigator removeEventListener requestAnimationFrame screen self sessionStorage window`.split(/\s+/));
-  const files = [], walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (p.endsWith('.js') && !/three\.\w+\.min\.js$|GLTF\w+\.js$/.test(p)) files.push(p); } };
+  const files = [], walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (p.endsWith('.js') && !/(three\.\w+|pdf|pdf\.worker)\.min\.js$|GLTF\w+\.js$/.test(p)) files.push(p); } };
   walk(W);
   const bad = [], cache = new Map();
   const tree = (f) => cache.get(f) || cache.set(f, parse(readFileSync(f, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' })).get(f);

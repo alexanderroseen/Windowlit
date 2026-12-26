@@ -103,3 +103,14 @@ test('a tool without a place of its own stands in the list under its own name, n
   const lent = []; sheet.borrowRow = (r) => lent.push(r.dataset.fn); sheet.fill({}, 'rest-roomName'); assert.deepEqual(lent, ['roomName']);
   k.isAdmin = () => true; assert.deepEqual(sheet.tabs().filter((t) => t.id.startsWith('rest-')), [], 'an admin has them in Plan');
 });
+
+test('the open tool stays while a saved thing is built into the house, and the list comes only when its row does not come back', async (t) => {
+  t.mock.timers.enable({apis: ['setTimeout']}); let now = 0; t.mock.method(performance, 'now', () => now);
+  const {ScheduleSheet} = await import(web + 'fn/planning-sheet.js'), k = {isAdmin: () => true, _sheet: {v: {id: 'planera', tab: 'furnish'}}}, sheet = new ScheduleSheet(k); let row = false, again = 0;
+  sheet.tabs = () => (row ? [{id: 'itemList'}, {id: 'furnish'}] : [{id: 'itemList'}]); sheet.redraw = () => { again++; };
+  assert.equal(sheet.rebuilding('furnish'), false, 'nothing is being built: the list, as before');
+  k._fmBuilding = true; assert.equal(sheet.rebuilding('furnish'), true); t.mock.timers.tick(200); assert.equal(again, 1, 'it looks again');
+  k._fmBuilding = false; k._fmAfter = {}; assert.equal(sheet.rebuilding('furnish'), true, 'built, but the tool has not started yet');
+  row = true; assert.equal(sheet.rebuilding('furnish'), false, 'the row is there');
+  row = false; assert.equal(sheet.rebuilding('furnish'), true); now = 10001; assert.equal(sheet.rebuilding('furnish'), false, 'never empty for ever');
+});

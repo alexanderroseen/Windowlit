@@ -185,6 +185,17 @@
     "heating"
    ]
   },
+  "hotWater": {
+   "name": "Hot water and tanks",
+   "heading": "Heating",
+   "search": [
+    "värme",
+    "ventilation",
+    "luft",
+    "varmvatten",
+    "heating"
+   ]
+  },
   "textiles": {
    "name": "Curtains and rugs",
    "heading": "Textiles",
@@ -261,14 +272,26 @@
    ]
   },
   "devices": {
-   "name": "Screens, switches and sensors",
+   "name": "Screens, switches and networks",
    "heading": "Electronics",
    "search": [
     "elektronik",
     "hemelektronik",
     "teknik",
-    "sensorer",
     "electronics"
+   ]
+  },
+  "sensors": {
+   "name": "Sensors",
+   "heading": "Electronics",
+   "search": [
+    "givare",
+    "sensorer",
+    "elektronik",
+    "hemelektronik",
+    "teknik",
+    "electronics",
+    "detectors"
    ]
   },
   "energy": {
@@ -1872,7 +1895,9 @@
     "staket",
     "plank",
     "trästaket",
-    "stängsel"
+    "stängsel",
+    "picket fence",
+    "chain link fence"
    ],
    "noSource": "fitted"
   },
@@ -2210,7 +2235,10 @@
     "toastol",
     "dass",
     "vattenklosett",
-    "wc-stol"
+    "wc-stol",
+    "bidet toilet",
+    "washlet",
+    "duschtoalett"
    ],
    "source": [
     "https://www.bauhaus.se/toalett-ifo-silia-s-las-inkl-mjuksits-vit"
@@ -2236,7 +2264,8 @@
     "duschhörna",
     "duschkabin",
     "shower cubicle",
-    "shower cabin"
+    "shower cabin",
+    "steam shower"
    ],
    "source": [
     "https://www.hornbach.se/p/duschkabin-arrow-6301-90x90cm/5511994/"
@@ -2353,7 +2382,9 @@
     "tvättmaskin",
     "tvättstuga",
     "laundry machine",
-    "tvättpelare"
+    "tvättpelare",
+    "top loader washing machine",
+    "top-loading washing machine"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/uddarp-washing-machine-ikea-300-40523766/"
@@ -2447,7 +2478,9 @@
     "vagga",
     "babysäng",
     "bedside crib",
-    "cradle"
+    "cradle",
+    "bassinet",
+    "moses basket"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/sniglar-cot-beech-30248537/"
@@ -2877,7 +2910,8 @@
     "wendy house",
     "barnstuga",
     "play house",
-    "koja"
+    "koja",
+    "tree house"
    ],
    "source": [
     "https://www.bauhaus.se/lekstuga-palmako-felix-obehandlad-1-9m"
@@ -3408,7 +3442,7 @@
   "waterLeakSensor": {
    "nameLabel": "Water leak sensor",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sensors",
    "m": [
     6.2,
     6.2,
@@ -3945,7 +3979,9 @@
    "search": [
     "fläkt",
     "bordsfläkt",
-    "golvfläkt"
+    "golvfläkt",
+    "standing fan",
+    "pedestal fan"
    ],
    "form": [
     [
@@ -4089,7 +4125,9 @@
     "monitor",
     "laptop",
     "stationär dator",
-    "imac"
+    "imac",
+    "gaming pc",
+    "desktop computer"
    ],
    "form": [
     [
@@ -4183,7 +4221,8 @@
     "vedhylla",
     "ved",
     "firewood",
-    "vedförvaring"
+    "vedförvaring",
+    "wood pile"
    ],
    "form": [
     [
@@ -4730,7 +4769,7 @@
     "#ffd98a",
     "#b9c5ca"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "lit": "a",
    "place": "indoor",
    "turn": "free",
@@ -4867,7 +4906,7 @@
     "#f4f1e8",
     "#f4f1e8"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "place": "indoor",
    "turn": "free",
    "search": [
@@ -4919,7 +4958,7 @@
      ]
     ]
    ],
-   "mount": "floor",
+   "mount": "surface",
    "linking": "light",
    "source": [
     "https://www.lights.co.uk/p/lindby-alea-outdoor-hanging-light-white-plastic-o-38-cm-10019764.html"
@@ -5901,6 +5940,7 @@
     "#3a3d42",
     "#f08a2a"
    ],
+   "linking": "lawn_mower",
    "modeKey": "floor",
    "place": "outdoor",
    "turn": "free",
@@ -5913,7 +5953,23 @@
     "åkgräsklippare",
     "automower",
     "lawnmower",
-    "grass cutter"
+    "grass cutter",
+    "robot lawn mower",
+    "robotklipper",
+    "robotgressklipper",
+    "robotplæneklipper",
+    "robottiruohonleikkuri",
+    "mähroboter",
+    "rasenmähroboter",
+    "robotmaaier",
+    "robotgrasmaaier",
+    "tondeuse robot",
+    "robot tondeuse",
+    "robot cortacésped",
+    "robot tagliaerba",
+    "robot rasaerba",
+    "robotklippare",
+    "rasenroboter"
    ],
    "form": [
     [
@@ -6830,7 +6886,10 @@
     "vedförråd",
     "ved",
     "firewood",
-    "vedförvaring"
+    "vedförvaring",
+    "log store",
+    "wood shed",
+    "wood pile"
    ],
    "pal": {
     "wood": "#b88c60",
@@ -8544,7 +8603,8 @@
     "vedställ",
     "ved",
     "firewood",
-    "vedförvaring"
+    "vedförvaring",
+    "wood pile"
    ],
    "source": [
     "https://www.bauhaus.se/vedstall-110cm-svart"
@@ -9225,6 +9285,34 @@
     "deck step"
    ],
    "noSource": "fitted"
+  },
+  "gardenEdging": {
+   "nameLabel": "Garden edging",
+   "group": "Outdoor",
+   "shelf": "decks",
+   "m": [
+    300,
+    10,
+    7
+   ],
+   "f": [
+    "#aeb1b3",
+    "#8b8f92"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "template": "gardenEdging",
+   "search": [
+    "kantsten",
+    "kantstöd",
+    "rabattkant",
+    "odlingskant",
+    "trottoarkant",
+    "tröskelsten"
+   ],
+   "source": [
+    "own drawing"
+   ]
   },
   "plinthTrim": {
    "nameLabel": "Plinth trim",
@@ -10504,7 +10592,7 @@
   "wallThermometer": {
    "nameLabel": "Wall thermometer with display",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sensors",
    "m": [
     6,
     2,
@@ -10553,7 +10641,9 @@
     "ljusknapp",
     "light switch",
     "dimmer switch",
-    "vriddimmer"
+    "vriddimmer",
+    "smart button",
+    "scene switch"
    ],
    "source": [
     "photo"
@@ -10673,7 +10763,7 @@
     "#151517"
    ],
    "linking": "camera",
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "babyCamera",
    "search": [
     "babymonitor",
@@ -11338,6 +11428,31 @@
    "linking": "light",
    "search": [
     "svamplampa",
+    "bordslampa"
+   ],
+   "source": [
+    "own drawing"
+   ]
+  },
+  "cylinderTableLamp": {
+   "nameLabel": "Cylinder table lamp",
+   "group": "Lighting",
+   "shelf": "floorLamps",
+   "m": [
+    13,
+    13,
+    28
+   ],
+   "f": [
+    "#f1ece0",
+    "#b9c5ca"
+   ],
+   "modeKey": "surface",
+   "template": "cylinderTableLamp",
+   "linking": "light",
+   "search": [
+    "cylinderlampa",
+    "fönsterlampa",
     "bordslampa"
    ],
    "source": [
@@ -12810,7 +12925,7 @@
   "pipedWallBoiler": {
    "nameLabel": "Wall boiler with pipes",
    "group": "Heating",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     73,
     32.6,
@@ -13000,7 +13115,8 @@
     "sängbänk",
     "kyrkbänk",
     "bed bench",
-    "church pew"
+    "church pew",
+    "dining bench"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-hallbank-brun-62x33x42-cm-paulownia/8718475862352.html"
@@ -13312,7 +13428,10 @@
     "ipad",
     "tablet",
     "pekplatta",
-    "väggdisplay"
+    "väggdisplay",
+    "e-ink display",
+    "wall display",
+    "dashboard display"
    ],
    "source": [
     "own drawing"
@@ -13372,7 +13491,8 @@
     "window blind",
     "plisségardin",
     "plisse",
-    "pleated blind"
+    "pleated blind",
+    "skylight blind"
    ],
    "noSource": "fitted"
   },
@@ -14168,6 +14288,68 @@
     "own drawing"
    ]
   },
+  "cornerPatioRoofLeft": {
+   "nameLabel": "Patio roof in a corner, house on the left",
+   "group": "Outdoor",
+   "shelf": "decks",
+   "m": [
+    435,
+    320,
+    269
+   ],
+   "f": [
+    "#fdfbf6",
+    "#cfd6da"
+   ],
+   "modeKey": "floor",
+   "carries": "roof",
+   "template": "cornerPatioRoofLeft",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "altantak",
+    "hörntak",
+    "skärmtak",
+    "uterum",
+    "pergola",
+    "hörnaltan"
+   ],
+   "source": [
+    "own drawing"
+   ]
+  },
+  "cornerPatioRoofRight": {
+   "nameLabel": "Patio roof in a corner, house on the right",
+   "group": "Outdoor",
+   "shelf": "decks",
+   "m": [
+    435,
+    320,
+    269
+   ],
+   "f": [
+    "#fdfbf6",
+    "#cfd6da"
+   ],
+   "modeKey": "floor",
+   "carries": "roof",
+   "template": "cornerPatioRoofRight",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "altantak",
+    "hörntak",
+    "skärmtak",
+    "uterum",
+    "pergola",
+    "hörnaltan"
+   ],
+   "source": [
+    "own drawing"
+   ]
+  },
   "pitchedShed": {
    "nameLabel": "Shed with a sloping roof",
    "group": "Outdoor",
@@ -14428,7 +14610,8 @@
     "vedförråd",
     "ved",
     "firewood",
-    "vedförvaring"
+    "vedförvaring",
+    "log store"
    ],
    "source": [
     "own drawing"
@@ -16324,7 +16507,10 @@
     "äkta matta",
     "persian rug",
     "oriental rug",
-    "carpet"
+    "carpet",
+    "prayer rug",
+    "prayer mat",
+    "bönematta"
    ],
    "source": [
     "https://www.ikea.com/sg/en/p/jaernvaeg-rug-low-pile-ornament-pattern-pink-beige-70623076/"
@@ -16937,7 +17123,9 @@
     "video doorbell",
     "door bell",
     "intercom",
-    "door camera"
+    "door camera",
+    "doorbell chime",
+    "door chime"
    ],
    "source": [
     "https://www.bezpeka-shop.com/download/manuals/reolink-video-doorbell-poe.pdf"
@@ -17258,6 +17446,7 @@
     "#f4f3ef",
     "#2b2c2f"
    ],
+   "linking": "vacuum",
    "modeKey": "floor",
    "search": [
     "robotdammsugare",
@@ -17270,7 +17459,20 @@
     "robotic vacuum",
     "robot hoover",
     "hoover",
-    "robot mop"
+    "robot mop",
+    "robotstøvsuger",
+    "robotti-imuri",
+    "imurirobotti",
+    "saugroboter",
+    "staubsaugerroboter",
+    "wischroboter",
+    "robotstofzuiger",
+    "aspirateur robot",
+    "robot aspirateur",
+    "robot aspirador",
+    "aspiradora robot",
+    "robot aspirapolvere",
+    "aspirapolvere robot"
    ],
    "source": [
     "https://roborockstore.com.au/products/s8"
@@ -17312,7 +17514,9 @@
     "portable ac",
     "mobile air conditioner",
     "air cooler",
-    "air conditioning"
+    "air conditioning",
+    "evaporative cooler",
+    "swamp cooler"
    ],
    "source": [
     "https://www.appliancesonline.com.au/ak/4/0/8/a/408a2d45d18bb53a567e64edcf0048b69646f5b2_PACEM93KSILENT__ID_18872_.pdf"
@@ -19940,7 +20144,8 @@
     "wood stove",
     "wood cooker",
     "range cooker",
-    "woodburning cooker"
+    "woodburning cooker",
+    "aga cooker"
    ],
    "source": [
     "https://www.archiexpo.com/prod/klover/product-157821-2445340.html"
@@ -21437,7 +21642,7 @@
   "doorSensor": {
    "nameLabel": "Door sensor",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sensors",
    "m": [
     2.2,
     1.1,
@@ -21462,7 +21667,34 @@
     "öppningssensor",
     "contact sensor",
     "window sensor",
-    "magnet contact"
+    "magnet contact",
+    "door contact",
+    "dørsensor",
+    "dørkontakt",
+    "vindussensor",
+    "vinduessensor",
+    "ovianturi",
+    "ovitunnistin",
+    "ikkuna-anturi",
+    "türsensor",
+    "türkontakt",
+    "fenstersensor",
+    "fensterkontakt",
+    "deursensor",
+    "deurcontact",
+    "raamsensor",
+    "raamcontact",
+    "capteur de porte",
+    "capteur de fenêtre",
+    "détecteur d’ouverture",
+    "sensor de puerta",
+    "sensor de ventana",
+    "sensore porta",
+    "sensore finestra",
+    "sensore di apertura",
+    "fönstergivare",
+    "ikkunatunnistin",
+    "contatto porta"
    ],
    "source": [
     "https://aqara.com/us/product/door-and-window-sensor/specs/"
@@ -21871,7 +22103,9 @@
     "skärm",
     "privacy screen",
     "rumsavdelare",
-    "room divider"
+    "room divider",
+    "shoji",
+    "shoji screen"
    ],
    "source": [
     "https://www.diy.com/departments/homcom-4-panel-folding-room-dividers-for-wall-privacy-screen-panels-brown/5056602912383_BQ.prd"
@@ -22652,7 +22886,7 @@
     "#f1ead8",
     "#26282b"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "linking": "light",
    "search": [
     "ljuslykta",
@@ -23462,7 +23696,7 @@
   "roundWallSensor": {
    "nameLabel": "Round wall sensor",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sensors",
    "m": [
     4.5,
     2,
@@ -23481,12 +23715,7 @@
     "givare",
     "sensor",
     "rund givare",
-    "temperaturgivare",
-    "rörelsevakt",
-    "rörelsesensor",
-    "rörelsedetektor",
-    "närvarosensor",
-    "motion sensor"
+    "temperaturgivare"
    ],
    "source": [
     "photo"
@@ -23763,7 +23992,9 @@
     "tallriksventil",
     "ventilation",
     "takventil",
-    "air vent"
+    "air vent",
+    "ceiling register",
+    "ceiling vent"
    ],
    "source": [
     "photo"
@@ -24129,7 +24360,7 @@
   "waterHeater": {
    "nameLabel": "Water heater",
    "group": "Heating",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     58,
     58,
@@ -24170,7 +24401,7 @@
   "wallWaterHeater": {
    "nameLabel": "Wall water heater",
    "group": "Heating",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     44,
     44,
@@ -24234,7 +24465,9 @@
     "power meter",
     "elcentral",
     "proppskåp",
-    "fuse box"
+    "fuse box",
+    "energy monitor",
+    "home energy monitor"
    ],
    "source": [
     "https://hager.com/se/katalog/produkt/fqu125-matarskap-utanpaliggande-enk-25-a"
@@ -24303,7 +24536,9 @@
     "vattenfelsbrytare",
     "huvudkran",
     "water shut-off valve",
-    "leak protection"
+    "leak protection",
+    "stop tap",
+    "stopcock"
    ],
    "source": [
     "https://process.honeywell.com/us/en/products/utilities/water/residential-metering/multi-jet-meters/m120i-multi-jet-water-meter",
@@ -24592,7 +24827,7 @@
     "#4f8038",
     "#a878bd"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "chives",
    "search": [
     "gräslök",
@@ -25049,7 +25284,9 @@
     "fyrdörrars",
     "vehicle",
     "taxi",
-    "cab"
+    "cab",
+    "convertible",
+    "cabriolet"
    ],
    "source": [
     "https://www.press.bmwgroup.com/global/article/attachment/T0442333EN/620072"
@@ -26122,7 +26359,8 @@
     "utdragssäng",
     "säng med lådor",
     "guest bed",
-    "gästsäng"
+    "gästsäng",
+    "trundle bed"
    ],
    "source": [
     "https://www.ikea.com/ee/en/p/hemnes-day-bed-frame-with-3-drawers-white-90349326/"
@@ -26217,7 +26455,7 @@
   "pressureTank": {
    "nameLabel": "Pressure tank with pump",
    "group": "Heating",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     64.5,
     38,
@@ -26271,7 +26509,9 @@
     "golvvärmeskåp",
     "shuntskåp",
     "golvvärmefördelare",
-    "manifold"
+    "manifold",
+    "heated floor",
+    "underfloor heating"
    ],
    "source": [
     "https://www.hornbach.se/p/lk-fordelarskap-gv-prefab-7-f-golvvarme/12722589/"
@@ -27251,7 +27491,7 @@
     "#5f9c3c",
     "#8cbf5a"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "basil",
    "search": [
     "basilika",
@@ -27259,7 +27499,10 @@
     "salvia",
     "sage",
     "citronmeliss",
-    "lemon balm"
+    "lemon balm",
+    "örter",
+    "örtkruka",
+    "herbs"
    ],
    "seasons": true,
    "pal": {
@@ -27285,7 +27528,7 @@
     "#4a8a38",
     "#76ad4c"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "parsley",
    "search": [
     "persilja",
@@ -27353,7 +27596,7 @@
     "#6f8a5c",
     "#c79ac8"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "thyme",
    "search": [
     "timjan",
@@ -27390,7 +27633,7 @@
     "#4f8f48",
     "#b9a3d0"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "mint",
    "search": [
     "mynta",
@@ -28378,7 +28621,7 @@
    "linking": ["binary_sensor", "sensor"],
    "nameLabel": "Water softener",
    "group": "Heating",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     27,
     43,
@@ -28449,7 +28692,7 @@
    "linking": "sensor",
    "nameLabel": "Water tank",
    "group": "Outdoor",
-   "shelf": "climate",
+   "shelf": "hotWater",
    "m": [
     110,
     110,
@@ -28472,7 +28715,10 @@
     "rainwater tank",
     "water storage tank",
     "poly tank",
-    "tinaco"
+    "tinaco",
+    "oil tank",
+    "heating oil tank",
+    "oljetank"
    ],
    "source": [
     "https://cdn.shopify.com/s/files/1/0392/8411/3539/files/Ficha_Tecnica_Tanques_V_Cerrado.pdf"
@@ -28660,6 +28906,602 @@
     "https://kyo-tatami.com/world/faq"
    ],
    "template": "tatami"
+  },
+  "garageDoorOpener": {
+   "linking": [
+    "cover",
+    "binary_sensor"
+   ],
+   "nameLabel": "Garage door opener",
+   "group": "Other",
+   "shelf": "doorsWindows",
+   "m": [
+    19,
+    325,
+    22
+   ],
+   "f": [
+    "#8d9298",
+    "#eef0f0"
+   ],
+   "modeKey": "roof",
+   "upDrawn": 0,
+   "mount": "ceiling",
+   "pal": {
+    "steel": "#b4b9bd",
+    "dark": "#2b2e32"
+   },
+   "search": [
+    "portöppnare",
+    "garageöppnare",
+    "öppnare",
+    "portautomatik",
+    "portmotor",
+    "garage opener",
+    "garage door motor",
+    "garage door operator",
+    "overhead door opener"
+   ],
+   "source": [
+    "https://www.marantec.com/fileadmin/marantec/pdf/technische-daten/en/Marantec-Technical-Data-Garage-Door-Opener-Comfort-260-270-280-EN.pdf"
+   ],
+   "template": "garageDoorOpener"
+  },
+  "irrigationController": {
+   "linking": [
+    "valve",
+    "binary_sensor"
+   ],
+   "nameLabel": "Irrigation controller",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    23.1,
+    3.6,
+    14
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c9cdd0"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 135,
+   "pal": {
+    "strip": "#4d5359",
+    "led": "#6fb3e0",
+    "cord": "#5c6166"
+   },
+   "search": [
+    "bevattningsstyrning",
+    "bevattningsdator",
+    "bevattningsautomat",
+    "bevattningstimer",
+    "sprinkler controller",
+    "sprinkler timer",
+    "irrigation timer",
+    "watering computer"
+   ],
+   "source": [
+    "https://support.rachio.com/rachio-3-compatibility-and-tech-specs-H1q8P8JtP"
+   ],
+   "template": "irrigationController"
+  },
+  "powerStrip": {
+   "linking": "sensor",
+   "nameLabel": "Power strip",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    36,
+    6.3,
+    3.8
+   ],
+   "f": [
+    "#f4f4f2",
+    "#dfe1e1"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "hole": "#3b3e43",
+    "switch": "#3a3d42",
+    "led": "#7fd08a"
+   },
+   "search": [
+    "grenuttag",
+    "grendosa",
+    "skarvdosa",
+    "grenkontakt",
+    "förgreningsdosa",
+    "power bar",
+    "power board",
+    "extension lead",
+    "extension cord",
+    "surge protector",
+    "multi-socket"
+   ],
+   "source": [
+    "https://www.tp-link.com/us/products/details/HS300.html"
+   ],
+   "template": "powerStrip"
+  },
+  "baseboardHeater": {
+   "linking": [
+    "climate",
+    "binary_sensor",
+    "sensor"
+   ],
+   "nameLabel": "Baseboard heater",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    122,
+    6.4,
+    17.1
+   ],
+   "f": [
+    "#f2f1ec",
+    "#b9bec2"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "pal": {
+    "dark": "#34373b"
+   },
+   "search": [
+    "golvlistvärmare",
+    "listelement",
+    "sockelelement",
+    "electric baseboard",
+    "baseboard radiator",
+    "skirting heater",
+    "skirting board heater"
+   ],
+   "source": [
+    "https://www.sylvane.com/cdn/shop/files/spec-sheet-cadet-f-series-120v-basebaord-heater.pdf"
+   ],
+   "template": "baseboardHeater"
+  },
+  "airQualityMonitor": {
+   "linking": "sensor",
+   "nameLabel": "Air quality monitor",
+   "group": "Other",
+   "shelf": "sensors",
+   "m": [
+    17,
+    3.3,
+    9
+   ],
+   "f": [
+    "#f4f4f2",
+    "#dcdeda"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 140,
+   "pal": {
+    "ink": "#2f3236",
+    "led": "#6fbf73"
+   },
+   "search": [
+    "luftkvalitetsmätare",
+    "luftmätare",
+    "koldioxidmätare",
+    "co2-mätare",
+    "radonmätare",
+    "inomhusklimat",
+    "air monitor",
+    "air quality sensor",
+    "co2 monitor",
+    "co2 meter",
+    "radon monitor",
+    "radon meter",
+    "voc sensor"
+   ],
+   "source": [
+    "https://www.airthings.com/hubfs/Airthings%20Space%20Pro%20(formerly%20View%20Plus%20for%20Business)%20-%20Product%20Sheet%20-Updated%20Aug%2025%20EN.pdf"
+   ],
+   "template": "airQualityMonitor"
+  },
+  "smartDisplay": {
+   "linking": [
+    "media_player"
+   ],
+   "nameLabel": "Smart display",
+   "group": "Other",
+   "shelf": "media",
+   "m": [
+    17.7,
+    7,
+    12
+   ],
+   "f": [
+    "#f1f1ee",
+    "#c6c9ca"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "frame": "#fafaf8",
+    "screen": "#6f93b3",
+    "hill": "#46657a",
+    "mark": "#f2f5f7"
+   },
+   "search": [
+    "smart skärm",
+    "smartskärm",
+    "skärm med röstassistent",
+    "nest hub",
+    "google nest hub",
+    "echo show",
+    "smart screen"
+   ],
+   "source": [
+    "https://store.google.com/product/nest_hub_2nd_gen_specs"
+   ],
+   "template": "smartDisplay"
+  },
+  "petFeeder": {
+   "linking": "sensor",
+   "nameLabel": "Automatic pet feeder",
+   "group": "Other",
+   "shelf": "pets",
+   "m": [
+    33,
+    31.8,
+    38.1
+   ],
+   "f": [
+    "#f1f1ee",
+    "#8d949a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "food": "#8a5f3c",
+    "steel": "#c3c8cb",
+    "dark": "#33363a",
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "foderautomat",
+    "matautomat",
+    "kattmatare",
+    "hundmatare",
+    "pet feeder",
+    "cat feeder",
+    "dog feeder",
+    "smart feeder"
+   ],
+   "source": [
+    "https://www.petsmart.com/5359320.html"
+   ],
+   "template": "petFeeder"
+  },
+  "wallFireplace": {
+   "linking": [
+    "climate",
+    "binary_sensor",
+    "sensor"
+   ],
+   "nameLabel": "Gas or electric fireplace",
+   "group": "Heating",
+   "shelf": "fireplaces",
+   "m": [
+    127,
+    14,
+    54.4
+   ],
+   "f": [
+    "#26282b",
+    "#cfd4d6"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "mount": "wall",
+   "up": 45,
+   "pal": {
+    "dark": "#17181a",
+    "ember": "#b5562a",
+    "flame": "#e2873a",
+    "core": "#f3c56b"
+   },
+   "search": [
+    "gaskamin",
+    "elkamin",
+    "eldkamin",
+    "väggkamin",
+    "gas fireplace",
+    "gas fire",
+    "electric fireplace",
+    "electric fire",
+    "fireplace insert",
+    "inset fire",
+    "linear fireplace",
+    "wall fireplace"
+   ],
+   "source": [
+    "https://www.ajmadison.com/cgi-bin/ajmadison/NEFL50HI.html"
+   ],
+   "template": "wallFireplace"
+  },
+  "carMinivan": {
+   "linking": "device_tracker",
+   "nameLabel": "Minivan",
+   "group": "Outdoor",
+   "shelf": "cars",
+   "m": [
+    517,
+    199,
+    174
+   ],
+   "f": [
+    "#7f8890",
+    "#232528"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "familjebuss",
+    "sjusitsig bil",
+    "mpv",
+    "people carrier",
+    "people mover",
+    "seven-seater",
+    "family van"
+   ],
+   "source": [
+    "https://www.edmunds.com/car-comparisons/toyota-sienna-vs-honda-odyssey/"
+   ],
+   "template": "carMinivan"
+  },
+  "dogCrate": {
+   "nameLabel": "Dog crate",
+   "group": "Other",
+   "shelf": "pets",
+   "m": [
+    71,
+    107,
+    76
+   ],
+   "f": [
+    "#2b2d31",
+    "#3c3f45"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "hundbur",
+    "valpbur",
+    "transportbur",
+    "dog cage",
+    "puppy crate",
+    "wire crate",
+    "pet crate",
+    "dog kennel indoors"
+   ],
+   "source": [
+    "https://www.petco.com/product/midwest-icrate-single-door-folding-dog-crate-1314084"
+   ],
+   "template": "dogCrate"
+  },
+  "homeElevator": {
+   "nameLabel": "Home elevator",
+   "group": "Other",
+   "shelf": "aids",
+   "m": [
+    105,
+    76.5,
+    239
+   ],
+   "f": [
+    "#eceae4",
+    "#9a9f9d"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "steel": "#b9bec3",
+    "dark": "#2b2d31",
+    "glow": "#f4e8c8",
+    "stop": "#c8483a"
+   },
+   "search": [
+    "villahiss",
+    "personhiss",
+    "plattformshiss",
+    "hemhiss",
+    "home lift",
+    "elevator",
+    "through-floor lift",
+    "passenger lift",
+    "residential elevator"
+   ],
+   "source": [
+    "https://www.stiltzlifts.com/wp-content/uploads/2019/10/US-Tech-Spec-Duo-Alta-Web-1019.pdf",
+    "https://www.stiltzlifts.com/wp-content/uploads/2024/03/USA-TECH-SPEC-Duo-Alta-0324-English-LTR.pdf"
+   ],
+   "template": "homeElevator"
+  },
+  "spaceHeater": {
+   "linking": [
+    "climate",
+    "binary_sensor",
+    "sensor"
+   ],
+   "nameLabel": "Space heater",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    18.4,
+    21.6,
+    58.4
+   ],
+   "f": [
+    "#a7abae",
+    "#2c2e32"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "pal": {
+    "glow": "#3a2a24",
+    "led": "#e2873a"
+   },
+   "search": [
+    "värmefläkt",
+    "byggfläkt",
+    "fläktvärmare",
+    "keramisk värmare",
+    "fan heater",
+    "portable heater",
+    "electric heater",
+    "ceramic heater",
+    "tower heater"
+   ],
+   "source": [
+    "https://lasko.com/products/remote-control-ceramic-heater-with-digital-display-755320",
+    "https://askjan.org/products/Lasko-755320-Ceramic-Tower-Heater-with-Digital-Display-and-Remote-Control.cfm"
+   ],
+   "template": "spaceHeater"
+  },
+  "motionSensor": {
+   "nameLabel": "Motion sensor",
+   "group": "Other",
+   "shelf": "sensors",
+   "m": [
+    5.5,
+    3,
+    5.5
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c3c8cd"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 210,
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "rörelsevakt",
+    "rörelsesensor",
+    "rörelsedetektor",
+    "rörelsegivare",
+    "närvarosensor",
+    "närvarogivare",
+    "närvarovakt",
+    "motion detector",
+    "movement sensor",
+    "occupancy sensor",
+    "presence sensor",
+    "pir sensor",
+    "mmwave sensor",
+    "bevegelsessensor",
+    "bevegelsesdetektor",
+    "tilstedeværelsessensor",
+    "bevægelsessensor",
+    "bevægelsesdetektor",
+    "bevægelsesføler",
+    "liiketunnistin",
+    "liikeanturi",
+    "läsnäolotunnistin",
+    "läsnäoloanturi",
+    "bewegungsmelder",
+    "bewegungssensor",
+    "präsenzmelder",
+    "präsenzsensor",
+    "bewegingssensor",
+    "bewegingsmelder",
+    "bewegingsdetector",
+    "aanwezigheidssensor",
+    "détecteur de mouvement",
+    "capteur de mouvement",
+    "détecteur de présence",
+    "sensor de movimiento",
+    "detector de movimiento",
+    "sensor de presencia",
+    "sensore di movimento",
+    "rilevatore di movimento",
+    "sensore di presenza"
+   ],
+   "source": [
+    "https://www.philips-hue.com/en-gb/p/hue-motion-sensor-indoor-weiss/8719514342125"
+   ],
+   "template": "motionSensor"
+  },
+  "cornerMotionSensor": {
+   "nameLabel": "Motion sensor in a corner",
+   "group": "Other",
+   "shelf": "sensors",
+   "m": [
+    8.2,
+    8.2,
+    12.7
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c3c8cd"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 210,
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "rörelsevakt i hörn",
+    "hörnsensor",
+    "larmdetektor",
+    "ir-detektor",
+    "corner sensor",
+    "alarm sensor",
+    "pir detector",
+    "burglar alarm sensor"
+   ],
+   "source": [
+    "https://s3.amazonaws.com/sdepot.com/lit/DSI001/ISC_PPR1_W16_DS.pdf"
+   ],
+   "template": "cornerMotionSensor"
+  },
+  "ceilingMotionSensor": {
+   "nameLabel": "Motion sensor on the ceiling",
+   "group": "Other",
+   "shelf": "sensors",
+   "m": [
+    11.7,
+    11.7,
+    3.1
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c3c8cd"
+   ],
+   "modeKey": "roof",
+   "upDrawn": 0,
+   "mount": "ceiling",
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "takrörelsevakt",
+    "taksensor",
+    "taknärvarosensor",
+    "ceiling sensor",
+    "ceiling presence sensor",
+    "360 sensor"
+   ],
+   "source": [
+    "https://www.a1securitycameras.com/content/product_documents/13798/bosch-DS936_Series_Data_sheet_enUS_2628645131-A1.pdf"
+   ],
+   "template": "ceilingMotionSensor"
   }
  },
  "drawingTypes": {

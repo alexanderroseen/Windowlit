@@ -74,3 +74,13 @@ test('light up a wall ends at the roof over it, a strip round a corner shines al
   const home = (y) => ({ ceilHeight: 2.4, object: [slab('bench', 0, 0, 0, 0.6, 0.92, 0.6), { ...slab('fm_dry', 0, y, 0, 0.6, 2.3, 0.6), wall: true }] }), rooms = [{ box: [0, 0, 4, 4] }];
   assert.equal(highOnWalls(home(0.92), rooms).size, 0); assert.ok(highOnWalls(home(1.4), rooms).has('fm_dry'), 'one that hangs is still put away');
 });
+test('a string of small lamps is told apart from a single one, so that its mask can be sharper', () => {
+  const l = outsideLamps({ outdoorLamps: [{ ent: ['light.deck'], p: Array.from({ length: 9 }, (_, i) => [i, 0, 1]) }, { ent: ['light.wall'], p: [[5, 0, 5]] }] }, [], proj);
+  assert.deepEqual(l.map((x) => [x.light[0], x.points]), [['light.deck', 9], ['light.wall', 1]]);
+});
+test('the narrow step along a deck is lit too, a shelf as small is not a floor, and a lamp in the edge leaves the lawn dark', () => {
+  const top = deckMap({ object: [quad('dack_altan', 0, 0, 5, 5, 0.4), quad('dack_altan_steg_n', 1, 5, 3, 6.2, 0.2), quad('shelf', 8, 8, 9, 9, 0.5)] }, K, 0);
+  assert.ok(Math.abs(at(top, 2, 5.7) - 0.2) < 1e-6); assert.equal(at(top, 8.5, 8.5), 0);
+  const im = tally({ maps: [{ id: 'outdoor', ...K, y: 0, except: [], top }], light: [{ outdoor: true, f: 1, rad: 7, c: [1, 0.7, 0.4], p: [[2.2, 0.3, 5.7]] }] })[0].image, red = (x, z) => im[(Math.floor(z / 0.5) * 20 + Math.floor(x / 0.5)) * 4];
+  assert.ok(red(2.2, 5.7) > 3 * Math.max(1, red(2.2, 6.7)), `${red(2.2, 5.7)} on the step, ${red(2.2, 6.7)} on the lawn`);
+});

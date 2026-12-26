@@ -42,7 +42,7 @@ function fit(q, w, whole) {
   if (q.word.length >= 6 && own.some((t) => t.length >= 3 && parts.some((s) => s.length >= t.length + 3 && s.endsWith(t)))) say(54);   // a living room rug is a rug
   if (q.word.length >= 4 && w.word.includes(q.word)) say(50);
   if (best) return best;
-  if (q.word.length >= 4 && w.word.length >= 3 && oneOff(q.word, w.word)) return (q.word[0] === w.word[0] ? 58 : 48) - longer;
+  if (q.word.length >= 4 && w.word.length >= 3 && oneOff(q.word, w.word)) return (q.word[0] === w.word[0] ? 58 : q.word.length + w.word.length < 9 ? 20 : 48) - longer;   // bump is not pump
   if (q.word.length >= 5) {
     if (parts.some((s) => s.length >= 4 && own.some((t) => t.length >= 4 && s[0] === t[0] && oneOff(s, t)))) return 52 - Math.min(4, longer);
     if (q.word.length >= 6 && own.some((t) => t.length >= 4 && q.word.startsWith(t))) return 30;   // something for a fridge is near the fridge

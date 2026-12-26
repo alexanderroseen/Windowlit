@@ -1,6 +1,7 @@
 // Lights that Home Assistant has but that are in no drawn room and have no saved position. They wait in a row beside the house
 // and are drawn only while lamps are being placed: a lamp in the wrong spot says something that is not true.
 import { byName } from "./lang.js";
+import { canPlace, openPlace } from "./area-button.js";
 const GAP = 0.6, ROW = 20;
 
 /** The place [x, z] of waiting lamp number i: beside the drawn rooms, never in a wall or a room. */
@@ -49,6 +50,7 @@ export async function openWaiting(card, from, openUpDialog) {
   dlg.close();
   if (choice === "rooms") return openPlanner(card, "room", from);
   const l = groups.flatMap((g) => g.lamps).find((x) => "area:" + x.ent === choice); if (!l) return;
+  if (canPlace(card) && (await openPlace(card, l.ent))) return;
   if (!l.device) return card._moreInfo(l.ent);
   history.pushState(null, "", "/config/devices/device/" + encodeURIComponent(l.device)); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
 }

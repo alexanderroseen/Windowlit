@@ -28,35 +28,56 @@ export const KEYS = {
   sg_quiet_sensors: { cls: "system", nameLabel: "Silent door and window sensors that no longer remind" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
-export const LOCAL = ["sg_nat_val", "sg_nat_visa", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
+export const LOCAL = ["sg_nat_val", "sg_nat_visa", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_first_lights", "sg_start_box", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
   "sg_hus_skarm_vy", "sg_hus_skarmar_cache", "sg_hus_solbana", "sg_hus_sprak", "sg_hus_tema", "sg_hus_vaxter", "sg_hus_verktyg_oppen", "sg_koll_oppna", "sg_larm_sett", "sg_mina_vanliga",
   "sg_panel_dold", "sg_rum_senast", "sg_version_omladdad", "sg_glfel_omladdad", "sg_ljuslage", "sg_hus_id", "sg_snabb_namn", "sg_sk_vy"];
 export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house");
 
 export const isActiveHouse = () => { try { const id = localStorage.sg_hus_id || ""; return /^[a-z0-9]{1,12}$/.test(id) ? id : ""; } catch (e) { return ""; } };
-/** Every key that each house has one of: also the plant list, which the plant map owns and which has no restore points. */
-export const PER_HOUSE = [...HOUSE_KEYS, "sg_vaxter"];
-export const houseKey = (k, id = isActiveHouse()) => (id && PER_HOUSE.includes(k) ? k + "__" + id : k);
+/** Every key that each house has one of: also the plant list, which the plant map owns, and the drafts in Plan. Those two have no restore points and are not in the twin file. */
+export const PER_HOUSE = [...HOUSE_KEYS, "sg_vaxter", "sg_utkast"];
+const PROPOSALS = "sg_utkast__forslag";   // the proposals of all houses (fn/extension.js): never the drafts of a house with the id "forslag"
+export const houseKey = (k, id = isActiveHouse()) => { const own = id && PER_HOUSE.includes(k) ? k + "__" + id : k; return own === PROPOSALS && k !== own ? own + "__house" : own; };
+const LIST_KEY = "sg_hus_lista";
+/** A house can be removed on another screen while this page shows it, or before it is opened again. Then nothing more is saved in it, and the page offers the main house.
+ *  Only a list that has been read and does not have the house says so: a list that is missing or cannot be read says nothing.
+ *  shown: false for a source that only puts something back in another house than the one on the page. */
+export function houseWatch(house, shown, read, follow) {
+  if (!house) return null;
+  let begun = false, leaving = false, name = "";
+  const gone = (l) => { const h = Array.isArray(l) && l.find((x) => x && x.id === house); if (h) name = h.nameLabel || name; return Array.isArray(l) && !h; };
+  const tell = () => { if (shown && !leaving) import("./fn/multi-house.js").then((m) => m.removed(name)).catch((e) => console.warn("sg-hus-3d: the question about the removed house", e)); };
+  return {
+    begin() { if (begun || !shown) return; begun = true; follow(LIST_KEY, (l) => { if (gone(l)) tell(); }); },
+    /** This page removes the house itself. */
+    leave(on) { leaving = on; },
+    /** Before each save under the name of this house. */
+    async check(key) { if (leaving || !(key === PROPOSALS || key.split("__")[1] === house)) return; if (gone(await read(LIST_KEY))) { tell(); throw new Error("The house was removed on another screen. Nothing was saved."); } },
+  };
+}
 
 /** house: the one this page shows, "" for the main house. It stays the same when another tab changes house: this page still shows the first one. */
-export function haSource(retrieveHass, house = isActiveHouse()) {
+export function haSource(retrieveHass, house = isActiveHouse(), shown = true) {
   let networkP = null;
   const h = () => {
     const x = retrieveHass();
     if (!x || !x.callWS) throw new Error("HA is not connected");
     return x;
   };
+  const watch = houseWatch(house, shown, (k) => HL.read(h(), k), (k, cb) => { const x = retrieveHass(); if (x && x.connection) HL.follow(x, k, cb); });
   return {
-    type: "ha", house,
+    type: "ha", house, shown,
     /** The same source for another house. */
-    inHouse: (id) => haSource(retrieveHass, id),
+    inHouse: (id) => haSource(retrieveHass, id, false),
+    leave(on) { watch?.leave(on); },
     get hass() { return retrieveHass(); },
     async readOut(keyName) {
-      return HL.read(h(), houseKey(keyName, house));
+      const x = h(); watch?.begin(); return HL.read(x, houseKey(keyName, house));
     },
     async readVersion(keyName) { return HL.readVersion(h(), houseKey(keyName, house)); },
     async writeTo(keyName, varde, version) {
       if (/^sg_demo_/.test(keyName)) throw new Error("The HA source never writes demo data");
+      await watch?.check(houseKey(keyName, house));
       await HL.write(h(), houseKey(keyName, house), varde, version);
     },
     /** How many bytes the restore points may take: Home Assistant itself has no limit like Windowlit's. */
@@ -320,7 +341,8 @@ export function localStore(nameLabel = "sg-hus", display = "") {
 }
 
 export function withStorage(source, storage) {
-  const out = Object.create(source), at = (n) => houseKey(n, source.house || "");
+  const out = Object.create(source), at = (n) => houseKey(n, source.house || ""), watch = houseWatch(source.house, source.shown, (k) => storage.readOut(k), (k, cb) => storage.follow?.(k, cb));
   return Object.assign(out, { storage, readVersion: undefined, pointRoof: undefined, inHouse: source.inHouse && ((id) => withStorage(source.inHouse(id), storage)),
-    readOut: (n) => storage.readOut(at(n)), writeTo: (n, v) => storage.writeTo(at(n), v), follow: (n, cb) => storage.follow(at(n), cb), canWriteTo: () => storage.canWriteTo() });
+    leave: (on) => watch?.leave(on),
+    readOut: (n) => { watch?.begin(); return storage.readOut(at(n)); }, writeTo: async (n, v) => { await watch?.check(at(n)); return storage.writeTo(at(n), v); }, follow: (n, cb) => storage.follow(at(n), cb), canWriteTo: () => storage.canWriteTo() });
 }

@@ -7,7 +7,7 @@ import { DYN, literals, lineOf, tags } from './markup-reader.mjs';
 // names, labels, roles with their states, headings, keyboard for everything that can be pressed, and 44 px targets.
 // What it looks like, what a screen reader says and where the focus goes is not tried here: projekt/KONTO2-WCAG.md lists that.
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url);
-const FILES = ['', 'fn/', 'fn/ui/', 'fn/system/', 'plants/'].flatMap((d) => readdirSync(new URL(d || '.', W)).filter((f) => f.endsWith('.js') && !/^(three|GLTF)/.test(f)).map((f) => d + f));
+const FILES = ['', 'fn/', 'fn/ui/', 'fn/system/', 'plants/'].flatMap((d) => readdirSync(new URL(d || '.', W)).filter((f) => f.endsWith('.js') && !/^(three|GLTF|pdf\.(worker\.)?min\.js$)/.test(f)).map((f) => d + f));
 
 // Right today, but the reader cannot see it: the name or the state is set by a later line. Each is "file rule" and a piece of the tag.
 const SET_LATER = [

@@ -6,7 +6,7 @@ import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
 import { isSv, byName } from "./lang.js";
 
-import { mirrorParts, readName } from "./field-names.js";
+import { mirrorParts, readName } from "./idle-names.js";
 
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");

@@ -26,6 +26,14 @@ test('the show home has a price for every hour of today and tomorrow, and a mete
   assert.ok(!Object.keys(p.attributes).some((k) => k.startsWith('$')) && !Object.values(h.states).some((x) => Object.keys(x.attributes).some((k) => k.startsWith('$'))));
 });
 
+test('every door, window and room with a sensor has the thing in the home, on a wall and connected', () => {
+  const at = (type) => plan.furniture.filter((f) => f.type === type), sensors = (end) => plan.devices.map((d) => d[0]).filter((e) => e.endsWith(end)).sort(), ents = (type) => at(type).map((f) => f.entity).sort();
+  assert.deepEqual(ents('doorSensor'), sensors('_contact')); assert.equal(at('doorSensor').length, 5); assert.deepEqual(ents('motionSensor'), sensors('_motion')); assert.equal(at('motionSensor').length, 4);
+  for (const f of at('doorSensor')) {
+    const o = plan.openings.find((x) => x.ent === f.entity), w = plan.wallList.find((x) => x.id === o.wall), l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], v = [f.x - w.a[0], f.z - w.a[1]], along = Math.abs(v[0] * u[0] + v[1] * u[1] - o.pos), out = Math.abs(v[0] * u[1] - v[1] * u[0]), up = f.y - (w.storey || 0) * 2.8;
+    assert.ok(Math.abs(out - w.t / 2) < 0.03, `${f.name}: ${out} from the middle of the wall`); const beside = along - o.width / 2, above = up - (o.sill || 0) - (o.height || 2.1); assert.ok((beside > 0 && beside < 0.15 && above < 0) || (beside < 0 && above >= 0 && above < 0.15), `${f.name}: ${beside} beside, ${above} above`);
+  }
+});
 test('a bus goes past the show home: its departures belong to the route, and a route drawn again keeps them', async () => {
   const s = await demoSource({ plan, planName: 'show-home', language: 'en', permanent: false, guest: true }), h = s.hass, v = await h.callWS({ type: 'frontend/get_system_data', key: 'sg_buss' }).then((x) => x.value ?? x);
   assert.deepEqual(v, plan.bus); assert.ok(v.route[v.hold]);

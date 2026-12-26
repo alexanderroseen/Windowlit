@@ -9,19 +9,19 @@ const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
   ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
-  ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup caravan motorhome boatOnTrailer electricBicycle"), ...types("lens", "projector"),
-  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
-  ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"),
+  ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup caravan motorhome boatOnTrailer electricBicycle"), ...types("lens", "projector"),
+  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
+  ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"), ...types("garage", "garageDoorOpener"),
 ]);
 /* The kinds of entity that say something about each kind of thing, the usual one first. */
 export const LINKS = { door: ["binary_sensor"], lid: ["lock", "binary_sensor"], charger: ["binary_sensor", "sensor"], water: ["valve"], awning: ["cover"], blind: ["cover"], parcel: ["binary_sensor", "sensor"], car: ["device_tracker"], lens: ["media_player", "binary_sensor"],
-  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"], siren: ["binary_sensor"], contact: ["binary_sensor"],
-  flap: ["lock"], bed: ["binary_sensor"], desk: ["cover"], cold: ["binary_sensor"] };
+  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"], siren: ["binary_sensor"], contact: ["binary_sensor"], motion: ["binary_sensor"],
+  flap: ["lock"], bed: ["binary_sensor"], desk: ["cover"], cold: ["binary_sensor"], garage: ["cover", "binary_sensor"] };
 export const kindOf = (type) => KIND.get(type) || "";
 
 /* A sensor may measure something else than what the thing shows: a washing machine that runs does not have its door open. A sensor without a class is what the person says it is. */
 const CLASSES = { door: ["door", "opening", "window", "garage_door"], lid: ["door", "opening", "window", "garage_door"], charger: ["battery_charging", "power", "running"], parcel: ["occupancy"], lens: ["running", "power"],
-  smoke: ["smoke", "carbon_monoxide", "gas", "heat"], ring: ["occupancy", "motion"], online: ["connectivity", "running", "power"], power: ["running", "power"], latch: ["lock"], siren: ["sound", "safety", "running", "power"], contact: ["door", "opening", "window", "garage_door"], bed: ["occupancy"], cold: ["door", "opening"] };
+  smoke: ["smoke", "carbon_monoxide", "gas", "heat"], ring: ["occupancy", "motion"], online: ["connectivity", "running", "power"], power: ["running", "power"], latch: ["lock"], siren: ["sound", "safety", "running", "power"], contact: ["door", "opening", "window", "garage_door"], motion: ["motion", "occupancy", "presence", "moving"], bed: ["occupancy"], cold: ["door", "opening"], garage: ["garage_door", "door", "opening"] };
 const NO_ANSWER = new Set(["unknown", "unavailable", "none", ""]);
 const domain = (id) => String(id || "").split(".")[0];
 const isPower = (a) => a.device_class === "power" && /^k?W$/.test(a.unit_of_measurement || "");
@@ -34,6 +34,7 @@ export function fits(type, entity, attributes = {}) {
   if (!LINKS[kind]?.includes(d)) return false;
   if (d === "binary_sensor") return !a.device_class || !!CLASSES[kind]?.includes(a.device_class);
   if (d === "cover" && kind === "desk") return !a.device_class;   // a desk has none in Home Assistant: a cover with a class is a blind, a gate or a door
+  if (d === "cover" && kind === "garage") return !a.device_class || /^(garage|gate)$/.test(a.device_class);
   if (d === "media_player") return !/^(speaker|receiver)$/.test(a.device_class || "");
   if (d === "sensor") return kind === "charger" ? isPower(a) || a.device_class === "enum" || (!a.device_class && !a.unit_of_measurement) : !a.device_class;
   return true;
@@ -41,8 +42,8 @@ export function fits(type, entity, attributes = {}) {
 
 /** What the thing shows: { known, v }.
     door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
-    What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off. siren: it sounds. contact: what the sensor is on is open.
-    What only is said in words, and never changes the model: flap: 1 = not locked. bed: 1 = somebody is in it. desk: how high it is, 0 to 1. cold: 1 = the door is open.
+    What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off. siren: it sounds. contact: what the sensor is on is open. motion: something moves or somebody is there.
+    What only is said in words, and never changes the model: flap: 1 = not locked. bed: 1 = somebody is in it. desk: how high it is, 0 to 1. cold, garage: 1 = the door is open.
     camera: 1 = it answers. Nothing on the model changes: where it is and what it sees is in fn/camera-data.js.
     type: the id in the catalogue. entity: the state object of Home Assistant, or nothing. open: the choice made by hand for a lid. pair: the other parcel model listens to the same sensor. m: the size, for a blind that is drawn with its cloth down. */
 export function itemState(type, entity, { open, pair = false, m } = {}) {
@@ -61,6 +62,7 @@ export function itemState(type, entity, { open, pair = false, m } = {}) {
     return is(+(s === "charging"));
   }
   if (kind === "water") return s === "closed" ? is("shut") : ["open", "opening", "closing"].includes(s) ? is("open") : rest;
+  if (kind === "garage" && d === "cover") return s === "closed" ? is(0) : /^(open|opening|closing)$/.test(s) ? is(1) : rest;   // a door on its way is not shut yet
   if (kind === "awning" || kind === "blind" || kind === "desk") {
     const p = a.current_position;
     if (typeof p === "number" && Number.isFinite(p)) return is(Math.min(1, Math.max(0, p / 100)));
@@ -94,26 +96,28 @@ export function awningAt(item, out) {
 
 /* What a machine is doing, shown as a sign above it: the signs are in fn/thing-signs.js. The thing itself keeps its shape. */
 const WORK = new Map([
-  ...types("cycle", "washer dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater"),
+  ...types("cycle", "washer dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace"),
   ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit groundSourceHeatPump portableAirConditioner windowAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery backupPower"), ...types("leak", "waterLeakSensor"),
-  ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier gameConsole streamingBox"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel catFlap bed sitStandDesk appliance"),
-  ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels weatherStation breakerPanel waterTank"),
-  ...types("sauna", "saunaHeater barrelSauna"), ...types("fish", "aquarium"), ...types("post", "yardMailbox mailboxBank parcelBox"), ...types("sprinkle", "lawnSprinkler"), ...types("litter", "litterBox"), ...types("flow", "poolPump"), ...types("salt", "waterSoftener"),
+  ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier gameConsole streamingBox smartDisplay"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel catFlap bed sitStandDesk appliance garageDoorOpener"),
+  ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels weatherStation breakerPanel waterTank powerStrip airQualityMonitor"),
+  ...types("sauna", "saunaHeater barrelSauna"), ...types("fish", "aquarium"), ...types("post", "yardMailbox mailboxBank parcelBox"), ...types("sprinkle", "lawnSprinkler irrigationController"), ...types("litter", "litterBox"), ...types("flow", "poolPump"), ...types("salt", "waterSoftener"), ...types("food", "petFeeder"),
 ]);
 const HEATS_WATER = /^(climate|water_heater)\./;
 /** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
 export const workOf = (type, ent) => { const kind = WORK.get(type) || ""; return kind === "bath" && ent && !HEATS_WATER.test(ent) ? "" : kind; };
 /* The kinds of entity that say something about it, the usual one first. No switch for what heats the home, the water or the terrace, prints or shows a film: one tap in 3D would turn it on or off. A lock and an alarm only say how it is, and a tap never changes them.
    show: no sign, only its own lamp if it has one, and the word. thermo: a thermostat on the wall, only from what steers the heat, and a tap tells and never changes it. gauge: no sign, only its value in words.
-   sauna, fish: a thermostat or a thermometer, and never a switch: a tap must not start a sauna. sprinkle, flow: no switch either, a tap must not start the water or a pump. salt: how much salt a water softener has left, or only whether it is running low. */
+   sauna, fish: a thermostat or a thermometer, and never a switch: a tap must not start a sauna. sprinkle, flow: no switch either, a tap must not start the water or a pump. salt: how much salt a water softener has left, or only whether it is running low. food: how much a pet feeder has left.
+   A garage door is only told about, and never opened by a tap on its motor. A power strip only says what it uses: nobody knows what is plugged into it. */
 export const WORK_LINKS = { cycle: ["sensor", "binary_sensor"], thermo: ["climate"], bath: ["climate", "water_heater"], gauge: ["sensor"], heat: ["climate", "switch", "binary_sensor", "sensor"], tank: ["water_heater", "climate", "binary_sensor", "sensor"], pump: ["climate", "water_heater", "binary_sensor", "sensor"],
-  air: ["fan", "switch", "binary_sensor", "sensor"], dry: ["humidifier", "switch", "binary_sensor", "sensor"], moist: ["humidifier", "switch", "binary_sensor", "sensor"], battery: ["sensor"], leak: ["binary_sensor"], play: ["media_player"], print: ["sensor", "binary_sensor"], show: [...new Set(["lens", "power", "latch", "alarm", "flap", "bed", "desk", "cold"].flatMap((kind) => LINKS[kind])), "sensor"],
-  sauna: ["climate", "sensor"], fish: ["climate", "sensor"], post: ["binary_sensor", "sensor"], sprinkle: ["valve", "binary_sensor"], litter: ["sensor"], flow: ["sensor", "binary_sensor"], salt: ["binary_sensor", "sensor"] };
+  air: ["fan", "switch", "binary_sensor", "sensor"], dry: ["humidifier", "switch", "binary_sensor", "sensor"], moist: ["humidifier", "switch", "binary_sensor", "sensor"], battery: ["sensor"], leak: ["binary_sensor"], play: ["media_player"], print: ["sensor", "binary_sensor"], show: [...new Set(["lens", "power", "latch", "alarm", "flap", "bed", "desk", "cold", "garage"].flatMap((kind) => LINKS[kind])), "sensor"],
+  sauna: ["climate", "sensor"], fish: ["climate", "sensor"], post: ["binary_sensor", "sensor"], sprinkle: ["valve", "binary_sensor"], litter: ["sensor"], flow: ["sensor", "binary_sensor"], salt: ["binary_sensor", "sensor"], food: ["sensor"] };
 /* What each thing measures: the classes of Home Assistant that it can show, and the units that they come in. Another class or unit is something else, and shows nothing. */
 const AIR = ["pm25", "pm10", "carbon_dioxide"], MEASURES = { gasMeter: ["gas"], electricityMeterCabinet: ["energy", "power"], solarInverter: ["power", "energy"], wallThermometer: ["temperature"], roundWallSensor: ["temperature", "humidity", ...AIR], airPurifier: AIR,
   solarRoofPanels: ["power", "energy"], solarGroundPanels: ["power", "energy"], weatherStation: ["temperature", "humidity", "wind_speed"], saunaHeater: ["temperature"], barrelSauna: ["temperature"], aquarium: ["temperature"], appliance: ["temperature"], sitStandDesk: ["distance"],
-  breakerPanel: ["power", "energy"], waterTank: ["volume_storage"], solarWaterHeater: ["temperature"] };
-const DUST = /^[µμ]g\/m³$/, UNITS = { gas: /^(m³|ft³|CCF|MCF|L)$/, volume_storage: /^(m³|ft³|CCF|MCF|L|mL|gal|fl\. oz\.)$/, energy: /^([mkMGT]?Wh|[kMG]?J|[kMG]?cal)$/, power: /^[mkMGT]?W$/, temperature: /^(°C|°F|K)$/, humidity: /^%$/, pm25: DUST, pm10: DUST, carbon_dioxide: /^ppm$/, wind_speed: /^(m\/s|km\/h|mph|kn|ft\/s|Beaufort)$/, distance: /^(mm|cm|m|in|ft)$/ };
+  breakerPanel: ["power", "energy"], waterTank: ["volume_storage"], solarWaterHeater: ["temperature"],
+  powerStrip: ["power", "energy"], airQualityMonitor: [...AIR, "temperature", "humidity", "radon", "volatile_organic_compounds_parts"] };
+const DUST = /^[µμ]g\/m³$/, UNITS = { gas: /^(m³|ft³|CCF|MCF|L)$/, volume_storage: /^(m³|ft³|CCF|MCF|L|mL|gal|fl\. oz\.)$/, energy: /^([mkMGT]?Wh|[kMG]?J|[kMG]?cal)$/, power: /^[mkMGT]?W$/, temperature: /^(°C|°F|K)$/, humidity: /^%$/, pm25: DUST, pm10: DUST, carbon_dioxide: /^ppm$/, radon: /^(Bq\/m³|pCi\/L)$/, volatile_organic_compounds_parts: /^pp[bm]$/, wind_speed: /^(m\/s|km\/h|mph|kn|ft\/s|Beaufort)$/, distance: /^(mm|cm|m|in|ft)$/ };
 const measures = (type, a) => !!MEASURES[type]?.includes(a.device_class) && UNITS[a.device_class].test(a.unit_of_measurement || "");
 /** Good air up to the first number, and poor air above the second. Carbon dioxide (ppm): the same as LIMITS.co2 in system/day.js, which is not read at the start; a test keeps them alike.
     Particles (µg/m³): good up to what the World Health Organization recommends for a day (2021, https://www.ncbi.nlm.nih.gov/books/NBK574591/), poor where the European Air Quality Index says poor (https://airindex.eea.europa.eu/). */
@@ -201,7 +205,7 @@ function post(type, d, a, s) {
 /* The status codes of a Litter-Robot, as they are explained in Home Assistant (components/litterrobot/strings.json). */
 const LITTER = new Map([["ccp ec", ["run", "Cleaning"]], ["rdy ccc", ["", "idle"]], ["cd", ["", "The cat is inside"]], ["cst csi p", ["", "Paused"]], ["df1 df2", ["", "The drawer is almost full"]], ["dfs sdf", ["error", "The drawer is full"]], ["br csf scf dhf dpf hpf otf pd spf", WRONG], ["pwru", ["", "on"]], ["off pwrd", ["", "Switched off"]]].flatMap(([codes, says]) => codes.split(" ").map((code) => [code, says])));
 /* What is only said in words: [0, more than 0]. */
-const OPENS = ["Closed", "Open"], SAYS = { bed: ["Nobody is in the bed", "Somebody is in the bed"], desk: ["Lowered", "Raised"], cold: OPENS };
+const OPENS = ["Closed", "Open"], SAYS = { bed: ["Nobody is in the bed", "Somebody is in the bed"], desk: ["Lowered", "Raised"], cold: OPENS, garage: OPENS };
 
 /** Can this entity say what the thing is doing? A door sensor says something else, and on a machine with a door so does a sensor without a class. */
 export function fitsWork(type, entity, attributes = {}) {
@@ -212,6 +216,7 @@ export function fitsWork(type, entity, attributes = {}) {
   if (kind === "post") return d === "sensor" ? !a.device_class && PIECES.test(a.unit_of_measurement || "") : !a.device_class || a.device_class === "occupancy" || HATCH.test(a.device_class);
   if (kind === "litter") return a.device_class === "enum" ? !Array.isArray(a.options) || a.options.includes("ccp") : !a.device_class && !a.unit_of_measurement;
   if (kind === "salt") return d === "sensor" ? a.unit_of_measurement === "%" && !a.device_class : !a.device_class || a.device_class === "problem";
+  if (kind === "food") return a.unit_of_measurement === "%" && !a.device_class;
   if (d === "valve") return a.device_class !== "gas";
   if (kind === "play") return !/^(tv|projector)$/.test(a.device_class || "");
   if (kind === "print") return a.device_class ? a.device_class === (d === "sensor" ? "enum" : "problem") : !a.unit_of_measurement;   // not the class running: Bambu Lab has it on the sensor that says that the printer is online
@@ -225,7 +230,7 @@ const degrees = (v) => (v === null || v === "" || !Number.isFinite(Number(v)) ? 
 function bath(a, s) {
   const from = degrees(a.current_temperature), to = degrees(a.temperature), does = String(a.hvac_action ?? "").toLowerCase(), more = { known: true, ...(from === null ? {} : { from }) };
   if (s === "off") return { ...more, sign: "", word: "Switched off" };
-  if (does === "heating" || does === "preheating") return from === null || to === null || to < from ? { ...more, sign: "heat", word: "heating" } : { ...more, to, sign: "warming", word: "heating" };
+  if (does === "heating" || does === "preheating") return from === null || to === null || to <= from ? { ...more, sign: "heat", word: "heating" } : { ...more, to, sign: "warming", word: "heating" };
   if (does === "cooling") return { ...more, sign: "cool", word: "cooling" };
   return { ...more, sign: from === null ? "" : "degrees", word: "on" };
 }
@@ -264,6 +269,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
   if (kind === "battery") { const n = Number(s); return n >= 0 && n <= 100 ? { ...is("level", `${Math.round(n)} %`), level: n / 100 } : rest; }
   if (d === "sensor" && measures(type, a)) { const air = AIR.includes(a.device_class), n = air ? airLevel(entity) : numberOf(entity) === null ? -1 : 0; return n < 0 ? rest : is("", air ? AIR_WORDS[n] : reading(null, entity)); }
   if (kind === "salt") { const n = numberOf(entity); return d === "sensor" ? (n !== null && n >= 0 && n <= 100 ? is("", `${Math.round(n)} %`) : rest) : s === "on" ? is("error", "The salt is running low") : s === "off" ? is("", "There is enough salt") : rest; }
+  if (kind === "food") { const n = numberOf(entity); return n !== null && n >= 0 && n <= 100 ? is("", `${Math.round(n)} %`) : rest; }
   if (kind === "leak") return s === "on" ? is("leak", "Leak") : s === "off" ? is("", "Dry") : rest;
   if (kind === "show") { const { known, v } = itemState(type, entity); if (!known) return rest;
     const x = is("", SAYS[kindOf(type)]?.[+(v > 0)] || { lock: LATCH, alarm_control_panel: ALARM }[d]?.[s][1] || (kindOf(type) === "latch" ? LATCH[v ? "unlocked" : "locked"][1] : v ? "on" : "Switched off")); return kindOf(type) === "desk" && v > 0 && Number.isFinite(a.current_position) ? { ...x, also: `${Math.round(v * 100)} %` } : x; }   // its lamp shines, no sign

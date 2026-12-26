@@ -30,6 +30,7 @@ const LAMPS = [
   ['smokeAlarm', 'binary_sensor.x', 'smoke', ['on'], ['off'], []], ['videoDoorbell', 'binary_sensor.x', 'occupancy', ['on'], ['off'], []], ['wifiRouter', 'binary_sensor.x', 'connectivity', ['on'], ['off'], []], ['meshNode', 'binary_sensor.x', 'connectivity', ['on'], ['off'], []],
   ['networkCabinet', 'binary_sensor.x', 'running', ['on'], ['off'], []], ['nasBox', 'binary_sensor.x', 'connectivity', ['on'], ['off'], []], ['coffeeMaker', 'switch.x', undefined, ['on'], ['off'], []], ['coffeeMaker', 'binary_sensor.x', 'running', ['on'], ['off'], []],
   ['smartLock', 'lock.x', undefined, ['unlocked', 'open'], ['locked'], ['jammed']], ['alarmPanel', 'alarm_control_panel.x', undefined, ['armed_away', 'armed_night', 'pending'], ['disarmed', 'arming'], ['triggered']],
+  ['motionSensor', 'binary_sensor.x', 'motion', ['on'], ['off'], []], ['cornerMotionSensor', 'binary_sensor.x', 'occupancy', ['on'], ['off'], []], ['ceilingMotionSensor', 'binary_sensor.x', 'presence', ['on'], ['off'], []], ['motionSensor', 'binary_sensor.x', 'moving', ['on'], ['off'], []],
 ];
 test('the lamp of a smart thing shines when it should, is dark when nobody knows, and the thing is not a lamp in the room', async () => {
   for (const [type, ent, device_class, on, off, red] of LAMPS) {
@@ -49,10 +50,27 @@ test('one tap never changes a lock, an alarm, a smoke alarm, the network or what
     }
   }
 });
+test('a tap on a robot or a motion sensor shows how it is and sends nothing, whatever the state is', async () => {
+  for (const [type, ent, states] of [['robotVacuum', 'vacuum.x', ['docked', 'cleaning', 'paused', 'error', 'unavailable']], ['robotMower', 'lawn_mower.x', ['docked', 'mowing', 'paused', 'error', 'unknown']], ['motionSensor', 'binary_sensor.x', ['on', 'off', 'unavailable']]]) for (const state of states) {
+    const { k } = home({ fm_thing001: item(type, { ent }) }), sent = [], shown = []; k._hass = { states: say(ent, state), callService: (...a) => { sent.push(a); }, callWS: async (m) => { sent.push(m); } };
+    Object.defineProperties(k, { profileAllows: { value: () => true }, _moreInfo: { value: (e) => shown.push(e) }, _name: { value: (e) => e }, _fn: { value: null }, getAttribute: { value: () => null } });
+    const c = Object.assign(Object.create(Control.prototype), { k, timeTravel: () => false, receipt() {} }); for (let i = 0; i < 3; i++) c.press(ent); await new Promise((ok) => setTimeout(ok));
+    assert.equal(c.controllable(ent), null, ent); assert.deepEqual(sent, [], `${ent} ${state}`); assert.deepEqual(shown, [ent, ent, ent], `${ent} ${state}`);
+  }
+});
+test('a connected motion sensor has its mark on the thing, and only there', () => {
+  const { k } = home({ fm_move0001: item('motionSensor', { ent: 'binary_sensor.hall', x: 4, z: 3, y: 2.1 }), fm_move0002: item('ceilingMotionSensor', { ent: 'binary_sensor.hall', x: 1, z: 1, y: 2.4 }) }), at = k._entAnchor();
+  assert.deepEqual(Object.keys(at), ['binary_sensor.hall']); const p = at['binary_sensor.hall']; assert.ok(Math.abs(p.x - 4) < 0.05 && Math.abs(p.z - 3) < 0.05 && p.y > 2, JSON.stringify(p));
+  const see = (...on) => { const h = home(Object.fromEntries(on.map((ent, i) => ['fm_move000' + (i + 3), item('motionSensor', { ent, y: 2.1 })]))).k, ids = ['binary_sensor.hall_motion', 'binary_sensor.hall_radar', 'binary_sensor.hall_moving'];
+    h._hass = { devices: { a: { id: 'a', name: 'Hall sensor' } }, entities: Object.fromEntries(ids.map((entity_id) => [entity_id, { entity_id, device_id: 'a' }])), states: { ...say(ids[0], 'on', { device_class: 'motion' }), ...say(ids[1], 'on', { device_class: 'presence' }), ...say(ids[2], 'on', { device_class: 'moving' }) } }; h._config = {};
+    return h._entSubset().map((x) => [x.id, x.cat]); };
+  assert.deepEqual(see(), [['binary_sensor.hall_motion', 'motion']], 'one mark for each device, as before');
+  for (const id of ['binary_sensor.hall_radar', 'binary_sensor.hall_moving']) assert.deepEqual(see(id), [[id, 'motion']], 'the one that is connected has the mark, so that it sits on the thing');
+});
 test('what can be connected says what it will show', () => {
-  const states = { ...say('binary_sensor.smoke', 'off', { device_class: 'smoke' }), ...say('binary_sensor.wan', 'on', { device_class: 'connectivity' }), ...say('lock.door', 'locked'), ...say('alarm_control_panel.home', 'disarmed'), ...say('switch.plug', 'off'), ...say('humidifier.air', 'on', { device_class: 'humidifier' }), ...say('humidifier.cellar', 'on', { device_class: 'dehumidifier' }) };
+  const states = { ...say('binary_sensor.smoke', 'off', { device_class: 'smoke' }), ...say('binary_sensor.wan', 'on', { device_class: 'connectivity' }), ...say('lock.door', 'locked'), ...say('alarm_control_panel.home', 'disarmed'), ...say('switch.plug', 'off'), ...say('binary_sensor.hall', 'off', { device_class: 'motion' }), ...say('binary_sensor.desk', 'on', { device_class: 'presence' }), ...say('humidifier.air', 'on', { device_class: 'humidifier' }), ...say('humidifier.cellar', 'on', { device_class: 'dehumidifier' }) };
   for (const [type, ent, text, found] of [['smokeAlarm', 'binary_sensor.smoke', 'It shines red when there is smoke', ['binary_sensor.smoke']], ['wifiRouter', 'binary_sensor.wan', 'The lamps shine when it answers', ['binary_sensor.wan']], ['smartLock', 'lock.door', 'The lamp shines when it is not locked', ['lock.door']], ['alarmPanel', 'alarm_control_panel.home', 'The lamp shines when the alarm is on', ['alarm_control_panel.home']],
-    ['coffeeMaker', 'switch.plug', 'The lamp shines when it is on', ['switch.plug']], ['humidifier', 'humidifier.air', 'A sign shows when it is working', ['humidifier.air', 'switch.plug']], ['patioHeater', '', 'A sign shows when it is working', []]]) {
+    ['motionSensor', 'binary_sensor.hall', 'The lamp shines when something moves', ['binary_sensor.desk', 'binary_sensor.hall']], ['coffeeMaker', 'switch.plug', 'The lamp shines when it is on', ['switch.plug']], ['humidifier', 'humidifier.air', 'A sign shows when it is working', ['humidifier.air', 'switch.plug']], ['patioHeater', '', 'A sign shows when it is working', []]]) {
     const u = item(type), e = Object.assign(Object.create(LAMP), { k: { _hass: { states }, _name: (x) => x }, layer: () => ({}), draft: u }); e.lampConnectHtml(u); assert.deepEqual((e.entEntries || []).map((x) => x.e).sort(), found, type); if (ent) assert.match(e.lampConnectHtml({ ...u, ent }), new RegExp(text), type);
   }
 });

@@ -4,6 +4,7 @@ import { t as tr } from "./lang.js";
 import { styleEl } from "../overview.js";
 import { tryAgain } from "./try-again.js";
 import { drawList, listMain, mountList } from "./tool-list.js";
+import { canPlace } from "./area-button.js";
 
 
 
@@ -112,6 +113,7 @@ export class ModeSheet {
   restRow(tab) { return this.rest().find((r) => "rest-" + r.dataset.fn === tab); }
   redraw() {
     const P = this.k._sheet; if (!this.middle()) return;
+    if (this.rebuilding(P.v.tab)) return;
     const iInner = !!this.inner && this.inner.contains(this.k.shadowRoot.activeElement);
     this.restore();
     const fl = this.tabs(); if (!fl.length) { P.close({ silent: true }); return; }
@@ -122,6 +124,13 @@ export class ModeSheet {
     P.drawTabs(); P.drawInner(); this.focusRemaining();
   }
 
+  /** A thing was saved and the house is built again: the row of the open tool is away for a second. The page waits for it instead of falling back to the list, at most ten seconds. */
+  rebuilding(tab) {
+    clearTimeout(this.rowT); const k = this.k, now = performance.now();
+    if (!(k._fmBuilding || k._fmAfter) || this.tabs().some((f) => f.id === tab)) { this.rowFrom = null; return false; }
+    if (now - (this.rowFrom ??= now) > 10000) return false;
+    this.rowT = setTimeout(() => this.redraw(), 200); return true;
+  }
   middle() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === this.modeKey; }
   rad(id) { return this.k.shadowRoot.querySelector(`.ovrad[data-fn="${id}"]`); }
   tools() { return this.k._mode.activeOnes().map((v) => v.id); }
@@ -352,6 +361,7 @@ const U_TABS = [
 ];
 const WHY = { id: "why", ik: "ask", g: "Automations", nameLabel: "Why did it turn on?", m: "What starts and controls a thing or a room, and what is broken." };
 
+const PLACE = { id: "place", ik: "rooms", g: "Things and rooms", nameLabel: "Things without a room", m: "Put each thing in its room, or make two rooms one." };
 const PLANTS = { id: "plantmap", ik: "plantItem", g: "Look", nameLabel: "Plant map", m: "Find a plant, see its care and move it." };
 
 export class ExploreSheet extends ModeSheet {
@@ -368,27 +378,37 @@ export class ExploreSheet extends ModeSheet {
     const out = U_TABS.filter((f) => (f.rows || []).some((r) => this.rad(r)) || [...(f.parts || []), ...(f.buttons || [])].some((s) => this.finns(s)));
     out.push(...this.restTabs());
     const h = this.k._hassLive || this.k._hass; if (this.k.isAdmin() && Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation."))) out.push(WHY);
+    if (canPlace(this.k)) out.push(PLACE);
     if (this.hasPlants()) out.push(PLANTS);
     if (out.length > 1) out.unshift({ id: "itemList", nameLabel: "All tools" });
     return out;
   }
   /** The map over the automations with one thing chosen, from the box of that thing. */
-  async showWhy(view) {
+  showWhy(view) { return this.showView("why", WHY.id, view); }
+  /** The rooms of the things, with one of them chosen from its box. */
+  showPlace(view) { return this.showView("areaView", PLACE.id, view); }
+  async showView(what, id, view) {
     const k = this.k, P = k._sheet;
-    if (this.open && this.middle()) { k._closePanel(false); this.leave(); this.why = view; if (P.v.tab === WHY.id) P.drawInner(); else P.chooseTab(WHY.id, true); return; }
-    this.why = view; this.tab = WHY.id; if ((await k._mode.swap("utforska")) === false) this.why = null;
+    if (this.open && this.middle()) { k._closePanel(false); this.leave(); this[what] = view; if (P.v.tab === id) P.drawInner(); else P.chooseTab(id, true); return; }
+    this[what] = view; this.tab = id; if ((await k._mode.swap("utforska")) === false) this[what] = null;
   }
   /** A home with plants, or with a plot where the first one can be put. */
   hasPlants() { const k = this.k, d = k._data || {}, l = (k._alwaysReg || k._plantFil || {}).plants || []; return l.length > 0 || (k.isAdmin() && !!(d.plotBoundary || (d.mark && d.mark.plot))); }
   // The automations are read when the row is opened, and forgotten when it is left. The menu draws itself anew now and then: then the same view is put back.
-  draw(el, tab) { if (tab !== WHY.id && this.why) this.leave(); if (tab !== PLANTS.id && this.plantMap) this.leave(); super.draw(el, tab); }
+  draw(el, tab) { if (tab !== WHY.id && this.why) this.leave(); if (tab !== PLANTS.id && this.plantMap) this.leave(); if (tab !== PLACE.id && this.areaView) this.leave(); super.draw(el, tab); }
   closed() { this.leave(); super.closed(); }
-  leave() { if (this.why) this.why.stop(); if (this.plantMap) this.plantMap.stop(); this.why = this.plantMap = null; }
+  leave() { if (this.why) this.why.stop(); if (this.plantMap) this.plantMap.stop(); if (this.areaView) this.areaView.stop(); this.why = this.plantMap = this.areaView = null; }
   fill(inner, tab) {
     if (tab === WHY.id) {
       const goal = inner.appendChild(document.createElement("div")), on = () => goal.isConnected;
       if (this.why) this.why.mount(goal);
       else tryAgain("automation-view.js", (tail) => import("./automation-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.why ||= new m.AutomationView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: automation-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
+      return;
+    }
+    if (tab === PLACE.id) {
+      const goal = inner.appendChild(document.createElement("div")), on = () => goal.isConnected;
+      if (this.areaView) this.areaView.mount(goal);
+      else tryAgain("area-view.js", (tail) => import("./area-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.areaView ||= new m.AreaView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: area-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
       return;
     }
     if (tab === PLANTS.id) {

@@ -58,8 +58,9 @@ export class Storeys {
 
   events(h) {
     const k = this.k, out = {}, rv = new Map((k._data.room || []).map((r) => [r.id, r.storey || 0]));
-    for (const [id, s] of Object.entries((h && h.states) || {})) {
-      if (!id.startsWith("binary_sensor.") || s.state !== "on") continue;
+    const S = (h && h.states) || {};
+    for (const id in S) {
+      if (!id.startsWith("binary_sensor.")) continue; const s = S[id]; if (s.state !== "on") continue;
       const dc = s.attributes.device_class, type = TOUCH.includes(dc) ? "Motion" : OPEN_UP.includes(dc) ? "Open" : null; if (!type) continue;
       const room = k._entRoom && k._entRoom(id); if (!room || !rv.has(room)) continue;
       const v = rv.get(room); (out[v] ||= new Set()).add(type);

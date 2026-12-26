@@ -71,6 +71,7 @@ function home(t, { bunch = true } = {}) {
   const k = card(), n = { given: [], free: 0, two: 0, five: 0, colour: 0 }, s = { now: 0 };
   const two = { update(x, f) { if (!strypt(this, x, f)) n.two++; } }, five = { update(x, f) { if (!strypt(this, x, f, 5000)) n.five++; } };
   Object.assign(k, { _modelRefData: {}, _data: { entityList: {} }, _entities: () => ['light.a', 'lock.a', 'binary_sensor.door'], _entHass() {}, _verOf: true, _apply() { n.colour++; }, _fnRetrieved: true, _fn: { update(x) { n.given.push([s.now, x]); n.free++; two.update(x); five.update(x); } } });
+  k._gather = { later: () => false };   // only the brake here; what gathers every kind of change in front of it: gather.test.mjs
   k._readings = bunch ? new Readings(k, () => s.now) : { later: () => false };
   Object.assign(s, { k, n, go(ms) { for (let i = 0; i < ms; i += 10) { s.now += 10; t.mock.timers.tick(10); } }, now_: (e) => h.states[e].state, set(o) { h = { ...h, ...o }; k.hass = h; },
     put(id, state, a) { const was = h.states[id]; h = { ...h, states: { ...h.states, [id]: { ...was, state: String(state), attributes: a || was.attributes } } }; k.hass = h; }, seen: (id) => k._hass.states[id].state });

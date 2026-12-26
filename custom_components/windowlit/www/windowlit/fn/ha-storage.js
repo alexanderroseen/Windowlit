@@ -1,8 +1,8 @@
 
 
-import { translateData } from "./field-names.js";
+import { asNew, inOrder } from "./old-words.js";
 import { lostContact, patiently, type, unknownCommand } from "./commands.js";
-const tr = (v) => (v && typeof v === "object" ? translateData(v) : v);
+const tr = (v) => (v && typeof v === "object" ? asNew(v) : v);
 const hx = new WeakMap();
 
 export { read as "las", write as "skriv", follow as "folj" };
@@ -22,7 +22,7 @@ export const read = async (h, key) => (await readVersion(h, key)).value;
  *  There is none when Windowlit is missing or older: then the last one to save wins. */
 export async function readVersion(h, key) {
   const hx = await hasHx(h), r = hx ? await h.callWS({ type: type("read", hx === "old"), key }) : null;
-  return { value: tr(there(r) ? r.value : await sd(h, key)), version: r?.version };
+  return { value: await tr(there(r) ? r.value : await sd(h, key)), version: r?.version };
 }
 export const conflict = (e) => e?.code === "conflict";
 export async function write(h, key, value, version) {
@@ -32,7 +32,7 @@ export async function write(h, key, value, version) {
 /** Follows a key until the returned function is called. Subscribes again by itself after a restart: the connection's own way gives up when
  *  Home Assistant answers before Windowlit has started. */
 export function follow(h, key, cb) {
-  let of = null, end = false, turn = 0; const put = (v) => cb(tr(v)), c = h.connection;
+  let of = null, end = false, turn = 0; const put = inOrder((v) => { if (!end) cb(v); }), c = h.connection;
   const open = () => {
     const mine = ++turn; of = null;
     hasHx(h).then((ja) => patiently(h, () => c.subscribeMessage(

@@ -49,13 +49,30 @@ export function oftenOpen(list, now = Date.now()) {
   return [...days].some((d) => days.has(d + 1) && days.has(d + 2));
 }
 
-export async function doorsOftenOpen(k, h, now = Date.now()) {
-  const ids = Object.keys(h.states).filter((id) => id.startsWith("binary_sensor.") && ["door", "opening"].includes(h.states[id].attributes.device_class) && !obj(k._doorType)[id] && doorPlaced(k, id));
+// Seven days of history is much to ask for each time the 3D card is shown, and the answer hardly changes in a day. The browser keeps it: { house: { day, ids: asked about, often } }.
+const OFTEN = "windowlit-doors-often", going = new Map(); let mem = {};
+const dayOf = (t) => new Date(t).toDateString();
+const oftenRead = () => { try { return obj(JSON.parse(localStorage.getItem(OFTEN) || "{}")); } catch (e) { return mem; } };
+function oftenSave(house, x) {
+  mem = { ...Object.fromEntries(Object.entries(oftenRead()).filter(([, v]) => obj(v).day === x.day)), [house]: x };   // an answer from another day is of no use to any house
+  try { localStorage.setItem(OFTEN, JSON.stringify(mem)); } catch (e) { /* private mode: until the page is reloaded */ }
+}
+/** Drawn doors that stand open for days: probably interior doors. Asked for once a day for each house, and again when a door has come, gone or been given a type: then it is another list. */
+export async function doorsOftenOpen(k, h, now = Date.now(), house = "-") {
+  const ids = Object.keys(h.states).filter((id) => id.startsWith("binary_sensor.") && ["door", "opening"].includes(h.states[id].attributes.device_class) && !obj(k._doorType)[id] && doorPlaced(k, id)).sort();
   if (!ids.length || !h.callWS) return new Set();
+  const day = dayOf(now), list = ids.join(), kept = obj(oftenRead()[house]);
+  if (kept.day === day && Array.isArray(kept.ids) && Array.isArray(kept.often) && kept.ids.join() === list) return new Set(kept.often);
+  const key = [house, day, list].join("|"); if (!going.has(key)) going.set(key, askOften(h, ids, now, house, day).finally(() => going.delete(key)));   // two cards on a page, or one that is built anew
+  return new Set(await going.get(key));
+}
+async function askOften(h, ids, now, house, day) {
   try {
     const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(now - 7 * 86400000).toISOString(), end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
-    return new Set(ids.filter((id) => oftenOpen(r && r[id], now)));
-  } catch (e) { return new Set(); }
+    const often = ids.filter((id) => oftenOpen(r && r[id], now));
+    if (ids.some((id) => r && r[id] && r[id].length)) oftenSave(house, { day, ids, often });   // no history at all is not "none of them"
+    return often;
+  } catch (e) { return []; }   // not kept: asked for again the next time
 }
 
 export async function doorSave(k, id, type) {

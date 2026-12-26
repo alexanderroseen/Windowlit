@@ -101,6 +101,21 @@ export const drawings = () => ({
     f.box("b", u - c * .75, u + c * .75, t * .4, t, y2 - m, y2 - .01); f.box("switch", u - .012, u + .012, t * .05, t * .4, y2 - m * .7, y2 - m * .35); f.sheet("label", [-1, 1].map((q) => { const v = u + q * (c + (u - e - c) / 2), r = (u - e - c) * .3; return [[v - r, t - .001, y1 + .02], [v + r, t - .001, y1 + .02], [v + r, t - .001, y2 - m - .02], [v - r, t - .001, y2 - m - .02]]; }), [0]);
     f.box("switch", b - e * .7, b - e * .3, -.003, .002, h * .47, h * .53);
   }),
+  /* Power strip lying down: a long case with a row of sockets, a switch with a lamp and the start of the cord. The length decides how many sockets. */
+  powerStrip: model((f, b, d, h) => {
+    const c = min(0.02, b * 0.06), e = c + min(0.045, b * 0.14), n = min(12, max(2, round((b - e - 0.012) / 0.049))), c2 = min(16, round(96 / n)), s = (b - e - 0.012) / n, w = d / 2, r = min(s * 0.42, d * 0.36), y = h - 0.004;
+    f.plump("a", c, b, 0, d, 0, y, min(0.008, h * 0.25)); f.pipe("b", [[0, w, h * 0.42], [c + 0.004, w, h * 0.42]], min(0.006, h * 0.2), 8); f.pipe("b", [[c * 0.45, w, h * 0.42], [c + 0.002, w, h * 0.42]], min(0.009, h * 0.3), 8);
+    N(n, (k) => { const u = e + (k + 0.5) * s; f.rings("a", [[u, w, r * 1.1, r * 1.1, y - 0.001], [u, w, r * 1.05, r * 1.05, h]], c2); f.rings("b", [[u, w, r * 0.9, r * 0.9, h - 0.001], [u, w, r * 0.9, r * 0.9, h + 0.0002]], c2); for (const q of [-1, 1]) f.box("hole", u + q * r * 0.42 - 0.0022, u + q * r * 0.42 + 0.0022, w - 0.0022, w + 0.0022, h, h + 0.0005); });
+    f.box("switch", c + 0.012, e - 0.008, w - d * 0.16, w + d * 0.16, y - 0.001, h - 0.001); f.box("led", (c + e) / 2 - 0.002, (c + e) / 2 + 0.004, w - 0.003, w + 0.003, h - 0.001, h);
+  }),
+  /* Air quality monitor: a flat case with a screen that shows a number, three lines and a curve, and a lamp below that says how the air is. */
+  airQualityMonitor: model((f, b, d, h) => {
+    const g = min(0.0008, d * 0.05), x = b * 0.1, y = h * 0.16, W = b * 0.8, H = h * 0.68, box = (c, u1, u2, y1, y2, w = 0) => f.box(c, x + W * u1, x + W * u2, w, g * 2, y + H * y1, y + H * y2); f.plump("a", 0, b, g * 2, d, 0, h, min(0.012, d * 0.4)); box("b", 0, 1, 0, 1, g);
+    for (const [u, l] of [[0.06, "bc"], [0.16, "abged"], [0.3, "abcdef"]]) { const q = { a: [0, 1, 0.92, 1], b: [0.8, 1, 0.5, 1], c: [0.8, 1, 0, 0.5], d: [0, 1, 0, 0.08], e: [0, 0.2, 0, 0.5], f: [0, 0.2, 0.5, 1], g: [0, 1, 0.46, 0.54] }; for (const s of l) { const [p, r, t, z] = q[s]; box("ink", u + 0.1 * p, u + 0.1 * r, 0.5 + 0.36 * t, 0.5 + 0.36 * z); } }
+    for (const [k, l] of [[0, 0.3], [1, 0.22], [2, 0.26]]) { box("ink", 0.6, 0.6 + l, 0.8 - 0.14 * k, 0.83 - 0.14 * k); box("ink", 0.54, 0.57, 0.79 - 0.14 * k, 0.84 - 0.14 * k); }
+    const T = [0.12, 0.16, 0.13, 0.22, 0.3, 0.26, 0.18, 0.15, 0.2]; f.sheet("ink", N(8, (k) => [[k, 0], [k + 1, 0], [k + 1, 0.03], [k, 0.03]].map(([i, j]) => [x + W * (0.06 + 0.11 * i), 0, y + H * (T[i] + j)])), [0]);
+    f.part("led", () => f.box("led", b * 0.47, b * 0.53, 0, g * 3, h * 0.07, h * 0.085));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -110,7 +125,7 @@ export const rows = {
   rockerSwitch: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":100,"template":"rockerSwitch","pal":{"gap":"#c4c1b9"}},
   wallSocket: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#dfe1da"],"modeKey":"floor","mount":"wall","up":20,"template":"wallSocket","pal":{"hole":"#50525b"}},
   hangingCable: {"group":"Other","m":[4,2,120],"f":["#2f3033","#151517"],"modeKey":"floor","mount":"wall","up":15,"template":"hangingCable"},
-  babyCamera: {"group":"Other","m":[9,9,12],"f":["#f6f6f2","#151517"],"linking":"camera","modeKey":"floor","template":"babyCamera"},
+  babyCamera: {"group":"Other","m":[9,9,12],"f":["#f6f6f2","#151517"],"linking":"camera","modeKey":"surface","template":"babyCamera"},
   wallTablet: {"group":"Other","m":[25,2,17],"f":["#2f3033","#4a5a6c"],"modeKey":"floor","mount":"wall","up":130,"template":"wallTablet"},
   digitalWallClock: {"group":"Other","m":[30,3,8],"f":["#1b1c1e","#e8e6df"],"modeKey":"floor","mount":"wall","up":200,"template":"digitalWallClock"},
   vacuumDock: {"group":"Other","m":[38,48,47],"f":["#f4f3ef","#dedbd3"],"modeKey":"floor","template":"vacuumDock","pal":{"line":"#a3a39d"}},
@@ -125,4 +140,6 @@ export const rows = {
   alarmClock: {"group":"Other","m":[11.8,5.4,16.4],"f":["#7f3a35","#f6f5f0"],"modeKey":"surface","pal":{"dark":"#1d1e20","metal":"#b9bec3"},"template":"alarmClock"},
   exitSign: {"group":"Other","m":[39,6,19],"f":["#1f8a55","#eceeee"],"modeKey":"floor","mount":"wall","up":210,"pal":{"white":"#f8faf8"},"template":"exitSign"},
   breakerPanel: {"linking":"sensor","group":"Other","m":[36.2,10.2,109.2],"f":["#c3c7ca","#2b2d30"],"modeKey":"floor","mount":"wall","up":80,"pal":{"switch":"#8f959a","seam":"#15161a","label":"#f1efe6"},"template":"breakerPanel"},
+  powerStrip: {"linking":"sensor","group":"Other","m":[36,6.3,3.8],"f":["#f4f4f2","#dfe1e1"],"modeKey":"floor","pal":{"hole":"#3b3e43","switch":"#3a3d42","led":"#7fd08a"},"template":"powerStrip"},
+  airQualityMonitor: {"linking":"sensor","group":"Other","m":[17,3.3,9],"f":["#f4f4f2","#dcdeda"],"modeKey":"floor","mount":"wall","up":140,"pal":{"ink":"#2f3236","led":"#6fbf73"},"template":"airQualityMonitor"},
 };

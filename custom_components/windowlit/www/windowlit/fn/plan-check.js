@@ -26,6 +26,7 @@ const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|
 const WORDS = {
   shape: { pitched: "gable", saddle: "gable", gabled: "gable", gable_roof: "gable", hipped: "hip", hip_roof: "hip", mono: "shed", mono_pitch: "shed", monopitch: "shed", skillion: "shed", lean_to: "shed", flat_roof: "flat" },
   floor_material: { wood: "parquet", wooden: "parquet", hardwood: "parquet", laminate: "parquet", vinyl: "parquet", tiles: "tile", tiled: "tile", ceramic: "tile", stone: "slate", rug: "carpet" },
+  get material() { return this.floor_material; },
   facade: { plaster: "puts", render: "puts", rendered: "puts", stucco: "puts", wood: "panel", wooden: "panel", timber: "panel", cladding: "panel", board_and_batten: "panel", vertical: "panel", horizontal: "lap", lap_siding: "lap", siding: "lap", weatherboard: "lap", clapboard: "lap", bricks: "brick" },
   openings: { windows: "window", doors: "door", garage: "garage_door", sliding: "sliding_door", patio_door: "sliding_door", front_door: "door", entrance: "door", interior_door: "door", exterior_door: "door", fixed_window: "window" },
   building: { villa: "house", detached: "house", townhouse: "house", flat: "apartment" }, bodies: { main: "house", villa: "house", patio: "patio_roof" },
@@ -141,6 +142,7 @@ export function check(raw, home = {}) {
       if ([x, z, w, h].every(Number.isFinite)) { r.p = [[x, z], [x + w, z], [x + w, z + h], [x, z + h]]; fix("Rooms were rectangles with x, y, width and depth. They now have corners."); for (const k of ["x", "y", "z", "w", "h", "d", "width", "depth", "height", "length"]) delete r[k]; }
     }
     r.asked = list(r.p).length; r.p = list(r.p).map(point).filter(Boolean);
+    if (Array.isArray(r.floors)) r.floors = r.floors.filter(obj).map((f) => ({ ...f, p: list(f.p).map(point).filter(Boolean) }));
     const a = r.p[0], b = r.p.at(-1); if (r.p.length > 3 && hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) { r.p.pop(); r.asked--; }   // closed twice
   }
   const outdoor = [d.plot, ...["ground", "decks", "lines", "trees", "heights"].flatMap((k) => list(d[k]))].filter(obj);
@@ -152,7 +154,7 @@ export function check(raw, home = {}) {
   const move = (f) => {
     const all = (p) => p.map((q) => (Array.isArray(q) && q.length === 2 ? f(q) : q));
     for (const w of d.walls) if (obj(w)) { if (w.a) w.a = f(w.a); if (w.b) w.b = f(w.b); }
-    for (const r of d.rooms) if (obj(r)) r.p = all(r.p);
+    for (const r of d.rooms) if (obj(r)) { r.p = all(r.p); for (const f of list(r.floors)) f.p = all(f.p); }
     for (const o of d.openings) if (obj(o) && o.at) o.at = f(o.at);
     for (const x of outdoor) { if (Array.isArray(x.p)) x.p = all(x.p); else if (Number.isFinite(length(x.x))) { const k = "z" in x ? "z" : "y", q = f([length(x.x), length(x[k])]); x.x = q[0]; x.z = q[1]; } }
     for (const q of lights) { if (Number.isFinite(q.x) && Number.isFinite(q.z)) [q.x, q.z] = f([q.x, q.z]); }
@@ -167,6 +169,7 @@ export function check(raw, home = {}) {
   delete d.units; delete d.unit;
 
   // ---- ids, floors and words
+  for (const w of d.walls) if (obj(w) && w.inside) { w.inside = list(w.inside).filter(obj); for (const s of w.inside) s.room = slug(s.room ?? ""); }
   const ids = new Map(), twice = new Set();
   const id = (x, i, pre) => { const own = x.id ?? pre + (i + 1), s = slug(own) || pre + (i + 1); x.id = s; return [String(own), s]; };
   const names = new Map(), who = (w) => names.get(w) ?? w;

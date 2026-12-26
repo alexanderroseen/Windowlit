@@ -1,8 +1,7 @@
 import { statusProblem, canControl, calm } from "./quick-model.js";
 import { sceneLamps } from "./scene-lights.js";
 import { imageSet, imageSources, readSaved, setKey, stampOf, hasPicture, lookStem } from "./quick-files.js";
-import { translateData } from "./field-names.js";
-import { adaptConfig } from "./field-names.js";
+import { asNew, settings } from "./old-words.js";
 
 import { DESIGN2_CSS, loadTypeface } from "./design2.js";
 import { sceneLookOf, wear } from "./themes.js";
@@ -20,11 +19,12 @@ import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
 import { edgeColours } from "./quick-edge.js";
 import { Changes, of, classed, any, structure, named, inArea } from "./quick-changes.js";
+import { Gather } from "./gather.js";
 import { quietOf } from "./quiet-sensors.js";
 import { lampViewOf, follows } from "./lamp-view.js";
 import * as VY from "./sk-vy.js";
-import { roomsOf } from "./quick-areas.js";
-import { morph, pieces, focusBack, trapTab, block, blocked } from "./quick-morph.js";
+import { roomsOf } from "./picture-rooms.js";
+import { morph, pieces, focusBack, canFocus, trapTab, block, blocked } from "./quick-morph.js";
 import * as RS from "./quick-room-sheet.js";
 import { roomLight, OwnRooms } from "./room-picture.js";
 import { readVacuumMaps } from "./room-facts.js";
@@ -95,7 +95,8 @@ const CSS = `
   .alloff{grid-column:1/-1;min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:transparent;color:var(--sg-text-2);font:inherit;cursor:pointer}
   .ruta>button.h:disabled{opacity:.6;cursor:default}
   .angra{margin-left:10px}.bekrafta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.bekrafta:empty{display:none}
-  .bekrafta button.ja{background:var(--sg-fara-yta);color:var(--sg-fara-text)}
+  :is(.bekrafta,.ark .fr) button.ja{background:var(--sg-fara-yta);color:var(--sg-fara-text)}
+  .ark .fr{position:absolute;z-index:4;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;box-sizing:border-box;padding:12px 16px calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);border:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;cursor:default}
   .sk{background:var(--sg-yta-1);color:var(--sg-text);border-radius:var(--sg-r-stor);overflow:hidden;border:1px solid var(--sg-linje);line-height:1.35}
   .bild{display:block;position:relative;width:100%;padding:0;margin:0;border:0;background:var(--sg-yta-0);cursor:pointer;aspect-ratio:2/1;overflow:hidden;color:inherit;font:inherit}
   .bild img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
@@ -178,8 +179,9 @@ const imageDir = (c, area) => (typeof (c && c.model) === "string" && /^(\/|https
 const KV = "The picture is an evening render of the 3D model. ", LJ = "Lit rooms and the status come straight from Home Assistant – tap a room to see it in 3D.";
 
 const RETRIEVE = { cache: "no-cache" };
+const standing = new Map();   // the pictures that have one for a phone standing up too, once it is known: name -> its rooms, or null when there is none
 function loadRoom(url) {
-  if (!roomCache.has(url)) roomCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(translateData) : null)).then((d) => ((d && (d.format === 1 || d.format === 2) && Array.isArray(d.room)) ? d : null)).catch(() => null));
+  if (!roomCache.has(url)) roomCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(asNew) : null)).then((d) => ((d && (d.format === 1 || d.format === 2) && Array.isArray(d.room)) ? d : null)).catch(() => null));
   return roomCache.get(url);
 }
 
@@ -225,7 +227,7 @@ function roomMode(h, room, width, a, mode, C) {
 
 const planCache = new Map();
 function loadPlan(url) {
-  if (!planCache.has(url)) planCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(translateData) : null)).then((d) => (d && (d.format === 1 || d.format === 2) && Array.isArray(d.groups) && d.box ? d : null)).catch(() => null));
+  if (!planCache.has(url)) planCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(asNew) : null)).then((d) => (d && (d.format === 1 || d.format === 2) && Array.isArray(d.groups) && d.box ? d : null)).catch(() => null));
   return planCache.get(url);
 }
 function planMode(h, p) {
@@ -288,6 +290,10 @@ function nameTag(b, room, all, sfx = "", near = false) {
 const DOORS = new Set([...OPENING, "gate", "garage"]), GUARDS = new Set([...DOORS, ...ALARM]), CELL = new Set(["battery"]);
 const STATUS = any(of("person", "lock", "cover", "alarm_control_panel", "input_boolean", "vacuum", "lawn_mower"), classed("binary_sensor", GUARDS), classed("sensor", CELL)), EVENTS = any(of("person", "lock", "cover"), classed("binary_sensor", DOORS));
 const LIGHTS = of("light"), BINARY = of("binary_sensor"), CLIMATES = of("climate"), WEATHER = of("weather");
+const askBar = (h, p, yes, no) => `<span>${esc([p.q, p.text].filter(Boolean).join(" "))}</span><button class="ja" type="button" ${yes}>${esc(p.yes || t(h, "Yes"))}</button><button type="button" ${no}>${t(h, "Cancel")}</button>`;
+// "Switch off Freezer?": the rule and its words are fetched when somebody first touches the card, not by everyone who looks at it.
+let RULE = null;
+const loadAsk = (h) => import("./ask-first.js").then((m) => m.ready(h).then(() => { RULE = m; }));
 const write = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };   // the same again: left alone
 
 class SgQuickCard extends HTMLElement {
@@ -295,8 +301,8 @@ class SgQuickCard extends HTMLElement {
   static async getConfigElement() { await import("./quick-editor.js"); return document.createElement("sg-snabbkort-editor"); }
   static async getConfigForm() { return (await import("./editor.js")).quickCardForm(); }
   setConfig(c) {
-    c = adaptConfig(c);
     if (!c) throw new Error(t(this._h, "The quick card has no configuration"));
+    const given = this._given = c; if (!(c = settings(c, () => this._known(given)))) return;
 
     for (const [id, old] of Object.entries({ atHome: "hemma", need: "behov", sakert: "sakert", heading: "rubrik", source: "kalla" })) {
       const value = c["visa_" + id] ?? c["visa_" + old];
@@ -311,9 +317,20 @@ class SgQuickCard extends HTMLElement {
     this._photoOk = null; this._c = Object.assign({ view3d: "/windowlit", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: m.actions.entities, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0, nested ? legacy(m) : 0);
     this._sig = ""; this._sds = {}; this._sdP = null; this._build(); this._draw();
   }
+  /** The settings had old names, and those are known now. If they are wrong Home Assistant makes the card anew and shows why. */
+  _known(c) {
+    if (this._given !== c) return;
+    try { this.setConfig(c); } catch (e) { this.dispatchEvent(new CustomEvent("ll-rebuild", { bubbles: true, composed: true })); return; }
+    const h = this._held; this._held = null; if (h) this.hass = h;
+  }
   /** Somebody has chosen another colour theme. */
   _lookChanged() { if (this._h) this.hass = this._h; }
+  /** At most every 250 ms, and not while the page is hidden (gather.js). The dashboard has gathered already: in it nothing waits twice. */
+  get _gathered() { return (this._gather ||= new Gather((h) => { this.hass = h; }, () => this._h, { still: () => document.hidden === true, busy: () => !!(this._over || this._pend || (this._sheet && this._sheet.q)), through: () => this.getRootNode?.()?.host?.tagName?.toLowerCase() === "windowlit-dashboard-card" })); }
+  _seen() { if (!document.hidden && !this._gathered.wake() && this._missed) this._draw(); }
   set hass(h) {
+    if (!this._c && this._given) { this._held = h; return; }
+    if (this._gathered.later(h)) return;
     this._h = h;
     if (statusProblem(h)) { this._draw(); return; }
     if (this._area === undefined && h && h.callWS) { this._area = null; areaInfo(h).then((i) => { if (i) { this._area = i; this._sig = ""; if (this._c) { this._build(); this._draw(); } } }); }
@@ -379,8 +396,8 @@ class SgQuickCard extends HTMLElement {
   _withoutImage() { const b = this.shadowRoot.querySelector(".bild"); if (b) b.classList.add("utan"); this._noPic = true; this._about(); }
   getCardSize() { return 6; }
   getGridOptions() { return gridOptions(effectiveLayout(this._m ? this._m.layout : "auto", this._width)); }
-  connectedCallback() { clearInterval(this._tick); if (this._ro && this.shadowRoot) this._ro.observe(this.shadowRoot.querySelector(".sk")); this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (Object.values(this._sds || {}).some((d) => Date.now() - d.t > 72e6)) this._sdP = null; this._about(); }, 60000); if (this._sdP) this._followSets(); }
-  disconnectedCallback() { this._noTap(); if (this._quiet) { this._quiet.told.delete(this._again); this._quiet = null; } if (this._lampView) { this._lampView.told.delete(this._again2); this._lampView = null; } const sheet = this.shadowRoot && this.shadowRoot.querySelector(".ark"); if (sheet && sheet._rs) { this._sheet = null; this._sig = ""; clearTimeout(this._msgT); RS.leave(sheet); } if (this._pStop) this._pStop(); if (this._unfollow) this._unfollow(); clearTimeout(this._later); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._zbT); clearTimeout(this._replyT); clearTimeout(this._kvT); this._over = null; this._sig = ""; }
+  connectedCallback() { document.addEventListener("visibilitychange", this._see ||= () => this._seen()); this._seen(); clearInterval(this._tick); if (this._ro && this.shadowRoot) this._ro.observe(this.shadowRoot.querySelector(".sk")); this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (Object.values(this._sds || {}).some((d) => Date.now() - d.t > 72e6)) this._sdP = null; this._about(); }, 60000); if (this._sdP) this._followSets(); }
+  disconnectedCallback() { if (this._see) document.removeEventListener("visibilitychange", this._see); this._noTap(); if (this._quiet) { this._quiet.told.delete(this._again); this._quiet = null; } if (this._lampView) { this._lampView.told.delete(this._again2); this._lampView = null; } const sheet = this.shadowRoot && this.shadowRoot.querySelector(".ark"); if (sheet && sheet._rs) { this._sheet = null; this._sig = ""; clearTimeout(this._msgT); RS.leave(sheet); } if (this._pStop) this._pStop(); if (this._unfollow) this._unfollow(); clearTimeout(this._later); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._zbT); clearTimeout(this._replyT); clearTimeout(this._kvT); this._over = null; this._sig = ""; }
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -388,11 +405,13 @@ class SgQuickCard extends HTMLElement {
     this._chg = new Changes(); this._named = null; if (this._h && this._h.states) this._chg.take(this._h);
     this._long = lang(this._h);
     const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, this.getAttribute("data-look")); this._looks = null;
+    // a phone standing up has a picture of its own: the lying one is not even shown on the way there, for it would be cut off and stretched
+    const upright = this._wantPortrait(true), first = !upright ? P1 : sd ? (sd.alt ? lookStem(P + "-portrait", sd.alt.looks, this.getAttribute("data-look")) : P1) : standing.has(P) ? (standing.get(P) ? lookStem(P + "-portrait", standing.get(P).looks, this.getAttribute("data-look")) : P1) : "";
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
         <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span>${c.plot === "including" ? "" : VY.button(H, view)}</div>` : `<div class="bild" data-g="3d">
-        <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P1 + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${imageSources(base, P1 + "-kvall-av")}" sizes="${this._sizes()}"`}>
+        <img class="grund" alt="" decoding="async" ${typeof c.image === "string" ? `src="${esc(c.image)}"` : first ? `src="${esc(base(first + "-kvall-av-960.webp"))}" srcset="${imageSources(base, first + "-kvall-av")}" sizes="${this._sizes()}"` : ""}>
         <span class="ljus" aria-hidden="true"></span><span class="ljus car" aria-hidden="true"></span><span class="aktiv" aria-hidden="true"></span><span class="prick"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the picture")}"></svg><span class="tvl" aria-hidden="true"></span>
         <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span>${c.plot === "including" ? "" : VY.button(H, view)}<span class="skpl"></span></div>`;
     const m = this._m, Z = zones(m), W = this._width || 0, layout = effectiveLayout(m.layout, W), title = m.title === undefined ? t(H, "The house") : m.title;
@@ -412,9 +431,11 @@ class SgQuickCard extends HTMLElement {
     this._plan = null; this._noPic = false;
     if (c.image === true && !photo) loadPlan(base("quick-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
     if (c.image === true && photo) loadPlan(base("quick-plan.json")).then((p) => { this._pj = p; if (m.image.also.length) this._about(); });
-    if (c.image === true && photo) roomP().then((r) => { if (r && this._base === base) {
-      this._plan2 = this._view === "plan"; const every = roomsOf(r); this._room = every; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._outside = r.outside; this._cars = r.cars; this._looks = r.looks; this._land = { looks: r.looks, room: every, outside: r.outside, cars: r.cars, fa: this._fa, p: P, orient: r.orient, north: r.compassDegrees }; this._altP = null; const q = sd && sd.alt; this._alt = q ? { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: P + "-portrait", north: q.compassDegrees } : null; this._about();
-      if (r.orient && !sd) this._land.url = base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-portrait-rooms.json");
+    if (c.image === true && photo) roomP().then(async (r) => {
+      const beside = r && r.orient && !sd ? base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-portrait-rooms.json") : "", up = beside && upright ? await loadRoom(beside) : null;
+      if (r && !sd && (up || !beside)) standing.set(P, up);
+      if (r && this._base === base) {
+      this._plan2 = this._view === "plan"; const every = roomsOf(r); this._room = every; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._outside = r.outside; this._cars = r.cars; this._looks = r.looks; this._land = { looks: r.looks, room: every, outside: r.outside, cars: r.cars, fa: this._fa, p: P, orient: r.orient, north: r.compassDegrees }; this._altP = up ? beside : null; const q = up || (sd && sd.alt); this._alt = q ? { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: P + "-portrait", north: q.compassDegrees } : null; if (beside) this._land.url = beside; this._about();
     } else if (!r && view === "plan" && c.photo === true && this._base === base) { this._noPlan = true; this._build(); } });
     if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("quick-plan.json")), roomP()]).then(([p, r]) => {
       if (this._base !== base) return;
@@ -430,8 +451,9 @@ class SgQuickCard extends HTMLElement {
     if (!this._listening) {
       this._listening = 1; this._zoomInit();
       swipeAway(this.shadowRoot, { box: (p) => (this._sheet && p.find((n) => n.classList && n.classList.contains("panel") && n.parentNode && n.parentNode.classList && n.parentNode.classList.contains("ark"))) || null, shut: () => this._sheetAct("close"), busy: (on) => { this._lbBusy = on; if (!on) { this._sig = ""; this._draw(); } } }); this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+      this.shadowRoot.addEventListener("pointerdown", () => { if (this._h) loadAsk(this._h).catch(() => {}); }, { once: true });
       this.shadowRoot.addEventListener("keydown", (ev) => {
-        if (ev.key === "Escape" && this._sheet) { ev.preventDefault(); return this._sheetAct("close"); }
+        if (ev.key === "Escape" && this._sheet) { ev.preventDefault(); return this._sheetAct(this._sheet.q ? "qno" : "close"); }
         if (ev.key === "Escape" && this._pend) { ev.preventDefault(); return this._answer(false); }
         if (this._sheet && trapTab(this.shadowRoot.querySelector(".ark"), ev, this.shadowRoot.activeElement)) return;
         if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest && ev.target.closest("polygon")) { ev.preventDefault(); this._click(ev); }
@@ -444,9 +466,12 @@ class SgQuickCard extends HTMLElement {
 
   _draw() {
     if (!this._c || !this.shadowRoot) return;
+    if (document.hidden && this._drew) { this._missed = true; return; } this._drew = true; this._missed = false;   // drawn once when somebody sees it again
     const h = this._h, sr = this.shadowRoot, c = this._c, m = this._m;
     const ul = sr.querySelector(".status"), gr = sr.querySelector(".handl.ac"), sc = sr.querySelector(".handl.sc");
     const problem = statusProblem(h), notice = sr.querySelector(".connection");
+    const old = (q) => q && (problem || (RULE && RULE.outdated(h, q))); let gone = null; if (old(this._pend)) { gone = this._pend; this._pend = null; }
+    if (this._sheet && old(this._sheet.q)) { gone = this._sheet.q; this._sheet.q = null; }
     if (problem || !notice.hidden) {
       this._sig = "";
       if (notice.textContent !== problem) notice.textContent = problem;
@@ -500,11 +525,11 @@ class SgQuickCard extends HTMLElement {
     }).join("");
     if (gr) write(gr, c.actions.length ? tiles(c.actions, modes, "ac") : `<p class="tom">${t(h, "No quick actions yet. Add up to six under Quick actions in the card settings – what you use most, in the order your hand should find them.")}</p>`);
     if (sc) write(sc, tiles(m.scenes.entities, smodes, "sc") + (lit.length ? `<button class="alloff" type="button" data-alloff="1" data-f="alloff">${t(h, "All off · {n} on", { n: lit.length })}</button>` : ""));
-    const bk = sr.querySelector(".bekrafta"); if (bk) bk.setAttribute("aria-label", this._pend ? this._pend.q : ""); if (bk) write(bk, this._pend ? `<span>${esc(this._pend.q)}</span><button class="ja" type="button" data-ok="1" data-f="ok1">${t(h, "Yes")}</button><button type="button" data-ok="0" data-f="ok0">${t(h, "Cancel")}</button>` : "");
+    const bk = sr.querySelector(".bekrafta"); if (bk) bk.setAttribute("aria-label", this._pend ? this._pend.q : ""); if (bk) write(bk, this._pend ? askBar(h, this._pend, 'data-ok="1" data-f="ok1"', 'data-ok="0" data-f="ok0"') : "");
     const ark = sr.querySelector(".ark"), inside = !!ark && ark.contains(sr.activeElement);
     this._drawSheet(h);
-    back(sr, focus);
-    if (inside && !ark.contains(sr.activeElement)) { if (this._sheet) this._sheetFocus(); else this._giveBack(); }
+    if (gone && /^ok/.test(focus)) this._askedFrom(gone); else back(sr, focus);
+    if (inside && !ark.contains(sr.activeElement)) { if (this._sheet) this._sheetFocus(gone && gone.sel); else this._giveBack(); }
   }
 
   /** The weather and the thermostat, read again only when one of them has changed. */
@@ -565,7 +590,8 @@ class SgQuickCard extends HTMLElement {
   }
 
   _dayTag() { return this._L && !this._L.evening && this._h ? " · " + t(this._h, "on") : ""; }
-  _wantPortrait() {
+  _wantPortrait(soon = false) {   // soon: before the card has been drawn there is only the screen to go by
+    if (soon && !(this.shadowRoot && this.shadowRoot.querySelector(".sk"))) return matchMedia("(orientation: portrait)").matches && innerWidth < 600;
     const sk = this.shadowRoot.querySelector(".sk"), w = sk ? sk.clientWidth : 0, hh = sk ? sk.clientHeight : 0;
     return this._m.image.aspect === "fill" && hh > 0 ? hh > w : matchMedia("(orientation: portrait)").matches && w > 0 && w < 600;
   }
@@ -714,13 +740,13 @@ class SgQuickCard extends HTMLElement {
     }
     if (b.dataset.alloff) return this._allOff();
     if (b.dataset.ok) return this._answer(b.dataset.ok === "1");
-    if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, true); return; }
+    if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, false, `ac${this._c.actions.indexOf(u.x)}`); return; }
     const x = (b.dataset.z === "sc" ? this._m.scenes.entities : this._c.actions)[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
     const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity), st = h.states[x.entity];
     if (((x.direct && needsConfirm(x, st && st.state)) || x.confirm === true) && !l.dead) {
-      this._pend = { x, l, n, f: b.dataset.f, q: t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) }; this._sig = ""; this._draw(); return back(this.shadowRoot, "ok0");
+      return this._ask({ ents: [x.entity], was: st.state, x, l, n, f: b.dataset.f, q: t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
     }
-    this._act(x, l, n);
+    this._act(x, l, n, false, b.dataset.f);
   }
 
   _hits(ev, rid) {
@@ -783,9 +809,23 @@ class SgQuickCard extends HTMLElement {
   }
   _answer(yes) {
     const p = this._pend; this._pend = null; this._sig = ""; this._draw(); if (!p) return;
-    back(this.shadowRoot, p.f); if (yes) this._act(p.x, p.l, p.n, true);
+    this._askedFrom(p); if (yes) p.go ? p.go() : this._act(p.x, p.l, p.n, true);
   }
-  _allOff() { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on"); return h.callService("light", "turn_off", { entity_id: on }, undefined, false).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
+  _askedFrom(p) { const sr = this.shadowRoot; if (p.sel) focusBack(sr.querySelector(p.sel)); else back(sr, p.f); }
+  /** In the open sheet, otherwise under the quick actions. A card that shows neither opens Home Assistant's own dialog: nothing is switched off without an answer. */
+  _ask(p) {
+    const sr = this.shadowRoot, sh = this._sheet; this._sig = "";
+    if (sh) { sh.q = p; this._lbBusy = false; this._draw(); return this._sheetFocus("[data-sheet=qno]"); }
+    this._pend = p; this._draw(); if (canFocus(sr.querySelector('[data-f="ok0"]'))) return back(sr, "ok0");
+    this._pend = null; this._sig = ""; this._draw(); this._more(p.ents[0]);
+  }
+  /** Before something is switched off: go() at once, or when the question has been answered with yes. Without the rule only lamps go out. */
+  _sureOff(ents, name, from, go) {
+    if (!RULE) return loadAsk(this._h).then(() => this._sureOff(ents, name, from, go), () => { const e = ents.find((x) => dom(x) !== "light"); return e ? this._more(e) : go(); });
+    const l = RULE.risky(this._h, ents, name); return l.length ? this._ask({ ...RULE.question(this._h, l, name), ...from, go: () => go(true) }) : go();
+  }
+  _allOff(sure) { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on");
+    if (!sure) return this._sureOff(on, "", { f: "alloff", sel: this._sheet ? "[data-sheet=alloff]" : "" }, () => this._allOff(true)); return h.callService("light", "turn_off", { entity_id: on }, undefined, false).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
   _more(e) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: e } })); }
   _warn(id) {
     const h = this._h, s = id === ALL ? everything(h, this._bl || []) : (this._st || []).find((x) => x.id === id), ents = s ? warnEnts(h, s) : [];
@@ -794,6 +834,7 @@ class SgQuickCard extends HTMLElement {
   _sheetAct(a, d) {
     const h = this._h, r = this._L && this._every().find((x) => x.id === (this._sheet || {}).id);
     if (a === "close") { this._sheet = null; this._lbBusy = false; this._sig = ""; this._draw(); return this._giveBack(); }
+    if (this._sheet && this._sheet.q) { const q = this._sheet.q; this._sheet.q = null; this._sig = ""; if (a === "qyes" || a === "qno") { this._draw(); this._sheetFocus(q.sel); return a === "qyes" ? q.go() : undefined; } }
     if (a === "more") { if (this._roomNow()) this._sheetAct("close"); return this._more(d.e); }   // the new sheet lies above everything, also above the dialog
     if (a === "grp") { const o = this._sheet.open; o.has(d.r) ? o.delete(d.r) : o.add(d.r); this._sig = ""; return this._draw(); }
     if (a === "hush" || a === "remind") return quietOf(h).set(h, d.e, a === "hush").then(() => { this._sig = ""; this._draw(); this._sheetFocus(`[data-hush="${CSS_esc(d.e)}"]`); })
@@ -816,18 +857,21 @@ class SgQuickCard extends HTMLElement {
       const li = this.shadowRoot.querySelector(`.ark [data-lamp="${CSS_esc(ids[0])}"]`); if (li && a === "dot") { li.scrollIntoView({ block: "nearest" }); focusBack(li.querySelector(".rs-n")); } return;
     }
     if (a === "sw" || a === "svc") { const c = RS.command(h, d.e, d.s); if (!c) return this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true);
-      return h.callService(c[0], c[1], c[2], c[3], false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: why(err) }), true)); }
+      const go = () => h.callService(c[0], c[1], c[2], c[3], false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: why(err) }), true));
+      return c[1] === "turn_off" ? this._sureOff([d.e], "", { sel: `[data-sheet=sw][data-e="${CSS_esc(d.e)}"]` }, go) : go(); }
     if (a === "vac") { const v = RS.facts(h, r, this._sheet.maps).vacuum; if (!v) return; const c = v.start();
       return h.callService(c.domain, c.service, c.data, c.target, false).then(() => this._receipt(t(h, "The robot vacuum goes to {n}.", { n: r.nameLabel }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, v.entity), f: why(err) }), true)); }
     if (a === "toggle" && !lights.length) return this._receipt(t(h, "No lights available. Check the devices in Home Assistant."), true);
-    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"); h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }, undefined, false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); return; }
+    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"), go = () => { h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }, undefined, false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); };
+      return on ? this._sureOff(lights.filter((e) => dom(e) === "light"), "", { sel: "[data-sheet=toggle]" }, go) : go(); }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
   }
-  _lampAct(e, want, brightness) {
+  _lampAct(e, want, brightness, sure) {
     const h = this._h;
     if (!canControl(h, e)) return this._receipt(t(h, "Light unavailable. Check the device or your access in Home Assistant."), true);
     if (brightness != null) return h.callService("light", "turn_on", { entity_id: e, brightness_pct: brightness }, undefined, false)
       .catch(() => this._receipt(t(h, "Could not dim the light. Check the device or your access in Home Assistant."), true));
+    if (!sure && want !== true && h.states[e].state === "on") return this._sureOff([e], "", { sel: `${this._sheet ? "[data-sheet=lamp]" : ".prick "}[data-e="${CSS_esc(e)}"]` }, (asked) => this._lampAct(e, asked ? false : want, null, true));
     return h.callService("light", want === false ? "turn_off" : "toggle", { entity_id: e }, undefined, false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: e, f: why(err) }), true));
   }
   /** Which rows the lists of lamps have: followed only once a sheet has been opened. */
@@ -875,10 +919,11 @@ class SgQuickCard extends HTMLElement {
     return this._own.get(h, id, this._sdNow.room.modelRef);
   }
   _put(ark, html) {
+    const q = this._sheet && this._sheet.q; if (q) html += `<div class="bk fr" role="group" aria-label="${esc(q.q)}">${askBar(this._h, q, 'data-sheet="qyes"', 'data-sheet="qno"')}</div>`;   // beside the panel: in sight however far down the list is
     if (ark._html === html) return; const fresh = !ark._html || !ark.firstElementChild; ark._html = html;
     if (fresh) ark.innerHTML = html; else morph(ark, html);
   }
-  _act(x, l, n, sure) {
+  _act(x, l, n, sure, f) {
     const h = this._h, d = dom(x.entity);
     if (!canControl(h, x.entity)) { this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true); return; }
     if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
@@ -890,6 +935,7 @@ class SgQuickCard extends HTMLElement {
     if (l.waiting) return;
     if (l.toggle) {
       const want = !l.turnedOn;
+      if (!want && !sure && x.confirm !== false) return this._sureOff([x.entity], n, { f }, () => this._act(x, l, n, true));
       this._over = { e: x.entity, want, x, n }; this._about();
       this._receipt("");
       h.callService(d === "light" ? "light" : "homeassistant", want ? "turn_on" : "turn_off", { entity_id: x.entity }, undefined, false)

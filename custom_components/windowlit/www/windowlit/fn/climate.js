@@ -6,7 +6,7 @@
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 import { hhmm, byName } from "./lang.js";
 import { climateNot } from "./house-frame.js";
-import { heatingRows, readHeating } from "./system/heat-view.js";
+import { heatingRows, readHeating, showGround } from "./system/heat-view.js";
 import { powerText, deltaHome, fromC, limitWords, tempC } from "./system/units.js";   // r.t and r.goal are in °C, and written in the unit of the home
 import { t as tr } from "./lang.js";
 import { OPENING, doorType } from "./door-type.js";
@@ -133,9 +133,11 @@ export default {
     const sort = [...this.room].sort((a, b) => (b.t != null) - (a.t != null) || byName(a.gr.nameLabel, b.gr.nameLabel));
     const admin = this.k.isAdmin();
     if (this.balans && !admin) { this.assignBalans(false); return; }
+    const ground = showGround(this, h, this.mapData);   // the borehole or the loop, only with the heat map
     const html = ICON.thermo + `<span class="ovt">${sam}</span>` +
       (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Heat map</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Heat balance</button>` : ""}</span>` : "") +
       (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>${this.legend(h)}</span></div>` : "") +
+      (ground ? `<p class="ovs ovmer">${esc(ground)}</p>` : "") +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>${esc(tr(h, withT === this.room.length ? "Rooms ({n})" : "Rooms ({n} of {m} with thermometer)", { n: withT, m: this.room.length }))}</summary><ul>${sort.map(rad).join("")}</ul>` +
       `<p class="ovs">Tap a room to fly there.</p></details>` + this.heatingHtml();
     if (html === this.html) return;
@@ -252,7 +254,7 @@ export default {
   stop() {
     clearTimeout(this.tm); clearTimeout(this.stm);
     const k = this.k; if (!k) return;
-    this.clearMap(); if (this.balance) this.balance.of(); this.balans = false; this.returnTo();
+    this.clearMap(); showGround(this, null, false); if (this.balance) this.balance.of(); this.balans = false; this.returnTo();
     k._ovTakeAway("climate"); k._drawNow();
   },
 };

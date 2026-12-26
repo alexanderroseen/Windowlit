@@ -66,6 +66,13 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 5.5, 16.9, 1.9), O = (i, y) => N(16, (k) => { const v = PI * (k + 0.5) / 8, e = (q) => Math.sign(q) * min(1, Math.abs(q) * 1.6) ** 0.9; return [2.75 + (2.75 - i) * e(cos(v)), 8.45 - (8.45 - i) * (e(sin(v)) * 0.94 + 0.06 * Math.sign(sin(v)) * Math.abs(sin(v))), y]; }); R.loft("a", [O(0.5, 0), O(0, 0.6), O(0, 1.2), O(0.4, 1.75)]);
     R.ring("b", 2.75, 9.6, [[1.8, 1.7], [1.7, 1.79]], 16); R.ring("a", 2.75, 9.6, [[0.75, 1.8], [0.7, 1.9]], 10); R.B("power", 2.35, 3.15, 14.6, 15.4, 1.7, 1.86); for (const w of [12.4, 6, 4.2, 2.4]) for (const u of [0.9, 2.35, 3.8]) R.B("b", u, u + 0.8, w, w + 0.9, 1.7, 1.86);
   }),
+  /* Smart display on a table: a screen that leans back, with a pale frame, on a foot covered in cloth. */
+  smartDisplay: model((f, b, d, h) => {
+    const w = (y) => 0.002 + d * 0.32 * (y / h), t = min(0.012, d * 0.2), r = min(b, h) * 0.09, y0 = h * 0.08, plate = (c, i, w1, w2) => { const o = (q) => N(16, (k) => { const s = [k < 4 || k > 11 ? 1 : -1, k < 8 ? 1 : -1], a = PI / 2 * ((k / 4 | 0) + (k % 4) / 3), u = s[0] > 0 ? b - r : r, y = s[1] > 0 ? h - 0.002 - r : y0 + r; const v = y + (r - i) * sin(a); return [u + (r - i) * cos(a), w(v) + q, v]; }); f.loft(c, [o(w1), o(w2)]); };
+    f.rings("b", [[b / 2, d * 0.56, b * 0.33, d * 0.44, 0], [b / 2, d * 0.58, b * 0.33, d * 0.42, h * 0.16], [b / 2, d * 0.62, b * 0.29, d * 0.3, h * 0.42], [b / 2, d * 0.6, b * 0.22, d * 0.14, h * 0.6]], 24);
+    plate("a", 0, 0, t); plate("frame", 0.0015, -0.0012, 0.0004); const i = min(b, h) * 0.085, q = (u, y, o = 0.0018) => [u, w(y) - o, y], Y = (k) => y0 + i + (h - 0.002 - y0 - 2 * i) * k, U = (k) => i + (b - 2 * i) * k, area = (c, u1, u2, y1, y2, o) => f.sheet(c, [[q(U(u1), Y(y1), o), q(U(u2), Y(y1), o), q(U(u2), Y(y2), o), q(U(u1), Y(y2), o)]], [0]);
+    area("screen", 0, 1, 0, 1); f.sheet("hill", [[q(U(0), Y(0), 0.0022), q(U(1), Y(0), 0.0022), q(U(1), Y(0.34), 0.0022), q(U(0.72), Y(0.5), 0.0022), q(U(0.45), Y(0.26), 0.0022), q(U(0.2), Y(0.42), 0.0022), q(U(0), Y(0.3), 0.0022)]], [0]); for (const [u, l] of [[0.07, 0.05], [0.14, 0.05], [0.23, 0.05], [0.3, 0.05]]) area("mark", u, u + l, 0.7, 0.86, 0.0024); area("mark", 0.07, 0.42, 0.6, 0.63, 0.0024);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -81,4 +88,5 @@ export const rows = {
   subwoofer: {"group":"Other","m":[33,37.5,34.3],"f":["#26272a","#3c3e42"],"modeKey":"floor","pal":{"cone":"#17181a"},"template":"subwoofer"},
   streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"led":"#f4f4f0"},"template":"streamingBox"},
   remoteControl: {"group":"Other","m":[5.5,16.9,1.9],"f":["#26282b","#5a5e64"],"modeKey":"surface","pal":{"power":"#c0392f"},"template":"remoteControl"},
+  smartDisplay: {"linking":["media_player"],"group":"Other","m":[17.7,7,12],"f":["#f1f1ee","#c6c9ca"],"modeKey":"surface","pal":{"frame":"#fafaf8","screen":"#6f93b3","hill":"#46657a","mark":"#f2f5f7"},"template":"smartDisplay"},
 };

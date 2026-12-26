@@ -28,8 +28,8 @@ export class Waves {
     let bestOf = null, surface = -1;
     for (const g of this.k._floor || []) {
       if (!g.group || g.group.id !== gid) continue;
-      const mesh = g.room && (this.k._meshPerName[g.room.floor] || [])[0]; if (!mesh) continue;
-      const b = new THREE.Box3().setFromObject(mesh), a = (b.max.x - b.min.x) * (b.max.z - b.min.z);
+      const parts = (g.room && this.k._meshPerName[g.room.floor]) || []; if (!parts.length) continue;   // a floor can be in several parts
+      const b = new THREE.Box3(); for (const mesh of parts) b.expandByObject(mesh); const a = (b.max.x - b.min.x) * (b.max.z - b.min.z);
       if (a > surface) { surface = a; bestOf = b; }
     }
     if (!bestOf) return null;

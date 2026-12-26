@@ -173,3 +173,7 @@ test('a dark floor gives back less of the light than pale parquet, and each room
   data.object.push({ n: 'matta_b', d: [{ m: 'floor', ...sq(100, 200, 2) }] }, { n: 'table_b', d: [{ m: 'floor_slate', ...sq(100, 200, 70) }] });
   assert.equal(floorShare(data, { x0: 0, z0: 0, step: 0.1, nx: 30, nz: 10 }, 0)[(5 * 30 + 15) * 3], 1, 'a pale rug on slate is lit like a pale floor, the table above it does not count');
 });
+test('a dark floor keeps its colour by day, and is readable when it is lit at night', async () => {
+  const { share } = await import(W + 'fn/floor-share.js'); const slate = share('#2e2b2a', 0), night = share('#2e2b2a', 1);
+  assert.ok(slate.every((v) => v < 0.3) && night.every((v) => v === 0.42), 'slate'); assert.deepEqual(share('#2e2b2a'), night, 'the light map is as before'); assert.deepEqual(share('#dcbd90', 0), [1, 1, 1], 'pale parquet is the same');
+});

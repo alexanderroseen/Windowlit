@@ -61,16 +61,16 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `storage` | Furniture | wardrobes, cabinets, shelves and what stands in a hall |
   | `office` | Furniture | desks, office chairs and drawer units |
   | `kids` | Furniture | cot, junior bed, high chair, play kitchen and toy storage |
-  | `power` | Other | switches, sockets, smart plug, electrical panel, sensors, meters, clocks, exit sign, wall tablets and other small technical things |
-  | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, server, robot vacuum and backup power |
-  | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box and remote control |
+  | `power` | Other | switches, sockets, smart plug, electrical panel, sensors, meters, clocks, exit sign, wall tablets, power strip, air quality monitor and other small technical things |
+  | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, motion sensors, server, robot vacuum, irrigation controller and backup power |
+  | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box, smart display and remote control |
   | `hobby` | Other | pets, terrarium, hamster cage, printers, sewing and the workshop |
   | `worktop` | Kitchen | kettle, toaster, air fryer, stand mixer, espresso machine, rice cooker, blender, ice maker, water cooler, teapot, bread bin, knife block, dish rack and recycling bins |
   | `rooms` | Furniture | rocking chair, floor mirror, umbrella stand, suitcase, safe, longcase clock, bar cabinet, bar cart, writing bureau, folding screen, pedestal, magazine rack and key cabinet |
   | `play` | Other | billiard and table tennis tables, guitar, rocking horse, doll's house, tepee, playpen, baby gym and keyboard |
   | `games` | Other | dartboard, football table, pinball and arcade machine, jukebox, chess, grand piano, drums, music stand and microphone |
-  | `aids` | Other | wheelchair, rollator, ramp, stair lift, hospital bed, patient lift, shower stool and grab rail |
-  | `air` | Heating | what cleans, dries, moistens or moves the air: fans, air purifier, air conditioners, furnace and ventilation unit |
+  | `aids` | Other | wheelchair, rollator, ramp, stair lift, hospital bed, patient lift, home elevator, shower stool and grab rail |
+  | `air` | Heating | what cleans, dries, moistens or moves the air: fans, air purifier, air conditioners, furnace and ventilation unit, and the heaters for one room |
   | `christmas` | Lighting | advent candlestick, advent star and Christmas tree, and from Outdoor the snowman and the maypole |
   | `other` | Other | doors, trim, wall panels, sauna and the rest of a house |
   | `vehicles` | Outdoor | the other cars and carport. A car is one line of measurements: see `car` at the top of the file |
@@ -80,13 +80,13 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `gardening` | Outdoor | gates, mower, wheelbarrow, pressure washer, sprinkler, fire, water, outdoor shower, hanging chair and ladder |
   | `tools` | Outdoor | log splitter, chainsaw, scaffold, moving boxes, hand pump, watering can, polytunnel, and for the garage a compressor, vise, trolley jack, gas bottle and racks for tyres and skis |
   | `terrace` | Outdoor | party tent, swing seat with a canopy, statue and garden gnome |
-  | `animals` | Outdoor | homes, food and water for birds, dogs, hens, rabbits, bees and insects |
+  | `animals` | Outdoor | homes, food and water for birds, dogs, hens, rabbits, bees and insects, a dog crate and a pet feeder |
   | `playground` | Outdoor | climbing frame, seesaw, basketball hoop and football goal |
   | `shore` | Outdoor | kayak, canoe, jetty, surfboard, personal watercraft, pool ladder, pool cleaner and pool pump |
   | `mast` | Outdoor | satellite dish, TV aerial, and for a home a wind turbine, a solar water heater and a portable generator |
   | `outdoor` | Outdoor | garden furniture, hammock, parasol and grills |
   | `energy` | Outdoor | car charger, solar panels, heat pump and meter cabinet |
-  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney, roof hatch, gutter, downpipe, window shutter and roller shutter |
+  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney, roof hatch, gutter, downpipe, window shutter, roller shutter and garage door opener |
   | `sheds` | Outdoor | shed, playhouse, wood store, greenhouse and barrel sauna |
   | `grounds` | Outdoor | what stands about in the garden: planters, trellis, bin, flagpole, rotary dryer, slide, hose reel, water tank and retaining wall |
   | `suv` | Outdoor | the family SUV, which has a large drawing of its own |
@@ -271,11 +271,11 @@ A washing machine, a radiator or a home battery shows what it is doing as a smal
 
 ### What is on or off
 
-A smoke alarm, a doorbell, a router, a siren, a door sensor or a coffee maker has a small lamp, `f.part("led", …)`, in a colour of its own called `led` in `pal`. It shines when the sensor says so. The kinds are under `KIND` in `fn/item-state.js`.
+A smoke alarm, a doorbell, a router, a siren, a door sensor, a motion sensor or a coffee maker has a small lamp, `f.part("led", …)`, in a colour of its own called `led` in `pal`. It shines when the sensor says so. The kinds are under `KIND` in `fn/item-state.js`.
 
 - **Never let one tap change something that matters.** A tap in 3D turns a `switch` on or off at once. So a lock, an alarm, a heater, a smoke alarm or a router never has `switch` in `linking`. A lock has `lock` and an alarm has `alarm_control_panel`: a tap then only tells how it is. Somebody who has a heater on a smart plug can choose the power sensor of the plug.
 - A camera has `"linking": "camera"`. The model does not change, but the symbol and the field of view of the camera start at its lens and turn with it, also when the camera itself turns. Give a new camera a line in `LENS` in `fn/camera-data.js` with the height of the lens, and one under `KIND`.
-- A thing that moves about, such as a robot vacuum, has no `linking` either: the card draws the robot where it is.
+- A robot has `vacuum` or `lawn_mower` in `linking`. The card draws the robot where it is, and the thing in the home is put away meanwhile. A tap tells how it is and never starts it.
 
 ## One family instead of many copies
 

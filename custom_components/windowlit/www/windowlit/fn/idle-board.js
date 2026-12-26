@@ -1,4 +1,4 @@
-import { translateData } from "./field-names.js";
+import { asNew } from "./old-words.js";
 
 
 
@@ -122,7 +122,7 @@ export function nowView(k) {
   const r = (n) => Math.round(n * 1000) / 1000;
   return { a: r(Math.atan2(v.x, v.z)), e: r(Math.max(0.1, Math.min(1.35, Math.asin(v.y / l)))), f: r(h ? (l * ball(k)) / h.w : 1), l: r(l), t: [r(t.x), r(t.y), r(t.z)] };
 }
-export const normViews = (v) => ({ views: ((v && v.views) || []).filter((x) => x && isFinite(x.a) && isFinite(x.e) && Array.isArray(x.t)).slice(0, MAX_VIEWS), toggle: !!(v && v.toggle) });
+export const normViews = (v) => ({ views: ((v && v.views) || []).filter((x) => x && isFinite(x.a) && isFinite(x.e) && Array.isArray(x.t)).slice(0, MAX_VIEWS), toggle: !!(v && v.toggle), ...(v && Array.isArray(v.flag) && v.flag.length === 2 && v.flag.every(Number.isFinite) ? { flag: v.flag } : {}) });   // flag: where it stands on flag days, when somebody has chosen
 
 export const viewNr = (wasSaved, c, now = Date.now()) => (wasSaved && wasSaved.toggle && wasSaved.views.length > 1 ? Math.floor(now / SWAP_MS) % wasSaved.views.length : !(wasSaved && wasSaved.views.length) && partOn(c || {}, "tradgard") ? Math.floor(now / SWAP_MS) % 2 : 0);
 export function selectedView(k, wasSaved) {
@@ -176,7 +176,7 @@ function extend(K, m) {
 async function mowedArea(p) {
   try {
     const r = await fetch(new URL("./grasmatta.json" + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return [];
-    const pts = ((await r.json().then(translateData)).zones || []).flat(), x = p.map((q) => q[0]), z = p.map((q) => q[1]);
+    const pts = ((await r.json().then(asNew)).zones || []).flat(), x = p.map((q) => q[0]), z = p.map((q) => q[1]);
     const in_ = (q) => q[0] > Math.min(...x) && q[0] < Math.max(...x) && q[1] > Math.min(...z) && q[1] < Math.max(...z);
     return pts.some(in_) ? pts : [];
   } catch (e) { return []; }
@@ -203,12 +203,12 @@ function lamps(d, H) {
   return out;
 }
 
-async function limit(k) {
+export async function limit(k) {
   const d = k._data || {};
   let p = d.plotBoundary;
   if (!p && !d.drawn) {
     p = k._plantFil && k._plantFil.plotBoundary;
-    if (!p) { try { const r = await fetch(k._plantUrl()); if (r.ok) p = (await r.json().then(translateData)).plotBoundary; } catch (e) {   } }
+    if (!p) { try { const r = await fetch(k._plantUrl()); if (r.ok) p = (await r.json().then(asNew)).plotBoundary; } catch (e) {   } }
   }
   if (p && p.length > 2) { const h = hull((k._config || {}).idle_region === "plot" || d.drawn ? p : p.concat(await mowedArea(p))); return simplify(hull(h.concat(custom(d, h), lamps(d, h))), GR_N - 2, 2); }
   let t = d.mark && d.mark.plot;
@@ -514,7 +514,7 @@ export class Picture {
 }
 
 
-export const views = async (k) => { await (await import("./idle-choice.js")).apply(k); return normViews(await k._readOut(KEY)); };
+export const views = async (k) => { await (await import("./idle-choice.js")).apply(k); const v = normViews(await k._readOut(KEY)); k._flagAt = v.flag || null; return v; };
 
 export async function panel(I, el) {
   const d = document.createElement("div"); el.before(d);
@@ -530,19 +530,27 @@ export async function panel(I, el) {
       <div class="fnval"><button type="button" data-vy="assign">Use current view</button>
         ${n && n < MAX_VIEWS ? `<button type="button" data-vy="add">Add as extra view</button>` : ""}
         ${n ? `<button type="button" data-vy="auto">Automatic angle</button>` : ""}</div>
-      ${n > 1 ? vxlRow(v.toggle) : ""}</fieldset>`;
+      ${n > 1 ? vxlRow(v.toggle) : ""}</fieldset>${noGround(k) || !partOn(k._config || {}, "flaggstang") ? "" : `<fieldset><legend>The flag on flag days</legend>
+      <p class="fnom">${v.flag ? "Now: the place you have chosen." : "Now: automatic, beside the house."}</p>
+      <div class="fnval"><button type="button" data-vy="flag">Choose a place on the plot</button>${v.flag ? `<button type="button" data-vy="flagauto">Automatic place</button>` : ""}</div></fieldset>`}`;
     if (focus) { const f = el.querySelector(focus) || el.querySelector("button"); if (f) f.focus({ preventScroll: true }); }
   };
   const save = async (others, focus, txt) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others(normViews(x))) })); v = fresh; draw(focus); I.status(txt); }
     catch (e) { console.error("sg-hus-3d: vilans vy", e); I.status("Could not save the view."); }
   };
+  const flagPlace = async () => {
+    const [m, f, plot] = await Promise.all([import("./flag-place.js"), import("./idle-flag.js"), limit(k)]), at = v.flag || f.place(k, plot, selectedView(k, v).a, []); await I.close(true);
+    m.begin(k, { at, plot, save: async (p) => { await k._others(KEY, (x) => ({ write: { ...normViews(x), flag: p } })); k._flagAt = p; } });
+  };
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-vy]"); if (!b) return;
     const what = b.dataset.vy, focus = `[data-vy="${what}"]`;
     if (what === "assign") { const now = nowView(k); save((x) => ({ ...x, views: [now, ...x.views.slice(1)] }), focus, "View saved for the screensaver."); }
     if (what === "add") { const now = nowView(k); save((x) => ({ ...x, views: [...x.views, now].slice(0, MAX_VIEWS) }), focus, "View added."); }
-    if (what === "auto") save(() => ({ views: [], toggle: false }), '[data-vy="assign"]', "The screensaver uses the automatic angle.");
+    if (what === "flag") return flagPlace().catch((x) => { console.error("sg-hus-3d: the place of the flag", x); I.status("Could not open it. Try again."); });
+    if (what === "flagauto") save((x) => { delete x.flag; k._flagAt = null; return x; }, '[data-vy="flag"]', "The flag has its automatic place.");
+    if (what === "auto") save((x) => ({ ...x, views: [], toggle: false }), '[data-vy="assign"]', "The screensaver uses the automatic angle.");
   });
   el.addEventListener("change", (e) => {
     if (!e.target.matches("[data-vyv]")) return;

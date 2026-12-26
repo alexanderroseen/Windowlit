@@ -300,7 +300,28 @@ läslampa = architectFloorLamp floorLamp tableLamp
 taklampan = ceilingLamp pendant ceilingLight
 kristallkrona = chandelier tieredChandelier
 fasadlampa = wallLantern upDownWallLamp downWallLamp sixSidedWallLantern
-rörelsevakt = roundWallSensor
+rörelsevakt = motionSensor
+rörelsegivare = motionSensor
+närvarogivare = motionSensor
+takrörelsevakt = ceilingMotionSensor
+rörelsevakt i hörn = cornerMotionSensor
+motion detector = motionSensor
+presence sensor = motionSensor
+liiketunnistin = motionSensor
+bewegungsmelder = motionSensor
+détecteur de mouvement = motionSensor
+sensor de movimiento = motionSensor
+fönstergivare = doorSensor
+türkontakt = doorSensor
+capteur de porte = doorSensor
+contatto porta = doorSensor
+robotstøvsuger = robotVacuum
+saugroboter = robotVacuum
+robot aspirapolvere = robotVacuum
+mähroboter = robotMower
+robotplæneklipper = robotMower
+tondeuse robot = robotMower
+örter = basil
 dimmer = wallDimmer
 solpaneler = solarRoofPanels solarGroundPanels
 vattenläcka = waterLeakSensor
@@ -365,7 +386,7 @@ cykelparkering = bikeRack
 släpkärra = utilityTrailer
 bilar = car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup
 mc = motorcycle
-bordslampor = tableLamp baroqueTableLamp wireCageTableLamp staveFootTableLamp mushroomTableLamp
+bordslampor = tableLamp baroqueTableLamp wireCageTableLamp staveFootTableLamp mushroomTableLamp cylinderTableLamp
 duschväggar = showerScreen showerGlassStay
 toalettstol = toilet tallCisternToilet
 elskåp = cableCabinet electricityMeterCabinet
@@ -436,7 +457,7 @@ hornskap = cornerBaseCabinet cornerWallCabinet
 diskbänk = sinkUnit workBench
 köksbänk = kitchenRow drawerBaseRow worktop sinkUnit
 takkrona = chandelier tieredChandelier
-skrivbordslampa = tableLamp baroqueTableLamp wireCageTableLamp staveFootTableLamp mushroomTableLamp
+skrivbordslampa = tableLamp baroqueTableLamp wireCageTableLamp staveFootTableLamp mushroomTableLamp cylinderTableLamp
 lykta = postLantern hangLantern wallLantern sixSidedWallLantern
 spottar i taket = trackRail twinSpotRail recessedSpotPlate
 eluttag = wallSocket
@@ -1053,6 +1074,33 @@ shower tub combo = builtInBathtub
 kitchenette = kitchenRow
 storm door = patioDoor
 septic tank = yardManhole
+garage door opener = garageDoorOpener
+irrigation controller = irrigationController
+bevattningsstyrning = irrigationController
+power strip = powerStrip
+grenuttag = powerStrip
+baseboard heater = baseboardHeater
+golvlistvärmare = baseboardHeater
+air quality monitor = airQualityMonitor
+luftkvalitetsmätare = airQualityMonitor
+smart display = smartDisplay
+pet feeder = petFeeder
+foderautomat = petFeeder
+electric fireplace = wallFireplace
+gas fire = wallFireplace
+minivan = carMinivan
+dog crate = dogCrate
+hundbur = dogCrate
+elevator = homeElevator
+villahiss = homeElevator
+space heater = spaceHeater
+värmefläkt = spaceHeater
+steam shower = shower
+log store = yardWoodStore slopedWoodStore
+convertible = carSedan
+oil tank = waterTank
+picket fence = fence
+tree house = playhouse
 `.trim().split('\n').map((line) => line.split(' = ')).map(([text, right]) => [text, new Set(right.split(' ').flatMap((id) => (id[0] === '@' ? Object.keys(types).filter((t) => types[t].shelf === id.slice(1)) : [id])))]);
 
 test('what people search for is among the first three', () => {
@@ -1109,6 +1157,12 @@ test('an ordinary spruce is still the first answer to spruce, and a decorated on
 });
 test('the things of a kitchen, a game room and a garden come first for their own word, and take no word from what was there before', () => {
   for (const [text, first] of [['spis', 'stove'], ['kamin', 'fireplace'], ['piano', 'piano'], ['robot', 'robotMower'], ['stege', 'extensionLadder'], ['växthus', 'greenhouse'], ['hängmatta', 'quiltedHammock'], ['kaffemaskin', 'coffeeMaker'], ['toalett', 'toilet'], ['akvarium', 'aquarium'], ['resväska', 'suitcase'], ['biljardbord', 'billiardTable'], ['frys', 'freezerchest'], ['hammock', 'swingSeat']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);
+});
+test('the everyday things that were missing come first for their own word, and take no word from what was there before', () => {
+  for (const [text, first] of [['garage door opener', 'garageDoorOpener'], ['irrigation controller', 'irrigationController'], ['power strip', 'powerStrip'], ['baseboard heater', 'baseboardHeater'], ['air quality monitor', 'airQualityMonitor'], ['smart display', 'smartDisplay'], ['pet feeder', 'petFeeder'], ['electric fireplace', 'wallFireplace'], ['gas fire', 'wallFireplace'], ['minivan', 'carMinivan'], ['dog crate', 'dogCrate'], ['elevator', 'homeElevator'], ['space heater', 'spaceHeater'],
+    ['steam shower', 'shower'], ['skåpbil', 'carVan'], ['kamin', 'fireplace'], ['fireplace', 'fireplace'], ['smoke detector', 'smokeAlarm'], ['radiator', 'radiator'], ['lawn sprinkler', 'lawnSprinkler'], ['hundkoja', 'dogKennel']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);
+  assert.ok(['yardWoodStore', 'slopedWoodStore'].includes(find('log store').hits[0])); assert.ok(find('garageport').near, 'a garage door is still not in the catalogue');
+  assert.ok(find('speed bump').near, 'a bump is not a pump'); for (const text of ['pump', 'pool pump', 'poolpump']) assert.ok(!find(text).near, text);
 });
 test('what is common in other countries comes first for its own word, and a banana plant is not peas', () => {
   for (const [text, first] of [['breaker panel', 'breakerPanel'], ['furnace', 'furnace'], ['window ac', 'windowAirConditioner'], ['water softener', 'waterSoftener'], ['solar water heater', 'solarWaterHeater'], ['water tank', 'waterTank'], ['roller shutter', 'rollerShutter'], ['pool pump', 'poolPump'], ['generator', 'portableGenerator'], ['mosquito net', 'mosquitoNet'], ['squat toilet', 'squatToilet'], ['tatami', 'tatami'], ['motor scooter', 'moped'], ['wind generator', 'homeWindTurbine'], ['snöskoter', 'snowmobile'], ['fönster', 'doorSidelight'], ['rain barrel', 'rainbarrel'], ['varmvattenberedare', 'waterHeater']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);

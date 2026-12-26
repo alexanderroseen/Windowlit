@@ -28,11 +28,20 @@ test('the search is quick enough for an old tablet', () => {
   assert.ok(ms < 60, ms + ' ms');
 });
 test('the picture is moved, eased while it turns, and put back afterwards', () => {
-  const cam = { fov: 40, aspect: 1.6, view: null, setViewOffset(...a) { this.view = { enabled: true, a }; }, clearViewOffset() { this.view.enabled = false; } };
+  const cam = { fov: 40, aspect: 1.6, view: null, setViewOffset(w, h, ...a) { this.aspect = w / h; this.view = { enabled: true, a }; }, clearViewOffset() { this.view.enabled = false; } };
   const rect = (l, t, r, b) => ({ getBoundingClientRect: () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }) });
   const el = { ...rect(0, 0, 1280, 800), querySelector: (q) => (q === '.vilo-info' ? rect(0, 0, 640, 420) : null), querySelectorAll: () => [] }, v = new FreeView({ k: { _cam: cam }, el });
   v.look({ m: pose.m, e: pose.e, l: pose.l }, [0.4], box, 3.3, false, 1); assert.ok(v.goal.x > 0 || v.goal.y > 0);
-  v.step(true); assert.equal(cam.view.enabled, true); assert.equal(v.now.x, v.goal.x);
+  v.step(true); assert.equal(cam.view.enabled, true); assert.equal(cam.aspect, 1.6); assert.equal(v.now.x, v.goal.x);
   const first = v.goal; v.goal = { x: 0, y: 0, far: 1 }; v.step(false); assert.ok(Math.abs(v.now.x) <= Math.abs(first.x) && v.now.x + v.now.y > 0);
   v.of(); assert.equal(cam.view.enabled, false);
+});
+test('the camera of three.js keeps the shape of the screen when the picture is moved', async () => {
+  const THREE = await import('../custom_components/windowlit/www/windowlit/three.core.min.js'), cam = new THREE.PerspectiveCamera(30, 1.6, 0.1, 100);
+  const rect = (l, t, r, b) => ({ getBoundingClientRect: () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }) });
+  const el = { ...rect(0, 0, 1280, 800), querySelector: () => null, querySelectorAll: () => [] }, v = new FreeView({ k: { _cam: cam }, el }), at0 = () => { cam.updateMatrixWorld(); return [[0, 0, -10], [1, 1, -10]].map((p) => new THREE.Vector3(...p).project(cam)); };
+  const [a, b] = at0(); v.goal = { x: 0.1, y: 0.05, far: 1 }; v.step(true); const [c, d] = at0();
+  assert.equal(cam.aspect, 1.6); assert.ok(Math.abs(c.x - a.x - 0.2) < 1e-9 && Math.abs(c.y - a.y + 0.1) < 1e-9, JSON.stringify([a, c]));
+  assert.ok(Math.abs((d.x - c.x) - (b.x - a.x)) < 1e-9 && Math.abs((d.y - c.y) - (b.y - a.y)) < 1e-9);   // moved, not stretched
+  v.of(); assert.equal(cam.aspect, 1.6);
 });

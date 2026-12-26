@@ -9,7 +9,7 @@ import { FAMILIES, catalogEntries, formSource, loadCatalog } from "./lamp-models
 import { LAMP_FIELD, MAX_LENGTH, MAX_SEG, LEVELS, validNr, standardHeight, standardMeasure } from "./lamp-build.js";
 import { cornerLength, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { CORNER } from "./lamp-corner.js";
-import { hangs } from "./wall-items.js";
+import { canRaise, hangs } from "./wall-items.js";
 import { say, byName } from "./lang.js";
 import { tryOut, tryOutHtml, tryOutText } from "./try-light.js";
 import { entSearchConnect, findModelRef, searchConnect } from "./lamp-search.js";
@@ -24,14 +24,14 @@ const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["m
 const SHOWS = { door: ["door sensor", "The door is open when the sensor says so"], lid: ["lock or sensor", "The lid is on when the lock is locked or the sensor is closed"], charger: ["sensor", "The light shines while it charges"], water: ["valve", "The light turns red when the water is shut off"],
   awning: ["awning", "It is as far out as its position"], blind: ["blind", "It is up as far as its position"], parcel: ["sensor", "Shown when there is a parcel"], car: SORT.device_tracker, lens: ["media player or sensor", "The lens shines when it is on"],
   smoke: ["smoke sensor", "It shines red when there is smoke"], ring: ["sensor", "The button shines when somebody rings"], online: ["sensor", "The lamps shine when it answers"], power: ["switch or sensor", "The lamp shines when it is on"],
-  latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"], siren: ["sensor", "The lamp shines when it sounds"], contact: ["door sensor", "The lamp shines when it is open"], camera: ["camera", "Its field of view starts here"],
-  flap: ["lock", "It says whether it is locked"], bed: ["bed sensor", "It says whether somebody is in the bed"], desk: ["desk or height sensor", "It says how high it is"], cold: ["thermometer or door sensor", "It says how cold it is, or whether the door is open"] };
+  latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"], siren: ["sensor", "The lamp shines when it sounds"], contact: ["door sensor", "The lamp shines when it is open"], motion: ["movement sensor", "The lamp shines when something moves"], camera: ["camera", "Its field of view starts here"],
+  flap: ["lock", "It says whether it is locked"], bed: ["bed sensor", "It says whether somebody is in the bed"], desk: ["desk or height sensor", "It says how high it is"], cold: ["thermometer or door sensor", "It says how cold it is, or whether the door is open"], garage: ["garage door or sensor", "It says whether the garage door is open"] };
 const AWAY = "It is put away while the robot is shown where it is", ROBOT = { robotVacuum: ["robot vacuum", AWAY], robotMower: ["robot mower", AWAY] };
 const LAMP_OR_DOOR = ["lamp or door sensor", ""];
 /* The same for what works, with a sign above it. */
 const WORKS = ["sensor or device", "A sign shows when it is working"], SIGNS = { cycle: ["door or status sensor", "A sign shows when it is running and when it is done"], heat: WORKS, tank: WORKS, pump: WORKS, air: WORKS, dry: WORKS, moist: WORKS, battery: ["battery sensor", "A sign shows how full it is"], thermo: ["thermostat", "A sign shows when it is heating"], bath: ["thermostat", "A sign shows when it is heating"], gauge: ["sensor", "It says what it measures"], airPurifier: ["sensor or device", "It shows when it works or how the air is"], leak: ["leak sensor", "A sign is seen through the furniture when it is wet"],
   play: ["mediaspelare", "A note shows when it is playing"], print: ["status sensor", "A sign shows when it is printing and when something is wrong"],
-  sauna: ["thermostat or thermometer", "It says how warm the sauna is"], fish: ["thermostat or thermometer", "It says how warm the water is"], post: ["sensor", "A sign shows when something has arrived"], sprinkle: ["valve or sensor", "A sign shows when it is watering"], flow: WORKS, salt: ["salt sensor", "It says when the salt is running low"], litter: ["status sensor", "A sign shows when it is cleaning and when the drawer is full"] };
+  sauna: ["thermostat or thermometer", "It says how warm the sauna is"], fish: ["thermostat or thermometer", "It says how warm the water is"], post: ["sensor", "A sign shows when something has arrived"], sprinkle: ["valve or sensor", "A sign shows when it is watering"], flow: WORKS, salt: ["salt sensor", "It says when the salt is running low"], food: ["food sensor", "It says how much food is left"], litter: ["status sensor", "A sign shows when it is cleaning and when the drawer is full"] };
 
 export const LAMP = {
   ...CORNER,
@@ -64,7 +64,7 @@ export const LAMP = {
     this.chooseType(type, true); return true;
   },
   lampType(u, t, keep) {
-    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && !(f === "height" && hangs(t))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
+    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && !(f === "height" && (hangs(t) || canRaise(u, t)))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
     if (!keep) Object.assign(u, standardMeasure(u.type), { nr: undefined, level: "selected", height: null });
     if (!t.count) u.seg = undefined; else if (!u.seg) u.seg = standardMeasure(u.type, u).seg;
     if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), (this.k._roomAt(u.x, u.z) || {}).ceilHeight || (this.k._data && this.k._data.ceilHeight) || 2.5, u.nr);
@@ -83,7 +83,7 @@ export const LAMP = {
     return `<fieldset><legend>Model</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `${say("Model number {a}.", { a: esc(u.nr) })} ` : ""}<strong>${esc(say(LEVELS[u.level] || LEVELS.selected))}.</strong>${u.nr && u.level !== "selected" ? ` <span class="lmkalla">${sourceHtml(formSource(u.nr))}</span>` : ""}${u.level === "series" || u.level === "guess" ? ` ${say("If it is wrong: tap Change model and pick the basic shape that looks most like it.")}` : ""}</p>
         ${lang && !u.corner ? `<label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="${MAX_LENGTH}" step="any" data-f="len" value="${Math.round(u.m[0]) / 100}"></label>` : ""}
         ${t.count ? `<label>Number of lamps<input type="number" inputmode="numeric" min="1" max="${MAX_SEG}" step="1" data-f="seg" value="${u.seg}"></label>` : ""}
-        ${t.modeKey === "height" ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
+        ${t.modeKey === "height" ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : this.raiseHtml(u, t)}
         <label>Rotation (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>
         ${lang ? this.cornerHtml(u) : ""}</fieldset>
       <fieldset><legend>${lang ? "Colour" : "Size and colour"}</legend>

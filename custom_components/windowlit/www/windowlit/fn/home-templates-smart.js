@@ -1,7 +1,7 @@
 /* Catalogue drawings: alarms, cameras and locks, the home network, the weather station and the robot vacuum. */
 import { N, model, disc, ref } from "./home-templates-base.js";
 
-const { PI, sin, cos, min, max, round } = Math;
+const { PI, abs, sin, cos, min, max, round } = Math;
 
 /* A plate or a box with round corners seen from the front, from w1 (front) to w2. e = how much the front edge is bevelled. */
 const plate = (f, c, u1, u2, y1, y2, w1, w2, r, e = 0) => {
@@ -117,6 +117,32 @@ export const drawings = () => ({
   doorSensor: model((f, b, d, h) => {
     plate(f, "a", 0, b, 0, h, 0.0012, d, b * 0.2, 0.002); f.box("b", b * 0.1, b * 0.9, 0.0004, d * 0.5, h * 0.3, h * 0.312); f.part("led", () => f.box("led", b * 0.44, b * 0.56, 0, 0.0014, h * 0.8, h * 0.86));
   }),
+  /* Irrigation controller on a wall: a flat box with a lid over the wires below, one small lamp for every zone and three buttons. The width decides how many zones. */
+  irrigationController: model((f, b, d, h) => {
+    const n = min(16, max(4, round(b / 0.029))), s = b * 0.76 / n, y = h * 0.62; plate(f, "a", 0, b, 0, h, d * 0.12, d, min(b, h) * 0.12, d * 0.14); plate(f, "b", b * 0.03, b * 0.97, h * 0.045, h * 0.3, d * 0.04, d * 0.16, min(b, h) * 0.06, 0.001);
+    f.box("strip", b * 0.1, b * 0.9, d * 0.06, d * 0.13, y - h * 0.05, y + h * 0.05); f.part("led", () => N(n, (k) => f.box("led", b * 0.12 + (k + 0.3) * s, b * 0.12 + (k + 0.7) * s, d * 0.02, d * 0.06, y - h * 0.018, y + h * 0.018)));
+    for (const k of [-1, 0, 1]) disc(f, "b", b / 2 + k * b * 0.1, d * 0.04, d * 0.13, h * 0.42, h * 0.042, 14); f.sheet("strip", [[[b * 0.5 - h * 0.05, d * 0.08, h * 0.82], [b * 0.5, d * 0.08, h * 0.76], [b * 0.5 + h * 0.05, d * 0.08, h * 0.82], [b * 0.5, d * 0.08, h * 0.92]]], [0]);
+    N(3, (k) => f.pipe("cord", [[b * (0.35 + 0.15 * k), d * 0.6, h * 0.02], [b * (0.35 + 0.15 * k), d * 0.6, 0]], 0.004, 6));
+  }),
+  /* Motion sensor for a wall: a square box with round corners and a round, slightly domed lens, and a small light under it that shines while something moves. */
+  motionSensor: model((f, b, d, h) => {
+    const r = min(b, h); plate(f, "a", 0, b, 0, h, d * 0.24, d, r * 0.2, d * 0.1); disc(f, "a", b / 2, d * 0.18, d * 0.24, h * 0.54, r * 0.36, 24);
+    f.loft("b", [[1, 0.18], [0.93, 0.09], [0.72, 0.03], [0.4, 0]].map(([k, w]) => N(24, (j) => [b / 2 + r * 0.32 * k * cos(PI * j / 12), d * w, h * 0.54 + r * 0.32 * k * sin(PI * j / 12)])));
+    f.part("led", () => f.box("led", b * 0.44, b * 0.56, d * 0.2, d * 0.25, h * 0.13, h * 0.155));
+  }),
+  /* Motion sensor in a corner, turned 45 degrees: the back and the left side are the two walls. The width and the depth are how far it reaches along them, 8.2 cm for a box of 6.9 x 5.8 cm. */
+  cornerMotionSensor: model((f, b, d, h) => {
+    const w = 0.0345, E = 0.058, L = 0.0823, at = (s, t, y) => [b * (t + s) / 2 ** 0.5 / L, d - d * (t - s) / 2 ** 0.5 / L, h * y];   // s along the front, t out from the corner, in metres of the real one
+    const front = (s, k) => w + E * (k - 0.18 * (s / w) ** 2), S = [1, 0.5, 0, -0.5, -1].map((v) => v * w), ring = (y, k, i = 0) => [[-w + i, w], [w - i, w], ...S.map((s) => [s * (1 - i / w), front(s, k)])].map(([s, t]) => at(s, t, y));
+    f.loft("a", [ring(0, 0.66, 0.002), ring(0.03, 0.72), ring(0.42, 1), ring(0.95, 1), ring(1, 0.88, 0.002)]); f.loft("a", [0.3, 0.7].map((y) => [at(-0.002, 0.003, y), at(0.002, 0.003, y), at(w * 0.45, w, y), at(-w * 0.45, w, y)]));
+    const face = (c, y1, y2, k1, k2, a) => f.sheet(c, N(4, (k) => { const [p, q] = [S[k] * a, S[k + 1] * a], z = (s, k) => front(0, k) - E * 0.18 * (abs(s) / w * 0.5 + (abs(s) > w / 2 ? abs(s) / w - 0.5 : 0)) + 0.0012; return [at(p, z(p, k1), y1), at(q, z(q, k1), y1), at(q, z(q, k2), y2), at(p, z(p, k2), y2)]; }), [0]);
+    face("b", 0.5, 0.9, 1, 1, 0.78); face("b", 0.08, 0.32, 0.76, 0.93, 0.62); f.part("led", () => face("led", 0.44, 0.47, 1, 1, 0.4));
+  }),
+  /* Motion sensor flat under the ceiling: a low round housing with a small round lens in the middle, seen from below. */
+  ceilingMotionSensor: model((f, b, d, h) => {
+    const R = round2(f, b, d); R("a", [[0.4, h * 0.1], [0.86, h * 0.13], [0.96, h * 0.24], [1, h * 0.45], [1, h * 0.72]], 32); R("a", [[0.96, h * 0.74], [0.96, h]], 32); R("a", [[0.4, h * 0.02], [0.46, h * 0.04], [0.48, h * 0.12]], 32); R("b", [[0.2, 0], [0.34, h * 0.03], [0.39, h * 0.1]], 24);
+    f.part("led", () => f.rings("led", [0, 0.03].map((y) => [b / 2, d * 0.2, b * 0.025, d * 0.025, h * (y + 0.09)]), 10));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -132,9 +158,13 @@ export const rows = {
   networkCabinet: {"group":"Other","m":[60,60,64.3],"f":["#26282b","#3a3d42"],"modeKey":"floor","mount":"wall","up":140,"linking":"binary_sensor","pal":{"unit":"#aeb3b8","gap":"#141517","metal":"#9aa0a8","cord":"#3f6fa3","led":"#7fd08a"},"template":"networkCabinet"},
   nasBox: {"group":"Other","m":[19.9,22.3,16.6],"f":["#26282b","#34363a"],"modeKey":"surface","linking":"binary_sensor","pal":{"gap":"#111214","led":"#7fd08a"},"template":"nasBox"},
   weatherStation: {"group":"Outdoor","m":[47.5,11.8,200],"f":["#f4f4f2","#2b2d31"],"modeKey":"floor","linking":"sensor","place":"outdoor","pal":{"metal":"#a9aeb4","cell":"#27344a"},"template":"weatherStation"},
-  robotVacuum: {"group":"Other","m":[35,35.3,9.7],"f":["#f4f3ef","#2b2c2f"],"modeKey":"floor","template":"robotVacuum"},
+  robotVacuum: {"group":"Other","m":[35,35.3,9.7],"f":["#f4f3ef","#2b2c2f"],"linking":"vacuum","modeKey":"floor","template":"robotVacuum"},
   backupPower: {"group":"Other","m":[9.1,31,19],"f":["#26282b","#3a3d42"],"modeKey":"floor","linking":"sensor","pal":{"screen":"#7fa8bf","led":"#6fbf73"},"template":"backupPower"},
   smartHub: {"group":"Other","m":[9.1,9.1,2.6],"f":["#f4f4f2","#dcdedf"],"modeKey":"surface","linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"smartHub"},
   siren: {"group":"Other","m":[7.6,2.7,7.5],"f":["#f4f4f2","#4a4d52"],"modeKey":"floor","mount":"wall","up":200,"linking":"binary_sensor","pal":{"led":"#d8432f"},"template":"siren"},
   doorSensor: {"group":"Other","m":[2.2,1.1,4.1],"f":["#f4f4f2","#c9cccd"],"modeKey":"floor","mount":"wall","up":190,"linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"doorSensor"},
+  irrigationController: {"linking":["valve","binary_sensor"],"group":"Other","m":[23.1,3.6,14],"f":["#f4f4f2","#c9cdd0"],"modeKey":"floor","mount":"wall","up":135,"pal":{"strip":"#4d5359","led":"#6fb3e0","cord":"#5c6166"},"template":"irrigationController"},
+  motionSensor: {"group":"Other","m":[5.5,3,5.5],"f":["#f4f4f2","#c3c8cd"],"modeKey":"floor","mount":"wall","up":210,"linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"motionSensor"},
+  cornerMotionSensor: {"group":"Other","m":[8.2,8.2,12.7],"f":["#f4f4f2","#c3c8cd"],"modeKey":"floor","mount":"wall","up":210,"linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"cornerMotionSensor"},
+  ceilingMotionSensor: {"group":"Other","m":[11.7,11.7,3.1],"f":["#f4f4f2","#c3c8cd"],"modeKey":"roof","upDrawn":0,"mount":"ceiling","linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"ceilingMotionSensor"},
 };

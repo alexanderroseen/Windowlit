@@ -25,10 +25,18 @@ export const filMethods = {
   async openAny(inp) {
     const fil = inp.files && inp.files[0]; if (!fil || !this.plan) return;
     try {
-      const { kindOf, INSTEAD } = await import("./file-kind.js"), kind = await kindOf(fil), one = { files: [fil], back: '[data-rt="have"]' };
-      if (INSTEAD[kind]) throw new Error(INSTEAD[kind]);
-      if (this.krMode === "plot" && kind !== "picture") throw new Error("only a picture can be put under the plot. Close the plot first");
+      const { kindOf, INSTEAD } = await import("./file-kind.js"), found = await kindOf(fil), one = { files: [fil], back: '[data-rt="have"]' };
+      let kind = found; if (INSTEAD[kind]) throw new Error(INSTEAD[kind]);
+      if (this.krMode === "plot" && kind !== "picture" && kind !== "pdf") throw new Error("only a picture can be put under the plot. Close the plot first");
       const fold = this.dlg.querySelector(".rtbf"); if (fold) fold.open = true;   // what comes next is shown there
+      if (kind === "pdf" || kind === "sh3d" || kind === "obj") {   // made by another program (plan-import.js)
+        const b = this.dlg.querySelector(one.back), I = await import("./plan-import.js"), said = { root: this.dlg, home: this.k._hassLive || this.k._hass || {} }; if (b) block(b, true, true); this.notify("Reading the file. A large one takes up to a minute …");
+        try {
+          if (kind === "pdf") { const page = await I.askPage(fil, said); if (!this.plan) return; if (!page) return this.notify("Nothing was changed."); one.files = [page]; kind = "picture"; }
+          else if (kind === "obj") { const o = await (await import("./plan-import-obj.js")).toGlb(fil); if (!this.plan) return; Object.assign(one, { files: [o.file], said: "An .obj has no colours in it. Export the house as .glb to bring them along." }); kind = "model"; }
+          else return await filMethods.importHome.call(this, fil, I, said);
+        } finally { const q = this.dlg && this.dlg.querySelector(one.back); if (q) { block(q, false); q.focus(); } }
+      }
       if (kind === "picture") {
         const b = this.dlg.querySelector(one.back); if (b) block(b, true, true);
         try { return await this.ulLoadUp(one); } finally { const q = this.dlg && this.dlg.querySelector(one.back); if (q) block(q, false); const u = this.dlg && this.dlg.querySelector(".rtul"); if (u && !u.hidden) u.scrollIntoView({ block: "nearest" }); }
@@ -36,11 +44,18 @@ export const filMethods = {
       if (kind === "lines") { await this.viLoad(); return await this.viRead(one); }
       if (kind === "model") return await filMethods.importShell.call(this, one);
       if (kind === "drawing") return await this.importAll(one);
-      throw new Error("Windowlit does not know this kind of file. Choose a picture, SVG, DXF, .glb or a drawing saved from Windowlit");
+      throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, .glb, .obj or a drawing saved from Windowlit");
     } catch (e) {
       this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="have"]'); if (b) b.focus();
     }
+  },
+  /** A home from Sweet Home 3D, seen and agreed to before it takes the place of the drawing. */
+  async importHome(fil, I, said) {
+    const own = Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length, r = await I.askHome(fil, { ...said, own, replaces: !!(this.plan.wallList.length || this.plan.room.length) });
+    if (!this.plan) return; if (!r) return this.notify("Nothing was changed.");
+    const building = this.plan.building; await filMethods.useChecked.call(this, r); if (building) this.plan.building = building;
+    this.adapt(); this.after(say("{a} walls, {b} rooms and {c} doors and windows are in the drawing.", { a: r.count.walls, b: r.count.rooms, c: r.count.openings }) + " " + (this.newFurniture ? say("The furniture is placed when you save ({n}).", { n: r.furniture.length }) + " " : "") + say("Save to use it."));
   },
   /** A finished 3D model of the whole house: shown as it is, and its walls and rooms become the drawing. */
   async importShell(inp) {
@@ -50,7 +65,7 @@ export const filMethods = {
       if (button) block(button, true, true); this.notify("Reading the 3D model. A large one takes up to a minute …");
       const r = await convert(await fil.arrayBuffer()), p = r.plan, own = this.plan.wallList.length || this.plan.room.length; let keep = false;
       if (!p.rooms.length && !this.plan.room.length) throw new Error("no rooms were found in it. The walls have to reach the floor and close the rooms. Draw the rooms first, then open the model again");
-      const facts = say("{a} walls and {b} rooms on {c} storeys were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
+      const facts = say("{a} walls and {b} rooms on {c} storeys were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "") + (inp.said ? " " + say(inp.said) : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
       if (own) { if (!p.rooms.length) keep = true; else if (!(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: facts + " " + say("Your walls, rooms, doors and windows are replaced. You can undo until you close."), ja: "Replace the drawing", dangerous: true }))) return; }
       const file = await store(this.k, r.bytes, true), low = p.levels.length ? p.levels[0].y : 0;
       this.before();

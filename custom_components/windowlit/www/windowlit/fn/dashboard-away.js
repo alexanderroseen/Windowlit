@@ -40,7 +40,7 @@ export class HomeAgain {
   constructor(view) {
     this.view = view; const card = (this.card = view.card), c = card.config, one = (x) => (entry(x) || {}).entity, ids = (l) => entries(l).map((x) => x.entity); this.born = Date.now(); this.doors = { _doorType: null, _readOut: (key) => read(card.hass, key) }; this.always = new Set();
     this.names = new Map([...entries(c.locks), ...entries(c.openings), ...entries(c.persons)].filter((x) => x.name).map((x) => [x.entity, x.name]));
-    this.away = new Away({ homeOnly: true, hass: () => card.hass, admin: () => !!((card.hass || {}).user || {}).is_admin, conf: () => c, changed: () => { if (!this.gone) card.redraw(); }, name: (id) => this.name(id),
+    this.away = new Away({ homeOnly: true, least: true, hass: () => card.hass, admin: () => !!((card.hass || {}).user || {}).is_admin, conf: () => c, changed: () => { if (!this.gone) card.redraw(); }, name: (id) => this.name(id),
       persons: (h) => people(h, c).filter((p) => !p.car).map((p) => p.id), visits: () => (card.bell ? card.bell.list.map((v) => v.at) : []),
       prepare: (h) => Promise.all([doorRead(this.doors), read(h, TOUCH_KEY).then((v) => { this.always = new Set((v && v.always) || []); }, () => {})]),
       watch: (h) => watch(h, { doors: this.doors, name: (id) => this.name(id), locks: ids(c.locks), openings: ids(c.openings), bell: one((c.doorbell || {}).entity ? c.doorbell : null), parcel: one(c.parcels),

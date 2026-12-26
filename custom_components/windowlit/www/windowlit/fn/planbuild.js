@@ -1,9 +1,31 @@
 const {min,max,round,abs,hypot} = Math;
 
-import { OPENING_STD, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
+import { OPENING_STD, GATE_MAX, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
 import { areaOfEntity, isThermometer, roomThermometer } from "./room-facts.js";
 import { DI } from "./former-delar.js";
 import { say } from "./lang.js";
+import { glassFields, hasLooks, lookFields } from "./opening-look.js";
+import { floorFields, insideFields, insideRooms, hasSurfaces } from "./surface-fields.js";
+import { FLAT_UP, hasEdges, roofEdge, roofUp, wallJoints } from "./edge-fields.js";
+/** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
+ *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
+export function wallEnds(w, plan) {
+  const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], h = w.t / 2;
+  const past = (p, way) => {   // how far past its corner the wall goes; way: 1 at b, -1 at a
+    let far = h;
+    for (const v of plan.wallList) {
+      if (v === w || (v.storey || 0) !== (w.storey || 0)) continue;
+      const M = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) || 1, q = [(v.b[0] - v.a[0]) / M, (v.b[1] - v.a[1]) / M], dx = p[0] - v.a[0], dz = p[1] - v.a[1];
+      const across = way * (u[1] * q[0] - u[0] * q[1]), rate = Math.abs(across); if (rate < 0.7) continue;   // side by side, or nearly
+      const left = -Math.sign(across) * (dz * q[0] - dx * q[1]), along = dx * q[0] + dz * q[1];   // left: how much there is to the middle of the other wall, less than 0 beyond it
+      if (left < -v.t / 2 - 0.02 || left - h * rate >= v.t / 2 || left > v.t / 2 + h) continue;
+      if (plan.openings.some((o) => o.wall === v.id && Math.min(o.pos + o.width / 2, along + h) - Math.max(o.pos - o.width / 2, along - h) > 0.005)) far = Math.min(far, (left - v.t / 2) / rate);
+    }
+    return Math.max(far, -L / 2 + 0.01);
+  };
+  return [-past(w.a, -1), L + past(w.b, 1)];
+}
+
 export const PLAN_KEY = "sg_planritning";
 export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/underlag_[A-Za-z0-9_-]{1,60}\.jpg$/;
 export const LIMIT = { bodyList: 12, storeys: 4, wallList: 400, room: 100, corner: 64, coord: 200, nameLabel: 60, openings: 300 };
@@ -36,6 +58,8 @@ function normRoof(t) {
     slopeDir: [90, 180, 270].includes(t.slopeDir) ? t.slopeDir : 0, eaves: number(t.eaves, 0, 1, 0.3) };
   if (/^#[0-9a-f]{6}$/i.test(t.colour)) u.colour = t.colour;
   if (ROOF_COVERS.includes(t.cover)) u.cover = t.cover;
+  const edge = roofEdge(t.edge); if (edge) u.edge = edge;
+  const up = roofUp(t.up); if (up) u.up = up;
   const point = q => Array.isArray(q) && q.length === 3 && q.every(v => Number.isFinite(v) && abs(v) <= 1000);
   if (Array.isArray(t.panels) && t.panels.length && t.panels.length <= 64 &&
       t.panels.every(r => Array.isArray(r?.corners) && [3,4].includes(r.corners.length) &&
@@ -67,6 +91,20 @@ function normShell(s) {
   return levels.length ? { file: s.file, x: number(s.x, -LIMIT.coord, LIMIT.coord, 0), y: number(s.y, -LIMIT.coord, LIMIT.coord, 0), z: number(s.z, -LIMIT.coord, LIMIT.coord, 0), top: number(s.top, 1, 100, 10), levels } : null;
 }
 
+const COLOUR = /^#[0-9a-f]{6}$/i;
+/** What is round the openings: for the whole house, or for one opening only what differs from the house. Nothing at all when nothing is chosen. In metres. */
+export function normTrim(v, whole) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const t = {}, mm = (x, top) => round(number(x, 0, top, 0) * 1000) / 1000;
+  if (v.casing != null) t.casing = mm(v.casing, 0.3);
+  if (COLOUR.test(v.color)) t.color = v.color.toLowerCase();
+  if (v.sides === "outside" || v.sides === "both") t.sides = v.sides;
+  if (typeof v.ledge === "boolean") t.ledge = v.ledge;
+  if (v.board != null) t.board = mm(v.board, 0.6);
+  if (/^(white|wood|stone)$/.test(v.boardMaterial)) t.boardMaterial = v.boardMaterial;
+  return whole && !(t.casing || t.ledge || t.board) || !Object.keys(t).length ? null : t;
+}
+
 export function normPlan(v) {
   const p = emptyPlan();
   if (!v || typeof v !== "object") { p.bodyList = [normBody({}, "k1")]; return p; }
@@ -83,6 +121,7 @@ export function normPlan(v) {
   p.ceilHeight = number(f.ceilHeight, 2, 5, 2.4);
   p.storeys = round(number(f.storeys, 1, LIMIT.storeys, 1));
   const bg = v.building && typeof v.building === "object" ? v.building : {};
+  const whole = normTrim(v.trim, true); if (whole) p.trim = whole;
   p.building = { type: bg.type === "apartment" ? "apartment" : "villa", tr: round(number(bg.tr, 0, 60, 0)) };
   const ksett = new Set(["k1"]);
   p.bodyList = [normBody({ ...r1, storeys: p.storeys, ceilHeight: p.ceilHeight, roof: { ...t1, form: p.roof, slope: p.roofPitch, ridge: p.ridge } }, "k1")];
@@ -100,6 +139,9 @@ export function normPlan(v) {
     assign(nw, w);
     if (/^(panel|lap|brick|puts|stone)$/.test(w.facade)) { nw.facade = w.facade; if (/^#[0-9a-f]{6}$/i.test(w.colour)) nw.colour = w.colour.toLowerCase(); }
     if (SIDES.includes(w.side) && w.side !== "auto") nw.side = w.side;
+    if (w.inside) insideFields(w, nw);
+    const glass = glassFields(w.glass); if (glass) nw.glass = glass;
+    const joints = wallJoints(w.joints); if (joints) nw.joints = joints;
     p.wallList.push(nw);
   }
   for (const r of Array.isArray(v.room) ? v.room.slice(0, LIMIT.room) : []) {
@@ -113,8 +155,10 @@ export function normPlan(v) {
     if (r.type === "balcony") nr.type = "balcony";
     if (text(r.group)) nr.group = text(r.group);
     if (/^(tile|slate|slate_square|concrete|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
+    if (r.floor_colour || r.floors) floorFields(r, nr, pkt);
     p.room.push(nr);
   }
+  insideRooms(p);
   const vOf = Object.fromEntries(p.wallList.map(w => [w.id, w]));
   for (const o of Array.isArray(v.openings) ? v.openings.slice(0, LIMIT.openings) : []) {
     const w = o && vOf[o.wall]; if (!w) continue;
@@ -129,7 +173,15 @@ export function normPlan(v) {
       hingeSide: o.hingeSide === "peak" || o.hingeSide === "side" ? o.hingeSide : s.hingeSide, out: Number(o.out) === -1 ? -1 : 1, ent: entId(o.ent) });
     const fresh = p.openings[p.openings.length - 1], sp = type === "windowPane" || type === "glazing" ? muntinsOf(o.muntins, s.muntins) : null;
     if (sp) fresh.muntins = sp;
+    if (type === "door" && /^(wall|ceiling)$/.test(o.passage)) fresh.passage = o.passage;   // no door in it: open up to the wall above, or all the way up
+    const trim = normTrim(o.trim); if (trim) fresh.trim = trim;
+    lookFields(o, fresh);
     if (type === "free") fresh.form = formScale(o.form, fresh.width, fresh.height, fresh.sill);
+    if (type === "garageDoor") {
+      if (o.panels != null) fresh.panels = round(number(o.panels, 1, GATE_MAX.panels, 4));
+      if (o.flush === true) fresh.flush = true;
+      const down = r2(number(o.down, 0, GATE_MAX.down, 0)); if (down) fresh.down = down;
+    }
   }
 
   for (const u of Array.isArray(v.underlay) ? v.underlay.slice(0, LIMIT.storeys + 1) : []) {
@@ -203,6 +255,7 @@ function tile(pp, y0, y1) {
   return { p, i };
 }
 
+const LAWN_ROUND = { c: "#7ba45a" };   // a drawn lawn goes on outside the plot, a shade lighter: the pale ground made the horizon yellow
 const MATERIAL = {
   floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, glass: { c: "#9ccbea", o: 0.55 }, door: { c: "#999999" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
 };
@@ -217,6 +270,7 @@ export function daylightGlass(d) {
 }
 /** What an opening in a drawn home is called: by its rooms, in the language of the home. Nothing for all other things. */
 export function nameOfOpening(d, n) {
+  if (/^fonsterbrada_/.test(n) && d && d.openingRooms) { const w = Object.keys(d.openingRooms).find(x => d.openingRooms[x].id === n.slice(13)), r = w && d.room.find(q => q.id === d.openingRooms[w].room[0]); return r && r.nameLabel ? say("Window sill in {a}", { a: r.nameLabel }) : say("Window sill"); }
   const o = d && d.openingRooms && Object.hasOwn(d.openingRooms, n) ? d.openingRooms[n] : null; if (!o) return "";
   const [a, b] = o.room.map(id => (d.room.find(r => r.id === id) || {}).nameLabel).filter(Boolean);
   if (o.type === "garageDoor") return a ? say("Garage door in {a}", { a }) : say("Garage door");
@@ -251,11 +305,13 @@ function dress(d, plan, { dx, dz }) {
 }
 
 export async function buildHouseEverything(planIn, opt = {}) {
-  const plan = normPlan(planIn), opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
-  const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, d = buildHouse(planIn, { ...opt, opening, mat });
+  if (hasSurfaces(planIn)) opt = { ...opt, surf: await import("./surface-build.js") };
+  const plan = normPlan(planIn), looks = hasLooks(plan) ? await import("./door-build.js") : null, opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
+  const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, styles = plan.trim || plan.openings.some(o => o.trim) ? await import("./opening-styles.js") : null, d = buildHouse(planIn, { ...opt, opening, mat, styles, looks });
   const part = planParts(plan), extra = part.roof || part.joist ? await import("./planbuild-roof.js") : null;
   if (part.roof && !plan.shell) extra.buildAllRoof(d, plan);
   if (part.joist) extra.buildRailings(d, plan);
+  if (hasEdges(plan) && !plan.shell && !isApartment(plan)) (await import("./edge-build.js")).buildEdges(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
   if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads });
@@ -308,39 +364,56 @@ export function buildHouse(planIn, opt = {}) {
       return [[A[0] + ex, A[1] + ez], [A[0] - ex, A[1] - ez], [B[0] - ex, B[1] - ez], [B[0] + ex, B[1] + ez]].map(v => v.map(x => round(x * 100))); };
 
     const hole = plan.openings.filter(o => o.wall === w.id && !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
-    const parts = []; let s = -h;
+    const [start, end] = wallEnds(w, plan), parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
+    const gw = w.glass && opt.looks && !k.open ? opt.looks.glassWall(plan, w, hole, H, stands) : null;
     for (const o of hole) {
-      const s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2, y0 = min(H, round(o.sill * 100)), y1 = min(H, round((o.sill + o.height) * 100));
+      const s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2, y0 = min(H, round(o.sill * 100)), y1 = o.passage === "ceiling" ? H : min(H, round((o.sill + o.height) * 100));
       if (s0 > s + 0.001) parts.push(drawer(beacon(s, s0, w.t), 0, H));
       if (y0 > 0) parts.push(drawer(beacon(s0, s1, w.t), 0, y0));
       if (y1 < H) parts.push(drawer(beacon(s0, s1, w.t), y1, H));
       s = max(s, s1);
 
-      const door = doorLik(o.type), fresh = opt.opening && newType(o) && opt.opening.buildOpening(o, { s0, s1, y0, y1, Y, t: w.t, beacon, out: o.out });
+      const past = max(0.3, h + 0.15), roomAt = s => plan.room.some(r => r.storey === w.storey && inside([ax + ux * o.pos - uz * past * s, az + uz * o.pos + ux * past * s], outline.get(r)));
+      const outside = roomAt(1) === roomAt(-1) ? o.out : roomAt(1) ? -1 : 1;   // the side of the wall without a room
+      const door = doorLik(o.type), fresh = opt.opening && newType(o) && opt.opening.buildOpening(o, { s0, s1, y0, y1, Y, t: w.t, beacon, out: o.out, outside });
       const bn = fresh ? fresh.nameLabel : (door ? "dorr_" : "fonster_") + o.id;
-      const g = fresh || { wallPieces: [], slide: 0, object: [{ n: bn, d: [{ m: door ? "door" : "glass", ...drawer(beacon(s0 + 0.01, s1 - 0.01, door ? 0.04 : 0.02), y0 + (door ? 1 : 0), y1 - 1) }] }] };
+      const g = fresh || { wallPieces: [], slide: 0, object: o.passage ? [] : [{ n: bn, d: [{ m: door ? "door" : "glass", ...drawer(beacon(s0 + 0.01, s1 - 0.01, door ? 0.04 : 0.02), y0 + (door ? 1 : 0), y1 - 1) }] }] };
       if (fresh) Object.assign(extraMat, opt.opening.OPENING_MAT);
+      if (opt.looks && (o.look || o.frame_colour)) for (const x of opt.looks.dress(g, o, { s0, s1, y0, y1, t: w.t, out: o.out, outer: roomAt(1) !== roomAt(-1) }, stands)) { object.push(x); (w.storey ? groups.roof : groups.wall).push(x.n); }
       parts.push(...g.wallPieces);
       (w.storey ? groups.roof : groups.wall).push(...g.object.map(x => x.n));
       object.push(...g.object);
       const nU = [-uz * o.out, ux * o.out];
       const reach = max(0.3, h + 0.15), cx = ax + ux * o.pos, cz = az + uz * o.pos;
-      ways.push({ id: o.id, type: o.type, names: g.object.map(x => x.n), glass: g.object.filter(x => x.d.some(p => isGlass(MATERIAL, p))).map(x => x.n),
+      ways.push({ id: o.id, type: o.type, names: g.object.map(x => x.n), glass: g.object.filter(x => x.d.some(p => isGlass(extraMat[p.m] ? extraMat : MATERIAL, p))).map(x => x.n),
         sides: [1, -1].map(s => plan.room.filter(r => r.storey === w.storey && inside([cx - uz * reach * s, cz + ux * reach * s], outline.get(r)))) });
+      if (o.passage) continue;
+      const turned = o.handle === "start";   // the hinges are on the other side
       if (o.ent && o.type === "garageDoor") gates[o.ent] = bn;
       else if (o.ent) openings.push({ ent: o.ent, object: [bn], door, hingeSide: g.slide ? "slide" : door ? "side" : o.hingeSide, axisLine: abs(ux) >= abs(uz) ? "x" : "z", out: 1,
-        led: { p: [r3(ax + ux * s0), r3(az + uz * s0)], u: [r3(ux), r3(uz)], n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) } });
+        led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) } });
     }
-    if (L + h > s + 0.001) parts.push(drawer(beacon(s, L + h, w.t), 0, H));
-    const down = skirt(w, measure(w), low); if (down) parts.push(drawer(beacon(-h, L + h, w.t), -down, 0));
+    if (end > s + 0.001) parts.push(drawer(beacon(s, end, w.t), 0, H));
+    if (gw) {
+      parts.length = 0; const n = gw.glass && gw.glass.n, past = max(0.3, h + 0.15);
+      if (n) { object.push(gw.glass); (w.storey ? groups.roof : groups.wall).push(n); ways.push({ id: w.id, type: "glazing", names: [n], glass: [n], sides: [1, -1].map(s => plan.room.filter(r => r.storey === w.storey && inside([ax + ux * L / 2 - uz * past * s, az + uz * L / 2 + ux * past * s], outline.get(r)))) }); }
+    }
+    const down = skirt(w, measure(w), low); if (down) parts.push(drawer(beacon(start, end, w.t), -down, 0));
     if (k.open) parts.splice(0, parts.length, drawer(beacon(-0.06, 0.06, 0.12), 0, H), drawer(beacon(L - 0.06, L + 0.06, 0.12), 0, H));
+    const sides = w.inside && opt.surf && !gw && !k.open && opt.surf.insideOf(w, parts, plan, { m, a: [ax, az], u: [ux, uz], base: r => (bodyOf(plan, r).floor + (r.floor || 0) + r.storey * measure(r).VH) * 100, extraMat });
+    if (sides) { object.push(sides); (w.storey ? groups.roof : groups.wall).push(sides.n); }
     const n = "vagg_" + w.id;
     const vm = w.side === "neighbour" ? "neighbour" : w.facade && opt.mat ? opt.mat.facade(w, extraMat) : "wall";
     if (vm === "neighbour") extraMat.neighbour = { c: "#c9c2b6" };
     const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, r.p.map(m))), extraMat) : [];
     const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L) : parts.map(d => ({ m: vm, ...d }));
-    object.push({ n, d: [...pieces, ...trim] });
+    object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])] });
     (w.storey ? groups.roof : groups.wall).push(n);
+    if (opt.styles && !gw && !k.open) {   // the window sills are in no group on the ground floor: things can stand on them
+      const s = opt.styles.wallTrim(plan, w, hole, { a: [ax, az], u: [ux, uz], y: Y / 100, H: H / 100 }), around = [...(s.casing ? [s.casing] : []), ...s.boards];
+      object.push(...around); Object.assign(extraMat, s.material);
+      for (const x of around) if (w.storey) groups.roof.push(x.n); else if (x === s.casing) groups.wall.push(x.n);
+    }
   }
   // Glass belongs to the room inside. With a room on both sides it is no window: no daylight comes in there. A balcony and a room on posts are outdoors.
   const outdoors = r => joist(r) || !!measure(r).k.open, openingRooms = {};
@@ -355,12 +428,15 @@ export function buildHouse(planIn, opt = {}) {
     const pp = r.p.map(cm), nameLabel = r.nameLabel || say("Room {n}", { n: i + 1 }), floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
     if (!r.storey && !lgh && !joist(r) && lift > -0.45) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, -45, Y) }] });
     if (joist(r)) object.push({ n: floor, d: [{ m: "concrete", ...tile(pp, Y - 18, Y + 2) }] });
-    else object.push({ n: floor, d: [{ m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, r.storey || lgh ? Y - 26 : Y, Y + 4) }] });
+    else {
+      const y0 = r.storey || lgh ? Y - 26 : Y, whole = { m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, y0, Y + 4) };
+      object.push({ n: floor, d: opt.surf ? opt.surf.floorOf(r, whole, { cm: q => [(q[0] + dx) * 100, (q[1] + dz) * 100], y0, y1: Y + 4, extraMat }) : [whole] });
+    }
     if (r.storey) groups.roof.push(floor);
 
     const covered = plan.room.some(q => q.storey === r.storey + 1 && bodyOf(plan, q) === k && (inside(middle(q.p), r.p) || inside(middle(r.p), q.p)));
     const peakV = max(0, ...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
-    if (!joist(r) && !lgh && (!k.roof.panels || r.storey < peakV) && (k.roof.form === "flat" || (TILTED.includes(k.roof.form) && r.storey < peakV)) && !covered) { const n = "tak_" + r.id, Ht = r.ceilHeight ? round(r.ceilHeight * 100) : H; object.push({ n, d: [{ m: roofMaterial(k, extraMat), ...tile(pp, Y + Ht, Y + Ht + 20) }] }); groups.roof.push(n); snow[n] = "#f4f8fd"; }
+    if (!joist(r) && !lgh && (!k.roof.panels || r.storey < peakV) && (k.roof.form === "flat" || (TILTED.includes(k.roof.form) && r.storey < peakV)) && !covered) { const n = "tak_" + r.id, Ht = r.ceilHeight ? round(r.ceilHeight * 100) : H; object.push({ n, d: [{ m: roofMaterial(k, extraMat), ...tile(pp, Y + Ht, Y + Ht + round(100 * (k.roof.form === "flat" && k.roof.up || FLAT_UP))) }] }); groups.roof.push(n); snow[n] = "#f4f8fd"; }
     const rx = mm.map(q => q[0]), rz = mm.map(q => q[1]);
     const box = [min(...rx), min(...rz), max(...rx), max(...rz)].map(v => round(v * 100) / 100);
 
@@ -385,7 +461,7 @@ export function buildHouse(planIn, opt = {}) {
   const out = {
 
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
-    ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, extraMat), object, groups, room, roomGroups, regions,
+    ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (plan.mark || []).some(m => m.sort === "grass") && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], clickable: {}, seasonal: {},
     tv: [], music: [], zigbee, network: { start: {} },

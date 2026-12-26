@@ -9,6 +9,7 @@ import { temperatures, clock } from "./dashboard-state.js";
 import { lines } from "./dashboard-lamps.js";
 import { menuWord } from "./dashboard-card.js";
 import { turnOffRoom } from "./quick-room-state.js";
+import { choices, risky, question, outdated } from "./ask-first.js";
 import { countWord } from "./quick-room-list.js";
 import { crop } from "./quick-room-sheet.js";
 import { isOn } from "./quick-lamp-sheet.js";
@@ -18,7 +19,7 @@ import { esc } from "./text.js";
 import { t, hhmm, loc, listCard, why } from "./lang.js";
 export { lines };
 
-export const SETTLE_MS = 3e3, UNDO_MS = 12e3, ANSWER_MS = 8e3;
+export const SETTLE_MS = 3e3, UNDO_MS = 12e3, ANSWER_MS = 8e3, ASK_MS = 20e3, LOOK_MS = 400;
 const PIC_W = 60, PIC_H = 46;
 
 export const CSS = HOME_CSS + `
@@ -81,12 +82,13 @@ export function asItWas(h, lamps) {
 
 /** What the list remembers and does. on: { hass(), lost(), say(text, undo), redraw() }. Nothing here touches the page. */
 export class RoomList {
-  constructor(on, now = Date.now) { this.on = on; this.now = now; this.pending = new Map(); this.order = null; this.touched = 0; this.list = []; this.undo = null; }
+  constructor(on, now = Date.now) { this.on = on; this.now = now; this.pending = new Map(); this.order = null; this.touched = 0; this.list = []; this.undo = null; this.asked = null; choices(on.hass()); }
   /** Someone is using the list: the rooms stay where they are until it has been left alone for ten seconds. */
   touch() { this.touched = this.now(); clearTimeout(this.rest); this.rest = setTimeout(() => this.on.redraw(), SETTLE_MS + 50); }
   opened() { this.touched = 0; this.order = null; }
   closed() { clearTimeout(this.rest); }
   read(h, rooms) {
+    choices(h);
     this.list = lines(h, rooms);
     for (const l of this.list) if (this.pending.has(l.id) && this.pending.get(l.id).want === l.on > 0) this.settle(l.id);
     this.order = arrange(this.list, this.now() - this.touched < SETTLE_MS ? this.order : null);
@@ -95,15 +97,24 @@ export class RoomList {
   settle(id) { clearTimeout((this.pending.get(id) || {}).timer); this.pending.delete(id); }
   shown(l) { const p = this.pending.get(l.id); return p ? p.want : l.on > 0; }
   // A message never takes the way back with it: while Undo is offered it stands beside every other text as well.
-  tell(text) { const left = this.undo ? this.undo.until - this.now() : 0; this.on.say(text, left > 0 ? this.offer(left) : undefined); }
+  tell(text) { this.asked = null; const left = this.undo ? this.undo.until - this.now() : 0; this.on.say(text, left > 0 ? this.offer(left) : undefined); }
   offer(ms) { const u = this.undo; return { label: t(this.on.hass(), "Undo"), ms, run: () => this.restore(u) }; }
   send(c) { return Promise.resolve().then(() => this.on.hass().callService(c.domain, c.service, c.data, c.target, false)); }
 
+  /** Something here must not go out without a question: it is asked where the messages stand, and "again" is done only when someone presses its button. */
+  ask(h, ents, again) {
+    const l = this.sure ? [] : risky(h, ents); if (!l.length) return false; const q = this.asked = question(h, l);
+    this.on.say(`${q.q} ${q.text}`, { label: q.yes, ms: ASK_MS, run: () => { this.asked = null; if (outdated(this.on.hass(), q)) return; this.sure = true; try { return again(); } finally { this.sure = false; } } });
+    const end = this.now() + ASK_MS, look = setInterval(() => {   // the lists of the tabs are read in ways of their own, so the question looks for itself
+      if (this.asked === q && !outdated(this.on.hass(), q) && this.now() < end) return; clearInterval(look); if (this.asked === q) { this.asked = null; this.on.say(""); }
+    }, LOOK_MS);
+    return true;
+  }
   toggle(id) {
     const h = this.on.hass(), l = this.list.find((x) => x.id === id); if (!l) return; this.touch();
     if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
     if (!l.usable.length) return;
-    this.leave(l.usable); const want = !this.shown(l), c = want ? { domain: l.usable.every((e) => e.startsWith("light.")) ? "light" : "homeassistant", service: "turn_on", data: {}, target: { entity_id: l.usable } } : (turnOffRoom(h, l.usable) || { call: { domain: "homeassistant", service: "turn_off", data: {}, target: { entity_id: l.usable } } }).call;
+    const want = !this.shown(l); if (!want && this.ask(h, l.usable, () => this.toggle(id))) return; this.leave(l.usable); const c = want ? { domain: l.usable.every((e) => e.startsWith("light.")) ? "light" : "homeassistant", service: "turn_on", data: {}, target: { entity_id: l.usable } } : (turnOffRoom(h, l.usable) || { call: { domain: "homeassistant", service: "turn_off", data: {}, target: { entity_id: l.usable } } }).call;
     this.settle(id); const p = { want }; this.pending.set(id, p);
     p.timer = setTimeout(() => { if (this.pending.get(id) !== p) return; this.pending.delete(id); this.tell(t(this.on.hass(), "The lights in {a} did not answer", { a: l.name })); this.on.redraw(); }, ANSWER_MS);
     this.on.redraw();
@@ -111,7 +122,7 @@ export class RoomList {
   }
   allOff() {
     const h = this.on.hass(); this.touch(); if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
-    const off = turnOffRoom(h, [...new Set(this.list.flatMap((l) => l.usable))]); if (!off) return;
+    const off = turnOffRoom(h, [...new Set(this.list.flatMap((l) => l.usable))]); if (!off || this.ask(h, off.call.target.entity_id, () => this.allOff())) return; this.asked = null;
     // Pressed again while some lamps are still going out: Undo still brings back the ones that went out first.
     const was = this.undo && this.undo.until > this.now() ? this.undo.calls : [], known = new Set(was.flatMap((c) => c.target.entity_id));
     const u = this.undo = { calls: [...was, ...asItWas(h, off.call.target.entity_id.filter((e) => !known.has(e)))], until: this.now() + UNDO_MS };

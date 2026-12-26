@@ -2,7 +2,7 @@
 
 The demo homes are invented. Their lights and sensors are simulated, so nothing in your home changes. Changes you make in the demo are kept in this browser and disappear when you clear its site data.
 
-**Quickest way:** open **Windowlit** in the sidebar on a new installation. You see the example flat. It has no working lights. For simulated lights, use the card below.
+**Quickest way:** open **Windowlit** in the sidebar on a new installation. You see the show home, and its lights can be turned on and off. To have a demo home on a dashboard as well, or after you have drawn your own, use the card below.
 
 ## Add a demo card
 
@@ -19,7 +19,7 @@ demo:
 |---|---|
 | `flat-2-rooms` | Flat with a living room and kitchen, bedroom, bathroom, hall and balcony |
 | `flat-two-levels` | Split-level flat with stairs |
-| `villa-1-storey` | Single-storey house with a garage and a shed |
+| `villa-1-storey` | Single-storey house with a deck, a garden, a garage and a shed |
 | `show-home` | The house in the pictures of these guides: two storeys, with a garage, a deck and a garden, furnished in every room and with the most devices |
 
 You can also show a demo home in the sidebar: **Settings → Devices & services → Windowlit → Configure**, step **Sidebar**, **Home or data source**. Choose **Automatic** to go back.

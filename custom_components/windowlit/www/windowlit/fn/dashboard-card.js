@@ -5,7 +5,7 @@ import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { morph } from "./quick-morph.js";
 import { PHRASE } from "./dashboard-names.js";
-import { Few, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
+import { Few, lookAgain, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
 import { DASH_THEMES, DEFAULT, THEMES, wear } from "./themes.js";
 import { t, lang, loadLanguage, hhmm } from "./lang.js";
@@ -78,7 +78,7 @@ class DashboardCard extends HTMLElement {
     if (hides !== this.hides) { this.hides = hides; if (this.config) this._anew(); }
     const code = lang(h); if (first || code !== this._code) { this._code = code; loadLanguage(h).then((changed) => { if (changed || lang(this._h) !== code) { this._code = lang(this._h); this._sig = ""; this.redraw(); } }); }
     if (this._bell && this._bell.take(h, gap)) this.redraw();   // at once: someone is standing at the door
-    if (first) this.redraw(); else if (!this._t) this._t = setTimeout(() => { this._t = 0; this.redraw(false); }, DRAW_MS);
+    if (first) this.redraw(); else if (!this._t) this._t = setTimeout(() => { this._t = 0; lookAgain(); if (this._raw && !this.lost && this._hiding(this._raw) !== this.hides) this.hass = this._raw; this.redraw(false); }, DRAW_MS);   // a guest switch that came in the middle of many changes
   }
   get hass() { return this._h; }
   // ---------- guest mode (the rules: dashboard-state.js) ----------

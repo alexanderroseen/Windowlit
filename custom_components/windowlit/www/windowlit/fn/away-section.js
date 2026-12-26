@@ -1,5 +1,5 @@
 // "While you were away" at the top of Control in the 3D card. The rules and the words are in away.js; this draws them, and flies to the place of a row.
-// Started by Time travel (time.js), whose own history is used again: only a longer or an older period makes a request of its own.
+// Started by Time travel (time.js), whose history is used again when it is there. Otherwise only what is needed is asked for: see least() in away.js.
 import { Away, watch } from "./away.js";
 import { doorRead } from "./door-type.js";
 import { items } from "./item-names.js";
@@ -22,15 +22,15 @@ const CSS = `
 `;
 
 export class AwaySection {
-  /** time: the running Time travel. first: its first fetch (a promise). */
-  constructor(time, first) {
-    this.time = time; this.first = first; const k = (this.k = time.k); this.html_ = "";
+  /** time: the running Time travel. */
+  constructor(time) {
+    this.time = time; const k = (this.k = time.k); this.html_ = "";
     this.away = new Away({ hass: () => k._hassLive || k._hass, admin: () => k.isAdmin(), conf: () => k._config || {}, persons: (h) => this.persons(h.states), watch: (h) => this.watch(h), name: (id) => this.name(id), changed: () => this.draw(),
-      prepare: () => doorRead(k), seen: () => this.seen, entrance: (h, W) => { const own = (k._data.entityList || {}).read; return h.states[own] ? own : (W.doors.find((d) => d.kind === "lock") || W.doors.find((d) => d.kind === "door") || {}).id; }, reuse: (from, ids, now) => this.reuse(from, ids, now) });
+      prepare: () => doorRead(k), seen: () => this.seen, entrance: (h, W) => { const own = (k._data.entityList || {}).read; return h.states[own] ? own : (W.doors.find((d) => d.kind === "lock") || W.doors.find((d) => d.kind === "door") || {}).id; }, least: true, reuse: (from, ids, now) => this.reuse(from, ids, now) });
   }
   start() {
     this.seen = this.away.store().seen || 0;   // what "last looked" was before this opening
-    this.see = () => { if (document.hidden) { this.hiddenAt = Date.now(); this.touch(); } else if (Date.now() - (this.hiddenAt || 0) >= FRESH) { this.seen = this.away.store().seen || 0; this.first = null; this.run(); } };
+    this.see = () => { if (document.hidden) { this.hiddenAt = Date.now(); this.touch(); } else if (Date.now() - (this.hiddenAt || 0) >= FRESH) { this.seen = this.away.store().seen || 0; this.run(); } };
     document.addEventListener("visibilitychange", this.see); this.tm = setInterval(() => this.minute(), MIN); this.run();
   }
   stop() { clearInterval(this.tm); document.removeEventListener("visibilitychange", this.see); if (!document.hidden) this.touch(); this.away.clear(); this.remove(); if (this.css) this.css.remove(); }
@@ -56,11 +56,10 @@ export class AwaySection {
     const h = this.k._hassLive || this.k._hass, raw = nameOn(h, id), n = /^(binary_sensor|lock|cover)\./.test(id) ? items(this.k, id).thing || raw : raw;   // the thing, not the sensor: as in "Needs you"
     return id.startsWith("lock.") ? n.replace(/(\S)\s+(lås|las|lock|dörrlås|door lock)$/i, "$1") : n;
   }
-  // Time travel's own history, when it is fresh and reaches far enough back (a copy: that one is trimmed and replaced)
+  // Time travel's own history, when somebody has opened it, it is fresh and it reaches far enough back (a copy: that one is trimmed and replaced)
   async reuse(from, ids, now) {
-    if (this.first) await this.first;
-    const T = this.time; if (!T.hist || !T.histTo || Math.abs(now - T.histTo) >= FRESH) return null;
-    if (T.errorText) throw new Error("Time travel could not fetch the history");   // a failing source is not asked twice
+    const T = this.time; if (T.loading) await T.loading; if (T.errorText) return null;   // it failed there: here the question is another and much smaller
+    if (!T.hist || !T.histTo || Math.abs(now - T.histTo) >= FRESH) return null;
     if (!T.hist.size) return new Map(); if (from != null && T.histFrom > from) return null;
     return new Map(ids.filter((id) => T.hist.has(id)).map((id) => [id, T.hist.get(id).map((e) => ({ t: e.t, s: e.s }))]));
   }

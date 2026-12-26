@@ -1,4 +1,4 @@
-import { wordOf } from "./zigbee-shapes.js";
+import { fetchPlantWords, isAbroad, plantWords, setHome } from "./name-words.js";
 
 export function random(fro) {
   let s = (Number(fro) * 2654435761) >>> 0 || 1;
@@ -226,7 +226,7 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1, simple = false) {
   return { trunk: H.trunk.geo(), lov: H.lov.geo(), snow: H.snow.geo(), twig };
 }
 
-/* Swedish and English names, the other languages are in zigbee-shapes.js. A species that treeGeo does not draw is one of garden-plants.js, and trees.js takes it from there. A tree that nobody
+/* Swedish and English names, the other languages and Latin are in plant-words.js. A species that treeGeo does not draw is one of garden-plants.js, and trees.js takes it from there. A tree that nobody
  * draws is the one that is most like it, as in the catalogue's own search words: a larch is a conifer, a willow a broad-leaved tree.
  * sv = the whole Swedish word, also "eken", "ekar" and "ekträdet", but not the island Ekön nor "Gran's". */
 const sv = (words) => `\\b(?:${words})(?:en|ar|arna|träd[a-zåäö]*)?(?![\\wåäö'’])`;
@@ -246,9 +246,18 @@ const LOOSE = [["pine", /\btall\b(?! (?:\w+ )?(?:trees?|hedge|bush|shrub)\b)/], 
 export function speciesOf(t) {
   if (t.species) return t.species;
   if (t.type === "spruce" || t.type === "pine") return t.type;
-  const n = (t.nameLabel || "").toLowerCase(); let word = null, first = Infinity;
+  const n = (t.nameLabel || "").toLowerCase(), p = plantWords()?.plantIn(t.nameLabel || ""), other = p && !p.group && known(p.name.toLowerCase());
+  return ((p?.strong || (p?.sure && isAbroad())) && other) || known(n) || LOOSE.find(([, words]) => words.test(n))?.[0] || other || ((t.height || 9) <= 3.2 ? "young" : "rowan");
+}
+function known(n) {
+  let word = null, first = Infinity;
   for (const [species, words] of NAMES) { const at = n.search(words); if (at >= 0 && at < first) { word = species; first = at; } }
-  return word || LOOSE.find(([, words]) => words.test(n))?.[0] || wordOf("tree", n) || ((t.height || 9) <= 3.2 ? "young" : "rowan");
+  return word;
+}
+/** Before speciesOf: the names in other languages, when one of the trees needs them. */
+export async function fetchTreeNames(trees, hass) {
+  setHome(hass);
+  if ((trees || []).some(({ species, nameLabel }) => nameLabel && !species && (isAbroad() || !known(nameLabel.toLowerCase())))) await fetchPlantWords();
 }
 /* Half the width of a crown for its height, where the drawing does not say. The ones from garden-plants.js are as wide as in the catalogue. */
 const WIDE = { spruce: 0.24, maple: 0.42, oak: 0.39, beech: 0.36, ash: 0.3, elm: 0.36, linden: 0.33, birdCherry: 0.36, cherryTree: 0.44, appleTree: 0.26, pearTree: 0.23, plumTree: 0.26, crabApple: 0.28, juniper: 0.1, yew: 0.3 };

@@ -4,8 +4,16 @@ import { THREE } from "../overview.js";
 import { WallFocus } from "./wall-focus.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 
-const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190, HOME_R = 30;
+const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 140, HOME_R = 30;
 /** Where the distance fog begins and ends for a camera this far from what it looks at: behind the home, also when a narrow screen needs a camera far away. */
+const CLOUDS = { up: [new THREE.Color(0x11141a), new THREE.Color(0xa3aeb8)], down: [new THREE.Color(0x1c2027), new THREE.Color(0xc6cdd2)] };
+/** Clouds take the blue out of the sky, from a little more than half clouded. The pictures of the home and the themes with a look of their own keep theirs. */
+export function greySky(k, up, down, day) {
+  const g = k._pictureMoon || k._lookIs || k._dygnGrad ? 0 : Math.min(1, Math.max(0, ((k._cloud || 0) - 0.5) / 0.4)) * 0.85; if (!g) return;
+  up.lerp(CLOUDS.up[0].clone().lerp(CLOUDS.up[1], day), g); down.lerp(CLOUDS.down[0].clone().lerp(CLOUDS.down[1], day), g);
+}
+/** Fog in the weather: the home can be seen through it, the street behind it hardly. d = from the eye to what it looks at, in metres. */
+export const mistRange = (d) => [d * 0.45, d * 2.1 + 6];
 export const fogRange = (dist) => { const near = Math.max(FOG_NEAR, (dist || 0) + HOME_R); return [near, near + FOG_FAR - FOG_NEAR]; };
 const GRAPHITE_UP = new THREE.Color(0x0c0b0a), GRAPHITE_DOWNWARD = new THREE.Color(0x2b2520);
 const HEMI_NIGHT = new THREE.Color(0x6a655d), HEMI_GROUND_NIGHT = new THREE.Color(0x211c17);
@@ -139,7 +147,7 @@ export class Scen {
     if (!sc.fog) { sc.fog = new THREE.Fog(0xffffff, FOG_NEAR, FOG_FAR); this.baseFog = sc.fog; }
     if (this.fogOn !== sc) {   // before each picture, after what others do there (surfaces.js, idle-card.js)
       const before = sc.onBeforeRender; this.fogOn = sc;
-      sc.onBeforeRender = (...a) => { before?.apply(sc, a); const f = this.baseFog, to = this.k._controls?.target; if (f && sc.fog === f && to) [f.near, f.far] = fogRange(a[2].position.distanceTo(to)); };
+      sc.onBeforeRender = (...a) => { before?.apply(sc, a); const f = this.baseFog, to = this.k._controls?.target; if (f && sc.fog === f && to) { const d = a[2].position.distanceTo(to); [f.near, f.far] = this.k._weatherCriterion === "fog" && !this.k._pictureMoon && !this.k._lookIs ? mistRange(d) : fogRange(d); } };
     }
     if (sc.fog === this.baseFog) sc.fog.color.copy(down);
     if (this.far) this.far.material.color.copy(this.groundColour(true));
@@ -165,6 +173,7 @@ export class Scen {
     const n = (1 - day) * (1 - 0.5 * dusk);
     up.lerp(GRAPHITE_UP, 0.92 * n); downward.lerp(GRAPHITE_DOWNWARD, 0.85 * n);
     if (this.bright()) { up.lerp(CALC_UP, 0.5); downward.lerp(CALC_DOWNWARD, 0.6); }
+    greySky(this.k, up, downward, day);
     this.fog(downward);
   }
   hemi(h, day) {

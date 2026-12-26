@@ -15,5 +15,5 @@ test('the day is green whatever lies outside now, the snow picture is white, and
   assert.deepEqual([groundSnow(undefined, true, north), groundSnow({ snow: 1 }, false, north), groundSnow(undefined, false, north), groundSnow(undefined, false, south), groundSnow({}, false, null)], [false, true, true, false, false]);
 });
 test('the car is not part of a saved picture, only of the one that is its own', () => {
-  const r = read('fn/quick-render.js'); assert.ok(r.indexOf('for (const c of [k._carU, k._carG]) if (c) c.visible = c === car') < r.indexOf('return capture(k, R)')); assert.match(r, /modeKey = async \(turnedOn, t, text, car = null\)/); assert.match(r, /modeKey\(\[\], TIME\[set\], "day picture"\)/); assert.match(r, /modeKey\(\[\], TIME\.evening, "evening picture without lights"\)/);
+  const r = read('fn/quick-render.js'); assert.ok(r.indexOf('for (const c of [k._carU, k._carG]) if (c) c.visible = c === car') < r.indexOf('const cv = capture(k, R)')); assert.match(r, /modeKey = async \(turnedOn, t, text, car = null\)/); assert.match(r, /modeKey\(\[\], TIME\[set\], "day picture"\)/); assert.match(r, /modeKey\(\[\], TIME\.evening, "evening picture without lights"\)/);
 });

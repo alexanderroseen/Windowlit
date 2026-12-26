@@ -72,6 +72,8 @@ function canvasTexture(type) {   // height plus light from above, around mid gre
   return src;
 }
 
+const PICTURES = {};   // drawn once: the house is built again each time a thing is saved
+
 const VERT = `mat4 stMat = modelMatrix;
 #ifdef USE_INSTANCING
 stMat = modelMatrix * instanceMatrix;
@@ -86,7 +88,7 @@ export function create(card) {
   const tex = {}, aniso = Math.min(4, card._renderer.capabilities.getMaxAnisotropy());
   const texture = (type) => {
     if (tex[type]) return tex[type];
-    const t = tex[type] = new THREE.CanvasTexture(canvasTexture(type));
+    const t = tex[type] = new THREE.CanvasTexture(PICTURES[type] ||= canvasTexture(type));
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace;
     card._textures.push(t);
     return t;
@@ -101,6 +103,7 @@ export function create(card) {
         sh.fragmentShader = "varying vec2 vSgUv;\nuniform sampler2D uSgTex;\nuniform float uSgAmp;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + FRAG);
       };
       m.customProgramCacheKey = () => "sg-light-surface";
+      m.surfacePattern = u;   // light-map.js draws the boards of a deck in the light on it too
       m.surfaceHook = [m.onBeforeCompile, m.customProgramCacheKey];   // for the parts that are drawn as one (merged-meshes.js)
       return m;
     },

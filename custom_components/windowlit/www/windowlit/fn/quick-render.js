@@ -1,6 +1,6 @@
 import { imageSet, pictureName } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
-import { translateData } from "./field-names.js";
+import { asNew, asNow, ready } from "./old-words.js";
 import { SCENE_LOOKS } from "./themes.js";
 
 
@@ -35,6 +35,20 @@ const GRADE = {
 // Is there snow in this picture? Never because it happens to lie there today: the pictures are kept all year. The day is green and has a picture of its own
 // with snow. In the dark a pale ground keeps the house easy to read, where grass turns brown; not in a home where it never snows.
 export const groundSnow = (grade, day, geo) => !!(grade && grade.snow) || (!day && !!geo && Math.abs(geo.lat) >= SNOW_LAT);
+/** The dark ground without its blue. In moonlight the ground round the house was one large blue field, which took the eye from the lit rooms and clashed with the cards beside it.
+ *  It becomes a quiet slate grey. Only what is dark and bluer than anything else is changed: a blue lamp and the wood of a deck are as they were. d: RGBA, changed where it lies.
+ *  unlit: the same view without lamps, before it was calmed. What the ground lost there is taken away here too, less the more the lamps shine, so that their glow keeps its own colour all the way out.
+ *  within: RGBA, white where the rooms are. Nothing is changed there: a floor or a rug can be blue. */
+export function calmDark(d, unlit = d, within = null) {
+  for (let i = 0; i < d.length; i += 4) {
+    if (within && within[i] > 127) continue;
+    const r = unlit[i], g = unlit[i + 1], b = unlit[i + 2], top = r > g ? r : g; if (b <= top || b >= 170) continue;
+    const l = 0.8 * (0.3 * r + 0.59 * g + 0.11 * b), more = unlit === d ? 0 : 0.3 * (d[i] - r) + 0.59 * (d[i + 1] - g) + 0.11 * (d[i + 2] - b);
+    const w = Math.min(1, (b - top) / b * 2) * Math.min(1, (170 - b) / 60) * Math.min(1, Math.max(0, (120 - more) / 90));
+    d[i] += (l * 0.96 - r) * w; d[i + 1] += (l - g) * w; d[i + 2] += (l * 1.1 - b) * w;
+  }
+  return d;
+}
 const MOOD_TEXT = { skymning: "dusk", natt: "night", "dag-sno": "day with snow", "skymning-sno": "dusk with snow", "natt-sno": "night with snow" };
 const SNOW_LAT = 35;   // nearer the equator than this no snow pictures are drawn
 // the minute of the day when the sun stands low in the west, wherever the home is
@@ -48,7 +62,7 @@ export function moods(set, geo) {
   if (set !== "plot" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
   return list;
 }
-const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480;   // a string of small lamps on a deck needs a finer one than a room, or their light is a blur
+const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480, STRING_MASK = 960, STRING = 6;   // a string of small lamps on a deck needs a finer one than a room, or their light is a blur
 
 
 
@@ -133,7 +147,7 @@ function projector(k, R) {
 
 function roomPoints(k, g, proj, cut) {
   const md = k._modelRefData || k._data, th = cut || md.ceilHeight || 2.4, pts = [], source = [], boxes = [], walls = []; let floorY = 0;
-  for (const id of g.room || []) { const r = (md.room || []).find((x) => x.id === id || translateData(x.id) === id); if (!r) continue;
+  for (const id of g.room || []) { const r = (md.room || []).find((x) => x.id === id || asNow(x.id) === id); if (!r) continue;
     // the box is the room; the floor in the scene can be split by material and then covers only a part of it
     const [x0, z0, x1, z1] = r.box; let y = 0; const m = r.floor && k._scen.getObjectByName(r.floor);
     if (m && m.geometry) { m.updateMatrixWorld(true); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
@@ -171,7 +185,7 @@ export function screens(d, meshes) {
 }
 // top: the opening the room is looked into through, where its walls are cut. The light of the screen is not seen outside it.
 function screensIn(list, g, proj, cut, top) {
-  return list.filter((t) => (g.room || []).some((id) => id === t.room || id === translateData(t.room))).map((t) => ({ player: t.player, line: t.ends.map(([x, z]) => proj(x, Math.min(t.y, cut || 1e9), z)) }))
+  return list.filter((t) => (g.room || []).some((id) => id === t.room || id === asNow(t.room))).map((t) => ({ player: t.player, line: t.ends.map(([x, z]) => proj(x, Math.min(t.y, cut || 1e9), z)) }))
     .filter((t) => t.line.every((q) => q && q.every((v) => v >= -0.02 && v <= 1.02))).map((t) => ({ player: t.player, top: top.map((q) => q.map(r4)), line: t.line.map((q) => q.map((v) => r4(Math.min(1, Math.max(0, v))))) }));
 }
 const boxOf = (p) => p.length ? [r4(Math.min(...p.map((q) => q[0]))), r4(Math.min(...p.map((q) => q[1]))), r4(Math.max(...p.map((q) => q[0]))), r4(Math.max(...p.map((q) => q[1])))] : null;
@@ -191,7 +205,26 @@ function separable(a, w, h, f, r) { const t1 = new Float32Array(w * h); f(a, w, 
 
 
 
-export function mask(turnOn, dark, MB = MASK) {   // MB: how wide it is
+/** The mask of a lamp outside: how much of the light in the picture with every lamp lit (all) is its own, pixel by pixel. mask() below says only where it is brighter, which made one flat band of a row of small
+ *  lamps: here each lamp keeps its own point and pool, and what another lamp shines on is not taken along. No blur, since a row of small lamps is all detail. */
+export function ownLight(turnOn, dark, all, MB = FINE_MASK, soft = 0) {   // soft: a single lamp has no detail to lose, and its pool ends gently
+  const W = turnOn.width, H = turnOn.height, A = pixels(turnOn), M = pixels(dark), T = pixels(all), d = document.createElement("canvas"); d.width = W; d.height = H;
+  const dx = d.getContext("2d"), im = dx.createImageData(W, H), o = im.data; ownShare(A, M, T, o); dx.putImageData(im, 0, 0);
+  if (soft) { const e = d.cloneNode(); e.getContext("2d").filter = `blur(${soft}px)`; e.getContext("2d").drawImage(d, 0, 0); d.width = W; dx.drawImage(e, 0, 0); }
+  const canvas = scale(d, MB, Math.round(MB * H / W)), cx = canvas.getContext("2d"), out = cx.getImageData(0, 0, canvas.width, canvas.height), a = out.data; let n = 0;
+  if (soft) { for (let i = 3; i < a.length; i += 4) a[i] = lifted(a[i]); cx.putImageData(out, 0, 0); } for (let i = 3; i < a.length; i += 4) if (a[i] >= 32) n++;
+  return { canvas, share: r4(n / (a.length / 4)) };
+}
+/** Where the pools of single lamps meet each has only its part of the light, and drawn at half strength they would hardly be seen. */
+export const lifted = (v) => Math.round(255 * (1 - (1 - v / 255) ** 2));
+export function ownShare(A, M, T, o) {
+  for (let i = 0; i < A.length; i += 4) {
+    const own = Math.max(A[i] - M[i], A[i + 1] - M[i + 1], A[i + 2] - M[i + 2]), whole = Math.max(T[i] - M[i], T[i + 1] - M[i + 1], T[i + 2] - M[i + 2], 1);
+    o[i] = o[i + 1] = o[i + 2] = 255; o[i + 3] = own <= 3 ? 0 : Math.round(255 * Math.min(1, own / whole) * Math.min(1, (own - 3) / 8));
+  }
+  return o;
+}
+export function mask(turnOn, dark, MB = MASK) {   // MB: how wide it is.
   const W = turnOn.width, H = turnOn.height, A = pixels(turnOn), M = pixels(dark), d = document.createElement("canvas");
   d.width = W; d.height = H; const dx = d.getContext("2d"), id = dx.createImageData(W, H), o = id.data;
   for (let i = 0; i < A.length; i += 4) {
@@ -214,7 +247,7 @@ export function mask(turnOn, dark, MB = MASK) {   // MB: how wide it is
 }
 
 const blob = (cv, type, q) => new Promise((ok, error) => cv.toBlob((b) => (b ? ok(b) : error(new Error("the image could not be saved"))), type, q));
-async function webp(cv) { const b = await blob(cv, "image/webp", 0.82); return b.type === "image/webp" ? [b, "webp"] : [await blob(cv, "image/png"), "png"]; }
+async function webp(cv) { const b = await blob(cv, "image/webp", 0.9); return b.type === "image/webp" ? [b, "webp"] : [await blob(cv, "image/png"), "png"]; }
 // waits for a frame (no ms) or a while, and gives up at once when the job is stopped: a hidden page never gets its frame
 const pause = (signal, ms) => new Promise((ok, no) => {
   const cancelled = () => no(new DOMException("Cancelled", "AbortError")); if (signal && signal.aborted) return cancelled();
@@ -248,10 +281,13 @@ function paint(group) {
 }
 
 let SN_OFF = () => {};
+// a group can have the name of now for a room that has the old one
+const roomsKnown = (k) => ready([k._modelRefData, k._data].flatMap((d) => ((d && d.room) || []).map((r) => r.id)));
 export async function render(k, set = "house", o = {}) {
   set = set === "hus" ? "house" : set === "tomt" ? "plot" : set;
   if (!k._scen || !k._renderer || !k._data) throw new Error("The 3D model is not loaded");
   if (k._data.shell) await k._shellWait;   // a house from a .glb: not a picture without its walls
+  await roomsKnown(k);
   const flat = set === "plan", calm = set !== "plot", orient = calm && o.orient === "portrait" ? "portrait" : "landscape", pt = orient === "portrait" ? "-portrait" : "";
   const CUT = o.cut || 1.0, model = (k._modelRefData || k._data).room || [], shown = calm ? seenRooms(model, CUT) : null;   // the plot is seen from outside: there every storey is in the picture
   const rooms = model.filter((r) => r.box && (!shown || shown.has(r.id))).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
@@ -265,7 +301,7 @@ export async function render(k, set = "house", o = {}) {
   const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? SCENE_LOOKS : []; SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
-  let i = 0;
+  let i = 0, unlit = null, within = null;
   const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
@@ -281,7 +317,11 @@ export async function render(k, set = "house", o = {}) {
     for (const c of [k._carU, k._carG]) if (c) c.visible = c === car;   // where the car is today does not follow with a saved picture either: it has a picture of its own
     // the glow on the floor (somebody moved here, warm or cold, power) shows how it is right now: never in a saved picture
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
-    try { return capture(k, R); } finally { k._floorExtra = glow; k._floorColor?.(); }
+    const quiet = calm && !k._lookPause && t !== TIME[set] && k._dygnGrad !== GRADE.skymning && k._dygnGrad !== GRADE["skymning-sno"];   // the dusk has an evening sky of its own
+    try {
+      const cv = capture(k, R); if (!quiet) return cv;
+      const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height); if (!turnedOn.length && t === TIME.evening) unlit = im.data.slice();
+      calmDark(im.data, turnedOn.length && unlit ? unlit : im.data, within); x.putImageData(im, 0, 0); return cv; } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
   const fewer = morePoints(k);
   const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
@@ -298,6 +338,10 @@ export async function render(k, set = "house", o = {}) {
     const f = flat && SN.frame(rooms, orient), S = flat ? { r: SN.snitt(k, { h: CUT, hus: f.box }), view: { pos: view.pos, mal: view.goal } } : SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, assign: (v) => aim({ pos: v.pos, goal: v.mal }) });
     cutOn = !!S; const fitted = !!(S && S.view);
     const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); } };
+    const day = await modeKey([], TIME[set], "day picture"); await add(P + "-dag", day);
+    if (calm) { const c = document.createElement("canvas"), g = c.getContext("2d"), P1 = projector(k, R); c.width = day.width; c.height = day.height; g.fillStyle = "#fff";
+      for (const q of groups) { const h = casing(roomPoints(k, q, P1, cutOn ? CUT : 0).pts); g.beginPath(); h.forEach(([a, b]) => g.lineTo(a * c.width, b * c.height)); g.fill(); }
+      P1.done(); within = pixels(c); }
     const dark = await modeKey([], TIME.evening, "evening picture without lights");
     await add(P + "-kvall-av", dark);
     // the house and the plan: the lamps outside that shine in the picture. The plot has them as a place of their own.
@@ -305,8 +349,8 @@ export async function render(k, set = "house", o = {}) {
     const masks = {};
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
-    for (const [j, u] of outside.entries()) { const m = mask(await modeKey(u.light, TIME.evening, "Outside"), dark, FINE_MASK); if (m.share > 0) u.m = m; }
     const allOn = await modeKey(allSeen, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
+    for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [STRING_MASK] : [FINE_MASK, 5])); delete u.points; if (m.share > 0) u.m = m; }
     const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {
@@ -318,7 +362,6 @@ export async function render(k, set = "house", o = {}) {
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well
     for (const [j, u] of outside.entries()) { const m = u.m; delete u.m; if (m && clipMask(m.canvas, walls, true) > 0) { u.mask = `${MP}-outside-${j + 1}.png`; filer.set(u.mask, await blob(m.canvas, "image/png")); } }
-    const day = await modeKey([], TIME[set], "day picture"); await add(P + "-dag", day);
     // the car: first in one strong colour, which gives its outline whatever it stands on, then as it looks by day, in the dark and with the lamps on
     const cars = [], shapesOf = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
     const areaOf = (group) => { const b = new THREE.Box3().setFromObject(group), P1 = projector(k, R), q = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(P1(x, y, z)); P1.done(); const p = q.filter(Boolean), at = (f, i) => f(...p.map((v) => v[i])); return [at(Math.min, 0) - 0.01, at(Math.min, 1) - 0.01, at(Math.max, 0) + 0.01, at(Math.max, 1) + 0.01]; };
@@ -326,7 +369,7 @@ export async function render(k, set = "house", o = {}) {
       n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day, areaOf(group)); } finally { plain(); } if (!body) { n -= 3; continue; }
       for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", allSeen, TIME.evening, allOn]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
       shapesOf.push({ group, at: c.at, body }); n += 2 * LOOKS.length;
-      cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === translateData(c.room))) || {}).id || "" });
+      cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === asNow(c.room))) || {}).id || "" });
     }
     for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m])); }
     k._dygnGrad = save.grade;
@@ -371,7 +414,7 @@ export const SETS = [["house", "landscape", "The house"], ["house", "portrait", 
 // The published pictures of this home (quick-plan.json), or null when the home has none.
 export async function published(k) {
   const own = imageDir(await areaInfo(k._hassLive || k._hass));
-  return fetch(own ? own + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href, { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
+  return fetch(own ? own + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href, { cache: "no-store" }).then((r) => (r.ok ? r.json().then(asNew) : null)).catch(() => null);
 }
 
 const ROOMS_MS = 4 * 60e3;   // the other screens wait ten minutes for a job: a slow computer keeps the rooms it had time for, the others show their part of the house

@@ -1,7 +1,7 @@
 /** How high and how wide the hedges, trees and plants of a home are, read from what the home already knows: the drawn plan, the trees, the plant list,
  *  the flower beds, things placed from the catalogue, such as a hedge or a shed, and the neighbours' hedges. Works for every home; what a home does not have is simply not there.
  *  Also says how much wind each one stops, so that snow can settle behind it. Nothing here draws anything. */
-import { diesDown, plantType } from "../plant3d.js";
+import { diesDown, inEnglish, plantType } from "../plant3d.js";
 import { heightOf, species } from "./plant-shapes.js";
 import { crownRadius, speciesOf } from "./tree-shapes.js";
 import { groundRise, slopes } from "./ground-height.js";
@@ -39,6 +39,7 @@ const strip = ([ax, az], [bx, bz], w) => { const l = Math.hypot(bx - ax, bz - az
 
 /** The size of a plant in the plant list, in metres: what the owner has measured, otherwise what the species is at its age. The same rule as plant3d.js. */
 export function plantSize(v, year = new Date().getFullYear()) {
+  v = inEnglish(v);
   const type = plantType(v), planted = parseInt(v.planted, 10), age = Math.max(0, Math.min(4, Number.isFinite(planted) ? year - planted : 2)), s = species(type, v);
   const h = cm(Number(v.heightCm)) || (/hortensia/.test(type) ? 0.6 + 0.2 * age : type === "syren" ? (Number.isFinite(planted) ? 1.2 + 0.25 * age : 2.4) : heightOf(s, age));
   const w = cm(Number(v.widthCm)) || h * (/hortensia/.test(type) ? 1.1 : type === "syren" ? 1.25 : s.wide);

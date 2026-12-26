@@ -40,7 +40,7 @@ export const MOTION_CSS = `
 export const easeOut = (t) => 1 - Math.pow(1 - t, 4);
 export const CAMERA_MS = 600;
 
-const KEY = "sg_skelett", DAY = "sg_vaknat";
+const KEY = "sg_skelett", DAY = "sg_vaknat", SHOWN = "sg_first_lights";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date().toISOString().slice(0, 10);
 const read = (n) => { try { return localStorage.getItem(n); } catch (e) { return null; } };
@@ -75,9 +75,10 @@ export class Motion {
   async wakeUp() {
     const k = this.k, id = ++this.run;
     this.remembersPlan();
-    const first = read(DAY) !== today(); write(DAY, today());
-    const calm = this.reduced(), order = first && !calm ? this.turnOnOrder() : [];
-    for (const e of order) this.isDark.add(e);
+    const first = read(DAY) !== today(), calm = this.reduced(); write(DAY, today());
+    const show = !calm && this.isExample() && !read(SHOWN) ? await this.example() : null; if (id !== this.run) return;
+    const order = show ? show.order : !first || calm ? [] : this.turnOnOrder().map((e) => [e]);
+    for (const l of order) for (const e of l) this.isDark.add(e);
     if (order.length) { try { k._apply(); } catch (e) {   } }
     const el = this.el;
     if (el) {
@@ -86,18 +87,29 @@ export class Motion {
       setTimeout(() => { if (this.el === el) this.takeAway(); else el.remove(); }, (calm ? 150 : 500) + 80);
     }
     if (!order.length) return;
-    await wait(350);
-    const step = Math.max(45, Math.min(140, 700 / order.length));
-    for (const e of order) {
+    const all = () => { if (id === this.run) this.run++; if (this.isDark.size) { this.isDark.clear(); try { k._apply(); k._drawNow(); } catch (x) { console.warn("sg-hus-3d: the lights at the start", x); } } };
+    k.addEventListener("pointerdown", all, { once: true, capture: true });   // nobody waits for the lights
+    try { await this.light(order, id, show ? show.before : 350, show ? show.step : Math.max(45, Math.min(140, 700 / order.length))); } finally { k.removeEventListener("pointerdown", all, { capture: true }); }
+  }
+  async light(order, id, before, step) {
+    const k = this.k, start = performance.now(); await wait(before);
+    for (let n = 0; n < order.length;) {
       if (id !== this.run) return;
-      this.isDark.delete(e);
+      const due = Math.floor((performance.now() - start - before) / step) + 1;   // a slow screen takes several at a time and is done as soon as a quick one
+      do for (const e of order[n]) this.isDark.delete(e); while (++n < Math.min(due, order.length));
       try { k._apply(); k._drawNow(); } catch (x) { this.isDark.clear(); return; }
-      await wait(step);
+      if (n < order.length) await wait(step);
     }
+  }
+  isExample() { return !!(this.k._data?.exampleHouse || this.k._demohus?.()); }
+  /** The lights of an example home the first time it is seen on this screen, or null: fn/first-lights.js. */
+  async example() {
+    const m = await Promise.race([import("./first-lights.js"), wait(600)]).catch(() => null); if (!m) return null;   // nobody waits for it
+    write(SHOWN, "1"); const show = m.firstLights(this.k); return show.order.length ? show : null;
   }
   turnOnOrder() {
     const k = this.k, st = (k._hass && k._hass.states) || {}, G = k._glowL || [];
-    const ents = [...new Set(G.map((g) => g.ent))].filter((e) => k._on(e));
+    const ents = [...new Set([...G.map((g) => g.ent), ...(k._data?.roomGroups || []).flatMap((g) => g.light || [])])].filter((e) => k._on(e));
     const time = (e) => Date.parse((st[e] || {}).last_changed || "") || 0;
     return ents.sort((a, b) => time(a) - time(b)).slice(0, 40);
   }

@@ -3,7 +3,7 @@ import time
 from functools import partial
 from pathlib import Path
 from aiohttp import web
-from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.frontend import add_extra_js_url, async_remove_panel, remove_extra_js_url
 from homeassistant.components import panel_custom
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
@@ -12,10 +12,12 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, URL_VER, KORT
 from .options import clean
 from .store import NotSaved, Storage
-from . import websocket, files, osm, data_area
+from . import websocket, files, osm, data_area, diagnostics
 
 
 _LOGGER = logging.getLogger(__name__)
+CACHE = "public, max-age=2678400"   # as Home Assistant's own static files
+PACK_CODE_FROM = 1024   # bytes
 
 
 def _version(www):
@@ -25,24 +27,32 @@ def _version(www):
         return 0
 
 
-class EarlierVersion(HomeAssistantView):
-    """Pages opened before an update still ask for files under the earlier version's address: give them the current file, never cached."""
+class CodeFiles(HomeAssistantView):
+    """The card's own files, packed for whoever reads gzip (data_area.reply). The address holds the version, so a browser may keep a file for a month.
+    Pages opened before an update still ask under the earlier version's address: they get the current file, never cached. So does whoever asks for a
+    file that is newer than the version: an update has been put in place and Home Assistant has not restarted yet."""
     url = URL_VER + "/{version:[0-9]+}/{path:.+}"
-    name = "windowlit:earlier_version"
+    extra_urls = [URL_BAS + "/{path:.+}"]   # without a version: the browser asks every time whether the file is the same
+    name = "windowlit:code"
     requires_auth = False
 
-    def __init__(self, hass, root):
-        self.hass, self.root = hass, root
+    def __init__(self, hass, root, version):
+        self.hass, self.root, self.version, self.kept = hass, root, version, {}
 
-    async def get(self, request, version, path):
-        return await self.hass.async_add_executor_job(self._file, path)
+    async def get(self, request, path, version=None):
+        return await self.hass.async_add_executor_job(self._file, path, version, request.headers)
 
-    def _file(self, path):
+    head = get
+
+    def _file(self, path, version, headers):
         try:
-            base = self.root.resolve()
-            f = (base / path).resolve()
-            if f.is_file() and f.is_relative_to(base):
-                return web.FileResponse(f, headers={"Cache-Control": "no-store"})
+            f = (self.root / path).resolve()
+            if f.is_file() and f.is_relative_to(self.root):
+                if version is None:
+                    keep = "no-cache"
+                else:
+                    keep = CACHE if version == str(self.version) and int(f.stat().st_mtime) <= self.version else "no-store"
+                return data_area.reply(f, headers, self.kept, {"Cache-Control": keep}, types=tuple(data_area.TYPES), least=PACK_CODE_FROM)
         except (OSError, ValueError):
             pass
         return web.Response(status=404)
@@ -145,13 +155,12 @@ async def _serve(hass, running):
     Each step is remembered: a start that was interrupted goes on with the next one."""
     done = running.setdefault("done", set())
     www = Path(__file__).parent / "www"
-    if "static" not in done:
+    if "code" not in done:
         v = await hass.async_add_executor_job(_version, www)
-        base = f"{URL_VER}/{v}"
-        await hass.http.async_register_static_paths([StaticPathConfig(URL_BAS, str(www), False), StaticPathConfig(base, str(www), True)])
-        running["version"], running["base"] = v, base
-        done.add("static")
-    for name, register in (("earlier", lambda hass: hass.http.register_view(EarlierVersion(hass, www))), ("commands", websocket.register),
+        hass.http.register_view(CodeFiles(hass, await hass.async_add_executor_job(www.resolve), v))
+        running["version"], running["base"] = v, f"{URL_VER}/{v}"
+        done.add("code")
+    for name, register in (("commands", websocket.register),
                            ("files", files.register), ("osm", osm.register), ("data", data_area.register)):
         if name not in done:
             register(hass)
@@ -178,6 +187,7 @@ async def async_setup(hass, config):
 
 async def async_setup_entry(hass, entry):
     running = hass.data.setdefault(DOMAIN, {"active": False})   # stays when the entry is unloaded: open pages still ask
+    entry.async_on_unload(diagnostics.watch(running))
     if "lager" not in running:
         running["store"] = CheckedStore(hass, STORAGE_KEY)
         running["lager"] = Storage(None, running["store"].async_save)

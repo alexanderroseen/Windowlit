@@ -11,6 +11,7 @@
 import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
 import { say } from "./lang.js";
+import { joined, solid, trimPieces } from "./opening-styles.js";
 import { touchOnly } from "./text.js";
 
 const EYE = 1.6, HJ = touchOnly() ? "Tap a wall, a window or a room to select it. Drag to rotate, pinch to zoom. Select a room and then See from inside to stand in it. 3D is not saved – \"Save the drawing\" does that." : "Tap a wall, a window or a room to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom. Select a room and then See from inside to stand in it. 3D is not saved – \"Save the drawing\" does that.";
@@ -117,7 +118,7 @@ export const r3Methods = {
   r3Upd(force) {
     const r = this.r3; if (!r || !this.r3on) return;
     if (!r.cv.isConnected) { this.r3Close(); return; }
-    const pl = this.plan, keyNew = JSON.stringify([pl.wallList, pl.openings, pl.room, pl.ceilHeight, pl.roof, pl.roofPitch, pl.ridge, pl.building, pl.bodyList, this.r3Option(), this.storey, this.selected]);
+    const pl = this.plan, keyNew = JSON.stringify([pl.wallList, pl.openings, pl.room, pl.ceilHeight, pl.roof, pl.roofPitch, pl.ridge, pl.building, pl.bodyList, pl.trim, this.r3Option(), this.storey, this.selected]);
     if (!force && keyNew === r.keyName) return;
     r.keyName = keyNew;
     cancelAnimationFrame(r.raf); r.raf = requestAnimationFrame(() => { this.r3Build(); this.r3Draw(); });
@@ -128,14 +129,14 @@ export const r3Methods = {
     const pl = this.plan, H = pl.ceilHeight, VH = H + 0.3, storey = this.storey || 0, v = this.selected || {}, g = r.group, m = r.mat;
     const wallList = pl.wallList.filter((w) => (w.storey || 0) <= storey), wid = new Set(wallList.map((w) => w.id));
     const opening = pl.openings.filter((o) => wid.has(o.wall)), room = pl.room.filter((x) => (x.storey || 0) <= storey);
-    const box = new THREE.Box3();
+    const box = new THREE.Box3(), around = [];
     for (const w of wallList) {
       const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz); if (L < 0.01) continue;
       const rotation = -Math.atan2(dz, dx), ux = dx / L, uz = dz / L, Y = (w.storey || 0) * VH;
-      const selected = (v.type === "wall" && v.id === w.id), bottomSide = (w.storey || 0) < storey;
-      const mv = selected ? m.choice : bottomSide ? m.under : w.side === "neighbour" ? m.neighbour : m.wall;
+      const selected = (v.type === "wall" && v.id === w.id), bottomSide = (w.storey || 0) < storey, glass = !!w.glass && w.side !== "neighbour" && !bottomSide;
+      const mv = selected ? m.choice : bottomSide ? m.under : glass ? m.glass : w.side === "neighbour" ? m.neighbour : m.wall;
       const wv = bottomSide ? null : { type: "wall", id: w.id };
-      const bit = (s0, s1, y0, y1, mt = mv, tj = w.t, tv = wv) => {
+      const bit = (s0, s1, y0, y1, mt = mv, tj = glass ? 0.03 : w.t, tv = wv) => {
         if (s1 - s0 < 0.005 || y1 - y0 < 0.005) return;
         const s = (s0 + s1) / 2, me = drawer(new THREE.BoxGeometry(s1 - s0, y1 - y0, tj), mt, w.a[0] + ux * s, Y + (y0 + y1) / 2, w.a[1] + uz * s, rotation);
         me.userData.v = tv; g.add(me); box.expandByObject(me);
@@ -143,7 +144,7 @@ export const r3Methods = {
       const hole = opening.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos);
       let s = 0;
       for (const o of hole) {
-        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = Math.min(H, o.sill + o.height);
+        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = o.passage === "ceiling" ? H : Math.min(H, o.sill + o.height);
         bit(s, s0, 0, H);
         const ov = v.type === "opening" && v.id === o.id;
         bit(s0, s1, 0, y0); bit(s0, s1, y1, H);
@@ -152,7 +153,14 @@ export const r3Methods = {
         s = Math.max(s, s1);
       }
       bit(s, L, 0, H);
+      if (!bottomSide && (pl.trim || hole.some((o) => o.trim))) for (const o of hole) for (const x of trimPieces(pl, w, o, hole, H)) around.push({ m: x.m, c: x.c, ...solid(x, w.a, [ux, uz], Y) });
     }
+    // casings and sills: one mesh of each colour, and a tap goes on to the wall or the window behind it
+    for (const { c, p, i } of joined(around)) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(i.flatMap((k) => p.slice(k * 3, k * 3 + 3)), 3)); geo.computeVertexNormals();
+      const me = new THREE.Mesh(geo, m["trim" + c] ||= new THREE.MeshLambertMaterial({ color: c })); me.userData.v = null; g.add(me);
+    }
+    this._mat?.doors.preview(this, THREE, g, VH);
     for (const x of room) {
       if (!x.p || x.p.length < 3) continue;
       const sh = new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), geo = new THREE.ShapeGeometry(sh);
@@ -160,10 +168,12 @@ export const r3Methods = {
       const mt = v.type === "room" && v.id === x.id && !(r.indoor && r.indoor.id === x.id) ? m.choice : x.type === "balcony" ? m.balcony : m.floor;
       const me = new THREE.Mesh(geo, mt); me.position.y = (x.storey || 0) * VH + 0.01; me.userData.v = (x.storey || 0) === storey ? { type: "room", id: x.id } : null; g.add(me); box.expandByObject(me);
     }
+    if (this._mat) this._mat.surf.preview(this, THREE, g, room, wallList, VH);
     const lgh = !!(pl.building && pl.building.type === "apartment"), tv = this.r3Option(), kn = r.cv.closest(".r3vy").querySelector(".r3knapp");
     if (kn) for (const b of kn.querySelectorAll("[data-r3=roof],[data-r3=plot]")) { b.hidden = lgh; b.setAttribute("aria-pressed", String(!!tv[b.dataset.r3])); }
     const withRoof = !lgh && tv.roof && !box.isEmpty() && this.r3Roof(wallList, room, storey, VH, box);
     const withPlot = !lgh && tv.plot && !box.isEmpty() && this.r3Plot(box);
+    if (this._mat && !lgh && !box.isEmpty()) this._mat.edges.preview(this, THREE, g, withPlot ? null : box, withRoof && storey >= Math.max(...pl.wallList.map((w) => w.storey || 0)));
     const empty = box.isEmpty(), emptyEl = r.cv.parentElement.querySelector(".r3tom");
     if (emptyEl) emptyEl.hidden = !empty;
     if (!empty) {
@@ -214,9 +224,9 @@ export const r3Methods = {
     for (const x of room) {
       if (!x.p || x.p.length < 3 || x.type === "balcony") continue;
       const xv = x.storey || 0, covered = pl.room.some((q) => (q.storey || 0) === xv + 1 && q.p && (inside(middle(q.p), x.p) || inside(middle(x.p), q.p)));
-      const form = byBody ? bodyOf(own, x).roof.form : type;
+      const form = byBody ? bodyOf(own, x).roof.form : type, up = byBody && form === "flat" && bodyOf(own, x).roof.up || 0.2;
       if (covered || !(form === "flat" || xv < peakV)) continue;
-      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), { depth: 0.2, bevelEnabled: false });
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), { depth: up, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2); geo.translate(0, xv * VH + H, 0); add(geo, m.roof);
     }
     if (byBody && peakV <= storey) {

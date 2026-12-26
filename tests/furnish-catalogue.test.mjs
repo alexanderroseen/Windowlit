@@ -43,8 +43,8 @@ test('what was used last is on top, once each, at most six, and only what is the
   kept.clear(); const before = globalThis.localStorage; globalThis.localStorage = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } }; remember('bed'); assert.deepEqual(usedLast(), []); globalThis.localStorage = before;
 });
 test('a search draws at most 24 pictures, says how many there are and shows the rest on request', () => {
-  const m = list(), r = m.hits('lamp'), n = parseInt(r.text, 10); assert.equal(r.text, `${n} hits`); assert.ok(n > 24 && n <= 48, r.text); assert.equal(count(r.html, '<svg'), 24); assert.ok(r.more); assert.match(r.html, /data-fm="morehits"/); assert.match(r.html, /data-fm="lampItem"/);
-  const all = m.hits('lamp', 48); assert.equal(ids(all.html).length, n); assert.ok(!all.more); assert.equal(m.hits('grand piano').text, '1 hit');
+  const m = list(), r = m.hits('lamp'), n = parseInt(r.text, 10); assert.equal(r.text, `${n} hits`); assert.ok(n > 24 && n <= 72, r.text); assert.equal(count(r.html, '<svg'), 24); assert.ok(r.more); assert.match(r.html, /data-fm="morehits"/); assert.match(r.html, /data-fm="lampItem"/);
+  const all = m.hits('lamp', 72); assert.equal(ids(all.html).length, n); assert.ok(!all.more); assert.equal(m.hits('grand piano').text, '1 hit');
 });
 test('what is not there is answered in words, with the closest things and a box to start from', () => {
   const m = list(), near = m.hits('kattvagn'), none = m.hits('zzz'); assert.match(near.text, /^Nothing is called “kattvagn”\. This is closest:$/); assert.ok(ids(near.html).includes('pram')); assert.equal(ids(near.html).at(-1), 'drawer');
@@ -52,6 +52,7 @@ test('what is not there is answered in words, with the closest things and a box 
 });
 test('a garage door is a part of the wall: the search leads to the house planner, in both languages, and nothing else does', async () => {
   const m = list(); for (const text of ['garageport', 'garageportar', 'garageporten', 'garage door', 'Garage doors']) { const r = m.hits(text); assert.match(r.text, /part of the wall/, text); assert.match(r.html, /data-fm="house" data-v="garageDoor"/, text); assert.deepEqual(ids(r.html), [], text); }
+  const motor = m.hits('garage door opener'); assert.doesNotMatch(motor.html, /data-fm="house"/); assert.equal(ids(motor.html)[0], 'garageDoorOpener');
   for (const text of ['garage', 'carport', 'port', 'dörr', 'door', 'grind', 'poolrobot', 'zzz']) assert.doesNotMatch(m.hits(text).html, /data-fm="house"/, text);
   const { openPlanner } = await import(new URL('lamps-waiting.js', base)), opened = [], planner = { openUp: (...a) => opened.push(a) }, on = new Map(), card = { _message() {}, _fn: { activeOnes: on, assignSeveral: async (o) => { assert.deepEqual(o, { designer: true }); on.set('designer', planner); } } };
   await openPlanner(card, 'draw', 'button'); await openPlanner(card, 'draw', 'button'); assert.deepEqual(opened, [['draw', 'button'], ['draw', 'button']]);

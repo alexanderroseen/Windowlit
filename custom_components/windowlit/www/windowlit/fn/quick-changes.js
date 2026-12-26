@@ -15,6 +15,12 @@ export function changed(st, was) {
   size.set(st, n); let m = size.get(was); if (m === undefined) { m = 0; for (const e in was) m++; } return (last = { st, was, ids, whole: whole || n !== m });
 }
 
+/** The entities of one kind. The home is gone through only when something has come or gone. */
+export class Kind {
+  constructor(k) { this.start = k + "."; }
+  of(st) { if (!this.st || (st !== this.st && changed(st, this.st).whole)) this.ids = Object.keys(st).filter((e) => e.startsWith(this.start)); this.st = st; return this.ids; }
+}
+
 export class Changes {
   constructor() { this.parts = new Map(); this.names = new WeakMap(); this.n = 0; }
   forget() { this.parts.clear(); }

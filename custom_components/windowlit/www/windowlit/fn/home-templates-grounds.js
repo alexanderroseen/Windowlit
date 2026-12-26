@@ -7,6 +7,8 @@ const { PI, sin, cos, min, max, round } = Math;
 export const drawings = () => ({
   /* A long low step along the edge of a deck: boards the long way on a closed base. */
   deckStep: model((f, b, d, h) => { const n = max(1, round(d / .145)), t = min(.028, h * .3), g = d / n; f.box("b", .01, b - .01, .012, d, 0, h - t); for (const k of N(n, (k) => k)) f.box("a", 0, b, k * g + (k ? .003 : 0), (k + 1) * g - (k < n - 1 ? .003 : 0), h - t, h); }),
+  /* Edging of cast stones in a row, about a metre each, with a narrow joint between them: around a flower bed, a path or gravel, and as a threshold in front of a garage. */
+  gardenEdging: model((f, b, d, h) => { const n = max(1, round(b)), g = min(.006, b / n * .1), t = min(.004, h * .1), s = b / n; if (n > 1) f.box("b", s / 2, b - s / 2, t, d - t, 0, h - t); for (const k of N(n, (k) => k)) f.box("a", k * s + (k ? g / 2 : 0), (k + 1) * s - (k < n - 1 ? g / 2 : 0), 0, d, 0, h); }),
   /* Fitted cover for a round spa: a slightly domed lid and a skirt that falls in folds. */
   roundSpaCover: model((f, b, d, h) => {
     const n = 48, ring = (k, fold, y) => N(n, (i) => { const a = 2 * PI * i / n, q = k - fold * (.5 + .5 * sin(9 * a + 1.3 * sin(4 * a))); return [b / 2 + b / 2 * q * cos(a), d / 2 - d / 2 * q * sin(a), y]; });
@@ -96,5 +98,6 @@ export const rows = {
   rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
   gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
   deckStep: {"group":"Outdoor","m":[300,30,18],"f":["#b88c60","#7d5d3c"],"modeKey":"floor","place":"outdoor","template":"deckStep"},
+  gardenEdging: {"group":"Outdoor","m":[300,10,7],"f":["#aeb1b3","#8b8f92"],"modeKey":"floor","place":"outdoor","template":"gardenEdging"},
   waterTank: {"linking":"sensor","group":"Outdoor","m":[110,110,140],"f":["#3a4047","#22252a"],"modeKey":"floor","pal":{"metal":"#b4b8bc"},"template":"waterTank"},
 };

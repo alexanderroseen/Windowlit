@@ -5,10 +5,21 @@ import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { t } from "./lang.js";
 import { ANY_BIN, binLetter, binWords, lettersIn } from "./bin-name.js";
+import { dayWord } from "./name-words.js";
 
 const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
 const AUTO_MORE = /^binary_sensor\.(.*_)?(mull(?!er)|muell(?!er)|abfall|abfuhr|afval|huisvuil|vuilnis|affald|skrald|avfall|soppel|jate|jatehuolto|roskat?_|dechets|ordures|poubelles?|basura|residuos|rifiuti|spazzatura|immondizia|smieci|odpady)/;
 
+
+const zones = new Map();
+/** The day where the home is, as the midnight of that date in UTC. Without a time zone, or with one the browser does not know: the day on this screen. */
+export function homeDay(d, zone) {
+  if (zone && !zones.has(zone)) { let f = null; try { f = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric" }); } catch (e) { /* an unknown zone */ } zones.set(zone, f); }
+  const f = zone && zones.get(zone); if (!f) return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const p = {}; for (const x of f.formatToParts(d)) p[x.type] = +x.value;
+  return Date.UTC(p.year, p.month - 1, p.day);
+}
+const zoneOf = (h) => h?.config?.time_zone;
 
 export function wasteDay(h, c, daysTo, now = new Date()) {
   const S = (h && h.states) || {}, isOn = (re) => Object.keys(S).find((e) => re.test(e) && S[e].state === "on"), id = partEnt(c, "waste") || isOn(AUTO) || isOn(AUTO_MORE);
@@ -16,10 +27,10 @@ export function wasteDay(h, c, daysTo, now = new Date()) {
   if (!s || /^(unknown|unavailable)$/i.test(s.state)) return null;
   const a = s.attributes || {};
   let day = null;
-  if (String(id).startsWith("binary_sensor.")) { if (s.state === "on") day = daysTo({ state: String(a.nar ?? a.when ?? "").trim(), attributes: {}, last_updated: s.last_updated, last_changed: s.last_changed }, now); }
-  else day = daysTo(s, now);
+  if (String(id).startsWith("binary_sensor.")) { if (s.state === "on") day = daysTo({ state: String(a.nar ?? a.when ?? "").trim(), attributes: {}, last_updated: s.last_updated, last_changed: s.last_changed }, now, zoneOf(h)); }
+  else day = daysTo(s, now, zoneOf(h));
   if (day !== 0 && day !== 1) return null;
-  const type = a.typ || a.type || a.message || (/^(on|off|\d+|\d{4}-.*)$/i.test(s.state) ? "" : s.state);
+  const type = a.typ || a.type || a.message || (/^(on|off|\d+|\d{4}-.*|\d\d?([./-])\d\d?\2\d{4}.*)$/i.test(s.state) || dayWord(s.state) !== null ? "" : s.state);   // the day is not the sort of the waste
   return { day, type: [].concat(type).join(", ") };
 }
 
@@ -52,7 +63,7 @@ function dataBox(bin) {
 
 // the tag's text: today in a word, otherwise the date as it is written where the user lives (23/12)
 export const binDay = (h, day, now = new Date(), loc = globalThis.sgLoc || "sv-SE") =>
-  day === 0 ? t(h, "Today") : new Date(now.getFullYear(), now.getMonth(), now.getDate() + day).toLocaleDateString(loc, { day: "numeric", month: "numeric" });
+  day === 0 ? t(h, "Today") : new Date(homeDay(now, zoneOf(h)) + day * 864e5).toLocaleDateString(loc, { day: "numeric", month: "numeric", timeZone: "UTC" });
 
 export function sopCursor(tv, daysTo) {
   const k = tv.k, c = k._config || {}, w = partOn(c, "karl") ? wasteDay(k._hassLive || k._hass, c, daysTo) : null,

@@ -1,6 +1,6 @@
 // The inner wall faces of a house and the axes of a turned item: all the start needs of furnish.js.
 import { inRing } from "./room-at.js";
-const NOT_WALL = /^(fonster|altandorr|dorr|ytterdorr|garageport|glas)/;
+const NOT_WALL = /^(yta_|fonster|altandorr|dorr|ytterdorr|garageport|glas)/;
 
 export const axes = (aimDir) => { const v = ((aimDir || 0) * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v); return { ax: [c, -s], az: [s, c] }; };
 

@@ -86,7 +86,7 @@ export class WallSheen {
     if (!m) {
       this.tex ||= sheenTexture();
       m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }));
-      m.name = "vaggsken"; m.renderOrder = 4; m.visible = false;
+      m.name = "vaggsken"; m.material.defines = { LIGHT_LAYER: 1 }; m.renderOrder = 4; m.visible = false;
       this.k._scen.add(m); this.mesh.set(keyNew, m);
     }
     return m;

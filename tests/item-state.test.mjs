@@ -82,10 +82,11 @@ const CASES = [
   ['coffeeMaker', 'switch.x', {}, { on: 1, off: 0 }, 0], ['smartLock', 'lock.x', {}, { locked: 0, unlocked: 1, locking: 1, unlocking: 1, open: 1, opening: 1, jammed: 'shut' }, 0],
   ['alarmPanel', 'alarm_control_panel.x', {}, { disarmed: 0, arming: 0, pending: 1, disarming: 1, armed_home: 1, armed_away: 1, armed_night: 1, armed_vacation: 1, armed_custom_bypass: 1, triggered: 'shut' }, 0],
   ['catFlap', 'lock.x', {}, { locked: 0, unlocked: 1, locking: 1, jammed: 'shut' }, 0], ['bed', 'binary_sensor.x', { device_class: 'occupancy' }, { on: 1, off: 0 }, 0], ['bed', 'binary_sensor.x', {}, { on: 1, off: 0 }, 0],
+  ...[{}, { device_class: 'garage' }, { device_class: 'gate', current_position: 40 }].map((a) => ['garageDoorOpener', 'cover.x', a, { open: 1, opening: 1, closing: 1, closed: 0 }, 0]), ...[{}, { device_class: 'garage_door' }, { device_class: 'opening' }].map((a) => ['garageDoorOpener', 'binary_sensor.x', a, { on: 1, off: 0 }, 0]),
   ['sitStandDesk', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['appliance', 'binary_sensor.x', { device_class: 'door' }, { on: 1, off: 0 }, 0],
 ];
 test('on and off show what they mean, and no answer gives the resting state', () => {
-  assert.ok(DOORS.length >= 20 && CARS.length === 13 && ['caravan', 'motorhome', 'boatOnTrailer', 'electricBicycle'].every((type) => CARS.includes(type) && rows[type].linking === 'device_tracker'), `${DOORS.length} ${CARS.length}`);
+  assert.ok(DOORS.length >= 20 && CARS.length === 14 && ['caravan', 'motorhome', 'boatOnTrailer', 'electricBicycle'].every((type) => CARS.includes(type) && rows[type].linking === 'device_tracker'), `${DOORS.length} ${CARS.length}`);
   for (const [type, id, attributes, answers, rest] of CASES) {
     for (const [state, v] of Object.entries(answers)) assert.deepEqual(itemState(type, e(id, state, attributes)), { known: true, v }, `${type} ${id} ${state}`);
     for (const nothing of [undefined, null, e(id, 'unknown', attributes), e(id, 'unavailable', attributes), e(id, '', attributes), {}]) assert.deepEqual(itemState(type, nothing), { known: false, v: rest }, `${type} ${id} ${nothing?.state}`);
@@ -195,7 +196,7 @@ const WORKING = [
 ];
 const at = (id, state, attributes) => ({ ...e(id, state, attributes), last_changed: JUST }), said = (type, x, now = NOW) => { const { known, sign } = workState(type, x, now); return { known, sign, text: workText(null, type, x, now) }; };
 test('every machine says when it works, is done and rests, and no answer looks like today', () => {
-  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 5, heat: 3, tank: 7, pump: 5, air: 7, dry: 1, moist: 1, battery: 2, leak: 1, play: 7, print: 2, show: 9, thermo: 1, bath: 4, gauge: 10, sauna: 2, fish: 1, post: 3, sprinkle: 1, litter: 1, flow: 1, salt: 1 });
+  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 5, heat: 3, tank: 10, pump: 5, air: 7, dry: 1, moist: 1, battery: 2, leak: 1, play: 8, print: 2, show: 10, thermo: 1, bath: 4, gauge: 12, sauna: 2, fish: 1, post: 3, sprinkle: 2, litter: 1, flow: 1, salt: 1, food: 1 });
   for (const [type, id, attributes, answers] of WORKING) {
     for (const [state, [sign, text]] of Object.entries(answers)) assert.deepEqual(said(type, at(id, state, attributes)), { known: true, sign, text }, `${type} ${id} ${JSON.stringify(attributes)} ${state}`);
     for (const [nothing, text] of [[undefined, 'Not responding'], [at(id, 'unavailable', attributes), 'Not responding'], [at(id, 'unknown', attributes), 'Unknown'], [at(id, '', attributes), 'Not responding']]) assert.deepEqual(said(type, nothing), { known: false, sign: '', text }, `${type} ${id} ${nothing?.state}`);
@@ -204,7 +205,7 @@ test('every machine says when it works, is done and rests, and no answer looks l
 });
 test('the wrong kind of entity, and an answer nobody knows, shows nothing', () => {
   const none = (type, id, state, attributes) => assert.deepEqual([workState(type, at(id, state, attributes), NOW).known, workState(type, at(id, state, attributes), NOW).sign], [false, ''], `${type} ${id} ${state} ${JSON.stringify(attributes)}`);
-  for (const type of Object.keys(rows).filter(workOf)) { none(type, 'light.x', 'on'); none(type, 'binary_sensor.x', 'on', { device_class: 'motion' }); if (!/^(wallThermometer|roundWallSensor|weatherStation|saunaHeater|barrelSauna|aquarium|appliance|solarWaterHeater)$/.test(type)) none(type, 'sensor.x', '21', { device_class: 'temperature', unit_of_measurement: '°C' }); none(type, 'sensor.x', 'garbled'); none(type, 'sensor.x', 'much', W); }
+  for (const type of Object.keys(rows).filter(workOf)) { none(type, 'light.x', 'on'); none(type, 'binary_sensor.x', 'on', { device_class: 'motion' }); if (!/^(wallThermometer|roundWallSensor|airQualityMonitor|weatherStation|saunaHeater|barrelSauna|aquarium|appliance|solarWaterHeater)$/.test(type)) none(type, 'sensor.x', '21', { device_class: 'temperature', unit_of_measurement: '°C' }); none(type, 'sensor.x', 'garbled'); none(type, 'sensor.x', 'much', W); }
   for (const type of of('cycle')) { none(type, 'binary_sensor.x', 'on', { device_class: 'door' }); none(type, 'binary_sensor.x', 'on'); none(type, 'switch.x', 'on'); assert.equal(itemState(type, e('binary_sensor.x', 'on')).v, 1, 'a sensor without a class is still the door'); for (const x of [e('binary_sensor.x', 'on', { device_class: 'running' }), e('sensor.x', 'running'), e('sensor.x', '900', W)]) assert.deepEqual(itemState(type, x), { known: false, v: 0 }, 'the door stays shut'); }
   for (const type of [...of('tank'), ...of('pump')]) none(type, 'switch.x', 'on');
   none('homeBattery', 'sensor.x', '130', { unit_of_measurement: '%' }); none('homeBattery', 'sensor.x', '3', { device_class: 'energy', unit_of_measurement: 'kWh' }); none('homeBattery', 'sensor.x', '40', { device_class: 'humidity', unit_of_measurement: '%' }); none('dehumidifier', 'humidifier.x', 'on', { device_class: 'humidifier' }); none('waterLeakSensor', 'sensor.x', 'wet'); none('waterLeakSensor', 'binary_sensor.x', 'garbled'); none('sofa', 'binary_sensor.x', 'on');
@@ -284,7 +285,7 @@ test('no tap can change a lock, an alarm or what heats: they never follow a swit
   assert.equal(fits('projector', 'switch.x') || fitsWork('projector', 'switch.x') || fitsWork('projector', 'lock.x') || fitsWork('alarmPanel', 'lock.x') || fitsWork('smartLock', 'alarm_control_panel.x'), false);
 });
 test('a thing with a small lamp has one, in a colour of its own', () => {
-  for (const type of Object.keys(rows).filter((type) => ['smoke', 'ring', 'online', 'power', 'latch', 'alarm', 'siren', 'contact'].includes(kindOf(type)))) {
+  for (const type of Object.keys(rows).filter((type) => ['smoke', 'ring', 'online', 'power', 'latch', 'alarm', 'siren', 'contact', 'motion'].includes(kindOf(type)))) {
     const all = drawn(type), own = all.filter((p) => p.move); assert.deepEqual([...new Set(own.map((p) => p.move))], ['led'], type); assert.deepEqual([...new Set(own.map((p) => p.c))], ['led'], type); assert.ok(!all.some((p) => !p.move && p.c === 'led'), type); assert.match(rows[type].pal.led, /^#/);
   }
 });
@@ -341,6 +342,15 @@ test('a siren shines when it sounds and a door sensor when the door is open, and
     assert.deepEqual([itemState(type, e('binary_sensor.x', 'on', { device_class: yes })), itemState(type, e('binary_sensor.x', 'off', { device_class: yes })), itemState(type, e('binary_sensor.x', 'unavailable'))], [{ known: true, v: 1 }, { known: true, v: 0 }, { known: false, v: 0 }], type);
   }
 });
+test('a motion sensor shines when something moves or somebody is there, says nothing when nobody knows, and takes no other sensor', () => {
+  for (const type of ['motionSensor', 'cornerMotionSensor', 'ceilingMotionSensor']) {
+    assert.deepEqual([].concat(rows[type].linking), ['binary_sensor'], type); assert.ok(fits(type, 'binary_sensor.x'), 'without a class it is what the person says');
+    for (const device_class of ['motion', 'occupancy', 'presence', 'moving']) { assert.ok(fits(type, 'binary_sensor.x', { device_class }), device_class); for (const [state, want] of [['on', { known: true, v: 1 }], ['off', { known: true, v: 0 }], ['unknown', { known: false, v: 0 }], ['unavailable', { known: false, v: 0 }], ['', { known: false, v: 0 }]]) assert.deepEqual(itemState(type, e('binary_sensor.x', state, { device_class })), want, `${type} ${device_class} ${state}`); }
+    for (const device_class of ['door', 'window', 'smoke', 'vibration', 'sound', 'battery', 'tamper', 'moisture', 'light']) { assert.equal(fits(type, 'binary_sensor.x', { device_class }), false, device_class); assert.equal(itemState(type, e('binary_sensor.x', 'on', { device_class })).known, false, device_class); }
+    for (const id of ['sensor.x', 'switch.x', 'light.x', 'camera.x', 'device_tracker.x', 'person.x']) assert.equal(fits(type, id), false, id); assert.deepEqual(itemState(type), { known: false, v: 0 });
+  }
+  assert.equal(fits('roundWallSensor', 'binary_sensor.x', { device_class: 'motion' }), false, 'the round sensor measures, as before');
+});
 /* Twenty more things that can be connected (assignment 106). */
 const NEW = { saunaHeater: 'climate sensor', barrelSauna: 'climate sensor', solarRoofPanels: 'sensor', solarGroundPanels: 'sensor', yardMailbox: 'binary_sensor sensor', mailboxBank: 'binary_sensor sensor', parcelBox: 'binary_sensor sensor', appliance: 'sensor binary_sensor', sitStandDesk: 'cover sensor', lawnSprinkler: 'valve binary_sensor',
   aquarium: 'sensor climate', litterBox: 'sensor', backupPower: 'sensor', gameConsole: 'media_player', streamingBox: 'media_player', boatOnTrailer: 'device_tracker', electricBicycle: 'device_tracker', bed: 'binary_sensor', catFlap: 'lock', weatherStation: 'sensor' };
@@ -360,6 +370,24 @@ test('a sensor for something else is not offered to the newer types', () => {
   no('aquarium', 'sensor.x', { device_class: 'ph' }); no('lawnSprinkler', 'valve.x', { device_class: 'gas' }); no('lawnSprinkler', 'binary_sensor.x', { device_class: 'moisture' }); no('bed', 'binary_sensor.x', { device_class: 'motion' }); no('appliance', 'binary_sensor.x', { device_class: 'problem' }); no('appliance', 'sensor.x', W); no('sitStandDesk', 'cover.x', { device_class: 'blind' }); no('sitStandDesk', 'cover.x', { device_class: 'garage' });
   no('litterBox', 'sensor.x', { device_class: 'enum', options: ['enabled', 'disabled', 'empty'] }); no('litterBox', 'sensor.x', { unit_of_measurement: '%' }); no('backupPower', 'sensor.x', { device_class: 'duration', unit_of_measurement: 'min' }); for (const type of ['gameConsole', 'streamingBox']) no(type, 'media_player.x', { device_class: 'tv' });
   assert.deepEqual(said('litterBox', at('sensor.x', 'offline', { device_class: 'enum', options: ['ccp', 'offline'] })), { known: false, sign: '', text: 'Not responding' });
+});
+/* Ten everyday things that were missing (assignment 121). None of them can be turned on, opened or filled with water by a tap: no switch, light or fan is offered. */
+const EVERYDAY = { garageDoorOpener: 'cover binary_sensor', irrigationController: 'valve binary_sensor', powerStrip: 'sensor', baseboardHeater: 'climate binary_sensor sensor', airQualityMonitor: 'sensor', smartDisplay: 'media_player', petFeeder: 'sensor', wallFireplace: 'climate binary_sensor sensor', spaceHeater: 'climate binary_sensor sensor' };
+test('a garage door opener, a power strip and the other everyday things say how they are, and nothing that a tap can turn on is offered', () => {
+  for (const [type, kinds] of Object.entries(EVERYDAY)) {
+    const own = kinds.split(' '); assert.deepEqual([].concat(rows[type].linking), own, type);
+    for (const id of ['switch.x', 'light.x', 'input_boolean.x', 'fan.x', 'humidifier.x', 'button.x', 'siren.x', 'lock.x', 'number.x']) { assert.equal(fits(type, id) || fitsWork(type, id), false, `${type} ${id}`); assert.equal(itemState(type, e(id, 'on')).known || workState(type, at(id, 'on')).known, false, `${type} ${id}`); }
+    for (const x of [undefined, ...own.flatMap((d) => ['unknown', 'unavailable', ''].map((state) => at(d + '.x', state)))]) { const q = workState(type, x); assert.equal(itemState(type, x).known || q.known, false, `${type} ${x?.entity_id} ${x?.state}`); assert.equal(q.sign, ''); assert.match(workText(null, type, x), /^(Unknown|Not responding)$/); }
+  }
+  for (const type of ['dogCrate', 'homeElevator']) assert.equal(rows[type].linking, undefined, type); assert.equal(rows.carMinivan.linking, 'device_tracker');
+  const says = (type, id, state, a, sign, text) => assert.deepEqual(said(type, at(id, state, a)), { known: true, sign, text }, `${type} ${id} ${state}`), RUNS = { device_class: 'running' }, unit = (device_class, unit_of_measurement) => ({ device_class, unit_of_measurement });
+  for (const [state, text] of [['open', 'Open'], ['opening', 'Open'], ['closing', 'Open'], ['closed', 'Closed']]) says('garageDoorOpener', 'cover.x', state, { device_class: 'garage' }, '', text); says('garageDoorOpener', 'binary_sensor.x', 'on', { device_class: 'garage_door' }, '', 'Open'); says('garageDoorOpener', 'binary_sensor.x', 'off', { device_class: 'opening' }, '', 'Closed');
+  says('irrigationController', 'valve.x', 'open', { device_class: 'water' }, 'run', 'Watering'); says('irrigationController', 'valve.x', 'closed', {}, '', 'Idle'); says('irrigationController', 'binary_sensor.x', 'on', RUNS, 'run', 'Watering'); says('irrigationController', 'binary_sensor.x', 'off', RUNS, '', 'Idle');
+  for (const type of ['baseboardHeater', 'spaceHeater', 'wallFireplace']) { says(type, 'climate.x', 'heat', { hvac_action: 'heating' }, 'heat', 'Heating'); says(type, 'climate.x', 'heat', { hvac_action: 'idle' }, '', 'Idle'); says(type, 'climate.x', 'off', {}, '', 'Switched off'); says(type, 'binary_sensor.x', 'on', {}, 'heat', 'Heating'); says(type, 'sensor.x', '1200', W, 'heat', 'Heating'); says(type, 'sensor.x', '4', W, '', 'Idle'); }
+  says('powerStrip', 'sensor.x', '86', W, '', '86 W'); says('powerStrip', 'sensor.x', '12.5', unit('energy', 'kWh'), '', '12.5 kWh'); says('petFeeder', 'sensor.x', '64', { unit_of_measurement: '%' }, '', '64 %'); assert.equal(workState('petFeeder', at('sensor.x', '140', { unit_of_measurement: '%' })).known, false);
+  says('airQualityMonitor', 'sensor.x', '640', unit('carbon_dioxide', 'ppm'), '', 'The air is good · 640 ppm'); says('airQualityMonitor', 'sensor.x', '21.5', unit('temperature', '°C'), '', '21.5 °C'); says('airQualityMonitor', 'sensor.x', '84', unit('radon', 'Bq/m³'), '', '84 Bq/m³'); says('airQualityMonitor', 'sensor.x', '120', unit('volatile_organic_compounds_parts', 'ppb'), '', '120 ppb');
+  says('smartDisplay', 'media_player.x', 'playing', { device_class: 'speaker' }, 'play', 'Playing'); says('smartDisplay', 'media_player.x', 'off', {}, '', 'Switched off');
+  for (const [type, id, a] of [['garageDoorOpener', 'cover.x', { device_class: 'blind' }], ['garageDoorOpener', 'cover.x', { device_class: 'window' }], ['garageDoorOpener', 'binary_sensor.x', { device_class: 'motion' }], ['irrigationController', 'valve.x', { device_class: 'gas' }], ['powerStrip', 'sensor.x', unit('temperature', '°C')], ['petFeeder', 'sensor.x', unit('battery', '%')], ['petFeeder', 'sensor.x', {}], ['airQualityMonitor', 'sensor.x', unit('battery', '%')], ['airQualityMonitor', 'sensor.x', unit('radon', 'ppm')], ['smartDisplay', 'media_player.x', { device_class: 'tv' }]]) assert.equal(fits(type, id, a) || fitsWork(type, id, a), false, `${type} ${id} ${JSON.stringify(a)}`);
 });
 /* Eight things that are common in other countries (assignment 114). */
 const ABROAD = { breakerPanel: 'sensor', furnace: 'climate binary_sensor sensor', windowAirConditioner: 'climate binary_sensor sensor', waterSoftener: 'binary_sensor sensor', solarWaterHeater: 'sensor water_heater climate binary_sensor', waterTank: 'sensor', rollerShutter: 'cover', poolPump: 'sensor binary_sensor' };

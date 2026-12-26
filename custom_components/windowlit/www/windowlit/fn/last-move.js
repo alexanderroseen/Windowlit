@@ -11,14 +11,18 @@ export function lastMove(rows, from = 0) {
 }
 
 const homes = new WeakMap();   // one memory per connection: two homes can have the same entity id
+// The browser keeps the answers: as long as last_changed is the same, so is the answer, and a card that is shown again asks only about what has moved since.
+const KEPT = "windowlit-last-move";
+const read = () => { try { const v = JSON.parse(localStorage.getItem(KEPT) || "[]"); return (Array.isArray(v) ? v : []).filter((x) => Array.isArray(x) && typeof x[0] === "string" && x[1] && x[1].stamp > 0 && x[1].at > 0).map(([id, k]) => [id, { ...k, kept: true }]); } catch (e) { return []; } };
+const save = (known, now) => { try { localStorage.setItem(KEPT, JSON.stringify([...new Map([...read(), ...known])].filter(([, k]) => now - k.stamp <= WEEK))); } catch (e) { /* private mode: until the page is reloaded */ } };   // older than a week is never asked about
 /** ms, or 0 while it is not known. again() is called when an answer has come. */
 export function movedAt(h, id, again, now = Date.now()) {
   const s = h.states[id], stamp = stampOf(s); if (!stamp || !real(s.state)) return 0;
   if (typeof h.callWS !== "function" || h.timeTravel != null || now - stamp > WEEK) return stamp;
-  const key = h.connection || h.callWS; let m = homes.get(key); if (!m) homes.set(key, (m = { known: new Map(), ask: new Map(), told: new Set(), timer: 0 }));
+  const key = h.connection || h.callWS; let m = homes.get(key); if (!m) homes.set(key, (m = { known: new Map(read()), ask: new Map(), told: new Set(), timer: 0 }));
   if (again) m.told.add(again);
-  const k = m.known.get(id); if (k && k.stamp === stamp) return k.at;
-  if (k && k.state !== s.state) { m.known.set(id, { stamp, state: s.state, at: stamp }); return stamp; }   // seen to change: nothing to ask
+  const k = m.known.get(id); if (k && k.stamp === stamp && k.state === s.state) return k.at;
+  if (k && !k.kept && k.state !== s.state) { m.known.set(id, { stamp, state: s.state, at: stamp }); return stamp; }   // seen to change: nothing to ask. What an earlier page kept was not seen: the sensor can have been silent in between
   const a = m.ask.get(id); if (a && a.stamp === stamp && now < a.until) return 0;
   m.ask.set(id, { stamp, state: s.state, until: now + RETRY_MS }); m.fresh = (m.fresh || new Set()).add(id);
   if (!m.timer) m.timer = setTimeout(() => fetchMoves(h, m), 0);
@@ -39,5 +43,5 @@ async function fetchMoves(h, m) {
     const l = lastMove((r || {})[id], now - WEEK); if (!l.at || m.ask.get(id) !== a) continue;
     m.known.set(id, { stamp: a.stamp, state: a.state, at: l.state === a.state ? Math.min(l.at, a.stamp) : a.stamp, least: l.state === a.state && l.least }); m.ask.delete(id); news = true;
   }
-  const told = [...m.told]; m.told.clear(); if (news) for (const f of told) f();
+  const told = [...m.told]; m.told.clear(); if (news) { save(m.known, now); for (const f of told) f(); }
 }

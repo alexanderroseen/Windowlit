@@ -33,6 +33,6 @@ test('snow is pressed against a placed shed, also one at an angle, and against n
   assert.deepEqual(list[1].box.map((v) => Math.round(v * 100) / 100), [19, 8, 21, 12]);
 });
 test('the new sheds stop the wind, and have boards on the walls and sheet metal on the roof; the step is wood', () => {
-  for (const type of ['eavesShedLeft', 'eavesShedRight']) { assert.ok(placedSolid(type)); const m = buildObject('fm_x', thing(type, 0, 0)).o.d.map((q) => q.m); assert.ok(m.some((n) => n.endsWith('__shed')) && m.some((n) => n.endsWith('__shed_roof')), m.join()); }
+  for (const type of ['eavesShedLeft', 'eavesShedRight']) { assert.ok(placedSolid(type)); const m = buildObject('fm_x', thing(type, 0, 0)).o.d.map((q) => q.m); assert.ok(m.some((n) => n.endsWith('__lap')) && m.some((n) => n.endsWith('__shed_roof')), m.join()); }
   assert.ok(buildObject('fm_x', thing('deckStep', 0, 0)).o.d.every((q) => q.m.endsWith('__wood')));
 });

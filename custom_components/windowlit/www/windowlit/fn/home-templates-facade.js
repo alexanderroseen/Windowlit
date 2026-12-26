@@ -7,6 +7,17 @@ const { PI, sin, cos, min, max, round, sqrt } = Math;
 const plank = (f, c, [u1, y1], [u2, y2], t, w1, w2) => { const l = Math.hypot(u2 - u1, y2 - y1), x = -(y2 - y1) / l * t / 2, y = (u2 - u1) / l * t / 2; f.loft(c, [w1, w2].map((w) => [[u1 + x, w, y1 + y], [u1 - x, w, y1 - y], [u2 - x, w, y2 - y], [u2 + x, w, y2 + y]])); };
 const cross = (f, c, u1, u2, y1, y2, t, w1, w2) => { plank(f, c, [u1 + t / 2, y1], [u2 - t / 2, y2], t, w1, w2); plank(f, c, [u2 - t / 2, y1], [u1 + t / 2, y2], t, w1, w2); };
 
+/* What hangs above the posts is marked "roof", so that it is hidden with the roof of the house. */
+const sheetRoof = (f, b, d, h, t, posts, rafters, joints) => {
+  const y = h * .967; for (const u of posts) f.box("a", u - t / 2, u + t / 2, d * .094, d * .094 + t, 0, y);
+  f.part("roof", () => { f.box("a", 0, b, d * .094, d * .094 + .1, y - .16, y); f.box("b", 0, b, 0, d, y, y + .06); for (const u of rafters) f.box("a", u - .025, u + .025, 0, d, y - .12, y); for (const u of joints) f.box("metal", u - .025, u + .025, 0, d, y + .06, h); });
+};
+/* at: from the distance to the free end to the place along the front. A last rafter or joint closer than 20 cm to the wall is left out. */
+const cornerRoof = (f, b, d, h, at) => {
+  const t = min(.12, b * .04), free = min(.3, b * .15) + t / 2, n = max(2, round((b - free) / 1.45) + 1), steps = (first, by) => N(max(1, Math.floor((b - .2 - first) / by) + 1), (k) => at(first + k * by));
+  sheetRoof(f, b, d, h, t, N(n, (k) => at(free + k * (b - t / 2 - free) / (n - 1))), steps(min(.1, b * .1), .6), steps(min(1.05, b / 2), 1.05));
+};
+
 export const drawings = () => ({
   /* Shed or stable door: a frame, a plain leaf and two crossed boards. */
   crossBracedDoor: model((f, b, d, h) => { const t = min(.09, b * .1), e = d * .35; f.box("a", 0, t, e, d, 0, h - t); f.box("a", b - t, b, e, d, 0, h - t); f.box("a", 0, b, e, d, h - t, h); f.box("a", t, b - t, e, d, .005, h - t); cross(f, "b", t, b - t, .06, h - t - .02, .09, 0, e); }),
@@ -14,15 +25,15 @@ export const drawings = () => ({
   lyingBoardCladding: model((f, b, d, h) => { const n = max(1, round(h / .21)), t = min(.004, d * .4), e = .015; f.box("a", 0, b, t, d, 0, h); f.sheet("b", N(n + 1, (k) => k * (h - e) / n).map((y) => [[0, 0, y], [b, 0, y], [b, 0, y + e], [0, 0, y + e]]), [0]); }),
   /* Entrance porch: a floor with steps, two posts, railings with balusters and a flat roof. The steps are in the left part of the front. */
   entrancePorch: model((f, b, d, h) => {
-    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.3, 234.3, 60, 214, 32, 44); B("b", 32.7, 149.3, 30, 60, 0, 30); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); B("a", 0, 270.4, 30, 214, 259, 279);
+    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.3, 234.3, 60, 214, 32, 44); B("b", 32.7, 149.3, 30, 60, 0, 30); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); f.part("roof", () => B("a", 0, 270.4, 30, 214, 259, 279));
     for (const u of [17.3, 228.3]) { B("a", u, u + 6, 60, 209, 129, 137); const n = max(4, round(d * .7 / .12)); for (const k of N(n, (k) => 64 + 139 * k / (n - 1) - 0)) B("a", u + 1, u + 5, k, k + 7, 44, 129); }
     B("a", 23.3, 32.7, 60, 66, 129, 137); B("a", 23.3, 30.3, 61, 65, 44, 129); B("a", 149.3, 228.3, 60, 66, 129, 137); const m = max(2, round(b * .29 / .12)); for (const k of N(m, (k) => 155.3 + 72 * k / m)) B("a", k, k + 7, 61, 65, 44, 129);
   }),
   /* Flat patio roof of translucent sheets on rafters, a beam and posts along the front. */
-  sheetPatioRoof: model((f, b, d, h) => {
-    const t = min(.12, b * .04), y = h * .967, n = max(2, round(b / 1.45) + 1), m = max(2, round(b / .6)); N(n, (k) => f.box("a", k * (b - t) / (n - 1), k * (b - t) / (n - 1) + t, d * .094, d * .094 + t, 0, y)); f.box("a", 0, b, d * .094, d * .094 + .1, y - .16, y); f.box("b", 0, b, 0, d, y, y + .06);
-    for (const k of N(m, (k) => (k + .5) * b / m)) f.box("a", k - .025, k + .025, 0, d, y - .12, y); const q = max(1, round(b / 1.05) - 1); for (const k of N(q, (k) => (k + 1) * b / (q + 1))) f.box("metal", k - .025, k + .025, 0, d, y + .06, h);
-  }),
+  sheetPatioRoof: model((f, b, d, h) => { const t = min(.12, b * .04), n = max(2, round(b / 1.45) + 1), m = max(2, round(b / .6)), q = max(1, round(b / 1.05) - 1); sheetRoof(f, b, d, h, t, N(n, (k) => k * (b - t) / (n - 1) + t / 2), N(m, (k) => (k + .5) * b / m), N(q, (k) => (k + 1) * b / (q + 1))); }),
+  /* The same roof in a corner of the house: a wall on the left or on the right. The posts, the rafters and the joints are measured from the free end. */
+  cornerPatioRoofLeft: model((f, b, d, h) => cornerRoof(f, b, d, h, (u) => b - u)),
+  cornerPatioRoofRight: model((f, b, d, h) => cornerRoof(f, b, d, h, (u) => u)),
   /* Chimney clad with sheet metal: the stack, a wider cover, a short pipe and a low hat with two sloping sides. */
   coveredChimney: model((f, b, d, h) => {
     const e = min(.03, b * .06), H = min(.255, h * .5), y = h - H, r = min(.1, b * .2, d * .2), Y = (q) => y + H * q; f.box("a", e, b - e, e, d - e, 0, y); f.box("b", 0, b, 0, d, y - H * .02, Y(.22)); f.rings("a", [[b / 2, d / 2, r, r, Y(.22)], [b / 2, d / 2, r, r, Y(.75)]], 14);
@@ -80,6 +91,15 @@ export const drawings = () => ({
     f.loft("b", [0, b].map((u) => [[u, 0, y + H * .42], [u, d * .42, y], [u, d, y], [u, d, h], [u, 0, h]])); for (const u of [0, b - .05]) f.box("b", u, u + .05, w - .016, d, 0, y); f.box("b", 0, b, w - .016, d, 0, .006);
     f.part("up", () => { f.box("b", .046, b - .046, w - q, w + q, .006, foot); N(n, (k) => { const v = foot + k * s; f.loft("a", [.046, b - .046].map((u) => [[u, w + .002, v], [u, w - q * .4, v + s * .1], [u, w - q, v + s * .5], [u, w - q * .4, v + s * .92], [u, w + .002, v + s]])); }); });
   }),
+  /* Garage door opener under the ceiling: a rail from the wall above the door to the motor, a trolley with its arm on the rail, and two straps that carry the motor. The rail follows the depth. */
+  garageDoorOpener: model((f, b, d, h) => {
+    const u = b / 2, L = min(0.36, d * 0.3), w = d - L, y = min(0.125, h * 0.62), r = min(0.02, b * 0.12), m = y * 0.62, t = w * 0.3;
+    f.plump("a", 0, b, w, d, 0, y, 0.02); f.soft("b", b * 0.14, b * 0.86, w - 0.004, w + L * 0.42, 0.004, y * 0.5, 0.012); f.box("dark", b * 0.2, b * 0.8, d - 0.002, d, y * 0.25, y * 0.7);
+    f.box("steel", u - r, u + r, 0.012, w + 0.02, m, m + 0.03); f.box("dark", u - 0.004, u + 0.004, 0.02, w, m - 0.002, m); f.box("steel", u - 0.05, u + 0.05, 0, 0.012, m - 0.03, m + 0.06); f.box("steel", u - r * 1.4, u + r * 1.4, 0.004, 0.05, m - 0.006, m + 0.036);
+    f.box("dark", u - r * 1.5, u + r * 1.5, t, t + 0.14, m - 0.012, m + 0.036); f.loft("steel", [u - 0.012, u + 0.012].map((v) => [[v, t + 0.09, m - 0.01], [v, t + 0.055, m - 0.01], [v, t - 0.2, 0], [v, t - 0.165, 0]]));
+    for (const s of [0.14, 0.86]) { const v = b * s; f.box("steel", v - 0.012, v + 0.012, w + L * 0.5, w + L * 0.5 + 0.004, y * 0.8, h); f.box("steel", v - 0.012, v + 0.012, w + L * 0.5 - 0.03, w + L * 0.5 + 0.034, h - 0.004, h); }
+    f.pipe("dark", [[b * 0.72, d - 0.03, y - 0.002], [b * 0.76, d - 0.02, y + (h - y) * 0.6], [b * 0.7, d - 0.03, h]], 0.004, 5);
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -88,6 +108,8 @@ export const rows = {
   lyingBoardCladding: {"group":"Outdoor","m":[411,1.5,170],"f":["#8a3b34","#a3a39d"],"modeKey":"floor","template":"lyingBoardCladding"},
   entrancePorch: {"group":"Outdoor","m":[270.4,214,279],"f":["#fdfbf6","#8f8b84"],"modeKey":"floor","template":"entrancePorch","pal":{"step":"#c8c5bc"}},
   sheetPatioRoof: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","carries":"roof","template":"sheetPatioRoof","pal":{"metal":"#9aa0a8"}},
+  cornerPatioRoofLeft: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","carries":"roof","template":"cornerPatioRoofLeft","pal":{"metal":"#9aa0a8"}},
+  cornerPatioRoofRight: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","carries":"roof","template":"cornerPatioRoofRight","pal":{"metal":"#9aa0a8"}},
   coveredChimney: {"group":"Outdoor","m":[51,51,188],"f":["#50525b","#3a3d42"],"modeKey":"floor","mount":"roof","template":"coveredChimney"},
   roofVentPipe: {"group":"Outdoor","m":[30,30,45],"f":["#4d5056","#3a3d42"],"modeKey":"floor","mount":"roof","template":"roofVentPipe"},
   roofHatch: {"group":"Outdoor","m":[95,72,44.6],"f":["#2f3033","#4d5056"],"modeKey":"floor","mount":"roof","template":"roofHatch"},
@@ -100,4 +122,5 @@ export const rows = {
   gutter: {"group":"Outdoor","m":[300,13,9],"f":["#4d5056","#8f959c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":250,"template":"gutter"},
   windowShutter: {"group":"Outdoor","m":[38,2.5,132],"f":["#4f6b5c","#5f7d6c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":90,"template":"windowShutter"},
   rollerShutter: {"linking":"cover","group":"Outdoor","m":[120,16.5,150],"f":["#d7d9da","#8b9096"],"modeKey":"floor","mount":"wall","up":80,"template":"rollerShutter"},
+  garageDoorOpener: {"linking":["cover","binary_sensor"],"group":"Other","m":[19,325,22],"f":["#8d9298","#eef0f0"],"modeKey":"roof","upDrawn":0,"mount":"ceiling","pal":{"steel":"#b4b9bd","dark":"#2b2e32"},"template":"garageDoorOpener"},
 };

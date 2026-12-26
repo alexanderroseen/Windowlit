@@ -6,6 +6,7 @@ import { num } from "./drawer-green.js";
 import { LIMIT, bodyOf, isApartment, normBody } from "./planbuild.js";
 import { roofMethods } from "./drawer-roof.js";
 import { shareMethods } from "./drawer-split.js";
+import { edgeChange } from "./drawer-edges.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 import { say } from "./lang.js";
 
@@ -163,6 +164,12 @@ export const krMethods = {
     else if (f === "slope") { this.before(); this.krAssignRoof(k, "slope", Number(t.value)); }
     else if (f === "ridge" || f === "cover" || f === "colour") { this.before(); this.krAssignRoof(k, f, t.value); }
     else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("The eaves must be between 0 and 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
+    else if (f === "up") { const n = num(t.value); if (!(n >= 10 && n <= 200)) return error("The top of the roof must be between 10 and 200 cm above the ceiling.", String(Math.round((x.roof.up || 0.2) * 100))); this.before(); this.krAssignRoof(k, "up", r2(n / 100)); }
+    else if (f.startsWith("edge-")) {
+      const r = edgeChange(x.roof.edge || null, f.slice(5), t.value); if (r.error) { t.setAttribute("aria-invalid", "true"); this.notify(r.error, true); return true; }
+      const { edge, ...roof } = this.krValues(k).roof; this.before(); if (r.edge) this.krAssignRoof(k, "edge", r.edge); else k.roof = roof;
+      this.after(""); this.drawSide(); this.dlg?.querySelector?.("#" + t.id)?.focus({ preventScroll: true }); this.notify(r.edge ? say("The edge of the roof is changed.") : say("The roof has no edge.")); return true;
+    }
     this.after(""); return true;
   },
 

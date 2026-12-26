@@ -21,7 +21,7 @@ const WEATHER8 = ["north", "northeast", "east", "southeast", "south", "southwest
 const FACADE4 = ["northern", "eastern", "southern", "western"];
 // What is worth watching outdoors: its kinds in the catalogue, its name in a ready-made model and what it is called when nobody has named it.
 const WATCHED = Object.entries({
-  car: ["Car", "bil_kaross", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup"],
+  car: ["Car", "bil_kaross", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup"],
   shed: ["Shed", "shed", "yardNeighbourShed pitchedShed eavesShedLeft eavesShedRight"],
   tub: ["Hot tub", "hotTub", "hotTub yardSpa roundTub"],
 }).map(([sort, [text, ready, kinds]]) => ({ sort, text, ready, kinds: new Set(kinds.split(" ")) }));

@@ -1,6 +1,7 @@
 
 
 import { info, fileUrl } from "../fn/datadir.js";
+import { fetchPlantWords, isAbroad, plantWords, setHome } from "../fn/name-words.js";
 
 export async function plantFile(hass, url) {
   if (hass?.demo || !url?.startsWith("/windowlit_static/windowlit/plants/")) return url;
@@ -52,13 +53,22 @@ async function houseOf(hass) { return hass?.demo || hass?.mqtt ? "" : (shown ??=
 /** The name a key is saved under in the house that is shown, as the card and the twin file save it. */
 const keyOf = async (hass, key) => (await source()).houseKey(key, await houseOf(hass));
 
+/** Refuses to save in a house that was removed on another screen. name: as the key is saved. */
+const stands = async (hass, name) => (await source()).houseWatch(await houseOf(hass), true, async (k) => (await import("../fn/ha-storage.js")).las(hass, k), () => {})?.check(name);
+
 async function hamta(hass, key) {
   return (await import("../fn/ha-storage.js")).las(hass, await keyOf(hass, key)).then(upgrade);
 }
 
 /** One saved key of the house that is shown. */
 export async function readKey(hass, key) { return (await import("../fn/ha-storage.js")).las(hass, await keyOf(hass, key)); }
-export async function saveKey(hass, key, value) { return (await import("../fn/ha-storage.js")).skriv(hass, await keyOf(hass, key), value); }
+export async function saveKey(hass, key, value) { const name = await keyOf(hass, key); await stands(hass, name); return (await import("../fn/ha-storage.js")).skriv(hass, name, value); }
+
+/** The names in other languages, when one of the plants needs them. null: nothing to wait for. */
+function names(hass, plants) {
+  setHome(hass);
+  return !plantWords() && plants.some((v) => v && !v.removed && (isAbroad() || !SPECIES.has((v.type || "").trim().toLowerCase()))) ? fetchPlantWords() : null;
+}
 
 export async function ladda(hass, filUrl) {
   let fil = null, reg = null, pos = {};
@@ -72,13 +82,17 @@ export async function ladda(hass, filUrl) {
   if (b.status === "fulfilled") reg = b.value;
   if (c.status === "fulfilled") pos = rensaPos(c.value);
   if (!fil && !reg) throw new Error("No plant list");
-  return { fil, reg, plants: itemList(reg, fil), pos, source: reg && reg.plants ? "ha" : "fil", posFel: c.status !== "fulfilled", regFel: !hass ? "no HA connection" : b.status !== "fulfilled" ? String((b.reason && (b.reason.message || b.reason.code)) || b.reason) : null };
+  const plants = itemList(reg, fil); await names(hass, plants);
+  return { fil, reg, plants, pos, source: reg && reg.plants ? "ha" : "fil", posFel: c.status !== "fulfilled", regFel: !hass ? "no HA connection" : b.status !== "fulfilled" ? String((b.reason && (b.reason.message || b.reason.code)) || b.reason) : null };
 }
 
 export function folj(hass, key, cb) {
   if (!hass || !hass.connection) return () => {};
   let av = null, slut = false;
-  Promise.all([import("../fn/ha-storage.js"), keyOf(hass, key)]).then(([L, name]) => { if (!slut) av = L.folj(hass, name, (x) => cb(upgrade(x))); });
+  Promise.all([import("../fn/ha-storage.js"), keyOf(hass, key)]).then(([L, name]) => { if (!slut) av = L.folj(hass, name, (x) => {
+    const now = upgrade(x), wait = names(hass, key === KEY_VAXTER ? Object.values(now?.plants || {}) : []);
+    if (wait) wait.then(() => { if (!slut) cb(now); }); else cb(now);
+  }); });
   return () => { slut = true; if (av) av(); };
 }
 
@@ -86,7 +100,7 @@ export function folj(hass, key, cb) {
  *  So f can run several times, each time on what is saved then. The map has its own Undo: no restore point. */
 async function others(hass, key, f) {
   const [S, L, name] = await Promise.all([source(), import("../fn/ha-storage.js"), keyOf(hass, key)]);
-  return S.readAndWrite({ readVersion: (k) => L.readVersion(hass, k), writeTo: (k, v, version) => L.write(hass, k, v, version) }, name, f, (v) => upgrade(v) || {}, { collect: [] });
+  return S.readAndWrite({ readVersion: (k) => L.readVersion(hass, k), writeTo: async (k, v, version) => { await stands(hass, k); return L.write(hass, k, v, version); } }, name, f, (v) => upgrade(v) || {}, { collect: [] });
 }
 
 const nastaId = (reg, fil) => {
@@ -223,20 +237,20 @@ const SAME = { "äpple": "Apple", "päron": "Pear", plommon: "Plum", "blåbär":
   buxbom: "Boxwood", "boxwood ball": "Boxwood", buxus: "Boxwood", idegran: "Yew", bok: "Beech", "bokhäck": "Beech", "beech hedge": "Beech", klematis: "Clematis", tomat: "Tomato", "tomato plant": "Tomato", "squash plant": "Squash", zucchini: "Squash", courgette: "Squash",
   ek: "Oak", skogsek: "Oak", lind: "Linden", skogslind: "Linden", parklind: "Linden", "lime tree": "Linden", ask: "Ash", alm: "Elm", skogsalm: "Elm", "hägg": "Bird cherry", "körsbär": "Cherry", "körsbärsträd": "Cherry", "sötkörsbär": "Cherry", "surkörsbär": "Cherry", "cherry tree": "Cherry",
   en: "Juniper", enbuske: "Juniper", daglilja: "Daylily", dagliljor: "Daylily", hemerocallis: "Daylily", solhatt: "Coneflower", "röd solhatt": "Coneflower", echinacea: "Coneflower", rudbeckia: "Black-eyed Susan", "strålrudbeckia": "Black-eyed Susan", "gul solhatt": "Black-eyed Susan",
-  "svärmorstunga": "Snake plant", "svärmors tunga": "Snake plant", "sansevieria": "Snake plant", "garderobsblomma": "ZZ plant", "zamioculcas": "ZZ plant", "orkidé": "Moth orchid", "brudorkidé": "Moth orchid", "phalaenopsis": "Moth orchid", "orchid": "Moth orchid", "pelargon": "Pelargonium", "zonalpelargon": "Pelargonium", "fiolfikus": "Fiddle-leaf fig", "ficus lyrata": "Fiddle-leaf fig", "fredskalla": "Peace lily", "spathiphyllum": "Peace lily", "gullranka": "Golden pothos", "golden pothos, hanging": "Golden pothos", "epipremnum": "Golden pothos", "ampellilja": "Spider plant", "paraplyaralia": "Dwarf umbrella tree", "schefflera": "Dwarf umbrella tree", "elefantfot": "Ponytail palm", "beaucarnea": "Ponytail palm", "aloe": "Aloe vera", "kaktus": "Cactus", "column cactus": "Cactus", "pelarkaktus": "Cactus", "julstjärna": "Poinsettia", "hyacint": "Hyacinth", "hippeastrum": "Amaryllis", "kanariepalm": "Canary palm", "yucca": "Spineless yucca", "elefantöra": "Elephant ear", "spjutbräken": "Boston fern",
+  "svärmorstunga": "Snake plant", "svärmors tunga": "Snake plant", "sansevieria": "Snake plant", "garderobsblomma": "ZZ plant", "zamioculcas": "ZZ plant", "orkidé": "Moth orchid", "brudorkidé": "Moth orchid", "phalaenopsis": "Moth orchid", "orchid": "Moth orchid", "pelargon": "Pelargonium", "zonalpelargon": "Pelargonium", "fiolfikus": "Fiddle-leaf fig", "fredskalla": "Peace lily", "spathiphyllum": "Peace lily", "gullranka": "Golden pothos", "golden pothos, hanging": "Golden pothos", "epipremnum": "Golden pothos", "ampellilja": "Spider plant", "paraplyaralia": "Dwarf umbrella tree", "schefflera": "Dwarf umbrella tree", "elefantfot": "Ponytail palm", "beaucarnea": "Ponytail palm", "aloe": "Aloe vera", "kaktus": "Cactus", "column cactus": "Cactus", "pelarkaktus": "Cactus", "julstjärna": "Poinsettia", "hyacint": "Hyacinth", "hippeastrum": "Amaryllis", "kanariepalm": "Canary palm", "yucca": "Spineless yucca", "elefantöra": "Elephant ear", "spjutbräken": "Boston fern",
   "lupin": "Lupin", "lupiner": "Lupin", "lupine": "Lupin", "lupins": "Lupin", "trädgårdslupin": "Lupin", "blomsterlupin": "Lupin",
   "dahlia": "Dahlia", "dahlior": "Dahlia", "dahlias": "Dahlia",
   "astilbe": "Astilbe", "astilbes": "Astilbe", "trädgårdsastilbe": "Astilbe",
   "sunflower": "Sunflower", "solros": "Sunflower", "solrosor": "Sunflower", "sunflowers": "Sunflower",
   "petunia": "Petunia", "petunior": "Petunia", "petunias": "Petunia",
   "pot marigold": "Pot marigold", "ringblomma": "Pot marigold", "ringblommor": "Pot marigold", "calendula": "Pot marigold",
-  "christmas rose": "Christmas rose", "julros": "Christmas rose", "julrosor": "Christmas rose", "helleborus niger": "Christmas rose",
+  "christmas rose": "Christmas rose", "julros": "Christmas rose", "julrosor": "Christmas rose",
   "crocuses": "Crocuses", "krokus": "Crocuses", "krokusar": "Crocuses", "crocus": "Crocuses", "vårkrokus": "Crocuses",
   "snowdrops": "Snowdrops", "snödroppe": "Snowdrops", "snödroppar": "Snowdrops", "snowdrop": "Snowdrops", "galanthus": "Snowdrops",
   "heather": "Heather", "ljung": "Heather", "calluna": "Heather", "höstljung": "Heather",
   "grapevine": "Grapevine", "vinranka": "Grapevine", "vinrankor": "Grapevine", "vindruva": "Grapevine", "vindruvor": "Grapevine", "vinstock": "Grapevine", "grape": "Grapevine", "grapes": "Grapevine",
   "honeysuckle": "Honeysuckle", "kaprifol": "Honeysuckle", "vildkaprifol": "Honeysuckle",
-  "ivy": "Ivy", "murgröna": "Ivy", "hedera helix": "Ivy", "english ivy": "Ivy",
+  "ivy": "Ivy", "murgröna": "Ivy", "english ivy": "Ivy",
   "magnolia": "Magnolia", "magnoliaträd": "Magnolia", "saucer magnolia": "Magnolia",
   "potato plant": "Potato plant", "potatis": "Potato plant", "potatisplanta": "Potato plant", "potato": "Potato plant", "potatoes": "Potato plant",
   "cucumber plant": "Cucumber plant", "gurka": "Cucumber plant", "gurkor": "Cucumber plant", "gurkplanta": "Cucumber plant", "cucumber": "Cucumber plant", "cucumbers": "Cucumber plant",
@@ -252,29 +266,36 @@ const SAME = { "äpple": "Apple", "päron": "Pear", plommon: "Plum", "blåbär":
   "thyme": "Thyme", "timjan": "Thyme", "kryddtimjan": "Thyme",
   "mint": "Mint", "mynta": "Mint", "grönmynta": "Mint", "spearmint": "Mint",
   "dill": "Dill", "dillkrona": "Dill", "krondill": "Dill",
-  "dragon tree": "Dragon tree", "drakträd": "Dragon tree", "kantdracena": "Dragon tree", "dracaena marginata": "Dragon tree",
-  "rubber plant": "Rubber plant", "gummifikus": "Rubber plant", "gummiträd": "Rubber plant", "ficus elastica": "Rubber plant",
-  "olive tree": "Olive tree", "oliv": "Olive tree", "oliver": "Olive tree", "olivträd": "Olive tree", "olive": "Olive tree", "olives": "Olive tree", "olea europaea": "Olive tree",
-  "lemon tree": "Lemon tree", "citron": "Lemon tree", "citroner": "Lemon tree", "citronträd": "Lemon tree", "lemon": "Lemon tree", "lemons": "Lemon tree", "citrus limon": "Lemon tree", "citrus × limon": "Lemon tree",
-  "orange tree": "Orange tree", "apelsin": "Orange tree", "apelsiner": "Orange tree", "apelsinträd": "Orange tree", "sweet orange": "Orange tree", "citrus sinensis": "Orange tree", "citrus × sinensis": "Orange tree",
-  "fig tree": "Fig tree", "fikon": "Fig tree", "fikonträd": "Fig tree", "fikonbuske": "Fig tree", "fig": "Fig tree", "figs": "Fig tree", "common fig": "Fig tree", "ficus carica": "Fig tree",
-  "pomegranate": "Pomegranate", "granatäpple": "Pomegranate", "granatäppelträd": "Pomegranate", "granatäppelbuske": "Pomegranate", "pomegranate tree": "Pomegranate", "punica granatum": "Pomegranate",
-  "almond tree": "Almond tree", "mandelträd": "Almond tree", "almond": "Almond tree", "sweet almond": "Almond tree", "prunus dulcis": "Almond tree",
-  "bay laurel": "Bay laurel", "lagerträd": "Bay laurel", "lagerbuske": "Bay laurel", "bay tree": "Bay laurel", "sweet bay": "Bay laurel", "laurus nobilis": "Bay laurel",
-  "italian cypress": "Italian cypress", "äkta cypress": "Italian cypress", "italiensk cypress": "Italian cypress", "mediterranean cypress": "Italian cypress", "cupressus sempervirens": "Italian cypress",
-  "silver dollar gum": "Silver dollar gum", "silverdollareukalyptus": "Silver dollar gum", "silver dollar eucalyptus": "Silver dollar gum", "eucalyptus cinerea": "Silver dollar gum",
-  "oleander": "Oleander", "nerium": "Oleander", "nerium oleander": "Oleander",
-  "chinese hibiscus": "Chinese hibiscus", "kinesisk hibiskus": "Chinese hibiscus", "tropical hibiscus": "Chinese hibiscus", "hibiscus rosa-sinensis": "Chinese hibiscus",
-  "crimson bottlebrush": "Crimson bottlebrush", "röd lampborstbuske": "Crimson bottlebrush", "callistemon citrinus": "Crimson bottlebrush", "melaleuca citrina": "Crimson bottlebrush",
-  "bougainvillea": "Bougainvillea", "bougainvilla": "Bougainvillea", "bougainvillea glabra": "Bougainvillea",
-  "common jasmine": "Common jasmine", "äkta jasmin": "Common jasmine", "poet's jasmine": "Common jasmine", "jasminum officinale": "Common jasmine",
-  "century plant": "Century plant", "amerikansk agave": "Century plant", "american agave": "Century plant", "agave americana": "Century plant",
+  "dragon tree": "Dragon tree", "drakträd": "Dragon tree", "kantdracena": "Dragon tree",
+  "rubber plant": "Rubber plant", "gummifikus": "Rubber plant", "gummiträd": "Rubber plant",
+  "olive tree": "Olive tree", "oliv": "Olive tree", "oliver": "Olive tree", "olivträd": "Olive tree", "olive": "Olive tree", "olives": "Olive tree",
+  "lemon tree": "Lemon tree", "citron": "Lemon tree", "citroner": "Lemon tree", "citronträd": "Lemon tree", "lemon": "Lemon tree", "lemons": "Lemon tree",
+  "orange tree": "Orange tree", "apelsin": "Orange tree", "apelsiner": "Orange tree", "apelsinträd": "Orange tree", "sweet orange": "Orange tree",
+  "fig tree": "Fig tree", "fikon": "Fig tree", "fikonträd": "Fig tree", "fikonbuske": "Fig tree", "fig": "Fig tree", "figs": "Fig tree", "common fig": "Fig tree",
+  "pomegranate": "Pomegranate", "granatäpple": "Pomegranate", "granatäppelträd": "Pomegranate", "granatäppelbuske": "Pomegranate", "pomegranate tree": "Pomegranate",
+  "almond tree": "Almond tree", "mandelträd": "Almond tree", "almond": "Almond tree", "sweet almond": "Almond tree",
+  "bay laurel": "Bay laurel", "lagerträd": "Bay laurel", "lagerbuske": "Bay laurel", "bay tree": "Bay laurel", "sweet bay": "Bay laurel",
+  "italian cypress": "Italian cypress", "äkta cypress": "Italian cypress", "italiensk cypress": "Italian cypress", "mediterranean cypress": "Italian cypress",
+  "silver dollar gum": "Silver dollar gum", "silverdollareukalyptus": "Silver dollar gum", "silver dollar eucalyptus": "Silver dollar gum",
+  "oleander": "Oleander", "nerium": "Oleander",
+  "chinese hibiscus": "Chinese hibiscus", "kinesisk hibiskus": "Chinese hibiscus", "tropical hibiscus": "Chinese hibiscus",
+  "crimson bottlebrush": "Crimson bottlebrush", "röd lampborstbuske": "Crimson bottlebrush",
+  "bougainvillea": "Bougainvillea", "bougainvilla": "Bougainvillea",
+  "common jasmine": "Common jasmine", "äkta jasmin": "Common jasmine", "poet's jasmine": "Common jasmine",
+  "century plant": "Century plant", "amerikansk agave": "Century plant", "american agave": "Century plant",
   "agapanthus": "Agapanthus", "afrikas blå lilja": "Agapanthus", "african lily": "Agapanthus", "lily of the nile": "Agapanthus",
-  "canary island date palm": "Canary Island date palm", "kanarisk dadelpalm": "Canary Island date palm", "phoenix canariensis": "Canary Island date palm",
-  "mexican fan palm": "Mexican fan palm", "mexikansk solfjäderspalm": "Mexican fan palm", "washingtonia robusta": "Mexican fan palm", "washington palm": "Mexican fan palm", "washingtoniapalm": "Mexican fan palm",
-  "windmill palm": "Windmill palm", "väderkvarnspalm": "Windmill palm", "chusan palm": "Windmill palm", "trachycarpus fortunei": "Windmill palm" };
+  "canary island date palm": "Canary Island date palm", "kanarisk dadelpalm": "Canary Island date palm",
+  "mexican fan palm": "Mexican fan palm", "mexikansk solfjäderspalm": "Mexican fan palm", "washington palm": "Mexican fan palm", "washingtoniapalm": "Mexican fan palm",
+  "windmill palm": "Windmill palm", "väderkvarnspalm": "Windmill palm", "chusan palm": "Windmill palm" };
+const SPECIES = new Set([...Object.keys(SAME), ...Object.values(SAME).map((s) => s.toLowerCase())]);
+const LATIN = new WeakMap();   // a care table → its rows by their Latin name
+const simple = (text) => text.replace(/\s*(?:["“”„‘(,/]|(?<=\s)['’\p{Lu}]).*$/u, "").toLowerCase().replace(/ [x×] ?/, " ").trim();
+/** The care of the plant: by its type, then its Latin name, then its name. */
 export function skotsel(tabell, v) {
   if (!tabell || !v) return null;
-  for (const name of [v.type, v.nameLabel]) { const own = name && (tabell[name] || tabell[SAME[name.trim().toLowerCase()]]); if (own) return own; }
-  return null;
+  if (!LATIN.has(tabell)) LATIN.set(tabell, new Map(Object.values(tabell).filter((r) => r.latin).map((r) => [simple(r.latin), r])));
+  const words = plantWords(), row = (name) => name && (tabell[name] || tabell[SAME[name.trim().toLowerCase()]]);
+  const other = (text) => { const p = text && words?.plantIn(text); return text && LATIN.get(tabell).get(simple(text)) || (p?.sure ? row(p.name) : null) || (p && !p.group ? undefined : null); };
+  const own = row(v.type) || other(v.type); if (own !== null) return own || null;
+  return other(v.latin) || row(v.nameLabel) || other(v.nameLabel) || null;
 }

@@ -2,6 +2,7 @@ const {min,max,round,abs,hypot} = Math;
 
 import { planMode, bodyOf, surface, drawerY, roofMaterial } from "./planbuild.js";
 import { facade } from "./planbuild-materials.js";
+import { FLAT_UP } from "./edge-fields.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -30,7 +31,7 @@ function buildRoof(d, plan, k, m, VH, several) {
     const a = corners.map(([x,y,z])=>{const [u,v]=m([x,z]); return [u,y,v]});
     add((wall?"gable_":"roof_")+suffix+i,wall?"wall":mat,a,a.map(q=>q.map((v,j)=>v+offset[j])),!wall);
   });
-  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter(q => q.type === "chimney" || q.type === "skylight") } }, m, { drawer: [X0, Z0, X1, Z1], mat, roofY: () => TH, ridgeY: TH, downwards: () => [0, 1] });
+  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter(q => q.type === "chimney" || q.type === "skylight") } }, m, { drawer: [X0, Z0, X1, Z1], mat, roofY: () => TH + (k.roof.up || FLAT_UP), ridgeY: TH + (k.roof.up || FLAT_UP), downwards: () => [0, 1] });
   const floorArea = plan.room.filter(r => r.storey === peak && bodyOf(plan, r) === k).reduce((s, r) => s + abs(surface(r.p)), 0);
   if (floorArea && floorArea < 0.85 * (X1 - X0 - 2 * hv) * (Z1 - Z0 - 2 * hv)) (d.warnings ||= []).push({ type: "ej_rektangel", body: k.id });
 

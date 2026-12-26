@@ -88,7 +88,9 @@ test('the ground slopes a little, and is level at the house and under the patio'
   const { d, m } = await world(), rise = (x, z) => G.groundRise(d, ...m([x, z])); assert.ok(G.slopes(d));
   const [low, high] = G.span(d); assert.ok(high >= 0.3 && high <= 0.6 && low >= -0.6, `${low} to ${high}`); assert.ok(rise(-4, -4) > 0.25);
   for (const [x, z] of [[7.5, 9.5], [17, 9.5], [23.5, 3.5], [3, 11.3], [1, 9.6], [5, 13]]) assert.ok(Math.abs(rise(x, z)) < 0.03, `${x}, ${z}: ${rise(x, z)}`);
-  for (const f of villa.furniture.filter((q) => !villa.room.some((r) => inside([q.x, q.z], r.p)))) assert.ok(f.y >= d.mark.level && f.y <= d.mark.level + 0.05, `${f.name} stands on the ground, not in the air: ${f.y}`);
+  const lamp = (f) => /WallLamp$/.test(f.type), wallAt = (f) => Math.min(...villa.wallList.map((w) => line([f.x, f.z], [w.a, w.b]) - w.t / 2 - f.m[1] / 200));
+  for (const f of villa.furniture.filter(lamp)) assert.ok(Math.abs(wallAt(f)) < 0.02 && f.y > 1.4 && f.y < 2.2, `${f.name} sits on a wall: ${wallAt(f)}, ${f.y}`);
+  for (const f of villa.furniture.filter((q) => !lamp(q) && !villa.room.some((r) => inside([q.x, q.z], r.p)))) assert.ok(f.y >= d.mark.level && f.y <= d.mark.level + 0.05, `${f.name} stands on the ground, not in the air: ${f.y}`);
 });
 
 test('the house drawer takes the file as it is, and saves the same plot again', () => {

@@ -10,6 +10,8 @@ import { say } from "./lang.js";
 
 /* What is a part of the wall is drawn in the house planner and is never a thing on its own. The words for it lead there. */
 const IN_THE_WALL = { garageDoor: { nameLabel: "Garage door", search: ["garageport", "garageportar", "garagedörr", "port till garage", "overhead door"], shelf: "wall" } };
+/* What belongs to it has its name first: a garage door is not a garage door opener, so the word for the door alone still leads to the planner. */
+const BELONGS = new Set(["garageDoorOpener"]);
 const WALL_TEXT = { garageDoor: "A garage door is a part of the wall. Draw the house, put a door on the wall and choose Garage door as its type." };
 const MORE = `<button type="button" data-fm="morehits">Show more</button>`, plainWords = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const KEPT = "sg_fm_used", RECENT = 6, PAGE = 24;
@@ -75,7 +77,7 @@ export const WHAT = {
     if (!this.finder || this.finder.key !== key) this.finder = { key, find: makeFinder({ ...TYPES, ...mine }, SHELVES, say), wall: makeFinder(IN_THE_WALL, { wall: { name: "", search: [] } }, say) };
     const found = this.finder.find(text), q = text.trim(), model = modelWords(text), words = plainWords(q);
     const called = (id) => { const t = mine[id] || TYPES[id]; return [t.nameLabel, say(t.nameLabel), ...(t.search || [])].some((s) => plainWords(s).some((w) => words.includes(w))); };   // a maker is not a thing: only what has the very word is
-    const wall = this.finder.wall(text), part = found.near && !wall.near ? wall.hits[0] : null;
+    const wall = this.finder.wall(text), part = !wall.near && (found.near || found.hits.every((id) => BELONGS.has(id))) ? wall.hits[0] : null;
     if (part) return { text: say(WALL_TEXT[part]), more: false, wait: false, html: `<div class="fmtyp">${inTheWall(part)}</div>` };
     const needed = found.near || model.any, here = !!catalogEntries() || !!this.lampsGone, lampList = needed && here ? lampAnswers(q) : [], wait = needed && !here;
     const hits = found.near ? (model.only || lampList.length ? [] : found.hits) : model.alone ? found.hits.filter(called) : found.hits;

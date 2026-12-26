@@ -5,9 +5,11 @@ import { normBeds, bedPlacement } from "./rabattdata.js";
 import { normYard, buildYard } from "./planbygge-yard.js";
 import { planMode, triangles, inside, drawerY, buildHouse, normPlan } from "./planbuild.js";
 import { along as edge, drawnHeights, groundRise, refine } from "./ground-height.js";
+import { kerb } from "./kerb.js";
+import { kerbFields } from "./edge-fields.js";
 
 const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "pool", "water"];
-const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString"];
+const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString", "kerb"];
 const SPECIES_LIST = { pine: "Pine", spruce: "Spruce", birch: "Birch", rowan: "Rowan", maple: "Maple", young: "Young tree", thuja: "Thuja", shrub: "Shrub" };
 
 const LAYER = { asphalt: 0, gravel: 1, sand: 2, grass: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
@@ -16,12 +18,18 @@ export const MATERIAL = {
   sand: { c: "#d9c9a0" }, water: { c: "#4f8fb8" }, wood: { c: "#9a7350" }, hedge: { c: "#3f6a3a" }, masonry: { c: "#9c9690" },
 };
 const SNOW = "#e6eefa";
+/** How high a surface lies when nobody has said anything else, in metres above the ground: each kind a centimetre above the one before, so that they can lie on each other. */
+export const surfaceHeight = (sort) => 0.01 * ((LAYER[sort] || 0) + 1);
+export const SURFACE_H = [0, 0.5], isWet = (sort) => sort === "pool" || sort === "water";
+const HEX = /^#[0-9a-f]{6}$/i;
 
 const number = (v, min, max, std) => { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? std : Math.min(max, Math.max(min, n)); };
 const point = (q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]) && Math.abs(q[0]) <= 200 && Math.abs(q[1]) <= 200;
 const line = (p, min) => { const u = Array.isArray(p) ? p.filter(point).slice(0, 64).map((q) => [q[0], q[1]]) : []; return u.length >= min ? u : null; };
 const itemList = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 const nameId = (x, i, p) => (typeof x.id === "string" && /^[A-Za-z0-9-]{1,30}$/.test(x.id) ? x.id : p + (i + 1));
+/** A plant in the home's own list, which has an id of its own and no entity. */
+const plantId = (v) => (typeof v === "string" && /^[\w-]{1,60}$/.test(v) ? v : undefined);
 const ent = (v, domain) => (typeof v === "string" && new RegExp(`^${domain}\\.[a-z0-9_]{1,80}$`).test(v) ? v : undefined);
 
 export function normOutdoor(plan) {
@@ -30,21 +38,21 @@ export function normOutdoor(plan) {
   if (t) u.plot = t;
   itemList(plan.mark).forEach((m, i) => {
     const p = line(m.p, 3);
-    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4) });
+    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4), ...(isWet(m.sort) ? {} : { ...(HEX.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}), ...(m.h == null || m.h === "" || !Number.isFinite(Number(m.h)) ? {} : { h: number(m.h, ...SURFACE_H) }) }) });
   });
   itemList(plan.deck).forEach((m, i) => {
     const p = line(m.p, 3); if (!p) return;
     const tr = m.stairs && typeof m.stairs === "object" ? { edge: Math.round(number(m.stairs.edge, 0, p.length - 1, 0)), pos: number(m.stairs.pos, 0, 200, 0.5), width: number(m.stairs.width, 0.5, 6, 1.2) } : null;
-    u.deck.push({ id: nameId(m, i, "d"), p, h: number(m.h, 0, 3, 0.3), railing: m.railing === "none" || m.railing === "alla" ? m.railing : "auto", stairs: tr });
+    u.deck.push({ id: nameId(m, i, "d"), p, h: number(m.h, 0, 3, 0.3), railing: m.railing === "none" || m.railing === "alla" ? m.railing : "auto", stairs: tr, ...(/^#[0-9a-f]{6}$/i.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}) });
   });
   itemList(plan.lines).forEach((m, i) => {
     const p = line(m.p, 2);
-    if (p && LINES.includes(m.sort)) u.lines.push({ id: nameId(m, i, "l"), sort: m.sort, p, h: number(m.h, 0.2, 3, m.sort === "privacyScreen" ? 1.8 : 1.1), ent: ent(m.ent, "light") });
+    if (p && LINES.includes(m.sort)) u.lines.push({ id: nameId(m, i, "l"), sort: m.sort, p, h: number(m.h, 0.2, 3, m.sort === "privacyScreen" ? 1.8 : 1.1), ent: ent(m.ent, "light"), ...(m.sort === "kerb" ? kerbFields(m) : {}) });
   });
   itemList(plan.tree).forEach((m) => {
     if (!point([m.x, m.z]) || !SPECIES_LIST[m.species]) return;
     const nameLabel = String(m.nameLabel || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60);
-    u.tree.push({ species: m.species, x: m.x, z: m.z, h: number(m.h, 0.5, 30, m.species === "shrub" ? 1.2 : 5), r: number(m.r, 0.2, 10, 0), nameLabel, ent: ent(m.ent, "sensor"),
+    u.tree.push({ species: m.species, x: m.x, z: m.z, h: number(m.h, 0.5, 30, m.species === "shrub" ? 1.2 : 5), r: number(m.r, 0.2, 10, 0), nameLabel, ent: ent(m.ent, "sensor") || plantId(m.ent),
       lamps: list2(m.lamps) });
   });
   u.height = itemList(plan.height).filter((h) => point([h.x, h.z])).map((h) => ({ x: h.x, z: h.z, h: number(h.h, -10, 10, 0) }));
@@ -65,7 +73,7 @@ export function buildGround(d, plan, yard) {
   let ring = u.plot && u.plot.length > 2 ? u.plot.map(m) : [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
   if (points.length) Object.assign(d.mark, { heights: drawnHeights(points, house), outline: ring });
   const H = (x, z) => groundRise(d, x, z);
-  const cm = (v) => Math.round(v * 100), high = points.length ? (v) => Math.round(v * 1000) / 10 : cm;   // a slope is not cut into steps of a centimetre
+  const cm = (v) => Math.round(v * 100), high = points.length || u.mark.some((q) => q.h != null) ? (v) => Math.round(v * 1000) / 10 : cm;   // a slope is not cut into steps of a centimetre
   const newItem = (n, mat, part, snow) => { d.object.push({ n, d: part.map((q) => ({ m: mat, ...q })) }); if (snow) d.snow[n] = SNOW; };
 
   const surface = (pp, over, under) => {
@@ -101,9 +109,9 @@ export function buildGround(d, plan, yard) {
     newItem("ground_plot", "mark", [surface(ring, -0, -0.02)], true);
   }
   for (const y of u.mark) {
-    const pp = y.p.map(m), over = 0.01 * (LAYER[y.sort] + 1), pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`;
-    const water = pool || y.sort === "water";
-    newItem(n, water ? "water" : y.sort, [surface(pp, over, over - 0.02)], !water);
+    const pp = y.p.map(m), over = y.h ?? surfaceHeight(y.sort), pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`, water = isWet(y.sort);
+    const mat = water ? "water" : y.colour ? `fm_${y.colour.slice(1)}__${y.sort}` : y.sort; if (y.colour) d.material[mat] = { c: y.colour };   // the texture is read after the two underscores
+    newItem(n, mat, [surface(pp, over, y.h == null ? over - 0.02 : Math.min(over - 0.02, -0.01))], !water);   // one that lies high has an edge all the way down
     if (pool) newItem(`mark_kant_${y.id}`, "tiles", pp.map((q, k) => bit(q, pp[(k + 1) % pp.length], 0.3, 0, over + 0.08)), true);
   }
 
@@ -117,7 +125,9 @@ export function buildGround(d, plan, yard) {
     for (const y1 of [g + h, g + Math.max(0, h - 0.15)]) for (const [x, z] of planks.p) pos.push(cm(x), cm(y1), cm(z));
     const idx = [...planks.i, ...planks.i.map((k) => k + n)];
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; idx.push(k, k2, n + k2, k, n + k2, n + k); }
-    newItem(`dack_${y.id}`, "wood", [{ p: pos, i: idx }], true);
+    // a colour of its own: boards in that colour, named as a model from the catalogue names them (material-names.js)
+    const wood = y.colour ? `fm_${y.colour.slice(1)}__wood` : "wood"; if (y.colour) d.material[wood] = { c: y.colour };
+    newItem(`dack_${y.id}`, wood, [{ p: pos, i: idx }], true);
     const tr = y.stairs && h > 0.2 ? y.stairs : null, railings = [];
     pp.forEach((a, k) => {
       const b = pp[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -126,14 +136,14 @@ export function buildGround(d, plan, yard) {
       const pieces = tr && tr.edge === k ? [[0, Math.min(tr.pos, L)], [Math.min(tr.pos + tr.width, L), L]] : [[0, L]];
       for (const [s0, s1] of pieces) if (s1 - s0 > 0.1) railings.push(...theRow(along(a, b, s0), along(a, b, s1), h, 0.95, [0.5, 0.95], 0.05));
     });
-    if (railings.length) newItem(`racke_${y.id}`, "wood", railings);
+    if (railings.length) newItem(`racke_${y.id}`, wood, railings);
     if (tr) {
       const a = pp[tr.edge], b = pp[(tr.edge + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const s0 = Math.min(tr.pos, Math.max(0, L - tr.width)), width = Math.min(tr.width, L), p0 = along(a, b, s0), p1 = along(a, b, s0 + width);
       let nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
       if (inside([(p0[0] + p1[0]) / 2 + nx * 0.1, (p0[1] + p1[1]) / 2 + nz * 0.1], pp)) { nx = -nx; nz = -nz; }
       const step = Math.max(1, Math.ceil(h / 0.18) - 1), up = h / (step + 1), out = (q, s) => [q[0] + nx * s, q[1] + nz * s];
-      newItem(`trappa_${y.id}`, "wood", Array.from({ length: step }, (_, i) => bit(out(p0, 0.14 + i * 0.28), out(p1, 0.14 + i * 0.28), 0.28, 0, h - (i + 1) * up)), true);
+      newItem(`trappa_${y.id}`, wood, Array.from({ length: step }, (_, i) => bit(out(p0, 0.14 + i * 0.28), out(p1, 0.14 + i * 0.28), 0.28, 0, h - (i + 1) * up)), true);
     }
   }
 
@@ -145,6 +155,9 @@ export function buildGround(d, plan, yard) {
       for (const [a, b] of seg) for (const [q] of parts(a, b, 0.3)) p.push([q[0], mark + H(q[0], q[1]) + l.h, q[1]]);
       const b = pp[pp.length - 1]; p.push([b[0], mark + H(b[0], b[1]) + l.h, b[1]]);
       d.outdoorLamps.push({ ent: [l.ent], style: "lightString", p: p.map((q) => q.map((v) => Math.round(v * 100) / 100)) });
+    } else if (l.sort === "kerb") {
+      const mat = l.colour ? `fm_${l.colour.slice(1)}__concrete` : "concrete", part = kerb(d, pp, l); if (l.colour) d.material[mat] = { c: l.colour };
+      if (part) newItem(`mark_kerb_${l.id}`, mat, [part]);
     } else if (l.sort === "fence") newItem(`staket_${l.id}`, "wood", seg.flatMap(([a, b]) => theRow(a, b, 0, l.h, [l.h * 0.25, l.h * 0.6, l.h - 0.07], 0.04)));
     else {
       const [nameLabel, mat, w] = l.sort === "hedge" ? ["hedge", "hedge", 0.6] : l.sort === "masonry" ? ["masonry", "masonry", 0.25] : ["protection", "wood", 0.08];

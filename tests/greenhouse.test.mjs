@@ -28,6 +28,26 @@ test('what is placed in a greenhouse stands on the ground, not on the roof, also
     for (const x of [-0.6, 0, 0.3, 0.6]) { m.fresh(); m.chooseType(type); m.draft.x = x; m.land(true); assert.ok(Math.abs(m.draft.y) < 0.05, `${type} at ${x}: ${m.draft.y}`); }
   }
 });
+const SMALL = ['windowLamp', 'globeLamp', 'babyCamera', 'candleLantern', 'chives', 'basil', 'parsley', 'thyme', 'mint'], table = (h = 74, more = {}) => ({ fm_table001: item('diningTable', 0, 0, { m: [200, 95, h], ...more }) });
+test('what belongs on a table lands on it, and on the floor where no table is', () => {
+  for (const type of SMALL) {
+    const { m } = garden(table()); m.fresh(); m.chooseType(type); m.draft.x = 0.3; m.draft.z = 0; m.land(true); assert.ok(Math.abs(m.draft.y - 0.74) < 0.02, `${type} on the table: ${m.draft.y}`);
+    m.draft.x = 3; m.land(true); assert.ok(Math.abs(m.draft.y) < 0.02, `${type} beside it: ${m.draft.y}`); const bare = garden({}).m; bare.fresh(); bare.chooseType(type); bare.land(true); assert.ok(Math.abs(bare.draft.y) < 0.02, `${type} without a table: ${bare.draft.y}`);
+  }
+});
+test('what was placed before a table caught it stays where it was saved, also when it is opened, turned and gets another colour', () => {
+  for (const type of SMALL) for (const y of [0, 0.4, 0.74, 1.3]) {
+    const saved = item(type, 0.3, 0, { y }), { m, k } = garden({ ...table(), fm_old00001: structuredClone(saved) }); k._readStop = () => false; m.openUp('fm_old00001'); assert.equal(m.draft.y, y, `${type} opened at ${y}`);
+    m.turn(90); m.draft.f = ['#123456', '#654321']; assert.equal(m.draft.aimDir, 90); assert.equal(m.draft.y, y, `${type} at ${y} became ${m.draft.y}`); if (y > 0.8) { m.draft.x = 3; m.land(true); assert.ok(Math.abs(m.draft.y - y) < 0.02, `${type} hung at ${y} and keeps its height when it is moved: ${m.draft.y}`); }
+  }
+});
+test('on a terrace it lands on the table or the ground under a roof, a parasol, an awning or a tent, never on top of them', () => {
+  for (const cover of ['patioRoof', 'sheetPatioRoof', 'cornerPatioRoofLeft', 'cornerPatioRoofRight', 'carport', 'parasol', 'yardParasol', 'cantileverParasol', 'partyTent', 'awningOpen']) for (const type of ['candleLantern', 'basil', 'globeLamp']) {
+    const above = { fm_cover001: item(cover, 0, 0, { y: cover === 'awningOpen' ? 2 : 0 }) }, put = (layer, x) => { const { m } = garden(layer); m.fresh(); m.chooseType(type); m.draft.x = x; m.draft.z = 0.2; m.land(true); return m.draft.y; };
+    assert.ok(Math.abs(put(above, 0.4)) < 0.05, `${type} under ${cover}: ${put(above, 0.4)}`); assert.ok(Math.abs(put({ ...above, ...table(72) }, 0.4) - 0.72) < 0.03, `${type} on a table under ${cover}`);
+  }
+  const { m } = garden({ fm_store001: item('yardWoodStore', 0, 0) }); m.fresh(); m.chooseType('candleLantern'); m.draft.x = 0; m.draft.z = 0; m.land(true); assert.ok(m.draft.y > 1, 'on a low store with walls it still stands on top');
+});
 test('a tap goes through the glass to what stands in the greenhouse, and to nothing outside it', () => {
   for (const aimDir of [0, 30, 90]) {
     const a = aimDir * Math.PI / 180, at = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)], [x, z] = at(0.45, 0.8), [ox, oz] = at(2.4, 0.8);

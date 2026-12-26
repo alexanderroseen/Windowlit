@@ -5,7 +5,7 @@ import { ask } from "./style.js";
 import { say } from "./lang.js";
 import { groundAt } from "./ground-height.js";
 
-const KEY = "sg_utkast";
+const KEY = "sg_utkast", SOURCE = () => import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.3 17.3 3l3.7 3.7L6.7 21zM6.7 18.4l1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1L17.3 5.8z"/></svg>';
 const CATALOG = [
   ["outdoorKitchen", "Outdoor kitchen (bench)", 3.0, 0.7, 0.9], ["grill", "Grill", 1.3, 0.6, 1.1], ["table", "Dining table for six", 1.8, 0.9, 0.75],
@@ -28,6 +28,48 @@ function norm(v) {
     out.draft.push({ id: u.id, nameLabel: String(u.nameLabel || "Draft").slice(0, 40), move, freshOnes });
   }
   return out;
+}
+
+/** The things of the house that a draft moves, removes or copies. What is only added says nothing about which house it is for. */
+const refs = (u) => [...Object.keys(u.move), ...u.freshOnes.map((x) => x.trunk).filter(Boolean)];
+const inNames = (names, trunk) => names.some((n) => n === trunk || n.startsWith(trunk + "_"));
+/** The names of everything in a house that is not shown: its drawing, or the house file of the main house, and what has been added. Throws when it cannot be read. */
+async function namesIn(k, source) {
+  const { readPlan, planIsUsed, buildHouseEverything } = await import("./planbuild.js"), plan = await readPlan(await source.readOut("sg_planritning")), added = Object.keys((await source.readOut("sg_foremal")) || {});
+  let d = null;
+  if (planIsUsed(plan)) d = await buildHouseEverything(plan, {}); else if (!source.house) try { d = await k._retrieveHouse(); } catch (e) { if (e.message != 404) throw e; }
+  return [...((d && d.object) || []).map((o) => o.n), ...added];
+}
+/** Until 26 December 2026 the drafts of all houses were saved together, under the name that is now the main house's. Those whose things are only in another house:
+ *  [{ draft, id, nameLabel }] with the house that has them. Nothing is moved here. In a home with one house only the drafts themselves are read, or the list of houses too when a thing in one of them is gone. */
+export async function strayDrafts(k) {
+  const raw = await k._source(); if (!raw.inHouse) return [];
+  const { adaptSource } = await import("./new-source.js"), of = (id) => (id === (raw.house || "") ? raw : adaptSource(raw.inHouse(id))), names = new Map();
+  const shown = () => [...((k._data && k._data.object) || []).map((o) => o.n), ...Object.keys(k._fmStorage || {}), ...(k._fmHiddenOnes || [])];
+  const namesOf = async (id) => { if (!names.has(id)) names.set(id, id === (raw.house || "") ? shown() : await namesIn(k, of(id))); return names.get(id); };
+  const only = async (l, id, there) => { if (!l.length) return l; const n = await namesOf(id); return l.filter((u) => refs(u).some((t) => inNames(n, t)) === there); };
+  let list = norm(await of("").readOut(KEY)).draft.filter((u) => refs(u).length);
+  if (raw.house) list = await only(list, raw.house, true);   // the cheapest first: the house on the page is already built
+  list = await only(list, "", false); if (!list.length) return [];
+  const houses = ((await raw.readOut("sg_hus_lista")) || []).filter((h) => h && typeof h.id === "string" && h.id && (!raw.house || h.id === raw.house)), out = [];
+  for (const h of houses) try { for (const draft of await only(list, h.id, true)) out.push({ draft, id: h.id, nameLabel: String(h.nameLabel || h.id) }); } catch (e) { console.warn("sg-hus-3d: a house could not be read for its drafts", e); }
+  return out;
+}
+/** Moves a draft from the main house's list to the house it is for: saved there first, taken away here last, and only if nobody has changed it in between. False: it was changed, and is in both. */
+export async function moveDraft(k, id, house) {
+  const { adaptSource } = await import("./new-source.js"), { readAndWrite } = await SOURCE(), raw = await k._source(), of = (h) => adaptSource(raw.inHouse(h)), main = of("");
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), u = norm(await main.readOut(KEY)).draft.find((x) => x.id === id); if (!u) return true;   // another screen has already moved it
+  await readAndWrite(of(house), KEY, (v) => {
+    if (v.draft.some((x) => same({ ...x, id }, u))) return { write: null };   // from a try that did not get further
+    let own = id; for (let n = 2; v.draft.some((x) => x.id === own); n++) own = id + "_" + n;
+    v.draft.push({ ...u, id: own }); v.active ||= own;
+  }, norm);
+  let gone = true;
+  await readAndWrite(main, KEY, (v) => {
+    const now = v.draft.find((x) => x.id === id); gone = !now || same(now, u); if (!now || !gone) return { write: null };
+    v.draft = v.draft.filter((x) => x !== now); if (v.active === id) v.active = v.draft[0] ? v.draft[0].id : null;
+  }, norm);
+  return gone;
 }
 
 function geoOutOf(parts, cx, cz) {
@@ -164,6 +206,30 @@ export default {
     if (!this.U.draft.length) this.U.draft.push(this.newItemDraft());
     if (!this.current()) this.U.active = this.U.draft[0].id;
     this.draftDraw(); this.html = null; this.draw();
+    if (!this.readError) await this.findStrays();
+  },
+  async findStrays() {
+    try { this.mainHere = !!this.k._source && !(await this.k._source()).house; this.strays = this.k._source ? await strayDrafts(this.k) : []; } catch (e) { this.strays = []; console.warn("sg-hus-3d: the drafts of other houses", e); }
+    if (this.k && this.modeKey === "draft") { this.html = null; this.draw(); }
+  },
+  async moveStray(s) {
+    const a = s.draft.nameLabel, b = s.nameLabel;
+    if (!(await ask(this.k, { title: say("Move the draft {a} to {b}?", { a, b }), text: say("Its things are only in {b}. The draft goes there and is no longer in the main house.", { b }), ja: "Move the draft", no: "Cancel" }))) return;
+    try {
+      if (this.spT) { clearTimeout(this.spT); this.spT = 0; await this.writeDraft(this.k); }   // what was just changed goes with it
+      const gone = await moveDraft(this.k, s.draft.id, s.id), here = (await this.k._source()).house || "";
+      if (here) await this.retrieve(); else if (gone) {
+        this.deleted.add(s.draft.id); this.base.delete(s.draft.id); this.U.draft = this.U.draft.filter((x) => x.id !== s.draft.id); if (!this.U.draft.length) this.U.draft.push(this.newItemDraft());
+        if (!this.current()) { this.U.active = this.U.draft[0].id; this.selected = null; }
+      }
+      this.draftDraw(); await this.findStrays();
+      this.notify(gone ? say("The draft {a} is now in {b}.", { a, b }) : say("The draft {a} was changed on another screen just now. It is in both houses.", { a }));
+    } catch (e) { console.error("sg-hus-3d: move draft", e); this.notify("Could not move the draft. It is still in the main house."); }
+  },
+  strayList() {
+    const l = this.strays || []; if (!l.length) return "";
+    return `<div class="plgrp" role="group" aria-labelledby="plstray"><b id="plstray">${say("Drafts from an unknown house ({n})", { n: l.length })}</b><span class="ovs">Saved before each house had its own drafts. Their things are not in the main house.</span>${l.map((s, i) =>
+      `<span class="ovs" style="flex:1 1 12rem">${esc(s.draft.nameLabel)} · ${say("unknown house")}</span><button type="button" data-act="stray" data-n="${i}" aria-label="${esc(say("Move the draft {a} to {b}", { a: s.draft.nameLabel, b: s.nameLabel }))}">${esc(say("Move to {a}", { a: s.nameLabel }))}</button>`).join("")}</div>`;
   },
   async retrieve() {
     try {
@@ -185,6 +251,12 @@ export default {
       if (min === b) { U.draft[i] = u; if (U.active === u.id) this.selected = null; this.swapped = true; continue; }
       const copyOf = Object.assign({}, u, { id: u.id + "_annan", nameLabel: say("{a} (other screen)", { a: u.nameLabel.slice(0, 26) }) }), j = U.draft.findIndex((x) => x.id === copyOf.id);
       if (j < 0) U.draft.push(copyOf); else U.draft[j] = copyOf; this.deleted.delete(copyOf.id); collision = copyOf.nameLabel; this.swapped = true;
+    }
+    // Saved before and gone now: removed on another screen. What has been changed here since then is kept.
+    const there = new Set(v.draft.map((u) => u.id)), gone = new Set(U.draft.map((u) => u.id).filter((id) => !there.has(id) && this.base.has(id) && this.base.get(id) === hasKey.get(id)));
+    if (gone.size) {
+      U.draft = U.draft.filter((u) => !gone.has(u.id)); for (const id of gone) this.base.delete(id); if (!U.draft.length) U.draft.push(this.newItemDraft());
+      if (!this.current()) { U.active = U.draft[0].id; this.selected = null; } this.swapped = true;
     }
     return collision;
   },
@@ -371,9 +443,9 @@ export default {
     }
     if (L === "draft" && u) {
       h += `<p class="plskylt"><b>Draft – the house is unchanged.</b> ${say(this.readError ? "What you move, add and remove here is saved only in the draft (HA not responding – not saved now)." : "What you move, add and remove here is saved only in the draft (in HA, for all admin screens).")}</p>`;
-      h += `<div class="plgrp"><b>Draft</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}</option>`).join("")}</select>
+      h += `<div class="plgrp"><b>Draft</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}${this.mainHere && (this.strays || []).some((s) => s.draft.id === x.id) ? ` · ${say("unknown house")}` : ""}</option>`).join("")}</select>
         <span class="ovform" style="margin:0;flex:1 1 200px"><label>Name<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
-        <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Download (JSON)</button></div>`;
+        <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Download (JSON)</button></div>${this.strayList()}`;
       h += `<div class="plgrp"><b>Add</b><label class="ovs" for="plkat">Item:</label><select id="plkat" data-act="cat">${CATALOG.map(([t, n]) => `<option value="${t}"${t === (this.catChoice || "outdoorKitchen") ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` +
         ((this.catChoice || "outdoorKitchen") === "own" ? `<span class="ovform" style="margin:0;flex:1 1 100%"><label>Width (m)<input id="plb" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[0] : 1}"></label><label>Depth (m)<input id="pld" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[1] : 1}"></label><label>Height (m)<input id="plh" inputmode="decimal" min="0.05" max="10" step="0.05" value="${this.own ? this.own[2] : 1}"></label><label>Name<input id="pln" maxlength="30" value="${esc(this.own ? this.own[3] : "Box")}"></label></span>` : "") +
         `<button type="button" data-act="add">Add in the middle of the view</button></div>`;
@@ -422,6 +494,7 @@ export default {
       ask(this.k, { title: say("Delete the draft {a}?", { a: u.nameLabel }), text: "This cannot be undone. The house is not affected.", ja: "Remove the draft", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
       return;
     }
+    if (a === "stray") { const s = (this.strays || [])[Number(n)]; if (s) this.moveStray(s); return; }
     if (a === "load") return this.load(u);
     if (a === "add") return this.add(u);
     if (a === "sakvisa") { this.choose(n); const s = this.thing(n); if (s) k._flyTo(s.x, s.z, 9); return; }
