@@ -167,6 +167,7 @@ export class StatusRow {
       return;
     }
     if (k._mode.modeKey === modeKey) {
+      if (modeKey === "styr" && !(P && P.v) && k._phoneView?.press()) return;   // a phone: the lit tab folds the panel out and away
       if (k._laptop && k._laptop.turnedOn && k._sheet.v && !k._laptop.statusSheet(k._sheet.v)) k._sheet.close({ silent: true });
       return;
     }

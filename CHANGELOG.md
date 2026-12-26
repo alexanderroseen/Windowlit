@@ -1,5 +1,11 @@
 # Windowlit changelog
 
+## 1.0.1
+
+- On a phone the house in 3D has the screen almost to itself. Search, layers, settings and the 2D plan are under **More** (⋯), the compass and **Reset view** come when you have turned or moved the view, and the panel is folded away until you tap **Control** or pull it up. An alarm and what needs you are always shown. A computer and a wall tablet are as before.
+- On a phone the panel lets go of a room when you have moved the picture away from it.
+- The dots of the rooms no longer lie on top of the buttons for the floors.
+
 ## 1.0.0
 
 The first full version. What you have drawn, chosen and saved in 0.4 is kept.

@@ -195,7 +195,7 @@ async def async_setup_entry(hass, entry):
     if not await hass.async_add_executor_job(_complete, www):
         raise ConfigEntryError(
             "Some of Windowlit's own files are missing in {path}: the last download was probably cut off. "
-            "Your saved home has not been changed. Download Windowlit again in HACS, then restart Home Assistant.".format(path=www.parent),
+            "Your saved home has not been changed. Install Windowlit again from the Marketplace (HACS), then restart Home Assistant.".format(path=www.parent),
             translation_domain=DOMAIN, translation_key="files_missing", translation_placeholders={"path": str(www.parent)})
     running = hass.data.setdefault(DOMAIN, {"active": False})   # stays when the entry is unloaded: open pages still ask
     entry.async_on_unload(diagnostics.watch(running))

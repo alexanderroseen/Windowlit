@@ -358,7 +358,7 @@ class SgHouse3d extends HTMLElement {
       const { demoSource } = await import(DEMO_MODULE + this._sourceTail());
       const o = this._config.demo || {}, dh = this._demohus();
       const plan = dh ? await retrieve(MODEL_REF_URL.replace("/house.json", `/demo_homes/${dh}.json`)) : null;
-      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang(), home: o.home || this._homeConfig })); this._sourceHere();
+      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang(), home: o.home || this._homeConfig, dusk: !!o.dusk })); if (o.dusk) this._sunTime ??= (await import("./fn/demo-dusk.js")).duskAt(o.home || this._homeConfig); this._sourceHere();
     } catch (e) { console.error("sg-hus-3d: the demo source", e); this._sourceFailed("Could not start the demo source. Trying again by itself."); }
   }
 
@@ -1039,7 +1039,7 @@ class SgHouse3d extends HTMLElement {
     c.screenSpacePanning = false;
     c.target.set(...startView(this._data).goal);
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera");
+    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera"); this._lat("phone-view", "phoneView");
     c.zoomToCursor = true;
     c.listenToKeyEvents(this._canvas);
     c.addEventListener("change", () => { this._limit(); this._drawNow(); });
@@ -1329,6 +1329,7 @@ class SgHouse3d extends HTMLElement {
     this._renderer.setSize(w, h, false);
     this._cam.aspect = w / h;
     this._cam.fov = this._card.dataset.bildh === undefined ? (w / h < 1.1 ? 40 : 30) : softAngle(w / h);
+    if (this._phoneView?.on()) this._cam.fov = this._phoneView.angle(w / h, this._cam.fov);
     this._cam.updateProjectionMatrix();
     if (this._composer) {
       this._composer.setPixelRatio(pr);

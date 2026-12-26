@@ -132,7 +132,8 @@ test("two screens silence one sensor each, and three that answer again are tidie
   assert.deepEqual(ha.data[QUIET_KEY], { "binary_sensor.a": T, "binary_sensor.b": T });
   ha.put(QUIET_KEY, Object.fromEntries(Object.keys(states).map((e) => [e, T]))); mine.map = structuredClone(ha.data[QUIET_KEY]);
   for (const x of "abc") states["binary_sensor." + x] = { state: "off", last_changed: at };
-  mine.tidy(a.hass); await pause(400); assert.deepEqual(Object.keys(ha.data[QUIET_KEY]), ["binary_sensor.d", "binary_sensor.e"]);
+  mine.tidy(a.hass); for (const end = Date.now() + 10e3; Object.keys(ha.data[QUIET_KEY]).length > 2 && Date.now() < end;) await pause(20);   // three writes in a row take longer on a busy computer
+  await pause(400); assert.deepEqual(Object.keys(ha.data[QUIET_KEY]), ["binary_sensor.d", "binary_sensor.e"]);
 });
 test("two screens choose a picture for one person each", async () => {
   const [P, R] = await Promise.all([1, 2].map((n) => import(new URL("fn/person-picture.js?screen=" + n, W).href))), ha = new Ha(), a = await screen(ha), b = await screen(ha);

@@ -225,7 +225,7 @@ export class ControlPanel {
     }
     if (this.el.hasAttribute("aria-busy")) this.el.removeAttribute("aria-busy");
     const L = this.modeKey();
-    this.L = L;
+    this.L = L; this.tellPhone();
     // Locks, alarm and other warnings matter even before any room is drawn.
     const hint = groups.length ? "" : `<p role="status">${esc(T(k._hass, k._hass.user?.is_admin
       ? "No rooms yet. Open Plan and choose Draw the house." : "No rooms yet. Ask an administrator to draw the house."))}</p>`;
@@ -234,6 +234,9 @@ export class ControlPanel {
     this.html_ = html; this.el.innerHTML = html;
     if (keyName) { const t = this.el.querySelector(`[data-key="${globalThis.CSS.escape(keyName)}"]`); (t || this.el.querySelector("button") || k._chipsEl).focus({ preventScroll: true }); }
   }
+
+  /** A phone tells how much needs somebody also when this panel is folded away: the same number as in the heading. */
+  tellPhone() { const L = this.L; if (L && this.k._phoneView) this.k._phoneView.need(L.need.length + (L.not ? 1 : 0), L.need.some((p) => p.important)); }
 
   speak(L) {
     if (!this.teller) return;

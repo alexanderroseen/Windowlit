@@ -127,7 +127,7 @@ export async function demoSource(opt = {}) {
     assign(ent, left ? new Date(Date.now() + left * 60000).toISOString() : st === null ? "off" : st, a);
   }
 
-  if (P && sunDraw(Date.now(), lat()) > 0) for (const u of house.outdoorLamps) for (const e of u.ent) S[e].state = "off";   // nobody lights the garden in daylight
+  if (P && !opt.dusk && sunDraw(Date.now(), lat()) > 0) for (const u of house.outdoorLamps) for (const e of u.ent) S[e].state = "off";   // nobody lights the garden in daylight
 
   // The meter counts what the measured appliances draw as well, so that no appliance uses more than the whole home.
   for (const e of meters) S[e].state = String(+S[e].state + Object.values(S).filter((s) => s.attributes.device_class === "power" && !meters.has(s.entity_id) && !flows.has(s.entity_id)).reduce((w, s) => w + (+s.state || 0) * (s.attributes.unit_of_measurement === "kW" ? 1000 : 1), 0));

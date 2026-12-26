@@ -60,6 +60,9 @@ export async function start(w, load = (address) => import(address)) {
   home.addEventListener("change", () => go("home", home.value));
   language.addEventListener("change", () => { try { w.localStorage.removeItem(CARD_LANGUAGE); } catch (e) { /* nothing is saved */ } go("lang", language.value); });
   $("again").addEventListener("click", () => { forget(w); try { w.sessionStorage.setItem(AGAIN, "1"); } catch (e) { /* nothing is saved */ } w.location.reload(); });
+  const menu = $("menu"), shut = () => { if (menu) menu.open = false; };
+  w.addEventListener("pointerdown", (e) => { if (menu?.open && !menu.contains(e.target)) shut(); });
+  w.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu?.open) { shut(); menu.firstElementChild.focus(); } });
   w.addEventListener("pageshow", (e) => { if (e.persisted) w.location.reload(); });
 
   // The card leads to pages of Home Assistant (a device, an automation). Here they do not exist.
@@ -71,7 +74,7 @@ export async function start(w, load = (address) => import(address)) {
   try {
     await load(new URL("windowlit/windowlit-card.js?v=%VERSION%", root).href);
     const card = d.createElement("windowlit-card");
-    card.setConfig({ type: "custom:windowlit-card", quality: "auto", dataSource: "demo", demo: { house: home.value, language: language.value, home: homeOf(countryOf(w)) } });
+    card.setConfig({ type: "custom:windowlit-card", quality: "auto", dataSource: "demo", demo: { house: home.value, language: language.value, home: homeOf(countryOf(w)), dusk: true } });
     card.addEventListener("sg-hus-klar", () => { note.textContent = ""; }, { once: true });
     main.append(card);
   } catch (e) {

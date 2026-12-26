@@ -10,5 +10,6 @@
   "Install": "Installera",
   "Loading the home …": "Hämtar hemmet …",
   "This opens in Home Assistant, and this page has none.": "Det här öppnas i Home Assistant, som inte finns på den här sidan.",
-  "The home could not be shown. It needs a browser from 2023 or later with 3D graphics turned on. Reload the page to try again.": "Hemmet kunde inte visas. Det behövs en webbläsare från 2023 eller senare med 3D-grafik påslagen. Ladda om sidan för att försöka igen."
+  "The home could not be shown. It needs a browser from 2023 or later with 3D graphics turned on. Reload the page to try again.": "Hemmet kunde inte visas. Det behövs en webbläsare från 2023 eller senare med 3D-grafik påslagen. Ladda om sidan för att försöka igen.",
+  "Menu": "Meny"
 }

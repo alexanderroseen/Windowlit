@@ -132,7 +132,7 @@ export class Needles {
       this.fsT = now; const keyNew = W + "|" + getComputedStyle(this.el).fontSize;
       if (keyNew !== this.mKeyNew) { this.mKeyNew = keyNew; this.mW = W; this.el.style.setProperty("--etmax", Math.max(120, W - 8) + "px"); for (const p of this.poster) p.w = 0; }
     }
-    for (const q of k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.tbk")) { const r = q.getBoundingClientRect(); if (r.width) taken.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
+    for (const q of k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.tbk,.sgmerk,.sgvn button")) { const r = q.getBoundingClientRect(); if (r.width) taken.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
     const over = (r, t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1], narrow = W < NARROW, collision = (r) => taken.some((t) => over(r, t));
     const silent = new Map(), collisionImportant = (r) => taken.some((t, i) => !silent.has(i) && over(r, t));
     const indoor = (r) => r[0] >= 0 && r[1] >= 0 && r[2] <= W && r[3] <= H;

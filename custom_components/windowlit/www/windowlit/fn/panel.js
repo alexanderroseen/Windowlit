@@ -225,9 +225,9 @@ export class Panel {
     const card = this.k._card, title = head !== this.tabs;
     pullEdge(head, {
       may: (e) => this.placed === "ark" && !card.matches(".sgfokus,.sgrp,.sgdator") && (title ? !!this.v && !e.target.closest("button,a,input,select") : card.classList.contains("smal") && (!!card.dataset.ark || card.dataset.lage === "styr")),
-      height: () => { card.classList.remove("sgsteg"); card.classList.add("sgdrar"); return card.querySelector(".ram").offsetHeight; },
+      height: () => { const h = card.querySelector(".ram").offsetHeight; card.classList.remove("sgsteg"); card.classList.add("sgdrar"); if (!this.v && this.k._phoneView?.shut) this.k._phoneView.fold(false); return h; },
       set: (share) => this.share(share),
-      end: (share, past) => { card.classList.remove("sgdrar"); if (past > PAST && this.v) { this.share(null); this.h = "half"; this.close(); return; } if (share) this.named(stepOf(share)); this.matHeight(); },
+      end: (share, past) => { card.classList.remove("sgdrar"); if (past > PAST && this.v) { this.share(null); this.h = "half"; this.close(); return; } if (past > PAST / 2 && !this.v && this.k._phoneView?.on()) { this.share(null); this.k._phoneView.fold(true); return; } if (share) this.named(stepOf(share)); this.matHeight(); },
     });
     if (!title) return;
     head.addEventListener("keydown", (e) => {
@@ -329,7 +329,7 @@ export class Panel {
     if (this.el) { this.el.hidden = true; this.el.querySelector(".sgark-inre").replaceChildren(); this.k._card.classList.remove("sgmedark"); this.putAt(); if (this.k._laptop) this.k._laptop.sheetClosed(); }
     this.k._card.classList.remove("sgfokus");
     this.matHeight();
-    if (!o.silent) focusBack(this.before, this.k._canvas);
+    if (!o.silent) focusBack(this.before, this.k._phoneView?.button, this.k._canvas);
     setTimeout(() => { if (this.v || this.pageY == null) return; if (this.placed === "ark") window.scrollTo(window.scrollX, this.pageY); this.pageY = null; }, 0);   // nothing took its place: the page is where it was before the panel
     return true;
   }

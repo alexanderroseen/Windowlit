@@ -94,7 +94,7 @@
   },
   "exceptions": {
     "files_missing": {
-      "message": "Some of Windowlit's own files are missing in {path}: the last download was probably cut off. Your saved home has not been changed. Download Windowlit again in HACS, then restart Home Assistant."
+      "message": "Some of Windowlit's own files are missing in {path}: the last download was probably cut off. Your saved home has not been changed. Install Windowlit again from the Marketplace (HACS), then restart Home Assistant."
     },
     "storage_unreadable": {
       "message": "Windowlit cannot read the saved home in {path} ({error}). Nothing has been changed. Check that Home Assistant may read the file. Windowlit tries again by itself."

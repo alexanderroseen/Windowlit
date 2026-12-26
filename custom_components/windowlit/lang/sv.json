@@ -148,6 +148,8 @@
 "Rooms in the view – choose a room": "Rummen i bilden – välj ett rum",
 "{n} on": ["{n} tänd", "{n} tända"],
 "{n} things need you": "{n} saker behöver dig",
+"1 thing needs you": "1 sak behöver dig",
+"2D plan": "2D-ritning",
 "View": "Visning",
 "Outside": "Ute",
 "Inside": "Inne",

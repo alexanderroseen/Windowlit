@@ -21,6 +21,12 @@ A house with several floors has a button for each floor, one for **All floors ap
 
 Beside the picture, or below it on a phone, are the tabs **Control**, **Check**, **Explore** and **Plan**. The gear is **Settings**. **Hide the panel** gives the house the whole space.
 
+### On a phone
+
+The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **2D plan** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
+
+The panel starts folded away under its tabs. Tap **Control** or pull the tabs up to open it, and tap **Control** again to fold it away. The phone remembers what you chose. An alarm, and how many things need you, are shown all the same.
+
 ## Turn lights on and off
 
 **Control** lists the rooms with something on, and all rooms below them.
