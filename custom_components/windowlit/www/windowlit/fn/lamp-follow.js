@@ -50,8 +50,7 @@ export function placed(k, ent) {
   const q = lampPlace(L); k._followPlant[ent] = { ...f, d: [r2(q[0] - p[0]), r2(q[1] - p[1])] };
 }
 async function write(k, others) {
-  const M = { ...((await k._readOut(KEY)) || {}) };
-  others(M); await k._writeTo(KEY, M); k._followPlant = M;
+  k._followPlant = await k._others(KEY, (M) => { others(M); });
 }
 
 export async function saved(k, ent) {

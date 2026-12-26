@@ -53,6 +53,7 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 |---|---|
 | **Walk around** | Stand in the house at eye level. Tap where you want to go, or choose a room under **Go to**. **Exit** takes you back |
 | **Time travel** | See the lights, doors and the sun as they were, up to a day or a week back, or on a day you choose |
+| **The sun on a day** | The shadows and the hours of sun on the plot on any day, see [below](#the-sun-on-a-day) |
 | **Photo mode** | A picture without buttons, up to 4K, or a short film |
 | **Plant map** | The garden from above. See [Plants](../PLANTS.md) |
 | **Why did it turn on?** | What starts and controls a thing or a room, and which automations are broken. For administrators |
@@ -61,6 +62,33 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 **Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise.
 
 ![Walking around at eye level: the living room in the evening](../images/walk-around.webp)
+
+## The sun on a day
+
+Will the deck have sun at dinner in August? Where does the snow lie longest? Choose a day and see where the sun reaches, on your own plot.
+
+**What you need:** the home's location set in Home Assistant. For the hours of sun on the ground you also need [a plot](PLOT.md) with its boundary. In a flat you see the shadows, but no hours. Everybody can use it, and nothing in the home changes.
+
+1. Open **Explore → The sun on a day**. It starts with today.
+2. Choose a date under **Day**, or press **Longest day** or **Shortest day**. **Today** takes you back.
+3. Drag the time, or press **Play the day** and see the shadows move from sunrise to sunset. The leaves are those of that month.
+4. Look at the colours on the ground: from dark blue for the least sun to yellow for the most. The list below says how many hours your decks and named places get, and between which times. Untick **Hours of sun on the ground** to see only the shadows.
+5. Choose **Back to now** when you are done. The clock, the weather and the season are then as before.
+
+| Counted | Not counted |
+|---|---|
+| The house, and sheds, fences and hedges that are higher than 1.2 m | What is not drawn. Is a large tree missing? [Add it](PLOT.md#what-you-can-draw) |
+| Trees and plants, in the size they have in your home | Clouds. The day is always shown in clear weather |
+| Neighbouring houses, when the neighbourhood is [fetched](PLOT.md#the-houses-around-you) | Bare branches. In winter a tree gives as much shade as in summer, and the text says so |
+
+The hours are counted every quarter of an hour, half a metre above the ground or the deck. They are a good guide, not a measurement.
+
+| What you see | What to do |
+|---|---|
+| "the home location is missing" | Set the location in Home Assistant under **Settings → System → General** |
+| Shadows but no colours | Draw the plot boundary, and tick **Hours of sun on the ground** |
+| A place is missing in the list | Only decks and places with a name are listed. The colours are there for the whole plot |
+| It closed by itself | **Time travel** was opened. It uses the same clock |
 
 ## Things without a room
 
@@ -88,7 +116,7 @@ A room stays when an automation, a dashboard or your drawing uses it, and you ar
 - **Devices**: lights, locks, sensors and more as symbols. You choose which kinds.
 - **Light level**: which floors and walls are too dark or too bright for what the room is used for. Tap a floor or a wall for its figure.
 - **Heat map**: the floors coloured by temperature.
-- **Real sun**, **Season** and **Weather**.
+- **Real sun**, **Season** and **Weather**. In the row **Real sun**, **Choose a day** opens [the sun of another day](#the-sun-on-a-day).
 - **Pets**: a dog or a cat, in the room or on the plot where its sensors say it is. It needs a flap, a room sensor or GPS. An administrator adds the pet and its sensors in the **Pets** row under **Check**.
 
 Signs with values are chosen in another place: **Settings → Appearance → 3D labels**. Hide a whole sort, or open it and hide one thing. A leak or a fault is always shown.

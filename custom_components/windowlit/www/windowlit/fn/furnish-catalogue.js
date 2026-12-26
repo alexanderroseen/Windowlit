@@ -3,7 +3,6 @@
 import { esc } from "../overview.js";
 import { thumb } from "./thumbnail.js";
 import { TYPES, SHELVES } from "./kit.js";
-import { makeFinder, modelWords } from "./catalogue-search.js";
 import { catalogEntries, loadCatalog } from "./lamp-models.js";
 import { lampAnswers, rad } from "./lamp-search.js";
 import { say } from "./lang.js";
@@ -49,6 +48,12 @@ export const SHELF_CSS = `.fmpanel .fmwhat [hidden]{display:none}
   .fmpanel .fmn{flex:none;color:var(--sg-text-2);font-variant-numeric:tabular-nums}
   .fmpanel .fmin .fmin{margin-left:12px}.fmpanel .fmin .fmopen{margin-left:12px;width:calc(100% - 12px)}`;
 
+/* The search and the words in the language of the home are fetched when the list is opened, not with the picture of the home. */
+let S = null, W = null;
+/** Resolves to true when the search came now, and to false when it was here already or could not be fetched. */
+export const readSearch = () => (S ? Promise.resolve(false) : import("./catalogue-search.js").then((m) => { S = m; return true; }, () => false));
+const homely = (find) => (W ? W.withWords(find) : find);
+
 export const WHAT = {
   /* What is open and what is written belong to one new thing. The next one starts with everything closed. */
   whatNow() { const id = this.draft && this.draft.id; if (!this.what || this.what.id !== id) this.what = { id, open: new Set(), text: "", show: PAGE }; return this.what; },
@@ -73,11 +78,13 @@ export const WHAT = {
   /** The answer to what is written: { text, html, more, lamps, wait }. Only the pictures of what is shown are drawn. Things come first and lamp models under them.
       wait: the lamp catalogue is needed and is not here yet. What was found without it is shown meanwhile. */
   hits(text, show = PAGE) {
+    if (!S) return { text: say("Reading the furniture catalogue …"), more: false, html: "", lamps: "", wait: false };
+    const { makeFinder, modelWords } = S;
     const mine = Object.fromEntries(Object.entries(this.catalog || {}).map(([id, x]) => [id, { nameLabel: x.nameLabel, search: [], shelf: "mine" }])), key = JSON.stringify([say("Sofa"), say("Chair"), Object.entries(mine).map(([id, x]) => [id, x.nameLabel])]);
-    if (!this.finder || this.finder.key !== key) this.finder = { key, find: makeFinder({ ...TYPES, ...mine }, SHELVES, say), wall: makeFinder(IN_THE_WALL, { wall: { name: "", search: [] } }, say) };
-    const found = this.finder.find(text), q = text.trim(), model = modelWords(text), words = plainWords(q);
+    if (!this.finder || this.finder.key !== key || this.finder.words !== (W && W.wordsNow())) this.finder = { key, words: W && W.wordsNow(), find: homely(makeFinder({ ...TYPES, ...mine }, SHELVES, say)), wall: homely(makeFinder(IN_THE_WALL, { wall: { name: "", search: [] } }, say)) };
+    const found = this.finder.find(text), q = text.trim(), model = found.own ? { any: false, only: false, alone: false } : modelWords(text), words = plainWords(q);
     const called = (id) => { const t = mine[id] || TYPES[id]; return [t.nameLabel, say(t.nameLabel), ...(t.search || [])].some((s) => plainWords(s).some((w) => words.includes(w))); };   // a maker is not a thing: only what has the very word is
-    const wall = this.finder.wall(text), part = !wall.near && (found.near || found.hits.every((id) => BELONGS.has(id))) ? wall.hits[0] : null;
+    const wall = this.finder.wall(text), part = !wall.near && (found.near || found.hits.every((id) => BELONGS.has(id)) || (found.own && BELONGS.has(found.hits[0]))) ? wall.hits[0] : null;
     if (part) return { text: say(WALL_TEXT[part]), more: false, wait: false, html: `<div class="fmtyp">${inTheWall(part)}</div>` };
     const needed = found.near || model.any, here = !!catalogEntries() || !!this.lampsGone, lampList = needed && here ? lampAnswers(q) : [], wait = needed && !here;
     const hits = found.near ? (model.only || lampList.length ? [] : found.hits) : model.alone ? found.hits.filter(called) : found.hits;
@@ -95,7 +102,8 @@ export const WHAT = {
     all.hidden = on; out.hidden = stat.hidden = !on; if (!on) { out.innerHTML = ""; stat.textContent = ""; return; }
     const r = this.hits(text, show), at = this.k.shadowRoot && this.k.shadowRoot.activeElement; stat.textContent = r.text;
     if (again && at && out.contains(at)) { if (r.lamps) out.insertAdjacentHTML("beforeend", r.lamps); } else out.innerHTML = r.html;   // somebody is already choosing: nothing moves under the finger
-    if (r.wait) loadCatalog().then(() => { this.lampsGone = !catalogEntries(); if (this.what === state && state.text === text && this.draft && !this.draft.type && !this.draft.lampItem) this.whatSearch(text, state.show, true); });
+    if (!S) readSearch().then(() => { if (this.what !== state || state.text !== text || !this.draft || this.draft.type || this.draft.lampItem) return; if (S) this.whatSearch(text, state.show, true); else stat.textContent = say("The furniture was not read: the furniture catalogue could not be loaded."); });
+    else if (r.wait) loadCatalog().then(() => { this.lampsGone = !catalogEntries(); if (this.what === state && state.text === text && this.draft && !this.draft.type && !this.draft.lampItem) this.whatSearch(text, state.show, true); });
     else if (state.enter === text) { state.enter = null; const b = p.querySelector(".fmhits button"); if (b && (!at || at.matches(".fmfind"))) b.focus(); }
   },
   /** After the panel is written: the keys of the search field, and what was open or written before is there again. */
@@ -105,6 +113,7 @@ export const WHAT = {
       if (e.key === "Escape" && inp.value) { e.stopPropagation(); e.preventDefault(); inp.value = ""; this.whatLater(""); }
       else if ((e.key === "Enter" || e.key === "ArrowDown") && inp.value.trim()) { e.preventDefault(); clearTimeout(this.whatT); this.whatSearch(inp.value); const b = this.panel.querySelector(".fmhits button"); if (b) b.focus(); else this.what.enter = inp.value; }   // the lamps are on their way
     });
+    Promise.all([readSearch(), import("./catalogue-words.js").then((m) => (W = m).loadWords(this.k && this.k._hass)).catch(() => false)]).then(([, other]) => { if (other && S && this.what && this.what.text && this.draft && !this.draft.type && !this.draft.lampItem && inp.isConnected) this.whatSearch(this.what.text, this.what.show, true); });   // somebody was faster than the words
     for (const v of [...this.what.open]) { const b = this.panel.querySelector(`[data-fm="shelf"][data-v="${v}"]`); if (b) this.shelfTurn(b, true); }
     if (this.what.text) this.whatSearch(this.what.text, this.what.show);
   },

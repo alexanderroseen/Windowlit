@@ -12,7 +12,7 @@ const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.
 const read = async (path) => JSON.parse(await readFile(new URL(path, base), 'utf8'));
 const HEX = /^#[0-9a-f]{6}$/;
 const REQUIRED = ['nameLabel', 'group', 'shelf', 'm', 'f', 'modeKey'];
-const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'up', 'upDrawn', 'carries', 'lit', 'shines', 'linking', 'seasons', 'source', 'noSource'];
+const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'edge', 'up', 'upDrawn', 'carries', 'lit', 'shines', 'linking', 'seasons', 'source', 'noSource'];
 export const MAX_TRIANGLES = 1500;
 /* More than this on one shelf is too much to look through: divide the shelf. */
 export const MAX_ON_SHELF = 25;
@@ -123,6 +123,7 @@ export function rowErrors(id, row, { known, groups, shelves }) {
   if (row.mount === 'wall') say(row.modeKey !== 'roof', 'mount wall does not go with modeKey roof');
   if (row.mount === 'ceiling') say(row.modeKey === 'roof', 'mount ceiling goes with modeKey roof: otherwise it lands on the floor or on a table');
   if ('lit' in row) say(row.lit === 'a' && row.form && row.group === 'Lighting' && row.form.some(([, part]) => part === 'a') && row.form.some(([, part]) => part === 'b'), 'lit is a, for a lamp with a form where the first colour shines and not the second');
+  if ('edge' in row) say(row.edge === 'deck' && row.group === 'Lighting' && row.mount === 'wall', 'edge is deck, for a lamp in the edge of a deck');
   if ('shines' in row) say(['down', 'upDown'].includes(row.shines) && row.group === 'Lighting' && row.mount === 'wall', 'shines is down or upDown, for a lamp on a wall');
   if ('carries' in row) say(row.carries === 'roof' && row.modeKey === 'floor' && row.mount !== 'roof', 'carries is roof, for what stands on the ground and has a roof that solar panels can lie on');
   if ('upDrawn' in row && row.modeKey === 'roof') say(row.upDrawn === 0, 'with modeKey roof, upDrawn is 0: the drawing starts at 0, and it is lifted to the ceiling when it is placed');

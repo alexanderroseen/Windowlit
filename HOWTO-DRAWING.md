@@ -8,7 +8,7 @@ New here? First [draw one room and link a light](README.md#draw-your-first-room)
 
 ## The drawing tool
 
-Open **Plan → Draw the house** and choose the **Draw the house** button. The window has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
+Open **Plan → Draw the house**. The window **House planner** has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
 
 ![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
@@ -104,7 +104,7 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 
 ## Add furniture
 
-Save the drawing and close the drawing tool. Open **Plan → Add** and choose **Add object**. How to place it, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
+Save the drawing and close the drawing tool. Open **Plan → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
 ## A drawing with measures, on paper
 

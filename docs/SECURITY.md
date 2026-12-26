@@ -9,8 +9,11 @@ Give each lock and each door or window sensor an [area](../README.md#draw-your-f
 - In 3D, **Layers → Open** marks doors and windows that are open, with colour and a sign.
 - **Check** says what is open or unlocked, and **House check** under **Control** goes through it item by item.
 - To let a drawn door follow its sensor, tap the door in [the drawing tool](../HOWTO-DRAWING.md) and choose it under **Sensor in HA**.
+- An interior door never needs to warn you. Tap the door in 3D and choose **Interior door** under **Kind of door**. It counts on all screens. Only an administrator sees the choice.
 
 An unlocked door can be locked from its sign, and an open gate closed. Both ask first, and say so when there is no answer.
+
+**A lock or an alarm that wants a code** has a button that says so, such as **Lock with code** or **Disarm with code**. It opens Home Assistant's own dialog, and you write the code there. Windowlit never asks for a code, keeps it or sends it. **Good night** does not lock such a door: it tells you which one it is.
 
 On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), Home says whether everything is locked and closed. **More → Security** lists every lock, door and alarm. Beside each outer door is a picture from the camera that sees it best, and who used the lock.
 

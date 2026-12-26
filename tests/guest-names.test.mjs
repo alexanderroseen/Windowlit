@@ -91,3 +91,9 @@ test('a presence sensor reaches equally far in the picture and in the coverage, 
   assert.equal(cover('binary_sensor.hall', 'occupancy', 'mmWave Sensor').range, 5, 'the model says it'); assert.equal(coneFor('binary_sensor.hall', 'occupancy', 'mmWave Sensor').range, 5); assert.equal(cover('binary_sensor.hall', 'presence').range, 5);
   const own = cover('binary_sensor.hall_radar', 'occupancy', '', ['binary_sensor.hall_radar', { userData: { p: { aimDir: 90 }, place: 'saved', cone: { range: 3, angle: 60 } } }]); assert.deepEqual([own.range, own.angle, own.aimDir], [3, 60, 90], 'what somebody has set stays');
 });
+
+test('the settings of the 3D card say which switch for guests was found', async () => {
+  const { panel } = await at('idle-choice.js'), draw = async (states, saved = {}) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { _hass: { language: 'en', states, config: {}, entities: {} }, _config: {}, _readOut: async () => saved }, slopeDir: (id, name, html) => html }, el); return el.innerHTML; };
+  const S = { 'input_boolean.guest_mode': { entity_id: 'input_boolean.guest_mode', state: 'off', attributes: { friendly_name: 'Gästemodus <b>' } } };
+  assert.match(await draw(S), /Found in your home: Gästemodus &lt;b&gt;/); assert.match(await draw({}), /No switch for guests was found/);
+});

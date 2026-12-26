@@ -49,7 +49,7 @@ function busAttr(aboutMin, o = {}) {
   const lok = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; };
   const upcoming = [].concat(aboutMin).map((m, i) => {
     const later = i === 0 ? +o.later || 0 : 0, plan = new Date(Date.now() + (m - later) * 60000), wait = new Date(plan.getTime() + later * 60000);
-    return { index: i, line: "15", destination: "Centrum", direction: "Centrum", scheduled_time: lok(plan), expected_time: lok(wait), time_formatted: lok(wait).slice(11, 16),
+    return { index: i, line: "15", destination: "City centre", direction: "City centre", scheduled_time: lok(plan), expected_time: lok(wait), time_formatted: lok(wait).slice(11, 16),
       minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Local Transit" };
   });
   const f = upcoming[0];

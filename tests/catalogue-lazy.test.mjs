@@ -40,7 +40,8 @@ test('Add object reads the catalogue once and then opens, with the own items in 
 test('Edit objects waits for the catalogue too', async () => {
   const { m, opened } = admin(); m.assign(true, true); assert.ok(!m.turnedOn); await settle(() => m.turnedOn); assert.equal(m.turnedOn, true); assert.deepEqual(opened, ['listen true']);
 });
-test('the search field finds words in Swedish and English', () => {
+test('the search field finds words in Swedish and English', async () => {
+  await (await import(new URL('furnish-catalogue.js', base))).readSearch();   // it comes when the list is opened
   const m = Object.assign(Object.create(furnish), { catalog: {} }), list = ['cornerSofaLeft', 'loftBed', 'dryingRack'], shown = (text) => { const { html } = m.hits(text, 999); return list.filter((id) => html.includes(`data-v="${id}"`)); };
   assert.deepEqual(shown('Hörnsoffa'), ['cornerSofaLeft']); assert.deepEqual(shown('tvättstuga'), ['dryingRack']); assert.deepEqual(shown('loft'), ['loftBed']); assert.deepEqual(shown('zzz'), []);
 });

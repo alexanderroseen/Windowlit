@@ -118,3 +118,15 @@ test('only what is shown is read: a power reading changes nothing, a lock, a lam
   assert.deepEqual(step('sensor.w', '6'), [false, false]); assert.deepEqual(step('light.a', 'off'), [false, true]); assert.deepEqual(step('sensor.own', '2'), [true, false]); assert.deepEqual(step('lock.front', 'unlocked'), [true, true]); assert.equal(step('cover.g', null)[0], true);
   assert.equal(S.homeNow(f.take(h, NOW).h, {}, { now: NOW }).title, S.homeNow(h, {}, { now: NOW }).title, 'the same answer from the few as from all');
 });
+
+test('a chosen thermometer that is silent is answered for by another in its room, a separate one before one inside a lamp, never one in another room', async () => {
+  const { temperatures } = await import('../custom_components/windowlit/www/windowlit/fn/dashboard-state.js');
+  const S = (state, more) => ({ state, attributes: { device_class: 'temperature', unit_of_measurement: '°C', ...more } }), c = { temperatures: [{ entity: 'sensor.a', name: 'indoors' }] };
+  const home = (states, area) => ({ language: 'en', locale: { language: 'en' }, config: { unit_system: { temperature: '°C' } }, devices: {}, states, entities: Object.fromEntries(Object.keys(states).map((e) => [e, { entity_id: e, area_id: area[e] || 'kitchen', device_id: e === 'light.l' || e === 'sensor.inlamp' ? 'lamp' : e }])) });
+  const read = (h) => temperatures(h, c)[0].value;
+  assert.equal(read(home({ 'sensor.a': S('20.4'), 'sensor.b': S('22') }, {})), '20.4°');
+  assert.equal(read(home({ 'sensor.a': S('unavailable'), 'sensor.b': S('21.43') }, {})), '21.4°');
+  assert.equal(read(home({ 'sensor.a': S('unavailable'), 'sensor.b': S('21') }, { 'sensor.b': 'hall' })), '–');
+  assert.equal(read(home({ 'sensor.a': S('unavailable'), 'sensor.inlamp': S('31'), 'light.l': { state: 'on', attributes: {} }, 'sensor.b': S('21') }, {})), '21°');
+  assert.equal(read(home({ 'sensor.a': S('unavailable'), 'sensor.b': S('unknown') }, {})), '–');
+});

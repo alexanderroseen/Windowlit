@@ -107,7 +107,7 @@ test("from the recording when the door changed, only when there is one; never ca
     x.h.callWS = async (m) => ({ children: m.media_content_id === "media-source://reolink" ? [{ title: "yard", media_content_id: "media-source://reolink/CAM|E1|3" }] : [{ title: "12:00 0:20 Person", media_content_id: `media-source://reolink/FILE|E1|3|sub|f|${id(from)}|${id(to)}` }] });
     const l = list(x, async (u) => (u.includes("thumbnail") && status !== 200 ? new Response("", { status }) : jpg())); l.pics.paint(l.root); await until(() => /<img/.test(l.html())); const r = { html: l.html(), urls: l.asked.map((a) => a.url) }; l.close(); return r;
   };
-  let r = await run(at - 5e3, at + 2e4); assert.equal(r.urls.length, 1); assert.equal(r.urls[0], `/api/reolink/thumbnail/E1/3/sub/${id(at)}`); assert.match(r.html, /recorded \d+\/\d+ 12:00, when it changed/); assert.doesNotMatch(r.html, /fetched/);
+  let r = await run(at - 5e3, at + 2e4); assert.equal(r.urls.length, 1); assert.equal(r.urls[0], `/api/reolink/thumbnail/E1/3/sub/${id(at)}`); assert.ok(r.html.includes(`recorded ${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} 12:00, when it changed`), r.html); assert.doesNotMatch(r.html, /fetched/);
   r = await run(at + 3e3, at + 2e4); assert.match(r.urls[0], new RegExp(id(at + 3e3) + "$"), "the recording began just after");
   r = await run(at - 6e4, at - 1e4); assert.match(r.html, /fetched/); assert.doesNotMatch(r.html, /when it changed/, "ended before the door moved"); assert.ok(!r.urls.some((u) => u.includes("thumbnail")));
   for (const s of [404, 400]) { r = await run(at - 5e3, at + 2e4, {}, s); assert.match(r.html, /fetched/); assert.doesNotMatch(r.html, /when it changed/); }

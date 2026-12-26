@@ -39,7 +39,7 @@ export function drawList(P, h, fl, inner, aria) {
 /** The tool has one thing to do: the row in the list does it, so nobody meets a page with one button of the same name. A tool that is on is left alone. */
 function startTool(P, sel) {
   const b = P.surface && P.surface.querySelector(`.sgark-inre ${sel}`);
-  if (b && !b.disabled && b.getClientRects().length && b.getAttribute("aria-pressed") !== "true" && b.getAttribute("aria-disabled") !== "true") b.click();
+  if (b && !b.disabled && b.getClientRects().length && b.getAttribute("aria-pressed") !== "true" && b.getAttribute("aria-expanded") !== "true" && b.getAttribute("aria-disabled") !== "true") b.click();
 }
 
 

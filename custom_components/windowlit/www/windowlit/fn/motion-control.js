@@ -20,7 +20,8 @@ async function touchDerive(k) {
     if (!c) continue;
     const b = c.use_blueprint, out = b ? ids(b.input) : ids(c.triggers || c.trigger), later = out.filter(touch);
     if (!later.length) continue;
-    for (const l of (b ? out : ids(c.actions || c.action)).filter(lmp))
+    // An automation made from a blueprint comes filled in: its lamps stand in the variables, and the actions only name the variable.
+    for (const l of new Set((b ? out : [...ids(c.actions || c.action), ...ids(c.variables)]).filter(lmp)))
       for (const x of [l, ...(S[l].attributes.entity_id || [])]) {
         mapData[x] = [...new Set([...(mapData[x] || []), ...later])].sort();
         by[x] = [...new Set([...(by[x] || []), String(S[a].attributes.friendly_name || a)])].sort();
@@ -30,6 +31,8 @@ async function touchDerive(k) {
   k._touchControl = mapData; k._touchBy = by; await k._others(TOUCH_KEY, (v) => { v.mapData = mapData; v.by = by; }, (v) => (v && typeof v === "object" ? v : {}));
 }
 
+/** Is a lamp of the room, or one in its light group, lit by motion? Then the others in the room are lit for the mood, and nobody forgot them. */
+export const roomByMotion = (k, S, light) => light.some((e) => [e, ...((S[e] && S[e].attributes.entity_id) || [])].some((m) => (k._touchControl || {})[m]));
 export async function touchAlways(k, e, turnedOn) {
   const s = new Set(k._touchAlways || []); if (turnedOn) s.add(e); else s.delete(e);
   await k._others(TOUCH_KEY, (v) => { v.always = [...s].sort(); }, (v) => (v && typeof v === "object" ? v : {})); k._touchAlways = [...s].sort();

@@ -2,6 +2,7 @@
 // "Everything is calm" is a promise. It is only made when every lock, door and window has answered, and an answer that is missing is never read as locked or closed.
 // The same goes for an alarm: one that is silent cannot warn anyone. And while Home Assistant is starting nothing is promised at all.
 import { restarted } from "./restart-time.js";
+import { codeWord } from "./code-rule.js";
 import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, nameLabel } from "./home-status.js";
 import { notHouse } from "./house-openings.js";
@@ -9,6 +10,7 @@ import { deviceLabel } from "./dashboard-names.js";
 import { guestOn } from "./home-state.js";
 import { t, hhmm, loc } from "./lang.js";
 import { tempHome } from "./home-units.js";
+import { roomStandIn } from "./room-facts.js";
 import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
 /** The kind of an entity. Asked for every entity of a home, several times over: no list is made of the parts of its name. */
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
@@ -116,8 +118,8 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
     ...(need.level === "alarm" ? [{ id: "alarm", tone: "alert", icon: "warning", name: need.text, text: need.ents.every((e) => ms(h.states[e].last_changed) <= start) ? "" : need.under, ent: need.ents[0], ents: need.ents, title: need.text }] : []),
     ...quietLocks.map((x) => ({ id: x.entity, kind: "lock", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: again(x.entity),
       text: lastText(x.entity, isLock(h, x.entity) && dom(x.entity) !== "lock" ? { off: "Was locked {k}", on: "Was unlocked {k}" } : { locked: "Was locked {k}", unlocked: "Was unlocked {k}", open: "Was open {k}" }) })),
-    ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity);
-      return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: "lock", label: T(moving ? "Locking …" : "Lock"), primary: true } : null,
+    ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity), code = codeWord(h, x.entity, "lock");   // with a code: Home Assistant's own dialog
+      return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: code ? "code" : "lock", label: moving ? T("Locking …") : code || T("Lock"), primary: true } : null,
         text: s === "jammed" ? since(x.entity, "Jammed since {k}", "Jammed") : s === "open" ? since(x.entity, "Open since {k}", "Open") : since(x.entity, "Unlocked since {k}", "Unlocked") }; }),
     ...open.map((x) => ({ id: x.entity, tone: "alert", icon: "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", "Open") })),
     ...quietDoors.map((x) => ({ id: x.entity, kind: "door", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
@@ -158,7 +160,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   const out = { tone, title, under, urgent, calm, silent, extra: [...machines(h, now), ...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", lit: true, name: weak.ents.length === 1 ? flat[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? flat.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
   if (!c.hides) return out; const plain = (x) => ({ ...x, ent: "" });
   // In guest mode a row leads nowhere: behind it lies Home Assistant's own dialog, with the history and the button of the lock.
-  return { ...out, urgent: urgent.map((x) => ({ ...x, still: true, button: x.button && x.button.act === "lock" ? null : x.button })), calm: calm.map(plain), extra: out.extra.map(plain), tasks: out.tasks && plain(out.tasks) };
+  return { ...out, urgent: urgent.map((x) => ({ ...x, still: true, button: x.button && /^(lock|code)$/.test(x.button.act) ? null : x.button })), calm: calm.map(plain), extra: out.extra.map(plain), tasks: out.tasks && plain(out.tasks) };
 }
 
 // ---------- from across the room ----------
@@ -263,13 +265,15 @@ export function number(h, e, digits = 0) {
   return f() + (u ? "\u00a0" + u : "");
 }
 
+const degrees = (h, v) => (Number.isFinite(v) ? v.toLocaleString(loc(h), { maximumFractionDigits: 1 }).replace("-", "−") + "°" : "–");
 export function temperature(h, x) {
   const s = h.states[x.entity]; if (!s || DEAD.has(s.state)) return "–";
-  const a = s.attributes, v = tempHome(h, s, a.current_temperature ?? a.temperature ?? s.state);
-  return Number.isFinite(v) ? v.toLocaleString(loc(h), { maximumFractionDigits: 1 }).replace("-", "−") + "°" : "–";
+  const a = s.attributes; return degrees(h, tempHome(h, s, a.current_temperature ?? a.temperature ?? s.state));
 }
+/** The same, and when the chosen thermometer is silent another one in its room answers instead. */
+function roomTemperature(h, x) { const own = temperature(h, x), r = own === "–" && /^(sensor|climate)$/.test(dom(x.entity)) ? roomStandIn(h, x.entity) : null; return r ? degrees(h, r.value) : own; }
 export function temperatures(h, c) {
-  const own = entries(c.temperatures); if (own.length) return own.slice(0, 3).map((x) => ({ icon: x.icon || "thermometer", label: nameOf(h, x), value: temperature(h, x) }));
+  const own = entries(c.temperatures); if (own.length) return own.slice(0, 3).map((x) => ({ icon: x.icon || "thermometer", label: nameOf(h, x), value: roomTemperature(h, x) }));
   const w = Object.keys(h.states).find((e) => dom(e) === "weather" && !dead(h, e));
   return w ? [{ icon: "thermometer", label: t(h, "outdoors"), value: temperature(h, { entity: w }) }] : [];
 }

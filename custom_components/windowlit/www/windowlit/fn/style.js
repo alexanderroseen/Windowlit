@@ -266,6 +266,8 @@ export const CARD_CSS = `
   .kopp{display:grid;gap:6px;margin-top:8px}.kopp label{font-weight:600;color:var(--sg-text-2)}
   .kopp select{font:inherit;font-size:var(--sg-fs);min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 8px;max-width:100%}
   .kopp input{font:inherit;font-size:var(--sg-fs);min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 10px;max-width:100%}
+  .sgdorr{margin-top:8px}.sgdorr b{display:block;color:var(--sg-text-2);margin-bottom:6px}.sgdorr-k{display:flex;flex-wrap:wrap;gap:6px}.sgdorr-n{margin:6px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs)}
+  .sgdorr button{min-height:44px;padding:0 14px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}.sgdorr button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .kopp select:focus-visible,.kopp input:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .verktyg{display:flex;flex-wrap:wrap;gap:8px}
   .kort.demo [data-act="info"]{display:none}

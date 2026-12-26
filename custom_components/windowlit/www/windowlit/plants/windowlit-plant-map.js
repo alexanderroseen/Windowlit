@@ -2,17 +2,17 @@
 
 import { HOME_THEMES, wearHome } from "../fn/themes.js";
 const EXT = {"x0": -8, "y0": -10, "x1": 35, "y1": 20};
-const PLAN = "/windowlit_static/windowlit/plants/plan.svg";
-const FOTO = "/windowlit_static/windowlit/plants/aerial.svg";
-const DATA = "/windowlit_static/windowlit/plants/plants.json";
-const KLIPP = "/windowlit_static/windowlit/plants/clip.svg";
-const TOMT = "/windowlit_static/windowlit/plants/plot-boundary.svg";
-const FORE = "/windowlit_static/windowlit/plants/before.svg";
+// A file beside this one, in the same version: the card works wherever it is served from.
+const here = (f) => new URL("./" + f + new URL(import.meta.url).search, import.meta.url).href;
+const PLAN = here("plan.svg");
+const FOTO = here("aerial.svg");
+const DATA = here("plants.json");
+const KLIPP = here("clip.svg");
+const TOMT = here("plot-boundary.svg");
+const FORE = here("before.svg");
 const FLYTTAT = [];
-const MODUL = "/windowlit_static/windowlit/plants/plantdata.js";
-const SOLMODUL = "/windowlit_static/windowlit/plants/plant-sun.js";
-const SKOTSEL = "/windowlit_static/windowlit/plants/care.json";
-const SKUGGA = "/windowlit_static/windowlit/plants/shadow.json";
+const SKOTSEL = here("care.json");
+const SKUGGA = here("shadow.json");
 const GEO = {"lat0": 59.33, "lon0": 18.07, "cm": [12.5, 4.5], "co": [0, 0], "rot": 0};
 // The sensors from packages/garden_weather.yaml. Other names: weather_sensors in the card, or weatherSensors in the home's plants.json.
 const VADER = { state: "sensor.garden_weather_state", rain_7_days: "sensor.rain_last_7_days", rain_30_days: "sensor.rain_last_30_days", rain_next_3_days: "sensor.rain_next_3_days", lowest_48_h: "sensor.lowest_temperature_next_48_h" };
@@ -20,6 +20,12 @@ const LAGE = { "Much rain": "Heavy rain", "Dormant": "Winter rest", "Mycket regn
 export function weatherSensors(config, file) {
   const own = { ...(file && file.weatherSensors), ...(config && config.weather_sensors) };
   return Object.fromEntries(Object.entries(VADER).map(([k, e]) => [k, /^[a-z_]+\.[a-z0-9_]+$/.test(own[k]) ? own[k] : e]));
+}
+const PHOTO_MAX = 3 * 1024 * 1024;
+/** "photo" in plants.json: { "file": "bild/aerial.jpg", "box": [x0, y0, x1, y1] }. Nothing when the name or the box is not one to use. */
+export function photoOf(file) {
+  const p = file && file.photo, b = p && p.box;
+  return p && /^bild\/[\w-]+\.(jpe?g|png|webp)$/i.test(p.file) && Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1] ? { file: p.file, box: b } : null;
 }
 const MANAD = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const FAST_R = 0.6;
@@ -90,13 +96,31 @@ class SgVaxterKarta extends HTMLElement {
     line.hidden = !this._tomtU || !this._tomt;
     if (this._tomtU) line.src = this._tomtU; else line.removeAttribute("src");
   }
-  /** Only what this home has can be shown or hidden. A home of one's own has no aerial photo, only the ground, which always stays. */
+  /** Only what this home has can be shown or hidden. A home of one's own has an aerial photo when its plants.json names one; the ground always stays. */
   _showLayers() {
     if (!this.shadowRoot) return;
     const q = (k) => this.shadowRoot.querySelector(k), mower = this._egen ? this._mowerSpots() : KLIPP;
-    q(".fo").hidden = !this._egen && !this._foto; q(".scen").classList.toggle("foto", !this._egen && this._foto);
-    q("#foto").hidden = this._egen; q("#klipp").hidden = !mower;
+    q(".fo").hidden = !this._egen && !this._foto; q(".scen").classList.toggle("foto", !!this._foto && (!this._egen || !!this._photo));
+    q("#foto").hidden = this._egen && !this._photo; q("#klipp").hidden = !mower;
     q(".kl").hidden = !mower || !this._klipp; if (this._egen && mower) q(".kl").src = mower;
+  }
+  /** The photo is shown or hidden: in a home of one's own the ground and the plot are drawn again with or without it. */
+  _photoShown() {
+    if (this._egen && this._photo && this._lastDraw) { this._draw(...this._lastDraw); const q = (k) => this.shadowRoot.querySelector(k); q(".plan").src = this._plan; q(".fo").src = this._fotoU; }
+    this._showLayers();
+  }
+  /** The aerial photo of the home: a picture in the data area, and where it lies in the metres of the plot. Kept in the page as text, as a picture in a picture may not fetch anything. */
+  async _readPhoto() {
+    const f = photoOf(this._fil), key = f ? JSON.stringify(f) : ""; if (key === (this._photoKey || "") || this._demo()) return;
+    this._photoKey = key; let photo = null;
+    if (f) try {
+      const i = await this._hass.callWS({ type: "windowlit/data_info" }), t = i.files && i.files[f.file]; if (!t) throw new Error(f.file + " is not in the data area");
+      const a = await fetch(i.url + f.file + "?v=" + t); if (!a.ok) throw new Error(f.file + ": " + a.status);
+      const b = await a.blob(); if (b.size > PHOTO_MAX) throw new Error(f.file + " is larger than 3 MB");
+      photo = { box: f.box, src: await new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = no; l.readAsDataURL(b); }) };
+    } catch (e) { console.warn("windowlit-plant-map: the aerial photo could not be read", e); if (this._photoKey === key) this._photoKey = null; }   // the map is shown without it; asked again at the next reading
+    if (photo && this._photoKey !== key) return;   // another file was read in the meantime
+    this._photo = photo; if (this._egen && this._lastDraw) { this._draw(...this._lastDraw); this._showPlot(); }
   }
   /** The places the robot mower goes around, as rings on the map. */
   _mowerSpots() {
@@ -154,9 +178,9 @@ class SgVaxterKarta extends HTMLElement {
   _draw(b, E, rooms) {
     const svg = (inre) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${E.x0} ${E.y0} ${E.x1 - E.x0} ${E.y1 - E.y0}' width='${(E.x1 - E.x0) * 20}' height='${(E.y1 - E.y0) * 20}'>${inre}</svg>`);
     const line = (p, how) => `<polygon points='${p.map((q) => q.join(",")).join(" ")}' ${how}/>`;
-    this._E = E; this._egen = true;
-    this._plan = svg((b ? line(b, "fill='#2f5a34' fill-opacity='0.35' stroke='#fff' stroke-width='0.12' stroke-dasharray='0.6 0.35'") : "") + rooms.map((p) => line(p, "fill='#d8d2c6' fill-opacity='0.9' stroke='#4a4f57' stroke-width='0.12'")).join(""));
-    this._fotoU = svg(`<rect x='${E.x0}' y='${E.y0}' width='${E.x1 - E.x0}' height='${E.y1 - E.y0}' fill='#3d5a2a'/>`);
+    this._E = E; this._egen = true; this._lastDraw = [b, E, rooms]; const photo = this._foto !== false && this._photo;
+    this._plan = svg((b ? line(b, "fill='#2f5a34' fill-opacity='" + (photo ? 0 : 0.35) + "' stroke='#fff' stroke-width='0.12' stroke-dasharray='0.6 0.35'") : "") + rooms.map((p) => line(p, "fill='#d8d2c6' fill-opacity='0.9' stroke='#4a4f57' stroke-width='0.12'")).join(""));
+    this._fotoU = svg(`<rect x='${E.x0}' y='${E.y0}' width='${E.x1 - E.x0}' height='${E.y1 - E.y0}' fill='#3d5a2a'/>` + (photo ? `<image x='${photo.box[0]}' y='${photo.box[1]}' width='${photo.box[2] - photo.box[0]}' height='${photo.box[3] - photo.box[1]}' preserveAspectRatio='none' href='${photo.src}'/>` : ""));
     this._tomtU = b ? svg(line(b, "fill='none' stroke='#ffd23c' stroke-width='0.15'")) : null;
   }
   getCardSize() { return 14; }
@@ -252,7 +276,7 @@ class SgVaxterKarta extends HTMLElement {
   async _ladda() {
     const reload = !!this._data?.length, stale = "Could not refresh the plants. The last loaded plants are shown.";
     try {
-      this._D ||= await import(MODUL);
+      this._D ||= await import(new URL("./plantdata.js", import.meta.url).href);
       const r = await this._D.ladda(this._hass, DATA);
       // the example garden belongs to the demo only, as in the 3D model (loadOwn in plant-registry.js)
       if (r.source === "fil" && !this._demo() && this._D.plantFile && (await this._D.plantFile(this._hass, DATA)) === DATA) { r.fil = null; r.plants = []; }
@@ -267,7 +291,7 @@ class SgVaxterKarta extends HTMLElement {
     }
     this._dolda = this._dolda || new Set();
     this._reach(); this._showLayers(); this._ritaSnart();
-    this._startaFolj();
+    this._startaFolj(); this._readPhoto();
     this._laddaAnalys();
   }
 
@@ -276,7 +300,7 @@ class SgVaxterKarta extends HTMLElement {
   async _laddaAnalys() {
     try {
       const shadow = await this._D.plantFile(this._hass, SKUGGA);
-      const [sk, hk, S] = await Promise.all([fetch(await this._D.plantFile(this._hass, SKOTSEL), { cache: "no-cache" }).then((r) => r.json()), this._egen && shadow === SKUGGA ? null : fetch(shadow).then((r) => r.json()), import(SOLMODUL)]);
+      const [sk, hk, S] = await Promise.all([fetch(await this._D.plantFile(this._hass, SKOTSEL), { cache: "no-cache" }).then((r) => r.json()), this._egen && shadow === SKUGGA ? null : fetch(shadow).then((r) => r.json()), import(new URL("./plant-sun.js", import.meta.url).href)]);
       this._K ||= await part("plant-climate.js"); this._sk = sk; this._S = S; this._hk = hk ? S.hojdkarta(hk) : null; this._solCache = {}; this._drawn = !hk; this._shadeKey = null;
     } catch (e) { this._sk = this._sk || null; }
     this._vader();
@@ -514,7 +538,7 @@ class SgVaxterKarta extends HTMLElement {
     q("nerkarta").onclick = () => this._kartbild();
     q("gps").onclick = () => (this._gpsPa ? this._gpsStopp(true) : this._gpsStart());
     const layer = (id, key, then) => { const i = q(id + "-on"); i.onchange = () => { this["_" + id] = i.checked; try { localStorage.setItem(key, i.checked ? "1" : "0"); } catch (e) {} then(); }; };
-    layer("foto", "sg_vaxt_foto", () => this._showLayers()); layer("klipp", "sg_vaxt_klipp", () => this._showLayers()); layer("tomt", "sg_vaxt_tomt", () => this._showLine());
+    layer("foto", "sg_vaxt_foto", () => this._photoShown()); layer("klipp", "sg_vaxt_klipp", () => this._showLayers()); layer("tomt", "sg_vaxt_tomt", () => this._showLine());
     q("visa").onclick = () => { const open = q("lager").hidden; q("lager").hidden = !open; q("visa").setAttribute("aria-expanded", String(open)); };
     q("fore").onclick = () => {
       const pressedNow = q("fore").getAttribute("aria-pressed") !== "true";
@@ -1093,7 +1117,9 @@ class SgVaxterKarta extends HTMLElement {
     try {
       this._status("Creating the map image …");
       g.fillStyle = "#16261c"; g.fillRect(0, 0, W, H + FOT);
-      if (this._foto) {
+      const photo = this._egen && this._foto && this._photo;   // of the home itself: lies where the file says, not over the whole picture
+      if (photo) g.drawImage(await bild(this._fotoU), 0, 0, W, H);
+      else if (this._foto) {
         const m = (await (await fetch(this._fotoU)).text()).match(/href='(data:image\/jpeg;base64,[^']+)'/);
         if (m) g.drawImage(await bild(m[1]), 0, 0, W, H);
       }
@@ -1101,7 +1127,8 @@ class SgVaxterKarta extends HTMLElement {
         g.globalAlpha = this._foto ? 0.75 : 1; g.drawImage(await bild(this._plan), 0, 0, W, H); g.globalAlpha = 1; g.getImageData(0, 0, 1, 1);
       } catch (e) {
         g.globalAlpha = 1; g.fillStyle = "#16261c"; g.fillRect(0, 0, W, H);
-        const m = this._foto && (await (await fetch(this._fotoU)).text()).match(/href='(data:image\/jpeg;base64,[^']+)'/);
+        if (photo) g.drawImage(await bild(this._fotoU), 0, 0, W, H);
+        const m = !photo && this._foto && (await (await fetch(this._fotoU)).text()).match(/href='(data:image\/jpeg;base64,[^']+)'/);
         if (m) g.drawImage(await bild(m[1]), 0, 0, W, H);
       }
       const r = 22;

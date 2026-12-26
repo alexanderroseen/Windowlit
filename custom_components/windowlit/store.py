@@ -13,7 +13,11 @@ TOMB = "_tomb"
 
 
 class AccessDenied(Exception):
-    pass
+    """The key or the value cannot be saved, whoever asks."""
+
+
+class NotAllowed(AccessDenied):
+    """This user may not. An administrator may."""
 
 
 class Conflict(Exception):
@@ -86,7 +90,7 @@ class Storage:
         if not valid_key(key_name):
             raise AccessDenied("invalid key")
         if not can_write(key_name, is_admin):
-            raise AccessDenied("no permission for the key")
+            raise NotAllowed("Only administrators can change this")
         size = _size(value)
         if size > MAX_VALUE_BYTES:
             raise AccessDenied("the value is too large")
@@ -114,7 +118,7 @@ class Storage:
         if not valid_key(key_name):
             raise AccessDenied("invalid key")
         if not is_admin:
-            raise AccessDenied("only administrators can delete")
+            raise NotAllowed("Only administrators can delete")
         async with self._lock:
             data = {k: v for k, v in self._data.items() if k != key_name}
             data[TOMB] = [*(k for k in self._data.get(TOMB, []) if k != key_name), key_name]
@@ -125,7 +129,7 @@ class Storage:
 
     async def import_all(self, keys: dict, mode: str, is_admin: bool) -> dict:
         if not is_admin:
-            raise AccessDenied("only administrators can import")
+            raise NotAllowed("Only administrators can import")
         mode = {"saknade": "missing", "ersatt": "replace"}.get(mode, mode)
         if mode not in ("missing", "replace") or not isinstance(keys, dict):
             raise AccessDenied("invalid import mode")

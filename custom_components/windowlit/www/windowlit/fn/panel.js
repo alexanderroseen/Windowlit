@@ -1,12 +1,13 @@
 import { icon } from "./icons.js";
 import { swipeAway } from "./sheet-swipe.js";
+import { stayPut } from "./stay-put.js";
+import { pullEdge, stepOf, wholeHeight, PULL_CSS, PAST } from "./sheet-pull.js";
 
 import { ask, showStatus } from "./style.js";
 import { focusBack, ownsEscape } from "./quick-morph.js";
 import { t as tr, say } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
-const PULL = 56;   // how far the panel is pulled for each step
 
 const PANEL_CSS = `
   .sgark{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;background:var(--sg-yta-panel);color:var(--sg-text);
@@ -67,7 +68,7 @@ export class Panel {
 
   mount() {
     const k = this.k, rotation = k.shadowRoot, card = k._card; if (!rotation || !card || this.el) return;
-    const st = styleEl(PANEL_CSS); rotation.appendChild(st);
+    const st = styleEl(PANEL_CSS + PULL_CSS); rotation.appendChild(st);
     this.el = this.build();
     card.querySelector(".ram").after(this.el);
     const frame = card.querySelector(".ram"), rp = new MutationObserver(() => card.classList.toggle("sgrp", [...frame.children].some((e) => e.classList.contains("panel") && !e.hidden)));
@@ -77,7 +78,7 @@ export class Panel {
         const placed = this.place(card);
         if (placed !== this.placed) { this.placed = placed; this.putAt(); }
         card.style.setProperty("--sg-ramh", frame.offsetHeight + "px");
-        const tabs = card.querySelector(":scope>.sglr"); if (tabs) { card.style.setProperty("--sg-flikh", tabs.offsetHeight + "px"); this.ro.observe(tabs); }
+        const tabs = card.querySelector(":scope>.sglr"); if (tabs) { if (this.tabs !== tabs) { this.tabs = tabs; this.pull(tabs); } card.style.setProperty("--sg-flikh", tabs.offsetHeight + "px"); this.ro.observe(tabs); }
         clearTimeout(this.matT); this.matT = setTimeout(() => this.matHeight(), 220);
       });
       this.ro.observe(card); this.ro.observe(this.el);
@@ -102,6 +103,7 @@ export class Panel {
     el.querySelector(".sgark-tbk").addEventListener("click", () => { if (this.v && this.v.returnTo) this.v.returnTo(); else this.close(); });
     this.pull(el.querySelector(".sgark-huv"));
     swipeAway(el, { box: () => (this.v && this.placed === "ark" ? el : null), skip: ".sgark-huv,canvas,.sgark-flikar", page: true, shut: () => (this.h === "high" ? this.height("half") : this.close()) });
+    const inner = el.querySelector(".sgark-inre"); this.stays = stayPut(inner, { page: () => this.v && `${this.v.id}|${this.v.tab || ""}`, roll: (d) => { if (this.placed === "side") inner.scrollTop += d; else window.scrollBy(0, d); } });
     el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(this.h === "high" ? "half" : "high"));
     el.querySelector(".sgark-flikar").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) this.chooseTab(b.dataset.flik, true); });
     el.addEventListener("keydown", (e) => {
@@ -132,7 +134,7 @@ export class Panel {
     this.drawTabs();
     this.updateChanges(v.changes || "", {});
     if (this.k._laptop) this.k._laptop.sheetOpened();
-    el.hidden = false; this.k._card.classList.add("sgmedark"); this.putAt(); this.height(v.height || this.h, true);
+    el.hidden = false; this.k._card.classList.add("sgmedark"); this.putAt(); if (v.height || !this.free) this.height(v.height || this.h, true); else this.named(this.h);
     this.drawInner();
     if (v.focusRing) this.focusRing(true);
     el.querySelector("h2").focus({ preventScroll: true });
@@ -196,8 +198,19 @@ export class Panel {
 
   status(txt) { return this.surface ? showStatus(this.surface.querySelector(".sgark-inre"), txt) : null; }
 
+  /** The height somebody has pulled the picture to, as a share of the window: the same in every tab. null = the steps again. */
+  share(v) { const card = this.k._card; this.free = v; if (v) { card.dataset.bildh = ""; card.style.setProperty("--sg-bildh", v.toFixed(4)); } else { delete card.dataset.bildh; card.style.removeProperty("--sg-bildh"); } }
+
   height(h, silent) {
     if (!HEIGHTS.includes(h)) return;
+    const card = this.k._card, SHARE = { card: 0.66, half: 0.48, high: 0.28 };
+    if (silent) {   // somebody else asks for room for a while (fn/furnish.js): the height that was pulled to comes back
+      if (h === "card" && this.free) { this.lent = this.free; this.share(SHARE.card); } else if (this.lent) { this.share(this.lent); this.lent = null; }
+    } else if (card && this.placed === "ark" && !card.matches(".sgfokus,.sgrp,.sgdator")) {   // from where it is now to the step, softly
+      const f = card.querySelector(".ram"); this.lent = null; this.share(this.free || f.offsetHeight / wholeHeight()); f.offsetHeight; card.classList.add("sgsteg"); this.share(SHARE[h]); clearTimeout(this.stepT); this.stepT = setTimeout(() => card.classList.remove("sgsteg"), 300); }
+    this.named(h); if (!silent) this.matHeight();
+  }
+  named(h) {
     this.h = h;
     const el = this.el; if (!el) return;
     el.dataset.hojd = h; this.highlight();
@@ -205,19 +218,18 @@ export class Panel {
     const b = el.querySelector(".sgark-hojd");
     b.innerHTML = icon(h === "high" ? "pil-ned" : "pil-upp");
     b.setAttribute("aria-label", tr(this.k._hass, bigger ? "Make the panel larger" : "Make the panel smaller"));
-    if (!silent) this.matHeight();
   }
 
-  /** The title row is a handle: pull it up for more panel, down for more picture. The arrow does the same for whoever taps or uses a keyboard. */
+  /** The row of tabs and the title row are handles: pull up for more panel, down for more picture. The arrow does the same in steps for whoever taps or uses a keyboard. */
   pull(head) {
-    let y = null, id = null;
-    head.addEventListener("pointerdown", (e) => { if (this.placed !== "ark" || e.button || e.target.closest("button,a,input,select")) return; y = e.clientY; id = e.pointerId; try { head.setPointerCapture(id); } catch (x) {} });
-    head.addEventListener("pointermove", (e) => {
-      if (y === null || e.pointerId !== id) return;
-      const way = y - e.clientY; if (Math.abs(way) < PULL) return;
-      const n = HEIGHTS[HEIGHTS.indexOf(this.h) + Math.sign(way)]; y = e.clientY; if (n) this.height(n); else if (way < 0) { y = id = null; this.close(); }   // pulled down from its lowest: away
+    const card = this.k._card, title = head !== this.tabs;
+    pullEdge(head, {
+      may: (e) => this.placed === "ark" && !card.matches(".sgfokus,.sgrp,.sgdator") && (title ? !!this.v && !e.target.closest("button,a,input,select") : card.classList.contains("smal") && (!!card.dataset.ark || card.dataset.lage === "styr")),
+      height: () => { card.classList.remove("sgsteg"); card.classList.add("sgdrar"); return card.querySelector(".ram").offsetHeight; },
+      set: (share) => this.share(share),
+      end: (share, past) => { card.classList.remove("sgdrar"); if (past > PAST && this.v) { this.share(null); this.h = "half"; this.close(); return; } if (share) this.named(stepOf(share)); this.matHeight(); },
     });
-    const end = () => { y = id = null; }; head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+    if (!title) return;
     head.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d || !e.target.closest(".sgark-hojd")) return;
       e.preventDefault(); const n = HEIGHTS[HEIGHTS.indexOf(this.h) + d]; if (n) this.height(n);
@@ -226,7 +238,7 @@ export class Panel {
 
   /** Whoever chooses something in a long list stays where they are, also when the list is written anew and parts of it arrive later. */
   hold() {
-    const i = this.surface && this.surface.querySelector(".sgark-inre"); if (!i) return () => {};
+    const i = this.surface && this.surface.querySelector(".sgark-inre"); if (!i || this.stays?.active) return () => {};   // the choice itself is held where it is (stay-put.js)
     const y = i.scrollTop, page = window.scrollY, before = i.style.minHeight; let moved = false;
     i.style.minHeight = i.offsetHeight + "px";
     const own = () => { moved = true; }, KINDS = ["wheel", "touchmove", "keydown", "pointerdown"];

@@ -29,6 +29,8 @@ Drawing, moving and shared settings need an administrator account. If you are on
 2. Under **Layers**, choose **Only the house** and turn off **Weather**.
 3. On a phone or an old tablet, use the [quick card](../README.md#the-quick-card) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
 
+To see how each screen manages, also the tablet on the wall: **Settings → Advanced → Measure all screens for a day**. Look there the next day. It says whether the house turns smoothly, how long it takes to open and how busy the screen is. Only numbers are saved, in your own Home Assistant.
+
 ## The quick card shows a plain plan
 
 The picture is made from your 3D model once, by an administrator: **Settings → Screen → Quick card picture → Update the quick card picture**. The same button draws a picture of every room. Do it again when you have changed the house, and when [What is new](../CHANGELOG.md) says that the pictures are better.

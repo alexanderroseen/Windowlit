@@ -25,6 +25,7 @@ export const KEYS = {
   sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
   sg_scenljus: { cls: "system", nameLabel: "Scene light for people who are not administrators" },
   sg_finds_shown: { cls: "installning", nameLabel: "The row about what the card found has been shown" },
+  sg_screen_measure: { cls: "system", nameLabel: "Whether the screens are being measured" }, fam_screens: { cls: "system", nameLabel: "How well the screens manage" },
   sg_quiet_sensors: { cls: "system", nameLabel: "Silent door and window sensors that no longer remind" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };

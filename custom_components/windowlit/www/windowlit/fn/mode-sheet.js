@@ -356,6 +356,7 @@ export class CheckSheet extends ModeSheet {
 const U_TABS = [
   { id: "ga", ik: "mapData", g: "Look", nameLabel: "Walk around", m: "Go room by room.", rows: ["ga"], start: ".ovrad[data-fn=ga] .ovk button" },
   { id: "time", ik: "historyLog", g: "Look", nameLabel: "Time travel", m: "See the house on another day and time.", rows: ["time"] },
+  { id: "sun", ik: "sun", g: "Look", nameLabel: "The sun on a day", m: "See the shadows and the hours of sun on any day.", rows: ["sun"], start: ".ovrad[data-fn=sun] [data-act=sunday]" },
   { id: "photo", ik: "camera", g: "Look", nameLabel: "Photo mode", m: "Take a clean picture to save.", rows: ["photo"], start: ".ovrad[data-fn=photo] [data-foto=toggle]" },
 
 ];

@@ -31,7 +31,7 @@ export function shapeOf(o) {
   }
   const key = (q) => q.map((v) => Math.round(v * 100)).join(), deck = /^dack_/.test(o.n), s = { n: o.n, lines: [], area: 0, x: 0, z: 0, top, box: [Infinity, Infinity, -Infinity, -Infinity] };
   for (const [a, b, c, area] of T) {
-    if (deck && Math.min(a[1], b[1], c[1]) < top - 0.05) continue;
+    if (deck && Math.min(a[1], b[1], c[1]) < top - 0.045) continue;   // the lowest deck is 5 cm thick, and its underside is not its top
     s.area += area; s.x += area * (a[0] + b[0] + c[0]) / 3; s.z += area * (a[2] + b[2] + c[2]) / 3;
     for (const q of [a, b, c]) s.box = [Math.min(s.box[0], q[0]), Math.min(s.box[1], q[2]), Math.max(s.box[2], q[0]), Math.max(s.box[3], q[2])];
     for (const [g, h] of [[a, b], [b, c], [c, a]]) { const k = [key(g), key(h)].sort().join(" "); if (sides.has(k)) sides.set(k, null); else sides.set(k, [g[0], g[2], h[0], h[2]]); }   // a side two triangles share is inside
@@ -163,12 +163,23 @@ export function occupied(k) {
   const all = [...S, ...other]; return (x, z, m) => all.some((s) => x > s.box[0] - m && x < s.box[2] + m && z > s.box[1] - m && z < s.box[3] + m && gap(s, x, z) < m);
 }
 /** The way out from a drawn deck at a point on its edge, as [x, z], or null when the point is not at an edge. */
-export function deckEdge(k, x, z, near = 0.15) {
-  const D = [...readSurfaces(k).values()].filter((s) => s.sort === "deck"); let best = null;
+export function deckEdge(k, x, z, near = 0.15) { const s = deckSide(k, x, z, near); return s && s.out; }
+/** The side of a drawn deck nearest a point: { m: how far away, x, z: on the edge, out: the way out as [x, z], top, thick: the height of its boards on edge }.
+ *  A side against another deck is none. free: nor one against the house, and the point keeps that far from the corners. */
+export function deckSide(k, x, z, near = 0.15, free = null) {
+  const D = [...readSurfaces(k).values()].filter((s) => s.sort === "deck"), step = free == null ? near : 0.15; let best = null;
   for (const s of D) for (const l of s.lines) {
     const m = toSegment(x, z, l); if (m > near || (best && m >= best.m)) continue;
     const L = Math.hypot(l[2] - l[0], l[3] - l[1]) || 1, n = [-(l[3] - l[1]) / L, (l[2] - l[0]) / L], mid = [(l[0] + l[2]) / 2, (l[1] + l[3]) / 2], inside = inSurface(s, mid[0] + n[0] * 0.02, mid[1] + n[1] * 0.02) ? -1 : 1, out = [n[0] * inside, n[1] * inside];
-    if (!D.some((q) => q !== s && inSurface(q, x + out[0] * near, z + out[1] * near))) best = { m, out };
+    const keep = Math.min(L / 2, free || 0), t = Math.max(keep, Math.min(L - keep, ((x - l[0]) * (l[2] - l[0]) + (z - l[1]) * (l[3] - l[1])) / L)) / L, at = [l[0] + (l[2] - l[0]) * t, l[1] + (l[3] - l[1]) * t], from = free == null ? [x, z] : at;
+    if (D.some((q) => q !== s && inSurface(q, from[0] + out[0] * step, from[1] + out[1] * step))) continue;
+    if (free != null && k._roomAt && k._roomAt(at[0] + out[0] * 0.4, at[1] + out[1] * 0.4, s.top)) continue;
+    best = { m, x: at[0], z: at[1], out, top: s.top, thick: thickness(k, s) };
   }
-  return best && best.out;
+  return best;
+}
+function thickness(k, s) {
+  if (s.thick != null) return s.thick; let low = Infinity;
+  for (const o of k._data.object) if (o.n === s.n) for (const { p } of o.d) for (let i = 1; i < p.length; i += 3) low = Math.min(low, p[i] / 100);
+  return (s.thick = Math.max(0, Math.min(0.15, s.top - low)));
 }

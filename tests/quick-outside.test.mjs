@@ -84,3 +84,9 @@ test('the narrow step along a deck is lit too, a shelf as small is not a floor, 
   const im = tally({ maps: [{ id: 'outdoor', ...K, y: 0, except: [], top }], light: [{ outdoor: true, f: 1, rad: 7, c: [1, 0.7, 0.4], p: [[2.2, 0.3, 5.7]] }] })[0].image, red = (x, z) => im[(Math.floor(z / 0.5) * 20 + Math.floor(x / 0.5)) * 4];
   assert.ok(red(2.2, 5.7) > 3 * Math.max(1, red(2.2, 6.7)), `${red(2.2, 5.7)} on the step, ${red(2.2, 6.7)} on the lawn`);
 });
+
+test('a lamp that is drawn but listed nowhere is switched off for the pictures, and shines on the plot only when it stands outside', async () => {
+  const { looseLamps } = await import(W + 'quick-outside.js');
+  const l = looseLamps(['light.bush', 'light.bush', 'light.deck', 'light.attic', 'light.nowhere', 'sensor.x'], ['light.deck'], { 'light.bush': [6, 1, 9], 'light.attic': [2, 3, 2] }, [[0, 0, 4, 4]]);
+  assert.deepEqual(l.all, ['light.bush', 'light.attic', 'light.nowhere']); assert.deepEqual(l.outside, [{ ent: ['light.bush'], p: [[6, 1, 9]] }]);
+});

@@ -2,10 +2,10 @@
 const VOID = new Set(["img", "input", "br", "path", "circle", "rect", "line", "polyline", "polygon", "ellipse"]);
 const un = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const camel = (s) => s.replace(/-(\w)/g, (m, c) => c.toUpperCase()), kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
-class Node0 { constructor() { this.parentNode = null; } get parentElement() { return this.parentNode; } get isConnected() { let n = this; while (n) { if (n === body) return true; n = n.parentNode || n.host; } return false; } getRootNode() { let n = this; while (n.parentNode) n = n.parentNode; return n; } }
+class Node0 { constructor() { this.parentNode = null; } get nextSibling() { const l = this.parentNode ? this.parentNode.childNodes : []; return l[l.indexOf(this) + 1] || null; } get parentElement() { return this.parentNode; } get isConnected() { let n = this; while (n) { if (n === body) return true; n = n.parentNode || n.host; } return false; } getRootNode() { let n = this; while (n.parentNode) n = n.parentNode; return n; } }
 class Text0 extends Node0 { constructor(d) { super(); this.nodeType = 3; this.nodeName = "#text"; this.data = d; } get textContent() { return this.data; } set textContent(v) { this.data = String(v); } cloneNode() { return new Text0(this.data); } }
 export class El extends Node0 {
-  constructor() { super(); this.nodeType = 1; this.tag = "x"; this.childNodes = []; this.at = new Map(); this.on = {}; this.style = { v: {}, setProperty(k, v) { this.v[k] = v; } }; this.scrollTop = 0; this.clientWidth = 1024; made.add(new WeakRef(this)); }
+  constructor() { super(); this.nodeType = 1; this.tag = "x"; this.childNodes = []; this.at = new Map(); this.on = {}; this.style = { v: {}, setProperty(k, v) { this.v[k] = v; }, getPropertyValue(k) { return this.v[k] ?? ""; } }; this.scrollTop = 0; this.clientWidth = 1024; made.add(new WeakRef(this)); }
   get nodeName() { return this.tag.toUpperCase(); } get tagName() { return this.nodeName; }
   get attributes() { return [...this.at].map(([name, value]) => ({ name, value })); }
   getAttribute(n) { return this.at.has(n) ? this.at.get(n) : null; } setAttribute(n, v) { this.at.set(n, String(v)); } removeAttribute(n) { this.at.delete(n); } hasAttribute(n) { return this.at.has(n); } toggleAttribute(n, on) { if (on) this.at.set(n, ""); else this.at.delete(n); }
@@ -15,6 +15,7 @@ export class El extends Node0 {
   get id() { return this.at.get("id") || ""; } set id(v) { this.at.set("id", v); } get hidden() { return this.at.has("hidden"); } set hidden(v) { this.toggleAttribute("hidden", !!v); }
   get type() { return this.at.get("type") || ""; } set type(v) { this.at.set("type", v); } get src() { return this.at.get("src") || ""; } set src(v) { this.at.set("src", v); } get value() { return this._v ?? this.at.get("value") ?? ""; } set value(v) { this._v = String(v); }
   get firstChild() { return this.childNodes[0] || null; } get lastChild() { return this.childNodes.at(-1) || null; }
+  get firstElementChild() { return this.childNodes.find((n) => n.nodeType === 1) || null; }
   get textContent() { return this.childNodes.map((c) => c.textContent).join(""); } set textContent(v) { this.replaceChildren(new Text0(String(v))); }
   set innerHTML(v) { this.replaceChildren(...parse(v)); }
   get content() { return this; }

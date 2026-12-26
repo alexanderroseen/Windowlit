@@ -4,7 +4,7 @@
 //   cheapestLeft(hass, sensor, c)       the cheapest hour that remains today, only for a contract by the hour. The screensaver and the electricity view both ask here.
 // Somebody has written the numbers: price and fees per kWh in the currency itself, never in öre. An administrator saves them for the whole home.
 import { read } from "../ha-storage.js";
-import { powerPriceHours } from "../ui/price-bars.js";
+import { priceHours } from "./price-list.js";
 
 export const KEY = "sg_electricity_contract", KINDS = ["hourly", "monthly", "fixed", "unknown"];
 const KEEP = 60e3, WAIT = 10000, MOST = 1000;
@@ -61,6 +61,6 @@ export function payable(T, c, currency) {
 
 /** The cheapest hour of today that is not over: { t, to, v, now }, or null. Only with a contract by the hour is there anything to gain. */
 export function cheapestLeft(h, s, c, now = Date.now()) {
-  if (!c || c.kind !== "hourly") return null; const l = powerPriceHours(s); if (l.length < 12) return null;
+  if (!c || c.kind !== "hourly") return null; const l = priceHours(h, s, "today", now); if (l.length < 12) return null;
   const q = l.filter((x) => x.to > now).sort((a, b) => a.v - b.v)[0]; return q ? { ...q, now: now >= q.t } : null;
 }

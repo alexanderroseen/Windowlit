@@ -4,14 +4,16 @@ Furnish the rooms and the garden from a catalogue of more than 800 shapes, and c
 
 ## Add something
 
-1. Save the drawing and close the drawing tool. Open **Plan → Add** and choose **Add object**.
-2. Choose a shape, or type in **Search objects**.
+1. Save the drawing and close the drawing tool. Open **Plan → Add**. The catalogue opens.
+2. Choose a shape, or type in **Search objects**. The search also understands the language of Home Assistant, for example Spanish or German.
 3. Drag the object to its place, or use the buttons. Enter **Width (cm)**, **Depth (cm)** and **Height (cm)**, and choose the colours.
-4. Choose **Add**. Nothing is saved until you do. The tool stays open for the next thing.
+4. Choose **Add**. Nothing is saved until you do. The tool stays open for the next thing: choose **Add object**.
 
 ![Adding furniture: the catalogue beside the house](../images/add-furniture.webp)
 
-To add a lamp, choose **Add lamp** and search for its maker or model number, or pick the shape that is most alike.
+To add a lamp, choose **Add lamp** at the top and search for its maker or model number, or pick the shape that is most alike.
+
+For a deck there are two: **Deck light** lies in the boards and shines up, and **Deck edge light** shines out over the grass. Drag the second one near the edge of the deck, or choose **To the nearest wall**, and it goes into place. For the rest of the garden there are **Step light**, **Ground spotlight** and **Bollard light**.
 
 | Group | Examples |
 |---|---|
@@ -34,11 +36,13 @@ Is something missing? You can [draw it for everyone](../CATALOGUE.md).
 
 ## Move, copy or remove it
 
-Choose **Plan → Add → Edit objects** and tap the thing in the 3D view. Then you can drag it, turn it, choose **To the nearest wall**, **Copy**, **Change shape** or **Remove**. **Plan → Move** also moves lights, plants and sensors.
+Open **Plan → Add** and choose **Cancel** below the catalogue. Now tap the thing in the 3D view. Drag it, turn it, or choose **To the nearest wall**, **Copy**, **Change shape** or **Remove**. Choose **Save**, and **Done with objects** when you are finished. After that, the same button says **Edit objects** and starts it again.
 
-What came with the house can be moved, replaced or hidden in the same way. **Hidden items** is where you show it again.
+**Plan → Move** also moves lights, plants and sensors.
 
-Is a shed or a car next door in your drawing? Tap it under **Edit objects** and tick **Belongs to a neighbour**. The [screensaver](../SCREENSAVER.md) then tones it down like the other houses nearby. The choice is there for things that stand on the ground outdoors, not on a deck.
+What came with the house can be moved, replaced or hidden in the same way: **Replace …** and **Hide**. **Hidden items** is where you show it again.
+
+Is a shed or a car next door in your drawing? Tap it in the same way and tick **Belongs to a neighbour**. The [screensaver](../SCREENSAVER.md) then tones it down like the other houses nearby. The choice is there for things that stand on the ground outdoors, not on a deck.
 
 You are told when two things stand in each other. A chair under a table and a curtain behind a sofa are left alone.
 
@@ -46,12 +50,12 @@ You are told when two things stand in each other. A chair under a table and a cu
 
 An oven in a tall cabinet, a light strip behind the television, a ceiling lamp that hangs lower:
 
-1. Add the thing, or tap it under **Edit objects**.
-2. Write the height above the floor in **Height above the floor (cm)**. It is measured to the lowest point. Outdoors it is counted from the ground or the deck.
+1. Add the thing, or [tap one that is there](#move-copy-or-remove-it).
+2. Write the height above the floor in **Height above the floor (cm)**. It is measured to the lowest point. Outdoors the field is called **Height above the ground (cm)** or **Height above the deck (cm)**.
 
 It keeps that height when you move it. **Set it down** puts it back where it would stand by itself, and **Up to the ceiling** does the same for what hangs there. Lamps, herbs and lanterns stand on the table when there is one.
 
-**Wall view** shows a wall straight from the front, for what hangs on it. Drag a thing up or down, or choose another wall.
+**Wall view**, in the same panel, shows a wall straight from the front, for what hangs on it. Drag a thing up or down, or choose another wall.
 
 ## Connect it to a device
 

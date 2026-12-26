@@ -3,9 +3,11 @@
 import { info, fileUrl } from "../fn/datadir.js";
 import { fetchPlantWords, isAbroad, plantWords, setHome } from "../fn/name-words.js";
 
+const OWN = new URL("./", import.meta.url).href;
+/** The home's own file in its data area, when it has one, in place of the file with the same name beside this one. The 3D card asks by the fixed address. */
 export async function plantFile(hass, url) {
-  if (hass?.demo || !url?.startsWith("/windowlit_static/windowlit/plants/")) return url;
-  return fileUrl(await info(hass), url.split("/").pop()) || url;
+  if (hass?.demo || !(url?.startsWith(OWN) || url?.startsWith("/windowlit_static/windowlit/plants/"))) return url;
+  return fileUrl(await info(hass), url.split(/[?#]/)[0].split("/").pop()) || url;
 }
 
 export const KEY_VAXTER = "sg_vaxter";

@@ -134,7 +134,7 @@ function hillOf(rise, x0, z0, wide, deep) {
 const inRing = (p, x, z) => { let hit = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit; return hit; };
 
 /* Does the sun reach the point? Goes towards it one cell at a time. In each step the ray climbs from low to high, and nothing may stand between them. */
-function reaches(m, geo, x, z, sun, start, me) {
+export function reaches(m, geo, x, z, sun, start, me) {
   const [dx, dz] = riktning(geo, sun.az), tan = Math.tan(sun.hojd * RAD), { built, grown } = m;
   for (let d = 0, low = start; low < m.top || (m.hill && d < AROUND); d += m.step, low = start + d * tan) {
     const px = x + dx * d, pz = z + dz * d, i = Math.floor((px - m.x0) / m.step), j = Math.floor((pz - m.z0) / m.step); 

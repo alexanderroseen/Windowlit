@@ -1,10 +1,14 @@
 import { esc } from "../text.js";
-import { hhmm, say } from "../lang.js";
+import { cycle, hhmm, say } from "../lang.js";
 import { tempHome, tempUnit, tempUnitOf } from "../home-units.js";
 export { esc };
 export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", globalThis.sgD || ",").replace("-", "−"); };
 export const kl = (t) => hhmm(null, t);
-export const tim = (t) => String(new Date(t).getHours()).padStart(2, "0");
+/** An hour, short enough for an axis: 06, or 6 am in a home with a twelve-hour clock. end: the midnight a day ends with, 24. */
+export function tim(t, end = false) {
+  const d = new Date(t); if (cycle(null) === "h12") return d.toLocaleString(globalThis.sgLoc || "en-GB", { hour: "numeric", hourCycle: "h12" });
+  return end && !d.getHours() ? "24" : String(d.getHours()).padStart(2, "0");
+}
 const H = 3600e3, TTL = 10 * 60e3, X = ':host([data-design="2"])';
 
 export const CURVE_CSS = `
@@ -31,7 +35,7 @@ export const CURVE_CSS = `
   ${X} .sgkurva .stap i.neg{border-radius:0 0 4px 4px}
   ${X} .sgkurva .stap .nu i{background:var(--sg-aktiv)}
   ${X} .sgkurva .stap .nu::after{content:attr(data-now);position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
-  ${X} .sgkurva .xa{display:flex;justify-content:space-between;margin:4px 34px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra);font-variant-numeric:tabular-nums}
+  ${X} .sgkurva .xa{display:flex;justify-content:space-between;margin:4px 34px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra);font-variant-numeric:tabular-nums;white-space:nowrap}
   ${X} .sgkurva .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
   ${X} .sgkurva details{margin-top:4px}
   ${X} .sgkurva summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--sg-text-2)}

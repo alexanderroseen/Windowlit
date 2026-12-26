@@ -2,6 +2,7 @@
 
 import { esc } from "../overview.js";
 import { partOn } from "./part-on.js";
+import { guestNote } from "./home-state.js";
 import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
 import { isSv, byName } from "./lang.js";
@@ -65,7 +66,7 @@ export async function panel(I, el) {
         ${rad(id, T(s, e), `<select id="${id}" data-lagg="${key}">${choice("", [["", sv ? (chosen.length ? "Add …" : "Automatic") : (chosen.length ? "Add …" : "Automatic")], ...alla.filter((a) => !chosen.includes(a[0]))])}</select>`)}</div>`;
     }
     if (now && !alla.some((a) => a[0] === now)) alla.push([now, nameLabel(now)]);
-    return rad(id, T(s, e), `<select id="${id}" data-key="${key}">${choice(now || "", [["", sv ? "Automatic" : "Automatic"], ...alla])}</select>`);
+    return rad(id, T(s, e), `<select id="${id}" data-key="${key}">${choice(now || "", [["", sv ? "Automatic" : "Automatic"], ...alla])}</select>`, key === "guest_ent" ? esc(guestNote(k._hassLive || k._hass, c())) : "");
   };
 
   const draw = (focus) => {

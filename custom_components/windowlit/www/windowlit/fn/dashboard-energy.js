@@ -3,17 +3,20 @@
 // The numbers come from electricityNow() in system/day.js. The 3D card's Energy shows the same markup (EnergyCurves), so the two never say different things.
 //   usage and price are two drawings below each other, never two scales in one. What is worked out from the price is said to be "about".
 //   Read without colour: today is filled, yesterday is a line across, the hour that is going on is striped, and a missing hour is a cross.
-import { electricityNow, isUsing, usesNow } from "./system/day.js";
+import { electricityNow, isUsing, priceUnit, usesNow } from "./system/day.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
 import { boundParts, normSystem, okS, visible } from "./system/contract.js";
 import { powerText, watt } from "./system/units.js";
-import { cheapestLeft } from "./system/contract-price.js";
+import { cheapestLeft, payable, typed } from "./system/contract-price.js";
+import { priceHours } from "./system/price-list.js";
+import { saverError } from "./commands.js";
 import { minorUnit } from "./lang-terms.js";
 import { read } from "./ha-storage.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { hhmm, listCard, loc, t } from "./lang.js";
+import { tim } from "./ui/kurva.js";
 
 const REFRESH = 60e3, SAVED = 10 * 60e3, MOST = 5;
 
@@ -32,7 +35,7 @@ export const CSS = `
   .eln .cols u{position:absolute;left:0;right:0;height:3px;margin-bottom:-1.5px;background:var(--e-dim);box-shadow:0 0 0 1px var(--d-card,var(--sg-yta-panel,transparent))}.eln .cols s{position:absolute;left:0;right:0;bottom:3px;text-align:center;text-decoration:none;font-size:.875rem;line-height:1;color:var(--e-dim)}
   .eln svg.st{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.eln svg.st path{fill:none;stroke:var(--e-ink);stroke-width:2;vector-effect:non-scaling-stroke}
   .eln .now{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--e-edge)}
-  .eln .hrs{position:relative;height:1.4em;margin:4px 3.6rem 0 0;font-size:.875rem;color:var(--e-dim)}.eln .hrs span{position:absolute;transform:translateX(-50%)}.eln .hrs span:first-child{transform:none}.eln .hrs span:last-child{transform:translateX(-100%)}
+  .eln .hrs{position:relative;height:1.4em;margin:4px 3.6rem 0 0;font-size:.875rem;color:var(--e-dim)}.eln .hrs span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.eln .hrs span:first-child{transform:none}.eln .hrs span:last-child{transform:translateX(-100%)}
   .eln .read{display:flex;flex-wrap:wrap;gap:0 12px;min-height:2.7em;align-content:flex-start;margin-top:8px}.eln .read b{font-weight:600}
   .eln .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:.9375rem;color:var(--e-dim)}.eln .key li{display:flex;align-items:center;gap:6px;border:0!important}.eln .key i{position:relative;width:14px;height:14px;flex:none;font-style:normal;text-align:center;line-height:14px}
   .eln .key .a{background:var(--e-ink);border-radius:3px 3px 0 0}.eln .key .p{background:repeating-linear-gradient(135deg,var(--e-ink) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--e-ink);border-radius:3px 3px 0 0}.eln .key .y::before{content:"";position:absolute;left:0;right:0;top:5.5px;height:3px;background:var(--e-dim)}
@@ -40,6 +43,8 @@ export const CSS = `
   .eln .cmp .br{height:18px}.eln .cmp .br i{display:block;box-sizing:border-box;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--e-ink)}.eln .cmp div+div .br i{background:transparent;border:2px solid var(--e-edge)}
   .eln details{margin-top:6px}.eln summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--e-dim)}.eln summary::before{content:"";width:7px;height:7px;margin:0 10px 0 3px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}.eln[open]>summary::before,.eln details[open]>summary::before{transform:rotate(135deg)}.eln summary:focus-visible,.eln .scroll:focus-visible{outline:3px solid var(--e-focus);outline-offset:2px;border-radius:6px}
   .eln .scroll{overflow-x:auto}.eln table{border-collapse:collapse;width:100%}.eln th,.eln td{padding:6px 12px 6px 0;text-align:right;font-weight:400;border-top:1px solid var(--e-line);white-space:nowrap}.eln th:first-child{text-align:left}.eln thead th{border:0;color:var(--e-dim);font-size:.9375rem}.eln tr[aria-current] th,.eln tr[aria-current] td{font-weight:600}
+  .eln .say{margin-top:4px;font-size:1.125rem}.eln .ev+.ev{margin-top:12px;padding-top:4px;border-top:1px solid var(--e-line)}.eln .evf{display:grid;gap:12px;justify-items:start}.eln .evf .pick{display:flex;flex-wrap:wrap;gap:8px}.eln .evf .btn.chip{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;margin:0}.eln .evf .btn .sg-i{width:18px;height:18px}.eln .evf .btn[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;font-weight:600}
+  .eln .evf label{display:grid;gap:4px;width:100%;max-width:22rem}.eln .evf label span{font-size:.9375rem;color:var(--e-dim)}.eln .evf input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--e-edge);border-radius:12px;background:transparent;color:inherit;font:inherit;color-scheme:inherit}.eln .evf input:focus-visible{outline:3px solid var(--e-focus);outline-offset:2px}.eln .evf input[aria-invalid=true]{border-width:2px}.eln .evf [role=alert]:empty{display:none}
   @container (max-width:19rem){.eln .hrs span:nth-child(even){display:none}.eln .cmp{grid-template-columns:minmax(0,1fr) max-content}.eln .cmp .br{grid-column:1/-1;grid-row:auto;order:0}.eln .cmp div{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;margin-bottom:6px}}
   @media (forced-colors:active){.eln .cols b,.eln .cmp .br i,.eln .key .a{background:CanvasText;forced-color-adjust:none}}
 `;
@@ -74,6 +79,15 @@ export const span = (h, x) => `${hhmm(h, x.t)}–${hhmm(h, x.to)}`;
 /** Yesterday's hour at the same clock time, also when one of the days has 23 or 25 hours. */
 function before(d, x) { const same = (l) => l.filter((y) => clockOf(y.t) === clockOf(x.t)), l = same(d.yesterday || []), i = same(d.hours).findIndex((y) => y.t === x.t); return l[i] || null; }
 
+/** The day as it is shown. In the first minutes of an hour nothing is counted yet, and the data says null. A meter that had values just before is not missing one: it is 0 so far.
+ *  Without this the whole day said "no value" just after midnight. Home Assistant counts every five minutes and an answer is kept for five, so it can take ten. */
+export function begun(d) {
+  const i = d.index, x = d.hours[i]; if (d.state !== "ok" || !x || x.v != null || d.now - x.t >= 600e3) return d;
+  const near = [...d.yesterday, ...d.hours.slice(0, i)].filter((y) => y.t >= x.t - 3 * 3600e3), zero = (f) => f(x) ?? (near.some((y) => f(y) != null) ? 0 : null); if (zero((y) => y.v) == null) return d;
+  const parts = x.parts && Object.fromEntries(Object.keys(x.parts).map((r) => [r, zero((y) => y.parts && y.parts[r])])), bought = zero((y) => y.bought), cost = x.cost ?? (x.pay != null && bought === 0 ? 0 : null);
+  return { ...d, hours: d.hours.map((y, j) => (j === i ? { ...y, v: 0, parts, bought, cost } : y)), total: d.total ?? 0, cost: d.cost ?? cost };
+}
+
 /** One hour in words: for the line below the drawing, and for a screen reader. */
 export function hourWords(h, d, i) {
   const x = d.hours[i]; if (!x) return [];
@@ -85,7 +99,7 @@ export function hourWords(h, d, i) {
 }
 
 // --- the drawings --------------------------------------------------------------------------------------------------------
-export const axis = (d) => { const n = d.hours.length, at = (i) => ((i / n) * 100).toFixed(2); return [0, 6, 12, 18].map((c) => d.hours.findIndex((x) => clockOf(x.t) === c)).filter((i) => i >= 0).map((i) => `<span style="left:${at(i)}%">${String(clockOf(d.hours[i].t)).padStart(2, "0")}</span>`).join("") + '<span style="left:100%">24</span>'; };
+export const axis = (d) => { const n = d.hours.length, at = (i) => ((i / n) * 100).toFixed(2); return [0, 6, 12, 18].map((c) => d.hours.findIndex((x) => clockOf(x.t) === c)).filter((i) => i >= 0).map((i) => `<span style="left:${at(i)}%">${tim(d.hours[i].t)}</span>`).join("") + (n ? `<span style="left:100%">${tim(d.hours[n - 1].to, true)}</span>` : ""); };
 export const lines = (l) => l.map(([y, s, zero]) => `<div class="g${zero ? " zero" : ""}" style="top:${y.toFixed(2)}%">${s ? `<span>${esc(s)}</span>` : ""}</div>`).join("");
 export const nowLine = (d) => (d.index >= 0 ? `<div class="now" style="left:${(((d.index + Math.min(1, (d.now - d.hours[d.index].t) / 3600e3)) / d.hours.length) * 100).toFixed(2)}%"></div>` : "");
 function usageDraw(h, d, at) {
@@ -137,16 +151,18 @@ function costNote(h, x) {
 function cheapest(h, x) { const c = x.price ? cheapestLeft(h, h.states[x.price], x.contract, x.day.now) : null; return c ? `<p class="dim">${esc(c.now ? t(h, "The cheapest hour left today is now.") : t(h, "Cheapest hour left today: {k}", { k: span(h, c) }))}</p>` : ""; }
 /** Today against yesterday to the same clock time, in words. */
 function sinceYesterday(h, d, K) {
+  if (d.index === 0 && d.yesterday.some((x) => x.v != null)) return "";   // the first hour of the day: there is no whole hour to compare yet
   const s = d.soFar, until = d.index > 0 ? hhmm(h, d.hours[d.index].t) : ""; if (!s) return t(h, "There is nothing from yesterday to compare with.");
   return `${t(h, "Until {k}: {a} today, {b} yesterday.", { k: until, a: K(s.today), b: K(s.yesterday) })} ${verdict(h, { now: s.today, last: s.yesterday }, (v) => amount(h, v, d.unit), ["{v} more", "{v} less", "About the same"])}.`;
 }
+const sinceLine = (h, d, K) => { const s = sinceYesterday(h, d, K); return s && `<p class="dim">${esc(s)}</p>`; };
 const FROM = [["sunEnergy", "Solar panels"], ["gridOut", "Sold electricity"], ["batteryOut", "Out of the home battery"], ["batteryIn", "Into the home battery"]];
 /** What the sun and the battery did today, from the same hours as the drawing. "" without them. A gap in the hours is told below, as for the rest. */
 function partsLine(h, d) {
   return FROM.map(([role, name]) => { const l = d.hours.map((x) => x.parts && x.parts[role]).filter((v) => v != null); return l.length ? t(h, "{a}: {b}", { a: t(h, name), b: kwh(h, l.reduce((a, v) => a + v, 0)) }) : ""; }).filter(Boolean).join(" · ");
 }
 export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
-  const d = x.day, i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => about(h, d.estimated, kwh(h, v)), notes = [], parts = d.state === "ok" ? partsLine(h, d) : "";
+  x = { ...x, day: begun(x.day) }; const d = x.day, i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => about(h, d.estimated, kwh(h, v)), notes = [], parts = d.state === "ok" ? partsLine(h, d) : "";
   if (d.state === "ok") {
     if (d.stale) notes.push(t(h, "The latest values could not be fetched. This is what was known before.")); if (d.missing) notes.push(t(h, d.missing === 1 ? "1 hour today has no value." : "{n} hours today have no value.", { n: d.missing }));
     if (d.gridOnly) notes.push(t(h, "What the solar panels or the battery give is not measured in kWh, so only bought electricity is shown.")); if (d.estimated) notes.push(t(h, "Worked out from the power, since no meter in kWh was found."));
@@ -154,7 +170,7 @@ export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
   }
   const cost = costNote(h, x); if (cost) notes.push(cost);
   return `<h2>${esc(t(h, d.gridOnly ? "Bought today" : "Today"))}</h2>${d.state === "ok" ? `<p class="sum"><b>${esc(d.total == null ? t(h, "no value") : up(K(d.total)))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p>
-    <p class="dim">${esc(sinceYesterday(h, d, K))}</p>${parts ? `<p class="dim">${esc(parts)}</p>` : ""}` : lacks(h, x)}
+    ${sinceLine(h, d, K)}${parts ? `<p class="dim">${esc(parts)}</p>` : ""}` : lacks(h, x)}
     ${plotHtml(h, d, i, prices)}${cheapest(h, x)}${d.hours.length ? tableHtml(h, d, open) : ""}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
 }
 const OF = { water: { name: "Water", today: "Water today", hours: "Water hour by hour", none: "The water meter has no history yet.", silent: "The water meter is not responding." }, gas: { name: "Gas", today: "Gas today", hours: "Gas hour by hour", none: "The gas meter has no history yet.", silent: "The gas meter is not responding." } };
@@ -162,12 +178,12 @@ const OF = { water: { name: "Water", today: "Water today", hours: "Water hour by
 const sinceWhen = (h, at) => { const d = Date.parse(at || ""); return Number.isFinite(d) ? " " + t(h, "since {k}", { k: new Date(d).toDateString() === new Date().toDateString() ? hhmm(h, d) : date(h, d) }) : ""; };
 /** Water or gas today, drawn as the electricity. m: from metersNow() */
 export function meterDayHtml(h, m, { at = null, open = false } = {}) {
-  const d = m.day, w = OF[m.role], i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => amount(h, v, d.unit), notes = [];
+  const d = begun(m.day), w = OF[m.role], i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => amount(h, v, d.unit), notes = [];
   const silent = m.silent.length ? t(h, w.silent).replace(/\.$/, "") + sinceWhen(h, m.silent.map((x) => x.since).filter(Boolean).sort()[0]) + ". " + t(h, "Hours without a value are not counted.") : "";
   if (d.state !== "ok") { const [a, b] = d.state === "nodata" ? [w.none, "The first hour is shown when it has passed."] : ["The history could not be fetched.", "Try again in a while."]; return `<h2>${esc(t(h, w.today))}</h2><p><b>${esc(t(h, a))}</b></p><p class="dim">${esc(silent || t(h, b))}</p>`; }
   if (silent) notes.push(silent); if (d.stale) notes.push(t(h, "The latest values could not be fetched. This is what was known before."));
   if (d.missing) notes.push(t(h, d.missing === 1 ? "1 hour today has no value." : "{n} hours today have no value.", { n: d.missing })); if (d.cost != null || (m.month && m.month.cost)) notes.push(t(h, "The cost is counted by Home Assistant from the price in the Energy dashboard."));
-  return `<h2>${esc(t(h, w.today))}</h2><p class="sum"><b>${esc(d.total == null ? t(h, "no value") : K(d.total))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p><p class="dim">${esc(sinceYesterday(h, d, K))}</p>
+  return `<h2>${esc(t(h, w.today))}</h2><p class="sum"><b>${esc(d.total == null ? t(h, "no value") : K(d.total))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p>${sinceLine(h, d, K)}
     ${plotHtml(h, d, i, false, w.hours, m.key)}${tableHtml(h, d, open, w.hours, m.key)}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
 }
 /** x: { day, month }, and role for water and gas. */
@@ -193,7 +209,7 @@ export function monthHtml(h, x) {
 }
 /** One line for a folded view: the day and the month in numbers. */
 export function shortWords(h, x) {
-  const d = x.day, m = x.month, one = (name, est, sum, cost, unit) => t(h, "{a}: {b}", { a: name, b: about(h, est, kwh(h, sum)) + (cost != null ? ", " + t(h, "about {v}", { v: money(h, cost, unit) }) : "") });
+  const d = begun(x.day), m = x.month, one = (name, est, sum, cost, unit) => t(h, "{a}: {b}", { a: name, b: about(h, est, kwh(h, sum)) + (cost != null ? ", " + t(h, "about {v}", { v: money(h, cost, unit) }) : "") });
   return [d.state === "ok" && d.total != null ? one(t(h, "Today"), d.estimated, d.total, d.cost, d.costUnit) : "", m.state === "ok" && m.kwh ? one(up(month(h, m.start)), m.estimated, m.kwh.sum, m.cost && m.cost.sum, m.costUnit) : ""].filter(Boolean).join(" · ");
 }
 
@@ -227,6 +243,94 @@ export class EnergyCurves {
   }
 }
 
+// --- when to charge the car ----------------------------------------------------------------------------------------------
+// Advice only: there is no button, automation or action here that starts or stops the charging. Shown for a contract by the hour in a home with a charger, in the dashboard and in the 3D card alike.
+/** Every hour that has a price: what is paid with the contract, else (paid: false) the price without the fees, which still says which hours are cheapest. */
+export function pricesFor(h, x, now = Date.now()) {
+  const s = x.price && h.states[x.price], u = s ? priceUnit(h, s) : null, map = new Map(); if (!u) return { prices: [], unit: null, paid: false };
+  for (const y of x.day.yesterday || []) if (y.price != null) map.set(y.t, y.price);   // the hours before midnight, for a night that has begun
+  for (const day of ["today", "tomorrow"]) for (const p of priceHours(h, s, day, now)) map.set(p.t, p.v * u.by);
+  const T = payable({ map, unit: u.unit }, x.contract, (h.config || {}).currency), paid = T.how === "contract"; return { prices: [...(paid ? T.pay : map)].map(([from, v]) => ({ t: from, to: from + 3600e3, v })), unit: u.unit, paid };
+}
+/** The advice in words: the sentence first, then what there is to say about it. p: from planCharge() */
+export function chargeWords(h, p, c, { unit = null, paid = true, boss = true } = {}) {
+  const at = (x, end) => (new Date(x).getMinutes() ? hhmm(h, x) : tim(x, end)), hours = (from, to) => `${from <= p.now ? t(h, "now") : at(from)}–${at(to, true)}`, by = p.end ? at(p.end) : "", M = p.cost == null ? "" : t(h, "about {v}", { v: money(h, p.cost, unit) }), n = (v) => num(h, v, 1);
+  const over = p.over ? [t(h, "Some of the hours cost more than your highest price. That the car is ready comes first.")] : [];
+  const free = p.from && p.cost == null ? [t(h, paid ? "Write in the power of the charger to see what it costs." : "Write in the fees per kWh to see what it costs.")] : [];
+  if (!paid && c && c.max != null) free.push(t(h, "Your highest price counts when the fees are written in."));
+  if (p.state === "ask") return p.what === "level" ? [t(h, "The car does not say how full it is. Choose hours or kWh instead.")] : [t(h, "Choose when the car is to be ready and how much it needs. Then the cheapest hours are shown here."), ...(boss ? [] : [t(h, "Only an admin can change this.")])];
+  if (p.state === "none") return [t(h, "There is no price per hour to go by.")];
+  if (p.state === "away") return [t(h, "The car is away. The cheapest hours are shown when it is home.")];
+  if (p.state === "full") return [t(h, "The car has {n} % and does not need to be charged.", { n: num(h, p.level, 0) })];
+  if (p.state === "short") return [p.reach != null ? t(h, "There is not time to reach {n} % by {k}. Charging from now gives about {m} %.", { n: num(h, c.level, 0), k: by, m: num(h, p.reach, 0) }) : t(h, "There is time for {n} of the {m} hours before {k}. If the car has been charged already, nothing is needed.", { n: n(Math.floor(p.time / 360e3) / 10), m: n(p.ms / 3600e3), k: by }), ...(M ? [up(M) + "."] : []), ...over];
+  if (p.state === "wait") return [t(h, p.missing === "tomorrow" ? "Tomorrow's prices have not come yet. They usually come in the early afternoon." : "The price is missing for some of the hours before {k}.", { k: by }), t(h, "Start by {a} at the latest to be ready by {k}.", { a: hhmm(h, p.latest), k: by }), ...(p.from ? [t(h, M ? "Of the hours that have a price, {a} is cheapest, {v}." : "Of the hours that have a price, {a} is cheapest.", { a: hours(p.from, p.to), v: M }), ...over, ...free] : [])];
+  return [t(h, M ? "Cheapest {a}, {v}. Ready by {k}." : "Cheapest {a}. Ready by {k}.", { a: p.going ? `${at(p.from)}–${at(p.to, true)}` : hours(p.from, p.to), v: M, k: by }), ...(p.going ? [t(h, "Those hours have begun.")] : []), ...over, ...free];
+}
+const EV_FIELDS = { battery: "Size of the battery, kWh", level: "Lowest level, %", hours: "How many hours", kwh: "How many kWh", power: "Power of the charger, kW", max: "Highest price, {a} per kWh with VAT and fees. May be left empty" };
+const EV_MODES = { level: "To a level", hours: "Hours", kwh: "kWh" }, fieldsOf = (mode) => (mode === "level" ? ["battery", "level", "power", "max"] : mode ? [mode, "power", "max"] : []);
+const DEAR = new Set(["SEK", "NOK", "DKK", "EUR", "GBP", "USD", "CHF"]);   // nobody means 20 of these for a kWh: then it was written in öre or cents
+/** The chargers with their advice, and the choices that an administrator makes. Both cards have one. on: { hass(), redraw(), said(text) } */
+export class ChargePart {
+  constructor(on) { this.on = on; this.drafts = {}; this.open = {}; this.error = {}; this.busy = null; }
+  /** x: from electricityNow(). uses: from usesNow(). card: the 3D card, which knows what is placed in the drawing. "" when there is nothing to say. */
+  html(h, x, uses, { card = null, lost = 0, now = Date.now() } = {}) {
+    this.list = []; this.x = x; if (!x || !x.contract || x.contract.kind !== "hourly") return "";
+    if (!this.F) { this.load ||= Promise.all([import("./system/ev-find.js"), import("./system/ev-plan.js")]).then(([F, P]) => { this.F = F; this.P = P; this.on.redraw(); }, (e) => { this.load = null; console.error("windowlit: the advice for the car could not be loaded", e); }); return ""; }
+    const { F, P } = this, items = (this.items = card ? F.placed(card) : []); let l = F.chargersOf(h, uses, items); const kept = F.choicesNow(h, () => this.on.redraw(), now); if (!kept.v && !kept.unread) return "";   // the answer has not come: nobody is asked to choose what is chosen
+    if (kept.v) l = F.chargersOf(h, uses, items, Object.keys(kept.v)); if (!l.length) return "";
+    const cars = F.carsToAsk(h, items), rates = pricesFor(h, x, now), boss = !!(h.user || {}).is_admin; this.list = l;
+    return `<h2>${esc(t(h, "Charge the car"))}</h2>${kept.v ? l.map((q, i) => {
+      const c = kept.v[q.key] || null, car = c && c.mode === "level" ? cars.find((y) => y.device === c.car) : cars.length === 1 && l.length === 1 && !(q.w >= P.CHARGES_FROM) ? cars[0] : null;
+      const some = rates.prices.some((y) => y.to > now), p = { now, ...(c && c.by && !some ? { state: "none" } : P.planCharge(c, { prices: rates.prices, now, level: car && c && c.mode === "level" ? car.level : null, away: !!(car && car.away), w: q.w, paid: rates.paid })) }, [first, ...more] = chargeWords(h, p, c, { ...rates, boss });
+      return `<div class="ev" data-ev="${esc(q.key)}">${l.length > 1 ? `<h3>${esc(q.nameLabel)}</h3>` : ""}<p class="say">${esc(first)}</p>${more.map((s) => `<p class="dim">${esc(s)}</p>`).join("")}${boss ? this.form(h, q, i, c, cars, rates.unit, lost) : ""}</div>`;
+    }).join("") : `<p class="dim">${esc(t(h, "What is chosen for the charging could not be read. Try again in a while."))}</p>`}`;
+  }
+  /** What stands in the fields: what is being written, else what is saved. */
+  values(h, c, cars) {
+    const w = (v) => (v == null ? "" : v.toLocaleString(loc(h), { maximumFractionDigits: 5, useGrouping: false }).replace("-", "−")), x = c || {};
+    return { by: x.by || "", mode: x.mode || null, car: x.car || (cars.length === 1 ? cars[0].device : null), ...Object.fromEntries(Object.keys(EV_FIELDS).map((k) => [k, w(x[k])])) };
+  }
+  form(h, q, i, c, cars, unit, lost) {
+    const draft = this.drafts[q.key], d = draft || this.values(h, c, cars), er = this.error[q.key], bad = (f) => (er && er.field === f ? ` aria-invalid="true" aria-describedby="ev${i}-err"` : ""), busy = this.busy === q.key;
+    const pick = (name, list, attr, on) => `<div class="pick" role="group" aria-label="${esc(t(h, name))}">${list.map(([k, s]) => `<button type="button" class="btn chip" data-${attr}="${esc(k)}" aria-pressed="${k === on}">${k === on ? icon("tick") : ""}${esc(s)}</button>`).join("")}</div>`;
+    const modes = Object.entries(EV_MODES).filter(([k]) => k !== "level" || cars.length || d.mode === "level").map(([k, s]) => [k, t(h, s)]);
+    return `<details data-fold="ev"${this.open[q.key] ? " open" : ""}><summary>${esc(t(h, "Settings for the charging"))}</summary><div class="evf">
+      <label><span>${esc(t(h, "Ready by"))}</span><input type="time" data-evf="by" value="${esc(d.by)}"${bad("by")}></label>
+      <p class="dim">${esc(t(h, "How much is to be charged"))}</p>${pick("How much is to be charged", modes, "evmode", d.mode)}${d.mode === "level" && cars.length > 1 ? `<p class="dim">${esc(t(h, "Car"))}</p>${pick("Car", cars.map((y) => [y.device, y.nameLabel]), "evcar", d.car)}` : ""}
+      ${fieldsOf(d.mode).map((f) => `<label><span>${esc(t(h, EV_FIELDS[f], { a: unit || (h.config || {}).currency || "" }))}</span><input type="text" inputmode="decimal" autocomplete="off" data-evf="${f}" value="${esc(d[f])}"${bad(f)}></label>`).join("")}
+      <p id="ev${i}-err" role="alert">${er ? esc(t(h, er.text, er.v)) : ""}</p>${draft ? `<button type="button" class="btn chip main" data-evsave${busy || lost ? ' aria-disabled="true"' : ""}${busy ? ' aria-busy="true"' : ""}>${esc(t(h, "Save"))}</button>` : ""}
+      <p class="note">${esc(t(h, "This is only advice. Windowlit never starts or stops the charging."))}</p></div></details>`;
+  }
+  /** The field follows what is written, as the markup only holds what it began with. */
+  after(el) { for (const i of el.querySelectorAll("input[data-evf]")) { const v = i.getAttribute("value") || ""; if (i.value !== v) i.value = v; } }
+  wire(el) {
+    const keyOf = (e) => { const b = e.target.closest && e.target.closest("[data-ev]"); return b ? b.dataset.ev : null; };
+    const start = (key) => { const h = this.on.hass(); return (this.drafts[key] ||= this.values(h, (this.F.choicesNow(h).v || {})[key], this.F.carsToAsk(h, this.items))); };
+    el.addEventListener("toggle", (e) => { if ((e.target.dataset || {}).fold === "ev") this.open[keyOf(e)] = e.target.open; }, true);
+    el.addEventListener("input", (e) => { const f = (e.target.dataset || {}).evf, key = f && keyOf(e); if (!key) return; const fresh = !this.drafts[key] || this.error[key]; start(key)[f] = e.target.value; if (fresh) { delete this.error[key]; this.on.redraw(); } });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.target.dataset || {}).evf) { e.preventDefault(); this.save(el, keyOf(e)); } });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("button"), d = b && b.dataset, key = b && keyOf(e); if (!key || !(d.evmode || d.evcar || d.evsave !== undefined)) return;
+      e.stopPropagation(); if (d.evsave !== undefined) { if (b.getAttribute("aria-disabled") !== "true") this.save(el, key); return; }
+      if (d.evmode) start(key).mode = d.evmode; else start(key).car = d.evcar; delete this.error[key]; this.on.redraw();
+    });
+  }
+  async save(el, key) {
+    const d = this.drafts[key], h = this.on.hass(), P = this.P; if (!d || this.busy || !(h.user || {}).is_admin) return;
+    const box = () => [...el.querySelectorAll("[data-ev]")].find((x) => x.dataset.ev === key), stop = (field, text, v) => { this.error[key] = { field, text, v }; this.on.redraw(); const i = box() && box().querySelector(`[data-evf="${field}"]`); if (i) i.focus(); };
+    if (!P.isClock(d.by)) return stop("by", "Write when the car is to be ready."); if (!d.mode) return stop("", "Choose how much is to be charged."); if (d.mode === "level" && !d.car) return stop("", "Choose which car.");
+    const unit = pricesFor(h, this.x).unit || (h.config || {}).currency || null, n = { by: d.by, mode: d.mode, car: d.mode === "level" ? d.car : null, unit };
+    for (const f of fieldsOf(d.mode)) {
+      const s = String(d[f]).trim(), v = typed(s), [lo, hi] = P.RANGE[f] || []; if (!s && (f === "max" || (f === "power" && d.mode === "hours"))) continue;
+      if (f === "max" ? v == null : v == null || v < lo || v > hi) return f === "max" ? stop(f, "Write a number, for example 0.85.") : stop(f, "Write a number between {a} and {b}.", { a: num(h, lo, 1), b: num(h, hi, 1) });
+      if (f === "max" && DEAR.has(unit) && Math.abs(v) > 20) return stop(f, "That is very much for a kWh. Write it in {a}, not in hundredths.", { a: unit }); n[f] = v;
+    }
+    this.busy = key; delete this.error[key]; this.on.redraw();
+    try { await this.F.saveChoice(h, key, n); delete this.drafts[key]; this.on.said(t(h, "Saved")); } catch (e) { console.warn("windowlit: the choices for the car", e); this.error[key] = { field: "", text: saverError(e) }; }
+    this.busy = null; this.on.redraw(); if (!this.drafts[key]) { const s = box() && box().querySelector("summary"); if (s && s.focus) s.focus({ preventScroll: true }); }
+  }
+}
+
 // --- the page in the dashboard -------------------------------------------------------------------------------------------
 const total = (h, b, power) => { const v = b && readEnergy(h, b), w = v ? v.house.w ?? v.grid.w : null; return { w: w == null && power && h.states[power] ? watt(h.states[power]) : w, gridOnly: !!(v && v.house.w == null && v.grid.w != null) }; };
 export function usesHtml(h, b, power, lost = 0) {
@@ -247,7 +351,7 @@ function hotWater(h, saved) {
 }
 /** The view inside More, as Care is. The card closes it with Back. */
 export class EnergyPage {
-  constructor(card, el, done) { this.card = card; this.el = el; this.done = done; this.open = false; this.curves = new EnergyCurves(() => { if (this.open) this.card.redraw(); }); this.curves.wire(el); }
+  constructor(card, el, done) { this.card = card; this.el = el; this.done = done; this.open = false; const redraw = () => { if (this.open) this.card.redraw(); }; this.curves = new EnergyCurves(redraw); this.curves.wire(el); this.car = new ChargePart({ hass: () => this.card.hass, redraw, said: (s) => this.card.say(s) }); this.car.wire(el); }
   // What each appliance has cost, in a file of its own that is fetched when the view is.
   costHtml(h, x, lost) {
     if (!this.cost) { this.costLoad ||= import("./energy-cost-view.js").then((m) => { const st = document.createElement("style"); st.textContent = m.CSS; this.el.parentElement.prepend(st); const redraw = () => { if (this.open) this.card.redraw(); }; this.cost = new m.CostPart(this.card, redraw, { money, kwh }); this.cost.saved = () => { this.curves.asked = 0; redraw(); }; this.cost.wire(this.el); redraw(); }, (e) => { this.costLoad = null; console.error("windowlit: the cost of the appliances could not be loaded", e); }); return ""; }
@@ -278,8 +382,8 @@ export class EnergyPage {
     if (!lost && this.known(h)) this.curves.ask(h, { saved: this.saved, power });
     if (!lost) this.askMeters(h);
     const more = this.meters || [], title = more.length ? listCard(h, ["Electricity", ...new Set(more.map((m) => OF[m.role].name))].map((n, i) => (i && !/^de/.test(loc(h)) ? t(h, n).toLocaleLowerCase(loc(h)) : t(h, n))), 3) : t(h, "Electricity");
-    const x = this.curves.x, told = lost ? t(h, "No contact since {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "";
-    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
-    if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); }
+    const x = this.curves.x, told = lost ? t(h, "No contact since {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
+    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${car ? `<section class="card eln">${car}</section>` : ""}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
+    if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
   }
 }

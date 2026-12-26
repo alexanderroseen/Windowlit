@@ -1,7 +1,7 @@
 // Choosing the colour theme: a small picture of each, for the whole home (an administrator) or only for this screen. A part of Settings, Appearance.
 import { esc } from "./text.js";
 import { say } from "./lang.js";
-import { LOOK_KEY, THEMES, chosen, lookFor, measuresOn, modeOf, setHome, setMeasures, setScreen } from "./themes.js";
+import { LOOK_KEY, SCENE_LOOKS, THEMES, chosen, lookFor, measuresOn, modeOf, setHome, setMeasures, setScreen } from "./themes.js";
 
 export const THEME_CSS = `
   .temaval{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:6px 0}
@@ -17,9 +17,10 @@ export const THEME_CSS = `
 const picture = (c) => `<svg class="temabild" viewBox="0 0 96 54" aria-hidden="true"><rect width="96" height="54" fill="${c.bg}"/><rect x="6" y="6" width="50" height="42" rx="5" fill="${c.card}"/><rect x="11" y="12" width="26" height="4" rx="2" fill="${c.text}"/><rect x="11" y="20" width="34" height="3" rx="1.5" fill="${c.dim}"/><rect x="11" y="31" width="24" height="11" rx="5.5" fill="${c.main}"/><rect x="61" y="6" width="29" height="19" rx="5" fill="${c.inset}"/><circle cx="75.5" cy="15.5" r="5" fill="${c.lit}"/><rect x="61" y="29" width="29" height="19" rx="5" fill="${c.chosen}"/></svg>`;
 
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. */
-export function themeHtml({ look, mode, admin, all, locked, screen, home, measures }) {
-  const one = ([id, t]) => { const only = !(t.dark && t.light); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b>${only ? `<small>${esc(say("Always dark"))}</small>` : ""}</label>`; };
+export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, low }) {
+  const one = ([id, t]) => { const only = !(t.dark && t.light); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(SCENE_LOOKS.includes(id) ? "The house and the menus" : "Only the menus"))}</small>${only ? `<small>${esc(say("Always dark"))}</small>` : ""}</label>`; };
   return `<fieldset><legend>${esc(say("Colours"))}</legend><div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
+    ${low && SCENE_LOOKS.includes(look) ? `<p class="fnom">${esc(say("The house keeps its ordinary look, because the picture quality is Low on this screen."))}</p>` : ""}
     ${locked ? `<p class="fnom">${esc(say("The colours are locked in the card settings (YAML)."))}</p>` : admin ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-alla${all ? " checked" : ""}><span><span class="fnn">${esc(say("For every screen in the home"))}</span></span></label>` : ""}
     ${look === "sketch" ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-matt${measures ? " checked" : ""}><span><span class="fnn">${esc(say("Measurements on the house, on this screen"))}</span></span></label>` : ""}
     ${!locked && screen ? `<p class="fnom">${esc(say("This screen has colours of its own."))}</p><button type="button" data-tema-folj>${esc(say("Follow the home ({a})", { a: say(THEMES[home].name) }))}</button>` : ""}</fieldset>`;
@@ -29,7 +30,7 @@ export function themeHtml({ look, mode, admin, all, locked, screen, home, measur
 export function mount(setting, el) {
   const k = setting.k, admin = !!k.isAdmin?.(), locked = !!THEMES[k._config?.look]; let all = admin && !chosen().screen, turn = 0;
   const draw = (focus) => {
-    el.innerHTML = `<style>${THEME_CSS}</style>` + themeHtml({ look: lookFor(k._config), mode: k.getAttribute("data-tema") === "bright" ? "light" : "dark", admin, all, locked, measures: measuresOn(), ...chosen() });
+    el.innerHTML = `<style>${THEME_CSS}</style>` + themeHtml({ look: lookFor(k._config), mode: k.getAttribute("data-tema") === "bright" ? "light" : "dark", admin, all, locked, low: k.getAttribute("data-kvalitet") === "low", measures: measuresOn(), ...chosen() });
     if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
   };
   const forHome = async (id) => {

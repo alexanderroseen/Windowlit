@@ -3,7 +3,7 @@
 import { esc } from "../text.js";
 import { hidden } from "../entity-names.js";
 import { kl } from "./kurva.js";
-import { powerPriceHours } from "./price-bars.js";
+import { askPrices, priceHours } from "../system/price-list.js";
 import { row } from "./ui.js";
 import { t as T } from "../lang.js";
 
@@ -14,13 +14,9 @@ const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.fri
 const OWN_TIME = new Set(["backup", "sun"]);
 const minds = (h, id) => { const r = h.entities && h.entities[id]; return OWN_TIME.has((r && r.platform) || (/^sensor\.(backup|sun)_/.exec(id) || [])[1]); };
 
-// An hour without a price is not a free hour: empty values are taken away before anyone counts, and tomorrow's prices are used when they are out.
-const priced = (s, field) => {
-  const a = (s && s.attributes) || {}, l = field === "raw_tomorrow" && a.tomorrow_valid === false ? [] : a[field];
-  return powerPriceHours({ attributes: { [field]: (Array.isArray(l) ? l : []).filter((x) => x && x.value !== null && x.value !== undefined && x.value !== "") } }, field);
-};
-export function cheapWindowPane(s, now = Date.now()) {
-  const p = [...priced(s, "raw_today"), ...priced(s, "raw_tomorrow")].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
+// Tomorrow's prices are used when they are out.
+export function cheapWindowPane(s, now = Date.now(), h = null) {
+  const p = [...priceHours(h, s, "today", now), ...priceHours(h, s, "tomorrow", now)].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
   if (p.length < 6) return null;
   const section = p.reduce((x, q) => x + q.v, 0) / p.length; let bestOf = null;
   for (let i = 0; i + 3 <= p.length; i++) {
@@ -60,7 +56,8 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
       if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id });
     } else if (dom === "sensor" && a.device_class === "timestamp" && !minds(h, id)) { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id }); }
   }
-  const b = priceEnt && S[priceEnt] && cheapWindowPane(S[priceEnt], now);
+  if (priceEnt) askPrices(h, priceEnt, now);
+  const b = priceEnt && S[priceEnt] && cheapWindowPane(S[priceEnt], now, h);
   if (b) out.push({ t: b.t, to: b.to, icon: "lightning", text: T(h, "Cheapest electricity"), note: T(h, "{n}% below average", { n: b.under }), ent: priceEnt });
   const next = (bus || []).find((x) => !x.setting && x.time.getTime() > now && x.time.getTime() <= now + FULL_DAY);
   if (next) out.push({ t: next.time.getTime(), icon: "bus", text: next.line ? T(h, "Bus {l}", { l: next.line }) : T(h, "The bus"), ent: "" });

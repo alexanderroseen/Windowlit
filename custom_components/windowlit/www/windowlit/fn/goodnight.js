@@ -4,6 +4,7 @@
 import { occupied } from "./indoor-camera.js";
 import { notHouse } from "./house-openings.js";
 import { listCard, say } from "./lang.js";
+import { wantsCode } from "./code-rule.js";
 import { ask } from "./style.js";
 import { styleEl } from "../overview.js";
 
@@ -15,11 +16,11 @@ const MOON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LOCK_MS = 15000;   // a door lock on a weak radio needs several seconds to turn and to answer
 
-/** The locks of the house that are unlocked and can be locked. The car and the freezer are not the house, one that is jammed needs a hand, and one that somebody has hidden is left alone. */
-export function unlockedNow(h, { picked, hidden = new Set() } = {}) {
+/** The locks of the house that are unlocked and can be locked from here, or with code = true those that Home Assistant wants a code for. The car and the freezer are not the house, one that is jammed needs a hand, and one that somebody has hidden is left alone. */
+export function unlockedNow(h, { picked, hidden = new Set(), code = false } = {}) {
   if (!h || !h.states) return []; const other = notHouse(h), R = h.entities || {}, own = Array.isArray(picked) && picked.length ? picked : null;
   return (own || Object.keys(h.states).filter((e) => { const r = R[e]; return !other.has(e) && !(r && (r.hidden || r.hidden_by || r.disabled_by)); }))
-    .filter((e) => e.startsWith("lock.") && !hidden.has(e) && ["unlocked", "open"].includes((h.states[e] || {}).state));
+    .filter((e) => e.startsWith("lock.") && !hidden.has(e) && ["unlocked", "open"].includes((h.states[e] || {}).state) && wantsCode(h, e, "lock") === code);
 }
 
 
@@ -44,15 +45,17 @@ export default {
     const grp = br ? br.map((id) => k._groupData(id)).filter(Boolean) : k._data.roomGroups;
     return grp.filter((g) => g.light.some((e) => k._on(e)));
   },
-  /** What Good night offers to lock. Nothing on a child's screen, back in time or without contact. */
-  unlocked() {
+  /** What Good night offers to lock, or with code = true what it only tells about. Nothing on a child's screen, back in time or without contact. */
+  unlocked(code = false) {
     const k = this.k, C = k._control, ok = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("everythingOk"); if (!C || this.kidRoom() || C.timeTravel() || (k._hass && (k._hass.connected === false || (k._hass.can && k._hass.can.control === false)))) return [];
-    return unlockedNow(k._hass, { picked: (k._config || {}).read, hidden: new Set((ok && ok.g && ok.g.hiddenOnes) || []) }).filter((e) => k.profileAllows(e) && !C.sourceInterlock(e));
+    return unlockedNow(k._hass, { picked: (k._config || {}).read, hidden: new Set((ok && ok.g && ok.g.hiddenOnes) || []), code }).filter((e) => k.profileAllows(e) && !C.sourceInterlock(e));
   },
+  /** An unlocked door that wants a code is named, and nobody is told to sleep well over it. "" when there is none. */
+  codeNote() { const e = this.unlocked(true); return e.length ? say(e.length === 1 ? "{a} is unlocked and wants a code. Lock it in Home Assistant." : "{a} are unlocked and want a code. Lock them in Home Assistant.", { a: listCard(this.k._hass, e.map((x) => this.k._name(x))) }) : ""; },
   /** Asked before the lights go out, while somebody is still there to answer. The lights are turned off whatever the answer is. */
   async askLock(e) {
     const k = this.k, a = listCard(k._hass, e.map((x) => k._name(x)));
-    return await ask(k, { title: say(e.length === 1 ? "{a} is unlocked. Lock it?" : "{a} are unlocked. Lock them?", { a }), text: "Check that the door is closed. The lights turn off whatever you answer.", ja: "Lock", no: "Not now" });
+    return await ask(k, { title: say(e.length === 1 ? "{a} is unlocked. Lock it?" : "{a} are unlocked. Lock them?", { a }), text: [say("Check that the door is closed. The lights turn off whatever you answer."), this.codeNote()].filter(Boolean).join(" "), ja: "Lock", no: "Not now" });
   },
   lock(e) {
     const k = this.k, is = (x) => ((((k._hassLive || k._hass).states || {})[x]) || {}).state === "locked";
@@ -60,8 +63,9 @@ export default {
   },
   /** The last words. What did not lock is named, and then nothing is called well. */
   async lastWords(locking, done, id) {
-    if (!locking) return done; this.draw(say("Waiting for the lock to answer.")); const left = await locking; if (id !== this.run) return "";
-    return left.length ? say("{a} did not answer. Check that the door is locked.", { a: listCard(this.k._hass, left.map((e) => this.k._name(e))) }) : say("Locked. Sleep well!");
+    const note = () => this.codeNote(), and = (x, y) => (y ? `${x} ${y}` : x);
+    if (!locking) return done && note() ? and(say("Done") + ".", note()) : done; this.draw(say("Waiting for the lock to answer.")); const left = await locking; if (id !== this.run) return "";
+    return left.length ? and(say("{a} did not answer. Check that the door is locked.", { a: listCard(this.k._hass, left.map((e) => this.k._name(e))) }), note()) : note() ? and(say("Locked") + ".", note()) : say("Locked. Sleep well!");
   },
   draw(text) {
     if (!this.txt) {
@@ -79,7 +83,7 @@ export default {
     const isVisible = this.running || !!text;
     if (!isVisible && this.k.shadowRoot.activeElement === this.button) { const g = this.k.shadowRoot.querySelector('.sgber [data-key="goodnight"]'); if (g) g.focus({ preventScroll: true }); }
     this.rad.classList.toggle("sgvisas", isVisible);
-    clearTimeout(this.silentT); if (isVisible && !this.running) this.silentT = setTimeout(() => { if (!this.running) { this.done = false; this.draw(); } }, left ? 60000 : 10000);
+    clearTimeout(this.silentT); if (isVisible && !this.running) this.silentT = setTimeout(() => { if (!this.running) { this.done = false; this.draw(); } }, left || (text && this.codeNote()) ? 60000 : 10000);
     const sp = this.k._controlPanel; if (sp && sp.el) sp.update();
   },
   async startUp() {
@@ -93,7 +97,7 @@ export default {
     }
     const room = this.theRooms();
     if (!room.length) {
-      if (!locking) { this.draw(say(this.unlocked().length ? "Everything is already off." : "Everything is already off. Sleep well!")); return; }
+      if (!locking) { const note = this.codeNote(); this.draw(note ? `${say("Everything is already off.")} ${note}` : say(this.unlocked().length ? "Everything is already off." : "Everything is already off. Sleep well!")); return; }
       this.running = true; this.done = false; const text = await this.lastWords(locking, "", id); if (id !== this.run) return; this.done = true; this.end(text); return;
     }
     this.running = true; this.done = false; this.draw(say(room.length === 1 ? "{n} room to turn off." : "{n} rooms to turn off.", { n: room.length }));
@@ -110,7 +114,7 @@ export default {
       await wait(2600); if (id !== this.run) return;
     }
     const text = await this.lastWords(locking, say("Done. Sleep well!"), id); if (id !== this.run) return;
-    if (!this.unlocked().length) { this.showSign("Sleep well!"); await wait(2200); if (id !== this.run) return; }
+    if (!this.unlocked().length && !this.codeNote()) { this.showSign("Sleep well!"); await wait(2200); if (id !== this.run) return; }
     this.done = true; this.end(text);
   },
   houseCheck() {

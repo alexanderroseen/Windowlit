@@ -93,6 +93,9 @@
     }
   },
   "exceptions": {
+    "files_missing": {
+      "message": "Några av Windowlits egna filer saknas i {path}: den senaste hämtningen avbröts troligen. Ditt sparade hem har inte ändrats. Hämta Windowlit igen i HACS och starta sedan om Home Assistant."
+    },
     "storage_unreadable": {
       "message": "Windowlit kan inte läsa det sparade hemmet i {path} ({error}). Inget har ändrats. Kontrollera att Home Assistant får läsa filen. Windowlit försöker igen av sig självt."
     },

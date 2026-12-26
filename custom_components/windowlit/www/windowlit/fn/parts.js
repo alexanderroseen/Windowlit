@@ -1,5 +1,5 @@
 
-import { say } from "./lang.js";
+import { hhmm, say } from "./lang.js";
 import { ON, USUAL } from "./part-on.js";
 
 const R = [
@@ -59,10 +59,12 @@ export function partField({ mower = false } = {}) {
 }
 
 // the hours the screensaver counts as night: dimmed picture and, with "Quiet night", only the most important
-const hours = (first) => Array.from({ length: 24 }, (_, i) => (first + i) % 24).map((h) => { const t = String(h).padStart(2, "0") + ":00"; return [String(h), t, t]; });
+const hours = (first) => Array.from({ length: 24 }, (_, i) => (first + i) % 24).map((h) => { const t = hhmm(null, new Date(2026, 0, 1, h)); return [String(h), t, t]; });
+// The file is read before the home is known, so the hours are written when somebody opens the list.
+const hourRow = (row, first) => Object.defineProperty(row, 5, { get: () => hours(first), enumerable: true });
 export const CHOICE = [
-  ["vila_nightFrom", "Night starts", "Night starts", "From this hour the screensaver is darker and quieter.", "From this hour the screensaver is darker and quieter.", hours(22)],
-  ["vila_nightTo", "Night ends", "Night ends", "The same hour as the start means no night.", "The same hour as the start means no night.", hours(6)],
+  hourRow(["vila_nightFrom", "Night starts", "Night starts", "From this hour the screensaver is darker and quieter.", "From this hour the screensaver is darker and quieter."], 22),
+  hourRow(["vila_nightTo", "Night ends", "Night ends", "The same hour as the start means no night.", "The same hour as the start means no night."], 6),
   ["vila_mangd", "How much is shown on the right", "How much is shown on the right", "The most relevant of bus, trash, to-do, custom task, mail and electricity price.", "The most relevant of bus, bins, to-do, own value, post and electricity.",
     [["1", "En sak", "One thing"], ["2", "Two things", "Two things"], ["3", "Tre saker", "Three things"]]],
   ["vila_forst", "Show first on the right", "Show first on the right", "Automatic picks whatever is most urgent.", "Automatic picks the most urgent.",

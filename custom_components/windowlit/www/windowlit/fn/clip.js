@@ -2,7 +2,7 @@
 import { esc, kl } from "../overview.js";
 import { camera } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
-import { t as tr } from "./lang.js";
+import { shortDate, t as tr } from "./lang.js";
 
 const ROTATION = "media-source://reolink";
 const TYPES = { motion: "motion", person: "person", people: "person", vehicle: "vehicle", animal: "animal", pet: "animal", "dog cat": "animal", visitor: "visitor", doorbell: "visitor", package: "package" };
@@ -82,7 +82,7 @@ export class Clips {
   constructor(k, draw, say) { this.k = k; this.draw = draw; this.say = say; this.nr = 0; this.v = null; this.el = null; }
   get id() { return this.v && this.v.id; }
   clear() { this.nr++; this.v = null; this.el = null; }
-  when(ms) { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${d.getDate()}/${d.getMonth() + 1} `) + kl(d); }
+  when(ms) { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${shortDate(null, d)} `) + kl(d); }
 
   async find(c, t) {
     this.clear();

@@ -1039,7 +1039,8 @@
     "emmastol",
     "läsfåtölj",
     "amningsfåtölj",
-    "nursing chair"
+    "nursing chair",
+    "la-z-boy"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/landskrona-armchair-gunnared-light-green-wood-s69269722/"
@@ -2265,7 +2266,8 @@
     "duschkabin",
     "shower cubicle",
     "shower cabin",
-    "steam shower"
+    "steam shower",
+    "shower stall"
    ],
    "source": [
     "https://www.hornbach.se/p/duschkabin-arrow-6301-90x90cm/5511994/"
@@ -2532,7 +2534,8 @@
     "rak trappa",
     "trappsteg",
     "staircase",
-    "innertrappa"
+    "innertrappa",
+    "basement stairs"
    ],
    "noSource": "fitted"
   },
@@ -7365,7 +7368,8 @@
     "garbage bin",
     "rubbish bin",
     "matavfall",
-    "avfallskärl"
+    "avfallskärl",
+    "recycling cart"
    ],
    "pal": {
     "graphite": "#4d4e52",
@@ -9100,7 +9104,8 @@
     "gasolgrill",
     "gasgrill",
     "barbecue",
-    "bbq"
+    "bbq",
+    "barbie"
    ],
    "source": [
     "https://www.bauhaus.se/gasolgrill-kingstone-thera-6b"
@@ -10711,7 +10716,8 @@
     "kontakt",
     "stickuttag",
     "electrical outlet",
-    "plug socket"
+    "plug socket",
+    "gfci outlet"
    ],
    "source": [
     "photo"
@@ -11227,6 +11233,173 @@
    ],
    "source": [
     "photo"
+   ]
+  },
+  "deckLight": {
+   "nameLabel": "Deck light",
+   "group": "Lighting",
+   "shelf": "outdoorLamps",
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "deckLight",
+   "linking": "light",
+   "search": [
+    "däcksljus",
+    "däckslampa",
+    "altanbelysning",
+    "trallbelysning",
+    "trallspot",
+    "markbelysning",
+    "decking light",
+    "recessed deck light",
+    "patio light",
+    "utelampa",
+    "outdoor light"
+   ],
+   "source": [
+    "https://www.lights.co.uk/p/evn-l67101002-recessed-floor-light-o-6-cm-3-000k-10009780.html"
+   ]
+  },
+  "deckEdgeLight": {
+   "nameLabel": "Deck edge light",
+   "group": "Lighting",
+   "shelf": "outdoorLamps",
+   "m": [
+    6,
+    2,
+    6
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 15,
+   "edge": "deck",
+   "template": "deckEdgeLight",
+   "linking": "light",
+   "search": [
+    "trallkantsljus",
+    "sidoljus altan",
+    "däcksljus sida",
+    "altankant",
+    "sockelbelysning ute",
+    "deck side light",
+    "deck fascia light",
+    "deck riser light",
+    "trallbelysning",
+    "altanbelysning",
+    "utelampa",
+    "outdoor light"
+   ],
+   "source": [
+    "https://www.lights.co.uk/p/evn-l67101002-recessed-floor-light-o-6-cm-3-000k-10009780.html"
+   ]
+  },
+  "stepLight": {
+   "nameLabel": "Step light",
+   "group": "Lighting",
+   "shelf": "outdoorLamps",
+   "m": [
+    9,
+    3,
+    9
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 15,
+   "template": "stepLight",
+   "linking": "light",
+   "search": [
+    "trappljus",
+    "trappbelysning",
+    "trapplampa",
+    "stegbelysning",
+    "stair light",
+    "recessed wall light",
+    "utelampa",
+    "outdoor light"
+   ],
+   "source": [
+    "https://www.lights.co.uk/p/led-recessed-wall-light-stairs-stairway-lighting-7255352.html"
+   ]
+  },
+  "groundSpotlight": {
+   "nameLabel": "Ground spotlight",
+   "group": "Lighting",
+   "shelf": "outdoorLamps",
+   "m": [
+    6,
+    9,
+    20
+   ],
+   "f": [
+    "#1b1c1e",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "groundSpotlight",
+   "linking": "light",
+   "search": [
+    "markspot",
+    "trädgårdsspot",
+    "spjutlampa",
+    "solcellslampa",
+    "dammbelysning",
+    "garden spotlight",
+    "spike light",
+    "solar light",
+    "pond light",
+    "landscape light",
+    "utelampa",
+    "outdoor light"
+   ],
+   "source": [
+    "https://www.lights.co.uk/p/lindby-led-ground-spike-light-malida-set-of-3-black-9988232.html"
+   ]
+  },
+  "bollardLight": {
+   "nameLabel": "Bollard light",
+   "group": "Lighting",
+   "shelf": "outdoorLamps",
+   "m": [
+    15.1,
+    15.1,
+    80
+   ],
+   "f": [
+    "#3b3e42",
+    "#2a2c2f"
+   ],
+   "modeKey": "floor",
+   "template": "bollardLight",
+   "linking": "light",
+   "search": [
+    "pollare",
+    "pollarlampa",
+    "stolplampa",
+    "gångbelysning",
+    "path light",
+    "pathway light",
+    "driveway light",
+    "utelampa",
+    "outdoor light"
+   ],
+   "source": [
+    "https://www.lights.co.uk/p/maytoni-led-path-light-royal-mile-grey-height-80-cm-aluminium-10039300.html"
    ]
   },
   "tieredChandelier": {
@@ -13053,7 +13226,8 @@
     "kylskåp",
     "kyl och frys",
     "refrigerator",
-    "frysskåp"
+    "frysskåp",
+    "french door refrigerator"
    ],
    "source": [
     "own drawing"
@@ -15353,7 +15527,9 @@
     "double bed",
     "queen",
     "king",
-    "bed frame"
+    "bed frame",
+    "king size bed",
+    "california king"
    ],
    "source": [
     "https://www.ikea.com/nl/en/p/malm-bed-frame-high-grey-stained-lonset-s39385780/"
@@ -24314,7 +24490,8 @@
     "split unit",
     "ac",
     "aircondition",
-    "klimatanläggning"
+    "klimatanläggning",
+    "mini split"
    ],
    "source": [
     "https://dkc-klima.dk/professionel/wp-content/uploads/sites/4/2021/03/Nordic-Airisecompressed.pdf"

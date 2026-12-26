@@ -8,7 +8,7 @@
 
 
 import { esc, number, data, textSign, tagSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
-import { hhmm, t as tr, byName } from "./lang.js";
+import { hhmm, shortDate, t as tr, byName } from "./lang.js";
 import { saverError } from "./commands.js";
 import { obstacle, isObscured, solid } from "./rays.js";
 import { floorOf, hotThings, isCold, isLivedIn, onLevel, roomUses, things } from "./room-use.js";
@@ -62,7 +62,7 @@ export const sensorList = (card, v) => (v && v.sensor && v.sensor.length ? v.sen
 const nameOfRoom = (card, id) => { const r = (card._room || []).find((q) => q.id === id); return r ? r.nameLabel : id || tr(card._hass, "unknown room"); };
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 const plus = (h, c) => { const d = deltaHome(h, c); return (d > 0.04 ? "+" : "") + number(d) + "°"; };
-const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + hhmm(null, t);
+const date = (t) => shortDate(null, t) + " " + hhmm(null, t);
 /** The walls round a room as [x0, z0, x1, z1, nx, nz], n = the way out. A drawn room follows its outline, a ready-made one its box. */
 export function edgesOf(r) {
   if (!Array.isArray(r.poly) || r.poly.length < 3) { const [x0, z0, x1, z1] = r.box; return [[x0, z0, x1, z0, 0, -1], [x0, z1, x1, z1, 0, 1], [x0, z0, x0, z1, -1, 0], [x1, z0, x1, z1, 1, 0]]; }

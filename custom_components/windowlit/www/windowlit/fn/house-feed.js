@@ -3,6 +3,7 @@
 // What needs a hand is decided by all-ok.js, what is coming up by ui/kommande.js and what the screensaver says by idle-row.js: it is not worked out again here.
 // The fields are described in projekt/KONTO2-HANDELSER.md. Must not import overview.js: a view without THREE can use it.
 import { t } from "./lang.js";
+import { wantsCode } from "./code-rule.js";
 
 export const EVENING_HOUR = 18, MORNING_HOUR = 7;      // when "this evening" and "tomorrow morning" remind
 const STILL_UP = 4;                                    // before this hour the evening goes on, and the next morning is today's
@@ -24,7 +25,7 @@ export function actionFor(h, id, name) {
   const s = h?.states?.[id]; if (lost(h) || dead(s)) return null;
   const a = s.attributes || {}, dom = id.split(".")[0], n = name || a.friendly_name || id.split(".")[1].replace(/_/g, " ");
   const make = (act, label, question) => ({ id: act, entity: id, name: n, label: t(h, label), question: t(h, question, { n }) });
-  if (dom === "lock" && ["unlocked", "open"].includes(s.state) && !a.code_format) return make("lock", "Lock", "Lock {n}?");
+  if (dom === "lock" && ["unlocked", "open"].includes(s.state) && !wantsCode(h, id, "lock")) return make("lock", "Lock", "Lock {n}?");
   if (dom === "cover" && s.state === "open" && Number(a.supported_features) & CLOSE_COVER) return make("close", "Close", "Close {n}? Check that the way is clear.");
   return null;
 }

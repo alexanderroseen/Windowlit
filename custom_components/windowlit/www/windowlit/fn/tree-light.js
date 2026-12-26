@@ -6,14 +6,14 @@ import { THREE } from "../overview.js";
 import { TYPES } from "./kit.js";
 
 export const REACH = 3, LOW = 0.5;   // metres from the lamp to the crown at most; what is lower than this is not worth a beam
-const SPOT = "lm_outdoorSpot";
+const SPOT = new Set(["lm_outdoorSpot", "groundSpotlight"]);
 /** Something that grows outdoors. The shelves of the catalogue are not known in every home, but what grows has leaves or a trunk among its colours, or follows the seasons. */
 export const grows = (t) => !!t && t.group === "Outdoor" && (!!t.seasons || Object.keys(t.pal || {}).some((n) => /^(leaf|trunk|needle|bark)/.test(n)));
 
 export function spotsOf(k) {
   const out = [], rows = new Set();
   for (const [ent, L] of k._lampFm || []) {
-    if (!L.item || L.item.type !== SPOT || L.waits) continue;
+    if (!L.item || !SPOT.has(L.item.type) || L.waits) continue;
     if (L.row && L.row.p) { rows.add(L.row); const o = L.row.pts ? L.row.pts.position : { x: 0, y: 0, z: 0 }; L.row.p.forEach((q, i) => out.push({ key: `${ent} ${i}`, ent, p: [q[0] + o.x, q[1] + o.y, q[2] + o.z], dir: null })); continue; }
     const c = L.c0, m = L.meshes && L.meshes[0] ? L.meshes[0].position : { x: 0, y: 0, z: 0 };
     out.push({ key: `${ent}#item`, ent, p: [c.x + m.x, c.y + m.y, c.z + m.z], dir: L.item.aimDir ?? null });
@@ -36,7 +36,12 @@ export function nearestTree(p, dir, trees) {
   return best;
 }
 
-const WHITE = new THREE.Color(1, 0.9, 0.74);
+const WHITE = new THREE.Color(1, 0.9, 0.74), MOST = 0.42;   // MOST: the light added is never more than this, or snow and pale bark would be plain white
+/** The colour of the light in the tree. The eye takes warm lamp light for white, and as it is green leaves would swallow it: that light is made paler. A lamp that is set to a colour keeps it. */
+export function treeTint(colour, out = new THREE.Color()) {
+  const { r, g, b } = colour, hi = Math.max(r, g, b, 1e-6), warm = r >= g && g >= b * 0.8 && g / hi > 0.2;   // from candle light to daylight
+  return out.setRGB(r / hi, g / hi, b / hi).lerp(WHITE, warm ? 0.5 : 0.12);
+}
 const VERT = `varying vec3 vAt; varying vec3 vOwn;
 #ifdef OWN_COLOURS
 attribute vec3 color;
@@ -55,16 +60,19 @@ void main(){
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-const FRAG = `uniform vec3 lamp, axis, tint, own; uniform float strength; varying vec3 vAt; varying vec3 vOwn;
+const FRAG = `uniform vec3 lamp, axis, tint, own; uniform float strength, most; varying vec3 vAt; varying vec3 vOwn;
 void main(){
   vec3 way = vAt - lamp; float far = length(way); way /= max(far, 0.001);
   vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt))); if (dot(n, cameraPosition - vAt) < 0.0) n = -n;
   float beam = smoothstep(0.45, 0.9, dot(way, axis)), side = 0.6 + 0.4 * max(dot(n, -way), 0.0);
-  gl_FragColor = vec4((own * vOwn * 0.75 + 0.06) * tint * strength * beam * side / (0.8 + far * far * 0.06), 1.0);
+  vec3 c = (own * vOwn * 0.75 + 0.06) * tint * strength * beam * side / (0.8 + far * far * 0.06);
+  float hi = max(max(c.r, c.g), max(c.b, 0.0001));   // it levels off towards the most, all three alike: a green light on snow stays green
+  gl_FragColor = vec4(c * most * (1.0 - exp(-hi / most)) / hi, 1.0);
   #include <colorspace_fragment>
 }`;
 
-const meshesOf = (l) => { const out = []; for (const o of l) o.traverse((m) => { if (m.isMesh && m.visible && m.geometry.attributes.position && m.name !== "tree_light") out.push(m); }); return out; };
+const seen = (m) => [].concat(m.material).some((o) => o && o.visible !== false && o.colorWrite !== false && !(o.transparent && o.opacity < 0.05));   // not the box round a plant that is only there to be tapped
+const meshesOf = (l) => { const out = []; for (const o of l) o.traverse((m) => { if (m.isMesh && m.visible && seen(m) && m.geometry.attributes.position && m.name !== "tree_light") out.push(m); }); return out; };
 const signOf = (l) => l.map((m) => m.id + ":" + m.geometry.id).join();
 
 export class TreeLight {
@@ -82,13 +90,14 @@ export class TreeLight {
   /** colourOf(ent) -> { colour, br } while the lamp is on, otherwise null. */
   update(night, colourOf) {
     const k = this.k; if (this.scene !== k._scen) { this.clear(); this.scene = k._scen; }
+    const grown = [k._scen.getObjectByName("trad_former"), k._plantGroup, k._alwaysGroup].map((g) => (g ? g.children.length : 0)).join() + "," + Object.keys(k._meshPerName || {}).length;
     const on = new Map(); for (const s of spotsOf(k)) { const f = colourOf(s.ent); if (f) on.set(s.key, { s, f }); }
-    for (const [key, x] of this.lit) { const now = on.get(key); if (!now || now.s.p.some((v, i) => Math.abs(v - x.p[i]) > 0.02) || x.dir !== now.s.dir || (x.get && signOf(meshesOf(x.get())) !== x.sign)) this.drop(key); }   // a tree that gets its leaves, or snow, is another shape
+    for (const [key, x] of this.lit) { const now = on.get(key); if (!now || now.s.p.some((v, i) => Math.abs(v - x.p[i]) > 0.02) || x.dir !== now.s.dir || (x.get ? signOf(meshesOf(x.get())) !== x.sign : x.grown !== grown)) this.drop(key); }   // a tree that gets its leaves, or snow, is another shape. No tree: the plants may come after the lamp is lit
     let trees = null;
     for (const [key, { s, f }] of on) {
       let x = this.lit.get(key);
-      if (!x) { trees ||= this.trees(); x = this.make(s, nearestTree(s.p, s.dir, trees)); this.lit.set(key, x); }
-      for (const m of x.mats) { m.uniforms.tint.value.copy(f.colour).lerp(WHITE, 0.5);   // the eye takes warm lamp light for white: as it is, green leaves would swallow it
+      if (!x) { trees ||= this.trees(); x = this.make(s, nearestTree(s.p, s.dir, trees)); x.grown = grown; this.lit.set(key, x); }
+      for (const m of x.mats) { treeTint(f.colour, m.uniforms.tint.value); m.uniforms.most.value = MOST * (0.5 + 0.5 * f.br) * (0.25 + 0.75 * night);
         m.uniforms.strength.value = (0.4 + 0.6 * f.br) * (0.1 + 0.9 * night) * 5; }
     }
   }
@@ -101,7 +110,7 @@ export class TreeLight {
       const mats = [].concat(m.material).map((o) => {
         const colours = !!(o.vertexColors && m.geometry.attributes.color);
         const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: colours ? { OWN_COLOURS: 1 } : {}, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-          uniforms: { lamp: { value: lamp }, axis: { value: axis }, tint: { value: new THREE.Color() }, own: { value: (o.color || new THREE.Color(0x808080)).clone() }, strength: { value: 0 } } });
+          uniforms: { lamp: { value: lamp }, axis: { value: axis }, tint: { value: new THREE.Color() }, own: { value: (o.color || new THREE.Color(0x808080)).clone() }, strength: { value: 0 }, most: { value: MOST } } });
         x.mats.push(mat); return mat;
       });
       const own = Array.isArray(m.material) ? mats : mats[0], c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, own, 0) : new THREE.Mesh(m.geometry, own);

@@ -6,14 +6,14 @@ import { minorUnit } from "./lang-terms.js";
 
 
 
-import { cycle } from "./lang.js";
 import { morph } from "./quick-morph.js";
 import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
-import { METER } from "./system/energy-find.js";
+import { METER, findPrice } from "./system/energy-find.js";
+import { askPrices, priceHours, priceNow, unitText } from "./system/price-list.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
 import { powerText } from "./system/units.js";
 import { usesNow } from "./system/day.js";
-import { t as tr } from "./lang.js";
+import { hhmm, shortDate, t as tr } from "./lang.js";
 import { groundAt } from "./ground-height.js";
 import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, lightSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 
@@ -47,7 +47,8 @@ export default {
     this.elEl = document.createElement("div"); this.elEl.className = "sgelpris"; this.elKey = ""; this.elDay = "today";
     this.elEl.addEventListener("click", (e) => { const b = e.target.closest("[data-eldag]"); if (b && b.dataset.eldag !== this.elDay) { this.elDay = b.dataset.eldag; this.drawPowerPrice(); } });
     this.dayEl = document.createElement("details"); this.dayEl.className = "eln eldygn"; this.dayEl.hidden = true;
-    this.rad.append(this.indoor, this.elEl, this.dayEl, this.source, this.statusEl);
+    this.evEl = document.createElement("div"); this.evEl.className = "eln eldygn"; this.evEl.hidden = true;
+    this.rad.append(this.indoor, this.evEl, this.elEl, this.dayEl, this.source, this.statusEl);
     this.glowGeo = new THREE.CircleGeometry(0.9, 32);
     this.rad.addEventListener("click", (e) => this.click(e));
     this.rad.addEventListener("toggle", (e) => { if (e.target.classList.contains("ovlista") && !e.target.classList.contains("ovkalla")) this.open = e.target.open; if (e.target === this.dayEl) this.drawDay(); }, true);
@@ -70,7 +71,7 @@ export default {
       }
       c.total = this.autoTotal;
     }
-    if (!c.price) c.price = Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.current_price != null) || null;
+    if (!c.price) c.price = this.curves && this.curves.x && this.curves.x.fixed != null ? null : findPrice(h);   // a price written in the Energy dashboard is worth more than a sensor that was found
     c.items = c.items || {};
     return c;
   },
@@ -85,7 +86,7 @@ export default {
     this.gridOnly = !!(c.sys && v.house.w == null && v.grid.w != null);   // solar panels or a battery without a power sensor: what the house uses cannot be known
     // The same list as in the dashboard: what somebody has confirmed, else every power sensor that is not the meter itself.
     this.appliances = usesNow(h, (sysLib && sysLib.bound(this.k, "energy")) || (this.curves && this.curves.x && this.curves.x.b), { total: c.total, nameOf: (id) => nameOn(h, id) });
-    this.askDay(h);
+    this.askDay(h); if (this.car && this.k._timeT != null) this.drawCar();
     this.drawPowerPrice();
     this.draw();
     this.source.assign(h, [{ what: "The house is using", id: c.total }, ...(v ? [["sun", "Solar panels"], ["batteryPower", "Home battery"]].flatMap(([r, what]) => ((k) => (k && k.id ? [{ what, id: k.id }] : []))((this.k._fn.sysLib.bound(this.k, "energy").parts[r] || [])[0])) : []), c.hour && { what: "This hour", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Electricity price", id: c.price }].filter(Boolean));
@@ -99,32 +100,38 @@ export default {
     if (!this.curves) {
       this.dayLoad ||= import(new URL("./dashboard-energy.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => {
         this.dayLib = m; const st = document.createElement("style"); st.textContent = m.CSS; this.dayHead = document.createElement("summary"); this.dayBox = document.createElement("div"); this.dayEl.append(st, this.dayHead, this.dayBox);
-        this.curves = new m.EnergyCurves(() => { if (this.k) this.update(this.k._hass, true); }); this.curves.wire(this.dayEl); this.dayBox.addEventListener("click", (e) => { if (e.target.closest("[data-again]")) { this.curves.ask(this.h, this.dayAsk, true); } }); if (this.h) this.askDay(this.h);
+        this.curves = new m.EnergyCurves(() => { if (this.k) this.update(this.k._hass, true); }); this.curves.wire(this.dayEl); this.car = new m.ChargePart({ hass: () => this.h, redraw: () => { if (this.k) this.drawCar(); }, said: (s) => this.notify(s) }); this.car.wire(this.evEl); this.dayBox.addEventListener("click", (e) => { if (e.target.closest("[data-again]")) { this.curves.ask(this.h, this.dayAsk, true); } }); if (this.h) this.askDay(this.h);
       }).catch((e) => { this.dayLoad = null; console.error("windowlit: the day's electricity could not be loaded", e); });
       return;
     }
     const F = this.k._fn, set = Object.assign({}, data(this.k).energy || {}, this.k._config.energy || {}); this.dayAsk = { saved: (F && F.sys) || null, power: set.total || null };
-    this.curves.ask(h, this.dayAsk); this.drawDay();
+    this.curves.ask(h, this.dayAsk); this.drawDay(); this.drawCar();
   },
   drawDay() {
     const x = this.curves && this.curves.x, el = this.dayEl; if (!x || !this.h) return; const m = this.dayLib, h = this.h, away = this.k._timeT != null || (x.day.state !== "ok" && x.month.state !== "ok" && x.day.state !== "error"); if (el.hidden !== away) el.hidden = away; if (away) return;
     const head = [tr(h, "The day and the month"), m.shortWords(h, x)].filter(Boolean).join(" · "); if (this.dayHead.textContent !== head) this.dayHead.textContent = head;
     if (el.open) { const html = this.curves.day(h, { prices: !this.elKey || !this.elEl.firstChild || this.c.price !== x.price }) + `<div class="man">${m.monthHtml(h, x)}</div>`; if (html !== this.dayHtml) { this.dayHtml = html; morph(this.dayBox, html); } }
   },
+  // When it is cheapest to charge the car: the same words as in the dashboard. Nothing without a charger and a contract by the hour.
+  drawCar() {
+    const x = this.curves && this.curves.x, html = x && this.car && this.k._timeT == null ? this.car.html(this.h, x, this.appliances, { card: this.k }) : ""; if (this.evEl.hidden !== !html) this.evEl.hidden = !html;
+    if (html !== this.evHtml) { this.evHtml = html; morph(this.evEl, html); } this.car.after(this.evEl);
+  },
   drawPowerPrice() {
     const s = this.c.price && this.h.states[this.c.price], d2 = this.k.getAttribute("data-design") === "2" && this.k._timeT == null;
-    const a = (s && s.attributes) || {}, raw = a.raw_today || [];
-    if (this.elDay === "morgon" && !hasMorning(s)) this.elDay = "today";
-    const rm = a.raw_tomorrow || [], n = d2 && s ? [Math.floor(Date.now() / 3600e3), raw.length, raw.length && raw[0].start, raw.length && raw[raw.length - 1].value, a.unit_of_measurement, this.elDay, rm.length, rm.length && rm[0].start].join("|") : "";
+    if (d2 && s && this.rad.getClientRects().length) askPrices(this.h, this.c.price).then((fresh) => { if (fresh && this.k) this.drawPowerPrice(); });
+    if (this.elDay === "morgon" && !hasMorning(s, this.h)) this.elDay = "today";
+    const sign = (day) => { const l = priceHours(this.h, s, day); return l.length ? [l.length, l[0].t, l[l.length - 1].v] : [0]; };
+    const n = d2 && s ? [this.c.price, Math.floor(Date.now() / 3600e3), unitText(this.h, s), this.elDay, ...sign("today"), ...sign("tomorrow")].join("|") : "";
     if (n === this.elKey) return;
     const fok = this.elEl.contains(this.k.shadowRoot.activeElement) && this.k.shadowRoot.activeElement.dataset.eldag;
-    this.elKey = n; this.elEl.innerHTML = n ? powerPriceCurve(s, nameOn(this.h, this.c.price), this.elDay) : "";
+    this.elKey = n; this.elEl.innerHTML = n ? powerPriceCurve(s, nameOn(this.h, this.c.price), this.elDay, this.h) : "";
     if (fok) { const b = this.elEl.querySelector(`[data-eldag="${fok}"]`); if (b) b.focus({ preventScroll: true }); }
   },
   price() {
     const s = this.c.price && this.h.states[this.c.price]; if (!ok(s)) return null;
-    const a = s.attributes, v = Number(a.current_price != null ? a.current_price : s.state); if (!Number.isFinite(v)) return null;
-    const section = Number(a.mean != null ? a.mean : a.average), u = String(a.unit_of_measurement || "SEK/kWh");
+    const a = s.attributes, v = priceNow(this.h, s); if (!Number.isFinite(v)) return null;
+    const section = Number(a.mean != null ? a.mean : a.average), u = unitText(this.h, s);
     const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents;
 
     const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} ${minorUnit}/kWh` : `${number(x, 2)} kr/kWh`);
@@ -144,7 +151,7 @@ export default {
     const S = this.h.states, c = this.c, parts = [];
     if (this.gridOnly) parts.push(`<b>${esc(tr(this.h, this.total < 0 ? "Sells {p} to the grid" : "Buys {p} from the grid", { p: powerText(Math.abs(this.total)) }))}</b>`);
     else if (this.total != null) parts.push(`<b>${esc(tr(this.h, this.total < 0 ? "The house exports {p}" : "The house uses {p}", { p: powerText(Math.abs(this.total)) }))}</b>`);
-    else parts.push(`<b>${esc(tr(this.h, c.total ? "The electricity meter is not responding" : "No electricity meter found"))}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">${esc(tr(this.h, "since {k}", { k: new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }) }))}</span>` : ""}`);
+    else parts.push(`<b>${esc(tr(this.h, c.total ? "The electricity meter is not responding" : "No electricity meter found"))}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">${esc(tr(this.h, "since {k}", { k: `${shortDate(this.h, S[c.total].last_changed)} ${hhmm(this.h, S[c.total].last_changed)}` }))}</span>` : ""}`);
     const D = this.curves && this.curves.x && this.curves.x.day, now = D && D.state === "ok" && !D.estimated && !D.gridOnly ? D : null;   // the same number as in the day below
     const hour = now && now.index >= 0 && now.hours[now.index].v != null ? now.hours[now.index].v : c.hour && kwh(S[c.hour]), today = now && now.total != null ? now.total : c.today && kwh(S[c.today]);
     if (hour != null) parts.push(esc(tr(this.h, "this hour {n} kWh", { n: number(hour, 2) })));
@@ -264,7 +271,8 @@ export default {
     this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: elColor, say: (l) => (l.kind === "battery" ? tr(this.h, l.into ? "Gives {p}" : "Charges {p}", { p: powerText(l.w) }) : ""), chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${l.kind ? powerText(x.w) : this.catText(x)}`).join(" · ") : "") });
     const v = this.c.sys ? this.view : null, place = (id) => this.place(id), g = v && !this.gridOnly && v.has && (v.has.sun || v.has.battery) ? v.grid.w : null;
     const give = this.linesLib.sourcesFor(v, this.givers(), place, meter, { sun: tr(this.h, "Solar panels"), battery: tr(this.h, "Home battery") });
-    return this.lines.update([...give, ...this.linesLib.linesFor(this.appliances, place, meter)], meter, this.total, g != null ? tr(this.h, g < 0 ? "Sells {p}" : "Buys {p}", { p: powerText(Math.abs(g)) }) : null);
+    const cars = this.linesLib.carLines(this.k, this.h, this.appliances, place, meter, { name: tr(this.h, "Car"), level: (n) => number(n) + " %", added: (n) => tr(this.h, "{n} kWh added", { n: number(n, 1) }) }), own = new Set(cars.map((l) => l.itemList[0].id));
+    return this.lines.update([...give, ...cars, ...this.linesLib.linesFor(this.appliances.filter((x) => !own.has(x.id)), place, meter)], meter, this.total, g != null ? tr(this.h, g < 0 ? "Sells {p}" : "Buys {p}", { p: powerText(Math.abs(g)) }) : null);
   },
 
   perRoom() {

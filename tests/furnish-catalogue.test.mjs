@@ -7,7 +7,7 @@ globalThis.self = globalThis; globalThis.location ||= { search: '', hash: '', pa
 const kept = new Map(); globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), kit = await import(new URL('kit.js', base));
 await kit.types(async (path) => JSON.parse(await readFile(new URL(path, base), 'utf8')));
-const { WHAT, groups, remember, usedLast, slug, SHELF_CSS } = await import(new URL('furnish-catalogue.js', base));
+const { WHAT, groups, remember, usedLast, slug, SHELF_CSS, readSearch } = await import(new URL('furnish-catalogue.js', base)); await readSearch();   // it comes when the list is opened
 const shown = Object.entries(kit.TYPES).filter(([, t]) => t.shelf).map(([id]) => id);
 const count = (html, what) => html.split(what).length - 1, ids = (html) => [...html.matchAll(/data-fm="type" data-v="(\w+)"/g)].map((m) => m[1]);
 const list = (own = {}, room = {}) => Object.assign(Object.create(WHAT), { draft: { id: 'fm_1', type: null, x: 0, z: 0 }, catalog: own, k: { _roomAt: () => room } });

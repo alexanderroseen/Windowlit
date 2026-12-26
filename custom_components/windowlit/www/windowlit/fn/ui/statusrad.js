@@ -10,19 +10,26 @@ import { esc } from "../text.js";
 import { t as T } from "../lang.js";
 import { tempHome } from "../home-units.js";
 import { OPENING, doorType } from "../door-type.js";
-import { hidden } from "../entity-names.js";
+import { hidden, nameLabel } from "../entity-names.js";
 import { notHouse, summed } from "../house-openings.js";
 
 
 
+// pending: the alarm is on, somebody has come in and it waits for the code. disarming: on until it is off. The first in the order is the one that matters most.
+const ORDER = ["triggered", "pending", "armed", "arming", "disarmed"], WORDS = { triggered: "Alarm sounding", pending: "The alarm waits for the code", armed: "Armed", arming: "Arming", disarmed: "Alarm off" };
+const alarmKind = (s) => (s === "disarming" || /^armed/.test(s) ? "armed" : WORDS[s] ? s : "");
+/** The alarm panel to tell about: { id, kind, name }. With several that do not say the same the name tells which one it is. */
+function alarmNow(h) {
+  const all = Object.keys(h.states).filter((id) => id.startsWith("alarm_control_panel.") && !hidden(h, id)).map((id) => ({ id, kind: alarmKind(String(h.states[id]?.state || "")) })).filter((x) => x.kind);
+  const first = all.reduce((a, b) => (a && ORDER.indexOf(a.kind) <= ORDER.indexOf(b.kind) ? a : b), null);
+  return first && { ...first, name: all.some((x) => x.kind !== first.kind) ? nameLabel(h, first.id) : "" };
+}
+
 export function statusMode(k, h, lit) {
   if (!h?.states || h.connected === false || h.connection?.connected === false) return [];
   const S = h.states, out = [];
-  const alarm = Object.keys(S).find((id) => id.startsWith("alarm_control_panel.") && !hidden(h, id));
-  if (alarm) {
-    const s = String(S[alarm]?.state || ""), t = s === "disarmed" ? "Alarm off" : s === "triggered" ? "Alarm sounding" : s.startsWith("armed") ? "Armed" : s === "pending" || s === "arming" ? "Arming" : null;
-    if (t) out.push({ id: "alarm", text: T(h, t), label: T(h, t), of: s === "disarmed", warn: s === "triggered", goal: "alarm", ent: alarm });
-  }
+  const alarm = alarmNow(h);
+  if (alarm) { const text = T(h, WORDS[alarm.kind]) + (alarm.name ? `: ${alarm.name}` : ""); out.push({ id: "alarm", text, label: text, of: alarm.kind === "disarmed", warn: alarm.kind === "triggered" || alarm.kind === "pending", goal: "alarm", ent: alarm.id }); }
   out.push({ id: "isLit", text: T(h, lit ? "{n} on" : "All off", { n: lit }), label: T(h, lit ? (lit === 1 ? "{n} light on" : "{n} lights on") : "All lights are off", { n: lit }), goal: lit ? "isLit" : null });
   let openUp = 0, openingGive = 0, unlocked = 0, read = 0;
   let missingLock = false, missingOpening = false;

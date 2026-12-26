@@ -7,7 +7,7 @@
 // Both cards ask electricityNow(): it finds the meter and the price in one way, so that they never say different things.
 // d.state: "ok" | "empty" (nothing linked) | "nodata" (linked, but no history yet) | "unsupported" (no statistics here) | "error".
 // An hour without data is null, never 0. Days with 23 and 25 hours are right. The hour that is going on is partial.
-import { powerPriceHours } from "../ui/price-bars.js";
+import { askPrices, priceHours, priceUnit, tellsNow } from "./price-list.js";
 import { contractOf, payable } from "./contract-price.js";
 import { boundParts, deviceOf, isEntity, normSystem, okS, visible } from "./contract.js";
 import { isPower, num, watt } from "./units.js";
@@ -87,23 +87,19 @@ function usage(plan, d, hours, now) {
   return hours.map((x) => { const v = x.t > now || each.some((e) => !e.m.has(x.t)) ? null : Math.max(0, each.reduce((a, e) => a + (e.inv ? -1 : 1) * e.m.get(x.t), 0) * Math.min(1, (now - x.t) / H)); return { ...x, v, parts: null, bought: plan.bought ? v : null }; });
 }
 
-const CENT = /^(öre|øre|cents?|ct|c|¢|p|pence)$/i, MAJOR = { "öre": "SEK", kr: "SEK", "€": "EUR", "£": "GBP", "$": "USD" };
-/** What one kWh costs in the currency itself: { unit: "SEK", by } where by turns the sensor's number into it. null: the sensor does not give a price per kWh. */
-export function priceUnit(h, s) {
-  const a = (s && s.attributes) || {}, m = /^(.+?)\s*\/\s*([kM])Wh$/i.exec(String(a.unit_of_measurement || "").trim()); if (!m) return null;
-  const cents = CENT.test(m[1]) || !!a.price_in_cents, own = h && h.config && h.config.currency, by = (cents ? 0.01 : 1) * (/M/.test(m[2]) ? 0.001 : 1);
-  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : MAJOR[m[1]] || m[1] };
-}
+export { priceUnit };
 /** The price per hour (start → price). Today's and tomorrow's list first, then the recorder's hourly mean, then what the sensor says now. */
 async function tariff(h, price, from, now, { to = null, going = true } = {}) {
   const u = priceUnit(h, price); if (!u) return { map: new Map(), unit: null };
   const map = new Map(), fixed = price.fixed ? num(price) : null; if (fixed != null) { for (let t = Math.floor(from / H) * H; t < midnight(now, 1); t += H) map.set(t, fixed * u.by); return { map, unit: u.unit }; }
-  if (price.entity_id && able(h)) {
+  const asked = price.entity_id ? askPrices(h, price.entity_id, now) : null, tells = tellsNow(price);
+  if (price.entity_id && tells && able(h)) {
     const x = await statistics(h, { start_time: new Date(from).toISOString(), ...(to ? { end_time: new Date(to).toISOString() } : {}), statistic_ids: [price.entity_id], period: "hour", types: ["mean", "state"] }, now, to ? LONG : KEEP), l = (x.rows || {})[price.entity_id];
     for (const f of ["state", "mean"]) for (const [t, v] of byHour(l, f)) map.set(t, v * u.by);   // a sensor of the kind "total" has no mean, only its last value of the hour
   }
-  for (const f of ["raw_today", "raw_tomorrow"]) for (const x of powerPriceHours(price, f)) map.set(x.t, x.v * u.by);
-  const hour = Math.floor(now / H) * H, v = num(price); if (going && !map.has(hour) && v != null) map.set(hour, v * u.by);
+  await asked;
+  for (const day of ["today", "tomorrow"]) for (const x of priceHours(h, price, day, now)) map.set(x.t, x.v * u.by);
+  const hour = Math.floor(now / H) * H, v = tells ? num(price) : null; if (going && !map.has(hour) && v != null) map.set(hour, v * u.by);
   return { map, unit: u.unit };
 }
 const priced = (l, T) => l.map((x) => { const p = T.map.has(x.t) ? T.map.get(x.t) : null, k = T.pay.has(x.t) ? T.pay.get(x.t) : null; return { ...x, price: p, pay: k, cost: k != null && x.bought != null ? x.bought * k : null }; });
@@ -248,6 +244,8 @@ const LEVEL = {
 const real = (v) => (typeof v === "number" && v > 0 ? v : null);
 /** What a sensor for the air says now: { v, level }, both null when it says nothing that can be true. */
 export function airNow(h, kind, e) { const v = real(num(h.states[e])); return { v, level: v == null ? null : LEVEL[kind](v) }; }
+/** The hour has just begun and its first five minutes are not counted yet. Only for a sensor that had values just before. An answer is kept for five minutes, so it can take ten. */
+const justBegun = (m, d, now) => now >= d.hour && now - d.hour < 2 * KEEP && [1, 2, 3].some((n) => m.has(d.hour - n * H));
 /** Humidity ("humidity") or carbon dioxide ("co2") per room and hour: { state, index, rooms: [{ id, nameLabel, e, state, hours: [{ t, to, v, min, max, level, partial }], now, level, low, high, over }] } */
 export async function airDay(h, kind, rooms, { now = Date.now() } = {}) {
   const base = { now, kind, unit: kind === "co2" ? "ppm" : "%", limits: LIMITS[kind], rooms: [] }, l = (rooms || []).filter((r) => r && isEntity(r.e));
@@ -260,8 +258,9 @@ export async function airDay(h, kind, rooms, { now = Date.now() } = {}) {
   const out = l.map((r) => {
     const m = Object.fromEntries(["mean", "min", "max"].map((f) => [f, byHour(d.rows[r.e], f)])), five = Object.fromEntries(["mean", "min", "max"].map((f) => [f, [...byHour(d.going[r.e], f).values()]]));
     if (!m.mean.has(d.hour) && five.mean.length) { m.mean.set(d.hour, five.mean.reduce((a, v) => a + v, 0) / five.mean.length); if (five.min.length) m.min.set(d.hour, Math.min(...five.min)); if (five.max.length) m.max.set(d.hour, Math.max(...five.max)); }
+    const at = airNow(h, kind, r.e); if (!m.mean.has(d.hour) && at.v != null && justBegun(m.mean, d, now)) m.mean.set(d.hour, at.v);   // until then the hour is what the sensor says now
     const list = hours.map((x, i) => { const v = x.t > now ? null : real(m.mean.get(x.t)); return { ...x, v, min: v == null ? null : real(m.min.get(x.t)) ?? v, max: v == null ? null : m.max.get(x.t) ?? v, level: v == null ? null : level(v), partial: i === index }; });
-    const known = list.filter((x) => x.v != null), at = airNow(h, kind, r.e);
+    const known = list.filter((x) => x.v != null);
     return { id: r.id, nameLabel: r.nameLabel, e: r.e, state: known.length ? "ok" : "nodata", hours: list, now: at.v, level: at.level, missing: list.filter((x, i) => i < index && x.v == null).length,
       low: known.reduce((a, x) => (!a || x.min < a.v ? { t: x.t, v: x.min } : a), null), high: known.reduce((a, x) => (!a || x.max > a.v ? { t: x.t, v: x.max } : a), null), over: known.filter((x) => x.level !== "good").length };
   });

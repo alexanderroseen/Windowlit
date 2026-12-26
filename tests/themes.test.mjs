@@ -50,6 +50,6 @@ test('The plant map and the Zigbee map: in the colours of Home Assistant until a
 });
 test('The choice: six pictures, the chosen one marked in words too, and who it is for', async () => {
   const { themeHtml } = await import('../custom_components/windowlit/www/windowlit/fn/theme-choice.js'), at = (o) => themeHtml({ look: 'birch', mode: 'light', admin: true, all: true, locked: false, screen: '', home: 'birch', ...o });
-  const h = at(); assert.equal((h.match(/type="radio"/g) || []).length, 6); assert.match(h, /value="birch" checked/); assert.equal((h.match(/Always dark/g) || []).length, 2); assert.match(h, /data-tema-alla checked/); assert.ok(h.includes('#e8edec'), 'shown as it looks in this mode');
+  const h = at(); assert.equal((h.match(/type="radio"/g) || []).length, 6); assert.match(h, /value="birch" checked/); assert.equal((h.match(/Always dark/g) || []).length, 2); assert.match(h, /data-tema-alla checked/); assert.equal((h.match(/Only the menus/g) || []).length, 3); assert.equal((h.match(/The house and the menus/g) || []).length, 3); assert.doesNotMatch(at({ low: true }), /quality is Low/); assert.match(at({ low: true, look: 'neon' }), /quality is Low/); assert.ok(h.includes('#e8edec'), 'shown as it looks in this mode');
   assert.ok(!at({ admin: false }).includes('data-tema-alla')); assert.match(at({ screen: 'neon', look: 'neon' }), /Follow the home \(Birch\)/); const l = at({ locked: true }); assert.equal((l.match(/ disabled/g) || []).length, 6); assert.match(l, /locked/);
 });

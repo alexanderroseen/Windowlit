@@ -129,6 +129,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
 | `noSource` | for plants and fitted things | `"plant"` or `"fitted"`: why there is no source, see below |
 | `mount` | for wall and roof things | `"wall"` for what hangs on a wall, `"ceiling"` for what sits under a ceiling, `"roof"` for what sits on the outer roof. Others can leave it out. |
 | `up` | with `"mount": "wall"` | How many centimetres above the floor it starts when it is added, see below |
+| `edge` | with `"mount": "wall"` | `"deck"` for a lamp made for the edge of a deck: dragged near an edge it goes into the boards there, turned outwards |
 | `linking` | no | The kind of entity it can show, such as `light` or `cover`, or a list with the usual one first: `["lock", "binary_sensor"]`. What it shows is in `fn/item-state.js` |
 | `upDrawn` | with `"modeKey": "roof"` | `0` for what hangs from the ceiling, see below |
 | `carries` | for what has a roof | `"roof"` for a carport, a patio roof or a shed: solar panels and other things for a roof can lie on it. Its sides are even: a strip or a seam is at most 3 cm high. |

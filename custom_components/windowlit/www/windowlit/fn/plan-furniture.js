@@ -4,6 +4,7 @@
 import { inside, planMode } from "./planbuild.js";
 import { axes } from "./wall-surfaces.js";
 import { makeFinder } from "./catalogue-search.js";
+import { loadWords, withWords, wordsNow } from "./catalogue-words.js";
 import { roomFloor } from "./lamps-in-file.js";
 import { say } from "./lang.js";
 
@@ -90,13 +91,15 @@ function ahead(q, n, walls) {
 }
 
 // ---- which kind it is
+/** The catalogue for a drawing that is read, and the words for furniture in the language of the home. */
+export const readKinds = async (h) => { const K = await import("./kit.js"), [types] = await Promise.all([K.types(), loadWords(h)]); return { types, shelves: K.SHELVES }; };
 const FOUND = new WeakMap();
 function finder({ types, shelves }) {
-  let f = FOUND.get(types); if (f) return f;
+  let f = FOUND.get(types); if (f && f.words === wordsNow()) return f;
   const some = Object.fromEntries(Object.entries(types).filter(([, t]) => t.shelf && t.m && t.f && t.shelf !== "doorsWindows")), ids = new Map();
   for (const [id, t] of Object.entries(some)) if (!ids.has(key(t.nameLabel))) ids.set(key(t.nameLabel), id);
   for (const id of Object.keys(some)) ids.set(key(id), id);
-  FOUND.set(types, f = { some, ids, search: makeFinder(some, shelves || {}, say) }); return f;
+  FOUND.set(types, f = { some, ids, words: wordsNow(), search: withWords(makeFinder(some, shelves || {}, say)) }); return f;
 }
 /** { type } for what is in the catalogue, { type, near } for the nearest one, { like } when nothing is near enough. */
 function kindOf(text, F, indoors) {

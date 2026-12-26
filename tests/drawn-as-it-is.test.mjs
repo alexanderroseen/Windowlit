@@ -17,7 +17,7 @@ const span = (o, k, m = () => true) => { const v = o.d.filter(m).flatMap((q) => 
 test('a ground surface keeps its own colour and height, and its texture', async () => {
   const d = await built({ ground: [{ id: 'a', kind: 'asphalt', p: SQUARE }, { id: 'b', kind: 'paving', p: SQUARE, color: '#8C4A3E', h: 0.035 }, { id: 'c', kind: 'gravel', p: SQUARE, h: 0.3 }] });
   const a = find(d, 'mark_asphalt_a'), b = find(d, 'mark_tiles_b'), c = find(d, 'mark_gravel_c');
-  assert.equal(a.d[0].m, 'asphalt'); assert.deepEqual(span(a, 1), [-46, -44], 'as before');
+  assert.equal(a.d[0].m, 'asphalt'); assert.deepEqual(span(a, 1), [-45, -43], 'one centimetre over the grass');
   assert.equal(b.d[0].m, 'fm_8c4a3e__tiles'); assert.deepEqual(d.material[b.d[0].m], { c: '#8c4a3e' }); assert.deepEqual(span(b, 1), [-46, -41.5], 'to the millimetre');
   assert.equal(c.d[0].m, 'gravel'); assert.deepEqual(span(c, 1), [-46, -15], 'a high one has an edge all the way down to the ground');
   const { textureName } = await import(base + 'fn/material-names.js'); assert.equal(textureName(b.d[0].m), 'tiles');

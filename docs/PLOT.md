@@ -1,6 +1,6 @@
 # The plot
 
-Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and trees. Open **Plan → Draw the house**, choose the **Draw the house** button and then the step **The plot**. An apartment has no plot.
+Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and trees. Open **Plan → Draw the house** and choose the step **The plot**. An apartment has no plot.
 
 No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m from the house and a lawn, and can change both.
 
@@ -11,9 +11,9 @@ No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m f
 | **Plot boundary** | Tap the corners. Tap the first one to close. |
 | **Ground surface** | Choose **Lawn**, **Gravel**, **Paving**, **Asphalt**, **Flowerbed**, **Sand** or **Pool**, then tap the corners. |
 | **Deck** | Tap the corners. Then tap an edge to put stairs there. |
-| **Fence and hedge** | Choose **Fence**, **Hedge**, **Wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line, and tap the last point again to finish. |
+| **Fence and hedge** | Choose **Fence**, **Hedge**, **Wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line. Choose **Finish the line** at the end. A light string is seen in 3D when you have chosen its lamp in the list. |
 | **Tree** | Choose the species, then tap where it stands. |
-| **Height** | Write how high the ground is there, then tap the point. The ground slopes between the points. |
+| **Height** | Write how many metres above the house the ground is, with a minus for lower, then tap the point. The ground slopes between the points. |
 | **Flowerbed** | Draw the bed, then add plants to it in the list. |
 
 Everything you have drawn is listed under **Everything on the plot**. Open it to change a height, a colour or a corner, or to take something away.

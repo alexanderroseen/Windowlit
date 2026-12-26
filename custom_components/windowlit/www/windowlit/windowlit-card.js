@@ -90,6 +90,7 @@ import { glowShare } from "./fn/floor-share.js";
 import { clearing, clearedOnes } from "./fn/yard-surfaces.js";
 import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
+import { softAngle } from "./fn/sheet-pull.js";
 import { LoadCalm } from "./fn/load-calm.js";
 import { SignRoom } from "./fn/sign-room.js";
 import { connect as joinParts } from "./fn/floor-texture.js";
@@ -618,7 +619,7 @@ class SgHouse3d extends HTMLElement {
 
   async _start() {
     if (this._running) return;
-    this._running = true; this._example?.leave(true);
+    this._running = true; this._t0 = performance.now(); this._example?.leave(true);
     const id = this._startId = (this._startId || 0) + 1;
     const lat = this._lat = (f, a) => import(new URL(`./fn/${moduleFile(f)}.js` + new URL(import.meta.url).search, import.meta.url).href).then((m) => (m[a] || m[a])(this), (e) => console.error("sg-hus-3d:", f, e));
     this._displayMode = this._displayMode || (this._config.start === "inomhus" ? 1 : 0);
@@ -705,6 +706,7 @@ class SgHouse3d extends HTMLElement {
     this._calm.end();
     this._size();
     this._drawNow();
+    this._readyMs = performance.now() - this._t0; this._meter?.opened(this);
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
     if (this._touch6) this._touch6.wakeUp().catch((e) => console.error("sg-hus-3d: motion", e));
     try { this._rest = designOn(this) && idleMode(this._config) ? new IdleCard(this) : null; if (this._rest) this._rest.start(); } catch (e) { console.error("sg-hus-3d: vilokortet", e); idleCoverAway(this); this._rest = null; }
@@ -846,7 +848,7 @@ class SgHouse3d extends HTMLElement {
     };
     document.addEventListener("visibilitychange", this._shown);
 
-    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; clearTimeout(this._glWait); this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); };
+    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; this._meter?.lostGraphics(); clearTimeout(this._glWait); this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); };
     this._glBack = () => { this._glIsLost = false; clearTimeout(this._glWait); this._size(); this._drawNow(); setTimeout(() => this._drawNow(), 250); };
     c.addEventListener("webglcontextlost", this._glLost); c.addEventListener("webglcontextrestored", this._glBack);
     this._pageShow = (e) => { if (e.persisted) this._shown(); };
@@ -1321,7 +1323,7 @@ class SgHouse3d extends HTMLElement {
     this._renderer.setPixelRatio(pr);
     this._renderer.setSize(w, h, false);
     this._cam.aspect = w / h;
-    this._cam.fov = w / h < 1.1 ? 40 : 30;
+    this._cam.fov = this._card.dataset.bildh === undefined ? (w / h < 1.1 ? 40 : 30) : softAngle(w / h);
     this._cam.updateProjectionMatrix();
     if (this._composer) {
       this._composer.setPixelRatio(pr);
@@ -1435,7 +1437,7 @@ class SgHouse3d extends HTMLElement {
   _sunPoint(elev, az, r) { return this._middle().addScaledVector(this._sunDirection(elev, az), r); }
 
   _seasonDate(t) {
-    const d = new Date(t == null ? Date.now() : t), a = SEASON[this._season];
+    const d = new Date(t == null ? Date.now() : t), a = this._sunDay ? null : SEASON[this._season];   // a day somebody has chosen (sun-day.js) goes before the season
     if (a) d.setMonth((a.m - 1 + (south(this._hass, this._data) ? 6 : 0)) % 12, a.d);   // summer in the south is in December
     return d;
   }
@@ -1601,6 +1603,7 @@ class SgHouse3d extends HTMLElement {
 
     this._updateChips();
     if (this._selected) this._renderPanel();
+    if (this._doorShown) this._doorShown();
     this._label();
     this._drawNow();
   }
@@ -3025,6 +3028,7 @@ class SgHouse3d extends HTMLElement {
     if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
     this._calm?.drawn(now);
     if (this._fn) this._fn.instant(now);
+    this._meter?.frame(this, now, dt > 0);
     this._lookIs?.measure();
     if (continued) this._drawNow(); else this._latest = 0;
   }

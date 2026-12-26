@@ -15,6 +15,7 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 - [The plot](PLOT.md): a deck, a kerb, hedges, trees and their lamps, the houses around you
 - [Furniture and things](FURNISH.md): the catalogue, things at the height you choose, and what they show
 - [A house you already have as a 3D model](3D-MODEL.md)
+- [The sun on a day](3D-VIEW.md#the-sun-on-a-day): shadows and hours of sun on the plot, before you build or plant
 - [Plants and the garden map](../PLANTS.md)
 - [Colours and themes](COLOURS.md)
 
@@ -27,6 +28,9 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 | A computer | [The page in the sidebar](../SIDEBAR.md) |
 
 - [Doors, cameras and guests](SECURITY.md)
+- [The electric car](CLIMATE-AND-ENERGY.md#the-electric-car): see it charge, and when it is cheapest
+- [The price of electricity hour by hour](CLIMATE-AND-ENERGY.md#the-price-hour-by-hour)
+- [Only function](../DASHBOARD.md#only-function): a calm, dark screen without effects
 - [Things without a room](3D-VIEW.md#things-without-a-room), and two rooms made one
 - [Climate and energy](CLIMATE-AND-ENERGY.md): the heat map, heat from the ground, where the power goes
 - [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md)

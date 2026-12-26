@@ -65,6 +65,26 @@ function clockText(l, c, d) {
 }
 /** 21:40, and 21.40 in Swedish. */
 export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
+const DATES = new Map();
+/** 3 Apr, or Apr 3 where the month is said first: a short date to stand beside hhmm(). The month has its name, so that 3/4 is never read as another day.
+ *  The words are the card's. The order is the one chosen in Home Assistant (locale.date_format), else that of the person's language and the country of the home. h may be null, as in hhmm(). */
+export function shortDate(h, d) {
+  const x = h || LAST || {}, L = x.locale || {}, l = loc(h || LAST), at = new Date(d), base = l.split("-")[0], own = String(L.language || x.language || "").replace(/_/g, "-"), mine = own.split("-")[0].toLowerCase() === base, land = String((x.config || {}).country || "");
+  if (Number.isNaN(at.getTime())) return at.toLocaleDateString(l);
+  const tag = mine && own.includes("-") ? own : /^[A-Z]{2}$/.test(land) ? `${base}-${land}` : mine ? own : l, wish = L.date_format || "", form = wish === "custom" ? String(L.date_format_custom || "") : wish;
+  const id = `${tag}|${form}|${at.getTimezoneOffset()}`; let f = DATES.get(id);
+  if (!f) {
+    const make = (q) => { try { return new Intl.DateTimeFormat(q, { day: "numeric", month: "short" }); } catch { return new Intl.DateTimeFormat(l, { day: "numeric", month: "short" }); } };
+    const dayFirst = (q) => { const p = q.formatToParts(at).map((y) => y.type); return p.indexOf("day") < p.indexOf("month"); };
+    // A format that begins with the year says nothing of how a day and the name of a month stand together: then it is as in the language.
+    const own1 = make(tag), first = wish === "system" ? dayFirst(make(undefined)) : /^[^Y]*D[^Y]*M/.test(form) ? true : /^[^Y]*M[^Y]*D/.test(form) ? false : null;
+    DATES.set(id, (f = { own: own1, turn: first !== null && first !== dayFirst(own1), first }));
+  }
+  if (!f.turn) return f.own.format(at);
+  const p = f.own.formatToParts(at), v = (k) => p.find((y) => y.type === k).value, day = v("day"), month = v("month");
+  if (!/^\d+$/.test(month)) return f.first ? `${day} ${month}` : `${month} ${day}`;
+  return p.some((y) => y.type === "literal" && /\p{L}/u.test(y.value)) ? f.own.format(at) : p.map((y) => (y.type === "day" ? month : y.type === "month" ? day : y.value)).join("");   // 3.4. in Finnish; 4月3日 says itself which is which
+}
 const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "{a}, {b} and {n} more rooms": ["{a}, {b} and {n} more room", "{a}, {b} and {n} more rooms"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.

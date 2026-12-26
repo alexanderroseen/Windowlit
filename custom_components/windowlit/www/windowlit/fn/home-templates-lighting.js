@@ -33,6 +33,32 @@ export const drawings = () => ({
     body("b", [[0.98, 0.65], [0.62, 0.71], [0.38, 0.79], [0.27, 0.87], [0.32, 0.88], [0.24, 0.92], [0.15, 1]]);
     f.rings("a", [[b / 2, d / 2, b * 0.1, b * 0.1, h * 0.2], [b / 2, d / 2, b * 0.1, b * 0.1, h * 0.32]], 10); f.rings("l", [[0.09, 0.32], [0.15, 0.4], [0.17, 0.46], [0.12, 0.53], [0.03, 0.56]].map(([q, y]) => [b / 2, d / 2, b * q, b * q, h * y]), 10);
   }),
+  /* Round lamp sunk in a deck: a steel rim with a white glass in it. Only what shows above the boards is drawn. */
+  deckLight: model((f, b, d, h) => {
+    const ring = (c, l, n) => f.rings(c, l.map(([q, y]) => [b / 2, d / 2, b / 2 * q, d / 2 * q, h * y]), n);
+    ring("b", [[0.94, 0], [0.94, 0.3]], 14); ring("a", [[1, 0.3], [1, 0.6], [0.93, 0.85]], 14); ring("l", [[0.6, 0.8], [0.57, 1]], 14);
+  }),
+  /* The same lamp in the edge of a deck: it lies on its side with the glass outwards. */
+  deckEdgeLight: model((f, b, d, h) => {
+    const ring = (q, s) => N(12, (k) => { const a = 2 * PI * k / 12; return [b / 2 + q * b / 2 * cos(a), d * s, h / 2 + q * h / 2 * sin(a)]; });
+    f.loft("a", [ring(1, 1), ring(1, 0.4), ring(0.92, 0.15)]); f.loft("l", [ring(0.62, 0.15), ring(0.58, 0)]);
+  }),
+  /* Square lamp sunk in a wall beside a step: a frame, a hollow that slopes outwards and a light under its upper edge that shines down. */
+  stepLight: model((f, b, d, h) => {
+    const u = b * 0.14, y = h * 0.14, t = d * 0.45; f.box("a", 0, u, 0, d, 0, h); f.box("a", b - u, b, 0, d, 0, h); f.box("a", u, b - u, 0, d, 0, y); f.box("a", u, b - u, 0, d, h - y, h);
+    f.sheet("b", [[[u, d * 0.12, y], [b - u, d * 0.12, y], [b - u, d * 0.96, h - y], [u, d * 0.96, h - y]]]); f.box("l", u, b - u, d * 0.15, d * 0.15 + t, h * 0.8, h - y);
+  }),
+  /* Spotlight on a short stand in the ground, tilted up towards what it lights. The spike is below the ground and is not drawn. */
+  groundSpotlight: model((f, b, d, h) => {
+    const u = b / 2, r = b / 2, v = 0.7, C = [d * 0.55, h * 0.8], turn = (s, q) => N(12, (k) => { const a = 2 * PI * k / 12, e = q * r * sin(a); return [u + q * r * cos(a), C[0] - s * cos(v) + e * sin(v), C[1] + s * sin(v) + e * cos(v)]; }), L = d * 0.42;
+    f.rings("b", [[u, C[0], u * 0.55, u * 0.55, 0], [u, C[0], u * 0.55, u * 0.55, h * 0.03]], 10); f.rings("b", [[u, C[0], u * 0.16, u * 0.16, h * 0.03], [u, C[0], u * 0.16, u * 0.16, h * 0.7]], 6);
+    f.loft("a", [turn(-L, 0.55), turn(-L * 0.6, 0.9), turn(L * 0.75, 1)]); f.loft("l", [turn(L * 0.75, 0.84), turn(L * 0.84, 0.8)]);
+  }),
+  /* Bollard beside a path: four posts between a foot and a cap, with the light under the cap. */
+  bollardLight: model((f, b, d, h) => {
+    const t = b * 0.17, s = d * 0.17; f.box("b", 0, b, 0, d, 0, h * 0.02); for (const u of [0, b - t]) for (const w of [0, d - s]) f.box("a", u, u + t, w, w + s, h * 0.02, h * 0.96); f.box("a", 0, b, 0, d, h * 0.96, h);
+    f.box("b", b * 0.3, b * 0.7, d * 0.3, d * 0.7, h * 0.93, h * 0.96); f.rings("l", [[b / 2, d / 2, b * 0.22, d * 0.22, h * 0.87], [b / 2, d / 2, b * 0.25, d * 0.25, h * 0.93]], 12);
+  }),
   /* Chandelier: a tube on a cord with twelve arms in three tiers, a round bulb on each arm. */
   tieredChandelier: model((f, b, d, h, roof) => {
     const u = b / 2, w = d / 2, s = min(b, d) / 0.436, R = min(0.5, h * 0.62), low = roof - h, k = R / 0.5, ring = (c, x, z, l, n) => f.rings(c, l.map(([r, y]) => [x, z, r, r, y]), n);
@@ -156,6 +182,11 @@ export const rows = {
   upDownWallLamp: {"group":"Lighting","m":[8.4,12.2,20],"f":["#1b1c1e","#2a2c2f"],"modeKey":"floor","mount":"wall","shines":"upDown","up":160,"template":"upDownWallLamp","linking":"light"},
   downWallLamp: {"group":"Lighting","m":[9.8,14.4,18],"f":["#1b1c1e","#2a2c2f"],"modeKey":"floor","mount":"wall","shines":"down","up":160,"template":"downWallLamp","linking":"light"},
   sixSidedWallLantern: {"group":"Lighting","m":[23,19,48],"f":["#f1f0ec","#cfcac2"],"modeKey":"floor","mount":"wall","up":150,"template":"sixSidedWallLantern","linking":"light"},
+  deckLight: {"group":"Lighting","m":[6,6,1.5],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","template":"deckLight","linking":"light"},
+  deckEdgeLight: {"group":"Lighting","m":[6,2,6],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","mount":"wall","up":15,"edge":"deck","template":"deckEdgeLight","linking":"light"},
+  stepLight: {"group":"Lighting","m":[9,3,9],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","mount":"wall","up":15,"template":"stepLight","linking":"light"},
+  groundSpotlight: {"group":"Lighting","m":[6,9,20],"f":["#1b1c1e","#2f3033"],"modeKey":"floor","template":"groundSpotlight","linking":"light"},
+  bollardLight: {"group":"Lighting","m":[15.1,15.1,80],"f":["#3b3e42","#2a2c2f"],"modeKey":"floor","template":"bollardLight","linking":"light"},
   tieredChandelier: {"group":"Lighting","m":[43.6,43.6,78],"f":["#b9975b","#1b1c1e"],"modeKey":"roof","template":"tieredChandelier","linking":"light"},
   ribbedBasketPendant: {"group":"Lighting","m":[40,40,28],"f":["#1b1c1e","#232427"],"modeKey":"roof","template":"ribbedBasketPendant","linking":"light"},
   cloverCeilingLight: {"group":"Lighting","m":[58,59,19],"f":["#f4f3ef","#b8bcc0"],"modeKey":"roof","template":"cloverCeilingLight","linking":"light"},

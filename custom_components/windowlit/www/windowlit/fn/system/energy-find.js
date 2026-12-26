@@ -2,6 +2,7 @@
 // what is what. Without it the card looks for sensors by class and name, and says that it guessed.
 import { t } from "../lang.js";
 import { classOf, deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
+import { canAsk, hasList } from "./price-list.js";
 import { isPower, name, num, plain, watt } from "./units.js";
 
 const WAIT_MS = 10000;
@@ -9,7 +10,15 @@ export const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|
 export const OUTWARD = /\b(export\w*|return\w*|produc\w*|feed ?in|inject\w*|sold|teruglever\w*|einspeis\w*|inmatning|utmatning|surplus)\b/, PHASE = /\b(l[123]|phase|fas|fase) ?[123abc]?\b/;
 export const SUN = /\b(solar|pv ?\d*|photovolt\w*|solcell\w*|solpanel\w*|solel|solstrom)\b/, NOT_SUN = /\b(lamp\w*|light\w*|garden|forecast|radiation|irradiance|prognos\w*)\b/;
 export const STORE = /\b(home ?battery|house ?battery|battery ?storage|powerwall|hembatteri\w*|husbatteri\w*|hausbatterie|batteriespeicher|thuisbatterij|ess)\b/;
-const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|fee|tax|avgift|skatt|natavgift|average|mean|min|max|lowest|highest)\b/;
+const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|fee|tax|avgift|skatt|natavgift|average|mean|median|min|max|lowest|highest|gas)\b/, NOT_NOW = /\b(next|previous|last)\b/, WEIGHT = /^(k?g|lbs?)(CO2\w*)?\s*\//;   // grams of carbon dioxide per kWh are no price
+
+/** The sensor with the price of electricity now. One whose prices are known hour by hour goes before one that only has a number. */
+export function findPrice(h) {
+  const S = h.states || {}, R = h.entities || {}, sensors = Object.keys(S).filter((e) => e.startsWith("sensor.") && visible(R[e])), said = (e) => plain(e, name(h, e));
+  const l = sensors.filter((e) => { const u = S[e].attributes.unit_of_measurement || ""; return PRICE_UNIT.test(u) && !WEIGHT.test(u) && num(S[e]) != null && !NOT_PRICE.test(said(e)); }), now = l.filter((e) => !NOT_NOW.test(said(e)));
+  return sensors.find((e) => S[e].attributes.current_price != null) || now.find((e) => hasList(h, S[e]) || canAsk(h, e)) || now[0] || l[0]
+    || sensors.find((e) => Array.isArray(S[e].attributes.prices_today) && hasList(h, S[e])) || null;   // ENTSO-e, when only the sensor with the list is there
+}
 
 /** The Energy dashboard: { state: "ok" | "missing" | "unreadable" | "unsupported", prefs }. Reading it does not take an administrator. */
 export async function readPrefs(h, wait = WAIT_MS) {
@@ -115,8 +124,7 @@ export async function findEnergy(h) {
     put("battery", t(h, "Home battery, charge"), ids(Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "battery" && visible(R[e]) && num(S[e]) != null && store(e)).slice(0, 1)), GUESS);
   }
   if (!at.price) {
-    const sensors = Object.keys(S).filter((e) => e.startsWith("sensor.") && visible(R[e]));
-    const p = sensors.find((e) => S[e].attributes.current_price != null) || sensors.find((e) => PRICE_UNIT.test(S[e].attributes.unit_of_measurement || "") && num(S[e]) != null && !NOT_PRICE.test(plain(e, name(h, e))));
+    const p = findPrice(h);
     if (p) put("price", t(h, "Electricity price"), [{ e: p }], t(h, "a sensor with an electricity price"));
   }
   const usable = parts.some((p) => p.role !== "price");

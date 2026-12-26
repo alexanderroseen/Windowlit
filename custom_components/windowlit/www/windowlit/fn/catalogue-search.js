@@ -1,10 +1,13 @@
 /* Finds things in the furniture catalogue. It takes the words people write in Swedish and English: other endings, words written together or apart,
-   letters without their dots, and one wrong letter. The best answer is first. When nothing has the word, the closest things come instead and near is true. */
+   letters without their dots, and one wrong letter. The best answer is first. When nothing has the word, the closest things come instead and near is true.
+   Other languages have their words in files of their own (catalogue-words.js), which are searched with the same code. */
 
 import { LAMP_WORDS, WORDLIKE, maker, oneOff, plain } from "./makers.js";
 export { maker, oneOff };
-const wordsOf = (s) => String(s).normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const wordsOf = (s) => String(s).normalize("NFC").toLowerCase().replace(/ß/g, "ss").replace(/ł/g, "l").replace(/œ/g, "oe").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const joined = (s) => wordsOf(s).join("");
+/** One word without its dots and strokes. */
+export const plainWord = (s) => plain(joined(s));
 /* Small words that say nothing about the thing, in both languages. */
 const SMALL = new Set("a an the for with and of in on to my en ett den det och med till av som min".split(" "));
 const ENDINGS = "arnas ornas ernas arna orna erna ens ets ars ors ers en et an ar or er na es n t r s a e".split(" ");
@@ -15,7 +18,8 @@ const FOR = new Set("for with of in on to pa i till med av som".split(" "));
 const ASKED = 60;   // from here it is what was asked for, below it is only close
 const known = new Map();
 /* The word and what may be left when an ending is taken away: cykel, cykeln and cyklar all have cykl. */
-export function stems(word) {
+export function stems(word, ends) {   // ends: more endings in another language, [ending, what stands there instead]. What is found with them is not remembered here.
+  if (ends && ends.length) return [...new Set([...stems(word), ...ends.filter(([end]) => word.endsWith(end) && word.length - end.length >= 3).map(([end, instead = ""]) => word.slice(0, -end.length) + instead)])];
   let out = known.get(word); if (out) return out;
   out = new Set([word]);
   if (word.length > 3) {
@@ -39,7 +43,7 @@ function fit(q, w, whole) {
     if (w.word.startsWith(q.word)) say(70); else if (parts.some((s) => s.length >= 4 && w.word.startsWith(s))) say(56);   // still being written
   } else if (w.word.startsWith(q.word)) say(66);
   if (best || whole) return best;
-  if (q.word.length >= 6 && own.some((t) => t.length >= 3 && parts.some((s) => s.length >= t.length + 3 && s.endsWith(t)))) say(54);   // a living room rug is a rug
+  if (q.word.length >= 6 && own.some((t) => t.length >= 3 && parts.some((s) => s.length >= t.length + 3 && s.endsWith(t)))) say(q.built && (w.word.length > 3 ? own.some((t) => t.length > 3 && parts.some((s) => s.endsWith(t))) : q.word.endsWith(w.word)) ? 69 : 54);   // a living room rug is a rug
   if (q.word.length >= 4 && w.word.includes(q.word)) say(50);
   if (best) return best;
   if (q.word.length >= 4 && w.word.length >= 3 && oneOff(q.word, w.word)) return (q.word[0] === w.word[0] ? 58 : q.word.length + w.word.length < 9 ? 20 : 48) - longer;   // bump is not pump
@@ -64,14 +68,16 @@ export function modelWords(text) {
 const pairs = (s) => { const out = new Set(); for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2)); return out; };
 function alike(a, b) { let n = 0; for (const p of a) if (b.has(p)) n++; return (2 * n) / (a.size + b.size || 1); }
 const met = new Map();   // a word is the same object wherever it stands, so that it is compared once per search
-const word = (raw) => { let w = met.get(raw); if (!w) { const s = plain(raw); const all = stems(s); met.set(raw, w = { raw, word: s, stems: all, long: all.filter((x) => x.length >= 4 || x === s) }); } return w; };
-const asked = (raw) => { const q = word(raw), seen = [new Map(), new Map()]; return { ...q, fit: (w, whole) => { const m = seen[whole ? 1 : 0]; let v = m.get(w); if (v === undefined) m.set(w, v = fit(q, w, whole)); return v; } }; };
+const word = (raw, how) => { const kept = how ? how.met : met; let w = kept.get(raw); if (!w) { const s = plain(raw); const all = stems(s, how && how.ends); kept.set(raw, w = { raw, word: s, stems: all, long: all.filter((x) => x.length >= 4 || x === s) }); } return w; };
+const asked = (raw, how) => { const q = { ...word(raw, how), built: !!how && !how.first }, seen = [new Map(), new Map()]; return { ...q, fit: (w, whole) => { const m = seen[whole ? 1 : 0]; let v = m.get(w); if (v === undefined) m.set(w, v = fit(q, w, whole)); return v; } }; };
 
-/** types: the rows of the catalogue. shelves: where they lie. tr: gives the name in the language of the page. Returns (text) => { hits: ids, near }. */
-export function makeFinder(types, shelves, tr = (s) => s) {
+/** types: the rows of the catalogue. shelves: where they lie. tr: gives the name in the language of the page. Returns (text) => { hits: ids, near }, and rank, which gives best too: how good the first one is.
+    lang: { ends, first } for a list of words in another language: its endings, and whether the first word says what it is (mesa de cocina) or the last one does (Küchentisch). */
+export function makeFinder(types, shelves, tr = (s) => s, lang = null) {
+  const how = lang && { ...lang, met: new Map() };
   const shelfTerms = Object.fromEntries(Object.entries(shelves || {}).map(([id, s]) => [id, [...new Set([tr(s.name), s.name, ...s.search])].map((t) => word(joined(t)))]));
   const list = Object.entries(types).filter(([, t]) => t.shelf).map(([id, t], order) => {
-    const names = [...new Set([tr(t.nameLabel), t.nameLabel])], terms = [...names, ...(t.search || [])].map((text, k) => ({ whole: word(joined(text)), words: wordsOf(text).map(word), first: k < names.length ? 5 : Math.max(0, 5 - (k - names.length)) }));
+    const names = [...new Set([tr(t.nameLabel), t.nameLabel])], terms = [...names, ...(t.search || [])].map((text, k) => ({ whole: word(joined(text), how), words: wordsOf(text).map((w) => word(w, how)), first: k < names.length ? 5 : Math.max(0, 5 - (k - names.length)) }));
     return { id, order, shelf: shelfTerms[t.shelf] || [], terms, size: names[0].length, names: names.length, pairs: terms.map((x) => pairs(x.whole.word)) };
   });
   const score = (item, tokens, all, head) => {
@@ -92,15 +98,16 @@ export function makeFinder(types, shelves, tr = (s) => s) {
     if (best < ASKED && all.word.length > 1 && item.shelf.some((w) => meet(all.stems, w.stems))) best = ASKED;   // everything on the shelf with that name
     return best;
   };
-  return (text) => {
-    const written = wordsOf(text), left = written.filter((w) => !SMALL.has(plain(w))), tokens = (left.length ? left : written).map(asked), all = asked(tokens.map((t) => t.raw).join("")), head = written.some((w) => FOR.has(plain(w))) ? tokens[0] : tokens[tokens.length - 1];
-    if (!tokens.length) return { hits: [], near: false };
+  const rank = (text) => {
+    const written = wordsOf(text), left = written.filter((w) => !SMALL.has(plain(w))), tokens = (left.length ? left : written).map((w) => asked(w, how)), all = asked(tokens.map((t) => t.raw).join(""), how), head = (how && how.first) || written.some((w) => FOR.has(plain(w))) ? tokens[0] : tokens[tokens.length - 1];
+    if (!tokens.length) return { hits: [], near: false, best: 0 };
     const order = (l) => l.sort((a, b) => b.v - a.v || a.item.size - b.item.size || a.item.order - b.item.order);
     const scored = order(list.map((item) => ({ item, v: score(item, tokens, all, head) })).filter((x) => x.v > 0)), good = scored.filter((x) => x.v >= ASKED);
-    if (good.length) return { hits: good.map((x) => x.item.id), near: false };
+    if (good.length) return { hits: good.map((x) => x.item.id), near: false, best: good[0].v };
     const mine = pairs(all.word), named = new Map(), name = ({ item }) => { let n = named.get(item); if (n === undefined) named.set(item, n = Math.max(...item.pairs.slice(0, item.names).map((p) => alike(mine, p)))); return n; };
-    if (scored.length) return { hits: scored.sort((x, y) => y.v - x.v || name(y) - name(x)).slice(0, 12).map((x) => x.item.id), near: true };   // equally close: the one that is called something like it
+    if (scored.length) return { best: scored[0].v, hits: scored.sort((x, y) => y.v - x.v || name(y) - name(x)).slice(0, 12).map((x) => x.item.id), near: true };   // equally close: the one that is called something like it
     const close = all.word.length < 4 ? [] : order(list.map((item) => ({ item, v: Math.max(...item.pairs.map((p) => alike(mine, p))) })).filter((x) => x.v >= 0.5));
-    return { hits: close.slice(0, 6).map((x) => x.item.id), near: true };
+    return { hits: close.slice(0, 6).map((x) => x.item.id), near: true, best: 0 };
   };
+  return Object.assign((text) => { const { hits, near } = rank(text); return { hits, near }; }, { rank });
 }

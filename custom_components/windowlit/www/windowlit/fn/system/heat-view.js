@@ -5,24 +5,23 @@ import { okS } from "./contract.js";
 import { noHeating } from "./heat-find.js";
 import { HEAT_SOURCES, mainKind } from "./heat-sources.js";
 import { workState } from "../item-state.js";
-import { isPower, name, num, powerText, tempHome, watt } from "./units.js";
+import { goalNumbers, goalOf, isPower, name, num, powerText, tempHome, told as n, watt } from "./units.js";
 
-const n = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const LIVE = ["thermostats", "hotWater", "hotWaterTemp", "supply", "returnTemp", "power", "heatPower", "cop", "thermometers"];
 const DOES = { heating: "heating", preheating: "preheating", cooling: "cooling", drying: "drying", defrosting: "defrosting", fan: "fan only", idle: "resting", off: "off" };
 const WATER = { off: "off", eco: "eco", electric: "electric", gas: "gas", heat_pump: "heat pump", high_demand: "high demand", performance: "performance" };
 
 function thermostat(h, x, room) {
   const s = x.id && h.states[x.id], a = (s && s.attributes) || {}, there = okS(s);
-  const low = n(a.target_temp_low), high = n(a.target_temp_high), one = n(a.temperature), m = Array.isArray(a.hvac_modes) ? a.hvac_modes : [];
+  const m = Array.isArray(a.hvac_modes) ? a.hvac_modes : [];
   const does = !there ? null : s.state === "off" ? "off" : Object.hasOwn(DOES, a.hvac_action) ? a.hvac_action : null;   // no hvac_action: the device does not say, and the card does not guess
   return { id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, room: (x.id && room && room(x.id)) || null, kind: m.includes("dry") || m.includes("fan_only") ? "air" : "thermostat",
-    now: there ? n(a.current_temperature) : null, goal: !there || s.state === "off" ? null : one != null ? { t: one } : low != null || high != null ? { low, high } : null,
+    now: there ? n(a.current_temperature) : null, goal: there ? goalOf(s) : null,
     mode: there ? s.state : null, does, silent: !there, since: s && !there ? s.last_changed || null : null };
 }
 function heater(h, x) {
   const s = x.id && h.states[x.id], a = (s && s.attributes) || {}, there = okS(s);
-  return { id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, now: there ? n(a.current_temperature) : null, goal: there && s.state !== "off" ? n(a.temperature) : null, mode: there ? s.state : null, silent: !there, since: s && !there ? s.last_changed || null : null };
+  return { id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, now: there ? n(a.current_temperature) : null, goal: ((g) => (g && "t" in g ? g.t : g))(there ? goalOf(s) : null), mode: there ? s.state : null, silent: !there, since: s && !there ? s.last_changed || null : null };
 }
 const values = (h, l) => (l || []).map((x) => x.id && num(h.states[x.id])).filter((v) => typeof v === "number");
 const warmth = (h, l) => (l || []).map((x) => x.id && okS(h.states[x.id]) ? tempHome(h, h.states[x.id]) : NaN).filter(Number.isFinite);   // in the unit of the home
@@ -49,10 +48,10 @@ export function heatingRows(h, v, fmt) {
   if (v.unmeasured) put("unmeasured", t(h, "No sensor for the heating is linked."));
   if (v.says) put("heating", v.heating ? t(h, "{n} of {m} are heating now", { n: v.heating, m: v.says }) : t(h, "Nothing is heating right now"));
   for (const x of v.thermostats) {
-    const goal = !x.goal ? "" : x.goal.t != null ? t(h, "target {t}", { t: g(x.goal.t) }) : t(h, "target {t}", { t: `${[x.goal.low, x.goal.high].filter((y) => y != null).map((y) => fmt.number(y, 1)).join("–")}°` });
+    const m = x.goal && goalNumbers(x.goal, (y) => fmt.number(y, 1)), goal = !x.goal ? "" : x.mode === "cool" && x.does !== "cooling" ? t(h, "cooling target {m}°", { m }) : t(h, "target {t}", { t: `${m}°` });
     put("thermostat", `${x.room || x.nameLabel}: ${x.silent ? t(h, "not responding") : [x.now == null ? "" : g(x.now), goal, x.does ? t(h, DOES[x.does]) : ""].filter(Boolean).join(", ") || x.mode}`, x.id);
   }
-  for (const x of v.hotWater) put("hotWater", `${x.nameLabel}: ${x.silent ? t(h, "not responding") : [x.now == null ? "" : g(x.now), x.goal == null ? "" : t(h, "target {t}", { t: g(x.goal) }), x.mode ? t(h, WATER[x.mode] || x.mode) : ""].filter(Boolean).join(", ")}`, x.id);
+  for (const x of v.hotWater) put("hotWater", `${x.nameLabel}: ${x.silent ? t(h, "not responding") : [x.now == null ? "" : g(x.now), x.goal == null ? "" : t(h, "target {t}", { t: typeof x.goal === "number" ? g(x.goal) : `${goalNumbers(x.goal, (y) => fmt.number(y, 1))}°` }), x.mode ? t(h, WATER[x.mode] || x.mode) : ""].filter(Boolean).join(", ")}`, x.id);
   if (v.supply != null) put("supply", v.returnTemp == null ? t(h, "Heating water {s}", { s: g(v.supply) }) : t(h, "Heating water {s} out, {r} back", { s: g(v.supply), r: g(v.returnTemp) }));
   if (v.power != null) put("power", t(h, "The heating uses {p}", { p: fmt.power(v.power) }));
   if (v.heatPower != null) put("heatPower", t(h, "Gives {p} of heat", { p: fmt.power(v.heatPower) }));

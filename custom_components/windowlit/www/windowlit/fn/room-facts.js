@@ -77,6 +77,21 @@ export function roomThermometer(h, area, own, mates) {
   const ids = [...new Set([...own, ...own.flatMap((id) => mates(h.entities[id].device_id) || []), chosen])], part = (all) => Object.fromEntries(ids.filter((id) => id && all[id]).map((id) => [id, all[id]]));
   return roomFacts({ ...h, states: part(h.states), entities: part(h.entities) }, area).temperature;
 }
+/** The room's thermometer without one that has stopped answering: { value, entity } or null. The same reading as the room itself shows then. */
+const thermometersIn = new WeakMap();
+export function roomStandIn(h, id) {
+  const reg = h.entities || {}, area = areaOfEntity(h, id); if (!area) return null;
+  let by = thermometersIn.get(reg); if (!by) thermometersIn.set(reg, by = new Map());
+  if (!by.has(area)) {
+    const own = Object.keys(reg).filter((e) => areaOfEntity(h, e) === area && (e.startsWith("climate.") || isThermometer(h, e))), on = {};
+    for (const e in reg) { const d = reg[e].device_id; if (d) (on[d] ||= []).push(e); }
+    by.set(area, { own, mates: Object.fromEntries(own.map((e) => [reg[e].device_id, on[reg[e].device_id]])) });
+  }
+  const at = by.get(area), { own, mates } = at, chosen = h.areas?.[area]?.temperature_entity_id, seen = [id, h.areas, h.config, h.states[chosen], ...own.map((e) => h.states[e])];
+  if (at.seen && at.seen.length === seen.length && at.seen.every((x, i) => x === seen[i])) return at.found;   // Home asks at every change in the home: only a new reading is worked out
+  const T = roomThermometer(h, area, own.filter((e) => e !== id && h.states[e]), (d) => mates[d]); at.seen = seen;
+  return (at.found = T && T.available && T.entity !== id ? { value: T.value, entity: T.entity } : null);
+}
 export const isThermometer = (h, id) => id.startsWith("sensor.") && !!h.states[id] && (h.states[id].attributes || {}).device_class === "temperature";
 
 // Which segments of the robot's map belong to which area. The user sets it in the settings of the vacuum; it is kept in the entity

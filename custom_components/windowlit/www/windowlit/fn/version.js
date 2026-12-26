@@ -65,4 +65,15 @@ export async function reloadGuard(k, load = () => loadAbout(k)) {
   return () => { of(); clearInterval(timer); for (const t of TYPE) window.removeEventListener(t, wasTouched, { capture: true }); };
 }
 
-export async function guards(k) { const of = await Promise.all([versionGuard(k), reloadGuard(k)]); return () => of.forEach((f) => f()); }
+/** How well this screen manages, when an administrator has asked for it (fn/screen-measure.js). The code is fetched only then. */
+export async function measureGuard(k, fetch = () => import("./screen-measure.js")) {
+  const K = await k._source(); if (!K.follow || K.type !== "ha") return () => {};
+  let turn = 0, go = null, asked = false; const leave = () => { go?.(); go = null; };
+  const of = K.follow("sg_screen_measure", async (run) => {
+    const mine = ++turn; if (!asked && !(run?.until > Date.now())) return; asked = true;
+    try { const m = await fetch(); if (mine !== turn) return; leave(); if (m.isOn(run)) go = m.join(k, run, K); else await m.halt(); } catch (e) { console.warn("sg-hus-3d: the measurement", e); }
+  });
+  return () => { turn++; of(); leave(); };
+}
+
+export async function guards(k) { const of = await Promise.all([versionGuard(k), reloadGuard(k), measureGuard(k)]); return () => of.forEach((f) => f()); }

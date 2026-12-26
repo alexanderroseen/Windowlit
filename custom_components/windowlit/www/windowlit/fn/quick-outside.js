@@ -23,6 +23,13 @@ export function outsideLamps(d, groups, proj, states) {
   });
 }
 
+/** The lamps that are drawn but stand neither in a room nor in the list of lamps outside, as rows of that list. A string in a bush was one: nobody switched it off for the pictures, so it shone in all of them.
+ *  drawn: the entities the 3D view draws as lamps. centres: where each is, { entity: [x, y, z] }. rooms: their boxes [x0, z0, x1, z1]. The ones inside a room are told apart: they are to be dark, and shine through no roof. */
+export function looseLamps(drawn, known, centres, rooms) {
+  const has = new Set(known), list = [...new Set(drawn)].filter((e) => /^(light|switch)\./.test(e) && !has.has(e)), within = (e) => rooms.some((b) => centres[e][0] >= b[0] && centres[e][0] <= b[2] && centres[e][2] >= b[1] && centres[e][2] <= b[3]);
+  return { all: list, outside: list.filter((e) => centres[e] && !within(e)).map((e) => ({ ent: [e], p: [centres[e]] })) };
+}
+
 export function outsideLayers(h, list, url) {
   const by = new Map();
   for (const l of list || []) {

@@ -12,7 +12,7 @@ const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "poo
 const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString", "kerb"];
 const SPECIES_LIST = { pine: "Pine", spruce: "Spruce", birch: "Birch", rowan: "Rowan", maple: "Maple", young: "Young tree", thuja: "Thuja", shrub: "Shrub" };
 
-const LAYER = { asphalt: 0, gravel: 1, sand: 2, grass: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
+const LAYER = { grass: 0, asphalt: 1, gravel: 2, sand: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
 export const MATERIAL = {
   grass: { c: "#6f9a4a" }, gravel: { c: "#b8ad98" }, tiles: { c: "#a9a39a" }, asphalt: { c: "#55585c" }, flowerbed: { c: "#5b4334" },
   sand: { c: "#d9c9a0" }, water: { c: "#4f8fb8" }, wood: { c: "#9a7350" }, hedge: { c: "#3f6a3a" }, masonry: { c: "#9c9690" },

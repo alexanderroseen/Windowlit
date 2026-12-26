@@ -10,7 +10,7 @@ import { showStatus } from "./style.js";
 import { say } from "./lang.js";
 import { partLight } from "./light-parts.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
-import { FM_ID, SHINES, givesLight, tellsState } from "./kit.js";
+import { TYPES, FM_ID, SHINES, givesLight, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
@@ -129,6 +129,9 @@ function roomOfItem(d, f) {
   const r = roomAt(d && d.room, f.x, f.z, { y: f.y }); return r && (r.y || 0) <= f.y + 0.15 ? r : null;
 }
 
+/* A lamp that is sunk in a deck or a step (its height in cm): its glass shines and lights the boards, and no glow of its own is drawn in the air over it. */
+const FLUSH = 10;
+
 class Lamps3d {
 
 
@@ -145,7 +148,7 @@ class Lamps3d {
       if (FM_ID.test(nameLabel)) {
         const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
         this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,
-          stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : null }]);
+          stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : !room && f.m && f.m[2] < FLUSH ? [] : null, out: !!item && !room }]);
         continue;
       }
       if ((this._data.hooks.roundOff || []).includes(nameLabel)) {
@@ -880,7 +883,7 @@ class Lamps3d {
   _treeLit(st, night) {
     const f = (e) => { const c = this._on(e) && !this._isHidden("lamp", e) ? lampColor(st, [e]) : null; return c && { colour: new THREE.Color().setHex(toHex(c.c)), br: c.br }; };
     if (this._treeLight) { this._treeLight.update(night, f); return; }
-    if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && L.item.type === "lm_outdoorSpot" && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0]))) return;
+    if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && /^(lm_outdoorSpot|groundSpotlight)$/.test(L.item.type) && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0]))) return;
     this._treeLightP = import("./tree-light.js").then((m) => { this._treeLight = new m.TreeLight(this); if (this._scen) { this._apply(); this._drawNow(); } }).catch((e) => { this._treeLightP = null; console.error("sg-hus-3d: the light in the trees", e); });
   }
   _lampLight(st, unique) {
@@ -896,7 +899,7 @@ class Lamps3d {
       if (!f) continue;
       const p = G.L.meshes[0].position, x = G.L.c0.x + p.x, y = G.L.c0.y + p.y, z = G.L.c0.z + p.z;
       colour.setHex(toHex(f.c));
-      const g0 = this._lampFloor(G.L), small = y - g0 < 0.7, table = !G.roof && !!G.L.item && G.L.item.y - g0 > 0.2 && G.L.item.y - g0 < 1.2 && y - G.L.item.y < 0.6;   // close to what it stands on
+      const out = !!G.L.out, g0 = out ? groundAt(this._data, x, z) : this._lampFloor(G.L), small = y - g0 < 0.7, table = !G.roof && !!G.L.item && G.L.item.y - g0 > 0.2 && G.L.item.y - g0 < 1.2 && y - G.L.item.y < 0.6;   // close to what it stands on
       const wall = !G.roof && !small && !table && byWall(this._roomAt && this._roomAt(x, z, y), x, z);
       G.halo.position.set(x, y, z);
       G.halo.scale.setScalar((G.roof ? 1.1 : small ? 0.4 : 0.65) * (0.7 + 0.3 * f.br));
@@ -912,7 +915,7 @@ class Lamps3d {
         G.pool.scale.setScalar(3.6 * (0.75 + 0.25 * f.br));
         G.pool.material.color.copy(colour).multiplyScalar(0.2 * f.br);
       }
-      if (!G.only) known.push({ ...(S && S.length > 1 && y - g0 < 0.3 ? { line: alongStrips(S, x, y, z) } : {}), ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof, small, table, wall, w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
+      if (!G.only) known.push({ ...(S && S.length > 1 && y - g0 < 0.3 ? { line: alongStrips(S, x, y, z) } : {}), ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof && !out, small, table, wall, ...(out ? { outdoor: true, low: small, part: small ? 0.2 : 1, ...(TYPES[G.L.item.type]?.edge ? { aim: [Math.sin((G.L.item.aimDir || 0) * Math.PI / 180), Math.cos((G.L.item.aimDir || 0) * Math.PI / 180)] } : {}) } : {}), w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
     }
 
     for (const r of unique || []) {
@@ -962,7 +965,7 @@ class Lamps3d {
       const hood = this._ultra ? this._ultra.chooseMain(rest) : null;
 
       const sheen = this._vsk ||= new WallSheen(this);
-      const candidates = rest.filter(q=>q!==hood && !q.line && !sheen.useMap(q));
+      const candidates = rest.filter(q=>q!==hood && !q.line && !(q.outdoor && q.small) && !sheen.useMap(q));   // small lamps on the ground light it in the map, all of a row alike
       this._lightWith = this._lightFord.distribute(candidates, weight, goal);
       if (this._ultra) { this._ultra.assign(hood, hood ? goal(hood, false) : null); if (hood) this._lightWith.add(hood); this._ultra.pylons(known, night); }
       for (const k of this._lightWith) if (k.pylon && this._spot.some((s) => s.position.distanceToSquared(k.spotPos) < 1e-4)) k.pylon.material.color.multiplyScalar(0.5);
@@ -1035,7 +1038,7 @@ class Lamps3d {
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       const q = k.upDown && k.spotPos ? k.spotPos : k.force && k.spotAimDir ? k.pos.clone().addScaledVector(k.spotAimDir, .75 * (k.pos.y - groundAt(this._data, k.pos.x, k.pos.z))) : k.pos;
-      light.push({ ent: k.ent, p: k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
+      light.push({ ent: k.ent, ...(k.aim ? { aim: k.aim } : {}), p: k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
         stream: d.lm * (k.flow ?? k.b), angle: d.angle, roof: !!(k.roof || k.room), type, estimated: d.estimated });
     }
 

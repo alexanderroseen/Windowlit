@@ -11,6 +11,7 @@ import { KINDS, groupsOf } from "./dashboard-more.js";
 import { OPENING } from "./home-status.js";
 import { guestNote } from "./home-state.js";
 import { icon } from "./icons.js";
+import { TIMES, ONLY_NAMES, onlyWas, onlyState, onlyOn, onlyOff, onlyKept } from "./quick-model.js";
 import { t, lang, loadLanguage } from "./lang.js";
 
 const GATES = ["garage", "door", "gate", "window"], UNDO_MS = 12e3;
@@ -24,7 +25,7 @@ export const LISTS = {
   calendars: { title: "Calendars", none: "Empty = no calendar is shown, because guests can see a screen on the wall.", filter: [{ domain: "calendar" }] },
   scenes: { title: "Light scenes", none: "Empty = the two that are used the most, and the rest under More scenes. The first two chosen here get a button of their own.", filter: [{ domain: "scene" }], now: (h) => lightScenes(h, []).rest.map((x) => x.name) },
 };
-const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["theme", "far", "view3d"]]];
+const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "time", "far", "view3d"]]];
 const ONES = {
   camera: { title: "Camera on Home", none: "Empty = no camera is shown, because guests can see a screen on the wall.", filter: [{ domain: "camera" }] },
   guest: { title: "Guest mode", none: "While it is on, locks, cameras, calendars, people and history are not shown. Alarms always are. It hides, it does not protect. Empty = the home's own switch for guests.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
@@ -44,6 +45,20 @@ export const rename = (l, id, name) => list(l).map((x) => (idOf(x) === id ? name
 export function put(c, key, v) { const out = { ...c }; if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) delete out[key]; else out[key] = v; return out; }
 export const ownGroups = (h, c) => groupsOf(h, { ...c, groups: undefined }).map((g) => ({ title: g.title, rows: g.rows.map((r) => (r.kind ? { state: r.kind } : { name: r.name, icon: r.icon, path: r.path })) }));
 
+// "Only function" (quick-model.js) on the dashboard: its theme, and three settings of the house in it. The house has no weather and no effects from the start.
+const PLAIN = { theme: "auto", time_of_day: "auto", weather: false, effects: "off" }, obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const four = (c) => { const i = obj(obj(c.house).image); return { theme: c.theme || undefined, time_of_day: i.time_of_day, weather: i.weather, effects: i.effects }; };
+/** Settings of the picture of the house. What nobody has chosen is not written, and nothing empty is left behind. */
+export function putPicture(c, v) { let i = obj(obj(c.house).image); for (const k of Object.keys(v)) i = put(i, k, v[k]); return put(c, "house", some(put(obj(c.house), "image", some(i)))); }
+const some = (o) => (Object.keys(o).length ? o : undefined);
+export const dashOnly = (c) => onlyState(four(c), onlyWas(c.only_function_before), PLAIN);
+export function setDashOnly(c, on) {
+  const was = onlyWas(c.only_function_before), r = on ? onlyOn(four(c), was, PLAIN, "dark") : { now: onlyOff(was) }, { theme, ...picture } = r.now;
+  return put(putPicture(put(c, "theme", theme), picture), "only_function_before", r.was);
+}
+/** After a change by hand. The settings themselves when there is nothing to remember or forget. */
+export function keepDashOnly(before, c) { const was = onlyWas(c.only_function_before), w = onlyKept(four(before), onlyWas(before.only_function_before), four(c), was, PLAIN); return !w === !was ? c : put(c, "only_function_before", w); }
+
 const CSS = `
   :host{display:block;color:var(--primary-text-color);font-size:1rem;line-height:1.4}*{box-sizing:border-box}
   p{margin:4px 0 10px;overflow-wrap:anywhere}.help{color:var(--secondary-text-color);font-size:.875rem}
@@ -53,6 +68,7 @@ const CSS = `
   label.f{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0}label.f>span{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
   input,select{flex:2 1 11rem;min-width:0;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--secondary-text-color);border-radius:8px;background:var(--card-background-color);color:inherit;font:inherit}
   button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--secondary-text-color);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}button[aria-disabled=true]{opacity:.5;cursor:default}
+  label.c{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;cursor:pointer}label.c input{flex:none;width:24px;height:24px;min-height:0;padding:0;accent-color:var(--primary-color)}
   .line{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row{border-radius:10px;background:var(--secondary-background-color);border-color:transparent}
   :is(button,summary,input,select):focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}
   .undo{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 12px;border-radius:10px;background:var(--primary-text-color);color:var(--card-background-color)}.undo:empty{display:none}.undo span{flex:1}.undo button{border-color:currentColor}
@@ -72,7 +88,7 @@ export class DashboardEditor extends HTMLElement {
   fresh() { this.sig = ""; if (this.c && this.shadowRoot) this.draw(); }
   /** Says it to Home Assistant. undo: what to call the change in the line with Undo; a choice in a field needs none. */
   save(c, undo = "") {
-    const was = this.c; this.c = c; clearTimeout(this.undoT); this.undo = undo ? { text: undo, was } : null; if (undo) this.undoT = setTimeout(() => { this.undo = null; this.undoLine(); }, UNDO_MS);
+    const was = this.c; this.c = c = keepDashOnly(was, c); clearTimeout(this.undoT); this.undo = undo ? { text: undo, was } : null; if (undo) this.undoT = setTimeout(() => { this.undo = null; this.undoLine(); }, UNDO_MS);
     this.draw(); this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
   }
   undoLine() {
@@ -98,7 +114,7 @@ export class DashboardEditor extends HTMLElement {
     const name = el("span", {}, typeof title === "string" ? this.T(title) : ""), d = el("details", { open: this.opened.has(id), class: row ? "row" : undefined, "data-more": more || undefined, ontoggle: () => { this.opened[d.open ? "add" : "delete"](id); } }, el("summary", { "data-k": id }, name), ...inside());
     this.values.push(() => { if (typeof title === "function") name.textContent = title(); if (d.open !== this.opened.has(id)) d.open = !d.open; }); return d;
   }
-  field(k) { return k === "groups" ? this.groups() : k === "theme" ? this.theme() : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
+  field(k) { return k === "groups" ? this.groups() : k === "theme" ? this.theme() : k === "only" ? this.only() : k === "time" ? this.time() : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
   /** Home Assistant's own picker. It is kept as long as it is asked for, so that it does not close in the middle of a choice. */
   form(key, label, selector, value, change) {
     const f = this.kept?.get(key) || el("ha-form"), schema = [{ name: "v", selector }]; this.forms.set(key, f);
@@ -137,6 +153,14 @@ export class DashboardEditor extends HTMLElement {
     const p = el("p", { role: "status" }), tell = this.tellGuest = () => { const s = guestNote(this.h, this.c); if (p.textContent !== s) p.textContent = s; p.hidden = !s; }; this.values.push(tell); return p;
   }
   theme() { return [this.select("theme", this.T("Colour theme"), [["", this.T("Follow Home Assistant")], ["light", this.T("Light")], ["dark", this.T("Dark")]], () => (/^(light|dark)$/.test(this.c.theme) ? this.c.theme : ""), (v) => this.save(put(this.c, "theme", v)))]; }
+  only() {
+    const i = el("input", { type: "checkbox", "data-k": "only", "aria-describedby": "only-help only-now", onchange: () => this.save(setDashOnly(this.c, i.checked)) }), now = el("p", { id: "only-now", role: "status" });
+    this.values.push(() => { const s = dashOnly(this.c); i.checked = s.state === "on"; now.hidden = !(i.indeterminate = s.state === "partly"); now.textContent = now.hidden ? "" : this.T("Partly on. Set in another way: {a}.", { a: s.rest.map((k) => this.T(ONLY_NAMES[k])).join(", ") }); });
+    return [el("label", { class: "c" }, i, el("span", {}, this.T("Only function"))), el("p", { class: "help", id: "only-help" }, this.T("Dark colours, the house always as at night, and no weather or effects in the picture. Lamps, doors, alarms, the clock and the weather in words are as before. Turned off, everything is as you had it.")), now];
+  }
+  time() {
+    return [this.select("time", this.T("Time of day"), TIMES.map(([v, s]) => [v, this.T(s)]), () => { const v = four(this.c).time_of_day; return TIMES.some(([x]) => x === v) ? v : "auto"; }, (v) => this.save(putPicture(this.c, { time_of_day: v === "auto" ? undefined : v }))), el("p", { class: "help" }, this.T("The picture of the house. The clock and the weather in words always say what it is now."))];
+  }
   far() { return [this.select("far", this.T("When nobody is near"), [["", this.T("Large text after a minute, on a touch screen")], ["yes", this.T("Large text after a minute, on every screen")], ["no", this.T("Nothing changes")]], () => (this.c.far === true ? "yes" : this.c.far === false ? "no" : ""), (v) => this.save(put(this.c, "far", v === "yes" ? true : v === "no" ? false : undefined))), el("p", { class: "help" }, this.T("The state of the home, to be read from three metres. A press shows everything again. Never on a phone."))]; }
   text3d() { return [this.input("view3d", this.T("Page for the 3D view"), () => this.c.view3d, (v) => this.save(put(this.c, "view3d", v)), "/windowlit"), el("p", { class: "help" }, this.T("Where Open in 3D leads. Empty = Windowlit in the sidebar."))]; }
 

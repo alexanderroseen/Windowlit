@@ -172,12 +172,12 @@ export function frame(rooms, orient = "landscape") {
   return { box, az: cand.reduce((a, b) => (score(b) > score(a) ? b : a)) };
 }
 
-export function setup(k, rooms, { orient = "landscape", h = 1.0, pitch = 50, aspect, fit = true, assign } = {}) {
+export function setup(k, rooms, { orient = "landscape", h = 1.0, pitch = 50, aspect, fit = true, margin, assign } = {}) {
   const f = frame(rooms, orient); if (!f) return null;
   const cam = k._cam, keep = [cam.aspect, cam.fov], r = snitt(k, { h, hus: fit ? f.box : null });
   let view = null;
   try { if (aspect) { cam.aspect = aspect; cam.fov = 30; cam.updateProjectionMatrix(); }
-    if (fit) { view = fitView(k, f.box, { pitch, az: f.az, hojd: h, aspect: aspect || cam.aspect, rooms }); (assign || ((v) => k.assignView(v.pos, v.mal)))(view); } }
+    if (fit) { view = fitView(k, f.box, { pitch, az: f.az, hojd: h, aspect: aspect || cam.aspect, rooms, margin }); (assign || ((v) => k.assignView(v.pos, v.mal)))(view); } }
   finally { [cam.aspect, cam.fov] = keep; cam.updateProjectionMatrix(); }
   return { ...f, view, r };
 }

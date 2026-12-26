@@ -64,7 +64,7 @@ const OFF = ' aria-disabled="true"';
 export const row = (r, h, lost) => { const inner = `${icon(r.icon, { cls: r.lit ? "lit" : r.fine ? "fine" : "" })}<span class="n">${esc(r.name)}</span><span class="v">${phrases(r.value)}</span>${r.ok ? icon("trestle", { cls: "ok" }) : r.go || r.eve || r.ent || r.tell ? icon("pil-h", { cls: "go" }) : ""}`;
   return r.go || r.eve || r.ent || r.tell ? `<button type="button" class="row" data-id="${esc(r.id)}" ${r.go ? `data-go="${r.go}"` : r.eve ? `data-eve="${r.eve}" aria-haspopup="dialog"` : r.tell ? `data-tell="${esc(r.tell)}"` : `data-more="${esc(r.ent)}"`}${lost && !r.go ? OFF : ""}>${inner}</button>` : `<div class="row${r.id === "rest" ? " all" : ""}">${inner}</div>`; };
 /** head: the headline just above. What it already says is not said once more in the first row: there only what is new is left. */
-const act = (r, lost, head = "") => { const said = !!r.text && !!r.name && head.toLowerCase().includes(r.name.toLowerCase()); return `<div class="act ${r.tone || "see"}">${r.still ? `<div class="more">` : `<button type="button" class="more" data-more="${esc(r.ent)}"${said ? ` aria-label="${esc(r.name)}: ${esc(r.text)}"` : ""}${lost ? OFF : ""}>`}${icon(r.icon)}<span>${said ? "" : `<b>${esc(r.name)}</b>`}${r.text ? `<small>${esc(r.text)}</small>` : ""}</span></${r.still ? "div" : "button"}>${r.button ? `<button type="button" class="btn${r.button.primary ? " main" : ""}" data-act="${r.button.act}" data-e="${esc(r.ent)}" aria-label="${esc(r.button.label)}: ${esc(r.name)}"${r.busy ? OFF + ' aria-busy="true"' : lost ? OFF : ""}>${esc(r.button.label)}</button>` : ""}</div>`; };
+const act = (r, lost, head = "") => { const said = !!r.text && !!r.name && head.toLowerCase().includes(r.name.toLowerCase()); return `<div class="act ${r.tone || "see"}">${r.still ? `<div class="more">` : `<button type="button" class="more" data-more="${esc(r.ent)}"${said ? ` aria-label="${esc(r.name)}: ${esc(r.text)}"` : ""}${lost ? OFF : ""}>`}${icon(r.icon)}<span>${said ? "" : `<b>${esc(r.name)}</b>`}${r.text ? `<small>${esc(r.text)}</small>` : ""}</span></${r.still ? "div" : "button"}>${r.button ? `<button type="button" class="btn${r.button.primary ? " main" : ""}" data-act="${r.button.act}"${r.button.act === "code" ? ' aria-haspopup="dialog"' : ""} data-e="${esc(r.ent)}" aria-label="${esc(r.button.label)}: ${esc(r.name)}"${r.busy ? OFF + ' aria-busy="true"' : lost ? OFF : ""}>${esc(r.button.label)}</button>` : ""}</div>`; };
 
 /** The state card(s): the headline first, then what needs someone, then what is fine. lamps: from lampSum(), a number (those lit in the rooms), or null while the rooms are not known. eve: the row that follows the day (dashboard-evening.js), always just below the lamps. mine: the rows of a Home of one's own (dashboard-own.js), as markup; what needs someone is shown whatever they chose. */
 export function stateHtml(h, s, lamps, lost = "", eve = null, mine = null) {
@@ -104,7 +104,7 @@ export const peopleHtml = (h, c) => people(h, c).map((p) => `<div class="who${p.
 export function houseConfig(c) {
   const own = c.house || {}, image = { aspect: "fill", fit: "contain", names: false, weather_chip: false, weather: false, effects: "off", room_sheet: "picture", hide: ["people", "climate", "warnings", "latest_event", "names_button", "zoom_buttons", "lamp_button", "lamp_dots"], ...own.image };
   if (c.hides) image.hide = [...new Set([...[].concat(image.hide || []), "open_3d", "people", "latest_event", "warnings", "car"])];   // guest mode, whatever the settings say
-  return { title: "", layout: "image_only", ...own, image, ...(c.view3d ? { footer: { view3d: c.view3d } } : {}) };
+  return { title: "", layout: "image_only", ...(/^(light|dark)$/.test(c.theme) ? { theme: c.theme } : {}), ...own, image, ...(c.view3d ? { footer: { view3d: c.view3d } } : {}) };
 }
 
 /** What a silent lock or door said last. The recorder knows; without it the row says since when there has been no answer. */
@@ -275,7 +275,8 @@ export class HomeView {
     if (b.dataset.own === "pick") return this.pick(); if (b.dataset.own) return this.own && this.own.act(b.dataset, b);
     if (b.dataset.act === "electricity") return this.card.openPower(); if (b.dataset.tell) return this.say(b.dataset.tell);
     if (b.dataset.eve) return this.openEvening(b.dataset.eve);
-    if (b.dataset.more) { if (this.evening && this.evening.open) this.evening.dialog.close(); return this.card.more(b.dataset.more); }   // Home Assistant's own dialog would open behind the sheet
+    const see = b.dataset.act === "code" ? b.dataset.e : b.dataset.more;
+    if (see) { if (this.evening && this.evening.open) this.evening.dialog.close(); return this.card.more(see); }   // Home Assistant's own dialog would open behind the sheet
     const h = this.card.hass, e = b.dataset.e, a = b.dataset.act; if (!a) return;
     if (a === "play") return this.play(e); if (a === "alloff") return this.evening.allOff();
     const media = { previous: "media_previous_track", next: "media_next_track" }[a];

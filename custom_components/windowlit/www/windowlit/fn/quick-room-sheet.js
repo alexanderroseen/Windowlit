@@ -14,6 +14,7 @@ import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
+import { goalText } from "./home-units.js";
 
 export const TOUCH = 44, NEAR = 1.2;
 const dom = (e) => String(e).split(".")[0];
@@ -118,7 +119,7 @@ function near(h, light) {
 }
 export const facts = (h, room, maps) => roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {});
 /** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
-export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, h.states[e.entity].attributes.temperature])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
+export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
 
 const number = (h, v) => new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(v);
 export function climateLine(h, f) {
@@ -161,7 +162,7 @@ export function thingsOf(h, f) {
 function thingRow(h, x, room) {
   const e = x.entity, S = h.states[e], d = dom(e), a = S.attributes || {}, n = d === "camera" ? cameraName(h, e) : nameOnce(lampName(h, e, room.nameLabel)), ok = canControl(h, e), can = Number(a.supported_features) || 0;
   let v = d === "binary_sensor" && /^(on|off)$/.test(S.state) ? t(h, S.state === "on" ? "Open" : "Closed") : stateWord(h, S), c = "";
-  if (d === "climate" && ok) { const goal = Number(a.temperature); if (a.temperature != null && Number.isFinite(goal) && S.state !== "off") v = t(h, "target {m}°", { m: number(h, goal) }); }
+  if (d === "climate" && ok) v = goalText(t, h, S, (x) => number(h, x), false) || v;
   const button = (s, text) => `<button type="button" data-sheet="svc" data-e="${esc(e)}" data-s="${s}" aria-label="${esc(`${text}: ${n}`)}">${esc(text)}</button>`;
   if (ok && TOGGLES.has(d)) c = turn(e, S.state === "on", n);
   else if (ok && d === "cover" && !ENTRANCE.has(a.device_class)) c = /ing$/.test(S.state) ? (can & 8 ? button("stop_cover", t(h, "Stop")) : "") : S.state === "open" ? (can & 2 ? button("close_cover", t(h, "Close it")) : "") : can & 1 ? button("open_cover", t(h, "Open it")) : "";

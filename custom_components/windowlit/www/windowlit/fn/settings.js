@@ -4,7 +4,7 @@ import { tryAgain } from "./try-again.js";
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
-import { displayLanguage, languageChoices, say, why, byName } from "./lang.js";
+import { displayLanguage, languageChoices, say, shortDate, why, byName } from "./lang.js";
 import { ownsEscape } from "./quick-morph.js";
 const LANGUAGE_CHOICE = "sg_hus_sprak";
 
@@ -97,6 +97,7 @@ export class Settings {
     const si = this.q(".insigns"); if (si) import("./sign-choice.js").then((m) => m.mount(this, si)).catch((e) => console.error("sg-hus-3d: sign-choice.js", e));
     const view = this.q(".invy"); if (view) import("./idle-board.js").then((m) => m.panel(this, view)).catch((e) => console.error("sg-hus-3d: idle-board.js", e));
     const pe = this.q(".inpeople"); if (pe) import("./person-picture-panel.js").then((m) => m.panel(this, pe)).catch((e) => console.error("sg-hus-3d: person-picture-panel.js", e));
+    const me = this.q(".inmeasure"); if (me) import("./screen-measure-list.js").then((m) => m.mount(this, me)).catch((e) => console.error("sg-hus-3d: screen-measure-list.js", e));
     const fi = this.q(".infil"); if (fi) this.borrow(this.k.shadowRoot.querySelector(".verktyg"), fi);
     d.addEventListener("toggle", (e) => { const g = e.target.dataset.grp; if (g) this.isOpen[e.target.open ? "add" : "delete"](g); }, true);
     d.addEventListener("change", (e) => this.others(e));
@@ -121,7 +122,7 @@ export class Settings {
     const L = this.k._fnLib, F = this.k._fn, goal = this.goalObj(), own = this.own(), typeName = Object.fromEntries(L.TYPES);
     if (!F.admin) return `<p class="fnom">The choices apply only to this screen and are saved in this browser.</p>`;
     const others = Object.entries(F.data.displays || {}).filter(([id]) => id !== F.display.id).sort((a, b) => byName(a[1].nameLabel, b[1].nameLabel));
-    const date = (d) => { const t = Date.parse(d); return isNaN(t) ? "" : `, ${say("last seen {a}", { a: new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) })}`; };
+    const date = (d) => { const t = Date.parse(d); return isNaN(t) ? "" : `, ${say("last seen {a}", { a: shortDate(this.k._hass, t) })}`; };
     return `<div class="fnval"><label for="fnmal">Applies to:</label><select id="fnmal">
         <option value="s:${esc(F.display.id)}">${F.nameLabel() === "This screen" ? say("This screen") : say("This screen – {a}", { a: esc(F.nameLabel()) })}</option>
         ${others.length ? `<optgroup label="Other screens">${others.map(([id, x]) => `<option value="s:${esc(id)}">${esc(x.nameLabel || id)} (${esc(say(typeName[x.type] || x.type || "?"))}${date(x.latest_seen)})</option>`).join("")}</optgroup>` : ""}
@@ -217,6 +218,7 @@ export class Settings {
       h += `<fieldset><legend>Hide tools on this screen</legend><p class="fnom">Turn off a tool for a cleaner screen, for example a wall tablet. You can turn it on again here.</p>${vs.map(rad).join("")}</fieldset>`;
     } else h += `<p class="fnom">Tools are hidden on the screen itself, under Advanced.</p>`;
     h += this.breakerField("Other", this.tabFn("advanced"));
+    if (F.admin) h += `<div class="inmeasure"></div>`;
 
     if (F.admin) {
       const layer = this.fnList().filter((f) => f.kind === "layer"), G = this.k._fnLib.LAYER_GROUPS;

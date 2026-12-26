@@ -4,7 +4,7 @@ import { openPreview } from "./favorites.js";
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
 import { t as T, say, byName } from "./lang.js";
-import { dial, tempHome, tempUnit, tempWords } from "./home-units.js";
+import { dial, goalNumbers, goalOf, tempHome, tempUnit, tempWords, told } from "./home-units.js";
 import { lampOrder } from "./order.js";
 import { Announcer, plain } from "./announce.js";
 import { right } from "./ui/ui.js";
@@ -272,11 +272,16 @@ export class StatusRow {
     const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgscn" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
     const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${say(count ? "Turn off all ({n})" : "Turn on all ({n})", { n: count || g.light.length })}</button>` : "";
     const climate = ir.climate.map((e) => {
-      const s = k._stat(e), a = (s && s.attributes) || {}, goal = Number(a.temperature), now = Number(a.current_temperature), n = esc(k._name(e));
-      if (!isFinite(goal)) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${esc(s ? stateWord(k._hass, s) : "")}</span><button type="button" class="info" data-act="info" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More information about {a}", { a: n })}">⋯</button></div>`;
-      if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, unit: tempUnit(k._hass), ...dial(k._hass, a) });
+      const s = k._stat(e), a = (s && s.attributes) || {}, g = goalOf(s), goal = g?.t, now = told(a.current_temperature) ?? NaN, n = esc(k._name(e)), does = a.hvac_action;
+      // It says when it cools. With two goals it also says when it heats; with one it is as it always was.
+      const note = !g ? "" : does === "cooling" || (does === "heating" && !("t" in g)) ? T(k._hass, does) : s.state === "cool" ? stateWord(k._hass, s) : "", nowText = isFinite(now) ? `(${TW(say("now {n} °C", { n: number(now) }))})` : "";
+      const more = `<button type="button" class="info" data-act="info" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More information about {a}", { a: n })}">⋯</button>`;
+      // Two goals are changed in Home Assistant's own dialog: how close they may stand differs between devices, and no thermostat tells it.
+      if (g && !("t" in g)) return `<div class="sg-rad"><span class="sg-namn">${n}: ${goalNumbers(g, number)} ${tempUnit(k._hass)}</span><span class="sg-varde">${[nowText, esc(note)].filter(Boolean).join(" ")}</span>${more}</div>`;
+      if (!g) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${[esc(s ? stateWord(k._hass, s) : ""), s && !/^(unavailable|unknown)$/.test(s.state) ? nowText : ""].filter(Boolean).join(" ")}</span>${more}</div>`;
+      if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, unit: tempUnit(k._hass), note, ...dial(k._hass, a) });
       const { step } = dial(k._hass, a), down = Math.max(Number(a.min_temp) || -99, goal - step), up = Math.min(Number(a.max_temp) || 99, goal + step);
-      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} ${tempUnit(k._hass)}${isFinite(now) ? ` <span class="sg-varde">(${TW(say("now {n} °C", { n: number(now) }))})</span>` : ""}</span>
+      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} ${tempUnit(k._hass)}${nowText ? ` <span class="sg-varde">${nowText}</span>` : ""}${note ? ` <span class="sg-varde">${esc(note)}</span>` : ""}</span>
         <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${TW(say("{a}: lower to {n} °C", { a: n, n: number(down) }))}">−</button>
         <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${TW(say("{a}: raise to {n} °C", { a: n, n: number(up) }))}">+</button></div>`;
     }).join("");

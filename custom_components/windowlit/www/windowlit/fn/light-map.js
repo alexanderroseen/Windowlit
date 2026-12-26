@@ -157,7 +157,7 @@ function tally(job) {
         const i1 = Math.max(0, Math.floor((p[0] - rad - x0) / step)), i2 = Math.min(nx - 1, Math.ceil((p[0] + rad - x0) / step));
         const j1 = Math.max(0, Math.floor((p[2] - rad - z0) / step)), j2 = Math.min(nz - 1, Math.ceil((p[2] + rad - z0) / step));
         // a small lamp in the edge of a deck shines along the boards: the deck itself hides the ground beside it, and that is what makes the edge show
-        let edge = false; if (top) { const a = Math.floor((p[0] - x0) / step), c = Math.floor((p[2] - z0) / step), m = Math.max(1, Math.round(0.2 / step)); for (let j = Math.max(0, c - m); j <= Math.min(nz - 1, c + m) && !edge; j++) for (let i = Math.max(0, a - m); i <= Math.min(nx - 1, a + m); i++) { const T = top[j * nx + i]; if (T > 0.05 && p[1] - y - T < 0.4 && p[1] - y - T > -0.2) { edge = true; break; } } }
+        let edge = false; if (top && !L.aim) { const a = Math.floor((p[0] - x0) / step), c = Math.floor((p[2] - z0) / step), m = Math.max(1, Math.round(0.2 / step)); for (let j = Math.max(0, c - m); j <= Math.min(nz - 1, c + m) && !edge; j++) for (let i = Math.max(0, a - m); i <= Math.min(nx - 1, a + m); i++) { const T = top[j * nx + i]; if (T > 0.05 && p[1] - y - T < 0.4 && p[1] - y - T > -0.2) { edge = true; break; } } }
         for (let j = j1; j <= j2; j++) {
           const z = z0 + (j + 0.5) * step;
           if (rr && (z < rr[1] || z > rr[3])) continue;
@@ -167,9 +167,11 @@ function tally(job) {
             if (rr && (x < rr[0] || x > rr[2])) continue;
             if (notI && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
             const dx = x - p[0], dz = z - p[2], end = top ? top[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
+            const ahead = L.aim ? dx * L.aim[0] + dz * L.aim[1] : 0; if (L.aim && ahead <= 0) continue;   // one that shines out of the edge lights what is in front of it and never its own deck
             const hu = end ? Math.max(edge ? 0.18 : 0.25, hh) : h, d2 = dx * dx + dz * dz + hu * hu;
             let e = per * hu / (d2 * Math.sqrt(d2));
             if (occ) { if (e < 0.003) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
+            if (L.aim) e *= 0.3 * (0.25 + 0.75 * ahead / Math.hypot(dx, dz));   // a small lamp: a pool of its own for each
             if (edge) e *= end ? 0.35 : 0.05;   // a small lamp: a pool of its own for each, not one bright band
             r[q] += e * L.c[0]; g[q] += e * L.c[1]; b[q] += e * L.c[2];
           }

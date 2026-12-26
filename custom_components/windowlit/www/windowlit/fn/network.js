@@ -14,7 +14,7 @@ import { icon, phHtml } from "./icons.js";
 
 
 
-import { cycle, t as say, why, byName } from "./lang.js";
+import { hhmm, loc, shortDate, t as say, why, byName } from "./lang.js";
 import { groundAt } from "./ground-height.js";
 import { esc, THREE, release, kl, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
@@ -40,6 +40,7 @@ const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network"
 
 
 
+const weekday = (h, d) => new Date(d).toLocaleDateString(loc(h), { weekday: "short" });
 const nodeCount = (h, n) => say(h, n === 1 ? "{n} node" : "{n} nodes", { n });
 const clientCount = (h, n) => say(h, n === 1 ? "{n} client" : "{n} clients", { n });
 const small = (h, k) => say(h, k[2]).toLowerCase();   // "weak", inside a sentence
@@ -763,7 +764,7 @@ export default {
     if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant is not responding. The places are shown, but no data about the network.</p>`;
     if (N.source === "manual") return `<p class="sam">${esc(this.say("No router integration was found in Home Assistant (now supported: {a}). Add access points by hand to see where they are.", { a: ROUTERS.map((r) => r[1]).join(", ") }))}${this.formError ? ` <strong>${esc(this.say("Unknown shape:"))}</strong> ${esc(this.say("the integration {a} returned data in a format that is not recognized.", { a: this.formError }))}` : ""}</p>`;
     if (N.time != null) {
-      const when = new Date(N.time).toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
+      const when = `${weekday(this.k._hass, N.time)} ${shortDate(this.k._hass, N.time)} ${hhmm(this.k._hass, N.time)}`;
       if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>${esc(this.say("Time travel {k}:", { k: when }))}</strong> ${esc(this.say("fetching the network's history … The nodes are shown as now until then."))}</p>`;
       return `<p class="sam"><strong>${esc(this.say("Time travel – shows the network {k}", { k: when }))}</strong> · ${nodeCount(this.k._hass, N.noder.filter((n) => !n.manual).length)} · ${esc(this.say(N.clients.length === 1 ? "{n} placed device connected." : "{n} placed devices connected.", { n: N.clients.length }))} ${esc(this.say("Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only."))}</p>`;
     }
@@ -1195,7 +1196,7 @@ export function zigbeeNetwork(card, rotation) {
     scale() { if (this.turnedOn && this.group && this.focusId !== (this.k._zbSelected || null)) this.draw(); scaleGroup(this.group, this.k);
       if (this.group) settle(this.k, this, [this.group], [...this.k._zbMesh].map(([id, m]) => ({ id, p: m.position, r: 13 })), this.focusId, this.ver); },
     redraw() { if (this.turnedOn) this.draw(); },
-    time() { const t = this.mapData && new Date(this.mapData.t); return t ? t.toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }) : ""; },
+    time() { const t = this.mapData && new Date(this.mapData.t); return t ? `${weekday(this.k._hass, t)} ${hhmm(this.k._hass, t)}` : ""; },
 
 
     showPanel() {

@@ -6,7 +6,8 @@ import { asNew, settings } from "./old-words.js";
 import { DESIGN2_CSS, loadTypeface } from "./design2.js";
 import { sceneLookOf, wear } from "./themes.js";
 import { icon } from "./icons.js";
-import { esc } from "./text.js";
+import { esc, stateWord } from "./text.js";
+import { codeWord } from "./code-rule.js";
 import { read, follow } from "./ha-storage.js";
 import { t, lang, wanted, loadLanguage, hhmm, why } from "./lang.js";
 import { tempUnit } from "./home-units.js";
@@ -39,6 +40,11 @@ const MAX_ACTIONS = 6, MAX_SCENES = 4;
 const TOGGLE = new Set(["light", "switch", "input_boolean", "fan"]);
 const ICON_DOM = { light: "lampItem", switch: "lampItem", fan: "wind", input_boolean: "trestle", script: "play", scene: "play", vacuum: "robot", lock: "read", cover: "door", climate: "thermometer", media_player: "tv" };
 
+/** The service a press on a direct action stands for right now. */
+const directService = (d, state) => (d === "alarm_control_panel" ? (state === "disarmed" ? "alarm_arm_away" : "alarm_disarm") : d === "lock" ? (state === "locked" ? "unlock" : "lock") : d === "cover" ? (state !== "open" ? "open_cover" : "close_cover") : "");
+/** "Unlock with code" and the like when a press on this direct action has to go by Home Assistant's own dialog, else "". */
+const codeOf = (h, x) => { const s = x.direct && h?.states?.[x.entity]; return s ? codeWord(h, x.entity, directService(dom(x.entity), s.state)) : ""; };
+const tileMode = (h, x, over) => { const l = actionMode(h, x.entity, over), code = l.dead ? "" : codeOf(h, x); return code ? { ...l, code, text: `${large(stateWord(h, { entity_id: x.entity, ...h.states[x.entity] }))} · ${code}` } : l; };
 export function actionMode(h, e, over) {
   const s = h?.states?.[e];
   if (!s) return { turnedOn: false, dead: true, text: t(h, "Not in Home Assistant") };
@@ -172,7 +178,7 @@ const roomCache = new Map();
 const IMAGE_V = new URL(import.meta.url).search;
 import { swipeAway, rise } from "./sheet-swipe.js";
 import { info as areaInfo, imageDir as areaDir, currentUrl } from "./datadir.js";
-import { fitRooms, zoomTo } from "./quick-fit.js";
+import { fitRooms, hasRound, zoomTo } from "./quick-fit.js";
 import { picturesHtml, mount } from "./person-picture.js";
 
 const imageDir = (c, area) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL("bild/", new URL(currentUrl(area, c.model.trim()), location.href)).href : areaDir(area) || new URL("../bild/", import.meta.url).href);
@@ -241,7 +247,7 @@ function planMode(h, p) {
   return { evening: false, room, ...(away.length ? { elsewhere: away } : {}), aspekt: +(w / hh).toFixed(3) };
 }
 
-const ARRANGE = ["", "column", "rows"], ASPECT = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }, polyOf = (r) => r.poly.split(" ").map((q) => q.split(",").map(Number));
+const ARRANGE = ["", "column", "rows"], ASPECT = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }, indoors = (l) => l.filter((r) => r.id !== "outdoor"), polyOf = (r) => r.poly.split(" ").map((q) => q.split(",").map(Number));
 const frame = (ai, ab, fit) => { const wide = ab > ai === (fit === "cover"), k = wide ? ab / ai : ai / ab; return wide ? { ox: 0, oy: (1 - k) / 2, w: 1, h: k } : { ox: (1 - k) / 2, oy: 0, w: k, h: 1 }; };
 // A picture with a margin round it is zoomed from the corner of the frame, as the rooms and the dots are, not from its own corner.
 const placed = (f) => `left:${f.ox * 100}%;top:${f.oy * 100}%;width:${f.w * 100}%;height:${f.h * 100}%;transform-origin:${-100 * f.ox / f.w}% ${-100 * f.oy / f.h}%;`;
@@ -314,7 +320,7 @@ class SgQuickCard extends HTMLElement {
     if (n > MAX_ACTIONS) throw new Error(t(this._h, "The quick card shows at most {m} actions (got {n}). Remove some – fixed places help your hand find the right one.", { m: MAX_ACTIONS, n }));
     if (m.scenes.entities.length > MAX_SCENES) throw new Error(t(this._h, "The quick card shows at most {m} scenes (got {n}).", { m: MAX_SCENES, n: m.scenes.entities.length }));
     const f = c.photo, nested = ["image", "status", "scenes", "footer", "weather"].some((k) => c[k] && typeof c[k] === "object") || (c.actions && !Array.isArray(c.actions));
-    this._photoOk = null; this._c = Object.assign({ view3d: "/windowlit", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: m.actions.entities, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0, nested ? legacy(m) : 0);
+    this._photoOk = null; this._gone = false; this._c = Object.assign({ view3d: "/windowlit", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: m.actions.entities, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0, nested ? legacy(m) : 0);
     this._sig = ""; this._sds = {}; this._sdP = null; this._build(); this._draw();
   }
   /** The settings had old names, and those are known now. If they are wrong Home Assistant makes the card anew and shows why. */
@@ -374,7 +380,7 @@ class SgQuickCard extends HTMLElement {
   async _readSet(set) {
     const d = await readSd(this._h, set).catch(() => null), old = (this._sds || {})[set]; if (!d || !this._c || !this._sets().includes(set) || (this._stale || {})[set] === d.stamp || (old && old.stamp === d.stamp && d.t - old.t < 72e6)) return;
     if (this._sheet) { clearTimeout(this._later); this._later = setTimeout(() => this._readSet(set), 5000); return; }   // never pull an open sheet away
-    this._sds = { ...this._sds, [set]: d }; this._own?.forget();
+    this._sds = { ...this._sds, [set]: d }; this._gone = false; this._own?.forget();
     if (set === "plan" && this._noPlan) this._noPlan = this._planless = false;   // the plan has its picture now
     else if (this._planless && VY.sectionInstead(this._view, this._m.image.view, d)) this._noPlan = true;
     else if ((this._view === "plan" ? "plan" : imageSet(this._c.plot)) !== set) return;
@@ -407,7 +413,7 @@ class SgQuickCard extends HTMLElement {
     const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, this.getAttribute("data-look")); this._looks = null;
     // a phone standing up has a picture of its own: the lying one is not even shown on the way there, for it would be cut off and stretched
     const upright = this._wantPortrait(true), first = !upright ? P1 : sd ? (sd.alt ? lookStem(P + "-portrait", sd.alt.looks, this.getAttribute("data-look")) : P1) : standing.has(P) ? (standing.get(P) ? lookStem(P + "-portrait", standing.get(P).looks, this.getAttribute("data-look")) : P1) : "";
-    const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
+    const auto = typeof c.photo != "boolean", photo = !this._gone && (c.photo === true || (auto && this._photoOk));
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
         <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span>${c.plot === "including" ? "" : VY.button(H, view)}</div>` : `<div class="bild" data-g="3d">
@@ -426,7 +432,10 @@ class SgQuickCard extends HTMLElement {
       <div class="zt">${title ? `<h2>${esc(title)}</h2>` : ""}${zone("top")}</div>
       <div class="zm"><div class="zi">${image}<span class="wxl"></span><canvas class="wxp" aria-hidden="true"></canvas><p class="avvrad" role="status"></p><div class="els" role="group" aria-label="${t(H, "Other rooms")}"></div></div><div class="zs">${zone("side")}</div></div><div class="zb">${zone("bottom")}</div><div class="ark" role="dialog" aria-modal="true" hidden></div></article>`;
     const img = this.shadowRoot.querySelector(".bild img");
-    if (img) img.addEventListener("error", () => { img.parentElement.classList.add("utan"); this._noPic = true; this._about(); }, { once: true });
+    if (img) img.addEventListener("error", () => {
+      if (img.dataset.f && img.dataset.f !== this._lastPic) return;   // not every home has a picture of the night: a lighter one is on its way
+      if (c.image === true && !this._gone) { this._gone = true; this._land = this._alt = null; return this._build(); }   // no picture at all: the plan, and only without one of those the card has no picture
+      img.parentElement.classList.add("utan"); this._noPic = true; this._about(); });
     this._room = null;
     this._plan = null; this._noPic = false;
     if (c.image === true && !photo) loadPlan(base("quick-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
@@ -486,7 +495,7 @@ class SgQuickCard extends HTMLElement {
     const all = C.keep("status", [c, this._indoor, minute], about, () => fastStatus(h, { ...c, indoor: this._indoor, quiet })), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
     const stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     const sum = m.status.show ? summary(stat, t(h, "All calm")) : null, noPic = this._noPic;
-    const modes = c.actions.map((x) => actionMode(h, x.entity, this._over)), smodes = m.scenes.entities.map((x) => actionMode(h, x.entity, this._over));
+    const modes = c.actions.map((x) => tileMode(h, x, this._over)), smodes = m.scenes.entities.map((x) => tileMode(h, x, this._over));
     this._pickOrient();
     const mode = this._px !== this._p ? "evening" : this._mode(h), imageMode = this._room ? roomMode(h, this._room, (this._width || WIDTH_TELEFON) * this._zb(), this._fa, mode, C) : this._plan ? planMode(h, this._plan) : null;
     const off = h.connected === false ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
@@ -518,9 +527,9 @@ class SgQuickCard extends HTMLElement {
       const l = ms[i], d = dom(x.entity), n = x.nameLabel || nameLabel(h, x.entity), ik = x.icon || (/godnatt/i.test(n + x.entity) ? "goodnight" : ICON_DOM[d] || "ask");
       const with3d = zone === "ac" && d === "light" && x.show_3d !== false;
       const roll = l.toggle ? ` aria-pressed="${l.turnedOn}"` : "";
-      const what = t(h, l.toggle ? (d === "light" ? (l.turnedOn ? "Turn off {n}" : "Turn on {n}") : l.turnedOn ? "Switch off {n}" : "Switch on {n}") : l.run ? "Run {n}" : "Show {n}", { n });
+      const what = l.code ? `${n}: ${l.code}` : t(h, l.toggle ? (d === "light" ? (l.turnedOn ? "Turn off {n}" : "Turn on {n}") : l.turnedOn ? "Switch off {n}" : "Switch on {n}") : l.run ? "Run {n}" : "Show {n}", { n });
       return `<div class="ruta${l.turnedOn ? " pa" : ""}${l.dead ? " dod" : ""}${with3d ? " med3d" : ""}">
-        <button class="h" type="button" data-z="${zone}" data-i="${i}"${zone === "sc" && l.dead ? " disabled" : ""} data-f="${zone}${i}"${roll} aria-busy="${!!l.waiting}" aria-label="${esc(n)}: ${esc(l.text)}" title="${esc(what)}">${icon(ik)}<span class="n">${esc(n)}</span><span class="l">${esc(l.text)}</span></button>
+        <button class="h" type="button" data-z="${zone}" data-i="${i}"${zone === "sc" && l.dead ? " disabled" : ""} data-f="${zone}${i}"${roll} aria-busy="${!!l.waiting}"${l.code ? ' aria-haspopup="dialog"' : ""} aria-label="${esc(n)}: ${esc(l.text)}" title="${esc(what)}">${icon(ik)}<span class="n">${esc(n)}</span><span class="l">${esc(l.text)}</span></button>
         ${with3d ? `<button class="v3" type="button" data-g="3d" data-e="${esc(typeof x.show_3d === "string" ? x.show_3d : x.entity)}" data-f="v${i}" aria-label="${esc(t(h, "Show {n} in 3D", { n }))}" title="${t(h, "Show in 3D")}">${icon("mapData")}</button>` : ""}</div>`;
     }).join("");
     if (gr) write(gr, c.actions.length ? tiles(c.actions, modes, "ac") : `<p class="tom">${t(h, "No quick actions yet. Add up to six under Quick actions in the card settings – what you use most, in the order your hand should find them.")}</p>`);
@@ -566,8 +575,8 @@ class SgQuickCard extends HTMLElement {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => imageSources(base, f), g = b.querySelector("img.grund");
     const P = this._px, nm = VY.file(P, MODE_FILE[L.mode || (L.evening ? "evening" : "day")], this._view), fb = P + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") && this._there(nm + "-sno") ? nm + "-sno" : null, nm, fb].find((x) => x && ((!fl.has(x) && hasPicture(this._sdNow, x)) || x === fb));
-    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, fixed = ASPECT[mi.aspect]; b.style.aspectRatio = mi.aspect === "fill" ? "" : fixed || this._fa;
-    const ab = fixed || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L), fill || fixed ? this._best(b, () => L.room.map(polyOf), this._fa, L) : null); L = fr.L; this._L = L;
+    this._lastPic = fb; const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, fixed = ASPECT[mi.aspect]; b.style.aspectRatio = mi.aspect === "fill" ? "" : fixed || this._fa;
+    let round; const ab = fixed || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L), (round = this._round(L)) || fill || fixed ? this._best(b, () => (round ? indoors(L.room) : L.room).map(polyOf), this._fa, L) : null); L = fr.L; this._L = L;
     const rect = placed(fr.f);
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     const lift = L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none"; if (this.style.getPropertyValue("--sg-lyft") !== lift) this.style.setProperty("--sg-lyft", lift);
@@ -611,6 +620,7 @@ class SgQuickCard extends HTMLElement {
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
+  _round(L) { return /-portrait/.test(this._p) && hasRound(indoors(L.room).map(polyOf)); }   // the lamps in the garden may leave the frame, the rooms may not
   _best(b, rooms, ai, L) {
     const W = b.clientWidth, H = b.clientHeight; if (!W || !H) return null;
     if (this._z && this._z.s > 1 && this._bestF) return this._bestF;   // zoomed: keep the placement the zoom started from
@@ -725,7 +735,7 @@ class SgQuickCard extends HTMLElement {
   _click(ev) {
     if (ev.target.classList && ev.target.classList.contains("ark")) return this._sheetAct("close");
     const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", nextMode(this._visa(), this._temps())); } catch (e) {   } return this._zApply(); }
-    const vb = ev.target.closest && ev.target.closest("[data-vy]"); if (vb) { VY.remember(vb.dataset.vy); this._noPlan = false; this._view = vb.dataset.vy; this._sig = ""; this._plan2 = false; this._photoOk = null; this._land = this._alt = this._altP = null; this._z = { s: 1, x: 0, y: 0 }; this._build(); this._draw(); focusBack(this.shadowRoot.querySelector(`[data-vy="${vb.dataset.vy}"]`)); return; }
+    const vb = ev.target.closest && ev.target.closest("[data-vy]"); if (vb) { VY.remember(vb.dataset.vy); this._noPlan = this._gone = false; this._view = vb.dataset.vy; this._sig = ""; this._plan2 = false; this._photoOk = null; this._land = this._alt = this._altP = null; this._z = { s: 1, x: 0, y: 0 }; this._build(); this._draw(); focusBack(this.shadowRoot.querySelector(`[data-vy="${vb.dataset.vy}"]`)); return; }
     const val = ev.target.closest && ev.target.closest("[data-value]"); if (val) { const x = this._vals && this._vals.list.find((q) => q.key === val.dataset.value); if (x) this._open({ value: { ...x.sheet, key: x.key } }); return; }
     const zb = ev.target.closest && ev.target.closest("[data-zoom]"); if (zb) { if (blocked(zb)) return; const b = this.shadowRoot.querySelector(".bild"); return this._zoomBy(zb.dataset.zoom === "1" ? 1.6 : 1 / 1.6, b.clientWidth / 2, b.clientHeight / 2); }
     const el = ev.target.closest && ev.target.closest("[data-else]"); if (el) return this._open({ id: el.dataset.else });
@@ -743,7 +753,7 @@ class SgQuickCard extends HTMLElement {
     if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, false, `ac${this._c.actions.indexOf(u.x)}`); return; }
     const x = (b.dataset.z === "sc" ? this._m.scenes.entities : this._c.actions)[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
     const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity), st = h.states[x.entity];
-    if (((x.direct && needsConfirm(x, st && st.state)) || x.confirm === true) && !l.dead) {
+    if (((x.direct && needsConfirm(x, st && st.state)) || x.confirm === true) && !l.dead && !codeOf(h, x)) {   // with a code Home Assistant's own dialog asks
       return this._ask({ ents: [x.entity], was: st.state, x, l, n, f: b.dataset.f, q: t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
     }
     this._act(x, l, n, false, b.dataset.f);
@@ -927,9 +937,8 @@ class SgQuickCard extends HTMLElement {
     const h = this._h, d = dom(x.entity);
     if (!canControl(h, x.entity)) { this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true); return; }
     if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
-      const st = h.states[x.entity].state, lock = d === "lock", open = d === "cover" ? st !== "open" : lock ? st === "locked" : false;
-      const svc = d === "alarm_control_panel" ? (st === "disarmed" ? "alarm_arm_away" : "alarm_disarm") : lock ? (open ? "unlock" : "lock") : open ? "open_cover" : "close_cover";
-      return h.callService(d, svc, { entity_id: x.entity }, undefined, false).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
+      if (codeOf(h, x)) return this._more(x.entity);
+      return h.callService(d, directService(d, h.states[x.entity].state), { entity_id: x.entity }, undefined, false).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
     }
     if (l.show || l.dead) return this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: x.entity } }));
     if (l.waiting) return;

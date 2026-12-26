@@ -9,7 +9,7 @@ import { asNew } from "./old-words.js";
 import { esc, nameOn } from "../overview.js";
 import { FrameRate } from "./performance.js";
 import { imageUrl } from "./media.js";
-import { say } from "./lang.js";
+import { say, shortDate } from "./lang.js";
 
 const LS = "sg_bildlage";
 const KEY = "sg_bildlage", AUTO_VALID = 7 * 86400e3, RELOAD = 3600e3;
@@ -84,7 +84,7 @@ export default {
   drawRow(extra) {
     const I = this.index;
     this.el.b.hidden = !I; this.el.b.textContent = this.turnedOn ? "Show 3D" : "Show as images"; this.el.b.setAttribute("aria-pressed", String(this.turnedOn));
-    const when = I && I.created ? new Date(I.created).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) : "";
+    const when = I && I.created ? shortDate(this.k._hassLive || this.k._hass, I.created) : "";
     this.el.t.innerHTML = extra ? esc(extra) : !I ? "<b>Image mode:</b> the images are not made yet (made in the house build after the next update of the house model)."
       : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">${esc(say("(made {a})", { a: when }))}</span>`
       : `<b>Image mode:</b> ${esc(say(readLS() === "of" ? "off – does not switch by itself" : "off – turns on by itself if 3D is slow"))}`;

@@ -112,6 +112,20 @@ Tapping a room still opens its sheet. If you hide `warnings`, the card no longer
 2. Add the quick card above your buttons. In the card editor, open **Actions** and choose **Import from dashboard**. It reads the buttons on the current dashboard (administrator only) and lets you pick up to six.
 3. Use both for a while, then remove the buttons you no longer need. If you change your mind, use your copy.
 
+## Only function
+
+For a screen that should be calm and easy to read: dark colours, the house always as at night, and no weather or effects in the picture. Lamps, doors, alarms, the clock and the weather in words are as before.
+
+1. Open the card editor.
+2. **The quick card:** tick **Only function**, below **Colour theme**. **The whole dashboard:** open **Appearance** and tick **Only function**.
+3. Save the card.
+
+It is one choice for four settings: **Colour theme**, **Time of day**, **Weather, sun and moon** and **Effects**. Change one of them afterwards and the editor says "Partly on" and which one it is. Untick it and everything is as you had it.
+
+It is for one card at a time, and not for the 3D card. There you choose a dark theme under [Colours and themes](docs/COLOURS.md), and what is shown under [Layers](docs/3D-VIEW.md#choose-what-is-shown).
+
+On the whole dashboard, **Time of day** can also be set by itself, so that the house is always shown by day or in the evening.
+
 ## Your own start view, shortcuts and cameras
 
 The start view, the shortcuts to places and the cameras come from your house and your Home Assistant. If you have your own model file `house.json` in `/config/windowlit/data`, you can add an `own` block to it. It also applies when the house is drawn in Windowlit. Positions are metres in the model, `[x, z]`. Every part is optional. Cameras you move in the card keep the position you gave them there.

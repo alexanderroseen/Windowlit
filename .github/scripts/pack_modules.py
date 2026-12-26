@@ -146,7 +146,7 @@ const BY_ITSELF = [
     "fn/garden-plants.js", "fn/light-map.js", "fn/water-points.js", "fn/plant-registry.js", fn("returnTo"), "fn/wall-panel.js", "fn/touch-camera.js", "fn/found-row.js", "functions.js"]],
   ["functions.js", ["fn/system.js", ...onAtStart(false), ...onAtStart(true)]],
   ["fn/trees.js", ["fn/tree-shapes.js"]], ["fn/items.js", ["fn/furnish-module.js"]], ["fn/show-when.js", ["fn/living.js", "fn/floors.js"]], ["fn/open.js", ["fn/open-surface.js"]],
-  ["fn/time.js", ["fn/away-section.js", "fn/room-day-view.js"]], ["fn/weather.js", ["fn/weather-layer.js"]], ["fn/home.js", ["fn/waves.js"]], ["fn/energy.js", ["fn/energy-lines.js"]],
+  ["fn/time.js", ["fn/away-section.js", "fn/room-day-view.js"]], ["fn/weather.js", ["fn/weather-layer.js"]], ["fn/home.js", ["fn/waves.js"]], ["fn/energy.js", ["fn/energy-lines.js", "fn/system/ev-find.js"]],
   ["fn/planbuild.js", ["fn/surface-build.js"]],   // when the drawing has a floor in two parts or a wall with a colour of its own. What fewer homes have is in the pack "shapes"
 ];
 """

@@ -66,6 +66,6 @@ test('the start does not fetch what only a panel, a search or the furnishing nee
       for (const [, from] of readFileSync(u, 'utf8').matchAll(/^(?:import|export) (?:[\w$*{}, ]+ from )?["'](\.[^"']+)["']/gm)) next.push(new URL(from, u)); }
     return [...seen].map((u) => u.split('/windowlit/www/windowlit/')[1]); };
   const house = start('windowlit-card.js'), quick = start('fn/quick-card.js'); assert.ok(house.length > 100 && quick.length > 30, 'the imports are read');
-  for (const late of ['parts', 'home-status', 'lamp-search', 'catalogue-search', 'roof-place', 'settings', 'find', 'furnish']) assert.ok(!house.includes(`fn/${late}.js`), `the 3D card fetches ${late}.js at the start`);
+  for (const late of ['parts', 'home-status', 'lamp-search', 'catalogue-search', 'catalogue-words', 'roof-place', 'settings', 'find', 'furnish']) assert.ok(!house.includes(`fn/${late}.js`), `the 3D card fetches ${late}.js at the start`);
   assert.ok(!quick.includes('fn/parts.js'), 'the quick card fetches parts.js at the start');
 });

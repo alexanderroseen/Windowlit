@@ -3,7 +3,7 @@
 import { esc } from "../overview.js";
 import { camera, ptzFor, saveCamera } from "./camera-data.js";
 import { aimState, reading, settled, learned, presetDirections } from "./camera-aim.js";
-import { assign, t as tr } from "./lang.js";
+import { assign, hhmm, shortDate, t as tr } from "./lang.js";
 
 const STEP_MS = 400;
 const ARROWS = [["up", "▲", "Rotate up"], ["left", "◀", "Turn left"], ["right", "▶", "Turn right"], ["down", "▼", "Rotate down"]];
@@ -15,8 +15,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function deadText(nameLabel, s, now = new Date(), h = null) {
   const d = s && s.last_changed ? new Date(s.last_changed) : null;
   if (!d || isNaN(d)) return tr(h, "{a} is not responding right now.", { a: nameLabel });
-  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return tr(h, "{a} has not responded since {k}.", { a: nameLabel, k: d.toDateString() === now.toDateString() ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}` });
+  return tr(h, "{a} has not responded since {k}.", { a: nameLabel, k: d.toDateString() === now.toDateString() ? hhmm(h, d) : `${shortDate(h, d)} ${hhmm(h, d)}` });
 }
 const HOLD_MAX = 10000, TICK = 100;
 export async function holdWait(held, min = STEP_MS, max = HOLD_MAX, sleep = wait) {

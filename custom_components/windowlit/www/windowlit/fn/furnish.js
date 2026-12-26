@@ -12,6 +12,7 @@ import { TYPES, ceilingOver } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { axes, wallSurfaces } from "./wall-surfaces.js";
 import { fromCeiling } from "./roof-place.js";
+import { deckSide } from "./yard-surfaces.js";
 
 
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };
@@ -19,6 +20,7 @@ const HALF = 44;
 const EDGE_MIN = 132;
 const PULL_PX = { mouse: 4, pen: 6, touch: 8 };
 const SNAP_MIN = 0.1, SNAP_PX = 14, SNAP_MAX = 0.25;
+const EDGE_NEAR = 0.35;   // metres: a lamp for the edge of a deck goes there from this far away
 const POLE_UP = 0.0012, POLE_RELEASE = 0.15, POLE_SLANTED = 0.75;
 const CIRCULAR = new Set(["lampItem", "pendant", "ceilingLight", "plantItem"]);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -188,7 +190,7 @@ export class Furnish {
     const { ax, az } = axes(q.aimDir), gx = q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
     const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
     const ac = new AbortController(), o = { signal: ac.signal, capture: true };
-    this.drag = { onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
+    this.drag = { onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
     try { el.setPointerCapture(e.pointerId); } catch (x) {}
     if (el !== this.k._canvas) el.classList.add("tar");
     if (el === this.k._canvas) { const d = this.drag; this.k._pointAtHold(e, () => this.drag === d && !d.running, () => this.end(null, true)); }
@@ -214,8 +216,9 @@ export class Furnish {
     const roof = d.onRoof && !d.hx && !d.hz && this.m.roofRay(this.theRay(d.e).ray), p = roof || this.point(d.e, d.was && !d.hx && !d.hz ? this.m.hangBase(u) : d.y); d.e = null;
     if (!p || Math.hypot(p.x - d.q.x, p.z - d.q.z) > 60) return;
     const px = p.x + (roof ? d.rx : d.gx), pz = p.z + (roof ? d.rz : d.gz), surfaces = this.snap && !d.freely && !roof ? wallSurfaces(this.k._data) : [], { ax, az } = axes(d.q.aimDir);
-    this.snapped = null;
-    if (!d.hx && !d.hz) {
+    this.snapped = null; this.inEdge = false;
+    if (!d.hx && !d.hz && this.snap && !d.freely && this.toEdge(px, pz, EDGE_NEAR)) { this.k._finLin = []; d.q.aimDir = u.aimDir; }
+    else if (!d.hx && !d.hz) {
       const q = Object.assign({}, d.q, { x: px, z: pz }), s = wallSnap(surfaces, q, [["b", 1], ["b", -1], ["d", 1], ["d", -1]], this.threshold(q));
       const gb = s.b ? s.b.s * s.b.g : 0, gd = s.d ? s.d.s * s.d.g : 0;
       u.x = px + ax[0] * gb + az[0] * gd; u.z = pz + ax[1] * gb + az[1] * gd;
@@ -248,14 +251,22 @@ export class Furnish {
     this.drag = null; this.k._finLin = []; d.ac.abort(); cancelAnimationFrame(d.raf);
     try { d.el.releasePointerCapture(d.id); } catch (x) {}
     d.el.classList.remove("tar"); if (d.el === this.k._canvas) d.el.style.cursor = "";
-    const u = this.m.draft, against = this.snapped ? " " + say("Against the wall.") : ""; this.snapped = null;
+    const u = this.m.draft, against = this.inEdge ? " " + say("In the edge of the deck.") : this.snapped ? " " + say("Against the wall.") : ""; this.snapped = null; this.inEdge = false;
     if (!u || !d.running) return;
     if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
     this.m.showRatio(); this.m.draw();
     this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? say("Width {a} cm, depth {b} cm.", { a: u.m[0], b: u.m[1] }) : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
   }
+  /** A lamp made for the edge of a deck goes into the nearest edge, with its glass outwards and in the middle of the boards. False when it is another thing or no edge is that near. */
+  toEdge(x, z, near) {
+    const u = this.m.draft, t = TYPES[u.type]; if (!t || t.edge !== "deck") return false;
+    const s = deckSide(this.k, x, z, near, u.m[0] / 200 + 0.02); if (!s) return false;
+    const gap = Math.max(u.m[1] / 200, 0.01) + 0.002; u.x = s.x + s.out[0] * gap; u.z = s.z + s.out[1] * gap; u.aimDir = ((Math.round((Math.atan2(s.out[0], s.out[1]) * 180) / Math.PI) % 360) + 360) % 360;
+    u.height = Math.max(0, Math.round((s.top - s.thick / 2 - u.m[2] / 200 - this.m.hangBase(u)) * 1000) / 10); this.m.land(true); return (this.inEdge = true);
+  }
   againstWall() {
     const u = this.m.draft; if (!this.active()) return;
+    if (this.toEdge(u.x, u.z, 5)) { this.inEdge = false; this.m.showRatio(); this.m.draw(); this.iImage(); return this.m.notify(this.m.placeText() + " " + say("In the edge of the deck.")); }
     const q = this.measure(), s = wallSnap(wallSurfaces(this.k._data), q, [["b", 1], ["b", -1], ["d", 1], ["d", -1]], 5), { ax, az } = axes(q.aimDir);
     const choice = Object.entries(s).filter(([, v]) => Math.abs(v.g) > 0.006).sort((a, b) => Math.abs(a[1].g) - Math.abs(b[1].g))[0];
     if (!choice) return this.m.notify(Object.keys(s).length ? "Already against the wall." : "No wall nearby is parallel to the object. Rotate it first.");

@@ -1,5 +1,37 @@
 # Windowlit changelog
 
+## 0.4.7
+
+Home and the quick card
+- When the thermometer you chose for Home stops answering, another thermometer in the same room answers instead of a dash.
+- Locks and alarms that want a code open Home Assistant's own box for it, and the button says so. Good night names the door that wants a code.
+- A thermostat that is off says Off instead of 0 degrees, and one with two goals shows both.
+- **Only function**: one choice for a dark theme, the house as at night and no weather in the picture, for a screen that should be as calm as possible.
+- A lamp that is drawn but belongs to no room, such as a string of lights in a bush, no longer shines in every picture of the house. Draw the pictures again to see it.
+- On a phone the plot goes on all the way to the edge beside the house, instead of a blurred strip. Draw the pictures again to see it.
+
+3D view
+- On a phone you pull the menu in the 3D view up and down by the row of tabs. It follows your finger, stays where you let go, and works the same in **Control**, **Check**, **Explore** and **Plan**.
+- A choice in the menus of the 3D view stays under your finger: the list no longer moves when you change a setting.
+- **On without motion** no longer warns about a lamp that is on for the mood in a room where motion lights another lamp, also when the automation is made from a blueprint.
+- Tap a door that has a sensor and choose what it is: a front door, an interior door or a window. An interior door never warns.
+- Where the power goes follows the electricity to the car: a blue line from the meter to the charger and on to the car, with how full the car is and how fast it charges.
+- When it is cheapest to charge the car, for a contract with a price by the hour. It is advice only: nothing starts or stops the charging.
+- The price of electricity by the hour is read from more integrations, among them Nord Pool, Tibber, Octopus Energy, ENTSO-e and EnergyZero.
+- Choose a day and see the sun of that day: the shadows at any time, the day played from sunrise to sunset, and the hours of sun on every part of the plot.
+- **Settings → Advanced → Measure all screens for a day** says how well each screen in your home manages the house, also a tablet on the wall: how smoothly it turns, how fast it opens and how busy the screen is.
+- **Colours** says which themes change the house and which change only the menus.
+- A tree lit by a spotlight keeps its branches and the colour of the lamp, also in snow, instead of turning white.
+- The garden map can show an aerial photo of your plot: name it in `plants.json`. See the garden guide.
+
+Furniture
+- Lamps for the deck: one that lies in the boards and shines up, and one for the edge that shines out. Drag the second one near the edge and it goes into place, turned outwards. Both light the boards and the grass around them.
+- Search for furniture in Dutch, French, Spanish, Italian, Polish, Danish, Norwegian, Finnish or German, also when Windowlit itself is in English. It follows the language of Home Assistant.
+
+Everywhere
+- Dates and clock times follow the date format, the clock and the country chosen in Home Assistant.
+- Whoever may not change something is told that only an administrator can, instead of "Could not save".
+
 ## 0.4.6
 
 Home and the quick card

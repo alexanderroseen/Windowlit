@@ -1,7 +1,7 @@
 
 
 import { followLanguage, wanted, isSv, say } from "./lang.js";
-import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, IN_PLAN, onlyHouse } from "./quick-model.js";
+import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, IN_PLAN, TIMES, ONLY_NAMES, onlyHouse, quickOnly, setQuickOnly, keepQuickOnly } from "./quick-model.js";
 
 const L = (s, e) => (isSv() ? s : e);
 const LAY = { auto: ["Auto", "Auto"], below: ["Under", "Below"], right: ["Right", "Right"], left: ["Left", "Left"], band: ["Band", "Band"], image_only: ["Bara bilden", "Image only"], status_only: ["Bara status", "Status only"] };
@@ -54,6 +54,7 @@ class SgQuickEditor extends HTMLElement {
   }
   disconnectedCallback() { window.removeEventListener("sg-snabbkort-layout", this._fn); clearTimeout(this._undoT); }
   _emit(m) {
+    keepQuickOnly(normalize(this._raw), m);
     const y = toYaml(m, this._raw.type); this._raw = y; this._m = normalize(y); this._draw();
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: y }, bubbles: true, composed: true }));
   }
@@ -73,19 +74,20 @@ class SgQuickEditor extends HTMLElement {
     const items = [...m.status.items, ...Object.keys(ASK).filter((k) => !m.status.items.includes(k))].map((k, i, a) => `<div class="rad"><label class="item"><input type="checkbox" data-ask="${k}" ${m.status.items.includes(k) ? "checked" : ""} aria-label="${ASKN[k][isSv() ? 0 : 1]}"><span>${ASKN[k][isSv() ? 0 : 1]}</span></label><button type="button" data-askup="${k}" aria-label="${say("Move {a} up", { a: say(ASKN[k][1]) })}"${i && i < m.status.items.length ? "" : " disabled"}>↑</button><button type="button" data-askdown="${k}" aria-label="${say("Move {a} down", { a: say(ASKN[k][1]) })}"${i < m.status.items.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
     const sel = (key, val, opts) => `<label class="rad"><span>${key[0]}</span><select data-sel="${key[1]}">${opts.map(([v, s, e]) => `<option value="${v}"${val === v ? " selected" : ""}>${L(s, e)}</option>`).join("")}</select></label>`;
     const open = (k) => (this._open || {})[k] ? " open" : "";
-    const previous = sr.activeElement?.dataset;
+    const previous = sr.activeElement?.dataset, only = quickOnly(m);
     sr.innerHTML = `<style>${STYLE}</style>
       <h4 aria-level="3" role="heading">${L("Layout", "Layout")}</h4><div class="lay" role="group" aria-label="Layout">${LAYOUTS.map((l) => `<button type="button" data-layout="${l}" aria-pressed="${m.layout === l}"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="${THUMB[l]}"/></svg>${LAY[l][isSv() ? 0 : 1]}</button>`).join("")}</div>
       <p class="not" role="status"></p>
       ${sel([L("Storlek", "Size"), "size"], m.size, Object.keys(SIZES).map((k) => [k, { compact: "Kompakt", normal: "Normal", large: "Large" }[k], { compact: "Compact", normal: "Normal", large: "Large" }[k]]))}
-      ${sel([L("Colour theme", "Colour theme"), "theme"], m.theme || "auto", [["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]])}
+      ${sel([L("Colour theme", "Colour theme"), "theme"], { dark: "isDark", light: "bright" }[m.theme] || m.theme || "auto", [["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]])}
+      <label class="rad"><input type="checkbox" data-only="1" aria-describedby="only-help" ${only.state === "on" ? "checked" : ""}><span>Only function</span></label><div id="only-help"><div class="hjalp">Dark colours, the house always as at night, and no weather or effects in the picture. Lamps, doors, alarms, the clock and the weather in words are as before. Turned off, everything is as you had it.</div>${only.state === "partly" ? `<div class="hjalp"><b>${say("Partly on. Set in another way: {a}.", { a: only.rest.map((k) => say(ONLY_NAMES[k])).join(", ") })}</b></div>` : ""}</div>
       <label class="rad"><span>${L("Rubrik", "Title")}</span><input data-title type="text" value="${(m.title ?? "").replace(/"/g, "&quot;")}" style="flex:2;min-height:44px"></label>
       <h4 aria-level="3" role="heading">${L("Ordning", "Order")}</h4><div class="hjalp">${L("Within each zone the sections are drawn in this order.", "Within each zone the sections are drawn in this order.")}</div>${order}
       <details data-g="image"${open("image")}><summary>${SEC.image[isSv() ? 0 : 1]}</summary>${on("image")}
         ${sel([L("Image", "Picture"), "photo"], m.image.photo === true ? "photo" : m.image.photo === false ? "plan" : m.image.photo, [["auto", "Automatic", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning (reserv)", "Plan (fallback)"], ["none", "No image", "No picture"]])}
         ${sel([L("Bildformat", "Aspect"), "aspect"], m.image.aspect, [["auto", "Automatic", "Automatic"], ["4:3", "4:3", "4:3"], ["16:9", "16:9", "16:9"], ["1:1", "1:1", "1:1"], ["fill", "Fill the card height", "Fill the card height"]])}
         ${sel([L("Pruning", "Fit"), "fit"], m.image.fit, [["contain", "Whole house", "Whole house"], ["cover", "Fyll rutan", "Fill the frame"]])}
-        ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
+        ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, TIMES.map(([v, s]) => [v, s, s]))}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}
         ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan seen from above", "Plan seen from above"], ["section", "Section", "Section"]])}
         ${sel([L("When a room is tapped", "When a room is tapped"), "sheet"], m.image.sheet, [["list", "The lights as a list", "The lights as a list"], ["picture", "The room's picture with its lights below", "The room's picture with its lights below"]])}
@@ -105,6 +107,7 @@ class SgQuickEditor extends HTMLElement {
         <label class="rad"><input type="checkbox" data-foot="show_view3d" ${m.footer.view3d ? "checked" : ""}><span>${L("Show in 3D", "Show in 3D")}</span></label>
         <label class="rad"><input type="checkbox" data-foot="show_source" ${m.footer.source ? "checked" : ""}><span>${L("Legend", "Footnote")}</span></label>${reset("footer")}</details>
       <p class="rad"><button class="knapp" data-reset="all" type="button">${L("Reset the whole card", "Reset the whole card")}</button><span class="ang"></span></p>`;
+    const box = sr.querySelector("[data-only]"); if (box) { box.indeterminate = only.state === "partly"; if (previous?.only) box.focus(); }
     const item = previous?.ask ?? previous?.askup ?? previous?.askdown;
     if (item) {
       const action = previous.askup ? "askup" : previous.askdown ? "askdown" : "ask";
@@ -159,7 +162,8 @@ class SgQuickEditor extends HTMLElement {
   }
   _change(e) {
     const t = e.target, d = t.dataset, m = this._m;
-    if (d.show) m[d.show].show = t.checked;
+    if (d.only) setQuickOnly(m, t.checked);
+    else if (d.show) m[d.show].show = t.checked;
     else if (d.pic === "weather") m.image.weather = t.checked;
     else if (d.plan) m.image.also = IN_PLAN.filter((k) => (k === d.plan ? t.checked : m.image.also.includes(k)));
     else if (d.pic) m.image.hide = ON_PICTURE.filter((k) => (k === d.pic ? !t.checked : m.image.hide.includes(k)));

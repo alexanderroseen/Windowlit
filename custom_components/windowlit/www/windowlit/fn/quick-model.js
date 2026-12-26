@@ -34,8 +34,49 @@ export const IN_PLAN = ["machines", "meter", "power_lines"];
 export const onlyHouse = (im) => Object.assign(im, { hide: [...ON_PICTURE], also: [], names: false, chip: false, weather: false });
 export const SIZES = { compact: 44, normal: 48, large: 56 };
 const PLACE = ["side", "top", "bottom"], PHOTO = ["auto", "photo", "plan", "none"], TIME = ["auto", "day", "dusk", "evening", "night"];
+/** The times of day a picture can be locked to, in the words of the settings. The dashboard has the same. */
+export const TIMES = [["auto", "Follow the sun"], ["day", "Day"], ["dusk", "Dusk"], ["evening", "Evening"], ["night", "Night"]];
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const list = (v) => (Array.isArray(v) ? v : []);
+
+// ---- "Only function": one choice that sets four settings that are there already ----
+// The card knows nothing of it: it does what the four say, and whether the choice is on is read from them. What they were is kept in the card as only_function_before until it is turned off.
+//   now, was   { theme, time_of_day, weather, effects }, was = before the choice. What is missing is as in plain: the settings of a card nobody has touched
+const ONLY = { theme: /^(isDark|dark)$/, time_of_day: /^night$/, weather: /^false$/, effects: /^off$/ }, ONLY_KEYS = Object.keys(ONLY);
+export const ONLY_NAMES = { theme: "Colour theme", time_of_day: "Time of day", weather: "Weather, sun and moon", effects: "Effects" };
+const said = (o, k, plain) => (o && o[k] !== undefined && o[k] !== null ? o[k] : plain[k]), fits = (o, k, plain) => ONLY[k].test(String(said(o, k, plain)));
+/** What is written in a card as only_function_before, or undefined. */
+export function onlyWas(v) { return v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(ONLY_KEYS.filter((k) => ["string", "boolean"].includes(typeof v[k])).map((k) => [k, v[k]])) : undefined; }
+/** { state: "on" | "partly" | "off", rest: the settings that are something else }. A card that is only dark, or only has a locked picture, has not made the choice: without a memory of it, it takes two. */
+export function onlyState(now, was, plain) {
+  const rest = ONLY_KEYS.filter((k) => !fits(now, k, plain)); if (!rest.length) return { state: "on", rest };
+  const own = ONLY_KEYS.filter((k) => fits(now, k, plain) && !fits(plain, k, plain)).length, moved = was && ONLY_KEYS.some((k) => said(now, k, plain) !== said(was, k, plain));
+  return { state: own > (moved ? 0 : 1) ? "partly" : "off", rest };
+}
+/** The four after the choice, and what is to be remembered. dark: what this card calls its dark theme. What was changed by hand since last time is what one had. */
+export function onlyOn(now, was, plain, dark) {
+  const s = onlyState(now, was, plain).state; if (s === "on") return { now, was };
+  const to = { theme: dark, time_of_day: "night", weather: false, effects: "off" }, next = {}, had = {};
+  for (const k of ONLY_KEYS) { const ok = fits(now, k, plain), old = ok && was && s === "partly" ? was[k] : now[k]; next[k] = ok ? now[k] : to[k]; if (old !== undefined && old !== null) had[k] = old; }
+  return { now: next, was: had };
+}
+export const onlyOff = (was) => Object.fromEntries(ONLY_KEYS.map((k) => [k, (was || {})[k]]));
+/** The memory after a change: begun when the four had been written by hand and one of them is changed, and forgotten when nothing is left of the choice. before, had: the four and the memory until now. */
+export function onlyKept(before, had, now, was, plain) {
+  const begun = !was && !had && onlyState(before, had, plain).state === "on" && onlyState(now, {}, plain).state === "partly", w = begun ? {} : was;
+  return w && onlyState(now, w, plain).state !== "off" ? w : undefined;
+}
+
+const PLAIN = { theme: "auto", time_of_day: "auto", weather: true, effects: "full" };
+const four = (m) => { const o = { theme: m.theme || undefined, time_of_day: m.image.time, weather: m.image.weather, effects: m.image.effects }; for (const k in o) if (o[k] === PLAIN[k]) delete o[k]; return o; };
+/** The same for the quick card. m: from normalize(), changed in place. */
+export const quickOnly = (m) => onlyState(four(m), m.onlyWas, PLAIN);
+export function setQuickOnly(m, on) {
+  const r = on ? onlyOn(four(m), m.onlyWas, PLAIN, "isDark") : { now: onlyOff(m.onlyWas) }, n = r.now;
+  m.theme = n.theme; m.image.time = TIME.includes(n.time_of_day) ? n.time_of_day : "auto"; m.image.weather = n.weather !== false; m.image.effects = ["low", "off"].includes(n.effects) ? n.effects : "full"; keepWas(m, r.was); return m;
+}
+const keepWas = (m, w) => { if (w) m.onlyWas = w; else delete m.onlyWas; };
+export const keepQuickOnly = (before, m) => keepWas(m, onlyKept(four(before), before.onlyWas, four(m), m.onlyWas, PLAIN));
 
 export const widthClass = (w) => (w < 360 ? "xs" : w < 600 ? "s" : w < 900 ? "m" : "l");
 
@@ -79,6 +120,7 @@ export function normalize(raw) {
     footer: { show: flag(ft.show), place: place("footer", ft.placement), updated: flag(ft.show_updated), view3d: flag(ft.show_view3d), url: ft.view3d ?? c.view3d ?? "/windowlit", source: flag(ft.show_source, (c.show_source ?? c.visa_kalla) !== false) },
     warnings: warn,
   };
+  const was = onlyWas(c.only_function_before); if (was) m.onlyWas = was;
   return m;
 }
 
@@ -122,5 +164,6 @@ export function toYaml(m, type = "custom:sg-snabbkort") {
   sect("weather", () => {});
   sect("footer", (o, x, d) => { put(o, "show_updated", x.updated, d.updated); put(o, "show_view3d", x.view3d, d.view3d); put(o, "view3d", x.url, d.url); put(o, "show_source", x.source, d.source); });
   if (m.weather.entity) out.weather = { ...(out.weather || {}), entity: m.weather.entity };
+  if (m.onlyWas) out.only_function_before = m.onlyWas;
   return out;
 }

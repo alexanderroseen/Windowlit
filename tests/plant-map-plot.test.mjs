@@ -67,3 +67,22 @@ test('the demo keeps its fictional plot, and typed coordinates win over the home
   const demo = await shown(hassFor({ house: { room, plotBoundary: RING }, more: { demo: true } })); assert.match(demo.v._tomtU, /plants\/plot-boundary\.svg$/); assert.deepEqual(asked, []);
   const typed = [[0, 0], [24, 0], [24, 15]], own = await shown(hassFor({ house: { room, plotBoundary: RING } }), { plot: { boundary: typed } }); assert.deepEqual(points(own.v._tomtU), [typed]);
 });
+
+test('an aerial photo of the home lies where plants.json says, and is hidden and shown', async () => {
+  const { photoOf } = await import(base + 'plants/windowlit-plant-map.js'), photo = { file: 'bild/aerial.jpg', box: [-10, -8, 20, 12] };
+  assert.deepEqual(photoOf({ photo }), photo);
+  for (const bad of [null, {}, { photo: { ...photo, file: '../secrets.jpg' } }, { photo: { ...photo, file: 'https://x.y/a.jpg' } }, { photo: { ...photo, box: [0, 0, 0, 5] } }, { photo: { ...photo, box: [0, 0, "5' onload='x", 5] } }]) assert.equal(photoOf(bad), null);
+  const { v } = await shown(hassFor({ house: { room, plotBoundary: RING } })), before = v._fotoU, image = () => decodeURIComponent(v._fotoU).match(/<image [^>]+>/)?.[0];
+  assert.equal(image(), undefined, 'none until the file names one');
+  globalThis.FileReader = class { readAsDataURL(b) { this.result = 'data:image/jpeg;base64,' + b.name; this.onload(); } };
+  const info = { url: '/windowlit_data/k/', files: { 'bild/aerial.jpg': 7 } }, get = globalThis.fetch; let size = 100; v._hass.callWS = async () => info; v._foto = true; v._showPlot = () => {};
+  globalThis.fetch = async (u) => { asked.push(String(u)); return { ok: true, blob: async () => ({ size, name: 'AAAA' }) }; };
+  const warn = console.warn; console.warn = () => {};
+  try {
+    v._fil = { photo }; asked = []; await v._readPhoto(); await v._readPhoto(); assert.deepEqual(asked, ['/windowlit_data/k/bild/aerial.jpg?v=7'], 'read once');
+    assert.match(image(), /x='-10' y='-8' width='30' height='20'.*AAAA/); assert.match(decodeURIComponent(v._plan), /fill-opacity='0'/, 'the grass of the plot does not cover it');
+    v.shadowRoot = { querySelector: () => ({}) }; v._showLayers = () => {}; v._foto = false; v._photoShown(); assert.equal(v._fotoU, before, 'hidden: as without it'); v._foto = true; v._photoShown(); assert.ok(image()); v.shadowRoot = null;
+    v._fil = { photo: { ...photo, box: [0, 0, 9, 9] } }; size = 9e6; await v._readPhoto(); assert.equal(image(), undefined, 'too large: the map without it'); size = 100; await v._readPhoto(); assert.match(image(), /width='9'/, 'asked again');
+    v._fil = null; await v._readPhoto(); assert.equal(v._fotoU, before, 'taken away');
+  } finally { globalThis.fetch = get; console.warn = warn; delete globalThis.FileReader; }
+});

@@ -3,7 +3,7 @@
 import { THREE } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
-import { t } from "./lang.js";
+import { shortDate, t } from "./lang.js";
 import { ANY_BIN, binLetter, binWords, lettersIn } from "./bin-name.js";
 import { dayWord } from "./name-words.js";
 
@@ -61,9 +61,11 @@ function dataBox(bin) {
   return box;
 }
 
-// the tag's text: today in a word, otherwise the date as it is written where the user lives (23/12)
-export const binDay = (h, day, now = new Date(), loc = globalThis.sgLoc || "sv-SE") =>
-  day === 0 ? t(h, "Today") : new Date(homeDay(now, zoneOf(h)) + day * 864e5).toLocaleDateString(loc, { day: "numeric", month: "numeric", timeZone: "UTC" });
+// the tag's text: today in a word, otherwise the date as it is written where the user lives (23 Dec, or Dec 23)
+export const binDay = (h, day, now = new Date(), loc = "") => {
+  if (day === 0) return t(h, "Today"); const at = new Date(homeDay(now, zoneOf(h)) + day * 864e5);
+  return loc ? at.toLocaleDateString(loc, { day: "numeric", month: "numeric", timeZone: "UTC" }) : shortDate(h, new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+};
 
 export function sopCursor(tv, daysTo) {
   const k = tv.k, c = k._config || {}, w = partOn(c, "karl") ? wasteDay(k._hassLive || k._hass, c, daysTo) : null,

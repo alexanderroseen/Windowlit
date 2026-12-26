@@ -20,7 +20,7 @@ Plants live in two storage keys: the list (`sg_vaxter`) and the positions in met
 
 ## Plant string lights
 
-Open **Settings → Your home → Plant string lights** on the 3D dashboard.
+Open **Plan → Plant string lights** in the 3D card.
 Pick a plant or tree, expand **Place or change a string**, choose a light entity
 and select **Save placement**. You can also open a plant or tree directly in
 the model. Enable **Plants** first for plants from your register.
@@ -79,7 +79,7 @@ Three files in `/config/windowlit/data` describe a garden. All are optional:
 
 | File | What it holds |
 |---|---|
-| `plants.json` | The plants, the plot boundary, the edges of the robot mower and the names of your weather sensors |
+| `plants.json` | The plants, the plot boundary, the edges of the robot mower, the names of your weather sensors and where an aerial photo lies |
 | `care.json` | Care per species. It replaces the list that comes with Windowlit, so copy that one first and add your own species |
 | `shadow.json` | A height map of the plot, used for the hours of sun instead of the drawing. Only use one that is aligned to this garden |
 
@@ -92,6 +92,7 @@ What is saved in Home Assistant always goes before the file. As soon as you have
   "plotBoundary": [[0, 0], [24, 0], [24, 15], [0, 15]],
   "mow_fixed": [[6.5, 4]],
   "weatherSensors": { "state": "", "rain_7_days": "sensor.my_rain_week", "rain_30_days": "", "rain_next_3_days": "", "lowest_48_h": "" },
+  "photo": { "file": "bild/aerial.jpg", "box": [-3, -3, 27, 18] },
   "plants": [
     { "id": "V001", "category": "Fruit trees", "type": "Apple", "nameLabel": "By the gate", "planted": "2023", "heightCm": "250", "guess": [4, 5.5] }
   ]
@@ -101,6 +102,7 @@ What is saved in Home Assistant always goes before the file. As soon as you have
 - `id` is V and at least three digits. A plant needs a `nameLabel` or a `type`.
 - `guess` is where the plant stands until you move it, in metres on the same axes as the house plan.
 - `mow_fixed` are the middles of small things the mower goes around. A plant that is dropped close to one can be centred in it.
+- `photo` shows an aerial photo under the garden map. Put a JPG, PNG or WebP of at most 3 MB in `/config/windowlit/data/bild`. `box` is the left, top, right and bottom edge of the photo, in metres on the same axes as the house plan. Turn the photo so that it lies the same way as the plan before you save it. **Aerial photo** on the map hides it. Use a photo that you may use.
 - An empty weather sensor uses the name from `packages/garden_weather.yaml`.
 
 The older names `vaxter.json`, `skotsel.json` and `skugga.json` also work. If both exist, the English name is used.

@@ -8,6 +8,7 @@ import { areaOfEntity, areaOfRoom } from "./room-facts.js";
 import { outdoorAreas } from "./room-areas.js";
 import { thingIn } from "./name-words.js";
 import { factText, fmtTemp } from "./quick-badges.js";
+import { goalText, told } from "./home-units.js";
 
 export const CSS = `
   .bild .zk button.lk{position:relative}.bild .zk .lk b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);border:1px solid var(--sg-kant);font:inherit;font-size:.75em;font-weight:var(--sg-vikt-fet,600);line-height:18px;text-align:center}
@@ -61,8 +62,7 @@ export function listSheet(h, rooms, open, prev, ask, order, V = null, unfolded =
 }
 
 
-const number = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-const measures = (h, e) => e.startsWith("climate.") && !!h.states[e] && number((h.states[e].attributes || {}).current_temperature) !== null;
+const measures = (h, e) => e.startsWith("climate.") && !!h.states[e] && told((h.states[e].attributes || {}).current_temperature) !== null;
 // A climate entity that keeps something else than a room warm or cold. A pool room is still a room.
 const NOT_ROOM = "pool fridge water";
 function ofRoom(h, e, inside, outside) {
@@ -75,8 +75,8 @@ export function climateText(h, rooms, chosen) {
   const outside = new Set(outdoorAreas({ room: known }, h.areas)), inside = rooms && new Set(known.map((r) => r.area_id).filter((a) => a && !outside.has(a)));
   const e = chosen ? (measures(h, chosen) ? chosen : "") : Object.keys(h.states).find((k) => measures(h, k) && ofRoom(h, k, inside, outside));
   if (!e) return "";
-  const a = h.states[e].attributes, f = (v) => String(Math.round(Number(v) * 10) / 10).replace(".", globalThis.sgD || ","), goal = number(a.temperature);
-  return `${f(a.current_temperature)}°` + (goal !== null ? ` · ${t(h, a.hvac_action === "heating" ? "heating to {m}°" : "target {m}°", { m: f(goal) })}` : "");
+  const s = h.states[e], f = (v) => String(Math.round(Number(v) * 10) / 10).replace(".", globalThis.sgD || ","), goal = s.state === "off" ? t(h, "off") : goalText(t, h, s, f);
+  return `${f(s.attributes.current_temperature)}°` + (goal ? ` · ${goal}` : "");
 }
 const pill = (cls, ik, text) => (text ? `<span class="pl ${cls}">${ik ? icon(ik) : ""}<span class="tx">${esc(text)}</span></span>` : "");
 

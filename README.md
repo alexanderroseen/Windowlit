@@ -26,7 +26,7 @@ You draw the house yourself, or start from a made-up one. No CAD file is needed.
 
 ![Check: the terrace door is open and the front door unlocked, and both are marked in the house](images/check.webp)
 
-[Doors, cameras and guests](docs/SECURITY.md) · [Climate and energy](docs/CLIMATE-AND-ENERGY.md)
+[Doors, cameras and guests](docs/SECURITY.md) · [Climate and energy](docs/CLIMATE-AND-ENERGY.md) · [The electric car](docs/CLIMATE-AND-ENERGY.md#the-electric-car)
 
 ### Evening
 
@@ -38,7 +38,7 @@ You can also walk around in it at eye level, and see how the light falls.
 
 ![Walking around at eye level: the living room in the evening](images/walk-around.webp)
 
-[The house in 3D](docs/3D-VIEW.md)
+[The house in 3D](docs/3D-VIEW.md) · [The sun on a day](docs/3D-VIEW.md#the-sun-on-a-day)
 
 ### Night
 
@@ -46,7 +46,7 @@ You can also walk around in it at eye level, and see how the light falls.
 
 ![The screensaver: the house in the evening with a clock, the weather and when the washing is done](images/screensaver.webp)
 
-[Wall tablet and screensaver](SCREENSAVER.md)
+[Wall tablet and screensaver](SCREENSAVER.md) · [Only function, a calm screen](DASHBOARD.md#only-function)
 
 ## Make it yours
 
@@ -81,7 +81,7 @@ You need [HACS](https://www.hacs.xyz/), Home Assistant 2025.1.0 or later, and an
 Use a computer if you can. The drawing area is easier to use with a mouse. You must be signed in as an administrator.
 
 1. **Prepare a light.** Pick one light that is safe to switch. In Home Assistant, check that it works and that it belongs to an area. It must be a `light.*` entity, not a switch and not a light group. Windowlit uses the area of the entity first and the area of its device second.
-2. **Open the drawing tool.** Open **Windowlit** in the sidebar. Below the picture, choose **Plan**, then **Draw the house** in the list, then the **Draw the house** button. The window **House planner** opens.
+2. **Open the drawing tool.** Open **Windowlit** in the sidebar. Below the picture, choose **Plan**, then **Draw the house** in the list. The window **House planner** opens.
 3. **Add a room.** Find **Start from …** (open it if it is closed). Under **Start with a rectangle**, enter **Width** and **Depth** in metres (the fields start at 10 and 8). Choose **Add the rectangle**. You get four walls and one room, and the room is selected.
 4. **Link the room.** Under **Selected**, enter a **Name**. A room with the same name as an area in Home Assistant is linked to it by itself. Otherwise set **Area in HA** to the area of your light. An area can be linked to one room only.
 5. **Save.** Tick **Show my drawing in 3D (on all screens)** at the bottom and choose **Save the drawing**. Your drawing now replaces the example home on all screens. You are asked if you want to furnish it now: choose **Later**.

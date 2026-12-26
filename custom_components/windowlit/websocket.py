@@ -5,9 +5,10 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from .const import DOMAIN
-from .store import AccessDenied, Conflict
+from .store import AccessDenied, Conflict, NotAllowed
 
 SIGNAL = DOMAIN + "_changed"   # with the key that changed, or None: all of them
+READ_ONLY = "system-read-only"   # Home Assistant's group for accounts that may look and not touch (auth/const.py)
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -17,6 +18,17 @@ def add_command(hass, handler, name, old, schema=None):
         websocket_api.async_register_command(
             hass, "windowlit/" + n, handler,
             websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend({vol.Required("type"): "windowlit/" + n, **(schema or {})}))
+
+
+def _refuse(connection, msg, err):
+    """"unauthorized" is what Home Assistant's own commands answer, and what the card turns into "Only an admin can change this"."""
+    connection.send_error(msg["id"], "unauthorized" if isinstance(err, NotAllowed) else "denied", str(err))
+
+
+def _only_looks(user):
+    """An account that Home Assistant lets read and nothing else. It may not save the keys that are open to the family either."""
+    groups = [g.id for g in user.groups]
+    return not user.is_admin and bool(groups) and all(g == READ_ONLY for g in groups)
 
 
 def changes(handler):
@@ -30,7 +42,7 @@ def changes(handler):
         try:
             await handler(hass, connection, msg)
         except AccessDenied as e:
-            connection.send_error(msg["id"], "denied", str(e))
+            _refuse(connection, msg, e)
         except Conflict as e:
             connection.send_error(msg["id"], "conflict", str(e))
         except OSError as e:
@@ -61,12 +73,14 @@ async def _read(hass, connection, msg):
     try:
         connection.send_result(msg["id"], _reply(hass.data[DOMAIN]["lager"], msg["key"]))
     except AccessDenied as e:
-        connection.send_error(msg["id"], "denied", str(e))
+        _refuse(connection, msg, e)
 
 
 @websocket_api.async_response
 @changes
 async def _write(hass, connection, msg):
+    if _only_looks(connection.user):
+        raise NotAllowed("This account may only read")
     await hass.data[DOMAIN]["lager"].write(msg["key"], msg["value"], connection.user.is_admin, msg.get("version"))
     connection.send_result(msg["id"], {})
     async_dispatcher_send(hass, SIGNAL, msg["key"])
@@ -78,7 +92,7 @@ def _subscribe(hass, connection, msg):
     try:
         first = _reply(storage, key_name)
     except AccessDenied as e:
-        connection.send_error(msg["id"], "denied", str(e))
+        _refuse(connection, msg, e)
         return
 
     @callback
@@ -101,7 +115,7 @@ async def _options(hass, connection, msg):
 def _admin_only(connection, msg):
     if connection.user.is_admin:
         return True
-    connection.send_error(msg["id"], "denied", "administrators only")
+    _refuse(connection, msg, NotAllowed("Only administrators can see this"))
     return False
 
 

@@ -3,7 +3,7 @@
 import { closeDialog, atClose } from "./style.js";
 import { swipeAway } from "./sheet-swipe.js";
 import { check, told, reply } from "./plan-check.js";
-import { KINDS, picture as furnitureIn } from "./plan-furniture.js";
+import { KINDS, picture as furnitureIn, readKinds } from "./plan-furniture.js";
 import { say } from "./lang.js";
 
 /** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
@@ -109,7 +109,7 @@ export function paste({ root, home = {}, text = "", replaces = false, own = 0 })
     clearTimeout(timer); result = null; out.innerHTML = ""; const s = area.value.trim();
     if (kinds === undefined && /"(furniture|items)"/.test(s)) {
       button("use").hidden = button("faults").hidden = true; status.textContent = say("Reading the furniture catalogue …");
-      import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null).then((v) => { kinds = v; if (d.isConnected) show(); if (!v) kinds = undefined; }); return;   // read again the next time, if it could not be
+      readKinds(home).catch(() => null).then((v) => { kinds = v; if (d.isConnected) show(); if (!v) kinds = undefined; }); return;   // read again the next time, if it could not be
     }
     if (!s) status.textContent = "";
     else {

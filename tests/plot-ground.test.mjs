@@ -27,3 +27,10 @@ test('the ground of a drawn plot ends at the boundary, so the street outside sta
     assert.deepEqual(Scen.outline(d), d.plotBoundary);
   }
 });
+
+test('a driveway, a path or a patio that is drawn on the lawn lies on top of the grass', async () => {
+  const at = (x, w) => [[x, bx[3] + 1], [x + w, bx[3] + 1], [x + w, bx[3] + 3], [x, bx[3] + 3]], sorts = ['asphalt', 'gravel', 'sand', 'tiles', 'flowerbed'];
+  const d = await buildHouseEverything({ ...villa, plot: { p: outline }, mark: [{ id: 'lawn', sort: 'grass', p: outline }, ...sorts.map((sort, i) => ({ id: 'x' + i, sort, p: at(bx[0] + i * 1.5, 1) }))] });
+  const top = (n) => Math.max(...d.object.find((o) => o.n === n).d[0].p.filter((_, i) => i % 3 === 1)), grass = top('mark_grass_lawn');
+  sorts.forEach((s, i) => assert.ok(top(`mark_${s}_x${i}`) > grass, `${s} is hidden by the grass`));
+});

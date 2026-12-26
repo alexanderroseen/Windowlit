@@ -5,6 +5,7 @@ import { cleanEnt } from "./control.js";
 
 import { esc, styleEl } from "../overview.js";
 import { icon } from "./icons.js";
+import { codeWord } from "./code-rule.js";
 import { tryAgain } from "./try-again.js";
 import { roomHtml, roomIn } from "./area-button.js";
 const dom = (e) => String(e).split(".")[0];
@@ -115,7 +116,8 @@ export class QuickMenu {
         out.push(`<div role="group" aria-labelledby="sgm-farg"><h3 id="sgm-farg">Colour</h3><div class="sgm-kn">${COLORS.map((f) => kn("colour", `<span class="sgm-prov${f === selected ? " vald" : ""}" style="background:rgb(${f[1]})" aria-hidden="true"></span>${f[0]}`, `data-v="${f[1]}"`, `aria-pressed="${f === selected}"`)).join("")}</div></div>`);
       }
     } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volume</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
-    else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
+    else if (d === "lock" && codeWord(k._hass, e, "lock")) { if (!k._childMode?.()) out.push(`<div class="sgm-kn">${kn("more", codeWord(k._hass, e, s.state === "locked" ? "unlock" : "lock"), ' data-v="code"', 'aria-haspopup="dialog"')}</div>`); }
+    else if (d === "lock") out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
     else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
     out.push(whyHtml(k), roomHtml(k, e));
     const V = k._common;

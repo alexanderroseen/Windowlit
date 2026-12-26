@@ -1,6 +1,6 @@
 
 
-import { say } from "./lang.js";
+import { hhmm, say } from "./lang.js";
 import { styleEl } from "../overview.js";
 import { ask } from "./style.js";
 
@@ -21,7 +21,7 @@ const CSS = `
   @media (prefers-reduced-motion:no-preference){.sgkr[data-lage="waiting"] .ik{animation:sgkrp 1.2s ease-in-out infinite}}
   @keyframes sgkrp{50%{opacity:.35}}
 `;
-const time = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+const time = (t) => hhmm(null, t);
 const NAME = { mqtt: "MQTT" };
 
 export function text(l, swap) {

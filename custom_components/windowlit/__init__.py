@@ -27,6 +27,11 @@ def _version(www):
         return 0
 
 
+def _complete(www):
+    """The first two files that a page asks for. Without them there is an empty page in the sidebar and nothing that says why."""
+    return all((www / f).is_file() for f in (*KORT.values(), "windowlit/panel.js"))
+
+
 class CodeFiles(HomeAssistantView):
     """The card's own files, packed for whoever reads gzip (data_area.reply). The address holds the version, so a browser may keep a file for a month.
     Pages opened before an update still ask under the earlier version's address: they get the current file, never cached. So does whoever asks for a
@@ -186,6 +191,12 @@ async def async_setup(hass, config):
 
 
 async def async_setup_entry(hass, entry):
+    www = Path(__file__).parent / "www"
+    if not await hass.async_add_executor_job(_complete, www):
+        raise ConfigEntryError(
+            "Some of Windowlit's own files are missing in {path}: the last download was probably cut off. "
+            "Your saved home has not been changed. Download Windowlit again in HACS, then restart Home Assistant.".format(path=www.parent),
+            translation_domain=DOMAIN, translation_key="files_missing", translation_placeholders={"path": str(www.parent)})
     running = hass.data.setdefault(DOMAIN, {"active": False})   # stays when the entry is unloaded: open pages still ask
     entry.async_on_unload(diagnostics.watch(running))
     if "lager" not in running:

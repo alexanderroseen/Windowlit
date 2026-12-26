@@ -2,6 +2,7 @@
 // Loaded by energy.js when a meter with a place and an appliance with a place are found. Nothing here is specific to one home.
 import { THREE, textSign, tagSign, heedSign } from "../overview.js";
 import { powerText } from "./system/units.js";
+import { carsOf, charging, placed } from "./system/ev-find.js";
 
 export const LINES_MAX = 6, LINE_MIN_W = 5, FULL_W = 3000, FLOW_MS = 30000;
 const STEPS = 24, NEAR = 0.6, CASING = 1.5;
@@ -33,13 +34,29 @@ export function sourcesFor(view, ids, place, meter, names) {
   }
   return out;
 }
+const CAR = 0x6fb7ff, LIFT = 0.5;
+const roof = (b) => b && { x: (b.min.x + b.max.x) / 2, y: b.max.y, z: (b.min.z + b.max.z) / 2 };
+/** The car of a house file: the one of the two that stands there now. */
+function houseCar(k) { const g = [k._carG, k._carU].find((x) => x && x.visible && x.children.length); return g ? { p: roof(new THREE.Box3().setFromObject(g)), ent: ((k._data || {}).entityList || {}).car_place } : null; }
+/** A line of its own from the meter to a charger that charges, whatever else draws more, and one from the charger to the car. The sign stands at the car, or at the charger when no car can be told.
+ *  words: { name, level(v), added(kwh) }. */
+export function carLines(k, h, appliances, place, meter, words) {
+  if (!meter) return [];
+  const items = placed(k), cars = carsOf(h, items, (i) => roof(k._itemsBox(i.id)), houseCar(k)), out = [];
+  for (const { x, w, p, car, session } of charging(h, appliances, { items, cars, place })) {
+    const said = (n, level) => [n, [level && words.level(level.v), powerText(w)].filter(Boolean).join(" · "), ...(session ? [words.added(session.kwh)] : [])], item = { id: x.id, nameLabel: x.nameLabel, w };
+    if (Math.hypot(p.x - meter.x, p.y - meter.y, p.z - meter.z) >= NEAR) out.push({ key: "ev:" + x.id, kind: "charger", p, w, lift: LIFT, tint: CAR, itemList: [item], tag: car ? null : said(x.nameLabel) });
+    if (car) out.push({ key: `car:${x.id}:${[car.p.x, car.p.z].map((v) => v.toFixed(1))}`, kind: "car", from: p, p: car.p, w, tint: CAR, itemList: [{ ...item, nameLabel: car.nameLabel || words.name }], tag: said(car.nameLabel || words.name, car.level) });
+  }
+  return out;
+}
 /** How fast the dots run: whole steps, so that they never jump when the time starts again. */
 export const pace = (w) => (w < 500 ? 1 : w < 2000 ? 2 : 3);
 const hue = (l, color) => (l.tint != null ? new THREE.Color(l.tint) : color(l.w));
 
 /** A bow over the furniture, higher the further it goes. */
-export function bow(a, b, n = STEPS) {
-  const far = Math.hypot(b.x - a.x, b.z - a.z), top = 2 * (Math.max(a.y, b.y) + 0.4 + far * 0.16) - (a.y + b.y) / 2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, out = [];
+export function bow(a, b, n = STEPS, lift = 0) {
+  const far = Math.hypot(b.x - a.x, b.z - a.z), top = 2 * (Math.max(a.y, b.y) + 0.4 + lift + far * 0.16) - (a.y + b.y) / 2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, out = [];
   for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, q = (p, c, r) => u * u * p + 2 * u * t * c + t * t * r; out.push([q(a.x, mx, b.x), q(a.y, top, b.y), q(a.z, mz, b.z)]); }
   return out;
 }
@@ -74,7 +91,7 @@ void main(){
 export function geometry(lines, meter, color) {
   const pos = [], next = [], info = [], tint = [], index = [];
   for (const l of lines) {
-    const p = (l.path = l.into ? bow(l.p, meter) : bow(meter, l.p)), c = hue(l, color), v = pace(l.w), wide = lineWidth(l.w); let along = 0;
+    const p = (l.path = l.into ? bow(l.p, meter) : bow(l.from || meter, l.p, STEPS, l.lift)), c = hue(l, color), v = pace(l.w), wide = lineWidth(l.w); let along = 0;
     p.forEach((q, i) => {
       if (i) along += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1], q[2] - p[i - 1][2]);
       const last = i === p.length - 1, o = p[last ? i - 1 : i + 1], n = pos.length / 3;
@@ -130,9 +147,9 @@ export class EnergyLines {
   }
   /* What gives has its name and its power in sight without a press: colour alone does not say what it is. */
   drawTags() {
-    const l = this.lines.filter((x) => x.kind), key = l.map((x) => `${x.key}${powerText(x.w)}${x.p.x},${x.p.z}`).join("|"); if (key === (this.tagKey || "")) return false;
+    const l = this.lines.filter((x) => x.kind && x.tag !== null).map((x) => [x, x.tag || [x.itemList[0].nameLabel, (this.say && this.say(x)) || powerText(x.w)]]), key = l.map(([x, rows]) => `${x.key}${rows.join()}${powerText(x.w)}${x.p.x},${x.p.z}`).join("|"); if (key === (this.tagKey || "")) return false;
     this.tagKey = key; for (const s of this.tags || []) { s.material.map.dispose(); s.material.dispose(); s.parent && s.parent.remove(s); }
-    this.tags = l.map((x) => { const s = textSign([x.itemList[0].nameLabel, (this.say && this.say(x)) || powerText(x.w)], { width: 320, height: 150, scale: 2.6, frame: "#" + hue(x, this.color).getHexString() }); s.position.set(x.p.x, x.p.y + 0.7, x.p.z); s.renderOrder = 24; s.name = "energy_source"; tagSign(s, "power", x.itemList[0].id).userData.stays = true; this.group.add(s); return s; });
+    this.tags = l.map(([x, rows]) => { const s = textSign(rows, { width: 320, height: rows.length > 2 ? 210 : 150, scale: 2.6, frame: "#" + hue(x, this.color).getHexString() }); s.position.set(x.p.x, x.p.y + 0.7, x.p.z); s.renderOrder = 24; s.name = "energy_source"; tagSign(s, "power", x.itemList[0].id).userData.stays = true; this.group.add(s); return s; });
     return true;
   }
   away(n) { const s = this[n]; if (!s) return; s.material.map.dispose(); s.material.dispose(); s.parent && s.parent.remove(s); this[n] = null; }

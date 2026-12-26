@@ -84,6 +84,7 @@ export default {
     this.layer().then(() => this.update(this.k._hass));
   },
   assign(v) {
+    if (v && this.k._sunDay) v = { ...v, criterion: "sunny", cloud: 0 };   // the sun of a chosen day is shown in clear weather (sun-day.js)
     const k = this.k, sig = v ? [v.criterion, Math.round(v.temp * 10), Math.round(v.wind), Math.round(v.bearing / 10), Math.round(v.cloud * 20)].join("|") : "";
     if (sig === this.sig) return;
     this.sig = sig; this.v = v;

@@ -4,7 +4,8 @@ import { legacyWarnings } from "./lang-terms.js";
 
 import { CRITERION, weatherName } from "./weather-labels.js";
 import { tim as timTxt } from "./ui/kurva.js";
-import { powerPriceHours, powerPriceFmt } from "./ui/price-bars.js";
+import { powerPriceFmt } from "./ui/price-bars.js";
+import { askPrices, priceHours } from "./system/price-list.js";
 import { cheapestLeft, contractNow } from "./system/contract-price.js";
 import { data, esc } from "../overview.js";
 import { cardWord } from "./text.js";
@@ -199,8 +200,9 @@ const K = {
   el(V, h, st, c) {
     const k = V.k, m = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy");
     const id = (m && m.c && m.c.price) || (c.energy && c.energy.price) || (data(k).energy || {}).price, s = id && st[id];
-    const p = powerPriceHours(s); if (p.length < 12) return null;
-    const nowT = Date.now(), now = p.find((q) => nowT >= q.t && nowT < q.to), { fmt } = powerPriceFmt(s, p), hi = Math.max(...p.map((q) => q.v), 0.0001);
+    const nowT = Date.now(); if (s) askPrices(h, id, nowT);
+    const p = priceHours(h, s, "today", nowT); if (p.length < 12) return null;
+    const now = p.find((q) => nowT >= q.t && nowT < q.to), { fmt } = powerPriceFmt(s, p, h), hi = Math.max(...p.map((q) => q.v), 0.0001);
     const bill = cheapestLeft(h, s, contractNow(h), nowT); if (!now && !bill) return null;   // only a contract by the hour has something to gain; the electricity view says the same hour
     const el = partOn(c, "elgraf") ? `<span class="vel" aria-hidden="true">${p.map((q) => `<i${q === now ? ' class="nu"' : ""} style="height:${Math.max(4, (Math.max(0, q.v) / hi) * 100).toFixed(0)}%"></i>`).join("")}</span>` : "";
     return { p: 5, t: [now ? t(h, "Electricity {v}", { v: fmt(now.v) }) : "", bill ? (bill.now ? t(h, "cheapest now") : `${t(h, "cheapest")} ${timTxt(bill.t)}–${timTxt(bill.to)}`) : ""].filter(Boolean).join(" · ") + el };

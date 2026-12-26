@@ -7,7 +7,7 @@
 
 
 
-import { say } from "./lang.js";
+import { say, shortDate } from "./lang.js";
 import { occupied } from "./indoor-camera.js";
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Pass, FullScreenQuad } from "../Pass.js";
@@ -85,6 +85,8 @@ class DofPass extends Pass {
 const mmToFov = (mm) => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const fovToMm = (f) => 12 / Math.tan(f * Math.PI / 360);
 const ease = (t) => t * t * (3 - 2 * t);
+/** The date written in the picture: 3 Apr 2026, Apr 3, 2026 or 3.4.2026. */
+export const withYear = (h, d) => { const s = shortDate(h, d); return s + (/^\d+\.\d+\.$/.test(s) ? "" : /\d$/.test(s) ? ", " : " ") + d.getFullYear(); };
 const nowText = () => new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");
 
 const SYMBOL = /^(cameras|energy|kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|^robot/;
@@ -330,7 +332,7 @@ export default {
 
   async wordImage(cv) {
     const c = cv.getContext("2d"), H = cv.height, s = Math.round(H * 0.036), m = Math.round(H * 0.035), d = Math.round(s * 0.46);
-    const nameLabel = String((this.k._data && this.k._data.nameLabel) || "The house"), day = new Date().toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "long", year: "numeric" });
+    const nameLabel = String((this.k._data && this.k._data.nameLabel) || "The house"), day = withYear(this.k._hass, new Date());
     try { await Promise.all([document.fonts.load(`${s}px "SG Instrument Serif"`), document.fonts.load(`${d}px "SG Geist"`)]); } catch (e) {   }
     c.save(); c.fillStyle = "rgba(255,255,255,.94)"; c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = Math.round(s * 0.35); c.textBaseline = "alphabetic";
     c.font = `400 ${s}px "SG Instrument Serif",Georgia,serif`; c.fillText(nameLabel, m, H - m - d * 1.5);

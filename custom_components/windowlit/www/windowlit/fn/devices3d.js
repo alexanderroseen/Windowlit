@@ -2,7 +2,7 @@ import { showWaiting } from "./lamps-waiting.js";
 import { phHtml } from "./icons.js";
 import { itemOf } from "./house-frame.js";
 
-import { cycle, say, byName } from "./lang.js";
+import { hhmm, shortDate, say, byName } from "./lang.js";
 import { mowRest, tempHome, tempUnit } from "./home-units.js";
 import { linked } from "./inred-ha.js";
 import { workOf, workState, workText } from "./item-state.js";
@@ -15,6 +15,7 @@ import { doorAuto } from "./door-type.js";
 import { showStatus } from "./style.js";
 import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
 import { roomHtml, roomIn } from "./area-button.js";
+import { doorHtml, doorIn } from "./door-choice.js";
 import { character, sprite, cloth } from "../overview.js";
 import { withoutClass } from "./item-names.js";
 let itemsName, esc, CSS_escape;
@@ -423,7 +424,7 @@ class Devices3d {
     const place = say({ saved: "Placed by you", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place])
       + (u.missing ? ` ${say("(the pinned item no longer exists in the model)")}` : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
-    const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short", hourCycle: cycle() }) : "";
+    const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? `${shortDate(this._hass, st.last_changed)} ${hhmm(this._hass, st.last_changed)}` : "";
     const cone = u.cone && u.p ? `${say("about {a}°, {b} m (assumed)", { a: u.cone.angle, b: u.cone.range })} · ${SP.aimDirText(u.p.aimDir)}` : "";
     this._highlight("selected", u.items);
     let conn = "";
@@ -440,10 +441,10 @@ class Devices3d {
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">${say("Next to place ({n} left)", { n: this._entNotExposed().length })}</button>` : ""}` : ""}
       ${conn}
       <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
-      ${this._entMove ? "" : whyHtml(this) + roomHtml(this, u.id)}
+      ${this._entMove ? "" : doorHtml(this, u.id) + whyHtml(this) + roomHtml(this, u.id)}
       ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
-    whyIn(this, this._panel, u.id); roomIn(this, this._panel, u.id);
+    whyIn(this, this._panel, u.id); roomIn(this, this._panel, u.id); doorIn(this, this._panel, u.id);
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);
     (f || this._panel.querySelector(".x")).focus({ preventScroll: true });

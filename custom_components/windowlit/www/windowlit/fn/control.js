@@ -15,6 +15,7 @@ const QUESTIONS = {
   "cover.open_cover": ["Open", "Check that the way is clear."], "cover.close_cover": ["Close", "Check that the way is clear."], "cover.toggle": ["Open or close", "Check that the way is clear."],
   "valve.open_valve": ["Open", ""], "valve.close_valve": ["Close", ""], "siren.turn_on": ["Start", "The siren is loud."], "siren.turn_off": ["Switch off", ""],
 };
+import { showDoor } from "./door-choice.js";
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
 /** Home Assistant is not reachable: the states are the last known ones and nothing can be controlled. */
@@ -133,6 +134,7 @@ export class Control {
       import("./player-panel.js").then((m) => m.playerPanel(k).openUp(ent)).catch((e) => { console.error("sg-hus-3d: spelarpanel", e); k._moreInfo(ent); });
       return true;
     }
+    if (showDoor(k, ent)) return false;
     if (!this.controllable(ent) || this.timeTravel() || (k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) { k._moreInfo(ent); return false; }
     const now = performance.now(), f = this.justNow; if (f && f.ent === ent && now - f.t < 380) return true;
     if (this.flew) return true;

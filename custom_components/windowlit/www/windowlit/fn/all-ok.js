@@ -5,7 +5,7 @@ import { items, itemsIcon } from "./item-names.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { notHouse, summed } from "./house-openings.js";
-import { touchRead, touchLit, touchAlways } from "./motion-control.js";
+import { touchRead, touchLit, roomByMotion, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
@@ -153,12 +153,12 @@ export default {
       if (s.state === "on") x.turnedOn = true;
       if (s.state === "on" || s.state === "off") { x.ok = true; x.latest = Math.max(x.latest, Date.parse(s.last_changed || 0)); }
     }
-    const K = k._touchControl || {}, A = new Set(k._touchAlways || []), nm = (e) => (S[e].attributes.friendly_name || e).trim();
+    const A = new Set(k._touchAlways || []), nm = (e) => (S[e].attributes.friendly_name || e).trim();
     touchRead(k);
     for (const { l, t } of touchLit(k, S, g.minutes, clock()))
       add({ keyName: "tant:" + l, turnOff: [l], nameLabel: nm(l), ent: l, text: `${T("On without motion")}: ${nm(l)}`, heading: nm(l), modeKey: T("On without motion"), cat: [T("no motion for {d}", { d: since(new Date(t).toISOString()) }), k._touchBy && k._touchBy[l] ? T("controlled by {a}", { a: k._touchBy[l].join(", ") }) : ""].filter(Boolean).join(" · "), order: 3, roomG: (k._entRoom(l) && k._roomGroup && (k._roomGroup[k._entRoom(l)] || {}).id) || undefined });
     for (const gr of d.roomGroups) {
-      const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn || gr.light.some((e) => K[e])) continue;
+      const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn || roomByMotion(k, S, gr.light)) continue;
       const lit = gr.light.filter((e) => S[e] && S[e].state === "on" && !A.has(e)); if (!lit.length) continue;
       const min = Math.round((clock() - r.latest) / 60000);
       if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("On without motion")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("On without motion"), cat: T("no motion for {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} light" : "{n} lights", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });

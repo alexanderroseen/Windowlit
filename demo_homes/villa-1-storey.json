@@ -936,6 +936,18 @@
    "demo"
   ],
   [
+   "light.demo_outdoor_deck",
+   "demo_outdoor_deck",
+   "Deck lights",
+   "deck lights",
+   "outdoor",
+   "on",
+   {
+    "brightness": 160
+   },
+   "demo"
+  ],
+  [
    "lawn_mower.demo_mower",
    "demo_mower",
    "Robot mower",
@@ -1040,6 +1052,16 @@
    "hall",
    "idle",
    {},
+   "demo"
+  ],
+  [
+   "sensor.demo_car_battery",
+   "demo_car",
+   "Car battery",
+   "Car",
+   "garage",
+   "62",
+   {"device_class": "battery", "state_class": "measurement", "unit_of_measurement": "%"},
    "demo"
   ],
   [
@@ -2512,6 +2534,96 @@
     "#4a4a4a"
    ],
    "y": -0.4
+  },
+  {
+   "type": "deckLight",
+   "name": "Deck light",
+   "x": 1.0,
+   "z": 13.6,
+   "aimDir": 0,
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_deck"
+  },
+  {
+   "type": "deckLight",
+   "name": "Deck light",
+   "x": 2.0,
+   "z": 13.6,
+   "aimDir": 0,
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_deck"
+  },
+  {
+   "type": "deckLight",
+   "name": "Deck light",
+   "x": 3.0,
+   "z": 13.6,
+   "aimDir": 0,
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_deck"
+  },
+  {
+   "type": "deckLight",
+   "name": "Deck light",
+   "x": 4.0,
+   "z": 13.6,
+   "aimDir": 0,
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_deck"
+  },
+  {
+   "type": "deckLight",
+   "name": "Deck light",
+   "x": 5.0,
+   "z": 13.6,
+   "aimDir": 0,
+   "m": [
+    6,
+    6,
+    1.5
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "y": -0.4,
+   "entity": "light.demo_outdoor_deck"
   },
   {
    "type": "candleLantern",

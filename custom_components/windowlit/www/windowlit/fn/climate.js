@@ -4,10 +4,10 @@
 
 
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
-import { hhmm, byName } from "./lang.js";
+import { hhmm, byName, shortDate } from "./lang.js";
 import { climateNot } from "./house-frame.js";
 import { heatingRows, readHeating, showGround } from "./system/heat-view.js";
-import { powerText, deltaHome, fromC, limitWords, tempC } from "./system/units.js";   // r.t and r.goal are in °C, and written in the unit of the home
+import { powerText, deltaHome, fromC, goalNumbers, goalRange, limitWords, tempC } from "./system/units.js";   // r.t and r.goal { low, high } are in °C, and written in the unit of the home
 import { t as tr } from "./lang.js";
 import { OPENING, doorType } from "./door-type.js";
 
@@ -25,15 +25,23 @@ const word = (h, v) => tr(h, v < 18 ? "cold" : v > 24 ? "warm" : "good");
 const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unknown") return null; const v = parseFloat(s.state); return Number.isFinite(v) ? v : null; };
 
 
-const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? hhmm(null, t) : `${t.getDate()}/${t.getMonth() + 1}`; };
+const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? hhmm(null, t) : shortDate(null, t); };
+/* From where a room is cold and warm: what it is set to, else 18 and 24 °C. at: the limit in °C, goal: the same when it is what somebody has set. A goal to cool to is no goal to heat to: such a room is cold as one without a goal, unless it is to be cooler than that. */
+function comfort(r) {
+  const { low = null, high = null } = r.goal || {};
+  return { low: { at: low ?? Math.min(18, high ?? 18), goal: low }, high: { at: high ?? Math.max(24, low ?? 24), goal: high } };
+}
 function deviate(h, r) {
-  const m = r.goal, d = m != null ? r.t - m : r.t < 18 ? r.t - 18 : r.t > 24 ? r.t - 24 : 0;
-  if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? tr(h, "target {n}°", { n: number(fromC(h, m)) }) : "";
+  const g = r.goal, { low, high } = comfort(r), d = r.t < low.at ? r.t - low.at : r.t > high.at ? r.t - high.at : 0, m = d < 0 ? low.goal : d > 0 ? high.goal : null;
+  if (Math.abs(d) < (m != null ? 1 : 0.1)) {
+    const n = g && goalNumbers(g.low === g.high ? { t: g.low } : g, (v) => number(fromC(h, v)));
+    return !g ? "" : g.low === null && g.cools ? tr(h, "cooling target {m}°", { m: n }) : tr(h, "target {n}°", { n });
+  }
   const reason = r.opening.length ? " · " + tr(h, "{a} open", { a: r.opening[0] }) : "", v = { n: number(deltaHome(h, Math.abs(d))), m: m != null ? number(fromC(h, m)) : "" };
   return (m != null ? tr(h, d > 0 ? "{n}° over the goal {m}°" : "{n}° under the goal {m}°", v) : tr(h, d > 0 ? "{n}° over comfortable" : "{n}° under comfortable", v)) + reason;
 }
 function sentence(h, indoor) {
-  const source = indoor.filter((r) => r.t < (r.goal != null ? r.goal - 1 : 18)), warm = indoor.filter((r) => r.t > (r.goal != null ? r.goal + 1 : 24));
+  const source = indoor.filter((r) => { const { low } = comfort(r); return r.t < low.at - (low.goal !== null ? 1 : 0); }), warm = indoor.filter((r) => { const { high } = comfort(r); return r.t > high.at + (high.goal !== null ? 1 : 0); });
   if (!source.length && !warm.length) return tr(h, "All rooms are comfortable");
   const v = (l) => ({ a: l[0].gr.nameLabel, n: l.length });
   return [source.length && tr(h, source.length === 1 ? "{a} is cold" : "{n} rooms are cold", v(source)), warm.length && tr(h, warm.length === 1 ? "{a} is warm" : "{n} rooms are warm", v(warm))].filter(Boolean).join(", ");
@@ -93,17 +101,19 @@ export default {
 
     const sys = k._data.drawn && k._fn && k._fn.sysLib && k._fn.sysLib.bindings(k, "heat"), ok = sys && new Set(sys.thermometers || []);
 
-    const opening = {}, goal = {};
+    const opening = {}, set = {}, inC = (v) => (v == null ? null : tempC(h, null, v));
     for (const [id, s] of Object.entries(S)) {
       const dom = id.slice(0, id.indexOf(".")); if (dom !== "climate" && !(dom === "binary_sensor" && s.state === "on" && OPENING.has(s.attributes.device_class) && doorType(k, id, s.attributes.device_class) !== "indoor")) continue;
       const room = k._entRoom(id), g = room && k._roomGroup && k._roomGroup[room]; if (!g) continue;
-      if (dom === "climate") { if (s.state === "off") continue; const v = tempC(h, s, s.attributes.temperature); if (Number.isFinite(v)) goal[g.id] = v; }
+      if (dom === "climate") { const v = goalRange(s); if (v) (set[g.id] ||= {})[s.state === "cool" ? "cool" : "heat"] = v; }
       else (opening[g.id] || (opening[g.id] = [])).push(String(s.attributes.friendly_name || id).toLowerCase());
     }
+    // A room with a radiator and an air conditioner is kept between what the one heats to and the other cools to.
+    const goalIn = (id) => { const { heat, cool } = set[id] || {}; if (!heat && !cool) return undefined; const low = inC(heat?.low), high = inC((cool || heat).high); return { low, high: low !== null && high !== null ? Math.max(low, high) : high, cools: !!cool }; };
     return (k._data.roomGroups || []).map((gr) => {
       const temp = ok && gr.temp && !ok.has(gr.temp) ? null : gr.temp;
       const s = temp && S[temp], dev = temp && R[temp] && R[temp].device_id, a = (dev && perDev[dev]) || {}, b = perGroup[gr.id] || {};
-      return { gr, finns: !!s, t: varde(s) == null ? null : tempC(h, s), opening: opening[gr.id] || [], goal: goal[gr.id], since: s && varde(s) == null ? s.last_changed : null, f: a.f != null ? a.f : b.f != null ? b.f : null, co2: a.co2 != null ? a.co2 : b.co2 != null ? b.co2 : null,
+      return { gr, finns: !!s, t: varde(s) == null ? null : tempC(h, s), opening: opening[gr.id] || [], goal: goalIn(gr.id), since: s && varde(s) == null ? s.last_changed : null, f: a.f != null ? a.f : b.f != null ? b.f : null, co2: a.co2 != null ? a.co2 : b.co2 != null ? b.co2 : null,
         fId: a.f != null ? a.fId : b.fId, co2Id: a.co2 != null ? a.co2Id : b.co2Id };
     });
   },

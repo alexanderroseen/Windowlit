@@ -2,7 +2,7 @@
 // Two kinds, never mixed up. "fetched 14:03" is what the camera answered when the panel asked. "recorded 13:20, when it changed" is from the
 // camera's own recording; only Reolink offers it (Home Assistant 2026.12: /api/reolink/thumbnail, the first key frame within 10 seconds).
 import { esc } from "./text.js";
-import { say, hhmm } from "./lang.js";
+import { say, hhmm, shortDate } from "./lang.js";
 import { obstacle } from "./rays.js";
 import { readCameras } from "./camera-data.js";
 import { canSe, deadText } from "./camera-live.js";
@@ -15,7 +15,7 @@ const AT_ONCE = 2, TICK = 3000, OLD = 60e3, TIMEOUT = 15e3, SAVED_AFTER = 90e3, 
 const SAVED = new Set(["abode", "august", "blink", "demo", "local_file", "nest", "prosegur", "push", "ring", "skybell", "verisure", "xthings_cloud", "yale", "yi"]);
 const DEAD = ["unavailable", "unknown"];
 const two = (n) => String(n).padStart(2, "0"), stamp = (d) => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-const when = (h, ms) => { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${d.getDate()}/${d.getMonth() + 1} `) + hhmm(h, d); };
+const when = (h, ms) => { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${shortDate(h, d)} `) + hhmm(h, d); };
 
 export const CSS = `
   .sgsak .sgk-dorr{flex:none;width:clamp(136px,calc(var(--sg-fs) * 8.5),50%)}

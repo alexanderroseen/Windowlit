@@ -2,7 +2,7 @@
 
 Make the drawing look like your home: glass walls, the right front door, the colour of each floor, boards on a wall and an edge round the roof.
 
-Everything here is in the drawing tool: **Plan → Draw the house**, then the **Draw the house** button. Choose **Select and move**, tap a wall, a door, a window or a room, and change it under **Selected**. Turn on **3D side by side** to see the result. Nothing is kept until you choose **Save the drawing**.
+Everything here is in the drawing tool. Open it with **Plan → Draw the house**. Choose **Select and move**, tap a wall, a door, a window or a room, and change it under **Selected**. Turn on **3D side by side** to see the result. Nothing is kept until you choose **Save the drawing**.
 
 | You want | Tap | Read |
 |---|---|---|
@@ -37,7 +37,7 @@ Two walls of glass that meet share the post in the corner. **Solid wall** takes 
 
 Doors, sliding doors and windows can have a frame of their own colour: under **Frame**, choose **Own colour** and then **Colour of the frame**. A garage door has none, but it can have a lock: choose **On the left** or **On the right** under **Lock, seen from outside**.
 
-**Casing and sills** is for the boards round the opening. Choose them for the whole house when nothing is selected, and change one door or window by tapping it.
+The boards round the opening are chosen for the whole house when nothing is selected, under **Casings and sills in the whole house**. To change one, tap it: a window has **Casing and sills**, a door has **Casing**.
 
 ### Windows in other shapes
 

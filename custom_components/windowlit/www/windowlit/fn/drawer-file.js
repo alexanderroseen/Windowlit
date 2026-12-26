@@ -80,7 +80,7 @@ export const filMethods = {
   /** A drawing that an assistant wrote, checked before it is used (plan-paste.js, plan-check.js). */
   async importAnswer(text = "") {
     const { paste } = await import("./plan-paste.js"), h = this.k._hassLive || this.k._hass || {}, areas = h.areas || {};
-    const r = await paste({ root: this.dlg, home: { areas, states: h.states }, text, replaces: !!(this.plan.wallList.length || this.plan.room.length), own: Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length });
+    const r = await paste({ root: this.dlg, home: { areas, states: h.states, locale: h.locale, language: h.language }, text, replaces: !!(this.plan.wallList.length || this.plan.room.length), own: Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length });
     if (!r || !this.plan) return;
     await filMethods.useChecked.call(this, r);
     this.adapt(); this.after(say("{a} walls, {b} rooms and {c} doors and windows are in the drawing.", { a: r.count.walls, b: r.count.rooms, c: r.count.openings }) + " " + (this.newFurniture ? say("The furniture is placed when you save ({n}).", { n: r.furniture.length }) + " " : "") + say("Save to use it."));

@@ -26,6 +26,32 @@ export const limitWords = (h, text, delta) => (tempUnit(h) === "°F" ? tempWords
 /** What a thermostat can be set to when it does not say so itself, in the unit of the home. */
 export const dial = (h, a = {}) => { const f = tempUnit(h) === "°F"; return { min: Number(a.min_temp) || (f ? 41 : 5), max: Number(a.max_temp) || (f ? 86 : 30), step: Number(a.target_temp_step) || (f ? 1 : 0.5) }; };
 
+// ---------- what a thermostat or a water heater is set to ----------
+/** A number that an entity tells, or null. Home Assistant says null when there is none, and Number(null) is 0. */
+export const told = (v) => (v === null || v === undefined || typeof v === "boolean" || String(v).trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+/** The goal, in the unit of the home: { t } for one, { low, high } for two (one of them can be null), or null: turned off, silent, or without a goal. Every view asks here.
+ *  A thermostat that both heats and cools (heat_cool) keeps between two, also when it still tells the one it had before. */
+export function goalOf(s) {
+  const a = s?.attributes || {}; if (!s || !s.state || /^(off|unavailable|unknown)$/.test(s.state)) return null;
+  const t = told(a.temperature), low = told(a.target_temp_low), high = told(a.target_temp_high);
+  if (t !== null && !(s.state === "heat_cool" && low !== null && high !== null)) return { t };
+  return low === null && high === null ? null : { low, high };
+}
+/** Between what the room is to be kept, to compare with: { low, high }. A goal to cool to says nothing of when it is cold (low null), and drying or a fan has no goal for the warmth: null. */
+export function goalRange(s) {
+  const g = goalOf(s); if (!g || /^(dry|fan_only)$/.test(s.state)) return null;
+  return "t" in g ? { low: s.state === "cool" ? null : g.t, high: g.t } : g;
+}
+/** "21", or "20–24". show(v): how the view writes a number. */
+export const goalNumbers = (g, show) => ("t" in g ? [g.t] : [g.low, g.high]).filter((v) => v !== null).map(show).join("–");
+/** The goal in words: "target 21°", "target 20–24°", "cooling to 22°", or "" without one. t: the language function. heats: also say when it heats. */
+export function goalText(t, h, s, show, heats = true) {
+  const g = goalOf(s); if (!g) return "";
+  const m = goalNumbers(g, show), does = s.attributes.hvac_action, cools = does === "cooling", warms = heats && does === "heating";
+  if (!("t" in g)) return (cools ? `${t(h, "cooling")}, ` : warms ? `${t(h, "heating")}, ` : "") + t(h, "target {m}°", { m });
+  return cools ? t(h, "cooling to {m}°", { m }) : warms ? t(h, "heating to {m}°", { m }) : s.state === "cool" ? t(h, "cooling target {m}°", { m }) : t(h, "target {m}°", { m });
+}
+
 // ---------- wind ----------
 const WIND = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 1852 / 3600, "ft/s": 0.3048 };
 const windName = (u) => { const x = String(u || "").trim().toLowerCase(); return WIND[x] ? x : /^km/.test(x) ? "km/h" : /^(mi\/h|mph)$/.test(x) ? "mph" : /^(kt|kts|knots?)$/.test(x) ? "kn" : ""; };

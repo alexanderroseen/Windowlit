@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const C = new URL('../custom_components/windowlit/', import.meta.url), W = new URL('www/windowlit/', C), read = (f, base = C) => fs.readFileSync(new URL(f, base), 'utf8');
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, key: () => null, length: 0 };
-const { demoSource } = await import(new URL('datasource/demo.js', W)), { electricityNow } = await import(new URL('fn/system/day.js', W)), { powerPriceHours } = await import(new URL('fn/ui/price-bars.js', W));
+const { demoSource } = await import(new URL('datasource/demo.js', W)), { electricityNow } = await import(new URL('fn/system/day.js', W)), { priceHours } = await import(new URL('fn/system/price-list.js', W));
 const plan = JSON.parse(read('demo_homes/show-home.json', W));
 
 test('the show home is offered in the settings, in the sidebar and in the guides', () => {
@@ -16,8 +16,8 @@ test('the show home is offered in the settings, in the sidebar and in the guides
 
 test('the show home has a price for every hour of today and tomorrow, and a meter with a day behind it', async () => {
   const s = await demoSource({ plan, planName: 'show-home', language: 'en', permanent: false, guest: true }), h = s.hass, p = h.states['sensor.demo_electricity_price'];
-  for (const f of ['raw_today', 'raw_tomorrow']) assert.ok(powerPriceHours(p, f).length >= 23, f);
-  const now = powerPriceHours(p).find((x) => x.t <= Date.now() && Date.now() < x.to); assert.equal(Number(p.state), now.v);
+  for (const f of ['today', 'tomorrow']) assert.ok(priceHours(null, p, f).length >= 23, f);
+  const now = priceHours(null, p).find((x) => x.t <= Date.now() && Date.now() < x.to); assert.equal(Number(p.state), now.v);
   const e = await electricityNow(h); assert.equal(e.price, 'sensor.demo_electricity_price'); assert.equal(e.from, 'guess');
   const done = e.day.hours.filter((x) => x.to <= Date.now()); assert.ok(done.every((x) => x.v > 0.2 && x.v < 4 && x.price > 0)); assert.ok(e.day.yesterday.every((x) => x.v > 0.2 && x.cost > 0));
   const { normSystem } = await import(new URL('fn/system/contract.js', W)), sys = normSystem(await h.callWS({ type: 'frontend/get_system_data', key: 'sg_system' }).then((x) => x.value ?? x)).modules;

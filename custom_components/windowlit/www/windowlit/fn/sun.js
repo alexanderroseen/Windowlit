@@ -59,15 +59,27 @@ export default {
     if (!g) { this.rad.innerHTML = ICON + '<span class="ovt">Real sun: the home location is missing. Set it in Home Assistant.</span>'; return; }
     this.g = g; this.fullDay = null;
     try { this.track = localStorage.getItem(LS_TRACK) === "1"; } catch (e) { this.track = false; }
-    this.rad.innerHTML = ICON + '<span class="ovt"></span><span class="ovk"><button type="button" data-act="track" aria-pressed="false">Sun path</button><button type="button" data-act="solin" aria-expanded="false" aria-controls="sg-solin">Sun in the rooms</button></span>' +
+    this.rad.innerHTML = ICON + '<span class="ovt"></span><span class="ovk"><button type="button" data-act="track" aria-pressed="false">Sun path</button><button type="button" data-act="solin" aria-expanded="false" aria-controls="sg-solin">Sun in the rooms</button><button type="button" data-act="sunday" aria-expanded="false" aria-controls="sg-sunday">Choose a day</button></span><div class="sunday" id="sg-sunday" role="group" aria-label="Choose a day" hidden></div>' +
       '<div class="solinbox" id="sg-solin" hidden><style>.solinbox{flex:1 1 100%;margin-top:4px}.solinbox ul{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:6px}.solinbox p{margin:4px 0}.solnu{font-weight:700;border:1px solid currentColor;border-radius:var(--sg-r-xs,4px);padding:0 4px}</style><p class="solinrub"></p><p class="solingolv"></p><div class="solinlista" aria-live="polite" aria-busy="false"></div></div>';
     this.txt = this.rad.querySelector(".ovt"); this.button = this.rad.querySelector("[data-act=track]");
     this.sunBeamButton = this.rad.querySelector("[data-act=solin]"); this.sunBeamBox = this.rad.querySelector(".solinbox");
     this.sunBeamButton.addEventListener("click", () => { this.sunBeamOpen = !this.sunBeamOpen; this.sunBeamSig = null; this.tick(); });
     this.button.addEventListener("click", () => { this.track = !this.track; try { localStorage.setItem(LS_TRACK, this.track ? "1" : "0"); } catch (e) {} this.trackSig = null; this.tick(); });
+    this.dayButton = this.rad.querySelector("[data-act=sunday]"); this.dayBox = this.rad.querySelector(".sunday");
+    this.dayButton.addEventListener("click", () => this.chooseDay(!this.k._sunDay));
+    this.unday = this.k._mode?.register ? this.k._mode.register({ id: "sunDay", nameLabel: "Choose a day", active: () => !!this.k._sunDay, close: () => this.chooseDay(false) }) : null;
     this.k._sunReal = true;
     this.tick();
     this.t = setInterval(() => this.tick(), 60000);
+  },
+  /** The sun of another day: see sun-day.js. */
+  async chooseDay(on) {
+    const k = this.k, nr = this.dayNr = (this.dayNr || 0) + 1, shown = (o) => { this.dayButton.setAttribute("aria-expanded", String(o)); this.dayBox.hidden = !o; this.dayButton.textContent = say(o ? "Back to now" : "Choose a day"); };
+    if (!on) { k._sunDay?.close(); return shown(false); }
+    try {
+      const { SunDay } = await import("./sun-day.js"); if (nr !== this.dayNr || k._sunDay || !this.rad.isConnected) return;
+      shown(true); new SunDay(k, this, this.dayBox, () => shown(false)); k._mode?.opens?.("sunDay");
+    } catch (e) { console.error("windowlit: the sun of a day", e); k._sunDay?.close(); shown(true); this.dayBox.textContent = say("Could not show the day. Try again."); }
   },
   now() { const t = this.k._sunTime, d = t != null ? new Date(t) : new Date(); return this.k._seasonDate ? this.k._seasonDate(d) : d; },
   tick() {
@@ -100,6 +112,7 @@ export default {
     this.slab(p);
     this.drawTrack(now);
     this.sunIn(now);
+    this.k._sunDay?.follow();
     this.k._drawNow();
   },
 
@@ -191,6 +204,7 @@ export default {
     if (this.sunBeamBox) this.sunBeamBox.querySelector(".solingolv").textContent = "";
   },
   stop() {
+    this.dayNr = (this.dayNr || 0) + 1; this.k?._sunDay?.close(); this.unday?.();
     this.sunBeamOpen = false; this.floorAway();
     this.sunBeamNr = (this.sunBeamNr || 0) + 1;
     clearInterval(this.t);

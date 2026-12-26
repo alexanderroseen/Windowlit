@@ -6,7 +6,7 @@ import { icon } from "./icons.js";
 import { esc, kl, release, textSign, tagSign, lightSign, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
-import { assign, t as tr } from "./lang.js";
+import { assign, shortDate, t as tr } from "./lang.js";
 import { onDevice } from "./quick-changes.js";
 import { ROBOTS as ROBOT_IDS, listsOf } from "./home-lists.js";
 import { robotBase } from "./house-frame.js";
@@ -37,8 +37,7 @@ let mapP = null;
 const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(asNew) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
-const MAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (h, d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? tr(h, "today") : d.toDateString() === ig.toDateString() ? tr(h, "yesterday") : `${d.getDate()} ${tr(h, MAN[d.getMonth()])}`; };
+const day = (h, d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? tr(h, "today") : d.toDateString() === ig.toDateString() ? tr(h, "yesterday") : shortDate(h, d); };
 
 export function houseRoomFor(nameLabel, houseRoom) {
   const tok = norm(nameLabel).split(/[^a-z]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));

@@ -3,16 +3,16 @@
 
 
 import { FM_ID, furnitureMeasure } from "./kit.js";
-import { say, t as tr, why } from "./lang.js";
+import { hhmm, say, shortDate, t as tr, why } from "./lang.js";
 const V = new URL(import.meta.url).search;
 const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 
 const time = (t) => {
   const d = new Date(t), now = new Date(), yesterday = new Date(now.getTime() - 86400e3);
-  const kl = d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+  const kl = hhmm(null, d);
   if (d.toDateString() === now.toDateString()) return say("today {a}", { a: kl });
   if (d.toDateString() === yesterday.toDateString()) return say("yesterday {a}", { a: kl });
-  return `${d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" })} ${kl}`;
+  return `${shortDate(null, d)} ${kl}`;
 };
 const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return say(d < 1 ? "today" : d === 1 ? "yesterday" : "{n} days ago", { n: d }); };
 
