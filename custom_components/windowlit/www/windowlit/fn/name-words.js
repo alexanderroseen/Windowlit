@@ -1,5 +1,7 @@
 // The words for machines, and for what else is warm or cold than a room, in eleven languages. Those for rooms are in light-level.js.
+// Nine more languages have files of their own, fetched where they are spoken: home-words.js.
 // A name is a guess: what somebody has chosen or Home Assistant says goes first.
+import { homeWords, said } from "./home-words.js";
 const LETTERS = { ß: "ss", ø: "o", æ: "a", œ: "o", ł: "l", ae: "a", oe: "o", ue: "u" };   // "kuehlschrank" in an id
 const letters = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß|ø|æ|œ|ł|[aou]e/g, (c) => LETTERS[c]);
 export const plainName = (s) => letters(String(s ?? "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -36,10 +38,12 @@ const THINGS = {
 const TEST = Object.fromEntries(Object.entries(THINGS).map(([k, list]) => [k, named(list, 1)]));
 // "Cuarto de la lavadora" is a room
 const ITS_ROOM = /\b(cuarto|stanza|locale?) d[a-z]+ (l[ae] )?[a-z]+/g;
-const seen = new Map();
+const seen = new Map(), MACHINES = new Set("fridge freezer dish washer dryer oven micro".split(" ")), IS = { both: "washer dryer", freezer: "freezer fridge" };
+let words = null;
 export function thingIn(text, kinds = "fridge dish washer dryer oven micro") {
+  if (words !== homeWords()) { words = homeWords(); seen.clear(); }
   const key = kinds + "|" + text; if (seen.has(key)) return seen.get(key);
-  const s = plainName(text).replace(ITS_ROOM, " "), hit = kinds.split(" ").some((k) => TEST[k](s));
+  const s = plainName(text).replace(ITS_ROOM, " "), own = said("machines", text)?.kind, is = own && (IS[own] || own).split(" "), hit = kinds.split(" ").some((k) => (own && MACHINES.has(k) ? is.includes(k) : TEST[k](s)));
   if (seen.size > 3000) seen.clear(); seen.set(key, hit); return hit;
 }
 
@@ -48,6 +52,7 @@ const LOOSE = { dish: /dish/, dryer: /dryer/, washer: /washer|washing|tvatten/, 
 const BOTH = named("*wash(?:er|ing)? ?(?:and )?(?:tumble ?)?dry*|kombinerad tvätt*|waschtrockn*|was ?droog*|vasketørr*|kuivaava pesu*|lava(?:dora)? ?secadora|lavasciuga|lavante séch*|pralko ?susz*");
 /** print, both (washes and dries), dish, dryer, washer, oven, "", or null: nobody waits for it */
 export function machineOf(text) {
+  const own = said("machines", text)?.kind; if (own) return own === "micro" ? null : /none|fridge|freezer/.test(own) ? "" : own;
   const s = plainName(text); if (/mikro|microwave|dish ?warmer|hood|flakt/.test(s) || TEST.micro(s)) return null;
   return /3d *(print|skriv|druck)|octoprint|prusa|bambu ?lab/.test(s) ? "print" : BOTH(s) ? "both" : Object.keys(LOOSE).find((k) => LOOSE[k].test(s) || TEST[k](s)) || "";
 }

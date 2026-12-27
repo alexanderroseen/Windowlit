@@ -15,7 +15,7 @@ import { block } from "./quick-morph.js";
 
 const KEY = "sg_ytor";
 const MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/[A-Za-z0-9_-]{1,60}\.jpg$/;
-const SURFACE_RE = /^(?:(?:golv|vagg):[\w-]{1,40}|fasad|tak|del:[\w-]{1,80}\|[\w-]{1,60})$/;
+const SURFACE_RE = /^(?:(?:golv|vagg):[\w-]{1,40}|facade|fasad|roof|tak|del:[\w-]{1,80}\|[\w-]{1,60})$/;
 const S = 512;
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" opacity=".35"/><path d="M18.4 2.6 21.4 5.6 12 15H9v-3zM4 20h16v2H4z"/></svg>';
 
@@ -140,11 +140,18 @@ function colorName(c) {
   if (d < 165) return light + "green"; if (d < 255) return light + "blue"; if (d < 300) return "purple"; return "pink";
 }
 const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? say("{a} part", { a: say(colorName(c)) }) : String(m).replace(/_/g, " "));
-const typeOf = (key) => key.split(":")[0];
+/** Which sort of surface a saved key is about. The keys were Swedish before the code was, and stay as they are saved in the homes: golv:<room>, vagg:<room>, del:<thing>|<material>. */
+const SAVED_AS = { golv: "floor", vagg: "wall", del: "part" };
+export const typeOf = (key) => { const sort = key.split(":")[0]; return SAVED_AS[sort] || sort; };
+
+/** What a drawn house has on its facade (planbuild-materials.js, edge-build.js), and on its roof: each building has a material of its own there. */
+const SKIN = /^fasad/, COVER = /^(?:roof$|tak_)/;
 
 export function norm(v) {
   const out = { v: 1, surfaces: {} };
-  for (const [k, e] of Object.entries((v && v.surfaces) || {})) {
+  for (const [was, e] of Object.entries((v && v.surfaces) || {})) {
+    const k = { fasad: "facade", tak: "roof" }[was] || was;   // saved so by an old card
+    if (k !== was && v.surfaces[k]) continue;
     if (!SURFACE_RE.test(k) || !e || typeof e !== "object") continue;
     const scale = Math.min(10, Math.max(0.05, Number(e.scale) || 1));
     if (e.type === "bib" && BIBM[e.bib]) out.surfaces[k] = { type: "bib", bib: e.bib, scale, t: String(e.t || "").slice(0, 30) };
@@ -355,15 +362,17 @@ export default {
         } }
     } else if (type === "facade") {
       const outdoor = (p) => !this.roomAt(p), indoor = (c, n) => [0.2, 0.35, 0.5, 0.7].some((d) => this.roomAt(c.clone().addScaledVector(n, -d)));
+      const skins = (o) => [...new Set(o.d.map((q) => surfaceName(q.m)).filter((m) => SKIN.test(m)))], skinned = [...this.wallS(), ...this.roofS()].some((n) => O.get(n) && skins(O.get(n)).length);   // a house with a facade of its own: its plain walls are the ones inside
       for (const n of [...this.wallS(), ...this.roofS()]) { const o = O.get(n); if (!o) continue;
-        for (const t of this.tri(o, "wall")) {
+        for (const m of skins(o)) for (const t of this.tri(o, m)) if (Math.abs(t[3].y) <= 0.3) for (const v of [t[3], t[3].clone().negate()]) add(n, m, t, v);   // which side is out is not asked: a gable has no room behind it, and can have the roof of a garage in front
+        if (!skinned) for (const t of this.tri(o, "wall")) {
           if (Math.abs(t[3].y) > 0.3) continue;
           const c = middle(t);
           for (const nn of [t[3], t[3].clone().negate()]) if (outdoor(c.clone().addScaledVector(nn, 0.15)) && indoor(c, nn)) { add(n, "wall", t, nn); break; }
         } }
     } else if (type === "roof") {
       for (const n of this.roofS()) { const o = O.get(n); if (!o) continue;
-        for (const t of this.tri(o, "roof")) { if (Math.abs(t[3].y) < 0.2) continue; add(n, "roof", t, t[3].y < 0 ? t[3].clone().negate() : t[3]); } }
+        for (const m of new Set(o.d.map((q) => surfaceName(q.m)).filter((x) => COVER.test(x)))) for (const t of this.tri(o, m)) { if (Math.abs(t[3].y) < 0.2) continue; add(n, m, t, t[3].y < 0 ? t[3].clone().negate() : t[3]); } }
     } else if (type === "part") {
       const [trunk, mat] = key.slice(4).split("|"), nameLabel = [...O.keys()].filter((x) => x === trunk || x.startsWith(trunk + "_"));
       const box = new THREE.Box3(); for (const n of nameLabel) { const b = this.k._objBox().get(n); if (b) box.union(b); }
@@ -413,8 +422,8 @@ export default {
     const fs = typeOf(key) === "wall" || typeOf(key) === "facade" ? 0.005 : 0.003;
     for (const [f, itemList] of this.triangles(key)) {
       if (!itemList.length) continue;
-      f.updateMatrixWorld(true);
-      const inv = f.matrixWorld.clone().invert();
+      f.updateMatrix();
+      const inv = f.matrix.clone().invert();   // not matrixWorld: upstairs and the roof are lifted while the house is open, and the surface has to go with them down again
       const eg = { map: t, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
       const m = ultra ? new THREE.MeshStandardMaterial(Object.assign(eg, { roughness: bib ? bib.r : 0.75, metalness: (bib && bib.m) || 0, bumpMap: t, bumpScale: bib ? 0.6 : 1.2 }))
         : new THREE.MeshLambertMaterial(eg);
@@ -435,7 +444,8 @@ export default {
       const b = pm.userData.baseColor, c = pm.color;
       let isVisible = pm.visible !== false || !!pm.userData.joined, f = 1;   // joined: drawn by merged-meshes.js
       if (b) {
-        const r = c.r / Math.max(b.r, 0.02), g = c.g / Math.max(b.g, 0.02), bl = c.b / Math.max(b.b, 0.02), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
+        const E = 0.02, r = (c.r + E) / (b.r + E), g = (c.g + E) / (b.g + E), bl = (c.b + E) / (b.b + E),   // E: a black roof is as light as it was, and not a quarter of it
+          mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
         f = (r + g + bl) / 3; if (mx / Math.max(mn, 0.02) > 1.3 || f > 1.2) isVisible = false;
       }
       m.visible = isVisible; if (!isVisible) continue;
@@ -463,6 +473,8 @@ export default {
     const o = tr.object, nm = o.name || "", mat = o.material && o.material.userData && o.material.userData.nameLabel, face = surfaceName(mat);
     const room = (k._room || []).find((r) => r.floor === nm);
     if (room) return { key: "golv:" + room.id, nameLabel: say("Floor in {a}", { a: say(room.nameLabel || room.id) }) };
+    if (SKIN.test(face)) return { key: "facade", nameLabel: "Facade" };
+    if (/^tak_/.test(face)) return { key: "roof", nameLabel: "Roof" };
     if (face === "wall" && (/^samling_v\|(vagg|wall)$/.test(nm) || this.wallS().has(nm) || this.roofS().has(nm))) {
       const s = tr.point.clone().addScaledVector(k._ray.ray.direction, -0.15), r = this.roomAt(s);
       if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: say("The walls in {a}", { a: say(r.nameLabel || r.id) }) };
@@ -482,7 +494,7 @@ export default {
   highlight(key) {
     this.highlightOf();
     const grp = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xefe4d0, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    for (const [f, itemList] of this.triangles(key)) { f.updateMatrixWorld(true); const me = new THREE.Mesh(this.geometry(itemList, 0.008, f.matrixWorld.clone().invert()), m); me.renderOrder = 5; f.add(me); grp.userData[me.uuid] = me; }
+    for (const [f, itemList] of this.triangles(key)) { f.updateMatrix(); const me = new THREE.Mesh(this.geometry(itemList, 0.008, f.matrix.clone().invert()), m); me.renderOrder = 5; f.add(me); grp.userData[me.uuid] = me; }
     this.mark = { m, mesh: Object.values(grp.userData) };
     clearTimeout(this.groundT); this.groundT = setTimeout(() => { this.highlightOf(); this.k._drawNow(); }, 1600);
     this.k._drawNow();

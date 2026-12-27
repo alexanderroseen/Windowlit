@@ -1,5 +1,100 @@
 # Windowlit changelog
 
+## 1.0.2
+
+- A house with a basement knows which floor is at the ground: a deck can be built at its doors, indoors shows that floor first, and a house on a slope can have doors out from two floors. Before, the basement was taken for the ground floor.
+- **Rooms apart**: the rooms of the floor you look at glide away from each other, each with its walls, furniture and lamps and a soft glow round it, so that you see into every one of them. Tap a lamp or a room as usual. It is with the buttons for the floors, and in a home on one floor it is there when you look indoors.
+- See which way warm air goes between the rooms: an arrow from the warmer to the cooler, through doors, stairs and open windows. It is an estimate from your thermometers. Off until you choose it under **Layers → Warmth and air**.
+- Another colour theme in the evening, from sunset to sunrise or between two times, for one screen or the whole home.
+- An automation can show a theme on a screen for a while, with the action `windowlit.set_theme`.
+- **All floors apart** works in a house with a basement too. The floors stand over the lawn with the basement first, and the garden stays where it is.
+- **Draw the house** is calmer: a wall, a room, a door or a window shows what is changed most first, and the rest lies in rows that open: **Facade**, **The wall towards the rooms**, **Doors and windows in the wall**, **Appearance** and **More about the wall**. The step **Roof** has rows too, and with something selected, what is about the whole house is in the row **The whole house**. Once your drawing is shown in 3D, that choice is under **File**, and there is more room to work on a phone.
+- The measures in the drawing no longer lie on top of each other or on the names of the rooms. In a small room, the longest walls and the one you selected are shown first. Zoom in to see the rest.
+- **Walk around** works in a house with a basement: up and down its stairs, out through the front door, and straight out to the garden from a basement on a slope. The lawn no longer lies across the rooms down there.
+- A house with one and a half floors: **Walls under the roof (cm)** in the step **Roof** sets how low the roof begins on the top floor, for all roofs that slope.
+- A loft: where a room upstairs is open to the room below, a railing is drawn by itself, and stairs that end at its edge get an opening in it. The windows in the walls beside a loft are seen; before, a high room below covered them.
+- An upper floor over a part of a room no longer leaves the rest of that room without a roof.
+- The roof of a low part of the house ends at the wall of a higher part beside it. Before, its eaves went on into the room there.
+- The handrail of a balcony has its own colour again.
+- A floor has the same name everywhere: the one it has in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**.
+- Drag a thing straight out of the catalogue into the house. With a finger, hold it a moment first. A tap on it works as before.
+- The ground can be drawn in several levels: a height along a line, for a ridge or a ditch, and a level area for a terrace, a hollow or a bed that lies low. Before, there were only single points.
+- A thing in the house or the garden can be there for a part of the year: in summer, in winter or in months you choose.
+- A drawing from a file keeps what Windowlit does not know, and you are told what is kept without being drawn and what could not be used. Before, it disappeared without a word when you saved.
+- A car or a locked thing in a drawing from a file is drawn. Before, a thing with a field the catalogue does not know was left out.
+- Three more roofs under **Draw the house → Roof**: **Gambrel**, **Mansard** and **Half-hip**. Both slopes and the height where they meet can be changed. An assistant can use them too. A drawing with a shape of roof that Windowlit does not know says so: before, the roof was flat without a word.
+- A house in the shape of an L with one gable, hip or shed roof has walls all the way up to it in the inner corner, and no piece of a gable hangs in the air there.
+- A roof with a shape of its own, from a file, says so in the drawing tool and can be replaced with a new one. Before, a new shape or slope did nothing.
+- A thing can have two places and a sensor that says which: the car in the garage or on the driveway. Choose home, away, open, closed, a zone or a choice in a list. It is only ever seen in one of them, and guests see the first. A car with a tracker drives out from the place where it stands, and the pictures in Home and on the quick card show it there too.
+- A car that a drawing from a file has once in the garage and once on the driveway is one car with two places.
+- Choose how far the floor of the house is above the ground, from 0 to 150 cm. Decks by the house, stairs, lights and everything on the plot follow, and a deck more than 50 cm high stands on posts. A house that nobody changes looks as before.
+- You are told when a door or a window is removed because its wall became too short.
+- What hangs on a wall follows the wall you point at when you drag it, turns its back to it, and goes up and down with the pointer. Before, its height could only be written or changed in **Wall view**. Hold **Alt** to move it freely.
+- A lamp or a vase that is dragged out of the catalogue goes to the table you point at.
+- An open window has a sash that swings with the glass, and the red mark lies inside it. Two windows with the same sensor are both marked. In the evening its glass no longer glows like a lit window that is shut.
+- The light in a tree goes away with the tree when it steps aside or the screensaver hides it. A garden spotlight beside a plant from the catalogue lights that plant again, and not another tree further away.
+- A lamp on a smart wall switch or in a smart plug can be connected to a drawn lamp. It is then a lamp everywhere: in the room, in the quick card and in **All off**.
+- The hours of sun in each room, and a season chosen in the menu, follow the clock at home when Home Assistant is set to show the time of the server.
+- A string light is laid round the whole roof, the whole deck or the nearest door or window with one button, under **Change the shape**. It finds the eaves of every roof, also in a house with a 3D model of its own, and can follow a railing, a screen or the edge of a deck.
+- **Draw along an edge**, also under **Change the shape**: press on the eaves, a railing or the edge of a deck and drag, and the string light follows it round the corners for as long as you drag.
+- A light strip can follow the edges in a room: round the ceiling, under the cupboards, along the worktop and its plinth, behind a low bench or a headboard, and on the steps of a stair. One button lays it along the whole edge, or drag along a part of it.
+- The walls round the windows of a house with a facade are straight on the inside. Before, they leaned outwards above and below each window.
+- A light string in a smart plug can be chosen for a drawn line, a tree and a plant.
+- Let go of a garden spotlight over a tree, a bush, a flower bed or a pot, and it stands beside the plant, turned to it, and follows when the plant is moved. It never ends up in a wall. A light string or a strip goes round the plant instead. **Undo** takes it back, **Alt** lets go of it freely, and the same can be chosen from a list.
+- On a phone, **Outside** and **2D** no longer lie on top of each other when **Undo** is shown, and the view moves so that the whole string is seen while you change its shape.
+- The dashboard has its own settings under **More**: the colours, light or dark, and what the screen shows when nobody is near, for the screen you are on. Light or dark chosen on a screen now holds for the dashboard, the quick card and the plant map too.
+- The house in 3D can come up as a screensaver over whichever page is open, also one with other cards. Choose it for each screen, after 1 to 30 minutes without a touch. It is off from the start, never covers something you are in the middle of, and a press shows the page again as it was.
+- Tap a car, a charger, a heat pump, a hot tub or an appliance in 3D and see its most important values in one card. A tap on it in the list of devices opens the same card. A tap no longer turns on a fan, a plug, a coffee maker or a grill: the card has a switch for that. In guest mode nothing is said about the car.
+- In the dark **Sketch** theme a room that is dimly lit is coloured in all the way to its walls, and not only right under the lamp, also on a nearly black floor.
+- In the light **Sketch** theme a nearly black floor is coloured in by the lamps that are on. Before, a lit kitchen with a black floor looked unlit.
+- The buttons for the floors of the house are there also when **Show only when** is turned off. Before, the furniture upstairs hung in the air.
+- The screens for a child and a babysitter no longer have an empty ring under the picture.
+- A plant without a name of its own has its kind on the sign in 3D, such as *Birch*. Before, a number stood there.
+- What is **Good to know** about a plant is shown when you tap it in 3D. Before, that line was always missing.
+- **Save placement** under **Plant string lights**, and the devices that are on in the list of what is shown on the map, can be read. Before, the text was nearly as dark as the button.
+- The performance meter no longer lies on the button that moves the view.
+- The sign of a room upstairs is no longer shown on the floor below. Seen from inside, *Bedroom* could stand in the living room.
+- See what turned on a light: a trail of light runs from the sensor, the door or the button to the light. Turn it on under **Layers → What turned on the light**. For administrators only.
+- **Sketch** also has measures outdoors: the decks, the sides of the plot and the shortest way from the house to the plot boundary. They say *about* until the plot is ticked as measured in the measuring guide.
+- Add your own pages under **More**, with any card from Home Assistant or HACS. Open the settings of the dashboard and choose **Your own cards**. The pages are not shown in guest mode or babysitter mode unless you turn that on for a page.
+- Focus, Neon and Sketch now show the house in their own way also in **Low** picture quality, with fewer lines. A screen that is too slow for it gets the ordinary look back, and the theme says so.
+- The list of rooms under **Search** is called **Shortcuts to places**, and no longer Places outdoors.
+- On a screen for a babysitter or a child, **Move** and **Edit** are no longer shown when an administrator is signed in on it.
+- **Custom surfaces** works again for the floors, the walls and the furniture, and for the facade and the roof of a drawn house. A colour chosen for the facade or the roof is still there after a reload.
+- On a screen for a child or a babysitter, a house with two floors shows one floor at a time as on the other screens, and has the buttons for the floors.
+- Sketch comes up faster: its lines are worked out in a quarter of the time.
+- Rooms, lamps and machines with names in Portuguese, Czech, Slovak, Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek are understood: a lamp gets its shape, and a room its advice about light and heat.
+- The catalogue can be searched in Portuguese.
+- **Wi-Fi network** and **Zigbee network** under **Plan → Network** open at the first press. Before, the first press closed the network again at once.
+- The advice about the Wi-Fi no longer calls an access point named Living room or Bedroom unclear when Home Assistant is in English.
+- A symbol, a sign or a glow near the ceiling is no longer cut in half when you look at one floor.
+- When the vacuum cleans **Living room**, only that room is marked. Before, every room with *room* in its name was marked, and the map of the robot could be fitted wrongly to the house.
+- **Move** no longer shows two empty lists before you have chosen what to move.
+- The example homes have a Wi-Fi and a Zigbee network, so that the network maps can be tried without a home of your own.
+- Automations can show a room, a message or the screensaver on a screen that has a name. They control nothing. Off until you give the screen a name in its settings.
+- Tap a sensor and then a light in 3D, and the automation editor of Home Assistant opens, filled in. Turn it on under **Settings → Advanced**. For administrators.
+- Windowlit can save only what changed, which is faster in a large home and wears less on a memory card. Off from the start: choose it under **Devices & services → Windowlit → Configure**.
+- The sign **Open** at a door or a window is no longer covered by the temperature outdoors or another sign.
+- **Show full drawing** shows the whole plot on the step **The plot**, out to the boundary. Before, only the house.
+- A tree is as wide and as high as its measures say. Broad-leaved trees were drawn about twice as wide, and a maple also taller, so the hours of sun did not match the crown you saw. The usual widths follow real trees.
+- A new shed, carport or patio roof against another building begins with a roof that falls away from it. Buildings you have drawn stay as they are.
+- The roof of the garage in the show home falls away from the house.
+- A curtain, a door or a lid that is connected looks as it is at home also while you move the thing. Before, a curtain that was open was shown shut.
+- With **Reacts to**, only the door of a fridge or a cupboard from the catalogue opens, and a cooker glows on its hob and its door. Before, the whole thing turned out from the wall, or shone all over.
+- In **Sketch** the lines of the network maps can be seen: they are drawn in ink, on the light paper with a dark edge. Before, most of them vanished into the paper.
+- A connected car drives out along the driveway when it leaves and in when it comes home, while you look at the house in 3D. The pictures of the house in Home and on the quick card show it only while it is at home.
+- On a wall tablet the list on Home sits a little closer when it is long, instead of having to be scrolled.
+- See the aircraft that fly past, round the house in the direction where they are, with airline, route, altitude and speed. Turn it on under **Layers → Aircraft**. It needs a sensor with a list of aircraft, such as Flightradar24. An arrow at the edge of the picture points to the nearest ones outside it.
+- On a screen where the 3D view is slow, such as an old wall tablet, the house is drawn with fewer pixels while you turn it and is sharp again when you let go. It is only done on a screen where it makes the movement smoother.
+- **Where the power goes** can show the price: **Colour by price** makes the lines and the sign of the meter green, yellow or red, and the sign says what the power costs per hour.
+- In a thunderstorm the sky lights up softly now and then. Never with reduced motion, on **Low** or at night in the screensaver.
+- The flag in the screensaver follows the wind at the home, and is up from sunrise to sunset.
+- Lamps that are lit outdoors are counted beside the ones in the rooms everywhere: under **Control**, in **Whole house**, in the screensaver and after **Good night**. Before, a home could say that everything was off while the garden was lit.
+- Without a chosen sun entity the light in 3D follows the sun in Home Assistant, also when **Real sun** is off. Before, it was always day.
+- When no lock, door or alarm sensor answers, **Control** says that the state is unknown, and no longer that all is calm.
+- Snow on the ground in 3D and in the screensaver follows the weather of the last ten days when no entity is chosen for it, as the quick card already did, also when you go back in time. A sensor with the depth of the snow, or how much of the ground it covers, can be chosen too, under **Configure**.
+- The street and the ground round the plot turn white together with the plot. Before, they stayed brown on a phone in a home with a bus until the next departure came in.
+
 ## 1.0.1
 
 - On a phone the house in 3D has the screen almost to itself. Search, layers, settings and the 2D plan are under **More** (⋯), the compass and **Reset view** come when you have turned or moved the view, and the panel is folded away until you tap **Control** or pull it up. An alarm and what needs you are always shown. A computer and a wall tablet are as before.

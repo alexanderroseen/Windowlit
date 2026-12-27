@@ -88,7 +88,7 @@ test('the settings say it when a country has no flag days, only one, or no flag'
 });
 
 test('the note stands below the switches in the settings', async () => {
-  const { panel } = await load('idle-choice.js'), draw = async (h) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { _hass: h, _config: {}, _readOut: async () => ({}) }, slopeDir: (id, name, html) => html }, el); return el.innerHTML; };
+  const { panel } = await load('idle-choice.js'), draw = async (h) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { isAdmin: () => true, _hass: h, _config: {}, _readOut: async () => ({}) }, slopeDir: (id, name, html) => html }, el); return el.innerHTML; };
   assert.equal((await draw(home('BR'))).match(/There are no flag days for your country here/g).length, 2, 'below Flag day and below Flag pole'); assert.match(await draw(home('DE')), /only the national day/);
   assert.doesNotMatch(await draw(home('NO')), /no flag days|only the national day|not drawn/); assert.match(await draw(home('')), /does not know which country/);
   assert.match(await draw(home('BR', { 'calendar.mine': { attributes: { friendly_name: 'My calendar' } } })), /<option value="calendar.mine">My calendar/, 'a calendar can be chosen');
@@ -133,5 +133,50 @@ test('the screensaver raises the flag only on a flag day, takes it down again, a
     for (const [land, up] of [['BR', false], [undefined, false], ['GB', true], ['SE', true]]) { const x = tv(home(land, own), c); flag(x, P, none); assert.equal(!!x.fl, up, String(land)); }
     const off = tv(home('SE', own), { ...c, vila_flaggstang: false }); flag(off, P, none); assert.ok(!off.fl);
     const friday = withCalendar('DE', 'Germany', 'Karfreitag'), de = tv(friday); flag(de, P, none); assert.ok(!de.fl, 'a holiday is not a flag day');
+  } finally { globalThis.document = had; }
+});
+
+// ---------- the wind, and up and down ----------
+const { bearing, drape, raised, standing, windNow } = await load('idle-flag.js'), W = (more, state = 'cloudy') => ({ 'weather.home': { entity_id: 'weather.home', state, attributes: { temperature: 10, ...more } } });
+const sensor = (id, state, device_class, unit_of_measurement) => ({ [id]: { entity_id: id, state: String(state), attributes: { device_class, unit_of_measurement } } });
+test('the wind of the weather, in every unit, and from the letters of a compass', () => {
+  for (const [wind_speed, wind_speed_unit] of [[5, 'm/s'], [18, 'km/h'], [11.1847, 'mph']]) { const w = windNow({}, home('SE', W({ wind_speed, wind_speed_unit, wind_bearing: 270 }))); assert.ok(Math.abs(w.ms - 5) < 0.001, wind_speed_unit); assert.equal(w.from, 270); }
+  assert.deepEqual(['SSW', ' n ', 370, '45', -90, '', null, 'variable'].map(bearing), [202.5, 0, 10, 45, 270, null, null, null]);
+  assert.deepEqual(windNow({}, home('SE', W({ wind_speed: 0, wind_speed_unit: 'm/s' }))), { ms: 0, from: null }, 'no wind is known too');
+  for (const h of [home('SE'), home('SE', W({})), home('SE', W({ wind_speed: null, wind_bearing: 90 })), home('SE', W({ wind_speed: 5 }, 'unavailable'))]) assert.equal(windNow({}, h), null);
+});
+test('a wind sensor of the home goes before the weather, and one that is silent does not', () => {
+  const states = { ...W({ wind_speed: 2, wind_speed_unit: 'm/s', wind_bearing: 90 }), ...sensor('sensor.a_wind_gust', 60, 'wind_speed', 'km/h'), ...sensor('sensor.mast_wind', 36, 'wind_speed', 'km/h'), ...sensor('sensor.mast_dir', 180, 'wind_direction', '°'), ...sensor('sensor.other_dir', 10, 'wind_direction', '°'), ...sensor('sensor.a_wind_scale', 4, 'wind_speed', 'Beaufort') };
+  const h = home('SE', states, { entities: { 'sensor.mast_wind': { device_id: 'm' }, 'sensor.mast_dir': { device_id: 'm' }, 'sensor.other_dir': { device_id: 'o' } } });
+  assert.deepEqual(windNow({}, h), { ms: 10, from: 180 });
+  states['sensor.mast_dir'].state = 'unknown'; states['sensor.other_dir'].state = 'unavailable'; assert.deepEqual(windNow({}, h), { ms: 10, from: 90 }, 'the direction of the weather when the vane is silent');
+  states['sensor.mast_wind'].state = 'unavailable'; assert.deepEqual(windNow({}, h), { ms: 2, from: 90 }); states['weather.home'].state = 'unavailable'; assert.equal(windNow({}, h), null);
+  Object.assign(states, sensor('sensor.b_wind', 3, 'wind_speed', 'm/s'), sensor('sensor.c_wind', 7, 'wind_speed', 'm/s')); assert.equal(windNow({}, h).ms, 3);
+  assert.equal(windNow({ _fmStorage: { x: { type: 'weatherStation', entity: 'sensor.c_wind' } } }, h).ms, 7, 'the station that stands in the drawing');
+});
+test('the flag goes up at sunrise and down at sunset, also in the polar night and under the midnight sun', () => {
+  const sun = (state, next) => ({ states: { 'sun.sun': { state, attributes: { [state === 'above_horizon' ? 'next_setting' : 'next_rising']: next.toISOString() } } } }), at = (time) => on('2026-12-23', time), later = (d) => new Date(at('00:00').getTime() + d * 864e5);
+  assert.equal(raised(sun('above_horizon', at('15:00')), at('12:00')), true); assert.equal(raised(sun('below_horizon', later(1.4)), at('16:00')), false); assert.equal(raised(sun('below_horizon', at('08:50')), at('07:00')), false);
+  assert.deepEqual(['09:59', '10:00', '14:59', '15:00', '23:00'].map((t) => raised(sun('below_horizon', later(14)), at(t))), [false, true, true, false, false], 'the sun does not rise for two weeks');
+  assert.deepEqual(['02:00', '08:00', '20:59', '21:00'].map((t) => raised(sun('above_horizon', later(30)), at(t))), [false, true, true, false]);
+  for (const h of [{ states: {} }, { states: { 'sun.sun': { state: 'unavailable', attributes: {} } } }, null]) assert.equal(raised(h, at('23:00')), true, 'nobody knows: as before');
+});
+test('a flag hangs in a calm and stands out in a breeze, and never reaches the ground', () => {
+  assert.equal(standing(0), 0); assert.equal(standing(12), 1); for (let v = 0; v < 9; v++) assert.ok(standing(v + 1) > standing(v));
+  for (const { ratio } of Object.values(FLAGS)) {
+    const h = Math.sqrt(2.73 / ratio), b = h * ratio, rest = [0, h / 2, 0, b, h / 2, 0, b, -h / 2, 0], seen = (ms) => { const o = []; drape(rest, o, b, ms, 0.4); return o; };
+    assert.ok(seen(0)[3] < b * 0.3); assert.ok(seen(12)[3] > b * 0.98); assert.ok(6.5 * 2 / 3 - h / 2 + seen(0)[7] > 0.5, 'at half-mast'); for (const ms of [0, 3, 12]) assert.ok(Math.abs(seen(ms)[0]) + Math.abs(seen(ms)[1] - h / 2) < 1e-9, 'the pole holds it');
+  }
+});
+test('the flag points where the wind blows, moves with the pictures, and stands still with reduced motion', (T) => {
+  const had = globalThis.document; globalThis.document = { createElement: canvas }; T.mock.timers.enable({ apis: ['Date'], now: on('2027-06-06').getTime() }); let ms = 1000, still = false, asked = 0; T.mock.method(performance, 'now', () => ms);
+  try {
+    const states = W({ wind_speed: 10, wind_speed_unit: 'm/s', wind_bearing: 270 }), k = { _hass: home('SE', states), _config: {}, _data: {}, _flagAt: [1, 2], _scen: { add() {} }, _withoutMotion: () => still, _drawNow() { asked++; } }, tv = { k, view: { a: 0.7 } }, go = () => flag(tv, [[0, 0], [9, 0], [9, 9]], () => []);
+    const at = () => { const a = tv.fl.rotation.y; return [Math.cos(a), -Math.sin(a)].map((v) => Math.round(v) + 0); }, cloth = () => tv.fl.children.at(-1), shape = () => [...cloth().geometry.attributes.position.array], frames = (n) => { for (let i = 0; i < n; i++) { ms += 100; cloth().onBeforeRender(); } };
+    go(); assert.deepEqual(at(), [1, 0], 'a west wind blows to the east'); const first = tv.fl; let was = shape(); frames(4); assert.notDeepEqual(shape(), was);
+    states['weather.home'].attributes.wind_bearing = 0; go(); assert.deepEqual(at(), [1, 0], 'it does not jump'); frames(100); assert.deepEqual(at(), [0, 1], 'a north wind blows to the south'); assert.equal(tv.fl, first, 'the same flag');
+    still = true; was = shape(); frames(20); assert.deepEqual(shape(), was); states['weather.home'].attributes.wind_bearing = 90; go(); assert.deepEqual(at(), [-1, 0], 'at once, without a movement'); was = shape(); frames(20); assert.deepEqual(shape(), was);
+    still = false; states['weather.home'].state = 'unavailable'; go(); const before = close({ _data: {} }, [1, 2], 0.7, 'SE'); assert.deepEqual(shape(), [...before.children.at(-1).geometry.attributes.position.array], 'as before when nobody knows the wind'); assert.equal(tv.fl.rotation.y, 0.7); was = shape(); frames(5); assert.deepEqual(shape(), was);
+    assert.equal(asked, 0, 'no picture of its own'); states['sun.sun'] = { state: 'below_horizon', attributes: { next_rising: new Date(Date.now() + 36e5).toISOString() } }; go(); assert.equal(tv.fl, null);
   } finally { globalThis.document = had; }
 });

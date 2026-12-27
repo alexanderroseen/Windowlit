@@ -1,3 +1,4 @@
+import { pairPlaces } from "./two-places.js";
 
 
 const MAX = 600;
@@ -7,13 +8,19 @@ function lightOf(o) {
   for (const { p } of bulb.length ? bulb : lit) for (let i = 0; i < p.length; i++) { a[i % 3] = Math.min(a[i % 3], p[i]); b[i % 3] = Math.max(b[i % 3], p[i]); }
   return a[0] <= b[0] ? a.map((v, i) => (v + b[i]) / 200) : null;
 }
+/** The things in a drawing that cannot be drawn: [[name, why], …]. They stay in the drawing. */
+export async function undrawn(items) {
+  if (!items || typeof items !== "object" || !Object.keys(items).length) return [];
+  const B = await import("./kit.js"); await B.templates(items);
+  return Object.entries(items).flatMap(([id, f], i) => { const why = i >= MAX ? "too many" : B.FM_ID.test(id) ? B.validItems(id, B.understood(f)) : "invalid object id"; return why === true ? [] : [[String((f && f.nameLabel) || id), why]]; });
+}
 export async function buildItems(d, planIn) {
-  const raw = planIn && planIn.items;
+  const raw = pairPlaces(planIn && planIn.items);
   if (!raw || typeof raw !== "object" || !Object.keys(raw).length) return 0;
   const B = await import("./kit.js");
   await B.templates(raw);
   const layer = {};
-  for (const [id, f] of Object.entries(raw).slice(0, MAX)) if (B.FM_ID.test(id) && B.validItems(id, f) === true) layer[id] = f;
+  for (const [id, x] of Object.entries(raw).slice(0, MAX)) { const f = B.understood(x); if (B.FM_ID.test(id) && B.validItems(id, f) === true) layer[id] = f; }
   const r = B.layerOn(d, layer);
   Object.assign(d, r.d); d.planItems = B.normLayer(layer);
   for (const [object,entity] of Object.entries(d.hooks.lampObject)) {

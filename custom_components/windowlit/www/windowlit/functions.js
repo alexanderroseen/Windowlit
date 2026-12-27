@@ -11,6 +11,9 @@ export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Pla
 export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
 const COST = { low: "light", average: "average", high: "heavy on the tablet" };
 
+// A list of aircraft, known by what is in it: the same test as in the file of the layer, which is not fetched before it is chosen.
+const AIRCRAFT = { kinds: { sensor: true, switch: true }, state: (s) => Object.entries(s.attributes || {}).some(([k, l]) => Array.isArray(l) && ((k === "flights" && !l.length) || l.some((f) => !!f && typeof f === "object" && [f.latitude, f.longitude].every((v) => v !== null && v !== "" && Number.isFinite(Number(v))) && "altitude" in f && ("heading" in f || "ground_speed" in f)))) };
+
 export function supportsDrawing(id, model, files = {}) {
   switch (id) {
     case "cameras": case "robots": return true;
@@ -34,10 +37,13 @@ export const FEATURES = [
   { id: "sun", nameLabel: "Real sun", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The sun where it is right now, in the right direction – light and shadows fall as in reality." },
   { id: "season", requires: ["plot"], nameLabel: "Season", group: "Appearance", cost: "low", standard: [0, 0, 1], description: "Choose now, spring, summer, autumn or winter: the grass, the leaves, the snow and the sun's path adapt. A sign says clearly when it is not the current state." },
   { id: "weather", nameLabel: "Weather", group: "Climate", cost: "high", standard: [0, 1, 1], description: "Rain and snowfall, trees moving in the wind, cloudiness and the outdoor temperature on the facade." },
+  { id: "aircraft", nameLabel: "Aircraft", group: "Time", cost: "average", standard: [0, 0, 0], own: true, description: "The five nearest aircraft that fly past, round the house in the direction and at the height above the horizon where they are seen from the home, with a thin line where they were. A sign says the airline, from and to, altitude and speed, and a tap tells the rest. Also in the screensaver. Needs a sensor in Home Assistant with a list of aircraft, such as the integration Flightradar24. Windowlit fetches nothing itself. Not with low picture quality." },   // own: the screensaver asks what is chosen
   { id: "climate", system: "heat", nameLabel: "Indoor climate", group: "Climate", cost: "low", standard: [0, 1, 1], description: "Temperature and humidity in every room. The Heat map button colours the floors by temperature, with the figure in every room." },
+  { id: "air-trails", system: "heat", nameLabel: "Warmth and air", group: "Climate", cost: "low", standard: [0, 0, 0], description: "A calm arrow through an opening shows which way warm air goes: from the warmer room to the cooler, up an open stair, and out through a window that is open. It is wider when the difference is greater, and dashed when nobody knows if the door is open. A fan, an air purifier or a heat pump that runs shows where it blows. The panel says the same in words. An estimate from the thermometers, not a measurement." },
   { id: "energy", system: "energy", nameLabel: "Power right now", group: "Climate", cost: "low", standard: [0, 0, 1], description: "How much the house uses now, the electricity price and which appliances use power – with the power in 3D." },
   { id: "time", nameLabel: "Time travel", group: "Time", cost: "average", standard: [1, 0, 1], description: "What happened? Drag back in time (24 h, 7 days or any day): lights, doors, locks and motion as they were, events in a list – and the sun and shadows on any day. Off in babysitter mode." },
   { id: "pattern", nameLabel: "Patterns → automation", group: "Time", cost: "low", standard: [0, 0, 1], admin: true, description: "Looks for habits in 14 days of history (e.g. the hall light turns on weekdays at 06:40) and opens HA's automation editor pre-filled. Nothing is saved until you save in HA." },
+  { id: "point-automation", nameLabel: "Sensor and light → automation", group: "Time", cost: "low", standard: [0, 0, 0], admin: true, description: "Tap a motion sensor, a door or a button in the house and then a light: the automation editor of Home Assistant opens, filled in. Also with two lists. Nothing is saved until you save there. Found under Plan → Automation." },
   { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for administrators only." },
   { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
   { id: "pets", nameLabel: "Pets", group: "Overview", cost: "low", standard: [0, 0, 0], description: "Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row." },
@@ -48,6 +54,7 @@ export const FEATURES = [
   { id: "rorligt", nameLabel: "Curtain and cover", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Curtains and the hot-tub cover in the picture stand as they do for real, open or closed. Only shown here, nothing is moved." },
   { id: "relocateLamps", nameLabel: "Move lights", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The button for moving lights and fixtures." },
   { id: "network", nameLabel: "The network (Wi-Fi, Zigbee, Z-Wave and Matter)", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. Where the router has sensors for it, the lines are thicker the more goes through them. The Zigbee, Z-Wave and Matter networks are reached from the same button when the home has them. Read only, nothing in the networks is changed." },
+  { id: "lamp-trail", nameLabel: "What turned on the light", group: "Planning", cost: "low", standard: [0, 0, 0], admin: true, description: "When an automation turns on a light, a trail of light runs once from the motion sensor, the door or the button that started it to the light. The box of the light says the same in words. Only when Home Assistant says for certain what started it. It shows where somebody moves: only for administrators, never on a screen for a child, a babysitter or a guest." },
   { id: "sensors", nameLabel: "Sensor planning", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places." },
   { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Administrators can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
   { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only administrators can change them (Add object, Change object)." },
@@ -76,9 +83,9 @@ export const FEATURES = [
 const KIND = {
   koll: ["everythingOk", "atHome", "bus", "climate", "energy", "cameras", "robots"],
   tools: ["find", "ga", "time", "pattern", "places", "relocateLamps", "planera", "items", "designer", "export", "photo", "surfaces"],
-  display: ["visanar", "tips", "idle", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage"],
+  display: ["visanar", "tips", "idle", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage", "point-automation"],
 };
-const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", zigbee: "planera", network: "planera", sensors: "planera" };
+const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", aircraft: "time", zigbee: "planera", network: "planera", "lamp-trail": "planera", sensors: "planera" };
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
@@ -92,6 +99,7 @@ export const LAYER_TEXT = {
   roomName: ["Room names", "Names, lit lights and temperature in the rooms."],
   pets: ["Pets", "Your dog or cat where its sensors say it is."],
   isOpen: ["Open", "Open doors and windows show as a coloured surface with a sign."],
+  "air-trails": ["Warmth and air", "Which way warm air goes between the rooms, estimated from the thermometers, and where fans blow."],
   compass: ["Compass", "Shows where north is. Tap it to turn the view so that north is up."],
   throughWall: ["See through walls", "The walls in front of the room fade away when you are close."],
   plotBoundary: ["Plot boundary", "The plot boundary with boundary markers in the corners."],
@@ -100,8 +108,10 @@ export const LAYER_TEXT = {
   sun: ["Real sun", "Light and shadows from where the sun is now."],
   season: ["Season", "Grass, leaves and snow for the chosen season."],
   weather: ["Weather", "Rain, snow, wind and clouds as outside right now."],
+  aircraft: ["Aircraft", "The aircraft that fly past, in the direction and at the height where they are seen from the home. The five nearest."],
   zigbee: ["Zigbee devices", "Where the Zigbee devices are in the house."],
   network: ["The network", "Wi-Fi, Zigbee, Z-Wave and Matter: how the devices reach each other."],
+  "lamp-trail": ["What turned on the light", "A trail of light from the sensor to the light it turned on. Only for administrators: it shows where somebody moves."],
   sensors: ["Sensor plan", "Where the house lacks sensors."],
 };
 
@@ -136,9 +146,9 @@ export const CHECK_PLOT = {
 
 export const PROFILER = {
   alla: { nameLabel: "All features" },
-  barnvakt: { nameLabel: "Babysitter", turnedOn: ["barnvakt"], allow: ["sun", "weather", "bus", "places", "tips", "goodnight", "bildlage", "idle", "roomName", "throughWall"],
+  barnvakt: { nameLabel: "Babysitter", turnedOn: ["barnvakt"], allow: ["sun", "weather", "bus", "places", "tips", "goodnight", "bildlage", "idle", "roomName", "throughWall", "visanar"],
     desc: "Rooms, lights, TV and Find. No locks, cameras, history or settings." },
-  barn: { nameLabel: "Child", turnedOn: ["goodnight"], allow: ["sun", "weather", "bus", "tips", "bildlage", "idle"],
+  barn: { nameLabel: "Child", turnedOn: ["goodnight"], allow: ["sun", "weather", "bus", "tips", "bildlage", "idle", "visanar"],   // visanar: what is shown only at Christmas is away in July here too
     desc: "The child's room and Good night. Only the lights in the child's room can be controlled." },
 };
 
@@ -219,13 +229,14 @@ export class Features {
     if (!this.fits(f)) return false;
     if (this.lent && this.lent.has(id) && this.admin && !f.profile) return true;
     const P = PROFILER[this.profile()];
-    const V = this.card._rest, turnedOn = alwaysDar(f) ? !this.concealed(id) : V && V.idling && f.kind === "layer" && !(id in this.loadUp) ? V.layer(id) : this.varde(id);
+    const V = this.card._rest, turnedOn = alwaysDar(f) ? !this.concealed(id) : V && V.idling && f.kind === "layer" && !f.own && !(id in this.loadUp) ? V.layer(id) : this.varde(id);
     if (P.turnedOn || P.allow) return (P.turnedOn || []).includes(id) || ((P.allow || []).includes(id) && turnedOn);
     return !f.profile && turnedOn && (!f.admin || this.admin || !!this.held?.has(id));
   }
 
   finns(id) {
     const f = META[id]; if (!f || !this.fits(f) || f.profile) return false;
+    if (id === "aircraft" && !this.varde(id) && !listsOf(this.hass).of(AIRCRAFT).length) return false;   // nothing to choose without a list, but a choice that is made can be taken back
     const P = PROFILER[this.profile()];
     if (P.turnedOn || P.allow) return (P.turnedOn || []).includes(id) || (P.allow || []).includes(id);
     return !f.admin || this.admin;
@@ -411,6 +422,7 @@ export class Features {
   }
   async apply() {
     if (!this.card._scen) return;
+    this.floors();
     if (!this.sysLib) await this.loadSystem();
     const job = [];
     for (const f of FEATURES) {
@@ -421,6 +433,18 @@ export class Features {
     await Promise.all(job);
     this.card._fnChanged && this.card._fnChanged();
   }
+
+  /** The floors of a drawn house, one at a time or apart: no feature to choose, for without them the furniture upstairs hangs in the air. Every screen has them. A home on one floor has its rooms apart there, and one with a single room fetches nothing. */
+  floors(h = this.hass) {
+    const k = this.card, d = k && k._data; if (!h || !d || !k._scen || !(this.storeys || d.drawn && (d.room || []).length > 1) || !this.storeys && Date.now() < (this.floorsAt || 0)) return;
+    const own = (this.storeys ||= this._floorFile(this.floorsNo || 0).then((m) => (this.storeys === own ? new m.default(k) : null)));
+    own.then((s) => { if (s && this.storeys === own) s.update(h); }).catch((e) => {
+      if (this.storeys !== own) return; console.error("sg-hus-3d: floors.js", e); if (k._storeys) return;
+      const n = this.floorsNo || 0; this.storeys = null; this.floorsNo = n + 1; this.floorsAt = Date.now() + Math.min(300e3, 15e3 * 2 ** n);   // asked for again by a later update
+    });
+  }
+  _floorFile(n) { return import("./fn/floors.js" + (n ? "#" + n : "")); }
+  _floorsAway() { const own = this.storeys; this.storeys = null; if (own) own.then((s) => s && s.stop()).catch(() => {}); }
 
   // Some browsers remember a file that could not be fetched for as long as the page is open: "#1" is the same file asked for anew.
   _fetch(id) {
@@ -458,7 +482,7 @@ export class Features {
     try { m && m.stop && m.stop(); } catch (e) { console.error(`sg-hus-3d: ${id}.stopp`, e); }
   }
 
-  haltAll() { clearTimeout(this._fullT); clearTimeout(this._againT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); }
+  haltAll() { clearTimeout(this._fullT); clearTimeout(this._againT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); this._floorsAway(); }
   // The administrator right was taken away while the card was open: move modes and planning close. A drawing that is not saved
   // stays open until it is closed, because closing it would throw the work away; Home Assistant refuses to save it anyway.
   adminGone() {
@@ -475,7 +499,7 @@ export class Features {
     else if (this._laterAdmin || this.held) { this.adminGone(); if (!this.held) again = true; }
     if (contact && this._laterContact === false && this.error.size) { this.error.clear(); this.toFetch.clear(); clearTimeout(this._againT); again = true; }   // a file that could not be fetched during the break
     this._laterProfile = p; this._laterAdmin = admin; this._laterContact = contact;
-    if (again) this.apply();
+    if (again) this.apply(); this.floors(h);
     for (const m of this.activeOnes.values()) if (m.update) try { m.update(h); } catch (e) { console.error(e); } }
   displayMode() { for (const m of this.activeOnes.values()) if (m.displayMode) try { m.displayMode(); } catch (e) { console.error(e); } }
   instant(t) { for (const m of this.activeOnes.values()) if (m.instant) try { m.instant(t); } catch (e) { console.error(e); } }

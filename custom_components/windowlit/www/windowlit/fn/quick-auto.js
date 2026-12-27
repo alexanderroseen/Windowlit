@@ -3,6 +3,7 @@
 import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
 import { seenRooms } from "./quick-areas.js";
+import { trackedCars } from "./movable.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
 const LOOK = 5;                       // raise when the drawing rules change: every home gets new pictures once
@@ -41,7 +42,7 @@ function hash(s) {
 export async function signature(k) {
   const saved = await Promise.all(SEEN.map(async (n) => { const v = await k._readOut(n), x = v == null || !KEEP[n] ? v : KEEP[n](v); return x == null || (typeof x === "object" && !Object.keys(x).length) ? null : x; }));
   const rooms = (k._data || {}).room || [], cut = seenRooms(rooms).size < rooms.filter((r) => Array.isArray(r.box)).length ? "one storey " : "";   // drawn with every storey in one picture before: once more
-  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + canonical(saved, STORED_NOT));
+  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : ""));
 }
 
 const job = (v) => { const o = obj(v); return { ...o, pending: o.pending || [], trash: o.trash || [], runs: o.runs || [] }; };

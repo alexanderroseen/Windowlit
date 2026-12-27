@@ -105,6 +105,12 @@ const WORK = new Map([
 const HEATS_WATER = /^(climate|water_heater)\./;
 /** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
 export const workOf = (type, ent) => { const kind = WORK.get(type) || ""; return kind === "bath" && ent && !HEATS_WATER.test(ent) ? "" : kind; };
+/* What has no sign, but a card of its own when it is tapped (fn/thing-card.js). */
+const CARDS = new Map([...types("cold", "fridge photoFridge twinDoorFridge freezerchest wineFridge"), ...types("oven", "ugn stove glassOven ovenBaseCabinet builtInMicrowave"), ...types("charger", "evCharger"), ...types("grill", "grill")]);
+/** What a tap on it can tell about, or "": what it does, or a car, a charger, a fridge, an oven or a grill. Everything else has a panel of its own, a menu, or the dialog of Home Assistant: the list is in tests/thing-card.test.mjs. */
+export const cardOf = (type, ent) => workOf(type, ent) || (kindOf(type) === "car" ? "car" : CARDS.get(type) || "");
+/** The car that belongs to the house file itself (car_place) and is not put out as a thing, as if it were one. null when the house has none, or for another entity. */
+export const houseCar = (k, ent) => { const e = k._data?.entityList?.car_place; return e && e === ent ? { type: "car", nameLabel: t(k._hass, "Car"), ent: e } : null; };
 /* The kinds of entity that say something about it, the usual one first. No switch for what heats the home, the water or the terrace, prints or shows a film: one tap in 3D would turn it on or off. A lock and an alarm only say how it is, and a tap never changes them.
    show: no sign, only its own lamp if it has one, and the word. thermo: a thermostat on the wall, only from what steers the heat, and a tap tells and never changes it. gauge: no sign, only its value in words.
    sauna, fish: a thermostat or a thermometer, and never a switch: a tap must not start a sauna. sprinkle, flow: no switch either, a tap must not start the water or a pump. salt: how much salt a water softener has left, or only whether it is running low. food: how much a pet feeder has left.
@@ -130,9 +136,9 @@ function airLevel(entity) {
 }
 const numberOf = (entity) => { const s = String(entity?.state ?? "").trim(); return s && Number.isFinite(Number(s)) ? Number(s) : null; };
 /* The value with its unit, as Home Assistant writes it for the person who looks: decimals, comma or point. */
-function reading(h, entity) {
+export function reading(h, entity, person = h) {
   try { if (h?.formatEntityState) return h.formatEntityState(entity); } catch { /* an older Home Assistant: written here */ }
-  return `${new Intl.NumberFormat(h?.locale?.language || h?.language || "en", { maximumFractionDigits: 2 }).format(numberOf(entity))} ${entity.attributes.unit_of_measurement}`;
+  return `${new Intl.NumberFormat(person?.locale?.language || person?.language || "en", { maximumFractionDigits: 2 }).format(numberOf(entity))} ${entity.attributes.unit_of_measurement}`;
 }
 /* An air purifier is most often connected to its fan. A sensor for the air in the same device then says how the air is: the one that is worst. */
 function airBeside(h, entity) {
@@ -243,16 +249,19 @@ function sauna(a, s) {
   return a.hvac_action ? x : { ...x, to, sign: "warming", word: "heating" };
 }
 const BUBBLES = /bubbl|bubbel|airjet|massage/, NOT_BUBBLES = /filt(er|re|ro)|heat|varm|chauff|calef|riscald/, words = (s) => plainName(s).replace(/\bair jet/g, "airjet");
-/** The switch for the bubbles of a bath, from the same device as its thermostat, or "". The name of the device is taken away first: "AirJet" in it says nothing about its filter. Without a switch that says so there are no bubbles. */
-export function bubblesOf(h, id) {
-  const reg = h?.entities, device = reg?.[id]?.device_id; if (!device) return "";
-  const dev = h.devices?.[device] || {}, own = [dev.name_by_user, dev.name].filter(Boolean).map(words), each = new Set(own.join(" ").split(" "));
+/** What an entity is called on its own device: its id, its name and its key, without the name of the device. "AirJet" in that name says nothing about the filter, and "outdoor unit" nothing about what a sensor in it measures. */
+export function partWords(h, id) {
+  const r = h?.entities?.[id], dev = h?.devices?.[r?.device_id] || {}, own = [dev.name_by_user, dev.name].filter(Boolean).map(words), each = new Set(own.join(" ").split(" "));
   /* The whole name when it is there, otherwise the words of it: "AirJet filter" of "AirJet Spa". */
   const rest = (text) => { const all = ` ${words(text)} `, cut = own.reduce((n, d) => n.replace(` ${d} `, " "), all); return cut !== all ? cut : all.split(" ").filter((w) => !each.has(w)).join(" "); };
+  return [rest(id.split(".")[1]), rest(h?.states?.[id]?.attributes?.friendly_name), words(r?.translation_key)].join(" ");
+}
+/** The switch for the bubbles of a bath, from the same device as its thermostat, or "". Without a switch that says so there are no bubbles. */
+export function bubblesOf(h, id) {
+  const reg = h?.entities, device = reg?.[id]?.device_id; if (!device) return "";
   return Object.values(reg).find((x) => {
     if (x.device_id !== device || !/^(switch|fan|binary_sensor)\./.test(x.entity_id)) return false;
-    const says = [rest(x.entity_id.split(".")[1]), rest(h.states?.[x.entity_id]?.attributes?.friendly_name), words(x.translation_key)].join(" ");
-    return BUBBLES.test(says) && !NOT_BUBBLES.test(says);
+    const says = partWords(h, x.entity_id); return BUBBLES.test(says) && !NOT_BUBBLES.test(says);
   })?.entity_id || "";
 }
 
@@ -272,7 +281,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
   if (kind === "food") { const n = numberOf(entity); return n !== null && n >= 0 && n <= 100 ? is("", `${Math.round(n)} %`) : rest; }
   if (kind === "leak") return s === "on" ? is("leak", "Leak") : s === "off" ? is("", "Dry") : rest;
   if (kind === "show") { const { known, v } = itemState(type, entity); if (!known) return rest;
-    const x = is("", SAYS[kindOf(type)]?.[+(v > 0)] || { lock: LATCH, alarm_control_panel: ALARM }[d]?.[s][1] || (kindOf(type) === "latch" ? LATCH[v ? "unlocked" : "locked"][1] : v ? "on" : "Switched off")); return kindOf(type) === "desk" && v > 0 && Number.isFinite(a.current_position) ? { ...x, also: `${Math.round(v * 100)} %` } : x; }   // its lamp shines, no sign
+    const x = is("", SAYS[kindOf(type)]?.[+(v > 0)] || { lock: LATCH, alarm_control_panel: ALARM }[d]?.[s]?.[1] || (kindOf(type) === "latch" ? LATCH[v ? "unlocked" : "locked"][1] : v ? "on" : "Switched off")); return kindOf(type) === "desk" && v > 0 && Number.isFinite(a.current_position) ? { ...x, also: `${Math.round(v * 100)} %` } : x; }   // its lamp shines, no sign
   if (kind === "post") { const x = post(type, d, a, s); return x ? is(...x) : rest; }
   if (kind === "litter") return LITTER.has(s) ? is(...LITTER.get(s)) : s === "offline" ? { ...rest, word: "Not responding" } : rest;
   if (d === "valve") return s === "closed" ? is("", "idle") : /^(open|opening|closing)$/.test(s) ? is(...WORKS[kind]) : rest;

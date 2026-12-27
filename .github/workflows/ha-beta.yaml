@@ -1,0 +1,59 @@
+name: Home Assistant beta
+# Home Assistant has a beta during the week before each monthly release, from a Wednesday. This asks every Thursday whether there is
+# one, and tests Windowlit only then: once a month, with six days left to mend what broke. A red run is mailed by GitHub, and its
+# summary says what broke in the beta and works in the version everybody has.
+on:
+  schedule:
+    - cron: "0 5 * * 4"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Home Assistant version to test, for example 2027.1.0b2. Empty: the beta there is now"
+        type: string
+        default: ""
+permissions:
+  contents: read
+jobs:
+  beta:
+    # Off until the repository has a variable HA_BETA with the value on. By hand it always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.HA_BETA == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is there a beta?
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python3 .github/scripts/ha_beta.py plan "$VERSION" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.plan.outputs.beta != ''
+        with:
+          python-version: ${{ steps.plan.outputs.stable_python }}
+      - name: Test the version everybody has
+        if: steps.plan.outputs.beta != ''
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.plan.outputs.stable }}
+        run: |
+          python -m venv "$RUNNER_TEMP/stable"
+          "$RUNNER_TEMP/stable/bin/pip" install --quiet "homeassistant==$VERSION"
+          "$RUNNER_TEMP/stable/bin/python" .github/scripts/ha_beta.py run "$RUNNER_TEMP/stable.json"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.plan.outputs.beta != ''
+        with:
+          python-version: ${{ steps.plan.outputs.beta_python }}
+      - name: Test the beta
+        if: steps.plan.outputs.beta != ''
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.plan.outputs.beta }}
+        run: |
+          python -m venv "$RUNNER_TEMP/beta"
+          "$RUNNER_TEMP/beta/bin/pip" install --quiet "homeassistant==$VERSION"
+          "$RUNNER_TEMP/beta/bin/python" .github/scripts/ha_beta.py run "$RUNNER_TEMP/beta.json"
+      - name: Say what broke
+        if: steps.plan.outputs.beta != ''
+        run: python .github/scripts/ha_beta.py compare "$RUNNER_TEMP/stable.json" "$RUNNER_TEMP/beta.json"

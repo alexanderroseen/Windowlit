@@ -7,6 +7,7 @@ import { planMode, triangles, inside, drawerY, buildHouse, normPlan } from "./pl
 import { along as edge, drawnHeights, groundRise, refine } from "./ground-height.js";
 import { kerb } from "./kerb.js";
 import { kerbFields } from "./edge-fields.js";
+import { groundMarks, normHeights } from "./ground-levels.js";
 
 const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "pool", "water"];
 const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString", "kerb"];
@@ -30,6 +31,7 @@ const itemList = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "o
 const nameId = (x, i, p) => (typeof x.id === "string" && /^[A-Za-z0-9-]{1,30}$/.test(x.id) ? x.id : p + (i + 1));
 /** A plant in the home's own list, which has an id of its own and no entity. */
 const plantId = (v) => (typeof v === "string" && /^[\w-]{1,60}$/.test(v) ? v : undefined);
+const LAMP = "(?:light|switch)";   // a string or a spotlight is often in a smart plug
 const ent = (v, domain) => (typeof v === "string" && new RegExp(`^${domain}\\.[a-z0-9_]{1,80}$`).test(v) ? v : undefined);
 
 export function normOutdoor(plan) {
@@ -47,7 +49,7 @@ export function normOutdoor(plan) {
   });
   itemList(plan.lines).forEach((m, i) => {
     const p = line(m.p, 2);
-    if (p && LINES.includes(m.sort)) u.lines.push({ id: nameId(m, i, "l"), sort: m.sort, p, h: number(m.h, 0.2, 3, m.sort === "privacyScreen" ? 1.8 : 1.1), ent: ent(m.ent, "light"), ...(m.sort === "kerb" ? kerbFields(m) : {}) });
+    if (p && LINES.includes(m.sort)) u.lines.push({ id: nameId(m, i, "l"), sort: m.sort, p, h: number(m.h, 0.2, 3, m.sort === "privacyScreen" ? 1.8 : 1.1), ent: ent(m.ent, LAMP), ...(m.sort === "kerb" ? kerbFields(m) : {}) });
   });
   itemList(plan.tree).forEach((m) => {
     if (!point([m.x, m.z]) || !SPECIES_LIST[m.species]) return;
@@ -55,29 +57,30 @@ export function normOutdoor(plan) {
     u.tree.push({ species: m.species, x: m.x, z: m.z, h: number(m.h, 0.5, 30, m.species === "shrub" ? 1.2 : 5), r: number(m.r, 0.2, 10, 0), nameLabel, ent: ent(m.ent, "sensor") || plantId(m.ent),
       lamps: list2(m.lamps) });
   });
-  u.height = itemList(plan.height).filter((h) => point([h.x, h.z])).map((h) => ({ x: h.x, z: h.z, h: number(h.h, -10, 10, 0) }));
+  u.height = normHeights(plan.height);
   u.beds = normBeds(plan.beds);
   for (const b of u.beds) u.mark.push({ id: `bed_${b.id}`, sort: "flowerbed", p: b.p, depth: 1.4 });
   return u;
 }
-const list2 = (v) => (Array.isArray(v) ? v.map((x) => ent(x, "light")).filter(Boolean).slice(0, 8) : []);
+const list2 = (v) => (Array.isArray(v) ? v.map((x) => ent(x, LAMP)).filter(Boolean).slice(0, 8) : []);
 
 export const heightAt = (points, x, z, house) => groundRise({ mark: { heights: drawnHeights(points, house) } }, x, z);
 
 export function buildGround(d, plan, yard) {
   const u = normOutdoor(plan), { bx, m } = planMode(plan);
   const house = [...m([bx[0], bx[1]]), ...m([bx[2], bx[3]])], mark = d.mark.level;
-  const points = u.height.map((h) => { const [x, z] = m([h.x, h.z]); return { x, z, h: h.h }; });
+  const sloping = u.height.length > 0;
   const [x0, z0, x1, z1] = d.mark.plot;
   // a drawn plot ends at its boundary: a rectangle around it would cover the street outside
   let ring = u.plot && u.plot.length > 2 ? u.plot.map(m) : [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
-  if (points.length) Object.assign(d.mark, { heights: drawnHeights(points, house), outline: ring });
+  if (sloping) Object.assign(d.mark, { heights: groundMarks(u.height, plan, m, house), outline: ring });
   const H = (x, z) => groundRise(d, x, z);
-  const cm = (v) => Math.round(v * 100), high = points.length || u.mark.some((q) => q.h != null) ? (v) => Math.round(v * 1000) / 10 : cm;   // a slope is not cut into steps of a centimetre
+  const cm = (v) => Math.round(v * 100), high = sloping || u.mark.some((q) => q.h != null) ? (v) => Math.round(v * 1000) / 10 : cm;   // a slope is not cut into steps of a centimetre
+  const thin = mark > -0.035 ? (0.035 - mark) / 0.07 : 1;   // the floor is as low as the ground: what is laid under a wall must not come up through it
   const newItem = (n, mat, part, snow) => { d.object.push({ n, d: part.map((q) => ({ m: mat, ...q })) }); if (snow) d.snow[n] = SNOW; };
 
   const surface = (pp, over, under) => {
-    const { p, i } = points.length ? refine(pp, triangles(pp), H) : { p: pp, i: triangles(pp) }, rim = edge(d, pp, { closed: true }), n = p.length, pos = [], idx = i.slice();
+    const { p, i } = sloping ? refine(pp, triangles(pp), H) : { p: pp, i: triangles(pp) }, rim = edge(d, pp, { closed: true }), n = p.length, pos = [], idx = i.slice();
     for (const [x, z] of p) pos.push(cm(x), high(mark + over + H(x, z)), cm(z));
     for (const [x, z, h] of rim) pos.push(cm(x), high(mark + over + h), cm(z));
     for (const [x, z, h] of rim) pos.push(cm(x), high(mark + under + h), cm(z));
@@ -102,22 +105,23 @@ export function buildGround(d, plan, yard) {
   };
 
   if (u.plot) d.plotBoundary = u.plot.map((q) => m(q).map((v) => Math.round(v * 100) / 100));
-  if (u.plot || points.length) {
+  if (u.plot && (plan.measure || {})["plot:drawn"]) d.plotBoundary_measured = true;   // ticked in the measuring guide: its measures no longer say about (dimensions.js)
+  if (u.plot || sloping) {
     const old = d.object.findIndex((o) => o.n === "ground_plot");
     if (old >= 0) d.object.splice(old, 1);
     if (ring.reduce((s, [x, z], i) => { const [a, b] = ring[(i + 1) % ring.length]; return s + x * b - a * z; }, 0) > 0) ring = ring.slice().reverse();
     newItem("ground_plot", "mark", [surface(ring, -0, -0.02)], true);
   }
   for (const y of u.mark) {
-    const pp = y.p.map(m), over = y.h ?? surfaceHeight(y.sort), pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`, water = isWet(y.sort);
+    const pp = y.p.map(m), over = y.h ?? surfaceHeight(y.sort) * thin, pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`, water = isWet(y.sort);
     const mat = water ? "water" : y.colour ? `fm_${y.colour.slice(1)}__${y.sort}` : y.sort; if (y.colour) d.material[mat] = { c: y.colour };   // the texture is read after the two underscores
     newItem(n, mat, [surface(pp, over, y.h == null ? over - 0.02 : Math.min(over - 0.02, -0.01))], !water); if (y.snow) d.object[d.object.length - 1].cleared = y.snow === "cleared";   // one that lies high has an edge all the way down
     if (pool) newItem(`mark_kant_${y.id}`, "tiles", pp.map((q, k) => bit(q, pp[(k + 1) % pp.length], 0.3, 0, over + 0.08)), true);
   }
 
-  const againstWall = (q) => plan.wallList.some((w) => {
+  const againstWall = (q, reach = 0.15) => plan.wallList.some((w) => {
     const a = m(w.a), b = m(w.b), dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz) <= w.t / 2 + 0.15;
+    return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz) <= w.t / 2 + reach;
   });
   for (const y of u.deck) {
     const pp = y.p.map(m), h = Math.max(0.05, y.h), mx = pp.reduce((s, q) => s + q[0], 0) / pp.length, mz = pp.reduce((s, q) => s + q[1], 0) / pp.length;
@@ -128,6 +132,19 @@ export function buildGround(d, plan, yard) {
     // a colour of its own: boards in that colour, named as a model from the catalogue names them (material-names.js)
     const wood = y.colour ? `fm_${y.colour.slice(1)}__wood` : "wood"; if (y.colour) d.material[wood] = { c: y.colour };
     newItem(`dack_${y.id}`, wood, [{ p: pos, i: idx }], true);
+    // a deck that lies high stands on posts, just inside its edge and at most 2.4 m apart. None where the wall of the house carries it
+    if (h > 0.5) {
+      const legs = [];
+      pp.forEach((a, k) => {
+        const b = pp[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.3) return;
+        const nx = -(b[1] - a[1]) / L * 0.1, nz = (b[0] - a[0]) / L * 0.1, side = inside([(a[0] + b[0]) / 2 + nx, (a[1] + b[1]) / 2 + nz], pp) ? 1 : -1, count = Math.max(1, Math.ceil((L - 0.2) / 2.4));
+        for (let i = 0; i <= count; i++) {
+          const [x, z] = along(a, b, 0.1 + (L - 0.2) * i / count), q = [x + nx * side, z + nz * side], top = g + h - 0.15 - mark - H(...q);
+          if (top > 0.2 && inside(q, pp) && !againstWall(q, 0.4) && !legs.some((l) => Math.hypot(l.q[0] - q[0], l.q[1] - q[1]) < 0.5)) legs.push({ q, top });
+        }
+      });
+      if (legs.length) newItem(`dackben_${y.id}`, wood, legs.map((l) => post(l.q, 0, l.top)));
+    }
     const tr = y.stairs && h > 0.2 ? y.stairs : null, railings = [];
     pp.forEach((a, k) => {
       const b = pp[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -161,7 +178,7 @@ export function buildGround(d, plan, yard) {
     } else if (l.sort === "fence") newItem(`staket_${l.id}`, "wood", seg.flatMap(([a, b]) => theRow(a, b, 0, l.h, [l.h * 0.25, l.h * 0.6, l.h - 0.07], 0.04)));
     else {
       const [nameLabel, mat, w] = l.sort === "hedge" ? ["hedge", "hedge", 0.6] : l.sort === "masonry" ? ["masonry", "masonry", 0.25] : ["protection", "wood", 0.08];
-      newItem(`${nameLabel}_${l.id}`, mat, seg.flatMap(([a, b]) => parts(a, b, points.length ? 2 : 1000).map(([p, q]) => bit(p, q, w, 0, l.h))), l.sort !== "privacyScreen");
+      newItem(`${nameLabel}_${l.id}`, mat, seg.flatMap(([a, b]) => parts(a, b, sloping ? 2 : 1000).map(([p, q]) => bit(p, q, w, 0, l.h))), l.sort !== "privacyScreen");
     }
   }
 

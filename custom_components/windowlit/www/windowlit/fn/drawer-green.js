@@ -5,7 +5,11 @@ import { DRAWING_COLOR as RF } from "./style.js";
 import { OUTDOOR } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
 import { say, byName } from "./lang.js";
+import { lampChoices } from "./lamp-choices.js";
+import { heightMethods } from "./drawer-heights.js";
+import { lengthM, num, one, r2, readLine, text } from "./drawer-numbers.js";
 import { KERB_LINE, kerbChange, kerbHtml, newKerb } from "./drawer-edges.js";
+import { crownRadius } from "./tree-shapes.js";
 
 const LINE = {
   fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Wall", 0.6, MATERIAL.masonry.c, []],
@@ -18,27 +22,21 @@ const SPECIES = {
   pine: ["Pine", 12, TIP], spruce: ["Spruce", 10, TIP], birch: ["Birch", 12, CIRCULAR], rowan: ["Rowan", 6, CIRCULAR], maple: ["Maple", 9, CIRCULAR],
   young: ["Young tree", 3, CIRCULAR], thuja: ["Thuja", 2, TIP], shrub: ["Shrub", 1.2, '<ellipse cx="12" cy="15" rx="9" ry="7"/>'],
 };
-export const num = (v) => { const s = String(v == null ? "" : v).replace(",", ".").replace("−", "-").trim(), n = Number(s); return s && Number.isFinite(n) ? n : NaN; };
-export const r2 = (x) => Math.round(x * 100) / 100;
-export const lengthM = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const points = (s) => String(s).split("\n").filter((r) => r.trim()).map((r) => r.split(";").map(num));
-const valid = (p, n) => (p.length === n && p.every((v) => Math.abs(v) <= 200) ? p.map(r2) : null);
-export const readLine = (s, min = 2) => { const p = points(s).map((q) => valid(q, 2)); return p.length >= min && p.length <= 64 && p.every(Boolean) ? p : null; };
-const one = (s) => { const p = points(s); return p.length === 1 ? valid(p[0], 2) : null; };
-export const text = (p) => p.map((q) => `${number(q[0], 2)}; ${number(q[1], 2)}`).join("\n");
+export { num, r2, lengthM, readLine, text };
 export const choice = (itemList, now) => itemList.map(([x, n]) => `<option value="${esc(x)}"${x === now ? " selected" : ""}>${esc(n)}</option>`).join("");
 
 const TREE_LAMPS = 8;   // as many as planbuild-ground.js keeps
 export const GREENERY_TOOLS = [["tlinje", "Fence and hedge"], ["ttrad", "Tree"], ["thojd", "Height"]];
 
 export const greeneryMethods = {
+  ...heightMethods,
   greeneryLine() { return this._lineSort || "fence"; },
   greenerySpecies() { return this._treeSpecies || "birch"; },
   greeneryHa(domain, now) {
-    const s = ((this.k._hassLive || this.k._hass) || {}).states || {};
-    const ids = Object.keys(s).filter((id) => id.startsWith(domain + ".") && (domain === "light" || (s[id].attributes || {}).device_class === "moisture" || /soil|jordfukt|vaxt|plant/.test(id)));
+    const h = this.k._hassLive || this.k._hass || {}, s = h.states || {}; if (domain === "light") return [["", "No lamp"], ...lampChoices(h, now)];
+    const ids = Object.keys(s).filter((id) => id.startsWith(domain + ".") && ((s[id].attributes || {}).device_class === "moisture" || /soil|jordfukt|vaxt|plant/.test(id)));
     if (now && !ids.includes(now)) ids.push(now);
-    return [["", domain === "light" ? "No lamp" : "No sensor"], ...ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => byName(a[1], b[1]))];
+    return [["", "No sensor"], ...ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => byName(a[1], b[1]))];
   },
 
   greeneryPanel(v) {
@@ -53,16 +51,13 @@ export const greeneryMethods = {
       return `<div class="rtsorter" role="group" aria-label="Tree species">${chips(this.greenerySpecies(), Object.entries(SPECIES).map(([x, a]) => [x, a[0], `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">${a[2]}</svg>`]), "species")}</div>
         <p class="rthj">Tap where the tree stands. Change height, crown and plant sensor in the list.</p>`;
     }
-    if (v === "thojd") {
-      return `<label for="rtug-h">The ground here is (metres above the house)<input id="rtug-h" data-ute="gmark:" inputmode="decimal" value="${esc(number(this._groundH == null ? 0.5 : this._groundH, 2))}" autocomplete="off"></label>
-        <p class="rthj">Type the height, then tap the point. Lower ground is written with minus.</p>`;
-    }
+    if (v === "thojd") return this.heightPanel();
     return "";
   },
   greeneryCount() { const p = this.plan; return say("{a} lines, {b} trees, {c} heights", { a: (p.lines || []).length, b: (p.tree || []).length, c: (p.height || []).length }); },
   greeneryList(v) {
     const pl = this.plan;
-    const fresh = v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(LINE[this.greeneryLine()][0]).toLowerCase() }))}</button>`
+    const fresh = v === "thojd" && this.heightShape() ? this.heightFresh() : v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(LINE[this.greeneryLine()][0]).toLowerCase() }))}</button>`
       : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${esc(say(v === "ttrad" ? "New tree: place (x; y in metres)" : "New height point: place (x; y in metres)"))}<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(v === "ttrad" ? SPECIES[this.greenerySpecies()][0] : "Height point").toLowerCase() }))}</button>` : "";
     const field = (id, label, outdoor, varde) => `<label for="${id}">${label}<input id="${id}" data-ute="${outdoor}" inputmode="decimal" value="${esc(varde)}" autocomplete="off"></label>`;
     const lines = (pl.lines || []).map((l, i) => {
@@ -80,8 +75,7 @@ export const greeneryMethods = {
         ${this.treePlant(t, i)}
         ${field(`rtug-tp-${i}`, "Place (x; y in metres)", `gtp:${i}`, text([[t.x, t.z]]))}<button type="button" class="rtk" data-kr="outdoor:gbort:tree.${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
-    const height = (pl.height || []).map((h, i) => `<div class="rtpost" role="group" aria-label="${esc(say("Height point {n}", { n: i + 1 }))}">${field(`rtug-hh-${i}`, esc(say("Height point {n} ({a}): metres above the house", { n: i + 1, a: `${number(h.x, 1)}; ${number(h.z, 1)}` })), `ghh:${i}`, number(h.h, 2))}
-      <button type="button" class="rtk" data-kr="outdoor:gbort:height.${i}">${esc(say("Remove height point {n}", { n: i + 1 }))}</button></div>`).join("");
+    const height = this.heightList();
     return fresh + lines + tree + height;
   },
 
@@ -101,10 +95,12 @@ export const greeneryMethods = {
   greeneryClick(a, v) {
     const again = (kr) => { this.drawSide(); const b = this.dlg.querySelector(`[data-kr="outdoor:${kr}:${v}"]`); if (b) b.focus(); };
     if (a === "line") { this._lineSort = v; this.roomP = null; again("line"); this.draw(); return true; }
+    if (a === "hform") return this.heightChoose(v);
     if (a === "species") { this._treeSpecies = v; again("species"); return true; }
     if (a === "fresh") {
       const f = this.dlg.querySelector("#rtug-ny"), s = f ? f.value : "";
       if (this.tools === "tlinje") { const p = readLine(s); if (!p) this.notify("Enter at least two points, one per line, as x; y in metres.", true); else this.greeneryAddLine(p); return true; }
+      if (this.heightShape()) { const line = this.heightShape() === "line", p = readLine(s, line ? 2 : 3); if (!p) this.notify(line ? "Enter at least two points, one per line, as x; y in metres." : "Enter at least three corners, one per line, as x; y in metres.", true); else this.heightAdd(p); return true; }
       const p = one(s); if (!p) this.notify("Enter the position as x; y in metres.", true); else if (this.tools === "ttrad") this.greeneryAddTree(p); else this.greeneryAddHeight(p);
       return true;
     }
@@ -132,7 +128,7 @@ export const greeneryMethods = {
     else if (a === "gth") { const n = num(t.value); if (!(n >= 0.5 && n <= 30)) return error("The tree height must be between 0.5 and 30 metres."); fresh = { h: r2(n) }; }
     else if (a === "gtr") { const n = t.value.trim() ? num(t.value) : 0; if (!(n === 0 || (n >= 0.4 && n <= 20))) return error("The crown width must be between 0.4 and 20 metres, or empty."); fresh = { r: r2(n / 2) }; }
     else if (a === "gtp") { const p = one(t.value); if (!p) return error("Enter the position as x; y in metres."); fresh = { x: p[0], z: p[1] }; }
-    else if (a === "ghh") { const n = num(t.value); if (!(n >= -10 && n <= 10)) return error("The height must be between −10 and 10 metres."); fresh = { h: r2(n) }; }
+    else if (a === "ghh" || a === "ghp") { fresh = this.heightField(a, x, t); if (typeof fresh === "string") return error(fresh); }
     else return false;
     this.before(); Object.assign(x, fresh); this.outdoorNewItem(); return true;
   },
@@ -151,13 +147,14 @@ export const greeneryMethods = {
     this.outdoorNewItem(); this.modeKey(say("{a} at {b}.", { a: say(SPECIES[species][0]), b: `${number(x, 1)}; ${number(z, 1)}` }), true);
   },
   greeneryAddHeight([x, z]) {
-    const pl = this.plan, itemList = pl.height || [], h = this._groundH == null ? 0.5 : this._groundH, i = itemList.findIndex((q) => lengthM([q.x, q.z], [x, z]) < 0.5);
+    const pl = this.plan, itemList = pl.height || [], h = this._groundH == null ? 0.5 : this._groundH, i = itemList.findIndex((q) => !q.p && lengthM([q.x, q.z], [x, z]) < 0.5);
     if (i < 0 && itemList.length >= OUTDOOR.height) { this.modeKey(say("At most {n} heights.", { n: OUTDOOR.height }), true); return; }
     this.before(); pl.height = i < 0 ? [...itemList, { x, z, h }] : itemList.map((q, k) => (k === i ? { ...q, h } : q));
     this.outdoorNewItem(); this.modeKey(say("The ground at {a} lies {b} m above the house.", { a: `${number(x, 1)}; ${number(z, 1)}`, b: number(h, 2) }), true);
   },
   greeneryPoint(p) {
     if (this.tools === "ttrad") { this.greeneryAddTree(p.map(r2)); return true; }
+    if (this.heightShape()) return this.heightPoint(p);
     if (this.tools === "thojd") { this.greeneryAddHeight(p.map(r2)); return true; }
     const R = this.roomP, q = p.map(r2);
     if (R && R.length >= 2 && lengthM(q, R[R.length - 1]) < 0.15) { this.greeneryAddLine(R); return true; }
@@ -182,15 +179,11 @@ export const greeneryMethods = {
       label(nameLabel, l.p.slice(0, 2));
     }
     for (const t of pl.tree || []) {
-      const species = SPECIES[t.species] || SPECIES.young, [a, b] = this.toSk([t.x, t.z]), r = Math.max(7, (t.r || Math.min(3, t.h * 0.22)) * s);
+      const species = SPECIES[t.species] || SPECIES.young, [a, b] = this.toSk([t.x, t.z]), r = Math.max(7, (t.r || crownRadius(t.species === "shrub" ? "young" : t.species, t.h)) * s);
       x.globalAlpha = 0.7; x.fillStyle = MATERIAL.hedge.c; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.globalAlpha = 1;
       x.strokeStyle = RF.text; x.lineWidth = 1.5; x.beginPath(); x.arc(a, b, r, 0, 7); x.stroke(); x.beginPath(); x.arc(a, b, 2, 0, 7); x.stroke();
       if (r > 14) label(species[0], [[t.x, t.z]]);
     }
-    for (const h of pl.height || []) {
-      const [a, b] = this.toSk([h.x, h.z]);
-      x.strokeStyle = RF.text; x.lineWidth = 2; x.beginPath(); x.moveTo(a - 6, b); x.lineTo(a + 6, b); x.moveTo(a, b - 6); x.lineTo(a, b + 6); x.stroke();
-      label(`${h.h > 0 ? "+" : ""}${number(h.h, 1)} m`, [[h.x, h.z + 16 / s]]);
-    }
+    this.heightDraw(x, label);
   },
 };

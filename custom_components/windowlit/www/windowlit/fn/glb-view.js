@@ -3,6 +3,7 @@
 import { THREE } from "../overview.js";
 import { command, modelFile } from "./commands.js";
 import { say, why } from "./lang.js";
+import { placed } from "./two-places.js";
 const nameOf = (r) => r && (r.name || r.namn);   // "namn": the name up to 0.2.5
 const MAX = 8 * 1024 * 1024, persisted = new Map();
 const hass = (k) => k._hass?.demo ? null : k._hassLive || k._hass;
@@ -50,7 +51,7 @@ export function show(k) {
       const s = sz.getSize(new THREE.Vector3()), middle = sz.getCenter(new THREE.Vector3()), [b, d, h] = f.m.map((v) => v / 100);
       if (![s.x,s.y,s.z].every(v=>Number.isFinite(v) && v>0)) throw new Error("the measures are not valid");
       inner.scale.set(b / (s.x || 1), h / (s.y || 1), d / (s.z || 1)); inner.position.set(-middle.x * inner.scale.x, -middle.y * inner.scale.y, -middle.z * inner.scale.z);
-      g.add(inner); g.rotation.y = ((f.aimDir || 0) * Math.PI) / 180; drawer.worldToLocal(c); g.position.copy(c);
+      g.add(inner); g.rotation.y = ((placed(k, f).aimDir || 0) * Math.PI) / 180; drawer.worldToLocal(c); g.position.copy(c);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = drawer.castShadow; o.receiveShadow = drawer.receiveShadow; } });
       const originals=k._meshPerName[id].map(mesh=>{
         const original=mesh.material, clone=original.clone();

@@ -1,0 +1,40 @@
+{
+"rooms": {
+"none": "quartos? (?:d[aeo]s? |para )?(?:hóspedes?|visitas?|costura|jogos|brinquedos|brincar)|suítes? de (?:hóspedes|visitas)|salas? (?:de|dos?|das?) (?!estar|jantar|tv|televisão|visitas?|convívio|família|almoço|refeições|estudos?|trabalho|ginástica|musculação|treinos?|exercícios?|banho)[a-z]+|sala (?:técnica|multiusos)|salão de [a-z]+|jardim de inverno|casa d[ae]s? (?:máquinas|caldeira)|entrada da garagem",
+"storage": "despensas?|dispensas?|arrumos|arrecadaç(?:ão|ões)|closets?|depósito|roupeiro|rouparia|armário|barracão|barraco|galpão|oficina|casa de (?:arrumos|ferramentas)|casinha de ferramentas|quarto de (?:arrumos|despejo|vestir|bagunça)|quartinho(?: da bagunça)?",
+"garage": "garag(?:em|ens)",
+"sauna": "saunas?",
+"kitchen": "cozinhas?|cozinha*|copa|kitchenette|kitchenet|quitinete",
+"bath": "casas? de banho|quartos? de banho|wc|banheiros?|lavabos?|sanitários?|instalaç(?:ão|ões) sanitárias?|toaletes?|toilettes?|duches?|chuveiro",
+"laundry": "lavandarias?|lavanderias?|área de serviço|quarto de (?:passar|engomar)",
+"stairs": "escadas?|escadaria|caixa de escadas?",
+"office": "escritórios?|home office|gabinete|(?:sala|quarto|canto) de (?:estudos?|trabalho)",
+"gym": "ginásio|academia|(?:sala|quarto|canto) de (?:ginástica|musculação|treinos?|exercícios?)",
+"bedroom": "quartos?|suítes?|dormitórios?|berçário|alcova",
+"hall": "corredor(?:es)?|entrada|vestíbulo|átrio|antecâmara|patamar|hol",
+"living": "salas?|salão|salinha|living",
+"outdoors": "terraços?|varandas?|sacadas?|marquise|pátios?|alpendres?|telheiros?|quintal|jardim|jardins|churrasqueira|área gourmet|exterior|deck"
+},
+"lamps": {
+"outdoorSpot": "projetor(?:es)?|holofotes?|refletor(?:es)?",
+"outdoorLamp": "lanternas?|lampião|lampiões|(?:luz|luzes|candeeiros?|luminárias?|lâmpadas?|apliques?|arandelas?) (?:exterior(?:es)?|externas?|de (?:exterior|jardim|rua))|poste*",
+"list": "(?:fitas?|tiras?|barras?|perfil) (?:de )?(?:led|leds|luz)|led strip|sanca",
+"lightString": "cord(?:ão|ões) de (?:luz|luzes|lâmpadas)|luz(?:es|inhas) de natal|luzinhas|pisca ?pisca|varal de (?:luz|luzes|lâmpadas)|grinaldas?|guirlandas?|cortina de (?:luz|luzes|led)",
+"floorLamp": "(?:candeeiros?|luminárias?|abajur|abajour|lâmpadas?|luz) (?:de |do )?(?:pé|chão|piso|coluna)|candeeiro alto",
+"tableLamp": "(?:candeeiros?|luminárias?|lâmpadas?|luz|lamparina) (?:d[aeo] )?(?:mesa(?! de jantar)|mesinha|cabeceira|secretária|escrivaninha|leitura)|abajur*|abajour*|candeeiro de noite|luz (?:de presença|noturna)",
+"wallLamp": "apliques?|arandelas?|(?:luz|candeeiros?|luminárias?|lâmpadas?) (?:de |da |na )?parede",
+"spot": "spots?|focos?|embutidos?|luz(?:es)? (?:embutidas?|encastradas?)|trilho*",
+"lightBulb": "d[eo] te(?:c|)to|no te(?:c|)to|plafon*|lustres?|pendentes?|suspens(?:o|a|os|as|ão)|candelabro"
+},
+"machines": {
+"none": "secador(?:a)? de (?:cabelo|mãos)|estendal|varal|lava ?loiças?|cestos?|exaustor*|coifa|tábua|lavandaria|lavanderia|quarto|sala|casa|pia|escorredor|corda",
+"both": "(?:máquinas? (?:de )?)?lavar?(?: roupa)? e (?:de )?seca*|lava ?seca|lavadora (?:e )?secadora|lavasecadora",
+"dish": "(?:máquinas?|máq) (?:d[ae] )?(?:lavar )?(?:a )?(?:loiças?|louças?|pratos)|lava ?louças?|lavadora de (?:louças?|pratos)",
+"washer": "(?:máquinas?|máq) (?:d[ae] )?(?:lavar(?: a)? ?)?roupas?|(?:máquinas?|máq) (?:de )?lavar|lavadoras?|lava ?roupas?|tanquinho",
+"dryer": "(?:máquinas?|máq) (?:de )?secar(?: a)?(?: roupas?)?|secadoras?|secador de roupas?",
+"micro": "micro ?ond*|forno (?:de )?micro ?ond*",
+"oven": "fornos?|forninho|fogão",
+"freezer": "congelador*|freezer|arcas? (?:congelador*|frigorífica|vertical|horizontal|de congelação)",
+"fridge": "frigoríficos?|geladeiras?|refrigerador*|frigobar|minibar|combinado"
+}
+}

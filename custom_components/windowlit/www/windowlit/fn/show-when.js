@@ -25,9 +25,8 @@ export default {
     }
     a && k._drawNow();
 
-    for (const [n, f, c, a] of [["lv", "./living.js", Object.keys(L).length, L], ["vn", "./floors.js", k._data.drawn]])
-      (this[n] || c) && (this[n] ||= import(f).then(m => new m.default(k))).then(l => this.k && l.update(h, a));
+    (this.lv || Object.keys(L).length) && (this.lv ||= import("./living.js").then(m => new m.default(k))).then(l => this.k && l.update(h, L));
   },
   show(n, v) { for (const m of this.k._meshPerName[n] || []) m.visible = !!v; this.hiddenOnes[v ? "delete" : "add"](n); return 1; },
-  stop() { const k = this.k; if (!k?._meshPerName) return; for (const n of this.hiddenOnes || []) this.show(n, 1); for (const n of ["lv", "vn"]) this[n]?.then(l => l.stop()), this[n] = null; this.hiddenOnes = null; k._scen && k._drawNow() },
+  stop() { const k = this.k; if (!k?._meshPerName) return; for (const n of this.hiddenOnes || []) this.show(n, 1); this.lv?.then(l => l.stop()); this.lv = null; this.hiddenOnes = null; k._scen && k._drawNow() },
 };

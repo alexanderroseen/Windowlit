@@ -48,7 +48,7 @@ export class StringStart {
       if (this.stopped) return null;
       this.unsubscribe?.(); this.unsubscribe = null;
       this.real = new m.PlantStrings(this.k, this.lampColor);
-      this.real.start();
+      this.real.begun = this.real.start();
       return this.real;
     }).catch(e => { this.loading = null; this.failed = false; throw e; });
   }

@@ -1,6 +1,33 @@
 # Networks: Wi-Fi, Zigbee, Z-Wave and Matter
 
-The network view is under **Plan → Network** in the 3D card. It only reads; nothing in your networks is changed.
+See why the bedroom has bad Wi-Fi, and which device has lost its way. The networks are drawn in your house, from room to room. The view is under **Plan → Network** in the 3D card and is for administrators. It only reads; nothing in your networks is changed.
+
+Want to look first? The example home has a made-up Wi-Fi and Zigbee network, and everything here works in it.
+
+## The Wi-Fi map
+
+Choose **Plan → Network**, then **Wi-Fi network**. A line goes from each access point to the next, and to the devices that use it.
+
+![The Wi-Fi map: the access points in the living room and the garage, a weak link between them, and the devices that use them](images/wifi-map.webp)
+
+| You see | It means |
+|---|---|
+| Green and solid | A good link |
+| Light, with long dashes | Medium |
+| Red, with short dashes | Weak |
+| Grey and solid | A cable |
+
+**To do** says what would help the most, for example a cable to the access point that has the most devices. Tap an access point or a device to see only its links.
+
+An access point stands in the wrong place? Choose **Move nodes** and drag it to where it is at home. No router is found? Choose **Add access point by hand**.
+
+### How far the Wi-Fi reaches
+
+**Coverage** colours the floors by how strong the signal should be, for 2.4 and 5 GHz, and names the weakest rooms. It is calculated from where the access points stand and what the walls and floors dampen. It is an estimate and not a measurement.
+
+![The Wi-Fi coverage: the floors and the plot in colours by how strong the signal should be](images/wifi-coverage.webp)
+
+Thinking of moving one, or buying another? Choose **Try a new node here** and drag the test to a new place. You see how much better or worse the home gets. The real one stays put, and **End test** takes the test away.
 
 ## Connect a router
 
@@ -31,6 +58,18 @@ When the access point is not told, Windowlit shows all clients at the router and
 ASUSWRT: Home Assistant's tracker has the client's name, IP and MAC address only. Windowlit shows who is connected, but not which access point (AiMesh node), band or signal. The trackers are off by default: turn them on under the router's entities.
 
 Client names come from the name you gave the device in Home Assistant, then the router, then another integration that knows the same address.
+
+## The Zigbee map
+
+**Plan → Network → Zigbee network** shows how your Zigbee devices reach each other, and which links are weak. It needs Zigbee2MQTT and the MQTT integration in Home Assistant.
+
+![The Zigbee map: how the devices reach the adapter, with one weak link in red](images/zigbee-map.webp)
+
+1. Choose **Fetch new map (≈ 1 min)**. It takes about a minute, and the last map is kept until the next time.
+2. Tap a device to see only its links. **Show more links** draws more than the strongest way of each device.
+3. **Weak links** lists the ones to look at first. A lamp or a plug that is always on, halfway there, often helps.
+
+With ZHA there is no map of the links, but the devices are shown where they stand: turn on **Layers → Zigbee devices**. The card below lists them with their link quality.
 
 ## Z-Wave, Matter and Thread
 

@@ -18,11 +18,13 @@
         "data": {
           "language": "Språk",
           "model_url": "Husmodellens adress",
+          "save_changes": "Spara bara det som ändrats",
           "new_data_key": "Byt dataområdets privata adress"
         },
         "data_description": {
           "language": "Automatiskt följer språket i Home Assistant.",
           "model_url": "Lämna tomt för att använda Windowlits dataområde, annars demohuset. Börjar med / eller https:// och slutar med .json.",
+          "save_changes": "Av: varje ändring skriver hela hemmet till disken igen. På: bara ändringen skrivs, vilket går fortare i ett stort hem och sliter mindre på ett minneskort. Gäller när Home Assistant har startat om. En kopia av hemmet från före bytet sparas.",
           "new_data_key": "Använd det här om en länk till din ritning eller dina bilder har delats. Adresser som lämnats ut tidigare slutar fungera när du är klar med inställningarna. Dina kort hittar den nya adressen själva."
         }
       },
@@ -45,7 +47,7 @@
         },
         "data_description": {
           "sun": "En entitet i domänen sun, oftast sun.sun.",
-          "snow": "En på/av-entitet som är på när det ligger snö.",
+          "snow": "En på/av-entitet som är på när det ligger snö, eller en sensor med snödjupet eller hur stor del av marken som är täckt. Utan den räknas det ut från de senaste tio dagarnas väder.",
           "weather": "En väderentitet för temperatur och väderläge.",
           "bus": "En sensor med nästa avgångar.",
           "bus_against": "En sensor med nästa avgångar åt andra hållet."
@@ -90,6 +92,17 @@
         "child": "Barn",
         "babysitter": "Barnvakt"
       }
+    },
+    "theme": {
+      "options": {
+        "graphite": "Kol",
+        "birch": "Björk",
+        "terracotta": "Terrakotta",
+        "sketch": "Skiss",
+        "focus": "Fokus (alltid mörkt)",
+        "neon": "Neon (alltid mörkt)",
+        "chosen": "Det valda temat"
+      }
     }
   },
   "exceptions": {
@@ -107,6 +120,87 @@
     },
     "folder_unwritable": {
       "message": "Windowlit kan inte använda sin mapp {path} ({error}). Kontrollera att disken inte är full och att Home Assistant får skriva där. Windowlit försöker igen av sig självt."
+    },
+    "unknown_room": {
+      "message": "Det finns inget rum som heter {room}. Välj ett av områdena i Home Assistant."
+    },
+    "unknown_screen": {
+      "message": "Det finns ingen skärm som heter {screen}. De här har ett namn: {screens}."
+    },
+    "no_screens": {
+      "message": "Det finns ingen skärm som heter {screen}. Ingen skärm har fått ett namn än: gör det i Windowlits inställningar på själva skärmen, under Skärmsläckare."
+    },
+    "not_running": {
+      "message": "Windowlit är inte igång: inget visades."
+    },
+    "unknown_theme": {
+      "message": "Det finns inget tema som heter {theme}. Välj ett av de här: {themes}."
+    }
+  },
+  "services": {
+    "show_room": {
+      "name": "Visa ett rum",
+      "description": "Visar ett rum i 3D-vyn eller på instrumentpanelen på en skärm. Inget visas medan något där är öppet eller inte sparat. Inget i hemmet styrs.",
+      "fields": {
+        "room": {
+          "name": "Rum",
+          "description": "Ett område i Home Assistant. Det ritade rummet som hör till det visas."
+        },
+        "screen": {
+          "name": "Skärm",
+          "description": "Skärmens namn, som i Windowlits inställningar på själva skärmen. Lämna tomt för alla skärmar som har ett namn. En skärm utan namn visar aldrig något."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Visa ett meddelande",
+      "description": "Visar ett meddelande på en skärm, ovanpå det som är öppet, tills någon stänger det. Det avbryter inget och läses upp av en skärmläsare. Alla som använder skärmen kan läsa det.",
+      "fields": {
+        "message": {
+          "name": "Meddelande",
+          "description": "Vad det ska stå, högst 500 tecken."
+        },
+        "title": {
+          "name": "Rubrik",
+          "description": "Några ord ovanför meddelandet."
+        },
+        "duration": {
+          "name": "Tid",
+          "description": "Ta bort meddelandet av sig självt efter så här många sekunder. Ett långt meddelande visas längre, så att det går att hinna läsa. Lämna tomt för att ha det kvar tills någon stänger det."
+        },
+        "screen": {
+          "name": "Skärm",
+          "description": "Skärmens namn, som i Windowlits inställningar på själva skärmen. Lämna tomt för alla skärmar som har ett namn. En skärm utan namn visar aldrig något."
+        }
+      }
+    },
+    "start_screensaver": {
+      "name": "Starta skärmsläckaren",
+      "description": "Visar huset som skärmsläckare tills någon rör skärmen. Den startar inte medan något är öppet eller inte sparat, medan någon skriver eller medan en film spelas.",
+      "fields": {
+        "screen": {
+          "name": "Skärm",
+          "description": "Skärmens namn, som i Windowlits inställningar på själva skärmen. Lämna tomt för alla skärmar som har ett namn. En skärm utan namn visar aldrig något."
+        }
+      }
+    },
+    "set_theme": {
+      "name": "Visa ett tema",
+      "description": "Visar ett annat färgtema på en skärm. Det visas bara: det som är valt på skärmen och för hemmet ändras inte. Det går före ett tema som står i ett kort.",
+      "fields": {
+        "theme": {
+          "name": "Tema",
+          "description": "Temat som ska visas, eller Det valda temat för att gå tillbaka till det som är valt på skärmen."
+        },
+        "duration": {
+          "name": "Tid",
+          "description": "Gå tillbaka till det valda temat av sig självt efter den här tiden, från tio sekunder till sju dygn. Lämna tomt så ligger det kvar tills ett annat kommer, någon väljer tema på skärmen eller sidan laddas om."
+        },
+        "screen": {
+          "name": "Skärm",
+          "description": "Skärmens namn, som i Windowlits inställningar på själva skärmen. Lämna tomt för alla skärmar som har ett namn. En skärm utan namn visar aldrig något."
+        }
+      }
     }
   }
 }

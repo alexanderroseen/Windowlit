@@ -53,6 +53,7 @@ class HiddenOnes {
   _hiddenOnesBefore() {
     const now = Date.now();
     if (now - (this._hiddenOnesListT || 0) > 700) { this._hiddenOnesListT = now; this._hiddenOnesListDraw(); }
+    this._lfL?.hideWound(this);
     const D = this._hiddenOnes;
     if (!D || !this._lampM) return;
     for (const n in D) {
@@ -110,7 +111,7 @@ class HiddenOnes {
 
   async _hiddenAssign(kind, id, hidden, nameLabel, withoutUndo) {
     const sr = this.shadowRoot.querySelector(".nav-sr");
-    if (!this.isAdmin()) { this._message("Only an administrator can hide things in 3D."); setTimeout(() => this._message(""), 3000); return false; }
+    if (!this.isAdmin()) { this._message("Only an administrator can change this."); setTimeout(() => this._message(""), 3000); return false; }
     const n = kind + ":" + id;
     this._hiddenOnesWrites = (this._hiddenOnesWrites || 0) + 1;
     try {

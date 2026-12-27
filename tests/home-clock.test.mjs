@@ -1,10 +1,11 @@
 // Home Assistant's profile can say that times are told in the time zone of the home (locale.time_zone = "server"). Then a screen in New York or Auckland says
 // exactly what a screen at home says: the clock, the date, and when a day, a month, an evening and a night begin. A home in Stockholm; the zone of the screen is set by TZ.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 process.env.TZ = 'Europe/Stockholm';
 import './dashboard-page.mjs';
+import { asks, sunDay, travel } from './home-clock-asks.mjs';
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), load = (f) => import(new URL(f, base));
 const L = await load('lang.js'), N = await load('night-hours.js'), D = await load('system/day.js'), R = await load('room-day.js'), A = await load('dashboard-agenda.js'), F = await load('house-feed.js'), I = await load('idle-row.js');
 const { daysTo } = await load('idle-info.js');
@@ -111,4 +112,48 @@ test('without the choice the screen decides, as before', async () => {
 
 test('the start fetches nothing more: the days and hours are in a file that lang.js does not ask for', () => {
   const s = readFileSync(new URL('lang.js', base), 'utf8'); assert.deepEqual([...s.matchAll(/^import .* from "(.+)"/gm)].map((m) => m[1]), ['./datadir.js', './commands.js']); assert.doesNotMatch(s, /import\(/);
+});
+
+// ---------- today and yesterday, Time travel, the sun and the flag days ----------
+/** The clock of the computer stands still at a time. */
+const clockAt = async (now, fn) => { mock.timers.enable({ apis: ['Date'], now }); try { return await fn(); } finally { mock.timers.reset(); } };
+const MORE = [...TIMES, ...['2026-06-06T00:30+02:00', '2026-04-09T11:59+02:00', '2026-04-09T12:01+02:00', '2026-11-29T00:02+01:00', '2026-12-24T23:58+01:00'].map(T)];   // the national day of Sweden, half-mast until noon in Denmark, Advent
+for (const [what, ask] of Object.entries(await asks(load))) test(`on every screen as at home: ${what}`, () => everywhere((h, now) => clockAt(now, () => { L.lang(h); return ask(h, now); }), MORE));
+
+test('Time travel: the slider, the date field and the words show the same time, also when the clocks change', async () => {
+  for (const s of SCREENS) await on(s, async () => { for (const [day, minutes, at, said] of [['2026-03-29', 1380, 180, 'Sunday 29 March 04:00'], ['2026-10-25', 1500, 180, 'Sunday 25 October 02:00'], ['2026-12-26', 1440, 0, 'Saturday 26 December 00:00'], ['2026-12-26', 1440, 1439, 'Saturday 26 December 23:59']]) {
+    const h = home(), t = travel((await load('time.js')).default, h, day); L.lang(h); t.interval(); assert.equal(t.el.reg.max, minutes, `${s} ${day}`); t.t = t.from + at * 6e4; t.drawStatus();
+    assert.equal(plain(t.el.reg.at['aria-valuetext']).replace(',', ''), said, s); assert.ok(plain(t.el.st.innerHTML).replace(',', '').includes(said), s); assert.equal(t.el.reg.value, at); } });
+});
+
+test('the sun of a chosen day: the slider says the time that the words say', async () => {
+  const { SunDay } = await load('sun-day.js'), SUN = (await load('sun.js')).default;
+  for (const s of SCREENS) for (const [zone, want] of [['server', HOME], ['local', s]]) await on(s, () => { const h = home(zone); L.lang(h); const { s: d, k, el } = sunDay(SunDay, SUN, h);
+    for (const day of ['2026-12-26', '2026-06-21', '2026-01-01']) { d.choose(day); for (const m of [0, 485, 720, 1435]) { d.go(m); const said = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; assert.equal(el('output').textContent, said, `${s} ${zone} ${day}`);
+      assert.equal(new Intl.DateTimeFormat('sv-SE', { timeZone: want, dateStyle: 'short', timeStyle: 'short' }).format(new Date(k._sunTime)), `${day} ${said}`); } } });
+});
+
+test('a camera names its files by the clock at home, also when the profile follows the screen', async () => {
+  const C = await load('clip.js'), t = T('2026-12-26T00:20:07+01:00');
+  for (const s of SCREENS) for (const z of ['server', 'local']) await on(s, async () => { assert.equal(C.cameraStamp(home(z), t), '20261226002007'); });
+  assert.equal(await on('America/New_York', () => C.cameraStamp({}, t)), '20261225182007', 'a home that has not said its zone: the clock of the screen');
+});
+
+test('the bin stands at the gate from five the day before, at home, also when the profile follows the screen', async () => {
+  const { sopDueTime } = await load('movable-thing.js'), x = { state: 'off', attributes: { start_time: '2026-12-26 00:00:00' } };
+  for (const s of SCREENS) for (const z of ['server', 'local']) await on(s, () => assert.deepEqual(['2026-12-25T16:59+01:00', '2026-12-25T17:01+01:00', '2026-12-26T23:58+01:00', '2026-12-27T00:02+01:00'].map((now) => sopDueTime(x, new Date(T(now)), home(z))), [false, true, true, false], s + z));
+});
+
+test('the date as a Date, for a date field and back, is that of Date itself in every zone', async () => {
+  const X = await load('home-date.js');
+  for (const z of [HOME, 'America/New_York', 'Pacific/Auckland', 'America/Santiago', 'Australia/Lord_Howe', 'Pacific/Kiritimati']) {
+    const list = await on(z, () => { const out = []; for (let t = T('2026-01-01T00:30Z'); t < T('2027-01-02T00:00Z'); t += 7 * H) { const d = new Date(t), y = d.getFullYear(), m = d.getMonth(), n = d.getDate(); out.push([t, [y, m, n, d.getDay()], new Date(y, m, n).getTime(), new Date(y, m, n + 1).getTime(), new Date(y, m, n, 0, 90).getTime()]); } return out; });
+    for (const [s, zone] of [['America/New_York', z], ['Pacific/Auckland', z], [z, '']]) await on(s, () => { for (const [t, parts, from, to, late] of list) { const d = X.dateHere(t, zone), day = X.isoDay(t, zone); assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate(), d.getDay()], parts, `${z} on ${s}`);
+      assert.deepEqual([X.isoTime(day, {}, zone), X.isoTime(day, { days: 1 }, zone), X.isoTime(day, { min: 90 }, zone)], [from, to, late], `${z} on ${s} ${day}`); } });
+  }
+});
+
+test('no view reads the day or the hour of the screen by itself', () => {
+  const files = 'all-ok summary away restore robots camera-live climate clip door-picture find automation-view bus-time weather-layer movable-thing energy-cost-view network scene-preview heat time sun sun-day extension quick-card vilafall flag-days idle-info idle-flag'.split(' ');
+  for (const f of files) for (const line of readFileSync(new URL(f + '.js', base), 'utf8').split('\n')) if (!/^\s*(\/\/|\*|\/\*)/.test(line)) assert.doesNotMatch(line, /new Date\([^()]*\)\.(toDateString|getHours|getDate|getDay|getMonth)\(|\.setHours\(0|toLocale(Date|Time)String\(/, f);
 });

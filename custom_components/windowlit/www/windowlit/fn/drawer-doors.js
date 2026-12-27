@@ -27,7 +27,8 @@ export function lockHtml(rt, o, w) {
   return choice("rtogl", 'data-ov="lock"', say("Lock, seen from outside"), [["", "None"], ["left", "On the left"], ["right", "On the right"]], side);
 }
 export const lockValue = (rt, v, o, w) => { const left = lockLeft(rt, o, w); return v === "left" ? left : v === "right" ? (left === "start" ? "end" : "start") : ""; };
-/** The fields of a door or a window, under what it opens to. */
+export const lookName = (o) => (o.look && (LOOK_NAME.find(([v]) => v === o.look) || [])[1]) || "";
+/** The fields of a door or a window, under Appearance. */
 export function lookHtml(rt, o, w) {
   if (o.passage || o.type === "garageDoor") return "";
   const door = o.type === "door", frame = choice("rtolf", 'data-ov="look:frame"', say("Frame"), [["", door ? "None" : "Standard"], ["own", "Own colour"]], o.frame_colour ? "own" : "") + (o.frame_colour ? colourField("rtolfc", 'data-ov="look:frame_colour"', "Colour of the frame", o.frame_colour) : "");

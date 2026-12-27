@@ -18,10 +18,12 @@ import { THREE, esc, number, styleEl } from "../overview.js";
 import { Inside, occupied } from "./indoor-camera.js";
 import { t as tr, say, byName } from "./lang.js";
 import { tempHome, tempUnit, tempWords } from "./home-units.js";
+import { cardWeather } from "./weather-state.js";
 import { inRing, ceilingY, OF_ROOF, roomAt } from "./room-at.js";
 import { roomUses } from "./room-use.js";
+import { groundStorey, storeyFigure } from "./storey-name.js";
 
-const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
+const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45, SILL = 7;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)(_\d+)?$)/;
 // a curtain is pushed aside: it may hang in an opening without closing it
 const CLOTH = /gardin|draperi|curtain|drape/i;
@@ -81,14 +83,17 @@ export function plotRing(d) {
 }
 
 /* One layer of cells for every floor, after one another in the same arrays: cell k on floor s is s * N.P + k, and a home on one floor has one layer.
-   A stair lies in the layer of both floors it joins, at the same height, and N.up says where one may go from the one layer to the other. */
+   A stair lies in the layer of both floors it joins, at the same height, and N.up says where one may go from the one layer to the other.
+   N.ground0 is the layer of the ground floor, which has the garden. A floor under it (or over it, in a slope) that has the ground right outside gets that ground in
+   its own layer too, and N.out says where: there one goes over to the garden. */
 export function buildNetwork(d, gr, items = d.planItems, row = ROW, parked = "") {
   const levels = Math.max(0, ...(d.room || []).map((r) => r.storey || 0)) + 1, stairs = [];
   if (levels > 1) for (const [n, f] of Object.entries(items || {})) if (f && !f.hidden && STAIRS.has(f.type)) { const r = roomAt(d.room, f.x, f.z, { y: f.y }); if (r && (r.storey || 0) + 1 < levels) stairs.push({ n, from: r.storey || 0 }); }
-  const L = Array.from({ length: levels }, (_, s) => oneFloor(d, gr, s, stairs, row, parked)), N = L[0], P = N.W * N.H;
-  if (levels === 1) return Object.assign(N, { levels, P });
+  const ground0 = Math.min(groundStorey(d), levels - 1), N = oneFloor(d, gr, ground0, stairs, row, parked, ground0), P = N.W * N.H;
+  if (levels === 1) return Object.assign(N, { levels, P, ground0 });
+  const L = Array.from({ length: levels }, (_, s) => (s === ground0 ? N : oneFloor(d, gr, s, stairs, row, parked, ground0, N)));
   const join = (key, A) => { const all = new A(P * levels); L.forEach((q, s) => all.set(q[key], s * P)); return all; };
-  return { ...N, levels, P, floor: join("floor", Float32Array), interlock: join("interlock", Uint8Array), up: join("up", Uint8Array) };
+  return { ...N, levels, P, ground0, out: join("out", Uint8Array), floor: join("floor", Float32Array), interlock: join("interlock", Uint8Array), up: join("up", Uint8Array) };
 }
 /** The network to walk on and the part of it the home hangs together in. One keeps a little away from the walls, but where that closes a narrow
     opening and leaves a room behind, one walks closer to them. The car that stands at home (parked: how its name begins) is walked round, if there is room. */
@@ -99,18 +104,21 @@ export function networkFor(d, gr, items = d.planItems, parked = "") {
 }
 /** The layer a room is walked on. */
 export const levelOf = (N, r) => Math.min((r && r.storey) || 0, N.levels - 1);
+/** The layer a point is walked on: that of its room, and outdoors that of the garden. */
+export const layerOf = (N, r) => (r ? levelOf(N, r) : N.ground0);
 
-function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
+/* garden = the finished layer of the ground floor, for the floors that are not on it. */
+function oneFloor(d, gr, storey, stairs, row, parked, ground0, garden) {
   const [gx0, gz0, gx1, gz1] = gr, W = Math.ceil((gx1 - gx0) / CELL), H = Math.ceil((gz1 - gz0) / CELL);
   const ground = Number.isFinite(d.mark?.level) ? d.mark.level : GROUND;
-  const own = (d.room || []).filter((r) => (r.storey || 0) === storey), base = storey ? Math.min(...own.map((r) => r.y || 0)) : 0;
-  const floor = new Float32Array(W * H).fill(storey ? base : ground), interlock = new Uint8Array(W * H), up = new Uint8Array(W * H);
-  const slabs = new Set(storey ? own.map((r) => r.floor) : []), others = new Set(storey ? (d.room || []).filter((r) => (r.storey || 0) !== storey).map((r) => r.floor) : []);
+  const own = (d.room || []).filter((r) => (r.storey || 0) === storey), inner = storey !== ground0, dug = !inner && ground0 > 0, base = own.length && (inner || dug) ? Math.min(...own.map((r) => r.y || 0)) : 0;
+  const floor = new Float32Array(W * H).fill(inner ? base : ground), interlock = new Uint8Array(W * H), up = new Uint8Array(W * H), out = new Uint8Array(W * H);
+  const slabs = new Set(inner ? own.map((r) => r.floor) : []), others = new Set(inner || dug ? (d.room || []).filter((r) => (r.storey || 0) !== storey).map((r) => r.floor) : []);
   const steps = stairs.filter((t) => t.from === storey || t.from + 1 === storey), isStep = new Set(steps.map((t) => t.n));
-  const not = storey ? { has: (n) => OF_ROOF.test(n) || others.has(n) } : new Set([...((d.groups && d.groups.roof) || [])]), wall = new Set((d.groups && d.groups.wall) || []);
+  const not = inner || dug ? { has: (n) => OF_ROOF.test(n) || others.has(n) } : new Set([...((d.groups && d.groups.roof) || [])]), wall = new Set((d.groups && d.groups.wall) || []);
   const parts = [], treads = [];
   for (const o of d.object || []) {
-    if (not.has(o.n) || (NOT.test(o.n) && !(parked && o.n.startsWith(parked))) || CLOTH.test(o.n) || (d.drawn && /^dorr_/.test(o.n))) continue;
+    if (not.has(o.n) || inner && /^(ground_plot$|mark_)/.test(o.n) || (NOT.test(o.n) && !(parked && o.n.startsWith(parked))) || CLOTH.test(o.n) || (d.drawn && /^dorr_/.test(o.n))) continue;
     for (const part of o.d || []) {
       const p = part.p || []; if (p.length < 9) continue;
       let x1 = Infinity, y1 = Infinity, z1 = Infinity, x2 = -Infinity, y2 = -Infinity, z2 = -Infinity;
@@ -120,8 +128,8 @@ function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
       }
       if (/^(fonster_|altandorr_)/.test(o.n) && y1 < base + 0.2) continue;
       if (isStep.has(o.n)) { treads.push({ n: o.n, part }); continue; }
-      const tread = slabs.has(o.n) || !storey && TREAD.test(o.n) && (y2 < TREAD_TOP || /^(ground_plot$|mark_)/.test(o.n));
-      parts.push({ n: o.n, tread, part, x1, y1, z1, x2, y2, z2, times: tread || y2 < base + 0.35 && (!storey || y1 > base - 0.3) && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: (wall.has(o.n) || storey && /^vagg_/.test(o.n)) && !/stolpe/.test(o.n) ? row : ROW_M });
+      const tread = slabs.has(o.n) || !inner && TREAD.test(o.n) && (y2 < TREAD_TOP || /^(ground_plot$|mark_)/.test(o.n));
+      parts.push({ n: o.n, tread, part, x1, y1, z1, x2, y2, z2, times: tread || y2 < base + 0.35 && (!inner || y1 > base - 0.3) && (!dug || y1 > base - 1) && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: (wall.has(o.n) || (inner || dug) && /^vagg_/.test(o.n)) && !/stolpe/.test(o.n) ? row : ROW_M });
     }
   }
   const ix = (x) => Math.floor((x - gx0) / CELL), iz = (z) => Math.floor((z - gz0) / CELL);
@@ -151,19 +159,31 @@ function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
     return hit;
   };
   const wet = new Uint8Array(W * H), laid = new Uint8Array(W * H);
-  const lay = (q, f) => { if (storey && q.tread) return faces(q, f); if (!(q.tread && faces(q, f)) && (!q.tread || (q.x2 - q.x1) * (q.z2 - q.z1) < 1)) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => f(k, q.y2)); };
+  const lay = (q, f) => { if (inner && q.tread) return faces(q, f); if (!(q.tread && faces(q, f)) && (!q.tread || (q.x2 - q.x1) * (q.z2 - q.z1) < 1)) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => f(k, q.y2)); };
   const order = (q) => (q.n === "ground_plot" ? 0 : WATER.test(q.n) ? 2 : /^mark_(?!kant_)/.test(q.n) ? 1 : 3);
   for (const q of parts.filter((x) => x.times).sort((a, b) => order(a) - order(b))) {
     const o = order(q);
     lay(q, (k, y) => {
-      if (storey && q.tread) laid[k] = 1;
+      if (inner && q.tread) laid[k] = 1;
       if (o === 0 && !laid[k]) { laid[k] = 1; floor[k] = y; } else if (y > floor[k]) { floor[k] = y; if (o === 3) wet[k] = 0; }   // a bridge or a deck over the water carries
       if (o === 2) wet[k] = 1;
     });
   }
   const step = new Uint8Array(W * H);
   for (const q of treads) faces(q, (k, y) => { if (!step[k] || y > floor[k]) floor[k] = y; step[k] = laid[k] = 1; if (steps.some((t) => t.n === q.n && t.from === storey)) up[k] = 1; }, true);
-  if (storey) for (let k = 0; k < W * H; k++) if (!laid[k]) interlock[k] = 1;
+  if (inner) for (let k = 0; k < W * H; k++) {
+    if (laid[k]) continue;
+    if (d.type !== "apartment" && !garden.interlock[k] && Math.abs(garden.floor[k] - base) <= STEP) { floor[k] = garden.floor[k]; out[k] = 1; } else interlock[k] = 1;
+  }
+  // the sill of a door out: what lies between the floor and the ground outside, in the thickness of the wall. The wall itself closes the rest below.
+  if (inner && out.includes(1)) for (let k = 0; k < W * H; k++) if (interlock[k] && !laid[k]) for (const d of [1, W]) {
+    const meets = (a, b) => { const to = (l, s) => { for (let n = 1; n <= SILL; n++) if (l[k + n * s]) return n; return SILL; }; return to(a, d) + to(b, -d) <= SILL; };
+    if (meets(laid, out) || meets(out, laid)) { interlock[k] = 0; floor[k] = base + 0.04; }
+  }
+  // the opening over the stair from below: beside its steps there is no floor to stand on
+  if (dug) for (const r of own) if (r.box) rectangle(r.box[0], r.box[1], r.box[2], r.box[3], (k) => {
+    if (step[k] || floor[k] >= base - 0.1) return; const x = (k % W + 0.5) * CELL + gx0, z = (Math.floor(k / W) + 0.5) * CELL + gz0; if (!r.poly || inRing(r.poly, x, z)) interlock[k] = 1;
+  }, true);
   const iBand = (k, y1, y2) => y1 < floor[k] + KNEE_HIGH && y2 > floor[k] + KNEE_LOW;
   const stampIt = (x, z, y1, y2, RD) => {
     const r = Math.ceil(RD / CELL);
@@ -192,7 +212,7 @@ function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
       }
     }
   }
-  if (storey) return { W, H, gx0, gz0, floor, interlock, up, ix, iz, ground };
+  if (inner) return { W, H, gx0, gz0, floor, interlock, up, out, ix, iz, ground };
   if (d.type === "apartment") for (let k = 0; k < W * H; k++) if (floor[k] === Math.fround(ground)) interlock[k] = 1;
   if (d.type !== "apartment") {
     for (let k = 0; k < W * H; k++) if (wet[k]) interlock[k] = 1;
@@ -203,14 +223,18 @@ function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
       if (!inRing(ring, x, z) && !indoors.some((b) => x > b[0] - 0.4 && x < b[2] + 0.4 && z > b[1] - 0.4 && z < b[3] + 0.4)) interlock[k] = 1;
     }
   }
-  return { W, H, gx0, gz0, floor, interlock, up, ix, iz, ground };
+  return { W, H, gx0, gz0, floor, interlock, up, out, ix, iz, ground };
 }
 
 const free = (N, k) => k >= 0 && k < N.interlock.length && !N.interlock[k];
 const kAt = (N, x, z, s = 0) => { const i = N.ix(x), j = N.iz(z); return i < 0 || j < 0 || i >= N.W || j >= N.H ? -1 : s * N.P + j * N.W + i; };
 const middle = (N, k) => [(k % N.W + 0.5) * CELL + N.gx0, (Math.floor((k % N.P) / N.W) + 0.5) * CELL + N.gz0];
-/* The same place on the other floor, when k is on a stair. */
-const across = (N, k) => (N.levels < 2 ? [] : [N.up[k] ? k + N.P : -1, k >= N.P && N.up[k - N.P] ? k - N.P : -1].filter((m) => m >= 0 && free(N, m)));
+/* The same place on the other floor, when k is on a stair or on the ground outside a floor that is not the ground floor. */
+const across = (N, k) => {
+  if (N.levels < 2) return []; const l = [N.up[k] ? k + N.P : -1, k >= N.P && N.up[k - N.P] ? k - N.P : -1], c = k % N.P, garden = N.ground0 * N.P + c;
+  if (N.out[k]) l.push(garden); else if (k === garden) for (let s = 0; s < N.levels; s++) if (N.out[s * N.P + c]) l.push(s * N.P + c);
+  return l.filter((m) => m >= 0 && free(N, m));
+};
 
 export function nearestFree(N, x, z, box, level = 0) {
   const s = kAt(N, x, z, level), first = level * N.P; if (s < 0) return -1;
@@ -431,8 +455,8 @@ export default {
     if (k._gaOn) { occupied(this.rad); return; }
     if (k._photoFov) { k._message("Exit photo mode first."); setTimeout(() => k._message(""), 3000); return; }
     const parked = k._carG && k._carG.visible ? "bilg_" : k._carU && k._carU.visible ? "bil_" : "";
-    if (!this.network || this.networkData !== k._data || this.parked !== parked) {
-      this.parked = parked;
+    if (!this.network || this.networkData !== k._data || this.parked !== parked || this.turn !== k._placesTurn) {
+      this.parked = parked; this.turn = k._placesTurn;
       const t0 = performance.now();
       const { N, main } = networkFor(k._data, limits(k._data), { ...k._data.planItems, ...k._fmStorage }, parked); this.network = N; this.networkData = k._data; this.main = main; this.wallL = Array.from({ length: this.network.levels }, (_, s) => mapWalls(this.network, k._data.room || [], s));
       this.buildTime = Math.round(performance.now() - t0);
@@ -446,7 +470,7 @@ export default {
     const room = k._room || [], t = this.before.t;
     const r = (roomId && (room.find((x) => x.id === roomId) || this.places().find((x) => x.id === roomId))) || firstRoom(room, roomAt(k._data.room, t.x, t.z, { storey: shown }), roomUses(k), this.before.p.distanceTo(t) > 8) || room.find((x) => x.id === "entrance") || room[0];
     const box = r && r.box, cx = box ? (box[0] + box[2]) / 2 : t.x, cz = box ? (box[1] + box[3]) / 2 : t.z;
-    this.s = levelOf(this.network, r);
+    this.s = room.includes(r) ? levelOf(this.network, r) : this.network.ground0;
     let s = nearestReachable(this.network, this.main, cx, cz, box, undefined, this.s); if (s < 0) s = nearestFree(this.network, cx, cz, box, this.s);
     const [x, z] = s >= 0 ? middle(this.network, s) : [cx, cz];
     this.p = { x, z }; this.yaw = openView(this.network, x, z, Math.atan2(-(x - this.before.p.x), -(z - this.before.p.z)), this.s, room); this.pitch = -0.05;
@@ -464,7 +488,7 @@ export default {
   of(silent) {
     const k = this.k; if (!this.turnedOn) return;
     this.turnedOn = false; this.roadL = null; this.rowButton.hidden = false; this.ongoing.hidden = true;
-    clearTimeout(this.sightlineT); this.sightlineT = 0; clearTimeout(this.waitT); this.waiting = null; this.roof = null;
+    clearTimeout(this.sightlineT); this.sightlineT = 0; clearTimeout(this.waitT); this.waiting = null; this.roof = null; if (k._storeys) k._storeys.clip.dig(false);
     this.teardownUi(); this.inside.release();
     if (!silent) this.rowButton.focus();
     k._drawNow();
@@ -477,9 +501,9 @@ export default {
     this.inside.hideTheCard(() => this.of());
     const style = styleEl(CSS);
     const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
-    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: s + 1 }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
+    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: storeyFigure(k._data, s) }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
     room.sort((a, b) => byName(a[1], b[1]));
-    const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
+    const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box, undefined, N.ground0) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
     const rad = document.createElement("div"); rad.className = "garad";
     rad.innerHTML = `<button type="button" data-g="of" aria-label="${say("Exit Walk around")}">${icon("x")} ${say("Exit")}</button>
@@ -591,12 +615,14 @@ export default {
     const t = ray.intersectObjects(goal, false)[0];
     if (!t || t.object.parent === this.roof) return this.said("Tap the floor where you want to walk.");
     const p = t.point.clone().addScaledVector(ray.ray.direction, -0.3);
-    this.gaTo(p.x, p.z, null, null, levelOf(this.network, roomAt(k._data.room, p.x, p.z, { y: t.point.y + 0.1 })));
+    this.gaTo(p.x, p.z, null, null, this.layerAt(roomAt(k._data.room, p.x, p.z, { y: t.point.y + 0.1 }), t.point.y));
   },
   gaToRoom(id) {
     const inside = (this.k._room || []).find((x) => x.id === id), r = inside || this.places().find((x) => x.id === id); if (!r || !r.box) return;
-    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel), levelOf(this.network, r), inside ? null : id); this.arrive = !!this.roadL || this.arrive === "soon";
+    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel), layerOf(this.network, inside), inside ? null : id); this.arrive = !!this.roadL || this.arrive === "soon";
   },
+  // a point far under the floor of the room over it is the ground of a slope, not that room
+  layerAt(r, y) { return layerOf(this.network, r && y > (r.y || 0) - 1 ? r : null); },
   // Who asked for a room wants to see it, not the wall the way ended at. Only a small turn is left out.
   lookIn() {
     this.arrive = false;
@@ -605,7 +631,7 @@ export default {
   gaTo(x, z, box, nameLabel, level = 0, outdoors = null) {
     this.arrive = false; this.turnTo = null; this.placeGoal = outdoors ? [x, z] : null;
     const N = this.network, start = nearestFree(N, this.p.x, this.p.z, undefined, this.s), aim = nearestReachable(N, reachable(N, start), x, z, box, undefined, level);
-    let l = aim < 0 ? null : road(N, start, aim); if (l && outdoors) l = toTheEdge(N, l, box, (u, v) => !roomAt(this.k._data && this.k._data.room, u, v, { storey: 0 }) && (this.placeAt(u, v) || {}).id === outdoors);
+    let l = aim < 0 ? null : road(N, start, aim); if (l && outdoors) l = toTheEdge(N, l, box, (u, v) => !roomAt(this.k._data && this.k._data.room, u, v, { storey: N.ground0 }) && (this.placeAt(u, v) || {}).id === outdoors);
     if (this.to) this.to.value = "";
     if (!l) return this.said(nameLabel ? say("Cannot find a way to {a} from here.", { a: nameLabel }) : say("You cannot walk there from here."));
     const roadL = even(N, l), goal = l.length ? l[l.length - 1] : aim;
@@ -737,7 +763,7 @@ export default {
     const r = this.mapEl.getBoundingClientRect(), F = this.mapWindowPane();
     const x = ((e.clientX - r.left) / r.width - 0.5) * F.s + F.x, z = ((e.clientY - r.top) / r.height - 0.5) * F.s + F.z;
     const r1 = roomAt(this.k._data.room, x, z, { storey: this.s }), q = r1 || this.placeAt(x, z);
-    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, q && q.box, q && rent(q.nameLabel), levelOf(this.network, r1));
+    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, q && q.box, q && rent(q.nameLabel), layerOf(this.network, r1));
   },
 
   said(t) { if (this.status) { this.status.textContent = t; this.statusTime = performance.now(); } },
@@ -747,10 +773,10 @@ export default {
   /* fn/indoor-camera.js lays every ceiling at the height of the lowest floor. Upstairs it follows the room, and over a stair the opening is left open. */
   ceilings() {
     const k = this.k, N = this.network; if (N.levels < 2 || !this.roof) return;
-    (k._room || []).filter((r) => r.box).forEach((r, i) => {
-      const m = this.roof.children[i], s = levelOf(N, r), b = r.box; if (!m) return;
-      if (s) m.position.y = ceilingY(k._data, r) - 0.005;
-      for (let x = b[0] + CELL / 2; x < b[2] && m.visible; x += CELL) for (let z = b[1] + CELL / 2; z < b[3]; z += CELL) if (N.up[kAt(N, x, z, s)]) { m.visible = false; break; }
+    this.roof.children.forEach((m) => {
+      const { room: r, ring, level } = m.userData, s = levelOf(N, r), b = r.box;
+      if ((s || N.ground0) && !ring) m.position.y = ceilingY(k._data, r) - 0.005;
+      for (let x = b[0] + CELL / 2; x < b[2] && m.visible; x += CELL) for (let z = b[1] + CELL / 2; z < b[3]; z += CELL) if (N.up[kAt(N, x, z, s)] && (!ring || level && inRing(ring, x, z))) { m.visible = false; break; }
     });
   },
   floorAt(x, z) { const k = kAt(this.network, x, z, this.s); return k < 0 ? this.network.ground : this.network.floor[k]; },
@@ -825,7 +851,9 @@ export default {
 
   roomCheck(force) {
     const k = this.k, r = this.roomHere();
-    this.inside.light(this.p.x, this.p.z, force); if (this.s && k._gaNear) k._gaNear.y = this.floorAt(this.p.x, this.p.z) + 1.5;
+    this.inside.light(this.p.x, this.p.z, force); if ((this.s || this.network.ground0) && k._gaNear) k._gaNear.y = this.floorAt(this.p.x, this.p.z) + 1.5;
+
+    if (this.network.ground0 && k._storeys) k._storeys.clip.dig(r || this.s !== this.network.ground0 ? "in" : this.floorAt(this.p.x, this.p.z) < this.network.ground - 1 ? "out" : false);   // the lawn does not go through the rooms of a cellar, also seen from the low side of a slope, but on the high side it reaches the wall
 
     const u = r ? null : this.placeAt(this.p.x, this.p.z);
     if (!r && !u && this.floorAt(this.p.x, this.p.z) > -0.05 && this.roomId) { if (force) this.said(this.roomText((k._room || []).find((q) => q.id === this.roomId))); return; }
@@ -841,7 +869,7 @@ export default {
     const k = this.k;
     let t = this.varText(r);
     if (!r) {
-      const v = k._data && k._data.surroundings && k._data.surroundings.weather, w = v && k._stat(v), g = w ? tempHome(k._hass, w, w.attributes && w.attributes.temperature) : NaN;
+      const v = cardWeather(k, k._hass), w = v && k._stat(v), g = w ? tempHome(k._hass, w, w.attributes && w.attributes.temperature) : NaN;
       return t + (Number.isFinite(g) ? " · " + tempWords(k._hass, tr(k._hass, "{g} °C outside", { g: number(g) })) : "") + ".";
     }
     const g = ((k._data && k._data.roomGroups) || []).find((q) => q.room.includes(r.id));

@@ -72,7 +72,8 @@ test('what cannot be used is told with its wall or room', () => {
 });
 test('ids with spaces still hold a door, and an extra field is told once', () => {
   const r = run((d) => { d.walls[2].id = 'södra väggen'; d.openings[0].wall = 'södra väggen'; for (const w of d.walls) w.colour_scheme = 1; d.gadgets = [1]; }); assert.equal(r.plan.openings.length, 2); assert.deepEqual(r.W, []);
-  assert.deepEqual(r.F, ['colour_scheme in walls is not a part of the drawing and was left out.', 'gadgets is not a part of the drawing and was left out.'].sort((a, b) => r.F.indexOf(a) - r.F.indexOf(b)));
+  assert.deepEqual([r.plan.kept, r.plan.wallList[0].colour_scheme], [{ gadgets: [1] }, 1]);
+  assert.deepEqual(r.F, ['colour_scheme in walls is not known here. It is kept in the drawing, but not drawn.', 'gadgets is not known here. It is kept in the drawing, but not drawn.'].sort((a, b) => r.F.indexOf(a) - r.F.indexOf(b)));
 });
 test('areas, entities and lamps are looked up in Home Assistant', () => {
   assert.equal(run((d) => { d.rooms[0].area_id = 'Living Room'; }).plan.room[0].area_id, 'living_room'); assert.match(run((d) => { d.rooms[1].area_id = 'cave'; }).W[0], /no area cave/);

@@ -89,7 +89,11 @@ function hook() {
   };
   registry[HOOKED] = true;
 }
-const warm = () => { for (const tag of Object.keys(pages()[location.pathname] || {})) load(tag); };
+const warm = () => { shown(); for (const tag of Object.keys(pages()[location.pathname] || {})) load(tag); house(); };
+// The house over whichever page is open (idle-anywhere.js): only on a screen that has chosen it. Asked again on the next page if it could not be fetched.
+const house = () => { try { if (localStorage.getItem("windowlit-saver")) import("./idle-anywhere.js").then((m) => m.start()).catch(() => {}); } catch { /* blocked */ } };
+// What automations show on this screen (screen-actions.js): only on a screen that has a name, or is given one in the address.
+const shown = () => { try { if (localStorage.getItem("windowlit-screen") || /[?&]windowlit_screen=/.test(location.search)) import("./screen-actions.js").then((m) => m.start()).catch(() => {}); } catch { /* blocked */ } };
 
 picker(true);
 hook();

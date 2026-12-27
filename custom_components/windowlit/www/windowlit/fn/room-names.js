@@ -41,7 +41,7 @@ export default {
     for (const g of (k._data && k._data.roomGroups) || []) {
       const r = g.room.map((id) => room.get(id)).filter(Boolean).sort((a, b) => surface(b) - surface(a))[0]; if (!r) continue;
       const [a, b, c, d] = r.box; x0 = Math.min(x0, a); x1 = Math.max(x1, c); z0 = Math.min(z0, b); z1 = Math.max(z1, d);
-      fresh({ g, surface: surface(r), pos: new THREE.Vector3((a + c) / 2, 0.4, (b + d) / 2) });
+      fresh({ g, surface: surface(r), pos: new THREE.Vector3((a + c) / 2, (r.y || 0) + 0.4, (b + d) / 2) });
     }
     if (x1 > x0) {
       let top = 4.2; const box = new THREE.Box3(), mp = k._meshPerName || {};
@@ -101,6 +101,7 @@ export default {
     k._cam.updateMatrixWorld();
     for (const p of word) {
       if (show.size >= MAX) break;
+      if (!p.house && k._storeyAbove != null && p.pos.y > k._storeyAbove) continue;   // the floor above is cut away, and its names with it
       const v = this.p.copy(p.pos).project(k._cam); if (v.z > 1 || v.z < -1) continue;
       const selected = !!p.g && p.g.id === k._selected;
       if (p.selected !== selected || p.narrow !== narrow) { p.selected = selected; p.narrow = narrow; p.w = 0; p.e.classList.toggle("vald", selected); }

@@ -5,6 +5,7 @@ import { groundAt } from "./ground-height.js";
 import { icon } from "./icons.js";
 import { t as tr } from "./lang.js";
 import { roomAt } from "./room-at.js";
+import { storeyNames } from "./storey-name.js";
 
 const CSS = `
   .tvdialog.rp{left:auto;right:10px;top:10px;transform:none;width:min(360px,calc(45% - 10px));background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund)}
@@ -87,7 +88,7 @@ export function show(card, el, moves, end) {
   const list = [...el.querySelectorAll(".rp-list>li")], rows = list.map((li, i) => {
     if (!all[i] || !all[i].marks.length) return null;
     const b = document.createElement("button"); b.type = "button"; b.className = "rp-row"; b.dataset.rp = i; b.setAttribute("aria-pressed", "false"); b.append(...li.childNodes); li.append(b);
-    if (floors && floorOf(i) != null) b.lastElementChild.append(` · ${T("Floor {n}", { n: floorOf(i) + 1 })}`);
+    if (floors && floorOf(i) != null) b.lastElementChild.append(` · ${storeyNames(card._data, card._hass, T)(floorOf(i))}`);
     return b;
   });
   const kinds = new Set(all.flatMap((a) => a.marks.map((q) => q.kind))), words = { now: "ring = now", after: "diamond = after", away: "cross = goes away", back: moves.every((m) => m.what !== "back" || m.fresh) ? "plus = is added" : "plus = comes back" };

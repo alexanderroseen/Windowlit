@@ -10,6 +10,7 @@ import { listsOf } from "./home-lists.js";
 import { notHouse } from "./house-openings.js";
 import { say } from "./lang.js";
 import { notADoor, thingIn } from "./name-words.js";
+import { groundStorey } from "./storey-name.js";
 
 const NAMED = /^(ytterdorr$|entre_?dorr|altandorr_|dorr_ute_)/, OTHER = /^(fonster_|garageport_)/, FRONT = /^(ytterdorr$|entre_?dorr)/;
 const ENTRANCE = /(^|[^a-zåäöé])(entr[eéya]|hall|foyer|foaj|farstu|förstu|tambur|vestibul|diele|flur|windfang|vindf|mudroom|porch)/i;
@@ -120,7 +121,7 @@ export function frontDoor(k, byLock = true) {
   const keep = (f) => { const l = D.filter(f); if (l.length) D = l; return l.length; };
   keep((o) => !ents(o).some((e) => type[e] === "indoor" || type[e] === "windowPane"));
   const ground = keep((o) => !(o.outside && isBalcony(o.outside))), lock = byLock && keep((o) => ents(o).some((e) => e.startsWith("lock."))), chosen = keep((o) => ents(o).some((e) => type[e] === "outdoor"));
-  const level = (o) => (o.room && o.room.storey) || 0, low = Math.min(...D.map(level)); keep((o) => level(o) === low); if (D.length === 1) return tell(D[0], !!(ground || lock || chosen));
+  const level = (o) => (o.room && o.room.storey) || 0, low = Math.min(...D.map(level)), g = groundStorey(d); if (!keep((o) => level(o) === g)) keep((o) => level(o) === low); if (D.length === 1) return tell(D[0], !!(ground || lock || chosen));
   keep((o) => ENTRANCE.test(o.n.replace(/^dorr_/, "")) || (o.room && ENTRANCE.test(`${o.room.id} ${o.room.nameLabel || ""}`))); if (D.length === 1) return tell(D[0], true);
   const way = D.map((o) => [toStreet(d, o.x, o.z), o]).sort((a, b) => a[0] - b[0]); if (way[1][0] - way[0][0] >= CLEAR) return tell(way[0][1], true);
   return tell(D.find((o) => ents(o).length) || D[0], false);
@@ -171,7 +172,7 @@ export const lockText = (k, l = frontLock(k)) => (!l || !l.open ? "" : l.sure ? 
 /** Where a sign about the outdoors hangs: above the front door, else on the outer wall nearest the street (the longest one without a street), else nowhere (null). */
 export function outdoorSpot(k) {
   const o = frontDoor(k), d = k._data || {}, UP = 0.9, OUT = 0.3; if (o) { const a = o.angle * Math.PI / 180; return { x: o.x + Math.cos(a) * OUT, y: o.high + UP, z: o.z + Math.sin(a) * OUT }; }
-  const solid = (d.room || []).filter((r) => r.box && !isBalcony(r)), low = Math.min(...solid.map((r) => r.storey || 0)), rooms = solid.filter((r) => (r.storey || 0) === low); let best = null;
+  const solid = (d.room || []).filter((r) => r.box && !isBalcony(r)), g = groundStorey(d), rooms = solid.filter((r) => (r.storey || 0) === g); let best = null;
   for (const r of rooms) {
     const P = cornersOf(r);
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) {

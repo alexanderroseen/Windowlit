@@ -4,7 +4,9 @@ import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./c
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
 import { cardWeather } from "./weather-state.js";
-import { t as tr, loc as locOf, loadLanguage, say } from "./lang.js";
+import { dateText, t as tr, loc as locOf, loadLanguage, say, zoneOf } from "./lang.js";
+import { isoDay, isoTime } from "./home-date.js";
+import { sameDay } from "./night-hours.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 import { extras } from "./away.js";
 import { seesPeople } from "./home-lists.js";
@@ -37,11 +39,10 @@ const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 
 const iso = (ms) => new Date(ms).toISOString();
 const loc = () => locOf(HS);
-const dayName = (ms) => new Date(ms).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
-const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const dayName = (ms) => dateText(HS, ms, { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
 let clocks = new Map(), clocksOf = null;   // the time of day in words, once per minute and language: writing it is slow
 const clock = (ms) => { const l = HS && HS.locale, m = Math.floor(ms / MIN); if (l !== clocksOf || clocks.size > 5000) { clocks = new Map(); clocksOf = l; } let v = clocks.get(m); if (v === undefined) clocks.set(m, (v = kl(ms))); return v; };
-const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? clock(ms) : `${dayName(ms)} ${clock(ms)}`);
+const timeText = (ms, now = Date.now()) => (sameDay(ms, now, zoneOf(HS)) ? clock(ms) : `${dayName(ms)} ${clock(ms)}`);
 const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min", { n: m }) : m < 48 * 60 ? (m % 60 ? T("{a} h {b} min", { a: Math.floor(m / 60), b: m % 60 }) : T("{n} h", { n: m / 60 })) : T("{n} days", { n: Math.round(m / 1440) }); };
 const sinceText = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min ago", { n: m }) : m < 48 * 60 ? T("{n} h ago", { n: Math.round(m / 60) }) : T("{n} days ago", { n: Math.round(m / 1440) }); };
 const haDomain = (id) => id.slice(0, id.indexOf("."));
@@ -120,7 +121,7 @@ export default {
     this.el.styr = r.querySelector(".tidstyr"); this.el.again = r.querySelector("[data-act=again]"); this.el.blanket = r.querySelector(".tidfilt select"); this.el.multi = r.querySelector(".tidfler");
     this.show = 20; this.filter = "";
     this.el.blanket.addEventListener("change", () => { this.filter = this.el.blanket.value; this.show = 20; this.drawList(); });
-    const today = new Date(); this.el.day.value = this.dateValue(today);
+    this.el.day.value = this.today();
     r.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.l) this.chooseMode(b.dataset.l);
@@ -146,14 +147,16 @@ export default {
     });
   },
   middle() { return this.modeKey === "day" && this.middleT != null ? this.middleT : this.from + 12 * H; },
-  dateValue(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
+  /** The days here begin and end where the clocks are told: the slider, the date field and the words show the same time. */
+  zone() { return zoneOf(this.k._hassLive || this.k._hass); },
+  today() { return isoDay(Date.now(), this.zone()); },
   notify(t, stay) { this.el.status.textContent = t; clearTimeout(this.withTm); if (t && !stay) this.withTm = setTimeout(() => { this.el.status.textContent = ""; }, 8000); },
 
   interval() {
     const now = Date.now();
     if (this.modeKey === "day") {
-      const [y, m, d] = (this.el.day.value || this.dateValue(new Date())).split("-").map(Number);
-      this.from = new Date(y, m - 1, d).getTime(); this.to = new Date(y, m - 1, d + 1).getTime(); this.middleT = new Date(y, m - 1, d, 12).getTime();
+      const day = this.el.day.value || this.today(), z = this.zone();
+      this.from = isoTime(day, {}, z); this.to = isoTime(day, { days: 1 }, z); this.middleT = isoTime(day, { h: 12 }, z);
     } else if (this.t == null || this.from == null) { this.to = now; this.from = now - (this.modeKey === "7d" ? 7 : 1) * FULL_DAY; }
     const max = Math.round((this.to - this.from) / MIN);
     this.el.reg.max = max; this.el.reg.step = 1;
@@ -168,7 +171,7 @@ export default {
     if (l !== "day" && this.t != null && this.t < Date.now() - (l === "7d" ? 7 : 1) * FULL_DAY) this.t = null;
     const t0 = this.t; this.t = null; this.from = null; this.interval(); this.t = t0; this.interval();
     if (!same) this.load();
-    if (l === "day") { this.el.day.focus(); this.assign(sameDay(this.from, Date.now()) ? Math.min(Date.now() - MIN, this.middle()) : this.middle()); }
+    if (l === "day") { this.el.day.focus(); this.assign(sameDay(this.from, Date.now(), this.zone()) ? Math.min(Date.now() - MIN, this.middle()) : this.middle()); }
     else this.assign(this.t);
   },
   fromSlider() {
@@ -561,7 +564,7 @@ export default {
     if (t == null && this.errorText) txt = `<b>${T("Time travel")}</b> – ${T("now")} <span class="ovs">· ${this.errorText}</span>`;
     else if (t == null) txt = `<b>${T("Time travel")}</b> – ${T("now")} <span class="ovs">· ${T("drag the slider or tap an event")}</span>`;
     else {
-      const when = `${new Date(t).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })} ${kl(t)}`;
+      const when = `${dateText(HS, t, { weekday: "long", day: "numeric", month: "long" })} ${kl(t)}`;
       const what = this.type === "historyLog" ? `${sinceText(now - t)} · ${T("lights, doors and locks as they were")}${this.modeKey === "7d" ? T(" (light colours approximate)") : ""} · ${T("controls are off")}`
         : this.type === "framtid" ? T("future: only the sun and shadows, the house shows as now")
         : this.errorText ? this.errorText : this.hist == null ? T("loading the history …") : T("no history for that time: only the sun and shadows, the house shows as now");
@@ -576,7 +579,7 @@ export default {
     if (t != null) this.marker.firstElementChild.textContent = `${T("Time travel")} · ${timeText(t, now)}`;
     const v = t == null ? Number(el.reg.max) : Math.round((t - this.from) / MIN);
     if (Number(el.reg.value) !== v && document.activeElement !== el.reg && this.k.shadowRoot.activeElement !== el.reg) el.reg.value = v;
-    HS = this.k._hass; const lang = (ms) => `${new Date(ms).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })} ${kl(ms)}`;
+    HS = this.k._hass; const lang = (ms) => `${dateText(HS, ms, { weekday: "long", day: "numeric", month: "long" })} ${kl(ms)}`;
     el.reg.setAttribute("aria-valuetext", t == null ? (this.modeKey === "day" ? lang(this.from + Number(el.reg.value) * MIN) : T("now")) : lang(t));
   },
 

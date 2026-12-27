@@ -214,6 +214,8 @@ function tally(job) {
 const WORKER_CODE = `${tally.toString()}\nconst K=${K},A=${A};onmessage=(e)=>{const t=performance.now();const r=tally(e.data);postMessage({nr:e.data.nr,out:r,calc:Math.round(performance.now()-t)},r.map(x=>x.image.buffer))};`;
 
 export { tally };
+/** In the dark Sketch every floor is the same paper: how dark the real one is takes nothing from the light of a lamp (scene-look.js). */
+const onPaper = (k) => !!k._lookIs?.glazes;
 export class LightMap {
   constructor(card) {
     this.k = card; this.nr = 0; this.keyName = ""; this.mesh = {}; this.time = null; this.ms = 0;
@@ -222,7 +224,7 @@ export class LightMap {
   }
 
   update(light, room, floor, night) {
-    const keyName = JSON.stringify([this.k._lightShadow, light.map((l) => [l.spill, l.ent, +l.f.toFixed(3), l.c.map((v) => +v.toFixed(2)), l.p.length, l.p[0]]), floor, room.length]);
+    const keyName = JSON.stringify([this.k._lightShadow, onPaper(this.k), light.map((l) => [l.spill, l.ent, +l.f.toFixed(3), l.c.map((v) => +v.toFixed(2)), l.p.length, l.p[0]]), floor, room.length]);
     this.night = night; this._tone();
     if (keyName === this.keyName) return;
     this.keyName = keyName;
@@ -237,7 +239,7 @@ export class LightMap {
       maps.push({ id: "indoor", x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step), y: floor, mask: room });
       const keyName = maps[0].nx + "x" + maps[0].nz + "@" + floor.toFixed(2);
       if (!this._back || this._back.d !== this.k._data || this._back.keyName !== keyName) this._back = { d: this.k._data, keyName, h: floorShare(this.k._data, maps[0], floor) };
-      maps[0].back = this._back.h;
+      if (!onPaper(this.k)) maps[0].back = this._back.h;
       if (this.k._lightShadow !== false) {
         if (!this._occ || this._occ.d !== this.k._data || this._occ.keyName !== keyName) this._occ = { d: this.k._data, keyName, h: obstacleMap(this.k._data, maps[0], floor) };
         maps[0].occ = this._occ.h;

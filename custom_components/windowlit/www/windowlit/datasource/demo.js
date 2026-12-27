@@ -3,6 +3,7 @@ import { DRAWN_CENTRE } from "../fn/planbuild.js";
 import { say } from "../fn/lang.js";
 import { fromC, toC } from "../fn/home-units.js";
 import { configOf, degrees, measure, moneyOf, movedTo, placeOf, priceIn, weatherWindOf } from "./demo-units.js";
+import { wifiOf, zigbeeOf } from "./demo-network.js";
 
 const V = new URL(import.meta.url).search;
 const HOUSE_URL = new URL("../house.json" + V, import.meta.url).href;
@@ -63,6 +64,7 @@ export function houseOutOfPlan(planIn, language) {
   const neighbourhood = plan.neighbourhood || null; delete plan.neighbourhood;   // saved beside the drawing, as when it is fetched
   const systems = plan.systems || null; delete plan.systems;   // what the home has said yes to under Settings: heating, energy
   const bus = plan.bus || null; delete plan.bus;   // a bus route as it is saved when somebody draws it, with the sensor its departures come from
+  const aircraft = plan.aircraft || null; delete plan.aircraft;   // the sensor with the aircraft that fly past
   if (en && plan.name_en) plan.nameLabel = plan.name_en;
   for (const r of plan.room || []) { if (!r.area_id) r.area_id = r.id; if (en && r.name_en) r.nameLabel = r.name_en; }
   const room = plan.room || [], regions = {}, byId = new Map(), decl = plan.devices || [];
@@ -78,7 +80,7 @@ export function houseOutOfPlan(planIn, language) {
   const ids = (dom, re) => deviceList.map((r) => r[0]).filter((e) => e.startsWith(dom + ".") && re.test(e));
   const outdoor = ids("light", /^light\.demo_outdoor_/);
   const house = { entityList: { garageDoor: Object.fromEntries(ids("cover", /_garage_door$/).map((e) => [e, e])), sun: "sun.sun" }, roomGroups, outdoorLamps: outdoor.length ? [{ ent: outdoor }] : [], tv: [], openings: [], regions: Object.fromEntries(room.map((r) => [r.area_id, r.id])) };
-  return { plan, house, neighbourhood, systems, bus, deviceList: { zigbee: [], deviceList, rest: bus ? [[bus.sensor, "9", { friendly_name: "Bus departures", unit_of_measurement: "min", $departure_about_min: [9, 29, 49] }]] : [], regions } };
+  return { plan, house, neighbourhood, systems, bus, aircraft, deviceList: { zigbee: [], deviceList, rest: [...(bus ? [[bus.sensor, "9", { friendly_name: "Bus departures", unit_of_measurement: "min", $departure_about_min: [9, 29, 49] }]] : []), ...(aircraft ? [[aircraft.sensor, "0", { friendly_name: "Aircraft nearby", flights: [] }]] : [])], regions } };
 }
 
 export async function demoSource(opt = {}) {
@@ -162,6 +164,16 @@ export async function demoSource(opt = {}) {
   for (const [ent, , attr, area, dv] of OV) {
     if (dv && !devices[dv]) devices[dv] = { id: dv, name: dv === "volvo" ? "Volvo XC60" : String(attr.friendly_name || dv).replace(/ (batteri|luftfuktighet|effekt)$/i, ""), area_id: area, identifiers: [["demo", dv]] };
     entities[ent] = { entity_id: ent, device_id: dv || null, area_id: area || null, platform: dv === "volvo" ? "volvo" : "demo" };
+  }
+
+  // The network of an example home is worked out from its drawing (demo-network.js).
+  let mesh = null;
+  if (P && opt.wifi !== "of") {
+    const N = wifiOf(P.plan, ENT, enh.regions); mesh = zigbeeOf(P.plan, ENT);
+    for (const d of N.devices) devices[d.id] = { id: d.id, name: d.name, model: d.model, area_id: d.area, identifiers: [["demo", d.id]], connections: [["mac", d.mac]] };
+    for (const [ent, st, attr, dv] of N.states) { assign(ent, st, attr); entities[ent] = { entity_id: ent, device_id: dv, platform: "demo" }; }
+    for (const [dv, m] of N.links) if (devices[dv]) devices[dv].connections = [["mac", m]];
+    for (const [dv, ieee] of mesh.ids) devices[dv].identifiers.push(["mqtt", "zigbee2mqtt_" + ieee]);
   }
 
   // The things of an example home are called what they are in the language of the reader, also when it is changed or its file comes late.
@@ -446,9 +458,11 @@ export async function demoSource(opt = {}) {
     readOut, writeTo, follow,
 
     networkMapDelay: 1200,
+    get coordinatorArea() { return mesh && mesh.area; },   // an example home knows where its adapter is, Home Assistant does not
     networkMap() {
       if (haError) return Promise.reject(error("The source is not responding"));
       if (guest) return Promise.reject(error("Admin only"));
+      if (mesh) return new Promise((done) => setTimeout(() => done(copyOf(mesh.map)), this.networkMapDelay));
       const K = "0x00", type = { a1: "Router", a5: "Router" };
       const nodes = [{ ieeeAddr: K, type: "Coordinator", friendlyName: "Coordinator" }, ...ZB.map((d) => ({ ieeeAddr: "0x" + d.id, type: type[d.id] || "EndDevice", friendlyName: d.nameLabel }))];
 
@@ -463,6 +477,8 @@ export async function demoSource(opt = {}) {
     assign(id, state, attributes) { if (S[id] && attributes === undefined) S[id].state = state; else assign(id, state, attributes || {}); },
     assignHistoryLog(id, rows) { ownHistoryLog.set(id, rows); },
     assignServiceReply(nameLabel, fn) { serviceReply.set(nameLabel, fn); },
+    /** What flies past now. The layer (fn/aircraft.js) tells it while somebody looks, and nothing moves otherwise. */
+    aircraft(of) { const s = P && P.aircraft && S[P.aircraft.sensor]; if (!s) return; const list = of(P.aircraft.flights); s.state = String(list.length); s.attributes.flights = list; s.last_changed = s.last_updated = new Date().toISOString(); changed(); },
     assignSun(el, az) { sun = [el, az]; },
     assignSnow(v) { snow = !!v; },
 

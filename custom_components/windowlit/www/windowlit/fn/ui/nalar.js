@@ -90,7 +90,7 @@ export class Needles {
       e.type = "button"; e.className = "nl"; e.dataset.g = g.id; e.tabIndex = -1;
       e.innerHTML = `<span class="pk" aria-hidden="true"></span><span class="ll" aria-hidden="true"></span><span class="et" aria-hidden="true"><small></small><b></b></span>`;
       this.el.appendChild(e); if (this.ro) this.ro.observe(e.lastChild);
-      this.poster.push({ g, e, surface: surface(r), pos: new THREE.Vector3((a + c) / 2, 0.4, (b + d) / 2), sig: "", w: 0 });
+      this.poster.push({ g, e, surface: surface(r), pos: new THREE.Vector3((a + c) / 2, (r.y || 0) + 0.4, (b + d) / 2), sig: "", w: 0 });
     }
   }
 

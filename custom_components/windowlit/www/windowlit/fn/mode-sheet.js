@@ -5,6 +5,7 @@ import { styleEl } from "../overview.js";
 import { tryAgain } from "./try-again.js";
 import { drawList, listMain, mountList } from "./tool-list.js";
 import { canPlace } from "./area-button.js";
+import { WHO_CSS, lockedRows, only, ownScreen } from "./who-may.js";
 
 
 
@@ -64,7 +65,8 @@ const CSS = `
   .kort.smal>.ram>.sglager>.chip{max-width:100%;min-width:0}
   .sglager .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip>.x{--sg-ikon-storlek:16px;display:inline-flex;margin-inline-start:4px}
-`;
+  .sglan-inre fieldset.whor{border:0;border-radius:16px;background:var(--sg-yta-2,var(--sg-yta-rad));margin:6px 0 0;padding:4px 12px 10px;min-width:0}.sglan-inre .whor legend{float:left;width:100%;font-weight:600;padding:8px 0 4px;color:var(--sg-text-gra)}.sglan-inre .whor legend+*{clear:both}
+${WHO_CSS}`;
 
 export class ModeSheet {
 
@@ -177,6 +179,7 @@ export class ModeSheet {
     }
     if (this.itemList && tab === "itemList") drawList(k._sheet, k._hass, this.tabs().filter((f) => f.id !== "itemList"), inner, tr(k._hass, "Tools in {a}", { a: tr(k._hass, this.title) }));
     else this.fill(inner, tab);
+    if (this.itemList && tab === "itemList" && this.locked) { const text = this.locked(); if (text) inner.insertAdjacentHTML("beforeend", text); }
     if (this.itemList) listMain(k._sheet, k._hass, tab, this.title);
     inner.prepend(empty);
     this.empty();
@@ -306,7 +309,7 @@ export class CheckSheet extends ModeSheet {
     const itemList = CHECK.flatMap((g) => g.rows).filter((id) => finns.has(id));
     const arranged = view.order.length ? [...itemList].sort((a, b) => ((view.order.indexOf(a) + 1) || 99) - ((view.order.indexOf(b) + 1) || 99)) : itemList;
     const lst = !!(F.viewLast && F.viewLast());
-    if (lst) { const p = document.createElement("p"); p.className = "sg-status"; p.textContent = "Check is set up by an administrator for this screen."; d.appendChild(p); }
+    if (lst) { const p = document.createElement("div"); p.innerHTML = only(); d.appendChild(p); }
     const ul = document.createElement("ul"); ul.className = "sgkoll-anpl";
     const save = async (focus, others) => {
       await F.assignView((v) => { others(v.koll); });
@@ -378,11 +381,17 @@ export class ExploreSheet extends ModeSheet {
   tabs() {
     const out = U_TABS.filter((f) => (f.rows || []).some((r) => this.rad(r)) || [...(f.parts || []), ...(f.buttons || [])].some((s) => this.finns(s)));
     out.push(...this.restTabs());
-    const h = this.k._hassLive || this.k._hass; if (this.k.isAdmin() && Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation."))) out.push(WHY);
+    if (this.k.isAdmin() && this.hasRules()) out.push(WHY);
     if (canPlace(this.k)) out.push(PLACE);
     if (this.hasPlants()) out.push(PLANTS);
     if (out.length > 1) out.unshift({ id: "itemList", nameLabel: "All tools" });
     return out;
+  }
+  hasRules() { const h = this.k._hassLive || this.k._hass; return Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation.")); }
+  /** What only an administrator has here, said under the list and not left out. Not on the screen of a child or a guest, or one that only shows. */
+  locked() {
+    const k = this.k; if (k.isAdmin() || !k._fn || !ownScreen(k)) return "";
+    return lockedRows("More tools", [...(this.hasRules() ? [WHY] : []), ...(canPlace(Object.create(k, { isAdmin: { value: () => true } })) ? [PLACE] : [])].map((f) => [f.nameLabel, tr(k._hass, f.m)]));
   }
   /** The map over the automations with one thing chosen, from the box of that thing. */
   showWhy(view) { return this.showView("why", WHY.id, view); }

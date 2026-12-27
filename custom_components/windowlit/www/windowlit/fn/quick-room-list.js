@@ -9,6 +9,8 @@ import { outdoorAreas } from "./room-areas.js";
 import { thingIn } from "./name-words.js";
 import { factText, fmtTemp } from "./quick-badges.js";
 import { goalText, told } from "./home-units.js";
+import { asLight } from "./light-parts.js";
+export { asLight };
 
 export const CSS = `
   .bild .zk button.lk{position:relative}.bild .zk .lk b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);border:1px solid var(--sg-kant);font:inherit;font-size:.75em;font-weight:var(--sg-vikt-fet,600);line-height:18px;text-align:center}
@@ -35,16 +37,7 @@ export const CSS = `
 `;
 
 
-// A switch among the lamps of a room is there because it is connected to a drawn lamp (room-lights.js). Home Assistant can show the same switch as a light as well ("Show as: Light"):
-// then the light is the lamp, and it is counted once.
-const made = new WeakMap(), sameName = (h, a, b) => { const n = (e) => String((h.states[e].attributes || {}).friendly_name || "").trim().toLowerCase(); return !!n(a) && n(a) === n(b); };
-/** The light that Home Assistant shows this switch as, or the entity itself. */
-export function asLight(h, e) {
-  if (!String(e).startsWith("switch.") || !h.states[e]) return e;
-  const same = "light." + e.slice(7), R = h.entities; if (h.states[same]) return same; if (!R) return e;
-  if (!made.has(R)) made.set(R, Object.keys(R).filter((x) => x.startsWith("light.") && R[x].platform === "switch_as_x"));
-  const device = (x) => (R[x] || {}).device_id || ""; return made.get(R).find((x) => h.states[x] && device(x) === device(e) && sameName(h, x, e)) || e;
-}
+// A switch among the lamps of a room is there because it is connected to a drawn lamp (room-lights.js). Shown as a light too (asLight), it is counted once.
 /** The lamps in a list, each of them once. A list with only lights is given back as it is. */
 export const lampsOnce = (h, list) => (list.some((e) => String(e).startsWith("switch.")) ? [...new Set(list.map((e) => asLight(h, e)))] : list);
 

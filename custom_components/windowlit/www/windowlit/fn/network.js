@@ -14,7 +14,7 @@ import { icon, phHtml } from "./icons.js";
 
 
 
-import { hhmm, loc, shortDate, t as say, why, byName } from "./lang.js";
+import { dateText, hhmm, shortDate, t as say, why, byName } from "./lang.js";
 import { groundAt } from "./ground-height.js";
 import { esc, THREE, release, kl, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
@@ -33,6 +33,7 @@ import OMADA from "./network-adapter-omada.js";
 import FRITZ from "./network-adapter-fritz.js";
 import OPENWRT from "./network-adapter-openwrt.js";
 import ASUS from "./network-adapter-asus.js";
+import { groundStorey, storeyNames } from "./storey-name.js";
 const loadMesh = () => import("./network-mesh.js");
 const MESH = [["zwave", "Z-Wave"], ["matter", "Matter and Thread"]], isMesh = (id) => MESH.some((m) => m[0] === id);
 const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network" data-n="oversikt" data-key="natov">The whole Wi-Fi network</button>`;
@@ -40,7 +41,7 @@ const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network"
 
 
 
-const weekday = (h, d) => new Date(d).toLocaleDateString(loc(h), { weekday: "short" });
+const weekday = (h, d) => dateText(h, d, { weekday: "short" });
 const nodeCount = (h, n) => say(h, n === 1 ? "{n} node" : "{n} nodes", { n });
 const clientCount = (h, n) => say(h, n === 1 ? "{n} client" : "{n} clients", { n });
 const small = (h, k) => say(h, k[2]).toLowerCase();   // "weak", inside a sentence
@@ -202,6 +203,7 @@ export const ADAPTERS = {
 const ROUTERS = [["tplink_deco", "TP-Link Deco", (h, including) => ADAPTERS.tplink_deco(h, including)], ...[UNIFI, OMADA, FRITZ, OPENWRT, ASUS].map((A) => [A.id, A.nameLabel, (h, including) => A.build(h, including)])];
 
 
+const UNNAMED = /^deco$/i, READY_MADE = /^(bedroom|garage|garden|living room)$/i;   // the names a router's app suggests: good ones where English is spoken, left as they were anywhere else
 const ROW = [
   { id: "offline", weight: 100, f: (N, x) => N.noder.filter((n) => n.online === false).map((n) => ({ nod: n.id, text: x.say("{a} is not responding", { a: n.nameLabel }), action: x.say("Check the power and that it is within range. The clients move to other nodes meanwhile."), building: x.say("node status") })) },
   { id: "ingenNytta", weight: 90, clients: true, f: (N, x) => N.noder.filter((n) => n.online && n.link && !n.link.wired && n.link.quality != null && cls(n.link.quality)[1] !== "bra" && x.count(n.id) === 0)
@@ -227,7 +229,7 @@ const ROW = [
       return out;
     } },
   { id: "nameLabel", weight: 20, clients: true, f: (N, x) => {
-      const noder = N.noder.filter((n) => n.rightName || /^(deco|bedroom|garage|garden|living room)$/i.test(n.nameLabel)), kl = N.clients.filter((k) => k.unclear);
+      const noder = N.noder.filter((n) => n.rightName || UNNAMED.test(n.nameLabel) || (READY_MADE.test(n.nameLabel) && !/^en/i.test((x.h && x.h.language) || "en"))), kl = N.clients.filter((k) => k.unclear);
       if (!noder.length && kl.length < 3) return [];
       const parts = [noder.length ? `${nodeCount(x.h, noder.length)} (${noder.map((n) => n.nameLabel).join(", ")})` : "", kl.length ? x.say("{a} (e.g. {b})", { a: clientCount(x.h, kl.length), b: [...new Set(kl.map((k) => k.nameLabel))].slice(0, 3).join(", ") }) : ""].filter(Boolean);
       return [{ text: x.say("Unclear location names for {a}", { a: parts.join(x.say(" and ")) }), action: x.say("Rename it in the router's app or in Home Assistant (e.g. after the room). Then the map and lists become understandable."), building: x.say("names in the router") }];
@@ -423,7 +425,7 @@ export default {
   },
   /** One metre over the floor that is shown, where something new is put. */
   standsAt(x, z) { const s = storeyNow(this.k), at = roomAt(this.k._data.room, x, z, { storey: s }); return (at ? at.y || 0 : (WT.storeys(this.k._data).find((q) => q.storey === s) || {}).y || 0) + 1; },
-  floorName(storey) { return this.say("Floor {n}", { n: storey + 1 }); },
+  floorName(storey) { return storeyNames(this.k._data, this.k._hass, (s, o) => this.say(s, o))(storey); },
   /** The name of a room, with its floor in a home that has several. */
   roomName(r) { return WT.storeys(this.k._data).length > 1 ? `${r.nameLabel} · ${this.floorName(r.storey || 0)}` : r.nameLabel; },
   floorChoice(id) {
@@ -441,7 +443,7 @@ export default {
     await this.save(id);
   },
   /** The picture goes to a floor, when it is not there already. */
-  showFloor(storey) { const S = this.k._storeys; if (S && S.choose && WT.storeys(this.k._data).length > 1 && (this.k._storey ?? 0) !== storey) S.choose(storey); },
+  showFloor(storey) { const S = this.k._storeys; if (S && S.choose && WT.storeys(this.k._data).length > 1 && (this.k._storey ?? groundStorey(this.k._data)) !== storey) S.choose(storey); },
   toRoom(r) {
     const k = this.k, x = (r.box[0] + r.box[2]) / 2, z = (r.box[1] + r.box[3]) / 2, y = r.y || 0; this.showFloor(r.storey || 0);
     if (!y || !k._fly) return k._flyTo && k._flyTo(x, z, 9, y);
@@ -499,7 +501,7 @@ export default {
       lines.push(linkLine(A.position, k.p, { color: "#ffffff", px: T == null ? 1.2 : flowWidth(T) * 0.55, dash: [T == null ? 0.2 : 0.4, 0.6], halo: false, straight: true })); ends.push({ p: k.p, px: 12 });
     }
     const out = this.internetLine(); if (out) { lines.push(out.line); g.add(out.sign); }
-    if (lines.length) g.add(linkMesh(lines, 22.5));
+    if (lines.length) g.add(linkMesh(lines, 22.5, this.k));
     if (ends.length) g.add(points(this.k, ends, 22.6, true));
     const noder = [], pulses = [];
     for (const n of this.network.noder) {
@@ -943,7 +945,7 @@ export default {
     else if (R && R.now) {
       const many = G.floors.length > 1, S = WT.sumUp(G, R.now), sv = S.room.filter((r) => r.kl > 0).slice(0, 5);
       h += `<p class="sam"><strong>${esc(this.say(G.flat ? "The home at {b}: {n} % good · {m} % medium · {w} % weak." : "The house at {b}: {n} % good · {m} % medium · {w} % weak.", { b: bandT, n: S.indoor[0], m: S.indoor[1], w: S.indoor[2] }))}</strong>${G.flat ? "" : ` ${esc(this.say("The plot: {n} % good · {m} % medium · {w} % weak.", { n: S.outdoor[0], m: S.outdoor[1], w: S.outdoor[2] }))}`}</p>`;
-      if (many) h += `<p class="sam">${esc(this.say("The figures count all floors. The picture shows {a}.", { a: this.floorName(this.k._storey ?? G.floors[0].storey) }))}</p>`;
+      if (many) h += `<p class="sam">${esc(this.say("The figures count all floors. The picture shows {a}.", { a: this.floorName(this.k._storey ?? G.ground ?? G.floors[0].storey) }))}</p>`;
       h += sv.length ? `<p class="sam">Weakest indoors:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(this.roomName(r.room))}<span class="kat">${esc(this.say("{q} – about {n} dBm", { q: this.say(CLS[r.kl][2]), n: Math.round(r.including) }))}</span></button></li>`).join("")}</ul>` : `<p class="sam">${esc(this.say("All rooms have good coverage at {b}.", { b: bandT }))}</p>`;
       h += `<p class="sam">${esc([this.say("On the floor: dot = good (at least {n} dBm), plain = medium, cross = weak or none (under {m} dBm).", { n: WT.LIMIT[0], m: WT.LIMIT[1] }), this.say(many ? (R.noder.length === 1 ? "Calculated from {n} node position in 3D and what the walls and floors dampen{a}." : "Calculated from {n} node positions in 3D and what the walls and floors dampen{a}.") : R.noder.length === 1 ? "Calculated from {n} node position in 3D and the walls' attenuation{a}." : "Calculated from {n} node positions in 3D and the walls' attenuation{a}.", { n: R.noder.length, a: this.calText() + (R.away.length ? this.say("; not counted (offline or without a location): {a}", { a: R.away.join(", ") }) : "") }), this.say("Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.")].join(" "))}</p>`;
     }
@@ -1077,7 +1079,7 @@ export function zigbeeNetwork(card, rotation) {
     sync() { if (this.k._networkLayer) this.k._networkLayer.sync(); },
     stop() { this.toggle(false, true); },
 
-    extra() { return this.turnedOn && this.admin() ? [{ id: COORD, nameLabel: "Coordinator (Zigbee adapter)", ent: null, area: null, of: false, modelRef: null, boat: null, coord: true }] : []; },
+    extra() { return this.turnedOn && this.admin() ? [{ id: COORD, nameLabel: "Coordinator (Zigbee adapter)", ent: null, area: (this.k._sourceObj && this.k._sourceObj.coordinatorArea) || null, of: false, modelRef: null, boat: null, coord: true }] : []; },
 
     zigbeeMode(turnedOn) { if (!turnedOn && this.turnedOn) this.toggle(false, true); else this.sync(); },
 
@@ -1176,7 +1178,7 @@ export function zigbeeNetwork(card, rotation) {
         const middle = arcPoint(A, B, 0.5), sp = nameSign([`LQI ${x.l.card}`], { id: "link:" + x.l.a + x.l.b, r: 6, rank: RANK.weak, middle: true }, k[3]); sp.renderOrder = 23; sp.position.copy(middle); g.add(sp);
         this.weakOnes.push({ x, middle });
       }
-      if (lines.length) g.add(linkMesh(lines, 19.6));
+      if (lines.length) g.add(linkMesh(lines, 19.6, this.k));
       for (const [id, part] of this.k._zbMesh) {   // the same names as in the other networks: the adapter, the chosen one and the ones that do not respond
         const d = this.k._zbData[id], off = !!d.of, main = id === COORD; if (!off && !main && id !== this.focusId) continue;
         const sign = nameSign(off ? [d.nameLabel, this.say("Offline")] : [d.nameLabel], { id, r: 18, must: off, rank: off ? RANK.gone : RANK.main }, off ? "#ff7d5c" : "#ffffff");

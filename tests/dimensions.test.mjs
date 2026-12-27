@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 // The measures of the home (TEMA-SKISS): between the walls of a room, over the outer walls of a building, and in 3D only where there is room for the number.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
@@ -49,4 +50,69 @@ test('the switch is only there in Sketch, and is kept on the screen', async () =
   const { themeHtml } = await import(W + 'theme-choice.js'), { measuresOn, setMeasures } = await import(W + 'themes.js'), at = (look, measures) => themeHtml({ look, mode: 'light', admin: false, all: false, locked: false, screen: '', home: 'graphite', measures });
   assert.ok(!at('neon', true).includes('data-tema-matt')); assert.match(at('sketch', true), /data-tema-matt checked/); assert.match(at('sketch', false), /data-tema-matt>/);
   const kept = {}; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }; setMeasures(false); assert.equal(measuresOn(), false); assert.deepEqual(kept, { sg_look_measures: 'off' }); setMeasures(true); assert.equal(measuresOn(), true); assert.deepEqual(kept, {});
+});
+
+// Outdoors (SKISS-MATT-UTE): the decks, the sides of the plot and the shortest way from a building to its boundary.
+globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
+const { textOf } = await import(W + 'scene-measures.js'), { buildHouseEverything, readPlan } = await import(W + 'planbuild.js'), { readFileSync } = await import('node:fs');
+const example = async (f, change = () => {}) => { const raw = JSON.parse(readFileSync(new URL('../demo_homes/' + f, W))), p = raw.plan || raw; change(p); return dimensionsOf(await buildHouseEverything(await readPlan(p), {})); };
+const box = (x, z, w, d) => [[x, z], [x + w, z], [x + w, z + d], [x, z + d]], spin = (t, P) => P.map(([x, z]) => [x * Math.cos(t) - z * Math.sin(t), x * Math.sin(t) + z * Math.cos(t)]), ring = (r, n, x = 0, z = 0) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 2 * Math.PI), z + r * Math.sin(i / n * 2 * Math.PI)]);
+/** The first example home with one deck of this outline, far from the house. */
+const deck = async (p, more = {}) => (await example('show-home.json', (h) => { h.deck = [{ id: 'd', p, h: 0.3, railing: 'none', ...more }]; })).decks;
+/** The two rooms above, 6.2 × 3.2 over the walls from (−0.1, −0.1), on a plot. */
+const on = (plotBoundary, more = {}) => dimensionsOf({ ...home(), plotBoundary, ...more });
+const lengths = (l) => l.map((s) => s.m).sort((a, b) => a - b), all = (l, want, t) => { assert.equal(l.length, want.length, `${l} is not ${want}`); l.forEach((v, i) => near(v, want[i], t)); };
+
+test('the decks and plots of the example homes have the sizes they were drawn with', async () => {
+  const a = await example('show-home.json'); assert.deepEqual(a.decks.map((k) => k.id), ['deck']); near(a.decks[0].w, 6.5); near(a.decks[0].d, 3.45); all(lengths(a.plot.sides), [25, 25, 29, 29]); assert.equal(a.plot.rough, true); assert.equal(a.plot.gaps.length, 2); near(a.plot.gaps[0].m, 4.85); near(a.plot.gaps[1].m, 2.7);
+  const b = await example('villa-1-storey.json'); assert.deepEqual(b.decks.map((k) => [k.id, k.w.toFixed(2), k.d.toFixed(2)].join(' ')), ['terrace 4.40 1.15', 'low 4.40 3.40', 'porch 1.70 1.10'], 'and the two steps have none'); all(lengths(b.plot.sides), [24.5, 24.5, 35, 35]); assert.equal(b.plot.gaps.length, 3);
+});
+test('a home without a plot has no measure of one, and neither has a flat, a floor upstairs or a home without rooms', async () => {
+  for (const f of ['flat-2-rooms.json', 'flat-two-levels.json', 'studio-stairs.json']) { const D = await example(f); assert.equal(D.plot, null, f); assert.deepEqual(D.decks, [], f); assert.ok(linesFor(D, [30, 20, 40], false).every((l) => l.size >= 1000), f); }
+  assert.equal(on(undefined).plot, null); assert.equal(on([[0, 0], [1, 1]]).plot, null); assert.equal(on(box(-5, -5, 20, 20), { type: 'apartment' }).plot, null); assert.equal(dimensionsOf({ room: [], plotBoundary: box(0, 0, 9, 9) }).plot, null);
+  const d = { ...home(), plotBoundary: box(-5, -5, 20, 20) }; d.room.push({ id: 'up', storey: 1, y: 2.7, box: [0, 0, 4, 3] }); assert.equal(dimensionsOf(d, 1).plot, null); assert.ok(dimensionsOf(d, 0).plot);
+});
+test('an L-shaped deck has its whole length and width, straight or askew, with the lines from its own corners', async () => {
+  const L = [[0, 0], [6, 0], [6, 2], [2.5, 2], [2.5, 5], [0, 5]].map(([x, z]) => [x + 10, z + 13]);
+  for (const p of [L, [...L].reverse(), spin(0.3, L)]) { const [k] = await deck(p); all([k.w, k.d].sort((a, b) => a - b), [5, 6], 0.02); assert.equal(k.ring.length, 6); }
+  const D = await example('show-home.json', (h) => { h.deck = [{ id: 'd', p: L, h: 0.3, railing: 'none' }]; }), lines = linesFor(D, [30, 60, 40], false).filter((l) => l.size < 0 && l.size > -1900);
+  assert.equal(lines.length, 2); for (const l of lines) for (const w of l.ways) { near(Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]), l.m); for (const f of w.from) assert.ok(D.decks[0].ring.some((q) => Math.hypot(q[0] - f[0], q[1] - f[1]) < 0.001), 'a help line starts at a corner of the deck'); }
+});
+test('a deck with slanting sides has the length of each, a round one the way across, and one with a free shape none', async () => {
+  const [skew] = await deck([[10, 13], [15, 13], [14, 16], [10, 16]]); assert.equal(skew.w, undefined); all(lengths(skew.sides), [3, Math.hypot(1, 3), 4, 5], 0.02);
+  const [round] = await deck(ring(2, 48, 14, 15)); near(round.round, 4, 0.02); assert.equal(round.w, undefined);
+  assert.deepEqual(await deck(ring(1, 48).map(([x, z]) => [14 + x * 3, 15 + z * 1.5])), [], 'an oval');
+  const [bow] = await deck([[10, 13], [16, 13], ...ring(3, 48, 13, 15).slice(0, 25)]); assert.ok(bow.sides.every((s) => s.m > 1.9) && bow.sides.length === 3, 'a curved side has no length, the straight ones have'); assert.deepEqual(await deck(box(10, 13, 3, 0.4)), [], 'a step');
+});
+test('loose boards and what stands on a deck are no decks', () => {
+  const top = (n, x, z, w, d, y = 30) => ({ n, d: [{ m: 'wood', p: box(x, z, w, d).flatMap(([a, b]) => [a * 100, y, b * 100]), i: [0, 1, 2, 0, 2, 3] }] }), of = (...o) => dimensionsOf({ ...home(), object: o }).decks.map((k) => k.id);
+  assert.deepEqual(of(top('dack_a', 0, 5, 5, 4), top('dack_a_sofa', 1, 6, 2, 1, 70), top('dack_a_garage', 5, 5, 3, 3)), ['a', 'a_garage']); const boards = top('dack_b', 0, 5, 5, 0.1); boards.d.push(...[1, 2, 3].map((k) => top('', 0, 5 + k * 0.12, 5, 0.1).d[0])); assert.deepEqual(of(boards), []); assert.deepEqual(of({ n: 'dack_c' }, { n: 'dack_d', d: [{}] }), []);
+});
+test('a slanting plot has the length of each side, and the way to it is measured square to the boundary', () => {
+  const P = [[-6, -5], [12, -8], [14, 9], [-4, 10]], D = on(P), side = (i) => Math.hypot(P[(i + 1) % 4][0] - P[i][0], P[(i + 1) % 4][1] - P[i][1]); all(D.plot.sides.map((s) => s.m), [0, 1, 2, 3].map(side));
+  const [g] = D.plot.gaps, far = (p, a, b) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]); near(g.m, Math.min(...[0, 1, 2, 3].flatMap((i) => box(-0.1, -0.1, 6.2, 3.2).map((p) => far(p, P[i], P[(i + 1) % 4]))))); near(Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1]), g.m);
+  near(on(box(-3, -5, 20, 20)).plot.gaps[0].m, 2.9); near(on(box(-3, -5, 20, 20)).plot.gaps[0].a[1], 1.5, 0.02);   // from the middle of the wall
+  assert.deepEqual(lengths(on([[-6, -5], [3, -5], [14, -5], [14, 9], [-6, 9]]).plot.sides).map(Math.round), [14, 14, 20, 20], 'a point on a straight side is no corner'); assert.deepEqual(on(ring(20, 60)).plot.sides, [], 'a round one'); near(on(ring(20, 60, 3, 1.5)).plot.gaps[0].m, 20 - Math.hypot(3.1, 1.6), 0.06);
+});
+test('the way to the boundary starts at the real wall of an L-shaped house, and there is none from a building outside the plot or on its boundary', () => {
+  const room = [{ id: 'a', poly: [[0, 0], [8, 0], [8, 3], [3, 3], [3, 8], [0, 8]], box: [0, 0, 8, 8] }], D = dimensionsOf({ room, object: [], plotBoundary: [[-9, -9], [12, -9], [12, 5], [6, 12], [-9, 12]] }), [g] = D.plot.gaps; assert.ok(g.m > 2.5); assert.ok(g.a[0] <= 8 && (g.a[0] <= 3 || g.a[1] <= 3), 'not from the corner of the box around it');
+  assert.deepEqual(on(box(2, -5, 20, 20)).plot.gaps, []); assert.deepEqual(on(box(-0.1, -5, 20, 20)).plot.gaps, []); assert.deepEqual(on(box(30, 30, 9, 9)).plot.gaps, []); assert.deepEqual(on([[-5, -5], [2, 1], [15, -5], [15, 15], [-5, 15]]).plot.gaps, [], 'a corner of the plot in the house');
+  const two = { room: [{ id: 'a', storey: 0, y: 0, box: [0, 0, 6, 5] }, { id: 'b', storey: 1, y: 2.7, box: [0, 0, 8, 5] }, { id: 'c', storey: 1, y: 2.7, box: [8, 0, 9, 5], outdoor: true }], object: [], plotBoundary: box(-9, -9, 20, 30) }; near(dimensionsOf(two).plot.gaps[0].m, 3);
+});
+test('a plot nobody has measured says about, in tenths or half feet; one that is measured or from a map does not', () => {
+  const us = { config: { unit_system: { length: 'mi' } } }, P = box(-5, -5, 20.04, 20), of = (more) => linesFor(on(P, more), [3, 60, 20], false).filter((l) => l.size < -1900), text = (h, l) => l.map((x) => textOf(h, x));
+  const rough = text({}, of({})); assert.equal(rough.length, 5); assert.ok(rough.every((x) => /^about [\d.,]+ m$/.test(x)), rough.join()); assert.ok(rough.includes('about 20 m')); assert.ok(text(us, of({})).includes('about 65′ 6″'));
+  for (const more of [{ plotBoundary_measured: true }, { plotBoundary_sources: [['The land registry', 'used', '']] }]) assert.ok(text({}, of(more)).every((x) => !x.includes('about'))); assert.equal(on(P, { plotBoundary_sources: [] }).plot.rough, true); assert.match(textOf({}, linesFor(on(P), [3, 60, 20], false)[0]), /^6[.,]20 m$/, 'the house is measured');
+});
+test('a box in the measuring guide says that the plot is measured, and takes about away', async () => {
+  const { normPlan, buildHouseEverything } = await import(W + 'planbuild.js'), { rows } = await import(W + 'measure-guide.js'), raw = JSON.parse(await readFile(new URL('../demo_homes/show-home.json', W), 'utf8')), house = async (measure) => { const p = normPlan({ ...(raw.plan || raw), measure }); return [rows(p).map((r) => r[0]), await buildHouseEverything(p, {})]; };
+  const [asked, drawn] = await house({}), [, ticked] = await house({ 'plot:drawn': true }); assert.ok(asked.includes('plot:drawn') && !asked.includes('plot')); assert.equal(dimensionsOf(drawn).plot.rough, true); assert.equal(dimensionsOf(ticked).plot.rough, false);
+});
+test('outdoors the buildings go first, then the decks, the way to the boundary and the plot; close to a room there are none', async () => {
+  const D = await example('villa-1-storey.json'), kind = (l) => (l.size >= 1000 ? 0 : l.room ? 1 : l.size > -1000.1 && l.size < 0 ? 2 : l.size > -2000.1 ? 3 : 4), order = (l) => l.map(kind); for (const inside of [false, true]) { const o = order(linesFor(D, [5, 60, 5], inside)); assert.deepEqual(o, [...o].sort((a, b) => a - b)); for (const k of [0, 2, 3, 4]) assert.ok(o.includes(k), `${k}`); }
+  assert.ok(linesFor(D, [5, 60, 5], D.rooms[0].id).every((l) => l.room === D.rooms[0].id));
+});
+test('a line outdoors that the house hides is left out, and one on a slope follows the ground', () => {
+  const D = on(box(-5, -8, 20, 20)), sides = (eye) => linesFor(D, eye, false).filter((l) => l.size < -2900).flatMap((l) => l.ways.map((w) => (w.a[1] + w.b[1]) / 2)); assert.ok(!sides([5, 2, 25]).some((z) => z < -8), 'behind the house'); assert.ok(sides([5, 60, 25]).some((z) => z < -8), 'seen over the roof');
+  const at = ([x, y, z]) => [x * 100, z * 100 - y * 100], [p] = place([{ m: 4, y: 0, text: '4 m', size: 1, ways: [{ a: [1, 3, 1], b: [5, 3] }] }], at, () => 40, 13, [0, 0, 1000, 600]); assert.deepEqual([p.p, p.q], [[100, 200], [500, 300]]);
 });

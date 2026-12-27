@@ -3,6 +3,7 @@
 import { THREE } from "../overview.js";
 import { obstacle } from "./rays.js";
 import { openWithWalls } from "./see-through-walls.js";
+import { groundStorey } from "./storey-name.js";
 
 export const CELL = 0.25, SIZE = 8;   // metres, and how many numbers describe a cell
 const INSIDE = 0.3, BEYOND = 0.35, HIGH = 2.4;   // metres: where the ray starts inside the line of the room, how far past it a wall may stand, and the part of the wall that counts
@@ -79,10 +80,10 @@ export function cellsOf(k) {
   return (k._wallCells = { d: k._data, rooms, list });
 }
 
-export const shownStorey = (k) => k._storey ?? 0;   // the storeys above lie with the roof until one of them is chosen
+export const shownStorey = (k) => k._storey ?? groundStorey(k._data);   // the storeys above lie with the roof until one of them is chosen
 export function wallFit(k) {   // seen from inside the walls are lowered: how much, and from which height
   const i = shownStorey(k), up = i && k._storeys && (k._storeys.relocated || []).find((q) => q[4] === i && /^vagg_/.test(q[0].name));
-  return up ? { s: up[0].scale.y, y: up[0].position.y } : { s: i || !k._wall ? 1 : k._wall.scale.y, y: 0 };
+  return up ? { s: up[0].scale.y, y: up[0].position.y } : { s: i > groundStorey(k._data) || !k._wall ? 1 : k._wall.scale.y, y: (k._wall && k._wall.position.y) || 0 };
 }
 /* A mesh of darkShape that stays on the walls while they are lowered and raised. */
 export function onWalls(k, F, material, name) {

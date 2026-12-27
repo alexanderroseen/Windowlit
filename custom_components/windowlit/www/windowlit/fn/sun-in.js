@@ -2,6 +2,7 @@
 
 import { direction, esc, THREE, kl } from "../overview.js";
 import { say } from "./lang.js";
+import { midnight } from "./night-hours.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode, compassPoint } from "./sun.js";
 
@@ -41,7 +42,7 @@ const innerRoom = (k) => (k._room || []).filter((r) => r.box && !r.outdoor && r.
 const againstTheSun = (k, s) => { const [rx, rz] = direction(k, s.az), c = Math.cos(s.elev * Math.PI / 180); return new THREE.Vector3(rx * c, Math.sin(s.elev * Math.PI / 180), rz * c); };
 
 export async function sunITheRooms(k, day, geo, waiting) {
-  const t0 = new Date(day); t0.setHours(0, 0, 0, 0);
+  const t0 = new Date(midnight(day));   // the day that sun.js names above the list
   const times = [];
   for (let m = 0; m < 1440; m += STEP) {
     const t = new Date(t0.getTime() + m * 60000), s = sunMode(t, geo.lat, geo.lon);
@@ -68,7 +69,7 @@ export function sunHtml(res, now) {
   const including = res.filter((r) => r.per.length).sort((a, b) => a.per[0].start - b.per[0].start), without = res.filter((r) => !r.per.length);
   const rad = (r) => {
     const tot = r.per.reduce((s, p) => s + Math.round((p.end - p.start) / 60000), 0), nowSun = r.per.some((p) => now >= p.start && now < p.end);
-    const times = r.per.map((p) => `${kl(p.start)}–${kl(p.end)} <span class="ovs">${say("from {a}", { a: say(p.from) })}</span>`).join(", ");
+    const times = r.per.map((p) => `${kl(+p.start)}–${kl(+p.end)} <span class="ovs">${say("from {a}", { a: say(p.from) })}</span>`).join(", ");
     return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ` <span class="solnu">${say("sun now")}</span>` : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
   };
   return (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : `<p>${say("No room gets direct sun through the windows this day.")}</p>`) +

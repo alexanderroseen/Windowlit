@@ -38,13 +38,14 @@ function screenOf(h) {
   const asked = h.callWS ? Promise.race([read(h, KEY), new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), WAIT); })]).then((x) => x || copy(), copy) : copy();
   const k = { at: Date.now(), now: false }; k.wait = asked.then((all) => { clearTimeout(timer); k.all = all; k.now = true; return all; }); kept.set(by, k); return k.wait.then(of);
 }
+// A switch among the lamps of a room is connected to a drawn lamp (room-lights.js), so it is a lamp here too.
 function screenNo(h, ents, s, rooms) {
   if (s?.read?.only) return "This screen only shows the house. It controls nothing.";
   if (s?.profile === "barn") {
     const mine = Array.isArray(s.room) ? s.room : [], own = (rooms || []).filter((r) => (mine.length ? mine.includes(r.id) : /s rum$/i.test(r.nameLabel || "")));
-    return ents.length && ents.every((e) => CHILD_DOMAINS.includes(dom(e)) && own.some((r) => (r.lights || []).includes(e))) ? "" : "An adult controls this. You can turn the lights on and off in your room.";
+    return ents.length && ents.every((e) => (CHILD_DOMAINS.includes(dom(e)) || dom(e) === "switch") && own.some((r) => (r.lights || []).includes(e))) ? "" : "An adult controls this. You can turn the lights on and off in your room.";
   }
-  return s?.profile === "barnvakt" && !(ents.length && ents.every((e) => SITTER_DOMAINS.includes(dom(e)))) ? "Locks, cameras and gates are not controlled in babysitter mode." : "";
+  return s?.profile === "barnvakt" && !(ents.length && ents.every((e) => SITTER_DOMAINS.includes(dom(e)) || (dom(e) === "switch" && (rooms || []).some((r) => (r.lights || []).includes(e))))) ? "Locks, cameras and gates are not controlled in babysitter mode." : "";
 }
 
 export function mayNot(h, ents, o = {}) {

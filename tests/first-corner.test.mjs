@@ -52,3 +52,8 @@ test('the plant of a tree is kept in the drawing and reaches the 3D view; what i
   const p = normPlan({ use: true, wallList: [[0, 0, 5, 0], [5, 0, 5, 4], [5, 4, 0, 4], [0, 4, 0, 0]].map(([a, b, c, d]) => ({ a: [a, b], b: [c, d], t: 0.2 })), room: [{ nameLabel: 'Room', p: [[0, 0], [5, 0], [5, 4], [0, 4]] }], tree: [tree('V062'), tree('sensor.soil'), tree('light.x'), tree('<b>'), tree(7), tree()] });
   for (const q of [p, normPlan(planForm(planToStorage(p)))]) assert.deepEqual((await buildHouseEverything(q)).tree.map((t) => t.plantItem), ['V062', 'sensor.soil', undefined, undefined, undefined, undefined]);
 });
+test('Show full drawing shows the house, and on The plot everything out to the boundary, also a large one', () => {
+  const o = snapOf(), plan = { wallList: [{ a: [0, 0], b: [12, 0] }, { a: [12, 0], b: [12, 8] }], room: [], plot: { p: [[-40, -30], [90, -30], [90, 60], [-40, 60]] }, deck: [{ p: [[0, 8], [6, 8], [6, 12]] }], mark: [] };
+  const seen = (krMode) => { const me = { plan, krMode, cv: {}, ul: () => null, size: () => ({ w: 400, h: 500, d: 1 }), adapt: o.adapt, toSk: o.toSk }; me.adapt(); return (q) => { const [x, y] = me.toSk(q); return x >= 0 && x <= 400 && y >= 0 && y <= 500; }; };
+  const house = seen(''), plot = seen('plot'); assert.ok(house([0, 0]) && house([12, 8])); assert.ok(!house([-40, -30]), 'the house fills the picture'); for (const q of plan.plot.p) assert.ok(plot(q), String(q));
+});

@@ -1,6 +1,7 @@
 import { bulbFamily } from "./lang-terms.js";
 import { wordOf } from "./zigbee-shapes.js";
 import { say } from "./lang.js";
+import { said as saidAtHome } from "./home-words.js";
 
 import * as THREE from "../three.module.min.js";
 import { variant, variantHeight, variantMeasure } from "./lamp-variants.js";
@@ -138,7 +139,8 @@ function swedishShape(name) {
 /* What can be where its owner has saved it. At a height of its own nothing new is put: it could end up in the air. */
 const FITS = { roof: ["roof"], wall: ["wall"], floor: ["floor", "surface"], auto: ["floor", "surface"] };
 function shapeByName(name, saved) {
-  const fits = (fam) => fam && (!saved || (own(FITS, saved) || []).includes(FAMILIES[fam].var)), made = swedishShape(name); if (fits(made)) return made;
+  const fits = (fam) => fam && (!saved || (own(FITS, saved) || []).includes(FAMILIES[fam].var)), home = saidAtHome("lamps", name)?.kind; if (fits(home)) return home;   // the language of the home, home-words.js
+  const made = swedishShape(name); if (fits(made)) return made;
   const sv = NAME.find(([re]) => re.test(name || "")), en = saved === "roof" ? null : englishShape(name); if (en && en.sure) return en.fam;
   const word = wordOf("lamp", name); if (fits(word)) return word;   // the other languages
   const place = word || sv || en ? null : wordOf("place", name);

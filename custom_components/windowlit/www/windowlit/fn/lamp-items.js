@@ -11,6 +11,7 @@ import { cornerLength, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { CORNER } from "./lamp-corner.js";
 import { canRaise, hangs } from "./wall-items.js";
 import { say, byName } from "./lang.js";
+import { SPOT_ITEM, STRING_ITEM, placeOf } from "./plant-place.js";
 import { tryOut, tryOutHtml, tryOutText } from "./try-light.js";
 import { entSearchConnect, findModelRef, searchConnect } from "./lamp-search.js";
 import { entSearchHtml, formImage, sourceHtml, searchHtml, searchStyle } from "./lamp-search-html.js";
@@ -64,7 +65,8 @@ export const LAMP = {
     this.chooseType(type, true); return true;
   },
   lampType(u, t, keep) {
-    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && !(f === "height" && (hangs(t) || canRaise(u, t)))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
+    if (!STRING_ITEM.has(u.type)) u.wound = null; if (!SPOT_ITEM.has(u.type)) delete u.by;
+    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && f !== "by" && !(f === "height" && (hangs(t) || canRaise(u, t)))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
     if (!keep) Object.assign(u, standardMeasure(u.type), { nr: undefined, level: "selected", height: null });
     if (!t.count) u.seg = undefined; else if (!u.seg) u.seg = standardMeasure(u.type, u).seg;
     if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), (this.k._roomAt(u.x, u.z) || {}).ceilHeight || (this.k._data && this.k._data.ceilHeight) || 2.5, u.nr);
@@ -72,7 +74,8 @@ export const LAMP = {
   },
   lampField(u, withoutEnt) {
     const out = {}, t = TYPES[u.type];
-    for (const f of LAMP_FIELD) if (u[f] != null && u[f] !== "" && (f === "ent" ? !withoutEnt && isLampItem(u.type) : t && t.lm && (f !== "height" || t.modeKey === "height"))) out[f] = u[f];
+    const p = !withoutEnt && SPOT_ITEM.has(u.type) && u.by && placeOf(this.k, u.by.v), r2 = (v) => Math.round(v * 100) / 100; if (p) out.by = { ...u.by, d: [r2(u.x - p[0]), r2(u.z - p[1])] };   // from where it is let go in the end
+    for (const f of LAMP_FIELD) if (f !== "by" && u[f] != null && u[f] !== "" && (f === "ent" ? !withoutEnt && isLampItem(u.type) : t && t.lm && (f !== "height" || t.modeKey === "height"))) out[f] = u[f];
     return out;
   },
   lampIImage() { if (this.lampLong(this.draft)) this.furnish.iImage(); },
@@ -101,7 +104,7 @@ export const LAMP = {
     for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => byName(a[1], b[1])).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
-    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || (!light && (SHOWS[kindOf(u.type)] || ROBOT[u.type])) || SORT[dom] || SORT.light;
+    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] && links[1] !== "switch" ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || (!light && (SHOWS[kindOf(u.type)] || ROBOT[u.type])) || SORT[dom] || SORT.light;
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
       <p>${u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
       ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
@@ -110,7 +113,7 @@ export const LAMP = {
     const el = this.panel.querySelector(".lmkalla"), nr = this.draft && this.draft.nr; if (!el || !nr || catalogEntries() || formSource(nr)) return;
     loadCatalog().then(() => { if (el.isConnected) el.innerHTML = sourceHtml(formSource(nr)); });
   },
-  lampEntConnect() { this.lampSource(); searchStyle(this.k.shadowRoot); entSearchConnect(this.panel, this.entEntries || [], (t) => { this.entSokt = t; }); },
+  lampEntConnect() { this.plantFill(); this.lampSource(); searchStyle(this.k.shadowRoot); entSearchConnect(this.panel, this.entEntries || [], (t) => { this.entSokt = t; }); },
   lampEntChoose(e) {
     const u = this.draft; u.ent = e || undefined; this.entSokt = ""; this.draw();
     const f = this.panel.querySelector(e ? '[data-lment=""]' : '[data-lsok="e"]'); if (f) f.focus({ preventScroll: true });
@@ -123,7 +126,24 @@ export const LAMP = {
     this.notify(turnedOn == null ? "The preview has ended. The light is shown as it is." : tryOutText(turnedOn));
   },
   lampTryOutCheck() { const p = this.k._tryOut, u = this.draft; if (p && !(this.turnedOn && u && u.ent === p.e)) tryOut(this.k, null, null); },
+  /** The list for the one who does not drag: which plant a spotlight stands by, or a string goes round. Filled when the plants are known. */
+  plantHtml(u) {
+    const spot = SPOT_ITEM.has(u.type); if (!spot && !(STRING_ITEM.has(u.type) && !u.corner)) return "";
+    return `<fieldset><legend>${say(spot ? "Light a plant" : "Wind it round a plant")}</legend><p>${say(spot ? "Let the lamp go over a plant, or choose it here. It stands beside the plant, turned to it, and follows when the plant is moved." : "Let it go over a plant, or choose it here. It goes round the plant, as under Plant string lights.")}</p>
+      <label>${say("Plant or tree")}<select data-f="by"><option value="">${say("No plant")}</option></select></label></fieldset>`;
+  },
+  plantFill() {
+    const el = this.panel.querySelector('select[data-f="by"]'), u = this.draft; if (!el) return;
+    this.plantLamp().then((m) => { if (!el.isConnected || this.draft !== u) return; const now = u.wound || (u.by || {}).v || ""; for (const [key, text] of m.choicesFor(this)) el.add(new Option(text, key)); el.value = now; }, () => {});
+  },
+  async plantLamp() { const k = this.k, m = await import("./plant-lamp.js"); if (!k._alwaysReg && k._alwaysStart) await k._alwaysStart(); return m; },
+  /** A lamp from the catalogue was let go in the picture. */
+  plantDrop(e) {
+    const u = this.draft; if (!u || !(SPOT_ITEM.has(u.type) || STRING_ITEM.has(u.type)) || (this.including || []).length) return;
+    return this.plantLamp().then((m) => { if (this.draft === u && !this.furnish.drag && !this.saving) return m.dropItem(this, e); }).catch((x) => this.k._error("the lamp by a plant", x));
+  },
   lampOthers(f, el, done) {
+    if (f === "by") { if (done) { const u = this.draft; this.plantLamp().then((m) => { if (this.draft !== u) return; m.chooseItem(this, el.value); this.panel.querySelector('select[data-f="by"]')?.focus({ preventScroll: true }); }, () => this.notify("Could not read the plants. Try again.")); } return true; }
     const u = this.draft, t = TYPES[u.type]; if (!/^(len|seg|height)$/.test(f)) return false;
     const v = readNumber(el), ok = f === "len" ? v >= 0.1 && v <= MAX_LENGTH : f === "seg" ? Number.isInteger(v) && v >= 1 && v <= MAX_SEG : v >= 0 && v <= 2000;
     if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? say("Enter a length between 0.1 and {a} metres.", { a: MAX_LENGTH }) : f === "seg" ? say("Enter a number between 1 and {a}.", { a: MAX_SEG }) : "Enter a height between 0 and 2000 cm."); } return true; }

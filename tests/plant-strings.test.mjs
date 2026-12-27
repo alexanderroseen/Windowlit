@@ -43,11 +43,11 @@ function fixture(initial = {}) {
     remote: value => notify(value), stopped: () => stopped };
 }
 
-test("house storage is isolated and only light bindings survive", async () => {
+test("house storage is isolated and only lamps and switches survive", async () => {
   globalThis.self = globalThis;
   const { houseKey } = await import("../custom_components/windowlit/www/windowlit/datasource.js");
   assert.equal(houseKey(STRING_KEY, "second"), STRING_KEY + "__second");
-  assert.deepEqual(bindings({ [key]: lamp, "tree:1": "switch.other", typo: lamp, "plant:x": ["light.bad"] }), { [key]: lamp });
+  assert.deepEqual(bindings({ [key]: lamp, "tree:1": "switch.plug", "tree:2": "sensor.other", typo: lamp, "plant:x": ["light.bad"] }), { [key]: lamp, "tree:1": "switch.plug" });
 });
 
 test("a deterministic winding follows the crown, ignoring the transparent pick volume", () => {

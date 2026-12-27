@@ -271,6 +271,15 @@ test('the width follows the traffic, a line nobody measures looks as before, and
   const V = (x, y, z) => new THREE.Vector3(x, y, z), m = visual.linkMesh(Array.from({ length: 39 }, (_, i) => visual.linkLine(V(0, 1, 0), V(i + 1, 1, 2), net.linkStyle(good, i))), 22);
   assert.ok(m.isMesh && m.geometry.index.count > 39 * 6 * 8); assert.ok([...m.geometry.getAttribute('position').array].every(Number.isFinite));
 });
+test('in a drawing the lines are drawn with its ink, and they follow the look without being made anew', () => {
+  const card = { _lookIs: null }, V = (x) => new THREE.Vector3(x, 1, 0), m = visual.linkMesh([visual.linkLine(V(0), V(3), net.linkStyle(net.CLS[0]))], 22, card), dots = visual.points(card, [{ p: V(0), px: 12 }], 22, true);
+  const r = { getSize: (v) => v.set(800, 600), getPixelRatio: () => 1 }, seen = (look) => { card._lookIs = look; m.onBeforeRender(r); dots.onBeforeRender(r); return [m.material.uniforms.pen.value.toArray(), dots.material.uniforms.edge.value.x]; };
+  assert.deepEqual(seen(null), [[0, 0, 0, 0], 0.09]);
+  assert.deepEqual(seen({ ink: -4, paper: true }), [[-4, -4, -4, 1], -4], 'on paper with an edge');
+  assert.deepEqual(seen({ ink: -4, paper: false }), [[-4, -4, -4, 2], -4], 'on blue without one');
+  const weak = seen({ ink: null, paper: true }); assert.ok(weak[0][0] > 0 && weak[0][0] < 0.05 && weak[0][3] === 1, 'a weak screen has no last step: a dark edge of an ordinary colour');
+  assert.deepEqual(seen({ ink: null, paper: false })[0], [0, 0, 0, 0]); assert.deepEqual(seen({ look: 'neon' })[0], [0, 0, 0, 0], 'only a drawing'); assert.deepEqual(seen(null), [[0, 0, 0, 0], 0.09]);
+});
 test('the pulses stop half a minute after the network was opened, also when it is drawn anew, and never run with reduced motion', () => {
   const V = (x) => new THREE.Vector3(x, 1, 0), way = [(t) => V(t)], pulses = (since, still) => { const g = new THREE.Group(); visual.networkScen({ _withoutMotion: () => still, isConnected: false, _drawNow() {} }, g, [{ p: V(0) }], way, since); return g.children.find((o) => o.name === 'network_pulses'); };
   assert.ok(pulses(performance.now(), false)); assert.equal(pulses(performance.now() - visual.FLOW_MS - 1, false), undefined); assert.equal(pulses(performance.now(), true), undefined);

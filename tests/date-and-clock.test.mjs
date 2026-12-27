@@ -48,7 +48,7 @@ test('the date format chosen in Home Assistant decides the order, and an English
 
 test('no date and no clock time is written by hand', () => {
   // What is saved, sent to Home Assistant or becomes a file name is never translated. The rest belongs to other files and is known: each number may only go down.
-  const KEPT = { 'patterns.js': 1, 'clip.js': 1, 'door-picture.js': 1, 'quick-render.js': 2, 'time.js': 1, 'idle-bin.js': 1, 'flag-days.js': 1 };
+  const KEPT = { 'patterns.js': 1, 'clip.js': 1, 'quick-render.js': 2, 'idle-bin.js': 1, 'flag-days.js': 1 };
   const HAND = [/getDate\(\)[^;]{0,24}getMonth\(\)/, /getMonth\(\) \+ 1\)?\)?[^;]{0,24}getDate\(\)\}?/, /getHours\(\)\)?\.padStart/, /Math\.floor\(m \/ 60\)\)\.padStart|m \/ 60 \| 0\)\.padStart/, /padStart\(2, "0"\) \+ ":00"/, /toLocaleTimeString\(/, /toLocale(Date|Time)?String\("[a-z]/, /month: "(numeric|2-digit)"/, /dateStyle: "short"/];
   const count = {}; for (const f of readdirSync(base, { recursive: true }).map((x) => String(x).replaceAll('\\', '/')).filter((x) => x.endsWith('.js') && x !== 'lang.js' && x !== 'ui/kurva.js'))
     for (const l of readFileSync(new URL(f, base), 'utf8').split('\n')) if (HAND.some((r) => r.test(l)) && !/Date\.UTC\(|new Date\([a-z]+\.getFullYear\(\), [a-z]+\.getMonth\(\), [a-z]+\.getDate\(\)|en-CA|"en-US"/.test(l)) (count[f] ||= []).push(l.trim().slice(0, 160));

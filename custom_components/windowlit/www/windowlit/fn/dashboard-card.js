@@ -21,6 +21,10 @@ const TOLD = new Set();   // the alarms that have already brought someone to Hom
 const SHEET = "windowlitSheet", onSheet = () => !!(history.state && history.state[SHEET]);
 // "Home" is also where a person is: a language pack can give the menu a word of its own ("Home|menu").
 export const menuWord = (h, s) => { const k = s + "|menu", r = t(h, k); return r === k ? t(h, s) : r; };
+/** The large text when nobody is near, chosen for this screen: "yes", "no", or "" as the home has it. far: in the card goes first. */
+const FAR_KEY = "windowlit-far"; let farHeld = null;   // what this browser could not save lasts as long as the page
+export const farChoice = () => { let v = farHeld; if (v === null) try { v = localStorage.getItem(FAR_KEY); } catch (e) { /* as the home has it */ } return v === "yes" || v === "no" ? v : ""; };
+export function setFar(v) { farHeld = null; try { if (v) localStorage.setItem(FAR_KEY, v); else localStorage.removeItem(FAR_KEY); } catch (e) { farHeld = v; } return farHeld === null; }
 const TOUCH = ["pointerdown", "pointermove", "keydown", "wheel"];
 const OPENS = ["click", "keyup", "windowlit-sheet"];   // after any of these a sheet may have been opened
 export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, ""); return TABS.some((x) => x[0] === id) ? id : "home"; };
@@ -145,10 +149,17 @@ class DashboardCard extends HTMLElement {
   /** A phone, however it is held. Asked of the screen and not of the card, which is narrower beside Home Assistant's menu. */
   get phone() { return !this.preview && (innerWidth < PHONE || (innerHeight < PHONE && innerWidth < 1000)); }
   // ---------- from across the room ----------
-  /** Nobody has touched the page for a minute: the state of the home in letters that can be read from three metres. Only on a screen that is pressed with a finger. far: true for every screen, false for none. */
+  /** Nobody has touched the page for a minute: the state of the home in letters that can be read from three metres. Only on a screen that is pressed with a finger. far: true for every screen, false for none. Without it a screen can choose for itself. */
+  get farLocked() { return typeof this.config.far === "boolean"; }
+  get farHome() { return matchMedia("(pointer: coarse)").matches; }
+  /** The house over every page, chosen for this screen (idle-anywhere.js, which is there only then): it comes instead of the large text. */
+  get house() { return !!globalThis.__windowlitSaver?.on; }
+  get farOn() { const own = farChoice(); return this.farLocked ? this.config.far : this.house ? false : own ? own === "yes" : this.farHome; }
+  /** Shows it now, whatever is chosen, until somebody presses. */
+  rest() { if (this.house) return globalThis.__windowlitSaver.show(); if (!this._now || this.asleep || (this._bell && this._bell.sheet)) return; this.asked = true; this._goFar(); }
   _look() {
-    clearTimeout(this._farT); const c = this.config; if (!c || !this.isConnected || this.preview || !this._h || document.hidden) return; share(this._conf);
-    if (c.far === false || this.phone || (c.far !== true && !matchMedia("(pointer: coarse)").matches)) return this.wake();
+    clearTimeout(this._farT); const c = this.config; if (!c || !this.isConnected || this.preview || !this._h || document.hidden) return; share(this._conf); if (this.asked || globalThis.__windowlitSaver?.showing) return;
+    if (this.phone || !this.farOn) return this.wake();
     if (this.far && this.far.open) return; const left = Math.max(this.touched || 0, this.woke || 0, this.born || 0) + FAR_MS - Date.now();
     if (left > 0) { this._farT = setTimeout(() => this._look(), left + 50); return; }
     if (this._now && !(this._bell && this._bell.sheet)) this._goFar();
@@ -162,7 +173,7 @@ class DashboardCard extends HTMLElement {
     }
     if (d.parentNode !== this.shadowRoot) this.shadowRoot.append(d); this._farX = ""; this.asleep = true; d.showModal(); d.focus(); this._farDraw();   // the dialog and not its button: a frame of focus would stand on the wall all day
   }
-  wake() { const d = this.far; if (!d || !this.asleep) return; this.asleep = false; this.touched = this.woke = Date.now(); if (d.open) d.close(); this._look(); }
+  wake() { const d = this.far; if (!d || !this.asleep) return; this.asleep = this.asked = false; this.touched = this.woke = Date.now(); if (d.open) d.close(); this._look(); }
   _farDraw() {
     const d = this.far, h = this._h; if (!this.asleep || !this._now) return; if (this._bell && this._bell.sheet) return this.wake(); const x = sentence(h, this._now, this.lost), line = [hhmm(h, Date.now()), x.under].filter(Boolean).join(" · "), key = [x.title, line, x.alarm, innerWidth, innerHeight].join("|"); if (key === this._farX) return;
     const said = d.querySelector(".told"), was = this._farX; this._farX = key; d.lang = lang(h); d.classList.toggle("alert", x.alarm); d.querySelector("b").textContent = x.title; d.querySelector(".l").textContent = line; d.querySelector(".how").textContent = t(h, "Tap anywhere to show everything again"); if (x.alarm && !was.includes(x.title)) said.textContent = x.title; else if (!x.alarm) said.textContent = "";
@@ -175,7 +186,9 @@ class DashboardCard extends HTMLElement {
   // In the preview beside the settings the address belongs to the page behind: the tabs change without it.
   get preview() { return !!this._preview; }
   set preview(v) { if (!!v === this.preview) return; this._preview = !!v; this._fits = ""; if (this.isConnected) { this._size(); this._open(); } }
-  _at0() { const id = this.preview ? this._tab0 || "home" : tabOf(location.hash); return this.hides && id === "more" ? "home" : id; }   // More is where the history, the calendars and the locks are
+  _at0() { const id = this.preview ? this._tab0 || "home" : tabOf(location.hash); return this.shut && id === "more" ? "home" : id; }
+  /** Guests: More is where the history, the calendars and the locks are. It is only there with a page an administrator has let through, and then it has nothing else (pagesOf in dashboard-more.js). */
+  get shut() { const l = this.config.pages; return !!this.hides && !(Array.isArray(l) && l.some((p) => p && p.guests === true)); }
   _opened() { if (this.preview) return; if (this._sheet() && !onSheet()) history.pushState({ [SHEET]: true }, ""); this._at = onSheet(); }
   /** Back: true when it has been used up, by closing what was open or by going on past the entry of something already closed. */
   _back(ev) {
@@ -186,9 +199,9 @@ class DashboardCard extends HTMLElement {
   /** One step forward in the history: a tab, or a view of its own. */
   step(url) { if (onSheet()) history.replaceState(null, "", url); else history.pushState(null, "", url); this._at = false; }
   // The tab stands in the address, so Back works and a reload stays where you were.
-  go(id) { if (this.hides && id === "more") return; const close = this._sheet(); if (close) close(); if (this.preview) { this._tab0 = id; return this._open(); } if (id === this.tab) { this.shadowRoot.querySelector("main").scrollTop = 0; return; } this.step(location.pathname + location.search + (id === "home" ? "" : "#" + id)); this._open(); }
+  go(id) { if (this.shut && id === "more") return; const close = this._sheet(); if (close) close(); if (this.preview) { this._tab0 = id; return this._open(); } if (id === this.tab) { this.shadowRoot.querySelector("main").scrollTop = 0; return; } this.step(location.pathname + location.search + (id === "home" ? "" : "#" + id)); this._open(); }
   /** The view of the electricity, which lives in More. From Home, Back leads to Home again. */
-  openPower() { this.want = "power"; this.go("more"); }
+  openPower() { if (this.hides) return; this.want = "power"; this.go("more"); }
   backHome() { this.wantFocus = "power"; if (this.preview) return this.go("home"); history.back(); }
   _open() {
     if (!this.config || !this.shadowRoot || !this.isConnected) return;
@@ -219,9 +232,9 @@ class DashboardCard extends HTMLElement {
     if (this._bell) this._bell.tick(!!rings);
     this._bar(h, rings, s);
     const count = s.urgent.length && !this.lost ? `<i class="count${s.urgent.some((r) => r.tone === "alert") ? " alert" : " see"}" aria-hidden="true">${rings ? "!" : s.urgent.length}</i>` : "", told = count ? `<span class="sr">: ${esc(rings ? s.title : [s.title, s.under].filter(Boolean).join(". "))}</span>` : "";
-    const nav = TABS.filter(([id]) => !this.hides || id !== "more").map(([id, ik, name]) => `<button type="button" data-tab="${id}"${id === this.tab ? ' aria-current="page"' : ""}><span>${icon(ik)}${id === "home" ? count : ""}</span>${esc(menuWord(h, name))}${id === "home" ? told : ""}</button>`).join(""), n = sr.querySelector("nav");
+    const nav = TABS.filter(([id]) => !this.shut || id !== "more").map(([id, ik, name]) => `<button type="button" data-tab="${id}"${id === this.tab ? ' aria-current="page"' : ""}><span>${icon(ik)}${id === "home" ? count : ""}</span>${esc(menuWord(h, name))}${id === "home" ? told : ""}</button>`).join(""), n = sr.querySelector("nav");
     if (nav !== this._sig) { this._sig = nav; morph(n, nav); n.setAttribute("aria-label", t(h, "Main menu")); }
-    const ham = sr.querySelector(".ham"), word = t(h, "Open Home Assistant's menu"); ham.hidden = this.tab !== (this.hides ? "home" : "more"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;
+    const ham = sr.querySelector(".ham"), word = t(h, "Open Home Assistant's menu"); ham.hidden = this.tab !== (this.shut ? "home" : "more"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;
     this._farDraw(); const v = this._views[this.tab]; if (v) v.draw(h, this.lost || 0, force);
   }
   // What Home would say, known on every tab. Most changes in a home mean nothing here, and then the last answer is kept.

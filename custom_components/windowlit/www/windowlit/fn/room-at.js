@@ -1,6 +1,8 @@
 /* Which room a point belongs to, on which floor: the only place that decides it. Rooms on different floors lie over each other, so x and z are not enough.
    Truth is the drawing: room.box, room.poly, room.storey, room.y (the floor, metres) and room.ceilHeight. Nothing here is saved. */
 
+import { nearestGround } from "./storey-name.js";
+
 const STAIRS = 0.15, EDGE = 0.011;   // a thing may stand this much below its floor; a point on the outline belongs to the room
 const storeyOf = (r) => r.storey || 0, floorOf = (r) => r.y || 0;
 
@@ -15,7 +17,7 @@ function holds(P, x, z) {
   return inside;
 }
 
-/** The room at x, z, or null outdoors. With y (metres): the floor nearest below. Else with storey: that floor, or the nearest below it. Else the lowest floor.
+/** The room at x, z, or null outdoors. With y (metres): the floor nearest below. Else with storey: that floor, or the nearest below it. Else the floor at the ground.
     Where the boxes of several rooms overlap the outline decides; where only one box is there, the box is enough. */
 export function roomAt(rooms, x, z, { y, storey } = {}) {
   let all = (rooms || []).filter((r) => r.box && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]);
@@ -26,7 +28,8 @@ export function roomAt(rooms, x, z, { y, storey } = {}) {
     return all.find((r) => floorOf(r) === level);
   }
   if (Number.isFinite(storey)) all = all.filter((r) => storeyOf(r) <= storey);
-  const level = Number.isFinite(storey) ? Math.max(...all.map(storeyOf)) : Math.min(...all.map(storeyOf));
+  if (!Number.isFinite(storey)) all.sort((a, b) => storeyOf(a) - storeyOf(b));
+  const level = Number.isFinite(storey) ? Math.max(...all.map(storeyOf)) : storeyOf(all[nearestGround(all.map(floorOf))]);
   return all.find((r) => storeyOf(r) === level) || null;
 }
 

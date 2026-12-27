@@ -5,6 +5,8 @@ import { LIMIT, OPENING_STD, normPlan, surface, inside } from "./planbuild.js";
 import { minWidth } from "./opening-type.js";
 import { planForm, S_PLAN } from "./planbuild-format.js";
 import { takeFurniture, checkFurniture } from "./plan-furniture.js";
+import { leftOut } from "./plan-kept.js";
+import { BREAK, HIP, LOWER, WALL } from "./roof-form.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -18,13 +20,15 @@ const ALSO = {
   rooms: { p: ["points", "polygon", "corners", "outline", "vertices"], floor: ["level", "storey", "story"], area_id: ["area", "ha_area"], floor_material: ["material"], ceiling: ["ceiling_height"] },
   openings: { wall: ["wall_id"], pos: ["position", "offset"], entity: ["entity_id", "ha_entity"], sill: ["sill_height"] },
   bodies: { floors: ["storeys", "stories", "levels"], ceiling: ["ceiling_height", "height"] },
+  roof: { shape: ["form", "type"], pitch: ["upper_pitch", "slope", "angle"], lower_pitch: ["steep_pitch", "lower_slope"], hip_pitch: ["end_pitch"], break: ["break_height", "break_at"] },
 };
 /** Everything else a wall, a room or an opening may hold, beside the names in S_PLAN. */
-const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea"], openings: ["id", "pos", "at"], top: ["v", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
+const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea"], openings: ["id", "pos", "at", "trim", "passage"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
 const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|address)/i;
 /** Other words for a value. */
 const WORDS = {
-  shape: { pitched: "gable", saddle: "gable", gabled: "gable", gable_roof: "gable", hipped: "hip", hip_roof: "hip", mono: "shed", mono_pitch: "shed", monopitch: "shed", skillion: "shed", lean_to: "shed", flat_roof: "flat" },
+  shape: { pitched: "gable", saddle: "gable", gabled: "gable", gable_roof: "gable", hipped: "hip", hip_roof: "hip", mono: "shed", mono_pitch: "shed", monopitch: "shed", skillion: "shed", lean_to: "shed", flat_roof: "flat",
+    gambrel_roof: "gambrel", barn: "gambrel", dutch_gambrel: "gambrel", mansard_roof: "mansard", french: "mansard", halfhip: "half_hip", half_hipped: "half_hip", half_hip_roof: "half_hip", jerkinhead: "half_hip", clipped_gable: "half_hip", hipped_gable: "half_hip" },
   floor_material: { wood: "parquet", wooden: "parquet", hardwood: "parquet", laminate: "parquet", vinyl: "parquet", tiles: "tile", tiled: "tile", ceramic: "tile", stone: "slate", rug: "carpet" },
   get material() { return this.floor_material; },
   facade: { plaster: "puts", render: "puts", rendered: "puts", stucco: "puts", wood: "panel", wooden: "panel", timber: "panel", cladding: "panel", board_and_batten: "panel", vertical: "panel", horizontal: "lap", lap_siding: "lap", siding: "lap", weatherboard: "lap", clapboard: "lap", bricks: "brick" },
@@ -121,7 +125,7 @@ export function check(raw, home = {}) {
   const body = d.bodies[0];
   for (const [from, to] of [["floors", "floors"], ["storeys", "floors"], ["ceiling", "ceiling"], ["ceiling_height", "ceiling"], ["roof", "roof"]]) if (from in d && !Array.isArray(d[from])) { if (!(to in body)) { body[to] = d[from]; fix("{a} was moved to the building, in bodies.", { a: from }); } delete d[from]; }
   for (const b of d.bodies) if (obj(b) && typeof b.roof === "string") b.roof = { shape: b.roof };
-  for (const part of Object.keys(ALSO)) rename(part, d[part]);
+  for (const part of Object.keys(ALSO)) rename(part, part === "roof" ? d.bodies.map((b) => obj(b) && b.roof) : d[part]);
   if (typeof d.building === "string") d.building = { type: d.building };
   const areas = obj(home.areas) ? home.areas : null, states = obj(home.states) ? home.states : null;
 
@@ -191,10 +195,11 @@ export function check(raw, home = {}) {
     if (crossing(r.p)) bad("Room {a}: its sides cross each other. Give the corners in order around the room.", { a });
     return true;
   });
-  const GROUND = { ground: 0, ground_floor: 0, first: 0, main: 0, second: 1, upper: 1, upstairs: 1, top: 1 }, levelled = [...d.walls, ...d.rooms, ...lights];
+  const GROUND = { basement: -1, cellar: -1, ground: 0, ground_floor: 0, first: 0, main: 0, second: 1, upper: 1, upstairs: 1, top: 1 }, levelled = [...d.walls, ...d.rooms, ...lights];
   for (const x of levelled) { if (x.floor == null || x.floor === "") { x.floor = 0; continue; } const n = Number(x.floor); x.floor = Number.isFinite(n) ? n : GROUND[word(x.floor)] ?? (bad("{a}: the floor {b} is not a number. The ground floor is 0.", { a: String(x.name || x.id || x.entity), b: String(x.floor) }), 0); }
   const lowest = levelled.length ? min(...levelled.map((x) => x.floor)) : 0;
   if (lowest !== 0) { for (const x of levelled) x.floor -= lowest; fix("The floors were counted from {n}. The lowest floor is now 0.", { n: lowest }); }
+  if (lowest === -1 && body && body.base == null) { const c = Number(body.ceiling) || 2.4; body.base = -min(3, c); fix("Floor −1 was drawn as a basement, {n} m below the ground floor.", { n: round((c + 0.3) * 10) / 10 }); }   // counted from the ground: what is under 0 is under the ground
   const several = d.bodies.length > 1;
   for (const b of d.bodies) if (obj(b)) {
     const mine = levelled.filter((x) => !several || (b === body ? !x.body || x.body === b.id || x.body === "k1" : x.body === b.id)), need = max(0, ...mine.map((x) => round(x.floor))) + 1, has = Number(b.floors) || 1;
@@ -216,7 +221,7 @@ export function check(raw, home = {}) {
   for (const w of d.walls) choose(w, "facade", Object.keys(FACADE), WORDS.facade, label("walls", w));
   for (const [part, extra] of Object.entries(OWN)) {
     const S = part === "top" ? S_PLAN : S_PLAN.find((q) => q[1] === part)[2], ok = new Set([...S.map((q) => q[1]), ...extra]);
-    for (const x of part === "top" ? [d] : d[part]) if (obj(x)) for (const k of Object.keys(x)) if (!ok.has(k)) { if (!NOTE.test(k)) fix(part === "top" ? "{a} is not a part of the drawing and was left out." : "{b} in {a} is not a part of the drawing and was left out.", part === "top" ? { a: k } : { a: part, b: k }); delete x[k]; }
+    for (const x of part === "top" ? [d] : d[part]) if (obj(x)) for (const k of Object.keys(x)) if (!ok.has(k)) { if (!NOTE.test(k) && !(Array.isArray(x[k]) && !x[k].length)) fix(part === "top" ? "{a} is not known here. It is kept in the drawing, but not drawn." : "{b} in {a} is not known here. It is kept in the drawing, but not drawn.", part === "top" ? { a: k } : { a: part, b: k }); }
   }
 
   // ---- lengths that can only be in another unit
@@ -227,6 +232,14 @@ export function check(raw, home = {}) {
     x[field] = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: field, b: NAME[s] });
   };
   for (const b of d.bodies) if (obj(b)) { size(b, "ceiling", 2, 5, label("bodies", b)); size(b, "base", -3, 3, label("bodies", b)); }
+  { const v = d.groundLevel, n = typeof v === "number" ? v : Number.NaN; if (v != null && v !== "" && n > 0 && n <= 1.5) { d.groundLevel = -n; fix("groundLevel is how far down the ground is, so {a} became {b}.", { a: m2(n), b: m2(-n) }); } else if (v != null && v !== "" && !(n >= -1.5 && n <= 0)) { delete d.groundLevel; bad("groundLevel is {a}. It has to be between {b} and 0 m.", { a: String(v), b: -1.5 }); } }
+  for (const b of d.bodies) if (obj(b) && obj(b.roof)) {   // only the roofs with a break have these, and they are told when they cannot be right
+    const r = b.roof, where = label("bodies", b), broken = { gambrel: "gambrel", mansard: "mansard", half_hip: "halfHip" }[r.shape];
+    const angle = (field, [lo, hi]) => { if (r[field] == null || r[field] === "") { delete r[field]; return; } const v = Number(String(r[field]).replace(/\s*(°|deg(rees)?)$/i, "")); if (v >= lo && v <= hi) r[field] = v; else { delete r[field]; bad("{a}: {b} is {c}. It has to be between {d} and {e} degrees.", { a: where, b: field, c: Number.isFinite(v) ? m2(v) : "?", d: lo, e: hi }); } };
+    if (r.shape !== "flat" && r.shape !== "none") size(r, "wall_height", ...WALL, where); else delete r.wall_height;
+    if (broken) { angle("pitch", [5, 50]); angle("lower_pitch", LOWER); angle("hip_pitch", HIP); size(r, "break", ...BREAK, where); }
+    else for (const f of ["lower_pitch", "hip_pitch", "break"]) if (r[f] != null) { delete r[f]; bad("{a}: {b} is only for a roof with the shape {c}.", { a: where, b: f, c: f === "hip_pitch" ? "half_hip" : f === "break" ? "gambrel, mansard, half_hip" : "gambrel, mansard" }); }
+  }
   const ceil = (x) => (d.bodies.find((b) => obj(b) && x.body && b.id === x.body) || body).ceiling || 2.4;
   for (const w of d.walls) size(w, "t", 0.05, 1, label("walls", w));
   for (const r of d.rooms) { size(r, "ceiling", 2, 5, label("rooms", r)); size(r, "base", -1.5, 1.5, label("rooms", r)); }
@@ -294,6 +307,7 @@ export function check(raw, home = {}) {
   const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
   // Whatever was left out without a word above
   for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: [part] }); }
+  for (const note of leftOut({ ...d, walls: [], rooms: [], openings: [], bodies: [] }, plan)) bad("{a} could not be used.", { a: note });
   const furniture = things && checkFurniture(things, plan, { fix, bad, length, scale, shift, lowest, ground: GROUND, who, kinds: home.kinds });
   return { plan, lights: lamps, count, fixed, wrong, ...(things ? { furniture } : {}) };
 }

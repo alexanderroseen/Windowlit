@@ -1,20 +1,22 @@
 // The car in the pictures of the house. A saved picture is kept all year and never has the car in it: it would stand there also when it is away.
 // So the car is a picture of its own, cut out where it stands, and is laid on top while the car is at home. The rule for where it stands is that of the 3D view.
-//   placesOf(k)                          where a car can stand in this home: [{ at, group, room, place, choice, value }]
+// A car that somebody has put out and connected to a tracker is the same: each one has a picture of its own. One that is not connected is part of the house.
+// One with two places (two-places.js) has a picture for each of them, and the one it stands in is shown.
+//   placesOf(k, box, drawn)              where a car can stand in this home: [{ at, group, room, place, choice, value }]. drawn: [{ id, ent, group, two }], those that are put out. two: { place, ent, when }
 //   outline(painted, without, area)      where the car is in the picture, or null when it is not seen
 //   cutOut(having, without, body)        the car alone, with the shadow it throws
-//   carAt(h, cars)                       the one of the saved cars that is there now, or null
+//   carAt(h, cars, config)               the saved car that is there now, { at, cars } when there are several, or null
 //   carLayers(car, stem, L, url, has)    what to draw now: [[key, file, opacity, css]]
 import { roomAt } from "./room-at.js";
+import { secondNow } from "./two-places.js";
 
-/** at: "garage" or "out". group: what is shown in the 3D view. room: the one the car stands in, "" outside. */
-export function placesOf(k, box) {
+/** at: "garage" or "out", or the name of the thing. group: what is shown in the 3D view. room: the one the car stands in, "" outside. */
+export function placesOf(k, box, drawn = []) {
   const E = (k._data || {}).entityList || {}, rooms = ((k._modelRefData || k._data || {}).room || []);
-  if (!E.car_place) return [];   // nothing says whether it is at home: then it is not claimed to be
-  return [["garage", k._carG], ["out", k._carU]].filter(([at, g]) => g && g.children.length && (at === "out" || (E.car_choice && E.car_garage_value))).map(([at, group]) => {
-    const b = box(group), r = roomAt(rooms, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, { y: b.min.y + 0.1 });
-    return { at, group, room: (r && r.id) || "", place: E.car_place, choice: E.car_choice || "", value: E.car_garage_value || "" };
-  });
+  const roomOf = (group) => { const b = box(group), r = roomAt(rooms, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, { y: b.min.y + 0.1 }); return (r && r.id) || ""; };
+  const put = drawn.map(({ id, ent, group, two }) => ({ at: two && two.place ? id + "-second" : id, group, room: roomOf(group), place: ent, choice: "", value: "", drawn: true, ...(two ? { two } : {}) }));
+  if (!E.car_place) return put;   // nothing says whether the car of the house is at home: then it is not claimed to be
+  return [...[["garage", k._carG], ["out", k._carU]].filter(([at, g]) => g && g.children.length && (at === "out" || (E.car_choice && E.car_garage_value))).map(([at, group]) => ({ at, group, room: roomOf(group), place: E.car_place, choice: E.car_choice || "", value: E.car_garage_value || "" })), ...put];
 }
 
 const NEAR = 0.15, LEAST = 0.0004;   // less of the picture than this is a bumper at the edge
@@ -43,15 +45,23 @@ export function cutOut(having, without, body) {
   const h = read(having), c = document.createElement("canvas"); cutPixels(h.data, read(without).data, body, having.width); c.width = having.width; c.height = having.height; c.getContext("2d").putImageData(h, 0, 0); return c;
 }
 
-export const carReads = (cars) => (cars || []).flatMap((c) => [c.place, c.choice]).filter(Boolean);
-export function carAt(h, cars) {
-  const s = (e) => ((h && h.states[e]) || {}).state;
-  return (cars || []).find((c) => s(c.place) === "home" && (c.at === "garage") === (!!c.choice && s(c.choice) === c.value)) || null;
+export const carReads = (cars) => (cars || []).flatMap((c) => [c.place, c.choice, c.two && c.two.ent]).filter(Boolean);
+/** Can what this entity says move a car in the pictures? Guests see a car with two places in the first, so then their switch does too. */
+export function carAsks(cars, config) {
+  const own = new Set(carReads(cars)), c = config || {}, guests = (cars || []).some((x) => x.two) && new Set([c.guest, c.childGuard_entity].flat()); return (e) => own.has(e) || (!!guests && (e.startsWith("input_boolean.") || guests.has(e)));
+}
+const SILENT = new Set(["unknown", "unavailable", "none", ""]);
+export function carAt(h, cars, config) {
+  if (!h) return null; const s = (e) => (h.states[e] || {}).state, all = cars || [];
+  const own = all.find((c) => !c.drawn && s(c.place) === "home" && (c.at === "garage") === (!!c.choice && s(c.choice) === c.value));
+  const there = (c) => { const v = String(s(c.place) ?? "").trim().toLowerCase(); return v === "home" || SILENT.has(v); };   // as in 3D (itemState in item-state.js): one that does not answer stands where it was put
+  const stands = (c) => { if (!c.two) return there(c); const second = secondNow(h, c.two, config); return second === !!c.two.place && ((second && c.two.ent === c.place) || there(c)); };   // away can be its second place
+  const l = all.filter((c) => (c.drawn ? stands(c) : c === own)); return l.length > 1 ? { at: l.map((c) => c.at).join(" "), cars: l } : l[0] || null;
 }
 
 /** In the dark it is drawn as it stands there, and once more as it looks with the lamps on when its room is lit. */
 export function carLayers(car, stem, L, has = () => true) {
-  if (!car) return []; const f = (kind) => `${stem}-car-${car.at}-${kind}`, dark = L.mode ? L.mode === "evening" || L.mode === "night" : !!L.evening, out = [];
+  if (!car) return []; if (car.cars) return car.cars.flatMap((c) => carLayers(c, stem, L, has)); const f = (kind) => `${stem}-car-${car.at}-${kind}`, dark = L.mode ? L.mode === "evening" || L.mode === "night" : !!L.evening, out = [];
   if (!dark) return has(f("dag")) ? [["car " + car.at, f("dag"), "1", L.mode === "dusk" ? "filter:brightness(.8)" : ""]] : [];
   if (!has(f("kvall-av"))) return []; out.push(["car dark " + car.at, f("kvall-av"), "1", ""]);
   const r = L.evening && car.room && (L.room || []).find((x) => x.id === car.room && x.turnedOn);

@@ -3,10 +3,11 @@
 import { normPlan, normBody, OUTDOOR } from "./planbuild.js";
 import { toV1Storage } from "./plan-v1.js";
 import { hasLooks } from "./opening-look.js";
+import { hasKept } from "./plan-kept.js";
 
-const ROOF_SHAPE = { flat: "flat", gableRoof: "gable", hipRoof: "hip", monoPitch: "shed", none: "none" };
+const ROOF_SHAPE = { flat: "flat", gableRoof: "gable", hipRoof: "hip", monoPitch: "shed", gambrel: "gambrel", mansard: "mansard", halfHip: "half_hip", none: "none" };
 const S_PART = [["type", "type", { chimney: "chimney", dormer: "dormer", skylight: "skylight" }], ["b", "w"]];
-const S_ROOF = [["form", "shape", ROOF_SHAPE], ["slope", "pitch"], ["ridge", "ridge"], ["slopeDir", "slope_dir"], ["eaves", "eaves"], ["up", "height"], ["colour", "color"], ["edge", "edge", [["colour", "color"]]], ["parts", "parts", S_PART]];
+const S_ROOF = [["form", "shape", ROOF_SHAPE], ["slope", "pitch"], ["lower", "lower_pitch"], ["hip", "hip_pitch"], ["breakAt", "break"], ["ridge", "ridge"], ["slopeDir", "slope_dir"], ["eaves", "eaves"], ["knee", "wall_height"], ["up", "height"], ["colour", "color"], ["edge", "edge", [["colour", "color"]]], ["parts", "parts", S_PART]];
 const BODY_TYPE = { house: "house", garage: "garage", shed: "shed", carport: "carport", extension: "extension", patioRoof: "patio_roof" };
 const FLOOR = { parquet: "parquet", tile: "tile", slate: "slate", slate_square: "slate_square", concrete: "concrete", paint: "paint", rug: "carpet" };
 /** The fields of the file: [name in the drawing, name in the file, its words or its own fields]. */
@@ -42,11 +43,11 @@ function swap(o, schema, toEn) {
 export function planToStorage(plan) {
   const p = planForm(plan), { bodyList, ...v1 } = p;
   const std = normBody({ storeys: p.storeys, ceilHeight: p.ceilHeight, roof: { form: p.roof, slope: Math.max(5, p.roofPitch), ridge: p.ridge } }, "k1");
-  const v2 = bodyList.length > 1 || JSON.stringify(bodyList[0]) !== JSON.stringify(std) || p.roof === "hipRoof" || p.roof === "monoPitch"
-    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat || r.floor_colour || r.floors) || p.wallList.some((w) => w.facade || w.inside || w.joints) || hasLooks(p) || p.openings.some((o) => o.panels || o.flush || o.down || o.lock) || p.measure || p.items || p.shell || Object.keys(OUTDOOR).some((k) => p[k]);
+  const v2 = bodyList.length > 1 || JSON.stringify(bodyList[0]) !== JSON.stringify(std) || !["flat", "gableRoof", "none"].includes(p.roof)
+    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat || r.floor_colour || r.floors) || p.wallList.some((w) => w.facade || w.inside || w.joints) || hasLooks(p) || p.openings.some((o) => o.panels || o.flush || o.down || o.lock) || p.measure || p.items || p.groundLevel != null || p.shell || hasKept(p) || Object.keys(OUTDOOR).some((k) => p[k]);
   if (!v2) return toV1Storage(v1);
-  const { roof, roofPitch, ridge, ceilHeight, storeys, ...out } = p;
-  return swap({ ...out, v: 2 }, S_PLAN, true);
+  const { roof, roofPitch, ridge, ceilHeight, storeys, kept, ...out } = p;
+  return { ...kept, ...swap({ ...out, v: 2 }, S_PLAN, true) };
 }
 
 /** Up to 0.4.0 the storey of a room was saved as its height above the floor, "base", and no "floor" at all. */

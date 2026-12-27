@@ -2,7 +2,7 @@
 
 import { esc, number } from "../overview.js";
 import { command } from "./commands.js";
-import { DRAWING_COLOR as RF, ask } from "./style.js";
+import { DRAWING_COLOR as RF, DRAWING_LEAST as LEAST, ask } from "./style.js";
 import { OUTDOOR, surface, planMode, houseId } from "./planbuild.js";
 import { t as say, say as tell } from "./lang.js";
 import { chooseArea, linkedPlan, outdoorAreas } from "./room-areas.js";
@@ -64,7 +64,7 @@ export const outdoorMethods = {
       ${v === "tdack" ? `<p class="rthj">Draw the deck's corners and close on the first one. Then tap an edge to put stairs there.</p>` : ""}
       ${this.greeneryPanel(v)}
       ${this.bedPanel(v)}
-      ${this.roomP ? `<button type="button" class="rtk" data-kr="outdoor:close">${v === "tlinje" ? "Finish the line" : "Close the area"}</button>` : ""}
+      ${this.roomP ? `<button type="button" class="rtk" data-kr="outdoor:close">${v === "tlinje" || this.heightShape() === "line" ? "Finish the line" : "Close the area"}</button>` : ""}
       ${this.outdoorAreaPanel()}</fieldset>
       ${this._neighbourLast ? "" : (setTimeout(() => this.outdoorNeighbourRead(), 0), "")}
       <div class="rtgrupp"><details class="rtlv"${this.fold("allt")}><summary>Everything on the plot<small>${["mark", "deck", "lines", "tree", "height", "beds"].reduce((n, x) => n + (pl[x] || []).length, plot ? 1 : 0)}</small></summary><div>
@@ -145,7 +145,7 @@ export const outdoorMethods = {
   outdoorRoadShow() {   // the plot and the picked road in view
     const x = this.outdoorRoad(), p = this.plan.plot && this.plan.plot.p; if (!x || !p || !this.view) return;
     const m = this.outdoorRoadMeasure(x), q = [...p, m.from, m.to], xs = q.map((c) => c[0]), zs = q.map((c) => c[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = this.size(), edge = 2 * x.width + 2;
-    this.view = { s: Math.max(8, Math.min(400, s.w / (x1 - x0 + edge), s.h / (z1 - z0 + edge))), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
+    this.view = { s: Math.max(LEAST, Math.min(400, s.w / (x1 - x0 + edge), s.h / (z1 - z0 + edge))), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
   },
   outdoorRoadMeasure(x) { return x.lines.map((l) => this._roadLib.measureLine(l, x.width, this.plan.plot.p)).sort((a, b) => a.d - b.d)[0]; },
   outdoorRoadDraw(x, label) {
@@ -257,6 +257,7 @@ export const outdoorMethods = {
   outdoorClose() {
     const pl = this.plan, p = this.roomP, v = this.tools;
     if (v === "tlinje") return this.greeneryClose();
+    if (v === "thojd") return this.heightAdd(p || []);
     if (!p || p.length < 3) { this.modeKey("An area needs at least three corners.", true); return; }
     if (Math.abs(surface(p)) < 0.25) { this.modeKey("The area is too small. Put the corners further apart.", true); return; }
     if (v === "tbed") return this.bedAdd(p);

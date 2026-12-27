@@ -4,7 +4,7 @@ import { cardWord, WORD } from "./text.js";
 import { ask } from "./style.js";
 import { listCard, say, why } from "./lang.js";
 import { linked } from "./inred-ha.js";
-import { timeText, workOf } from "./item-state.js";
+import { cardOf, houseCar, timeText, workOf } from "./item-state.js";
 import { ON_OF, asksOff, OFF_WORDS } from "./ask-first.js";
 import { modeNo } from "./send.js";
 
@@ -130,9 +130,24 @@ export class Control {
     return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && (workOf(f.type, ent) || timeText(k._hass, f.type, k._stat(ent))));   // an oven only while it has time left
   }
 
-  press(ent) {
-    const k = this.k; ent = cleanEnt(ent);
-    if (this.tells(ent)) { import("./thing-signs.js").then((m) => m.showThing(k, ent) || k._moreInfo(ent)).catch((e) => { console.error("sg-hus-3d: thing", e); k._moreInfo(ent); }); return false; }
+  /** A thing from the catalogue with a card of its own (thing-card.js). A tap on it never starts anything, whatever it is connected to: what can be turned on or off has a button in the card. */
+  hasCard(ent) {
+    const k = this.k; if (dom(ent) === "media_player" || this.timeTravel() || (k._fn && k._fn.only()) || !k.profileAllows(ent)) return false;
+    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && cardOf(f.type, ent)) || !!houseCar(k, ent);
+  }
+
+  /** A name in a list beside the house: the same card as a tap on the thing in 3D, and Home Assistant's box for everything else. A name in a list never turns anything on or off. */
+  open(ent) {
+    ent = cleanEnt(ent); if (this.tells(ent) || this.hasCard(ent)) this.press(ent); else this.k._moreInfo(ent);
+  }
+
+  /** card: false when the card had nothing to say, and the tap does what it does for everything else. */
+  press(ent, card = true) {
+    const k = this.k; ent = cleanEnt(ent); const tells = this.tells(ent);
+    if (card && (tells || this.hasCard(ent))) {
+      import("./thing-card.js").then((m) => m.showCard(k, ent, this) || (tells || this.controllable(ent) ? k._moreInfo(ent) : this.press(ent, false))).catch((e) => { console.error("sg-hus-3d: thing", e); k._moreInfo(ent); });
+      return false;
+    }
     if (dom(ent) === "media_player" && k.getAttribute("data-design") === "2" && !this.timeTravel() && !(k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) {
       import("./player-panel.js").then((m) => m.playerPanel(k).openUp(ent)).catch((e) => { console.error("sg-hus-3d: spelarpanel", e); k._moreInfo(ent); });
       return true;

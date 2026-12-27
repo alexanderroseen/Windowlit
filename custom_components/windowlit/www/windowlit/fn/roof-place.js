@@ -6,7 +6,7 @@ import { t as say } from "./lang.js";
 import { esc } from "./text.js";
 import { TYPES, validItems } from "./kit.js";
 import { covers, level, roofAt, triangles } from "./roof-items.js";
-const { PI, abs, cos, hypot, max, round, sin, tan } = Math, DEG = PI / 180;
+const { PI, abs, cos, hypot, max, round, sin, tan } = Math, DEG = PI / 180, STEEP = cos(50.5 * DEG);   // the lower part of a mansard is a wall more than a roof: nothing starts there when there is another side
 /** Where a ray meets the roof first: { x, y, z }, or null. ray: { origin, direction }. */
 export function roofRay(d, { origin: o, direction: r }) {
   let near = Infinity;
@@ -22,9 +22,9 @@ export function roofStart(d, x, z, need = 0) {
   const sides = new Map();
   for (const t of triangles(d)) {
     const [mx, mz] = [0, 2].map((k) => (t.a[k] + t.b[k] + t.c[k]) / 3), top = roofAt(d, mx, mz); if (!top || abs(top.y - level(t, mx, mz)) > 0.01) continue;
-    const key = `${t.name} ${t.n.map((v) => v.toFixed(2))}`, s = sides.get(key) || { x: 0, z: 0, area: 0 }; s.x += mx * t.area; s.z += mz * t.area; s.area += t.area; sides.set(key, s);
+    const key = `${t.name} ${t.n.map((v) => v.toFixed(2))}`, s = sides.get(key) || { x: 0, z: 0, area: 0, steep: t.n[1] < STEEP }; s.x += mx * t.area; s.z += mz * t.area; s.area += t.area; sides.set(key, s);
   }
-  const middle = [...sides.values()].filter((s) => s.area > 0.5).map((s) => ({ x: s.x / s.area, z: s.z / s.area, small: s.area < need })).filter((s) => roofAt(d, s.x, s.z));
+  const middle = [...sides.values()].filter((s) => s.area > 0.5).map((s) => ({ x: s.x / s.area, z: s.z / s.area, small: s.area < need || s.steep })).filter((s) => roofAt(d, s.x, s.z));
   const [first] = middle.sort((p, q) => p.small - q.small || hypot(p.x - x, p.z - z) - hypot(q.x - x, q.z - z)); return first ? { x: first.x, z: first.z } : null;
 }
 

@@ -281,6 +281,12 @@ test('a large home is searched quickly', async () => {
 });
 
 // --- where it is shown -----------------------------------------------------------------------------------------------
+test('the list for somebody who may not change it: why comes before the gray boxes, and nothing asks them to tick', async () => {
+  const { SystemList } = await import(FN + 'system-list.js'), h = villa(), k = card(h); k._fn.admin = false; k.isAdmin = () => false;
+  const l = new SystemList(k); l.el = { innerHTML: '' }; l.findings = await C.propose(h, k); l.draw(); const html = l.el.innerHTML, box = html.indexOf('type="checkbox"');
+  assert.ok(box > 0); assert.ok(html.lastIndexOf('Only an administrator can change this.', box) > 0, 'said above the first box');
+  assert.equal(html.split('type="checkbox"').length, html.split(' disabled>').length); assert.doesNotMatch(html, /Tick everything that applies|data-sys=/);
+});
 test('the list: suggestions with reasons, the empty state, and what is ticked is what is saved', async () => {
   const { SystemList } = await import(FN + 'system-list.js');
   const list = async (h, ticked) => {

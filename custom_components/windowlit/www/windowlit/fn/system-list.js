@@ -6,6 +6,7 @@ import { esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { stateWord } from "./text.js";
 import { t as tr, say } from "./lang.js";
+import { only } from "./who-may.js";
 
 const CSS = `
   .syslista .sysm{display:grid;gap:6px}
@@ -71,20 +72,20 @@ export class SystemList {
       if (modeKey === "husfil" || modeKey === "requiresHA") return this.field(M, indoor);
       const { parts, sources } = this.choices(M), nothing = !parts.length && !sources.some((s) => s.on || s.why);
       const nameOfRoom = (e) => { const g = (this.k._data.roomGroups || []).find((x) => x.temp === e); return g ? g.nameLabel : null; };
-      const rad = (p, i) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-role="${esc(p.role)}" data-e="${esc(i.e)}"${i.on ? " checked" : ""}>
+      const rad = (p, i) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-role="${esc(p.role)}" data-e="${esc(i.e)}"${i.on ? " checked" : ""}${admin ? "" : " disabled"}>
         <span><span class="fnn">${esc([p.role === "thermometers" && nameOfRoom(i.e), (i.more && i.more.n) || (i.e.includes(":") ? i.e : nameOn(h, i.e))].filter(Boolean).join(" – "))}</span><span class="fnb">${esc(i.e)}${i.e.includes(":") ? "" : ` · ${esc(varde(h, i.e))}`}</span></span></label>`;
       if (f.source === "search" && M.id === "energy" && parts.length) indoor += `<p class="fnom">${esc(tr(h, f.panel === "unreadable" ? "The Home Assistant energy panel could not be read, so the card has guessed at the names. Check them carefully." : "The Energy dashboard in Home Assistant is empty, so the card has guessed at the names. Check them carefully."))}</p>`;
       if (f.error) indoor += `<p class="fnom">The search failed. Try again later.</p>`;
       else if (nothing || f.empty) { const e = f.empty || { text: "Nothing found in your home.", todo: "" }; indoor += `<p class="fnom" data-empty="${M.id}"><b>${esc(e.text)}</b> <span>${esc(e.todo)}</span></p>`; }
       if (f.gone && f.gone.length) indoor += `<p class="fnom">${esc(tr(h, "In the Energy dashboard but no longer in Home Assistant: {l}", { l: f.gone.join(", ") }))}</p>`;
-      if (sources.length) indoor += `<div class="sysdel" role="group" aria-label="${esc(tr(h, "What heats the home"))}"><span class="fnn">${esc(tr(h, "What heats the home"))}</span><span class="fnb">${esc(tr(h, "Tick everything that applies."))}</span>${sources.map((s) =>
-        `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-source="${esc(s.id)}"${s.on ? " checked" : ""}><span><span class="fnn">${esc(s.nameLabel)}</span>${s.why ? `<span class="fnb">${esc(tr(h, "Suggested: {why}", { why: s.why }))}</span>` : ""}</span></label>`).join("")}</div>`;
+      if (!admin) indoor += only();   // above the boxes: they are gray, and whoever sees them wants to know why at once
+      if (sources.length) indoor += `<div class="sysdel" role="group" aria-label="${esc(tr(h, "What heats the home"))}"><span class="fnn">${esc(tr(h, "What heats the home"))}</span>${admin ? `<span class="fnb">${esc(tr(h, "Tick everything that applies."))}</span>` : ""}${sources.map((s) =>
+        `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-source="${esc(s.id)}"${s.on ? " checked" : ""}${admin ? "" : " disabled"}><span><span class="fnn">${esc(s.nameLabel)}</span>${s.why ? `<span class="fnb">${esc(tr(h, "Suggested: {why}", { why: s.why }))}</span>` : ""}</span></label>`).join("")}</div>`;
       for (const p of parts) indoor += `<div class="sysdel" role="group" aria-label="${esc(p.nameLabel)}"><span class="fnn">${esc(p.nameLabel)}</span>
           <span class="fnb">${esc(tr(h, "Found via {why}", { why: p.why }))}</span>${p.items.map((i) => rad(p, i)).join("")}</div>`;
       const some = parts.length || sources.length;
-      if (!admin) indoor += `<p class="fnom">An administrator confirms what is in the home.</p>`;
-      else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
-      else indoor += `<div class="fnval">${some ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
+      if (admin && modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
+      else if (admin) indoor += `<div class="fnval">${some ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
       return this.field(M, indoor);
     }).join("");
     this.el.innerHTML = `<p class="fnom">The card looks in Home Assistant for systems in your home and suggests what it found. Nothing is shown in the card until you have said it is right.</p>${html}`;

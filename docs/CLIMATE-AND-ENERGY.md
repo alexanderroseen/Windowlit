@@ -2,7 +2,7 @@
 
 Windowlit reads the sensors and meters you already have in Home Assistant.
 
-**On this page:** [temperature and air](#temperature-and-air) · [electricity, water and gas](#electricity-water-and-gas) · [the price hour by hour](#the-price-hour-by-hour) · [the electric car](#the-electric-car) · [machines and robots](#machines-robots-and-the-car)
+**On this page:** [temperature and air](#temperature-and-air) · [the heat balance](#the-heat-balance) · [electricity, water and gas](#electricity-water-and-gas) · [the price hour by hour](#the-price-hour-by-hour) · [the electric car](#the-electric-car) · [machines and robots](#machines-robots-and-the-car)
 
 ## Temperature and air
 
@@ -10,9 +10,24 @@ Windowlit reads the sensors and meters you already have in Home Assistant.
 2. Open **Settings → Your home → Heating and climate** in the 3D card. Tick what heats the home, and check that the right thermometer is chosen for each room.
 3. Turn on **Indoor climate** if it is off (see [Features](../FEATURES.md)). The **Heat map** colours the floors by temperature and writes the figure in each room.
 
+![The heat map: the floor of each room is coloured by its temperature, and the choice is in Layers](../images/heat-map.webp)
+
 A room below its limit is listed under **Check**. Change the limits with **Limits…**. A garage or a cellar that should be cool can have [its own limit](../DASHBOARD.md#your-own-start-view-shortcuts-and-cameras).
 
 On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), **Rooms** has **The air in the rooms** for rooms that measure humidity or carbon dioxide. Tap a room to see its day.
+
+### Warmth and air between the rooms
+
+**Layers → Warmth and air** is off until somebody chooses it. An arrow then goes through the opening between two rooms, from the warmer to the cooler. It is wider the greater the difference is.
+
+- **A whole arrow**: a sensor says that the door is open, or there is no door.
+- **A dashed arrow**: the door has no sensor, or the sensor does not answer, so nobody knows if it is open.
+- **No arrow**: the door is shut, one of the rooms has no thermometer that answers, or the difference is less than 1 °C. Two thermometers can differ that much in the same room.
+- **Stairs**: the arrow goes up, and only when it is cooler upstairs.
+- **An open window or outer door**: the arrow goes out when it is colder outside, and in when it is warmer. It needs a sensor on the window or the door, and a weather service in Home Assistant.
+- **A fan, an air purifier or a heat pump** that runs shows where it blows, when it is [placed in the house and connected](FURNISH.md#connect-it-to-a-device). Turn it in the drawing if the arrow points the wrong way.
+
+The picture has at most six arrows, and shows them when you look indoors. The panel says the same in words. With low picture quality there are only the words. It is an estimate from the thermometers, not a measurement.
 
 ### Heat from the ground
 
@@ -25,13 +40,33 @@ A ground source heat pump can show where its heat comes from, and how it reaches
 
 You see the borehole or the loop, and the way to the rooms with underfloor heating. The depth is shortened in the picture; the sign has the right figure. Until you choose, nothing is drawn. It needs [a plot](PLOT.md).
 
+## The heat balance
+
+Is one bedroom always cold while the living room is too warm? The heat balance compares the rooms over a week or a month, and says what to turn and which way. It only gives advice. Nothing in your heating is changed.
+
+**What you need:** an administrator account, and a thermometer with an area in each room that you want to compare. Home Assistant must have saved at least three days from it.
+
+1. Open **Check**. In the row with the temperature, choose **Heat balance**, and then 7 or 30 days.
+2. Look at the floors. Green is within half a degree of the target, blue is colder and yellow to red is warmer. The target is 22.5 °C.
+3. Unfold the rooms, choose **Heat sources…** and say what heats each room: underfloor heating, a radiator, an electric heater or nothing. Choose **Save**. Without this there is no advice.
+4. Each room now says what to do, for example "radiator: turn the thermostat down one step".
+5. Change one room at a time. Write it under **What changed?**. Three days later you see the temperature before and after.
+
+### One sensor for the whole house
+
+Does one sensor indoors decide how much the house is heated? Then its place matters. Unfold the sensors, choose **Add sensor** and put it where yours hangs. You see whether it is warmer or colder than the rest of the house, and what that does to the other rooms.
+
+**Best place** names the rooms that are most like the house as a whole. **Calculate the sun on the walls** finds the inner walls that get the least sun, away from windows, the stove and the cooker.
+
+This is a suggestion. It does not replace an adjustment by a heating engineer.
+
 ## Electricity, water and gas
 
 Set up the **Energy dashboard** in Home Assistant first. Windowlit reads the same meters: electricity, solar panels, home battery, water and gas.
 
 - **More → Electricity** on the whole dashboard shows the day hour by hour, the price, what uses the most right now and what it has cost.
 - **Check** in the 3D card has a row with the electricity: how much the house uses, and where.
-- **Where the power goes**, in the same row, draws lines in the house: from the electricity meter to what uses the most, and from the solar panels and the home battery. The dots run the way the electricity goes, faster when it is more. The meter says how much you buy or sell. Tap a line to see how much. The meter needs an area in Home Assistant, because the lines start there.
+- **Where the power goes**, in the same row, draws lines in the house: from the electricity meter to what uses the most, and from the solar panels and the home battery. The dots run the way the electricity goes, faster when it is more. The meter says how much you buy or sell, whether electricity is cheap or expensive now, and what it costs per hour. **Colour by price** gives the lines the colour of the price instead of the power. Tap a line to see how much. The meter needs an area in Home Assistant, because the lines start there.
 - A car that charges has blue lines of its own. See [the electric car](#the-electric-car).
 - **Power per room** colours the floors by what the appliances in the room use.
 - The plan on the quick card can show the meter and lines to what uses the most. See [`also`](../DASHBOARD.md#only-the-house).
@@ -45,7 +80,7 @@ Signs in the way? **Settings → Appearance → 3D labels** hides them, a whole 
 | What you see | What is missing |
 |---|---|
 | "No electricity meter found in Home Assistant." | The meter in the Energy dashboard |
-| The cost is not shown | A price per kWh in the Energy dashboard |
+| The cost is not shown | A price per kWh in the Energy dashboard, or the electricity contract under **More → Electricity** |
 | No lines in **Where the power goes** | An area for the electricity meter, or an appliance that measures its power |
 | "No appliance measures its energy." | A plug or an appliance that measures kWh, added to the Energy dashboard |
 

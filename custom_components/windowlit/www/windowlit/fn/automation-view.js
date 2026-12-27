@@ -2,7 +2,9 @@
    Everything comes from automation-map.js. Read when the view opens and with a button; it only asks questions, and an automation is only ever changed in Home Assistant. */
 import { styleEl, esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
-import { t as tr, hhmm, loc, itemList, listCard, byName } from "./lang.js";
+import { t as tr, dateText, hhmm, itemList, listCard, byName, zoneOf } from "./lang.js";
+import { dateHere } from "./home-date.js";
+import { sameDay } from "./night-hours.js";
 import { stateWord } from "./text.js";
 import { readHome, buildGraph, findProblems, findThings, explain, around, lastChange, keepReading, keptReading } from "./automation-map.js";
 
@@ -83,7 +85,7 @@ export class Words {
   names(ids, n = 3) { return listCard(this.h, [...new Set(ids)].map((id) => this.name(id)), n); }
   place(what, id) { const key = { area: "area_id", floor: "floor_id", label: "label_id", device: "id" }[what], l = this.home[{ area: "areas", floor: "floors", label: "labels", device: "devices" }[what]], x = Object.values(l || {}).find((o) => o && (o[key] === id)); return (x && (x.name_by_user || x.name)) || id; }
   state(id, v) { const s = (this.home.states || {})[id]; return s && typeof v === "string" ? String(stateWord(this.h, { ...s, entity_id: id, state: v })).toLowerCase() : String(v); }
-  when(t) { const d = new Date(t), now = new Date(this.home.now || Date.now()); return d.toDateString() === now.toDateString() ? hhmm(this.h, d) : `${d.toLocaleDateString(loc(this.h), { day: "numeric", month: "short", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) })} ${hhmm(this.h, d)}`; }
+  when(t) { const d = new Date(t), now = this.home.now || Date.now(), z = zoneOf(this.h), year = (x) => dateHere(x, z).getFullYear(); return sameDay(d, now, z) ? hhmm(this.h, d) : `${dateText(this.h, d, { day: "numeric", month: "short", ...(year(d) === year(now) ? {} : { year: "numeric" }) })} ${hhmm(this.h, d)}`; }
   /** One way an automation starts. */
   start(s) {
     const T = (x, v) => this.T(x, v), a = s.on.length ? this.names(s.on) : "", id = s.on[0], val = (l) => itemList(this.h, list(l).map((x) => this.state(id, x)));

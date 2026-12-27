@@ -5,6 +5,7 @@
 
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 import { hhmm, byName, shortDate } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 import { climateNot } from "./house-frame.js";
 import { heatingRows, readHeating, showGround } from "./system/heat-view.js";
 import { powerText, deltaHome, fromC, goalNumbers, goalRange, limitWords, tempC } from "./system/units.js";   // r.t and r.goal { low, high } are in °C, and written in the unit of the home
@@ -25,7 +26,7 @@ const word = (h, v) => tr(h, v < 18 ? "cold" : v > 24 ? "warm" : "good");
 const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unknown") return null; const v = parseFloat(s.state); return Number.isFinite(v) ? v : null; };
 
 
-const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? hhmm(null, t) : shortDate(null, t); };
+const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : sameDay(t, Date.now()) ? hhmm(null, t) : shortDate(null, +t); };
 /* From where a room is cold and warm: what it is set to, else 18 and 24 °C. at: the limit in °C, goal: the same when it is what somebody has set. A goal to cool to is no goal to heat to: such a room is cold as one without a goal, unless it is to be cooler than that. */
 function comfort(r) {
   const { low = null, high = null } = r.goal || {};

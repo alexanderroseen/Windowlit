@@ -4,6 +4,7 @@
 //   spotsOf(k)                    the garden spotlights of a home: [{ key, ent, p: [x, y, z], dir }], dir in degrees or null
 //   nearestTree(p, dir, trees)    the tree a lamp shines on, or null when none stands close enough
 import { THREE } from "../overview.js";
+import { partOf } from "./home-templates-parts.js";
 import { TYPES } from "./kit.js";
 
 export const REACH = 3, LOW = 0.5, WOOD = 18;   // metres from the lamp to the crown at most; what is lower than this is not worth a beam; what is wider is a wood drawn in one piece, and no tree
@@ -21,6 +22,8 @@ export function spotsOf(k) {
   }
   // a lamp in the house file that follows a plant is that plant's spotlight
   (k._outdoor || []).forEach((u, n) => { if (u.follow && !rows.has(u) && u.p) { const o = u.pts ? u.pts.position : { x: 0, y: 0, z: 0 }; u.p.forEach((q, i) => out.push({ key: `row#${n}#${i}`, ent: u.ent[0], p: [q[0] + o.x, q[1] + o.y, q[2] + o.z], dir: null })); } });
+  // a lamp from Home Assistant that was put beside a plant (plant-lamp.js) is that plant's spotlight too
+  for (const [ent, f] of Object.entries(k._followPlant || {})) { const L = f && "a" in f && k._lampM && k._lampM.get(ent); if (L && !L.follow) { const c = L.c0, m = L.meshes[0].position; out.push({ key: `${ent}@plant`, ent: L.spot ? L.spot.ent : ent, p: [c.x + m.x, c.y + m.y, c.z + m.z], dir: k._lfL?.aimOf(k, ent) ?? null }); } }
   return out;
 }
 
@@ -89,8 +92,15 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-const seen = (m) => [].concat(m.material).some((o) => o && o.visible !== false && o.colorWrite !== false && !(o.transparent && o.opacity < 0.05));   // not the box round a plant that is only there to be tapped
-const meshesOf = (l) => { const out = []; for (const o of l) o.traverse((m) => { if (m.isMesh && m.visible && seen(m) && m.geometry.attributes.position && m.name !== "tree_light") out.push(m); }); return out; };
+const seen = (m) => [].concat(m.material).some((o) => o && (o.visible !== false || o.userData?.joined) && o.colorWrite !== false && !(o.transparent && o.opacity < 0.05));   // not the box round a plant that is only there to be tapped. A part that is drawn together with others (merged-meshes.js) is unseen itself, but the tree is there
+const meshesOf = (l) => { const out = []; for (const o of l) o.traverse((m) => { if (m.isMesh && (m.visible || m.userData.idleHidden) && seen(m) && m.geometry.attributes.position && m.name !== "tree_light") out.push(m); }); return out; };
+/** Is it seen right now, itself and all it is part of? A tree in front of the house steps aside when one looks in, and the screensaver hides it: it still stands there, so the lamp shines on no other tree. */
+function shown(k, m) {
+  for (let o = m; o; o = o.parent) if (!o.visible) return o === k._alwaysGroup && !!k._plantGroup?.visible && !!k._plantMesh?.get(m.userData.always)?.visible;   // with the plants on, the same tree is drawn among them instead
+  return true;
+}
+/** c is drawn only while m is. Asked for every picture, as a tree goes and comes when the camera moves, without the lamps being looked at again. */
+const follow = (k, c, m) => { let own = true; Object.defineProperty(c, "visible", { get: () => own && shown(k, m), set: (v) => { own = v; } }); };
 const signOf = (l) => l.map((m) => m.id + ":" + m.geometry.id).join();
 
 export class TreeLight {
@@ -101,7 +111,7 @@ export class TreeLight {
     const shapes = k._scen.getObjectByName("trad_former"); if (shapes) for (const g of shapes.children) add(() => [g]);
     for (const grp of [k._plantGroup, k._alwaysGroup]) if (grp) for (const g of grp.children) add(() => [g]);
     const types = { ...((k._data || {}).planItems || {}), ...(k._fmStorage || {}) };
-    for (const n of Object.keys(k._meshPerName || {})) { const t = types[n] && TYPES[types[n].type]; if (/^trad_\d/.test(n) || grows(t)) add(() => (k._meshPerName || {})[n] || []); }
+    for (const n of Object.keys(k._meshPerName || {})) { const t = types[n] && TYPES[types[n].type]; if (/^trad_\d/.test(n) || grows(t) || (t && partOf.get(types[n].type) === "potted")) add(() => (k._meshPerName || {})[n] || []); }
     return groups.map((get) => { const parts = meshesOf(get()), box = new THREE.Box3(); for (const m of parts) { m.updateWorldMatrix(true, false); box.expandByObject(m); } return { get, parts, box }; }).filter((t) => !t.box.isEmpty() && Math.max(t.box.max.x - t.box.min.x, t.box.max.z - t.box.min.z) < WOOD);
   }
 
@@ -133,7 +143,7 @@ export class TreeLight {
       });
       const own = Array.isArray(m.material) ? mats : mats[0], c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, own, 0) : new THREE.Mesh(m.geometry, own);
       if (m.isInstancedMesh) { c.instanceMatrix = m.instanceMatrix; c.instanceColor = m.instanceColor; c.count = m.count; c.frustumCulled = false; }
-      c.name = "tree_light"; c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); c.renderOrder = 4; c.raycast = () => {}; x.g.add(c);
+      c.name = "tree_light"; c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); c.renderOrder = 4; c.raycast = () => {}; follow(this.k, c, m); x.g.add(c);
     }
     this.k._scen.add(x.g); return x;
   }

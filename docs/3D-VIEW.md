@@ -6,18 +6,22 @@ This is what you see when you open **Windowlit** in the sidebar, and what `custo
 
 Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 
+![Search: the lamps of the home in a list, with shortcuts to the rooms below](../images/find.webp)
+
 | Button | What it does |
 |---|---|
 | **Outside** / **Inside** | Shows the house from outside, or without its roof so that you see the rooms |
 | **2D** | The same home as a plan from above |
-| **Search** | Finds a room, a thing or a light and flies to it |
+| **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture |
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
 
-A house with several floors has a button for each floor, one for **All floors apart** and one for the **Whole house**. On a phone they are a slim column with figures.
+A house with several floors has a button for each floor, one for **All floors apart** and one for the **Whole house**. On a phone they are a slim column with figures. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**. In a house with a basement, indoors starts on the ground floor, and with all floors apart the basement stands on the lawn with the other floors above it.
 
-**Outside** is seen from low down, with the sky above the roof. The sky follows the weather: rain and clouds make it grey, and in fog the street disappears. The first time you open an example home on a screen, its lights come on room by room. Touch the picture to skip it.
+**Rooms apart** moves the rooms of the floor you look at away from each other, with a soft glow round each, so that you see into every one of them. Rooms, lamps and things are tapped as usual. Choose it again, or **Whole house**, to put the rooms together. In a home on one floor the button is there when you look indoors.
+
+**Outside** is seen from low down, with the sky above the roof. The sky follows the weather: rain and clouds make it grey, and in fog the street disappears. In a thunderstorm it lights up softly now and then, never with reduced motion. The first time you open an example home on a screen, its lights come on room by room. Touch the picture to skip it.
 
 Beside the picture, or below it on a phone, are the tabs **Control**, **Check**, **Explore** and **Plan**. The gear is **Settings**. **Hide the panel** gives the house the whole space.
 
@@ -26,6 +30,8 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **2D plan** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
 
 The panel starts folded away under its tabs. Tap **Control** or pull the tabs up to open it, and tap **Control** again to fold it away. The phone remembers what you chose. An alarm, and how many things need you, are shown all the same.
+
+The line that says how to turn and zoom can be closed, or turned off under **Settings → Appearance → Help text**. The same help is always there under **How to control the view**.
 
 ## Turn lights on and off
 
@@ -39,7 +45,11 @@ Tap a light in the picture for the same choices. An administrator also finds **W
 
 Tap a garage door, a blind or a lock for **Open …**, **Close …**, **Lock …** and **Unlock …**. You are asked before anything moves.
 
-![The show home on a summer afternoon with the garage door open: the car, the bicycle and the workbench inside](../images/garage-open.webp)
+![The show home on a summer evening with the garage door open: the car, the bicycle and the workbench inside](../images/garage-open.webp)
+
+A window with a sensor swings open in the same way, with a red mark in its sash:
+
+![The back of the show home in the evening with two windows open](../images/window-open.webp)
 
 When you come home, **Control** begins with **While you were away**: at most five things that happened since you left, the most important first. It says so if a sensor did not answer the whole time.
 
@@ -55,7 +65,46 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 
 - **Limits…** is where you decide when a room counts as too cold.
 - **Customise Check** hides parts you do not need and changes their order.
-- **Robots** and **Cameras** have their own rows. See [Doors, cameras and guests](SECURITY.md).
+- One row says who is home, and whether the car is. A room where somebody has moved glows faintly for half an hour. It does not say who.
+- The cameras, the robots, the bus, the climate and the electricity have rows of their own. See [cameras](SECURITY.md#cameras), [robots](#the-robot-vacuum-and-the-mower), [the bus](#the-bus-on-the-street) and [climate and energy](CLIMATE-AND-ENERGY.md).
+
+## The robot vacuum and the mower
+
+The vacuum drives about in the house as it does at home. Ride along with it, and see the living room from the floor. Windowlit only shows the robots: it never starts, stops or steers them.
+
+Open **Check** and the row about the robots, and tap the vacuum there or in the picture. You see what it is doing, in which room, and how much battery it has left. While it cleans, its room has a dashed edge and its path is drawn on the floor.
+
+![The vacuum is cleaning the living room: the room is marked in the house, and Check says how it goes](../images/robot-vacuum.webp)
+
+| Button | What it does |
+|---|---|
+| **Ride along** | You sit on the vacuum, close to the floor. Drag to look around. **Behind the robot** moves you back a little, and **Get off** ends the ride |
+| **Follow** | The view of the house goes with the robot |
+| **Show the cleaning trail** | Where it has been while you have had the card open |
+
+**Ride along** is there while the vacuum cleans or is on its way back, and only when Home Assistant knows exactly where it is. That needs a map from the vacuum with the same room names as your drawing, see [Robot maps](SETTINGS.md#robot-maps). If only the room is known, the vacuum is half transparent and stands in the middle of it.
+
+### The mower
+
+**Layers → Mowing border** shows the lawn the mower covers, and what it drives around. The mower itself stands where it says it is, or at its charging station when it does not say. The border needs a map from the mower, see [Robot maps](SETTINGS.md#robot-maps). You cannot ride along with a mower.
+
+This has been tried with made-up data only, not with a real mower in a home drawn in Windowlit. Does yours stand in the wrong place? [Tell us](../../../issues).
+
+## The bus on the street
+
+**Check** says when the next bus leaves. In the last minutes it also says when you have to leave home. When the road is drawn, the bus comes rolling along it in the picture.
+
+![The next bus from the stop, in Check and on the street](../images/bus.webp)
+
+**What you need:** a sensor with departures, from an integration for public transport. It is chosen under **Settings → Devices & services → Windowlit → Configure**, step **Entities**, in the field "Bus (departures towards town)". Windowlit reads the attributes `scheduled_time` and `expected_time`, and `line` and `destination` if they are there. A list of such departures in the attribute `upcoming` works too.
+
+An administrator draws the road once:
+
+1. Open **Check** and the row about the bus, and choose **Draw the bus route**.
+2. Tap along the road in the direction the bus drives, and some way past the house at both ends.
+3. Press **Stop here** at the stop, go on along the road, and choose **Save**.
+
+**Show the stop** takes you there.
 
 ## Explore
 
@@ -69,7 +118,7 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 | **Why did it turn on?** | What starts and controls a thing or a room, and which automations are broken. For administrators |
 | **Things without a room** | Puts each thing in its room, see [below](#things-without-a-room). For administrators |
 
-**Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise.
+**Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise. The stairs lead to the other floors, also to a basement, and a basement with a door on the low side of a slope leads out to the garden.
 
 ![Walking around at eye level: the living room in the evening](../images/walk-around.webp)
 
@@ -123,11 +172,23 @@ A room stays when an automation, a dashboard or your drawing uses it, and you ar
 
 ## Choose what is shown
 
-**Layers** starts with three base views: **Only the house**, **With the garden** and **With the neighbourhood**. The neighbourhood is there when it has been [fetched](PLOT.md#the-houses-around-you), and in the two example houses. Below the base views you turn on what you want to see, for example:
+**Layers** starts with three base views: **Only the house**, **With the garden** and **With the neighbourhood**. The neighbourhood is there when it has been [fetched](PLOT.md#the-houses-around-you), and in the two example houses. The trees and bushes are in the last two. Below the base views you turn on what you want to see, for example:
+
+**Layers → What turned on the light** is off until an administrator chooses it. When an automation turns on a light, a trail of light runs once from the motion sensor, the door or the button that started it to the light. Tap the light and its box says the same in words, for example *Motion in the hall 15:33*. With reduced motion it is a still line with an arrow, and with low picture quality there are only the words. Nothing is guessed: a light that a clock or a hand on the switch turned on gets no trail, and neither does a sensor or a light that has no place in the house. A trail shows where somebody moves, so guests, children and babysitters never see it.
+
+![A trail of light runs from the front door, the motion sensors and the terrace door to the lights they turned on](../images/light-trail.webp)
+
+**Layers → Aircraft** shows the five nearest aircraft that fly past, in the direction and at the height above the horizon where they are seen from the home. It is off until somebody chooses it, and the choice is only there when Home Assistant has a sensor with a list of aircraft, such as *Current in area* from the integration [Flightradar24](https://github.com/AlexandrErohin/home-assistant-flightradar24). Windowlit fetches nothing itself and sends nothing about the home. A sign says the airline or the call sign, from and to, altitude and speed. Tap it for the rest. The same is read out by a screen reader, and shown in the screensaver. Between two reports the aircraft go on along their course, and fade when the sensor is silent. With reduced motion they only move when the sensor says something new, and with low picture quality there are none. The show home has two made-up ones.
+
+![The same house in spring, summer, autumn and winter](../images/seasons.webp)
 
 - **Devices**: lights, locks, sensors and more as symbols. You choose which kinds.
 - **Light level**: which floors and walls are too dark or too bright for what the room is used for. Tap a floor or a wall for its figure.
 - **Heat map**: the floors coloured by temperature.
+- **Room names**: the name, the number of lights that are on and the temperature, at most eight rooms at a time.
+- **Open**: [doors and windows that are open](SECURITY.md#doors-windows-and-locks), in colour and with a sign.
+- **See through walls**: close to a room, the walls between you and it fade away.
+- **Compass**, and on the plot **Plot boundary** and **Mowing border**.
 - **Real sun**, **Season** and **Weather**. In the row **Real sun**, **Choose a day** opens [the sun of another day](#the-sun-on-a-day).
 - **Pets**: a dog or a cat, in the room or on the plot where its sensors say it is. It needs a flap, a room sensor or GPS. An administrator adds the pet and its sensors in the **Pets** row under **Check**.
 
@@ -142,18 +203,26 @@ The tools are under **Plan** and need an administrator.
 | Tool | Read more |
 |---|---|
 | **Draw the house** and **Add** | [Draw a home](../HOWTO-DRAWING.md) and [furniture and things](FURNISH.md) |
-| **Move** | Furniture, lights, plants and sensors, in the picture |
+| **Move** | Furniture, lights, plants and sensors, in the picture. Choose what you want to move, then tap it and drag |
 | **Custom surfaces** | Tap a floor, a wall or a piece of furniture and give it a material, or a photo you take |
 | **Plant string lights** | [Plants](../PLANTS.md#plant-string-lights) |
 | **Try an extension** | A deck on the house, with its sizes and sun. The house is not changed |
 | **Measure** | The distance between two points. **Rethink** tries a new layout without changing the home |
-| **Network** and **Sensor plan** | [Networks](../NETWORK.md) |
-| **Automation** | Habits from the last two weeks, ready to become automations. Nothing is saved before you save it in Home Assistant |
+| **Network** | [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md) |
+| **Sensor plan** | [Where a sensor is missing](SECURITY.md#where-a-sensor-is-missing) |
+| **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
+| **Automation → Choose a sensor and a light** | Tap a motion sensor, a door or a button in the house and then a light, or choose both in the lists. The editor in Home Assistant opens with it filled in, and nothing is saved before you save it there. Locks, alarms and garage doors cannot be chosen. Off from the start: turn on **Sensor and light → automation** under **Settings → Advanced** |
 | **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves |
+
+![Automation: habits from the last two weeks, each with a button that makes an automation of it](../images/habits.webp)
+
+![Automation: a motion sensor and a lamp are chosen, and the automation is ready to be opened in Home Assistant](../images/sensor-and-light.webp)
 
 ## A screen for a child, a guest or a wall
 
 **Settings → Screen** applies to this screen, or to every phone, tablet or computer.
+
+![The screen of the babysitter: big buttons for the lights and the rooms](../images/babysitter.webp)
 
 - **Profile: Child** or **Babysitter** shows less and fewer buttons.
 - **Babysitter mode for every tablet at once:** make a helper of the kind Toggle in Home Assistant and call it Babysitter mode, or the same in your language. While it is on, tablets without a profile of their own show the babysitter panel, and [Home](../DASHBOARD.md) hides cameras, calendars and people.

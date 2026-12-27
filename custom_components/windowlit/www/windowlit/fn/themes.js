@@ -1,6 +1,7 @@
 // The colour themes of Windowlit, in one place: thirteen colours for each, in dark, in light or in both. Every card takes its colours from here.
 // lit is only a lamp that is on or something worth seeing, alert has to be done, ok is fine, main is what is chosen or can be pressed. Contrast is tested in themes.test.mjs.
 import { follow } from "./ha-storage.js";
+import { midnight } from "./night-hours.js";
 
 const KEYS = "bg card inset chosen line edge text dim main main-text lit alert ok".split(" ");
 const row = (s) => Object.fromEntries(s.split(" ").map((c, i) => [KEYS[i], "#" + c]));
@@ -15,37 +16,100 @@ export const THEMES = {
 /** The looks the house in 3D has of its own: fn/scene-look.js. Sketch has two, on paper and on blue. */
 export const SCENE_LOOKS = ["focus", "neon", "sketch", "sketch-dark"];
 /** Which of them a card shows, "" for none. el: a card that wears a theme. */
-export function sceneLookOf(el) { const look = el.getAttribute?.("data-look") || "", dark = (el.getAttribute?.("data-tema") || "isDark") !== "bright"; return look === "sketch" && dark ? "sketch-dark" : SCENE_LOOKS.includes(look) ? look : ""; }
+export const sceneLookOf = (el) => sceneName(el.getAttribute?.("data-look") || "", (el.getAttribute?.("data-tema") || "isDark") !== "bright");
+const sceneName = (look, dark) => (look === "sketch" && dark ? "sketch-dark" : SCENE_LOOKS.includes(look) ? look : ""), days = new WeakMap();   // card -> the look of the day, while it shows another one
+/** The looks its saved pictures may have, the best first: a theme for the evening that has no pictures yet is shown with those of the day. */
+export function pictureLooks(el) { const now = sceneLookOf(el); return now ? [now, days.get(el)].filter(Boolean) : []; }
 export const DEFAULT = "graphite", LOOK_KEY = "sg_look";
 const good = (v) => (typeof v === "string" && Object.hasOwn(THEMES, v) ? v : "");
 
 /** The mode a theme is shown in: the wanted one, or the only one it has. */
 export const modeOf = (look, mode) => { const t = THEMES[good(look) || DEFAULT]; return t[mode] ? mode : t.dark ? "dark" : "light"; };
 
-// ---- which theme: written in the card, else chosen on this screen, else for the whole home ----
-let home = "", screen = null, from = null, stop = null; const wearers = new Set();
-const own = () => { if (screen === null) { try { screen = good(localStorage.getItem(LOOK_KEY)); } catch { screen = ""; } } return screen; };
-export const lookFor = (config) => good(config?.look) || own() || home || DEFAULT;
+// ---- which theme: shown by an automation, else written in the card, else chosen on this screen, else for the whole home ----
+// A choice is a theme and perhaps another one for the evening: { look, when: "sun" or "clock", from, to }. Both choices keep the theme where a screen with an older version reads it.
+const EVENING_KEY = "sg_look_evening", DAY = 864e5, LOOK_MS = 15e3;
+const NOTHING = { look: "", evening: null }, clock = (v, std) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : std);
+let home = NOTHING, screen = null, from = null, stop = null, shown = null, last = null; const wearers = new Set();   // shown: { look, until }, from an automation
+/** An evening as it can be used, or null. The times are used with "sun" too, when the sun neither sets nor rises. */
+export const eveningOf = (v) => (good(v?.look) ? { look: v.look, when: v.when === "clock" ? "clock" : "sun", from: clock(v.from, "21:00"), to: clock(v.to, "07:00") } : null);
+export const sameEvening = (a, b) => JSON.stringify(eveningOf(a)) === JSON.stringify(eveningOf(b));
+/** What is chosen on this screen. evening: null is none, undefined is nothing said. */
+const own = () => {
+  if (!screen) { screen = { look: "", evening: undefined }; try { screen.look = good(localStorage.getItem(LOOK_KEY)); const e = localStorage.getItem(EVENING_KEY); if (e) screen.evening = e === "no" ? null : eveningOf(JSON.parse(e)) || undefined; } catch { /* nothing is chosen here */ } }
+  return screen;
+};
+/** The choice that holds here, whatever the hour. A screen with a theme of its own and nothing said about the evening keeps that theme all day. */
+const plan = () => { const s = own(); return { look: s.look || home.look || DEFAULT, evening: s.evening !== undefined ? s.evening : s.look ? null : home.evening }; };
+
+/** Home Assistant as it is now: a card may show an earlier hour, or only what it needs itself. */
+export const homeNow = () => globalThis.document?.querySelector?.("home-assistant")?.hass || last;
+/** Where the sun is: "up", "down", "always up" or "always down" when it does neither for a day, "" when Home Assistant does not say.
+    By the next times and not by the state: a screen that has slept, or lost its contact, has an old state and goes on from there. */
+export function sunAt(h = homeNow(), now = Date.now()) {
+  const s = h?.states?.["sun.sun"], set = Date.parse(s?.attributes?.next_setting), rise = Date.parse(s?.attributes?.next_rising);
+  if (!s || Number.isNaN(set + rise)) return s?.state === "above_horizon" ? "up" : s?.state === "below_horizon" ? "down" : "";
+  const up = set < rise, first = Math.min(set, rise), then = Math.max(set, rise); if (first - now > DAY) return up ? "always up" : "always down";
+  const t = now < first ? now : first + ((now - first) % DAY); return up !== (t >= first && t < then) ? "up" : "down";
+}
+/** Is it evening? The clock is that of the home, wherever the screen is and whatever its profile says. By the two moments and not by the hour, which a clock change can give twice. */
+export function isEvening(e, h = homeNow(), now = Date.now()) {
+  if (!e) return false; const sun = e.when === "sun" ? sunAt(h, now) : ""; if (sun === "up" || sun === "down") return sun === "down";
+  const z = h?.config?.time_zone || "", at = (day, s) => midnight(now, day, z, ...s.split(":").map(Number)), over = e.to < e.from ? 1 : 0;
+  return [-1, 0].some((d) => at(d, e.from) <= now && now < at(d + over, e.to));
+}
+const byHour = () => { const p = plan(); return isEvening(p.evening) ? p.evening.look : p.look; };
+/** The theme an automation shows here now, or "". It goes before everything else, also a theme written in a card, and is kept nowhere. */
+export const shownNow = () => { if (shown && Date.now() >= shown.until) shown = null; return shown ? shown.look : ""; };
+/** "" goes back to what is chosen. seconds: left out, it lasts until somebody chooses here, the next one comes or the page is loaded again. */
+export function showTheme(v, seconds) { shown = good(v) ? { look: v, until: seconds ? Date.now() + seconds * 1000 : Infinity } : null; tell(); }
+export const lookFor = (config) => shownNow() || good(config?.look) || byHour();
+/** The theme of the day: what the choice of colours shows, also in the evening. */
+export const dayFor = (config) => good(config?.look) || plan().look;
 /** What the settings of a card offer: "" is as the screen and the home have it. */
 export const LOOKS = [["", "As the rest of the home"], ...Object.entries(THEMES).map(([id, t]) => [id, t.name])];
-export const chosen = () => ({ screen: own(), home: home || DEFAULT });
-const tell = () => { for (const r of wearers) { const el = r.deref(); if (el) el._lookChanged?.(); else wearers.delete(r); } };
-/** The choice for this screen; "" follows the home. False when this browser cannot save it: then it lasts as long as the page. */
-export function setScreen(v) { screen = good(v); let kept = true; try { if (screen) localStorage.setItem(LOOK_KEY, screen); else localStorage.removeItem(LOOK_KEY); } catch { kept = false; } tell(); return kept; }
+export const chosen = () => ({ screen: own().look, screenEvening: own().evening, home: home.look || DEFAULT, homeEvening: home.evening, evening: plan().evening });
+const phase = () => shownNow() + "|" + byHour(); let seen = "", timer = 0;
+const tell = () => { seen = phase(); watch(); for (const r of wearers) { const el = r.deref(); if (el) el._lookChanged?.(); else wearers.delete(r); } };
+const hidden = () => globalThis.document?.hidden === true, look = () => { if (!hidden() && phase() !== seen) tell(); };
+/** The clock goes only where a theme can change by itself. A screen that wakes up is looked at when it is seen again, and else at the next tick. */
+function watch() {
+  const wanted = !!(shown || plan().evening); if (wanted === !!timer) return;
+  if (wanted) { seen = phase(); timer = setInterval(look, LOOK_MS); timer?.unref?.(); } else { clearInterval(timer); timer = 0; }
+  globalThis.document?.[wanted ? "addEventListener" : "removeEventListener"]?.("visibilitychange", look);
+}
+/** The choice for this screen; "" follows the home. evening: null for none, left out nothing is said about it. False when this browser cannot save it: then it lasts as long as the page.
+    Somebody who chooses is not left with what an automation shows. */
+export function setScreen(v, evening) {
+  const was = own(); screen = { look: good(v), evening: evening === undefined ? undefined : eveningOf(evening) }; if (was.look !== screen.look || was.evening === undefined !== (screen.evening === undefined) || !sameEvening(was.evening, screen.evening)) shown = null;
+  let kept = true;
+  try { if (screen.look) localStorage.setItem(LOOK_KEY, screen.look); else localStorage.removeItem(LOOK_KEY); if (screen.evening === undefined) localStorage.removeItem(EVENING_KEY); else localStorage.setItem(EVENING_KEY, screen.evening ? JSON.stringify(screen.evening) : "no"); } catch { kept = false; }
+  tell(); return kept;
+}
 /** Measures on the house in Sketch, chosen for each screen. Shown until somebody turns them off. */
 const MEASURE_KEY = "sg_look_measures"; let measured = null;
 export const measuresOn = () => { if (measured === null) { try { measured = localStorage.getItem(MEASURE_KEY) !== "off"; } catch { measured = true; } } return measured; };
 export function setMeasures(on) { measured = !!on; let kept = true; try { if (measured) localStorage.removeItem(MEASURE_KEY); else localStorage.setItem(MEASURE_KEY, "off"); } catch { kept = false; } tell(); return kept; }
-export function setHome(v) { home = good(v); tell(); }
+export function setHome(v, evening) { home = { look: good(v), evening: eveningOf(evening) }; tell(); }
+/** Light or dark on this screen, chosen in the settings of the 3D card or of the dashboard. "auto" follows Home Assistant. A card with a theme: of its own keeps it. */
+export const MODES = [["auto", "Auto (follows Home Assistant)"], ["bright", "Light"], ["isDark", "Dark"]];
+const MODE_KEY = "sg_hus_tema"; let unkept = "";   // what this browser could not save lasts as long as the page
+export function screenMode() { let v = unkept; if (!v) try { v = localStorage.getItem(MODE_KEY); } catch { /* as Home Assistant has it */ } return v === "bright" || v === "ljust" ? "bright" : v === "isDark" || v === "morkt" ? "isDark" : "auto"; }
+export function setMode(v) { v = v === "bright" || v === "isDark" ? v : "auto"; unkept = ""; try { if (v === "auto") localStorage.removeItem(MODE_KEY); else localStorage.setItem(MODE_KEY, v); } catch { unkept = v; } tell(); return !unkept; }
+export const modeLocked = (config) => /^(light|bright|ljust|dark|isdark|morkt)$/i.test(config?.theme || "");
 function listen(hass) {
-  const c = hass?.connection; if (!c?.subscribeMessage || c === from) return; from = c; stop?.();
-  stop = follow(hass, LOOK_KEY, (v) => { const next = good(v?.look); if (next !== home) { home = next; tell(); } });
+  if (hass?.states) last = hass.liveHome || hass; const c = hass?.connection; if (!c?.subscribeMessage || c === from) return; from = c; stop?.();
+  stop = follow(hass, LOOK_KEY, (v) => { if (good(v?.look) !== home.look || !sameEvening(v?.evening, home.evening)) setHome(v?.look, v?.evening); });
 }
 /** Puts the theme on a card and gives the mode to show it in ("dark" or "light"). The card is asked to draw again (_lookChanged) when somebody chooses another one. */
 export function wear(el, hass, config, mode) {
-  listen(hass); if (!el._wearsLook) { el._wearsLook = true; wearers.add(new WeakRef(el)); }
-  const look = lookFor(config); if (el.getAttribute("data-look") !== look) el.setAttribute("data-look", look); return modeOf(look, mode);
+  listen(hass); hear(el); watch();
+  const own = modeLocked(config) || el._themeForce ? "auto" : screenMode(); if (own !== "auto") mode = own === "bright" ? "light" : "dark";
+  const look = lookFor(config), day = dayFor(config); if (day === look) days.delete(el); else days.set(el, sceneName(day, modeOf(day, mode) === "dark"));
+  if (el.getAttribute("data-look") !== look) el.setAttribute("data-look", look); return modeOf(look, mode);
 }
+/** el._lookChanged is called when another theme is shown or chosen. */
+export function hear(el) { if (!el._wearsLook) { el._wearsLook = true; wearers.add(new WeakRef(el)); } }
 
 // ---- the colours as style sheets ----
 const css = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(";"), added = Object.entries(THEMES).filter(([id]) => id !== DEFAULT);

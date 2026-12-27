@@ -34,7 +34,7 @@ export function ringName(card, [x, y, z]) {
   const take = (px, py, pz, n) => { const d = Math.hypot(px - x, py - y, pz - z); if (d < best) { best = d; name = n; } };
   const boxed = (list, air, n) => { b.makeEmpty(); for (const m of list) b.expandByObject(m); if (b.isEmpty()) return false; take((b.min.x + b.max.x) / 2, b.max.y + air, (b.min.z + b.max.z) / 2, n); return true; };
   const thing = (n) => (card._itemsName && card._itemsName(n)) || "Furniture";
-  if (card._plantOn && card._plantMesh) for (const [id, part] of card._plantMesh) boxed([part], 0.15, ((card._plantData || {})[id] || {}).nameLabel || "Plant");
+  if (card._plantOn && card._plantMesh) for (const [id, part] of card._plantMesh) boxed([part], 0.15, ((v) => v.nameLabel || v.type || "Plant")((card._plantData || {})[id] || {}));
   const d = card._data; if (!d) return name;
   const layer = normLayer(card._fmStorage);
   for (const g of Object.keys(d.furnishings || {})) {
@@ -201,7 +201,8 @@ export function moveModeInit(card, rotation) {
   const q = (sel) => sel && rotation.querySelector(sel);
   const visible = (el) => !!el && !el.hidden;
   const canIsLit = (s) => s.can ? s.can(card) : !!s.fn && !!F() && F().finns(s.fn) && !F().last(s.fn);
-  const available = (s) => card.isAdmin() && (visible(q(s.button)) || canIsLit(s));
+  const mayHere = () => !(F()?.limited?.() || F()?.only?.());   // a child's or a babysitter's screen, and one that only shows, has nothing to move also when an administrator is signed in on it
+  const available = (s) => card.isAdmin() && mayHere() && (visible(q(s.button)) || canIsLit(s));
   const active = (s) => { const k = q(s.button); return !!k && k.getAttribute("aria-pressed") === "true"; };
 
 

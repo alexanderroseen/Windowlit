@@ -88,6 +88,14 @@ class Hop {
       while (over > 0 && small.length) { const s = small.pop(); over -= faces[all.indexOf(s)].length * 0.7; look(s, COARSE); }
     }
   }
+  /** What has been drawn becomes 2r wide both ways and stands straight over the trunk, and more goes with it, such as the snow on the branches. */
+  widen(r, h, ...more) {
+    const [x, z] = [0, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < this.p.length; i += 3) { lo = Math.min(lo, this.p[i]); hi = Math.max(hi, this.p[i]); } return { q: 2 * r / (hi - lo), c: (lo + hi) / 2 }; });
+    for (const { p, n } of [this, ...more]) for (let i = 0; i < p.length; i += 3) {
+      const up = Math.min(1, p[i + 1] / h); p[i] = (p[i] - x.c * up) * x.q; p[i + 2] = (p[i + 2] - z.c * up) * z.q;
+      const a = n[i] / x.q, b = n[i + 1], c = n[i + 2] / z.q, l = Math.hypot(a, b, c) || 1; n[i] = a / l; n[i + 1] = b / l; n[i + 2] = c / l;
+    }
+  }
   geo() {
     if (!this.p.length) return null;
     const T = this.T, g = new T.BufferGeometry();
@@ -97,6 +105,28 @@ class Hop {
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
+}
+
+/** Puts a crown that has been planned where it belongs: 2r across both ways, over its trunk, and with its top at h. The clumps are moved and made round of the size g times what they were,
+ *  so that they do not go flat, and what comes back says where every other point of the tree goes, and how much thinner its trunk and branches are. Below low the trunk keeps its height. */
+function fit(T, clumps, h, r, low = 0, g = 1) {
+  const { dir } = ball(T, 1), list = clumps.map((s) => {
+    const cos = Math.cos(s.turn), sin = Math.sin(s.turn), o = [0, 0, 0, 0, 0];   // how far the clump reaches to the left, right, back, front and up
+    for (const [x, y, z] of dir) { const b = reach(s, x, y, z), X = x * b * s.rx, Z = z * b * s.rz, u = X * cos + Z * sin, w = Z * cos - X * sin; o[0] = Math.min(o[0], u); o[1] = Math.max(o[1], u); o[2] = Math.min(o[2], w); o[3] = Math.max(o[3], w); o[4] = Math.max(o[4], y * b * s.ry); }
+    return { s, o };
+  });
+  const most = Math.max(...list.map(({ o }) => Math.max(-o[0], o[1], -o[2], o[3]))), high = Math.max(...list.map(({ o }) => o[4])), f = Math.min(g, 0.6 * r / most, 0.6 * (h - low) / high);   // a narrow crown has small clumps
+  let v = 2; for (const { s, o } of list) if (s.y > low) v = Math.min(v, (h - o[4] * f - low) / (s.y - low));
+  const up = (y) => (y > low ? low + (y - low) * v : y), axis = (key, j) => {
+    let q = r / Math.max(r, ...list.map(({ s }) => Math.abs(s[key]))), c = 0; const far = Math.max(1e-6, ...list.map(({ s }) => Math.abs(s[key])));
+    for (let i = 0; i < 40; i++) {
+      let lo = Infinity, hi = -Infinity; for (const { s, o } of list) { const m = s[key] * q - c * up(s.y) / h; lo = Math.min(lo, m + o[j] * f); hi = Math.max(hi, m + o[j + 1] * f); }
+      q = Math.max(0, q + (r - (hi - lo) / 2) / far); c += (hi + lo) / 2;
+    }
+    return (a, y) => a * q - c * up(y) / h;
+  };
+  const x = axis("x", 0), z = axis("z", 2); for (const { s } of list) Object.assign(s, { x: x(s.x, s.y), z: z(s.z, s.y), y: up(s.y), rx: s.rx * f, ry: s.ry * f, rz: s.rz * f });
+  return { f, thin: Math.min(1, Math.max(0.4, (x(1, 0) + z(1, 0)) / 2)) ** 1.3, to: (a, b, c) => [x(a, b), up(b), z(c, b)] };
 }
 
 const hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
@@ -140,12 +170,14 @@ function branching(H, x, y, z, dir, len, rad, level, maxLevel, rnd, opt, tips, t
   }
 }
 
+const CLUMP = 0.6;   // how large the clumps are, against what they are planned as, when the crown is drawn in to its width
 /** The parts of a tree. detail 0 is the forest's: fewer branches and no twigs, another outline. simple is for a garden tree on Low: the same branches
- *  and the same outline, with the coarsest clumps in the crown of a broad-leaved tree. */
+ *  and the same outline, with the coarsest clumps in the crown of a broad-leaved tree. The crown is 2r wide, near and far away: what is counted with is what is seen.
+ *  The catalogue gets its trees as they are planned and gives them their measure itself (outdoorPlant). */
 export function treeGeo(THREE, type, h, r, seed, detail = 1, simple = false) {
   const rnd = random(seed + 17), H = { trunk: new Hop(THREE), lov: new Hop(THREE), snow: new Hop(THREE) };
-  const I = new THREE.Matrix4();
-  let twig = null;
+  const I = new THREE.Matrix4(), own = ball(THREE, 2).of.length > 60;   // the catalogue's balls have 20 faces
+  let twig = null; const wood = [], lines = { rad: (...line) => wood.push(line) }, build = (to, thin = 1) => wood.forEach(([a, b, c, d, e, f, r0, r1, ...rest]) => H.trunk.rad(...(to ? [...to(a, b, c), ...to(d, e, f)] : [a, b, c, d, e, f]), r0 * thin, r1 * thin, ...rest));
   if (type === "spruce") {
 
     H.trunk.rad(0, 0, 0, 0, h * 0.97, 0, 0.012 * h + 0.06, 0.02, 7, () => BARK.spruce);
@@ -169,28 +201,35 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1, simple = false) {
       H.snow.add(g, sm, (x, yy, z) => { const l = 0.9 + 0.1 * Math.min(1, Math.hypot(x, z) / R); return [l, l, l]; });
     }
     H.trunk.rad(0, h * 0.9, 0, 0, h, 0, 0.05, 0.005, 5, () => BARK.spruce);
+    if (own) H.lov.widen(r, h, H.snow);
   } else if (type === "pine") {
 
     const tilt = [(rnd() - 0.5) * 0.06 * h, (rnd() - 0.5) * 0.06 * h], mid = 0.55 + rnd() * 0.1;
     const bark = (x, y) => mix(BARK.pine_downward, BARK.pine_up, Math.max(0, Math.min(1, (y / h - 0.3) / 0.3)));
     const rs = 0.011 * h + 0.07;
-    H.trunk.rad(0, 0, 0, tilt[0] * 0.4, h * mid, tilt[1] * 0.4, rs, rs * 0.75, detail ? 8 : 6, bark);
-    H.trunk.rad(tilt[0] * 0.4, h * mid, tilt[1] * 0.4, tilt[0], h * 0.96, tilt[1], rs * 0.75, rs * 0.3, detail ? 7 : 5, bark);
+    H.lov.held = []; H.snow.held = [];
+    lines.rad(0, 0, 0, tilt[0] * 0.4, h * mid, tilt[1] * 0.4, rs, rs * 0.75, detail ? 8 : 6, bark);
+    lines.rad(tilt[0] * 0.4, h * mid, tilt[1] * 0.4, tilt[0], h * 0.96, tilt[1], rs * 0.75, rs * 0.3, detail ? 7 : 5, bark);
     const k0 = h * (0.58 + rnd() * 0.08), n = detail ? 13 + (rnd() * 4 | 0) : 8;
     for (let i = 0; i < n; i++) {
       const f = i / (n - 1), y = k0 + (h * 0.97 - k0) * f, a = rnd() * 6.28;
       const tx = tilt[0] * (y / h), tz = tilt[1] * (y / h);
       const out = r * (0.95 - 0.55 * f) * (0.6 + rnd() * 0.5), ex = tx + Math.cos(a) * out, ez = tz + Math.sin(a) * out, ey = y + 0.25 + rnd() * 0.5;
-      if (out > 0.4) H.trunk.rad(tx, y, tz, ex * 0.85, ey - 0.1, ez * 0.85, rs * 0.32, rs * 0.12, 4, bark);
+      if (out > 0.4) lines.rad(tx, y, tz, ex * 0.85, ey - 0.1, ez * 0.85, rs * 0.32, rs * 0.12, 4, bark);
       const kr = r * (0.3 + 0.16 * rnd()) * (1 - 0.3 * f);
       H.lov.clump(ex, ey, ez, kr, kr * (0.32 + rnd() * 0.1), kr * (0.85 + rnd() * 0.3), rnd, lovLight(0, 0, 0, r, h - k0, k0, rnd), 1, 0.4);
       H.snow.clump(ex, ey + kr * 0.1, ez, kr * 0.9, kr * 0.24, kr * 0.85, random(seed + i), () => [0.95, 0.95, 0.95], 1, 0.32);
     }
     H.lov.clump(tilt[0], h * 0.97, tilt[1], r * 0.32, r * 0.22, r * 0.32, rnd, lovLight(0, 0, 0, r, h - k0, k0, rnd), 1, 0.3);
+    const { held } = H.lov, snow = H.snow.held; H.lov.held = H.snow.held = null;
+    const { f, to } = own ? fit(THREE, held, h, r) : {}; build(to);
+    for (const s of held) H.lov.draw(s);
+    for (const s of snow) { if (to) { const [x, y, z] = to(s.x, s.y, s.z); Object.assign(s, { x, y, z, rx: s.rx * f, ry: s.ry * f, rz: s.rz * f }); } H.snow.draw(s); }
   } else if (type === "thuja") {
 
     H.lov.clump(0, h * 0.36, 0, r, h * 0.4, r, rnd, (x, y, z, fresh) => { const l = 0.62 + 0.3 * (y / h) + 0.08 * fresh; return [l, l, l]; }, detail ? 2 : 1, 0.12);
     H.lov.clump(0, h * 0.72, 0, r * 0.72, h * 0.28, r * 0.72, rnd, (x, y, z, fresh) => { const l = 0.66 + 0.3 * (y / h) + 0.08 * fresh; return [l, l, l]; }, detail ? 2 : 1, 0.12);
+    if (own) H.lov.widen(r, h);
   } else {
 
     const opt = {
@@ -206,20 +245,25 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1, simple = false) {
 
     const len0 = trunkH, scale = (h - trunkH) / 1.9;
     o.quota = o.quota * Math.min(1.25, Math.max(0.7, r / Math.max(0.5, scale)));
-    branching({ trunk: H.trunk }, 0, 0, 0, [(rnd() - 0.5) * 0.05, 1, (rnd() - 0.5) * 0.05], len0, rad, 0, maxN, rnd, Object.assign({}, o, { branch0: o.branch0 * scale / len0 }), tips, kv);
+    branching({ trunk: lines }, 0, 0, 0, [(rnd() - 0.5) * 0.05, 1, (rnd() - 0.5) * 0.05], len0, rad, 0, maxN, rnd, Object.assign({}, o, { branch0: o.branch0 * scale / len0 }), tips, kv);
 
-    const kr = Math.max(0.25, r * (detail ? 0.34 : 0.5)), cy = trunkH + (h - trunkH) * 0.55;
-    if (detail && ball(THREE, 2).of.length > 60) H.lov.held = [];   // the catalogue's balls have 20 faces: it reads the clumps one by one, whole, and puts leaves around them
+    const kr = Math.max(0.25, r * (detail ? 0.34 : 0.5)), cy = trunkH + (h - trunkH) * 0.55; let to = null, thin = 1;
+    if (own) H.lov.held = [];   // the catalogue reads the clumps one by one, whole, and puts leaves around them
     for (const [x, y, z] of tips) {
       const s = kr * (0.75 + rnd() * 0.5);
       H.lov.clump(x, y + (type === "birch" ? -s * 0.2 : 0), z, s, s * (type === "birch" ? 1.15 : 0.82), s, rnd, lovLight(0, cy, 0, r, h - trunkH, trunkH, rnd), detail ? 2 : 1, 0.3);
     }
-    if (H.lov.held) H.lov.crown(simple);
+    if (own) {
+      const { held } = H.lov; ({ to, thin } = fit(THREE, held, h, r, trunkH * o.branchStart, CLUMP));
+      if (detail) H.lov.crown(simple); else { H.lov.held = null; for (const s of held) H.lov.draw(s); }
+    }
+    build(to, thin);
     if (kv && kv.length) {
       for (const [x, y, z, l] of tips) for (let i = 0; i < 4; i++) {
         const a = rnd() * 6.28, u = l * 0.6;
         kv.push(x, y, z, x + Math.cos(a) * u, y + (rnd() * 0.8 - (type === "birch" ? 0.6 : 0.1)) * u, z + Math.sin(a) * u);
       }
+      if (to) for (let i = 0; i < kv.length; i += 3) [kv[i], kv[i + 1], kv[i + 2]] = to(kv[i], kv[i + 1], kv[i + 2]);
       twig = new THREE.BufferGeometry(); twig.setAttribute("position", new THREE.Float32BufferAttribute(kv, 3));
     }
   }
@@ -259,6 +303,8 @@ export async function fetchTreeNames(trees, hass) {
   setHome(hass);
   if ((trees || []).some(({ species, nameLabel }) => nameLabel && !species && (isAbroad() || !known(nameLabel.toLowerCase())))) await fetchPlantWords();
 }
-/* Half the width of a crown for its height, where the drawing does not say. The ones from garden-plants.js are as wide as in the catalogue. */
-const WIDE = { spruce: 0.24, maple: 0.42, oak: 0.39, beech: 0.36, ash: 0.3, elm: 0.36, linden: 0.33, birdCherry: 0.36, cherryTree: 0.44, appleTree: 0.26, pearTree: 0.23, plumTree: 0.26, crabApple: 0.28, juniper: 0.1, yew: 0.3 };
+/* Half the width of a crown for its height, where the drawing does not say. The ones from garden-plants.js are as wide as in the catalogue, which has their sources. The others are after full-grown
+ * trees that stand alone, width against height in the middle of what is said by van den Berk (vdberk.co.uk/trees) and NC State Extension (plants.ces.ncsu.edu/plants): maple 0.70 and 0.89, birch 0.57 and 0.50,
+ * rowan 0.56 and 0.55, spruce 0.30 and 0.55 (in a garden the branches are left at the bottom), pine 0.63 and 0.78. A thuja is 0.25 there; here it is as wide as those of a hedge. */
+const WIDE = { birch: 0.27, rowan: 0.28, pine: 0.33, thuja: 0.15, spruce: 0.24, maple: 0.4, oak: 0.39, beech: 0.36, ash: 0.3, elm: 0.36, linden: 0.33, birdCherry: 0.36, cherryTree: 0.44, appleTree: 0.26, pearTree: 0.23, plumTree: 0.26, crabApple: 0.28, juniper: 0.1, yew: 0.3 };
 export const crownRadius = (species, h) => (species === "young" ? 0.55 + h * 0.12 : h * (WIDE[species] || 0.3));

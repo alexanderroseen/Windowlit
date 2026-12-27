@@ -1,0 +1,41 @@
+{
+"last": true,
+"rooms": {
+"none": "misafir (?:yatak )?oda*|konuk oda*|kış bahçe*|oyun oda*|hobi oda*|giriş kat*|bahçe kat*|kazan dairesi",
+"storage": "kiler*|depo|depo(?:su|m|da)|ardiye*|giyinme oda*|gard[ıi]?rop*|gardırob*|sandık oda*|eşya oda*|dolap*|dolab*|yüklük*|atölye*|kulübe*|odunluk*|kömürlük*",
+"garage": "garaj*",
+"sauna": "sauna*",
+"kitchen": "mutfak*|mutfağ*",
+"bath": "banyo*|tuvalet*|wc|lavabo*|duş*|hamam*",
+"laundry": "çamaşır ?oda*|çamaşırhane*|çamaşırlık*|ütü oda*",
+"stairs": "merdiven*",
+"office": "çalışma (?:oda|alan|köşe)*|ofis*|büro*",
+"gym": "spor (?:oda|salon|alan)*|fitness*|jimnastik (?:oda|salon)*|egzersiz oda*",
+"bedroom": "yatak oda*|(?:çocuk|çocuklar|çocukların|bebek|genç|ebeveyn|kız|kızlar|kızların|kızımın|erkek|oğlan|oğlumun|oğlanların|anne baba) oda*",
+"hall": "koridor*|hol|holü|holde|antre*|giriş*",
+"living": "salon*|oturma (?:oda|alan|grub)*|yemek (?:oda|alan|salon|köşe)*|(?:tv|televizyon|aile|günlük) oda*",
+"outdoors": "teras*|balkon*|veranda*|bahçe|bahçe(?:si|de|m)|avlu*|kamelya*|çardak*|çardağ*|sundurma*|pergol*|dış mekan|dışarı*"
+},
+"lamps": {
+"outdoorSpot": "projektör*",
+"outdoorLamp": "fener*|(?:bahçe|dış|dış mekan|dış cephe|sokak|direk) (?:duvar )?(?:lamba*|aydınlatma*|ışık*|ışığ*|apli*)",
+"list": "şerit ?(?:led|ışık|ışığ)*|led ?(?:şerit|şerid|bant|band)*|şerit",
+"lightString": "(?:peri|ip|dize|süs|yılbaşı|noel) (?:led*|ışık*|ışığ*)|ışık zincir*|led perde*|perde led*",
+"floorLamp": "lambader*|(?:ayaklı|yer|zemin) (?:lamba*|abajur*|aydınlatma*)",
+"tableLamp": "abajur*|masa (?:üstü )?(?:lamba*|ışığ*)|(?:başucu|baş ucu|gece|komodin|çalışma masası|okuma) (?:lamba*|ışık*|ışığ*)",
+"wallLamp": "aplik*|apliğ*|duvar (?:lamba*|ışık*|ışığ*|aydınlatma*|apli*)",
+"spot": "spot*",
+"lightBulb": "tavan (?:lamba*|ışık*|ışığ*|aydınlatma*|armatür*)|avize*|sarkıt*|plafon*"
+},
+"machines": {
+"none": "saç kurut*(?: makin*)?|el kurutma makin*|çamaşır (?:ip|askı|sepet|tel)*|çamaşırlık*|çamaşırhane*|davlumbaz*|aspiratör*|evye*|lavabo*|bulaşıklık*|oda|odası|odada",
+"both": "kurutmalı (?:çamaşır )?makin*|yıka(?:ma|malı) (?:ve )?kurutma makin*|çamaşır (?:yıkama )?ve kurutma makin*",
+"dish": "bulaşık makin*",
+"washer": "çamaşır makin*",
+"dryer": "(?:çamaşır )?kurutma makin*|(?:çamaşır )?kurutucu*",
+"micro": "mikro ?dalga*(?: fırın*)?",
+"oven": "fırın*",
+"freezer": "(?:derin ?)?dondurucu*|buzluk*",
+"fridge": "buz ?dolap*|buz ?dolab*|mini ?bar*"
+}
+}

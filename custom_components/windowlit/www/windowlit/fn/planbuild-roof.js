@@ -1,8 +1,10 @@
 const {min,max,round,abs,hypot} = Math;
 
-import { planMode, bodyOf, surface, drawerY, roofMaterial } from "./planbuild.js";
-import { facade } from "./planbuild-materials.js";
+import { planMode, bodyOf, inside, surface, drawerY, roofMaterial, wallEnds } from "./planbuild.js";
+import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP } from "./edge-fields.js";
+import { SLOPING, brokenRoof, isBroken } from "./roof-form.js";
+import { convex, lofts, openAbove, overEdge, lowerPart } from "./over-rooms.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -39,14 +41,22 @@ function cutPart(part, under) {
 const SLOPE_DIR = { 0: [0, 1], 90: [-1, 0], 180: [0, -1], 270: [1, 0] };
 
 function buildRoof(d, plan, k, m, VH, several) {
+  const slopes = d.slopes || new Map();
   const alla = plan.wallList.filter(w => bodyOf(plan, w) === k);
   if (!alla.length) return;
-  const peak = max(...alla.map(w => w.storey)), VW = alla.filter(w => w.storey === peak), TH = k.floor + peak * VH + k.ceilHeight;
+  const peak = max(...alla.map(w => w.storey)), VW = alla.filter(w => w.storey === peak), TC = k.floor + peak * VH + k.ceilHeight;
+  const low = SLOPING.includes(k.roof.form) && !k.roof.panels && k.roof.knee < k.ceilHeight, TH = low ? TC - k.ceilHeight + k.roof.knee : TC;   // TH: where the roof begins, TC: the ceiling, which the walls go up to before the roof cuts them
   const hv = max(...VW.map(w => w.t)) / 2, P = VW.flatMap(w => [w.a, w.b]).map(m);
   const X0 = min(...P.map(q => q[0])) - hv, X1 = max(...P.map(q => q[0])) + hv, Z0 = min(...P.map(q => q[1])) - hv, Z1 = max(...P.map(q => q[1])) + hv;
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
-  const cm = q => q.map(v => k.roof.panels ? round(v*10000)/100 : round(v*100));
+  const cm = q => q.map(v => k.roof.panels || isBroken(form) ? round(v*10000)/100 : round(v*100));   // on a steep surface half a centimetre to the side is two in height
   const add = (n, material, a, b, snow) => { if (k.open && material === "wall") return; d.object.push({ n, d: [{ m: material, ...body(a.map(cm), b.map(cm)) }] }); d.groups.roof.push(n); if (snow) d.snow[n] = "#f4f8fd"; };
+  // beside a loft a gable is seen from inside too: only its outside has the boards of the facade. a is the outside, b the inside
+  const loft = lofts(plan).some(r => bodyOf(plan, r) === k), addGable = (n, material, a, b) => {
+    if (!loft || material === "wall") return add(n, material, a, b);
+    const skin = a.map((q, i) => { const L = hypot(b[i][0] - q[0], b[i][2] - q[2]) || 1; return [q[0] + (b[i][0] - q[0]) * 0.03 / L, q[1], q[2] + (b[i][2] - q[2]) * 0.03 / L]; });
+    add(n, material, a, skin); if (!k.open) d.object.at(-1).d.push({ m: "wall", ...body(skin.map(cm), b.map(cm)) });
+  };
   // the wall goes on up to the roof: a gable has the facade of the longest wall below it. axis: 0 = x, 1 = z, at: where that side of the house is
   const gable = (axis, at) => { if (k.open) return "wall"; const long = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w = VW.filter(q => q.side !== "neighbour" && [q.a, q.b].every(e => abs(m(e)[axis] - at) < hv + 0.05)).sort((p, q) => long(q) - long(p))[0]; return w && w.facade ? facade(w, d.material) : "wall"; };
   const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0), mat = roofMaterial(k, d.material, lx ? "x" : "z");
@@ -58,18 +68,39 @@ function buildRoof(d, plan, k, m, VH, several) {
   const floorArea = plan.room.filter(r => r.storey === peak && bodyOf(plan, r) === k).reduce((s, r) => s + abs(surface(r.p)), 0);
   if (floorArea && floorArea < 0.85 * (X1 - X0 - 2 * hv) * (Z1 - Z0 - 2 * hv)) (d.warnings ||= []).push({ type: "ej_rektangel", body: k.id });
 
+  // against a higher part of the house, along most of that side, the roof ends in its wall: the eaves do not go on into the rooms there. [x0, z0, x1, z1]
+  const out = (axis, end, y) => { const at = (end ? [X1, Z1] : [X0, Z0])[axis] + (end ? 0.3 : -0.3), [c0, c1] = axis ? [X0, X1] : [Z0, Z1];
+    return [0.15, 0.5, 0.85].filter(s => { const c = c0 + (c1 - c0) * s, h = y(axis ? c : at, axis ? at : c); return plan.room.some(r => { const q = bodyOf(plan, r), y0 = q.floor + (r.floor || 0) + r.storey * (q.ceilHeight + 0.3); return q !== k && !q.open && r.type !== "balcony" && h > y0 - 0.3 && h < y0 + (r.ceilHeight || q.ceilHeight) && inside(axis ? [c, at] : [at, c], r.p.map(m)); }); }).length > 1 ? -0.02 : U; };
   const dropSurface = (n, pts) => add(n, mat, pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), true);
   const [A0, A1, B0, B1] = lx ? [X0, X1, Z0, Z1] : [Z0, Z1, X0, X1], Bm = (B0 + B1) / 2, yE = TH - U * tn, yR = TH + (Bm - B0) * tn;
   const C = (a, y, b) => (lx ? [a, y, b] : [b, y, a]);
-  let roofY, downwards, planes;
-  if (form === "gableRoof") {
+  let roofY, downwards, planes, broken = null, ridgeY = yR, nr = 0;
+  // a wall that goes on up into the roof is drawn as high as the ridge, and what is above the roof is cut off below
+  const wallUp = (material, ring, from) => { if (ridgeY - from > 0.02) add("tak_gavel_" + suffix + ++nr, material, ring.map(([x, z]) => [x, ridgeY, z]), ring.map(([x, z]) => [x, from, z])); };
+  // a gable stands only over the house: from where to where there are rooms along that side, or null when they go all the way
+  const mine = plan.room.filter(r => bodyOf(plan, r) === k), along = (axis, at) => {
+    const [b0, b1] = axis ? [X0, X1] : [Z0, Z1], l = mine.filter(r => r.storey === peak).flatMap(r => { const p = r.p.map(m); return p.map((a, i) => [a, p[(i + 1) % p.length]]); }).filter(e => e.every(q => abs(q[axis] - at) < 2 * hv + 0.1)).map(e => e.map(q => q[1 - axis]).sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), out = [];
+    for (const [a, b] of l) { const last = out[out.length - 1]; if (last && a - last[1] < 2 * hv + 0.1) last[1] = max(last[1], b); else out.push([a, b]); }
+    const spans = out.map(([a, b]) => [a - b0 < 2 * hv + 0.1 ? b0 : a - hv, b1 - b < 2 * hv + 0.1 ? b1 : b + hv]); return !spans.length || (spans.length === 1 && spans[0][0] === b0 && spans[0][1] === b1) ? null : spans;
+  };
+  const standing = (axis, at, inward, spans) => { const a2 = at + inward * 2 * hv, C2 = (a, b) => (axis ? [b, a] : [a, b]); for (const [b0, b1] of spans) wallUp(gable(axis, at), [C2(at, b0), C2(a2, b0), C2(a2, b1), C2(at, b1)], TC); };
+  if (isBroken(form)) {
+    broken = brokenRoof(k.roof, [X0, Z0, X1, Z1]);
+    roofY = (x, z) => TH + broken.height(x, z); planes = broken.planes.map(h => (x, z) => TH + h(x, z)); downwards = (x, z) => broken.face(x, z).down;
+    broken.faces.forEach((f, i) => { const pts = f.ring.map(([x, z]) => [x, TH + f.h(x, z), z]); add((form === "gambrel" ? "tak_sadel_" : "tak_valm_") + suffix + (i + 1), roofMaterial(k, d.material, f.down[0] ? "z" : "x"), pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), f.snow); });
+    ridgeY = TH + broken.m.ridge;
+    for (const { at, axis, inward } of broken.gable) standing(axis, at, inward, along(axis, at) || [axis ? [X0, X1] : [Z0, Z1]]);
+  } else if (form === "gableRoof") {
     roofY = (x, z) => TH + min((lx ? z : x) - B0, B1 - (lx ? z : x)) * tn;
     planes = [B0, B1].map((b, i) => (x, z) => TH + ((lx ? z : x) - b) * (i ? -tn : tn));
     downwards = (x, z) => { const s = (lx ? z : x) < Bm ? -1 : 1; return lx ? [0, s] : [s, 0]; };
-    [B0 - U, B1 + U].forEach((out, i) => dropSurface("tak_sadel_" + suffix + (i + 1), [C(A0 - U, yE, out), C(A1 + U, yE, out), C(A1 + U, yR, Bm), C(A0 - U, yR, Bm)]));
+    const [a0, a1] = [0, 1].map(e => out(lx ? 0 : 1, e, roofY)), [b0, b1] = [0, 1].map(e => out(lx ? 1 : 0, e, roofY));
+    [[B0 - b0, b0], [B1 + b1, b1]].forEach(([at, u], i) => dropSurface("tak_sadel_" + suffix + (i + 1), [C(A0 - a0, TH - u * tn, at), C(A1 + a1, TH - u * tn, at), C(A1 + a1, yR, Bm), C(A0 - a0, yR, Bm)]));
     [[A0, A0 + 2 * hv], [A1, A1 - 2 * hv]].forEach(([a, a2], i) => {
-      const tri = x => [C(x, TH, B0), C(x, TH, B1), C(x, yR - TJ, Bm)];
-      add("tak_gavel_" + suffix + (i + 1), gable(lx ? 0 : 1, a), tri(a), tri(a2));
+      const spans = along(lx ? 0 : 1, a); if (spans) return standing(lx ? 0 : 1, a, i ? -1 : 1, spans);
+      if (yR - TJ < TC + 0.02) return;
+      const inn = (TC - TH) / tn, tri = x => [C(x, TC, B0 + inn), C(x, TC, B1 - inn), C(x, yR - TJ, Bm)];
+      addGable("tak_gavel_" + suffix + ++nr, gable(lx ? 0 : 1, a), tri(a), tri(a2));
     });
   } else if (form === "hipRoof") {
     roofY = (x, z) => TH + min(x - X0, X1 - x, z - Z0, Z1 - z) * tn;
@@ -83,20 +114,38 @@ function buildRoof(d, plan, k, m, VH, several) {
     const corner = [[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]], lowest = min(...corner.map(([x, z]) => upward(x, z)));
     const height = (x, z) => TH + (upward(x, z) - lowest) * tn;
     roofY = height; planes = [height]; downwards = () => [fx, fz];
-    dropSurface("tak_pulpet_" + suffix + 1, [[X0 - U, Z0 - U], [X1 + U, Z0 - U], [X1 + U, Z1 + U], [X0 - U, Z1 + U]].map(([x, z]) => [x, height(x, z), z]));
+    dropSurface("tak_pulpet_" + suffix + 1, ((x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])(X0 - out(0, 0, height), Z0 - out(1, 0, height), X1 + out(0, 1, height), Z1 + out(1, 1, height)).map(([x, z]) => [x, height(x, z), z]));
     const inner = [[X0 + 2 * hv, Z0 + 2 * hv], [X1 - 2 * hv, Z0 + 2 * hv], [X1 - 2 * hv, Z1 - 2 * hv], [X0 + 2 * hv, Z1 - 2 * hv]];
-    let nr = 0;
+    ridgeY = max(...corner.map(q => height(...q)));
     corner.forEach((a, i) => {
       const j = (i + 1) % 4, b = corner[j];
-      if (max(height(...a), height(...b)) - TJ <= TH + 0.01) return;
-      const surface_ = (p, q) => [[p[0], TH, p[1]], [q[0], TH, q[1]], [q[0], max(TH, height(...q) - TJ), q[1]], [p[0], max(TH, height(...p) - TJ), p[1]]];
-      add("tak_gavel_" + suffix + ++nr, gable(i % 2 ? 0 : 1, i % 2 ? a[0] : a[1]), surface_(a, b), surface_(inner[i], inner[j]));
+      if (max(height(...a), height(...b)) - TJ <= TC + 0.01) return;
+      const axis = i % 2 ? 0 : 1, at = a[axis], spans = along(axis, at); if (spans) return standing(axis, at, i === 0 || i === 3 ? 1 : -1, spans);
+      const surface_ = (p, q) => [[p[0], TC, p[1]], [q[0], TC, q[1]], [q[0], max(TC, height(...q) - TJ), q[1]], [p[0], max(TC, height(...p) - TJ), p[1]]];
+      addGable("tak_gavel_" + suffix + ++nr, gable(i % 2 ? 0 : 1, i % 2 ? a[0] : a[1]), surface_(a, b), surface_(inner[i], inner[j]));
     });
+  }
+  // where the house goes in under its roof, as in an L, the roof is well over the top of the walls: they go on up into it
+  for (const w of VW) {
+    if (w.side === "neighbour" || k.open) continue;
+    const [ax, az] = m(w.a), [bx, bz] = m(w.b), L = hypot(bx - ax, bz - az), u = [(bx - ax) / L, (bz - az) / L];
+    // which side is outdoors. One room can go through both buildings, and a wall can be drawn before its room: then the side of the house it stands on says it
+    const edge = sd => { const x = ax - u[1] * sd * w.t / 2, z = az + u[0] * sd * w.t / 2; return abs(u[0]) > 0.999 ? min(abs(z - Z0), abs(z - Z1)) < 0.02 : abs(u[1]) > 0.999 && min(abs(x - X0), abs(x - X1)) < 0.02; };
+    const s = outerSide(w, mine) || outerSide(w, plan.room) || (edge(1) ? 1 : edge(-1) ? -1 : 0); if (!s) continue;
+    const [s0, s1] = wallEnds(w, plan), P = (t, o) => [ax + u[0] * t - u[1] * s * o, az + u[1] * t + u[0] * s * o], mid = P(L / 2, w.t / 2);
+    if (broken ? broken.gable.some(g => abs(mid[g.axis] - g.at) < 0.05) : min(abs(mid[0] - X0), abs(mid[0] - X1), abs(mid[1] - Z0), abs(mid[1] - Z1)) < 0.05) continue;
+    wallUp(w.facade ? facade(w, d.material) : "wall", [P(s0, -w.t / 2), P(s1, -w.t / 2), P(s1, w.t / 2), P(s0, w.t / 2)], max(TH, ...d.object.filter(o => o.n === "vagg_" + w.id).flatMap(o => o.d).flatMap(q => q.p.filter((v, i) => i % 3 === 1)).map(v => v / 100)));
   }
   // at the eaves the top of a wall is level with the roof, and a gable begins there: they end inside the roof, or the wall is seen as a line on it
   const own = new Set(VW.flatMap(w => ["vagg_" + w.id, "yta_" + w.id])), gableName = new RegExp(`^tak_gavel_${suffix}\\d+$`);
   for (const o of d.object) if (own.has(o.n) || gableName.test(o.n)) for (const h of planes) for (const e of o.core ? ["d", "core"] : ["d"]) o[e] = o[e].map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
-  buildParts(d, k, m, { mat, roofY, downwards, ridgeY: form === "monoPitch" ? max(roofY(X0, Z0), roofY(X1, Z1), roofY(X0, Z1), roofY(X1, Z0)) : yR, drawer: [X0, Z0, X1, Z1] });
+  slopes.set(k.id, { low, planes }); d.slopes = slopes;
+  if (low) {   // and so do the doors and windows in a wall that is lower now
+    const ids = new Set(plan.openings.filter(o => VW.some(w => w.id === o.wall)).map(o => o.id)), names = new Set(Object.entries(d.openingRooms || {}).filter(([, x]) => ids.has(x.id)).map(([n]) => n));
+    for (const o of d.object) if (names.has(o.n)) for (const h of planes) o.d = o.d.map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
+    const gone = new Set(d.object.filter(o => gableName.test(o.n) && !o.d.length).map(o => o.n)); if (gone.size) { d.object = d.object.filter(o => !gone.has(o.n)); d.groups.roof = d.groups.roof.filter(n => !gone.has(n)); }
+  }
+  buildParts(d, k, m, { mat, roofY, downwards, ridgeY, drawer: [X0, Z0, X1, Z1], broken });
 }
 
 function buildParts(d, k, m, T) {
@@ -115,19 +164,27 @@ function buildParts(d, k, m, T) {
       d.material.chimney = { c: "#8a4b3a" };
       addD("chimney", corner.map(([s, t]) => pkt(s, t, peak)), corner.map(([s, t]) => pkt(s, t, T.roofY(...P(s, t)) - 0.1)));
     } else if (q.type === "skylight") {
-      const corner = [[-B / 2, -D / 2], [B / 2, -D / 2], [B / 2, D / 2], [-B / 2, D / 2]], y = (s, t) => T.roofY(...P(s, t));
+      let at = 0, long = D, up = 0.05;
+      if (T.broken) {   // it is as long along the slope as it says, and lies in one of the surfaces: at a break it moves to the side where its middle is
+        const own = T.broken.face(px, pz); long = D / hypot(1, own.tilt); up *= hypot(1, own.tilt);
+        const out = t => T.broken.face(...P(0, t)).h !== own.h; for (const e of [-1, 1]) if (out(e * long / 2)) { let i = 0, j = long / 2; for (let n = 0; n < 20; n++) { const v = (i + j) / 2; if (out(e * v)) j = v; else i = v; } at -= e * (long / 2 - i + 0.03); }
+      }
+      const corner = [[-B / 2, at - long / 2], [B / 2, at - long / 2], [B / 2, at + long / 2], [-B / 2, at + long / 2]], y = (s, t) => T.roofY(...P(s, t));
       d.material.roofGlass = { c: "#2b3a52" };
-      addD("roofGlass", corner.map(([s, t]) => pkt(s, t, y(s, t) + 0.05)), corner.map(([s, t]) => pkt(s, t, y(s, t))));
+      addD("roofGlass", corner.map(([s, t]) => pkt(s, t, y(s, t) + up)), corner.map(([s, t]) => pkt(s, t, y(s, t))));
     } else {
       const forward = D / 2, y0 = T.roofY(...P(0, forward)), tn = Math.tan(k.roof.slope * Math.PI / 180), yT = y0 + 1, yR = yT + B / 2 * 0.55;
-      const rear = y => forward - max(0.3, min((y - y0) / tn, 6));
+      let back = null;   // how far in the ridge is, when the dormer is higher than it: there it ends with a wall
+      if (T.broken) for (let t = 0.3; back == null && t < 40; t += 0.02) { const h = T.roofY(...P(0, forward - t)); if (h >= yR) break; if (T.roofY(...P(0, forward - t - 0.02)) <= h + 1e-6) back = t; }
+      const rear = T.broken ? y => { if (back != null) return forward - back; let t = 0.3; while (T.roofY(...P(0, forward - t)) < y) t += 0.02; return forward - t; } : y => forward - max(0.3, min((y - y0) / tn, 6));
       d.material.roofGlass = { c: "#2b3a52" };
       const front = [[-B / 2, y0 - 0.1], [B / 2, y0 - 0.1], [B / 2, yT], [0, yR], [-B / 2, yT]];
       addD("wall", front.map(([s, y]) => pkt(s, forward, y)), front.map(([s, y]) => pkt(s, forward - 0.1, y)));
+      if (back != null) { const end = front.map(([s, y]) => [s, y < yT ? min(y0, T.roofY(...P(s, forward - back))) - 0.1 : y]); addD("wall", end.map(([s, y]) => pkt(s, forward - back + 0.1, y)), end.map(([s, y]) => pkt(s, forward - back, y))); }
       const glass = [[-B / 2 + 0.2, y0 + 0.25], [B / 2 - 0.2, y0 + 0.25], [B / 2 - 0.2, yT - 0.1], [-B / 2 + 0.2, yT - 0.1]];
       addD("roofGlass", glass.map(([s, y]) => pkt(s, forward + 0.03, y)), glass.map(([s, y]) => pkt(s, forward, y)));
       for (const s of [-B / 2, B / 2]) {
-        const side = x => [pkt(x, forward, y0), pkt(x, forward, yT), pkt(x, rear(yT), yT)];
+        const side = x => [pkt(x, forward, y0), pkt(x, forward, yT), pkt(x, rear(yT), yT), ...(back == null ? [] : [pkt(x, rear(yT), min(yT, T.roofY(...P(x, rear(yT)))) - 0.1)])];
         addD("wall", side(s), side(s - Math.sign(s) * 0.1));
         const roof = [pkt(s + Math.sign(s) * 0.1, forward + 0.15, yT), pkt(s + Math.sign(s) * 0.1, rear(yT), yT), pkt(0, rear(yR), yR), pkt(0, forward + 0.15, yR)];
         addD(T.mat, roof.map(([x, y, z]) => [x, y + 0.06, z]), roof);
@@ -146,9 +203,25 @@ export function buildAllRoof(d, plan) {
   for (const k of plan.bodyList) if (k.roof.form !== "none" && (k.roof.form !== "flat" || k.roof.parts || k.roof.panels)) buildRoof(d, plan, k, m, k.ceilHeight + 0.3, several);
 }
 
+/** What somebody who walks in the house has over the head, in the rooms where that is not one level ceiling: under a roof with low walls, in a loft and beside it.
+ *  room.vault: [{ ring, y }], the corners of each piece as the card draws it, and the height of each corner. */
+export function buildVaults(d, plan) {
+  const { dx, dz } = planMode(plan), slopes = d.slopes || new Map(), high = new Set(lofts(plan)); delete d.slopes;
+  for (const r of plan.room) {
+    if (r.type === "balcony") continue;
+    const k = bodyOf(plan, r), roof = slopes.get(k.id), VH = k.ceilHeight + 0.3, base = k.floor + (r.floor || 0), covered = [], open = openAbove(plan, r, covered), peak = max(...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
+    if (!high.has(r) && !open.some(q => q.storey > r.storey) && !(roof?.low && r.storey === peak)) continue;
+    const level = y => [() => y - 0.005], ceil = (s) => (s === r.storey ? base + s * VH + (r.ceilHeight || k.ceilHeight) : k.floor + s * VH + k.ceilHeight), sloping = roof ? roof.planes.map(h => ([x, z]) => h(x + dx, z + dz) - TJ - 0.01) : [];
+    const pieces = covered.map(R => [R, level(base + r.storey * VH + k.ceilHeight)]);
+    for (const { storey, rings } of open) for (const R of rings.flatMap(convex)) pieces.push([R, storey === peak && sloping.length ? [...sloping, ...(storey > r.storey || high.has(r) ? [] : level(ceil(storey)))] : level(ceil(storey))]);
+    const vault = []; for (const [R, H] of pieces) H.forEach((h, i) => { let q = R; for (let j = 0; q && j < H.length; j++) if (j !== i) q = lowerPart(q, p => h(p) - H[j](p)); if (q) vault.push({ ring: q.map(([x, z]) => [x + dx, z + dz]), y: q.map(h) }); });
+    const mine = d.room.find(q => q.id === r.id); if (mine && vault.length) mine.vault = vault;
+  }
+}
+
 export function buildRailings(d, plan) {
   const { m } = planMode(plan);
-  function railing(r, mm, Y) {
+  function railing(r, mm, Y, needed = null) {
     const VW = plan.wallList.filter(w => w.storey === r.storey).map(w => ({ a: m(w.a), b: m(w.b), t: w.t }));
     const spacing = (p, a, b) => { const vx = b[0] - a[0], vz = b[1] - a[1], l = vx * vx + vz * vz || 1, t = max(0, min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l)); return hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vz); };
     const ccw = surface(mm) > 0, parts = [], led = [];
@@ -157,15 +230,15 @@ export function buildRailings(d, plan) {
       const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, nx = ccw ? uz : -uz, nz = ccw ? -ux : ux;
       const N = max(1, Math.ceil(L / 0.1)), free = [];
       for (let i = 0; i < N; i++) { const s = (i + 0.5) * L / N, p = [A[0] + ux * s, A[1] + uz * s];
-        free.push(!VW.some(w => { const wl = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, pair = abs(((w.b[0] - w.a[0]) * uz - (w.b[1] - w.a[1]) * ux) / wl) < 0.2; return pair && spacing(p, w.a, w.b) <= w.t / 2 + 0.08; })); }
+        free.push((!needed || needed([p[0] + nx * 0.25, p[1] + nz * 0.25])) && !VW.some(w => { const wl = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, pair = abs(((w.b[0] - w.a[0]) * uz - (w.b[1] - w.a[1]) * ux) / wl) < 0.2; return pair && spacing(p, w.a, w.b) <= w.t / 2 + 0.08; })); }
       for (let i = 0; i < N;) { if (!free[i]) { i++; continue; } let j = i; while (j < N && free[j]) j++;
-        const s0 = i * L / N, s1 = j * L / N, in0 = 0.03, bit = k2 => { const o0 = in0, o1 = in0 + k2;
+        const s0 = i * L / N, s1 = j * L / N, in0 = needed ? -0.08 : 0.03, bit = k2 => { const o0 = in0, o1 = in0 + k2;
           return [[s0, o0], [s0, o1], [s1, o1], [s1, o0]].map(([s, o]) => [round((A[0] + ux * s + nx * o) * 100), round((A[1] + uz * s + nz * o) * 100)]); };
         parts.push(drawerY(bit(0.02), Y + 2, Y + 100)); led.push(drawerY(bit(0.05), Y + 100, Y + 110)); i = j; }
     });
     if (!parts.length) return;
     d.material.railing = { c: "#9fb4c4", o: 0.45 }; d.material.handrail = { c: "#6b7078" };
-    const n = "racke_" + r.id; d.object.push({ n, d: [...parts.map(d => ({ m: "railing", ...d })), ...led.map(d => ({ m: "ledstang", ...d }))] });
+    const n = "racke_" + r.id; d.object.push({ n, d: [...parts.map(d => ({ m: "railing", ...d })), ...led.map(d => ({ m: "handrail", ...d }))] });
     if (r.storey) d.groups.roof.push(n);
   }
   for (const r of plan.room) {
@@ -173,4 +246,6 @@ export function buildRailings(d, plan) {
     const k = bodyOf(plan, r);
     railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + r.storey * (k.ceilHeight + 0.3)) * 100));
   }
+  const { dx, dz } = planMode(plan);
+  for (const r of lofts(plan)) { const k = bodyOf(plan, r); railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + r.storey * (k.ceilHeight + 0.3)) * 100), ([x, z]) => overEdge(plan, r, [x - dx, z - dz])); }
 }

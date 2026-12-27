@@ -8,6 +8,12 @@ const W = '../custom_components/windowlit/www/windowlit/', { Storeys, StoreyClip
 const PROJECT = THREE.Vector3.prototype.project, V = THREE.Vector3;
 const load = (n) => { const { furniture, devices, ...plan } = JSON.parse(readFileSync(new URL(W + `demo_homes/${n}.json`, import.meta.url), 'utf8')); return { ...plan, room: plan.room.map((r) => ({ ...r, area_id: r.id })) }; };
 const flat = await drawn(load('flat-two-levels')), UP = flat.room.find((r) => r.id === 'bedroom').y;
+const { areaRows, planOf } = await import(W + 'fn/plan-from-areas.js'), { planForm } = await import(W + 'fn/planbuild-format.js');
+/* A house with a cellar, a ground floor and an upper floor, as the drawing tool makes it out of Home Assistant. */
+const cellar = async () => {
+  const floors = Object.fromEntries([-1, 0, 1].map((level) => ['f' + level, { floor_id: 'f' + level, name: 'F' + level, level }])), areas = Object.fromEntries([['boiler', -1], ['hobby', -1], ['kitchen', 0], ['hall', 0], ['bedroom', 1], ['office', 1]].map(([id, f]) => [id, { area_id: id, name: id, floor_id: 'f' + f }]));
+  const r = areaRows({ areas, floors, devices: {}, entities: {}, states: {} }); return drawn(planForm(planOf(r.rows, r)));
+};
 const element = () => ({ style: {}, children: [], attributes: {}, setAttribute(n, v) { this.attributes[n] = v; }, remove() { this.gone = true; }, contains: () => false, querySelector: () => null, addEventListener() {}, innerHTML: '' });
 document.createElement = ((make) => (n) => (n === 'canvas' ? make(n) : element()))(document.createElement);
 const near = (a, b, why, off = 1e-6) => assert.ok(Math.abs(a - b) <= off, `${why}: ${a}, expected ${b}`);
@@ -19,6 +25,7 @@ async function home({ data = flat, still = true } = {}) {
   k._roof = new THREE.Group(); k._scen.add(k._roof); k._roof.position.y = 9; k._roofMat = [];
   const wall = (name, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(3, 2.4, 0.2).translate(0, y + 1.2, 0), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), b = data.room[0].box; m.name = name; m.position.set(b[0] + 1.5, 0, z ?? b[1]); return m; };
   if (data === flat) for (const m of [...k._pickGoal.filter((m) => /^golv_/.test(m.name) && m.geometry.boundingBox.min.y > 1), wall('vagg_up', UP), wall('dorr_up', UP)]) { k._roof.add(m); m.material.userData.baseOp = 1; m.material.opacity = 0; m.material.transparent = true; k._roofMat.push(m.material); if (!k._pickGoal.includes(m)) k._pickGoal.push(m); }
+  else for (const m of k._pickGoal.filter((m) => data.room.some((r) => r.storey && r.floor === m.name))) { k._roof.add(m); m.material.userData.baseOp = 1; k._roofMat.push(m.material); }   // as the card has them: what is above the lowest floor goes with the roof
   const grass = new THREE.Mesh(new THREE.BoxGeometry(80, 0.1, 80), new THREE.MeshLambertMaterial()); grass.name = 'ground'; grass.position.y = -0.2; k._scen.add(grass);
   const cam = new THREE.PerspectiveCamera(30, 1.5, 0.5, 400); cam.position.set(12, 18, 24); const calls = [];
   const r = { localClippingEnabled: false, clippingPlanes: [], autoClear: true, shadowMap: { autoUpdate: true }, render(scene, c) {
@@ -97,9 +104,23 @@ test('short motion there and back, and none when motion is reduced', async () =>
   } finally { performance.now = now; }
   const { s } = await home(); await s.toggleApart(); assert.equal(s.apart.e, 1);
 });
-test('the button is there with two floors, says whether it is on, and one floor notices nothing', async () => {
+test('the button is there with two floors, says whether it is on, and one floor has nothing to take apart', async () => {
   const two = await home(), html = () => two.s.el.innerHTML; assert.match(html(), /data-v="apart" aria-pressed="false"/); assert.match(html(), /aria-label="All floors apart"/, 'a narrow card hides the words, the name stays'); assert.doesNotMatch(html(), /class="alla"/); await two.s.toggleApart(); assert.match(html(), /data-v="apart" aria-pressed="true"/); assert.match(html(), /class="alla"/); await two.s.toggleApart();
-  const one = await home({ data: await drawn(load('flat-2-rooms')) }), render = one.r.render, all = state(one); assert.equal(one.s.el.hidden, true); assert.equal(one.s.el.innerHTML, ''); await one.s.toggleApart(); assert.equal(one.s.apart, null); assert.equal(one.r.render, render); assert.equal(one.draw().length, 1); same(state(one), all);
+  const one = await home({ data: await drawn(load('flat-2-rooms')) }), render = one.r.render, all = state(one); assert.equal(one.s.el.hidden, one.k._displayMode !== 1); assert.doesNotMatch(one.s.el.innerHTML, /data-v="apart"/); await one.s.toggleApart(); assert.equal(one.s.apart, null); assert.equal(one.r.render, render); assert.equal(one.draw().length, 1); same(state(one), all);
+});
+test('a house with a cellar: the stack stands on the lawn with the cellar first, and the garden keeps its place', async () => {
+  const H = await home({ data: await cellar() }), { k, s, cam } = H, v = s.info(); k._displayMode = 1; assert.equal(v.ground, 1); assert.ok(v.base < -2); assert.match(s.el.innerHTML, /data-v="apart"/, 'the button is there');
+  s.update(k._hass); assert.equal(s.selected, 1, 'one looks into the ground floor'); await s.toggleApart(); const a = s.apart; assert.ok(a, 'they come apart from there'); assert.equal(s.selected, -1); near(k._wallBase, v.base, 'the walls of the cellar are lowered towards its floor');
+  const c = H.draw().filter((q) => q.shadow); assert.equal(c.length, 4, 'the garden and three floors'); near(c[0].y, cam.position.y, 'the garden as it is'); [0, 1, 2].forEach((i) => near(cam.position.y - c[i + 1].y, i * a.gap - v.base, `floor ${i}`));
+  const has = (q, name) => [...q.seen].some((o) => o.name === name); assert.deepEqual(c.map((q) => has(q, 'ground')), [true, false, false, false]); for (const r of k._data.room) assert.deepEqual(c.map((q) => has(q, r.floor)), [false, ...[0, 1, 2].map((i) => i === r.storey)], r.id);
+  for (const r of k._data.room) { const p = new V((r.box[0] + r.box[2]) / 2, r.y, (r.box[1] + r.box[3]) / 2); near(k._inPicture(p.clone(), r.y).y, r.storey * (v.h + a.gap), `${r.id} is seen on its floor`, 0.02); assert.equal(a.floorAt(p.x, r.y + 0.5, p.z), r.storey); }
+  assert.equal(a.lift(60, 0, 60), 0, 'a tree in the garden');
+  await s.toggleApart(); assert.equal(s.apart, null); assert.equal(s.selected, 1, 'back in the ground floor'); assert.equal(k._wallBase || 0, 0); assert.equal(V.prototype.project, PROJECT);
+  await s.toggleApart(); s.choose(0); assert.equal(s.apart, null); assert.equal(k._storey, 0); near(k._wallBase, v.base, 'the cellar alone');
+});
+test('a wall of a cellar house is not left on the lawn, and what is beside the house is', () => {
+  const info = { n: 3, h: 3, base: -3, ground: 1 }, reach = [0, 0, 8, 6], box = (x, y, z, w, h, d) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial()); o.position.set(x, y, z); o.updateMatrixWorld(true); return floorsOf(o, info, reach).bits; };
+  assert.equal(box(4, -2, 3, 1, 1, 1), 1); assert.equal(box(4, 1, 3, 1, 1, 1), 2); assert.equal(box(4, 4, 3, 1, 1, 1), 4); assert.equal(box(4, 1, 3, 9, 1, 1), 2, 'a facade that sticks out a little'); assert.equal(box(12, 1, 3, 1, 1, 1), 8, 'a bush'); assert.equal(box(4, -0.4, 3, 40, 0.1, 40), 8, 'the lawn');
 });
 test('what stands on which floor', () => {
   const info = { n: 3, h: 3 }, reach = [0, 0, 8, 6], box = (x, y, z, w, h, d, m = new THREE.MeshBasicMaterial()) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.updateMatrixWorld(true); return floorsOf(o, info, reach); };

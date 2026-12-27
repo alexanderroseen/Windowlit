@@ -1,0 +1,40 @@
+{
+"rooms": {
+"none": "camer(?:a|ă) (?:de |pentru )?(?:oaspeți|oaspeților|musafiri|musafirilor|joacă|jocuri|tehnică|centralei|centrală)|dormitor(?:ul)? (?:de |pentru )?(?:oaspeți*|musafiri*)|grădin(?:ă|a) de iarnă",
+"storage": "cămar(?:ă|a)|cămăr*|debara*|dressing*(?! room)|magazi(?:e|a|ei)|depozit*|șopron*|atelier*|garderob*|box(?:ă|a)|dulap*|șifonier*|spațiu de depozitare",
+"garage": "garaj*",
+"sauna": "saun*",
+"kitchen": "bucătări*|chicinet*",
+"bath": "bai[ea]|băii?|băiț*|toalet*|wc|grup sanitar|duș|dușul*",
+"laundry": "spălător*|uscătorie*|camer(?:a|ă) de (?:spălat|călcat)|călcătorie",
+"stairs": "scar[ăa]|scări|scăril*|scării|casa scării",
+"office": "birou*|cabinet*|camer(?:a|ă) de (?:lucru|studiu)|office",
+"gym": "sal(?:ă|a) de (?:sport|fitness|forță|gimnastică|antrenament)|fitness*",
+"bedroom": "dormitor*|camer(?:a|ă) (?:de |pentru )?(?:copii*|copil*|bebe*|fet(?:e|elor|ei)|fetiț*|băiat*|băieț*|părinț*|tineret*|adolescent*|dormit)|matrimonial*",
+"hall": "hol|holul|holului|holișor|coridor*|intrare*|intrarea|vestibul*|antreu*|culoar*|palier*",
+"living": "living*|sufrageri*|salon*|camer(?:a|ă) de (?:zi|televizor)|camer(?:a|ă) tv|sal(?:ă|a) de mese|loc(?:ul)? de luat masa|zon(?:ă|a) de (?:zi|dining)|dining",
+"outdoors": "teras(?:ă|a|e|ei)|terasele|balcon*|balcoan*|verand*|foișor*|pridvor*|cerdac*|curte|curtea|curții|grădin*|logi(?:e|a)|loggi*|pergol*|afară|exterior|copertin*|prisp(?:ă|a)|carport"
+},
+"lamps": {
+"outdoorSpot": "proiecto*|reflecto*",
+"outdoorLamp": "felinar*|(?:lamp(?:ă|a|adar)|lumin(?:ă|a|i|ile)|aplic(?:ă|a|e)|stâlp*) (?:de |din )?(?:exterio*|grădin*|stradal*)",
+"list": "band(?:ă|a|e) (?:cu |de )?(?:led*|lumin*)|led strip|profil led|bandă luminoasă",
+"lightString": "ghirland*|instalați(?:e|a) (?:de |pentru )?(?:brad|pom|crăciun|lumin*)|șir* (?:de |cu )?(?:lumin*|bec*)|lumini(?:le|țe)? de crăciun|luminiț*|beculeț*",
+"floorLamp": "lampadar*|(?:lamp(?:ă|a)|veioz(?:ă|a)|corp) (?:de podea|cu picior|pe picior)",
+"tableLamp": "veioz*|(?:lamp(?:ă|a)|lumin(?:ă|a)) (?:de |pe |de pe )?(?:birou|masă|noptier*|citit|noapte)",
+"wallLamp": "aplic(?:ă|a|e|ele|ei)|(?:lamp(?:ă|a)|lumin(?:ă|a)) (?:de |pe )?perete",
+"spot": "spot*|incastrat*",
+"lightBulb": "plafonier*|lustr*|pendul*|suspendat*|candelabr*|(?:de |din |pe )?tavan"
+},
+"machines": {
+"none": "uscător* de (?:păr|mâini|legume|fructe|vase)|chiuvet*|hot(?:ă|a)|coș*|sfoar*|frânghi*|spălător*|camer*|feon*|foehn|suport*|scurgător*",
+"both": "mașin(?:ă|a|i) de spălat (?:rufe )?(?:cu|și) usc*|mașin(?:ă|a) de spălat uscat|spălător uscător",
+"dish": "mașin(?:ă|a) de (?:spălat )?vase*|spălat vase*",
+"washer": "mașin(?:ă|a) de (?:spălat(?: rufe*| haine*)?|rufe)|spălat rufe",
+"dryer": "uscător*|mașin(?:ă|a) de uscat*",
+"micro": "cuptor*(?: cu)? micround*|micround*",
+"oven": "cuptor*|aragaz*",
+"freezer": "congelator*|lad(?:ă|a) frigorific*",
+"fridge": "frigider*|combin(?:ă|a) frigorific*|minibar*"
+}
+}

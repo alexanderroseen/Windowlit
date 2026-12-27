@@ -9,7 +9,7 @@
 // - Indoor lamps are not visible with the roof on: the view changes to "Inside" and back again, unless somebody changed it meanwhile.
 // - Lamps shown by the preview cannot be controlled meanwhile (their switches show the scene, not the real lamp); everything else works.
 import { esc, styleEl } from "../overview.js";
-import { itemList, listCard, loadLanguage, loc, t, why, byName } from "./lang.js";
+import { dateText, itemList, listCard, loadLanguage, t, why, byName } from "./lang.js";
 import { tryOut } from "./try-light.js";
 import { cleanEnt } from "./control.js";
 import { button } from "./ui/ui.js";
@@ -288,7 +288,7 @@ class ScenePreview {
       : this.T("Brightness and colour cannot be shown: Home Assistant does not share them for this scene. The house is shown as it is now."));
     put(".sgscv-fel", this.error);
     const at = el.querySelector(".sgscv-sparat"); at.hidden = !this.savedAt;   // plain text when it may be wrong, otherwise only a small date
-    if (this.savedAt) { at.classList.toggle("sg-varde", !this.stale); put(".sgscv-sparat", this.T(this.stale ? "Saved {d}, the scene may have changed" : "Saved {d}", { d: new Date(this.savedAt).toLocaleDateString(loc(this.k._hassLive), { day: "numeric", month: "long", year: "numeric" }) })); }
+    if (this.savedAt) { at.classList.toggle("sg-varde", !this.stale); put(".sgscv-sparat", this.T(this.stale ? "Saved {d}, the scene may have changed" : "Saved {d}", { d: dateText(this.k._hassLive, this.savedAt, { day: "numeric", month: "long", year: "numeric" }) })); }
     for (const b of el.querySelectorAll("button[data-s]")) b.toggleAttribute("aria-disabled", false);
     const on = el.querySelector('[data-s="on"]'), no = el.querySelector('[data-s="cancel"]');
     if (M === "sending") { on.setAttribute("aria-busy", "true"); for (const b of [on, no]) b.setAttribute("aria-disabled", "true"); } else on.removeAttribute("aria-busy");

@@ -10,8 +10,10 @@ import { THREE } from "../overview.js";
 import { assign, say } from "./lang.js";
 import { TYPES, ceilingOver } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
-import { axes, wallSurfaces } from "./wall-surfaces.js";
+import { axes, wallRay, wallSurfaces } from "./wall-surfaces.js";
 import { fromCeiling } from "./roof-place.js";
+import { hangs } from "./wall-items.js";
+import { ceilingY } from "./room-at.js";
 import { deckSide } from "./yard-surfaces.js";
 
 
@@ -20,6 +22,7 @@ const HALF = 44;
 const EDGE_MIN = 132;
 const PULL_PX = { mouse: 4, pen: 6, touch: 8 };
 const SNAP_MIN = 0.1, SNAP_PX = 14, SNAP_MAX = 0.25;
+const HEIGHT_KEEPS = 12;   // centimetres: so near the height it had, it stays at it
 const EDGE_NEAR = 0.35;   // metres: a lamp for the edge of a deck goes there from this far away
 const POLE_UP = 0.0012, POLE_RELEASE = 0.15, POLE_SLANTED = 0.75;
 const CIRCULAR = new Set(["lampItem", "pendant", "ceilingLight", "plantItem"]);
@@ -184,17 +187,45 @@ export class Furnish {
   }
 
 
-  beginPull(e, el, hx, hz) {
-    const u = this.m.draft, q = this.measure(), y = hx || hz ? this.height(q) : this.hits(e).y, p = this.point(e, y); if (!p) return;
+  /** A thing that comes from the catalogue: it stands under the pointer from the start, and the drag goes on from there. */
+  takeIn(e) { this.doneFly(); this.beginPull(e, this.k._canvas, 0, 0, true); const d = this.drag; if (!d) return; d.running = true; d.e = { clientX: e.clientX, clientY: e.clientY }; this.k._canvas.style.cursor = "grabbing"; this.perform(); }
+  /** Where the pointer is on a wall that is in the picture. */
+  onWall(e) {
+    const k = this.k, d = k._data; return wallRay(wallSurfaces(d), this.theRay(e).ray, (x, y, z, n) => {
+      if (k._displayMode !== 1) return true;   // the back of the outer boards faces the room too, and is higher than the wall inside: it is outside the room, so it is no wall of it
+      const r = k._roomAt(x + n[0] * 0.02, z + n[1] * 0.02, y); return !!r && y <= ceilingY(d, r) + 0.05 && (k._storey == null || (r.storey || 0) === k._storey);
+    });
+  }
+  /** What hangs on a wall follows the wall under the pointer, with its front into the room and its height. False when no wall is there: then it is moved over the floor. */
+  alongWall(d) {
+    const m = this.m, u = m.draft, t = TYPES[u.type]; if (!hangs(t) || u.corner || d.hx || d.hz || d.freely || !this.snap) return false;
+    const w = this.onWall(d.e); if (!w) { if (u.height !== d.before.height) { u.height = d.before.height; this.heightField(); } return false; }   // off the wall it has the height it had
+    const r = [w.n[1], -w.n[0]], g = d.grip && d.grip.n[0] * w.n[0] + d.grip.n[1] * w.n[1] > 0.99 ? d.grip : { s: 0, up: u.m[2] / 2 }, out = u.m[1] / 200 + 0.002;
+    u.x = w.x + w.n[0] * out - r[0] * g.s; u.z = w.z + w.n[1] * out - r[1] * g.s; u.aimDir = d.q.aimDir = ((Math.round((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI) % 360) + 360) % 360;
+    const want = (w.y - m.hangBase(u)) * 100 - g.up;   // from the floor in its new place
+    m.hangTo(u, Math.abs(want - d.before.height) < HEIGHT_KEEPS ? d.before.height : Math.round(want), u.m[2] / 100, 0);
+    m.land(true); this.k._finLin = []; return (this.onAWall = true);
+  }
+  /** Where on the thing it is held, counted along its wall and up from its lowest point: it does not jump when the drag begins. */
+  grip(e) {
+    const u = this.m.draft, w = this.onWall(e); if (!w) return null; const a = ((u.aimDir || 0) * Math.PI) / 180; if (w.n[0] * Math.sin(a) + w.n[1] * Math.cos(a) < 0.99) return null;
+    const s = (w.x - u.x) * w.n[1] - (w.z - u.z) * w.n[0], up = (w.y - this.m.hangBase(u)) * 100 - u.height; return Math.abs(s) > u.m[0] / 200 + 0.3 || up < -30 || up > u.m[2] + 30 ? null : { n: w.n, s, up };
+  }
+
+  beginPull(e, el, hx, hz, fresh) {
+    const u = this.m.draft, q = this.measure(), y = fresh ? this.m.hangBase(u) : hx || hz ? this.height(q) : this.hits(e).y, p = this.point(e, y) || (fresh && new THREE.Vector3(u.x, y, u.z)); if (!p) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    const { ax, az } = axes(q.aimDir), gx = q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
-    const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
+    const { ax, az } = axes(q.aimDir), gx = fresh ? 0 : q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = fresh ? 0 : q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
+    const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !fresh && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
     const ac = new AbortController(), o = { signal: ac.signal, capture: true };
-    this.drag = { onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
-    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    this.drag = { fresh, onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge || hangs(TYPES[u.type]) ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
+    if (!hx && !hz && !fresh && hangs(TYPES[u.type]) && !u.corner) this.drag.grip = this.grip(e);
+    if (fresh && TYPES[u.type]?.modeKey === "surface") this.drag.onTop = true;
+    const on = fresh ? document : el;   // a finger belongs to the button in the list where it was put down, and says there what it does
+    if (!fresh || e.pointerType === "mouse") try { el.setPointerCapture(e.pointerId); } catch (x) {}
     if (el !== this.k._canvas) el.classList.add("tar");
-    if (el === this.k._canvas) { const d = this.drag; this.k._pointAtHold(e, () => this.drag === d && !d.running, () => this.end(null, true)); }
-    el.addEventListener("pointermove", (ev) => {
+    if (el === this.k._canvas && !fresh) { const d = this.drag; this.k._pointAtHold(e, () => this.drag === d && !d.running, () => this.end(null, true)); }
+    on.addEventListener("pointermove", (ev) => {
       const d = this.drag; if (!d) return; ev.stopImmediatePropagation(); if (ev.pointerId !== d.id) return;
       d.nx = ev.clientX; d.fresh = ev.clientY;
       if (!d.running && Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < (PULL_PX[ev.pointerType] || 4)) return;
@@ -202,18 +233,21 @@ export class Furnish {
       if (el === this.k._canvas) el.style.cursor = "grabbing";
       if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (this.drag === d) this.perform(); });
     }, o);
-    el.addEventListener("pointerup", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(ev); } }, o);
-    el.addEventListener("pointercancel", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(null, true); } }, o);
+    on.addEventListener("pointerup", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(ev); } }, o);
+    on.addEventListener("pointercancel", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(null, true); } }, o);
     el.addEventListener("lostpointercapture", (ev) => { if (this.drag && ev.pointerId === this.drag.id) this.end(null, true); }, o);
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopImmediatePropagation(); ev.preventDefault(); this.end(null, true); this.m.notify("Dragningen avbruten."); } }, o);
   }
+  heightField() { const f = this.m.panel.querySelector("[data-f=height]"); if (f) f.value = this.m.draft.height; }
   threshold(q) {
     const a = this.k._cam.position.distanceTo(new THREE.Vector3(q.x, q.y1, q.z)), perPx = (2 * a * Math.tan((this.k._cam.fov * Math.PI) / 360)) / Math.max(1, this.theTile().height);
     return clamp(SNAP_PX * perPx, SNAP_MIN, SNAP_MAX);
   }
   perform() {
-    const d = this.drag, u = this.m.draft; if (!d || !d.e || !u) return;
-    const roof = d.onRoof && !d.hx && !d.hz && this.m.roofRay(this.theRay(d.e).ray), p = roof || this.point(d.e, d.was && !d.hx && !d.hz ? this.m.hangBase(u) : d.y); d.e = null;
+    const d = this.drag, u = this.m.draft; if (!d || !d.e || !u) return; if (u.wound) u.wound = null;
+    this.onAWall = false; if (this.alongWall(d)) { this.snapped = null; this.inEdge = false; d.e = null; this.heightField(); this.m.showRatio(); this.k._finShow("fm", u.id); return; }
+    const top = d.onTop && this.k._pickUp(d.e)?.point;   // a lamp or a vase goes to the table that is pointed at, not to the floor behind it
+    const roof = d.onRoof && !d.hx && !d.hz && this.m.roofRay(this.theRay(d.e).ray), p = roof || top || this.point(d.e, d.was && !d.hx && !d.hz ? this.m.hangBase(u) : d.y); d.e = null;
     if (!p || Math.hypot(p.x - d.q.x, p.z - d.q.z) > 60) return;
     const px = p.x + (roof ? d.rx : d.gx), pz = p.z + (roof ? d.rz : d.gz), surfaces = this.snap && !d.freely && !roof ? wallSurfaces(this.k._data) : [], { ax, az } = axes(d.q.aimDir);
     this.snapped = null; this.inEdge = false;
@@ -251,11 +285,12 @@ export class Furnish {
     this.drag = null; this.k._finLin = []; d.ac.abort(); cancelAnimationFrame(d.raf);
     try { d.el.releasePointerCapture(d.id); } catch (x) {}
     d.el.classList.remove("tar"); if (d.el === this.k._canvas) d.el.style.cursor = "";
-    const u = this.m.draft, against = this.inEdge ? " " + say("In the edge of the deck.") : this.snapped ? " " + say("Against the wall.") : ""; this.snapped = null; this.inEdge = false;
+    const u = this.m.draft, against = this.inEdge ? " " + say("In the edge of the deck.") : this.snapped || this.onAWall ? " " + say("Against the wall.") : ""; this.snapped = null; this.inEdge = this.onAWall = false;
     if (!u || !d.running) return;
-    if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
-    this.m.showRatio(); this.m.draw();
+    if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(d.fresh); return; }
+    this.m.showRatio(); this.m.draw(d.fresh);
     this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? say("Width {a} cm, depth {b} cm.", { a: u.m[0], b: u.m[1] }) : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
+    if (!d.hx && !d.hz && !d.freely && this.snap) this.m.plantDrop?.({ clientX: d.nx, clientY: d.fresh });
   }
   /** A lamp made for the edge of a deck goes into the nearest edge, with its glass outwards and in the middle of the boards. False when it is another thing or no edge is that near. */
   toEdge(x, z, near) {
@@ -287,7 +322,7 @@ export class Furnish {
     this.viewCheck();
     if (this.bars.hidden !== !!k._gaOn) this.drawBars();
     if (m.cornerEd) m.cornerEd._slingSync();
-    const show = this.active() && !!this.m.ratio; if (this.el.hidden === show) this.el.hidden = !show;
+    const show = this.active() && !!this.m.ratio && !this.m.draft.wound; if (this.el.hidden === show) this.el.hidden = !show;
     if (!show) return;
     const w = this.rw = k._frame_el.clientWidth, h = this.rh = k._frame_el.clientHeight, q = this.measure(), y = this.height(q), { ax, az } = axes(q.aimDir);
     const P = (sx, sz) => this.display(q.x + (sx * ax[0] * q.b + sz * az[0] * q.d) / 2, y, q.z + (sx * ax[1] * q.b + sz * az[1] * q.d) / 2);

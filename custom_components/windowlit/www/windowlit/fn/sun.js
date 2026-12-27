@@ -3,9 +3,11 @@
 
 
 
-import { THREE, textSign, tagSign, release, kl, glowTex } from "../overview.js";
-import { t as tr, say } from "./lang.js";
+import { THREE, textSign, tagSign, release, kl as clock, glowTex } from "../overview.js";
+import { dateText, t as tr, say } from "./lang.js";
+import { midnight, sameDay } from "./night-hours.js";
 const ROW = Math.PI / 180, R = 150;
+const kl = (d) => clock(+d);   // a moment, also on 1 January 2026, where a Date is a setting (hhmm() in lang.js)
 
 
 export function sunMode(d, lat, lon) {
@@ -30,7 +32,7 @@ export function sunGeo(data, hass) {
 
 
 export function sunFullDay(d, lat, lon) {
-  const t0 = new Date(d); t0.setHours(0, 0, 0, 0);
+  const t0 = new Date(midnight(d));
   let up = null, down = null, max = -90, prev = sunMode(t0, lat, lon).elev;
   for (let m = 1; m <= 1440; m++) {
     const t = new Date(t0.getTime() + m * 60000), e = sunMode(t, lat, lon).elev;
@@ -88,7 +90,7 @@ export default {
     const now = this.now(), p = sunMode(now, this.g.lat, this.g.lon);
     this.k._sunExt = p;
     this.k._apply();
-    const day = now.toDateString();
+    const day = midnight(now);   // where the clocks are told, as everywhere here
     if (!this.fullDay || this.fullDay.day !== day) this.fullDay = Object.assign({ day }, sunFullDay(now, this.g.lat, this.g.lon));
     // The sign says the same minute as Home Assistant. It rounds the sun a little differently, and knows only the next time it goes up and down.
     const own = this.k._hassLive?.states?.["sun.sun"]?.attributes, same = (x, at) => { const t = Date.parse(at); return x && Math.abs(t - x) < 6e5 ? new Date(t) : x; };
@@ -102,7 +104,7 @@ export default {
 
       const tomorrow = () => (this.fullDay.morning ||= sunFullDay(new Date(now.getTime() + 86400000), this.g.lat, this.g.lon));
       const nDown = down && down > now ? down : above ? tomorrow().down : null, nUp = up && up > now ? up : !above ? tomorrow().up : null;
-      const next = above ? (nDown ? say(nDown.getDate() !== now.getDate() ? "sets {k} tonight" : "sets {k}", { k: kl(nDown) }) : "") : nUp ? say("rises {k}", { k: kl(nUp) }) : "";
+      const next = above ? (nDown ? say(!sameDay(nDown, now) ? "sets {k} tonight" : "sets {k}", { k: kl(nDown) }) : "") : nUp ? say("rises {k}", { k: kl(nUp) }) : "";
       const endLight = down && up && down < up ? tomorrow().down : down;
       const light = up && endLight && endLight > up ? say("{h} h {m} min of daylight", { h: Math.floor(Math.round((endLight - up) / 60000) / 60), m: Math.round((endLight - up) / 60000) % 60 }) : "";
       t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `${say("sunrise")} ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `${say("sunset")} ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
@@ -138,7 +140,7 @@ export default {
     release(this.bg); this.bg = null;
     if (!this.track) return;
     const g = new THREE.Group(); g.name = "sol_bana";
-    const t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+    const t0 = new Date(midnight(now));
     const pts = []; let high = null;
     for (let m = 0; m <= 1440; m += 10) {
       const t = new Date(t0.getTime() + m * 60000), p = sunMode(t, this.g.lat, this.g.lon);
@@ -168,8 +170,8 @@ export default {
     this.sunBeamButton.setAttribute("aria-expanded", String(!!this.sunBeamOpen)); this.sunBeamBox.hidden = !this.sunBeamOpen;
     if (!this.sunBeamOpen) { this.sunBeamNr = (this.sunBeamNr || 0) + 1; this.sunBeamSig = null; this.floorAway(); return; }
     this.sunFloor(now);
-    const itemList = this.sunBeamBox.querySelector(".solinlista"), sig = now.toDateString() + "|" + (this.g.north || "") + "|" + (this.k._data && this.k._data.object ? this.k._data.object.length : 0);
-    this.sunBeamBox.querySelector(".solinrub").innerHTML = `Direct sun through the windows <b>${now.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "long" })}</b> <span class="ovs">· follows Season and Time travel · computed on the 3D model: only what is drawn casts shadows</span>`;
+    const itemList = this.sunBeamBox.querySelector(".solinlista"), sig = midnight(now) + "|" + (this.g.north || "") + "|" + (this.k._data && this.k._data.object ? this.k._data.object.length : 0);
+    this.sunBeamBox.querySelector(".solinrub").innerHTML = `Direct sun through the windows <b>${dateText(null, now, { day: "numeric", month: "long" })}</b> <span class="ovs">· follows Season and Time travel · computed on the 3D model: only what is drawn casts shadows</span>`;
     if (sig === this.sunBeamSig) { if (this.sunBeamRes) itemList.innerHTML = this.sunBeamHtml(this.sunBeamRes, now); return; }
     this.sunBeamSig = sig; this.sunBeamRes = null;
     const nr = this.sunBeamNr = (this.sunBeamNr || 0) + 1;

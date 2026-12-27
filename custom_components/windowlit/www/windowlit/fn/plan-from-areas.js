@@ -22,17 +22,17 @@ export function lampsByArea(h) {
   return out;
 }
 
-/** What the box starts with: { rows: [{ id, name, use, lamps, floor }], floors: how many to choose from, cellar }. floor is null for an area that is hardly a room of the house. */
+/** What the box starts with: { rows: [{ id, name, use, lamps, floor }], floors: how many to choose from, names: what they are called in Home Assistant, cellar }. floor is null for an area that is hardly a room of the house. */
 export function areaRows(h) {
   const areas = Object.values(h.areas || {}).filter((a) => a && a.area_id), lamps = lampsByArea(h), outside = new Set(outdoorAreas({ room: [] }, h.areas)), used = new Set();
   for (const d of Object.values(h.devices || {})) if (d && d.area_id) used.add(d.area_id); for (const e of Object.values(h.entities || {})) if (e && e.area_id) used.add(e.area_id);
   const rows = areas.map((a) => { const name = String(a.name || a.area_id), use = useByName(name); return { id: a.area_id, name, use, lamps: lamps[a.area_id] || [], ha: a.floor_id || null, room: !outside.has(a.area_id) && use !== "outdoors" && (!!use || !!a.floor_id || used.has(a.area_id)) }; });
   // Floors in Home Assistant: by level, and the ones without a level after them in the order they have. Only those with rooms count.
-  const F = Object.values(h.floors || {}).filter((f) => f && f.floor_id && rows.some((r) => r.room && r.ha === f.floor_id)).map((f, i) => ({ id: f.floor_id, level: Number.isFinite(f.level) ? f.level : null, i }))
+  const F = Object.values(h.floors || {}).filter((f) => f && f.floor_id && rows.some((r) => r.room && r.ha === f.floor_id)).map((f, i) => ({ id: f.floor_id, name: f.name, level: Number.isFinite(f.level) ? f.level : null, i }))
     .sort((a, b) => (a.level ?? 1e3 + a.i) - (b.level ?? 1e3 + b.i)).slice(0, LIMIT.storeys), at = new Map(F.map((f, i) => [f.id, i])), cellars = F.filter((f) => f.level != null && f.level < 0).length;
   const ground = Math.min(cellars, Math.max(0, F.length - 1));
   for (const r of rows) r.floor = !r.room || (r.ha && F.length && !at.has(r.ha)) ? null : r.ha ? at.get(r.ha) ?? 0 : ground;
-  return { rows, floors: Math.min(LIMIT.storeys, Math.max(2, F.length + 1)), cellar: cellars === 1 && F.length > 1 };
+  return { rows, floors: Math.min(LIMIT.storeys, Math.max(2, F.length + 1)), names: F.map((f) => f.name || ""), cellar: cellars === 1 && F.length > 1 };
 }
 
 const sizeOf = (r) => SIZE[r.use] || OTHER;

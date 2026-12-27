@@ -5,6 +5,7 @@ import { THREE } from "../overview.js";
 import { obstacle, solid } from "./rays.js";
 import { roomAt } from "./room-at.js";
 import { groundAt } from "./ground-height.js";
+import { groundStorey } from "./storey-name.js";
 
 export const STEP = 0.5, EYES = 1.0, RACK = 40;
 export const P0 = [-40, -47], EXP = 2.3;
@@ -78,12 +79,12 @@ export function gridLines(k) {
       const g = groundAt(d, x, z), over = own.length > 1 && roomAt(d.room, x, z); if (!over || floorOf(over) - g > HEADROOM) add(c, x, g, z, null);   // under a storey that juts out it is outdoors, over a cellar it is not
     }
   });
-  return { x0: t[0], z0: t[1], nx, nz, n: at.length, step: STEP, at: Int32Array.from(at), indoor: Uint8Array.from(indoor), pkt: Float32Array.from(pkt), room, level, flat, floors };
+  return { x0: t[0], z0: t[1], nx, nz, n: at.length, step: STEP, at: Int32Array.from(at), indoor: Uint8Array.from(indoor), pkt: Float32Array.from(pkt), room, level, flat, floors, ground: groundStorey(d) };
 }
 
 /** What is painted while a storey is shown, null for the whole house: [{ y, on(i) }]. In every square the highest room up to that storey, each on its own floor, and the ground. */
 export function layers(grid, storey) {
-  const top = storey ?? (grid.floors[0] || { storey: 0 }).storey, seen = new Map(), out = [];
+  const top = storey ?? (grid.ground ?? (grid.floors[0] || { storey: 0 }).storey), seen = new Map(), out = [];
   for (let i = 0; i < grid.n; i++) { const r = grid.room[i], was = seen.get(grid.at[i]); if (r && storeyOf(r) <= top && (was == null || storeyOf(r) > storeyOf(grid.room[was]))) seen.set(grid.at[i], i); }
   const shown = new Set(seen.values());
   for (const y of new Set([...shown].map((i) => floorOf(grid.room[i])))) out.push({ y: y + 0.06, on: (i) => shown.has(i) && floorOf(grid.room[i]) === y });

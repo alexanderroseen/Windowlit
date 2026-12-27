@@ -103,7 +103,7 @@ test('the lock that is chosen in the settings goes before every other', async ()
 });
 
 // ---------- the model the card was made for ----------
-const OWN = new URL('../../../hus/ut/sg-hus/hus.json', import.meta.url);
+const OWN = new URL('../../../hus/ut/hus.json', import.meta.url);
 test('the ready-made model says the same as before, in the same room', { skip: fs.existsSync(OWN) ? false : 'the model is not in this copy' }, () => {
   const d = translateData(JSON.parse(fs.readFileSync(OWN, 'utf8'))), e = d.entityList.read; assert.ok(e.startsWith('lock.'));
   const WAS = ['entrance', 'hallgang', 'hall2'], before = (state) => (!['locked', 'unavailable', 'unknown'].includes(state) ? Object.fromEntries(d.roomGroups.filter((g) => g.room.some((r) => WAS.includes(r))).map((g) => [g.id, FRONT])) : {});

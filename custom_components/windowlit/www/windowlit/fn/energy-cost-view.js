@@ -8,7 +8,7 @@ import { blocked } from "./quick-morph.js";
 import { saverError } from "./commands.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { hhmm, listCard, loc, t } from "./lang.js";
+import { dateText, hhmm, listCard, loc, t } from "./lang.js";
 
 const REFRESH = 5 * 60e3, FIRST = 5, NAMES = { hourly: "Hourly price", monthly: "Monthly price", fixed: "Fixed price", unknown: "Don't know" };
 export const CSS = `
@@ -36,7 +36,7 @@ function costWords(h, a, x, w) {
   if (a.how === "contract" && w.unpriced) out.push(t(h, w.unpriced === 1 ? "The price is missing for 1 hour, which is not in the cost." : "The price is missing for {n} hours, which are not in the cost.", { n: w.unpriced }));
   return out;
 }
-const when = (h, at) => `${new Date(at).toLocaleDateString(loc(h), { day: "numeric", month: "short" })} ${hhmm(h, at)}`;
+const when = (h, at) => `${dateText(h, at, { day: "numeric", month: "short" })} ${hhmm(h, at)}`;
 
 /** o: { a: from applianceCosts() or null while it is fetched, x: from electricityNow(), period, all, lost, draft, F: { kwh, money, digits } } */
 export function costHtml(h, { a, x, period = "week", all = false, lost = 0, draft = null, open = false, error = "", busy = false, F }) {
@@ -70,7 +70,7 @@ export function costHtml(h, { a, x, period = "week", all = false, lost = 0, draf
 function formHtml(h, { c, x, draft, open, error, busy, lost }) {
   const boss = !!(h.user || {}).is_admin, d = draft || { kind: c && c.kind, price: plainNum(h, c && c.price), fees: plainNum(h, c && c.fees) }, unit = unitFor(h, x, d.kind), bad = (f) => error && error.field === f;
   const field = (f, name) => `<label><span id="el-${f}">${esc(t(h, name, { a: unit }))}</span><input type="text" inputmode="decimal" autocomplete="off" data-field="${f}" value="${esc(d[f])}" aria-labelledby="el-${f}"${bad(f) ? ' aria-invalid="true" aria-describedby="el-fel"' : ""}></label>`;
-  const inside = !boss ? `<p class="dim">${esc(t(h, "Only an administrator can change the contract."))}</p>`
+  const inside = !boss ? `<p class="dim">${esc(t(h, "Only an administrator can change this."))}</p>`
     : `<form novalidate><div class="pick" role="group" aria-label="${esc(t(h, "Electricity contract"))}">${Object.entries(NAMES).map(([k, s]) => `<button type="button" class="btn" data-kind="${k}" aria-pressed="${k === d.kind}">${k === d.kind ? icon("tick") : ""}${esc(t(h, s))}</button>`).join("")}</div>
     ${d.kind === "monthly" || d.kind === "fixed" ? field("price", "Price of the contract, {a} per kWh with VAT") : ""}${d.kind && d.kind !== "unknown" ? field("fees", "Grid fee, energy tax and other fees, {a} per kWh with VAT") : ""}
     ${d.kind === "monthly" ? `<p class="dim">${esc(t(h, "Change the price when a new month has its price."))}</p>` : ""}<p id="el-fel" role="alert">${error ? esc(t(h, error.text, { a: unit })) : ""}</p>${draft ? `<button type="button" class="btn main" data-save${busy || lost ? ' aria-disabled="true"' : ""}${busy ? ' aria-busy="true"' : ""}>${esc(t(h, "Save"))}</button>` : ""}</form>`;

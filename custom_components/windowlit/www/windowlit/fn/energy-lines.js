@@ -118,8 +118,8 @@ export class EnergyLines {
     if (c) { c.addEventListener("pointerdown", this.down, true); c.addEventListener("pointerup", this.up, true); }
   }
   shows(id) { return this.mesh.visible && this.lines.some((l) => l.itemList.some((x) => x.id === id)); }
-  /** Returns true when something in the picture changed. */
-  update(lines, meter, total, grid = null) {
+  /** Returns true when something in the picture changed. rows: what the sign of the meter says below the power. edge: the colour of its frame. */
+  update(lines, meter, total, rows = [], edge = "#ffd23d") {
     const was = this.keyName;
     this.keyName = lines.length ? [meter.x, meter.y, meter.z].map((v) => v.toFixed(2)).join() + "|" + lines.map((l) => `${l.key}:${l.into ? "in" : ""}:${pace(l.w)}:${Math.round(lineWidth(l.w) * 4)}:${hue(l, this.color).getHexString()}`).join("|") : "";
     const fresh = this.keyName !== was, paths = new Map(this.lines.map((l) => [l.key, l.path]));
@@ -128,10 +128,10 @@ export class EnergyLines {
       this.mesh.geometry.dispose(); this.mesh.geometry = geometry(lines, meter, this.color); this.mesh.visible = !!lines.length;
       if (!was && lines.length) this.start = performance.now();
     }
-    const said = lines.length && total != null ? [powerText(total), ...(grid ? [grid] : [])] : [], text = said.join("|"), changed = this.drawTags();
+    const said = lines.length && total != null ? [powerText(total), ...rows] : [], text = said.length ? [...said, edge].join("|") : "", changed = this.drawTags();
     if (text !== this.totalText || (text && fresh)) {
       this.totalText = text; this.away("hub");
-      if (text) { this.hub = tagSign(textSign(said, said.length > 1 ? { width: 400, height: 150, scale: 3.0, frame: "#ffd23d" } : { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power", "meter"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.hub.userData.stays = true; this.group.add(this.hub); }
+      if (text) { this.hub = tagSign(textSign(said, said.length > 1 ? { width: 400, height: said.length > 2 ? 210 : 150, scale: 3.0, frame: edge } : { width: 256, height: 96, scale: 2.0, frame: edge }), "power", "meter"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.hub.userData.stays = true; this.group.add(this.hub); }
       return this.drawPick() || true;
     }
     return this.drawPick() || fresh || changed;
@@ -139,7 +139,7 @@ export class EnergyLines {
   choose(key) { this.pick = key; const l = this.lines.find((x) => x.key === key); this.drawPick(); this.onChosen(l || null); this.k._drawNow(); }
   chooseItem(id) { const l = this.lines.find((x) => x.itemList.some((y) => y.id === id)); if (l) this.choose(l.key); return !!l; }
   drawPick() {
-    const l = this.lines.find((x) => x.key === this.pick), rows = l && !l.kind ? (l.itemList.length > 3 ? [...l.itemList.slice(0, 2).map((x) => `${x.nameLabel} ${powerText(x.w)}`), `+${l.itemList.length - 2}: ${powerText(l.itemList.slice(2).reduce((s, x) => s + x.w, 0))}`] : l.itemList.length > 1 ? l.itemList.map((x) => `${x.nameLabel} ${powerText(x.w)}`) : [l.itemList[0].nameLabel, powerText(l.w)]) : null, key = rows ? l.key + rows.join("|") : "";
+    const l = this.lines.find((x) => x.key === this.pick), rows = l && !l.kind ? (l.itemList.length > 3 ? [...l.itemList.slice(0, 2).map((x) => `${x.nameLabel} ${powerText(x.w)}`), `+${l.itemList.length - 2}: ${powerText(l.itemList.slice(2).reduce((s, x) => s + x.w, 0))}`] : l.itemList.length > 1 ? l.itemList.map((x) => `${x.nameLabel} ${powerText(x.w)}`) : [l.itemList[0].nameLabel, powerText(l.w)]) : null, key = rows ? l.key + rows.join("|") + this.color(l.w).getHexString() : "";
     if (key === (this.pickKey || "")) return false;
     this.pickKey = key; this.away("sign");
     if (rows) { this.sign = textSign(rows, { width: 320, height: 70 + 60 * rows.length, scale: 2.8, frame: "#" + this.color(l.w).getHexString() }); this.sign.position.set(l.p.x, l.p.y + 0.9, l.p.z); this.sign.renderOrder = 25; this.sign.name = "energy_pick"; heedSign(this.sign); this.group.add(this.sign); }

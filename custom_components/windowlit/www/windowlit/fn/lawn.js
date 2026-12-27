@@ -1,3 +1,4 @@
+import { notSaved } from "./who-may.js";
 import { mowerList, mowerZones, savedFit, savedLawn } from "./mower.js";
 import { t as tr, why } from "./lang.js";
 import { along, drape, groundRise, rayToGround } from "./ground-height.js";
@@ -102,14 +103,14 @@ export default {
       this.notify = this.say(take ? "{a} removed." : "{a} back.", { a: this.nameLabel(h) });
     } catch (e) {
       if (before) this.away[id] = before; else delete this.away[id];
-      this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: why(e) });
+      this.show(); this.notify = notSaved(e);
     }
     this.draw();
   },
   async allReturnTo() {
     const before = this.away; this.away = {}; this.show(); this.notify = "All no-go areas restored. Saving …"; this.draw();
     try { await this.k._others("sg_klipp_bort", (r) => { for (const id of Object.keys(r)) delete r[id]; }); this.notify = "All no-go areas are back."; }
-    catch (e) { this.away = before; this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: why(e) }); }
+    catch (e) { this.away = before; this.show(); this.notify = notSaved(e); }
     this.draw();
   },
   show() {

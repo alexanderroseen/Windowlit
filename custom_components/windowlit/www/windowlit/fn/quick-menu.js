@@ -41,6 +41,7 @@ export function whyIn(k, box, ent) {
   const at = box.querySelector("[data-why]"); if (k._why && (k._why.ent !== ent || !at)) whyOut(k);
   if (!at) return;
   if (k._why && k._why.view) { at.replaceChildren(k._why.view.el); k._why.view.live(); return; }
+  const said = k._lampTrail && k._lampTrail.words(ent); if (said) at.insertAdjacentHTML("beforeend", `<p style="margin:0">${esc(said)}</p>`);   // the layer "What turned on the light" is on
   at.firstElementChild.addEventListener("click", (e) => {
     const mine = (k._why = { ent, view: null }), here = () => (k._why === mine && box.isConnected ? box.querySelector("[data-why]") : null);
     e.currentTarget.setAttribute("aria-busy", "true");

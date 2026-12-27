@@ -4,6 +4,7 @@
 
 
 import { waiting } from "../lamps-waiting.js";
+import { outsideLamps } from "../house-lamps.js";
 import { esc, styleEl, nameOn } from "../../overview.js";
 import { story, litNote } from "../summary.js";
 import { t as T } from "../lang.js";
@@ -123,12 +124,13 @@ export class ControlPanel {
     const gn = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("goodnight");
     const lit = isLit.reduce((s, x) => s + x.p.length, 0), h = H = k._hass;
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
+    const outside = new Set(outsideLamps(k)), out = [...outside].filter((e) => k._on(e) && !isLit.some((x) => x.p.includes(e))).length;   // the same lamps as beside Control, each told once
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
-    const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
+    const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, out, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
-    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "calm") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
-    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, garden: d.gardenLamps || [], silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
+    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
   rooms(L) {
@@ -156,7 +158,7 @@ export class ControlPanel {
     const says = (...type) => L.need.filter((p) => type.includes(p.type)).length;
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
     const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0], busy = L.B.level === "isOpen" || L.B.level === "battery";
-    const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
+    const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, L.out ? "Off indoors" : "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
     const room = L.B.level === "lamps" && L.isLit.length === 1 && L.isLit[0].g;   // "The light is lit in the kitchen" leads there; with several rooms the rows below do
     let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${room ? `<button type="button" class="txt" data-b="room" data-g="${esc(room.id)}" data-key="m-room">${L.B.sentence}${icon("pil-h", { cls: "chev" })}</button>` : L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
@@ -183,7 +185,7 @@ export class ControlPanel {
         action: button(T(H, "Turn off"), { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) }) });
     }).join("");
     const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
-    const outside = L.garden.filter((e) => this.k._on(e)).length, dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, "All off") : L.waits || L.garden.length ? "" : T(H, "No lights connected"), outside ? T(H, "{n} outdoors", { n: outside }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
+    const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, L.out ? "Off indoors" : "All off") : L.waits || L.outside ? "" : T(H, "No lights connected"), L.out ? T(H, "{n} outdoors", { n: L.out }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
     const g = [];
     if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));

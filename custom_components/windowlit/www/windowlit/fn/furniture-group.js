@@ -66,7 +66,7 @@ export class Block {
       const f = L[id], fm = FM_ID.test(id);
       if (fm && !f) return;
       const entry = fm ? JSON.parse(JSON.stringify(f)) : { copyOf: id, nameLabel: k._itemsName(id).slice(0, 60) };
-      for (const n of ["x", "z", "y", "aimDir", "replaces"]) delete entry[n];
+      for (const n of ["x", "z", "y", "aimDir", "replaces", "second"]) delete entry[n];
       out.push({ entry, x: p.x, z: p.z, y: p.y || 0, aimDir: p.aimDir || 0, nameLabel: entry.nameLabel });
     };
     add(u.type === "modelRef" && !u.copyOf ? u.modelRef : u.id, u);

@@ -3,6 +3,7 @@
 import { bodyOf, inside, planMode, surface, wallEnds } from "./planbuild.js";
 import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP, JOINT } from "./edge-fields.js";
+import { isBroken } from "./roof-form.js";
 
 const { abs, max, min, hypot, ceil } = Math, LIFT = 0.005, FRONT = 0.012, IN = 0.02, NEAR = 0.05, BIG = 0.5, OVERHANG = 2;   // metres. FRONT: a joint before its wall, whose face is drawn in whole centimetres and can be half a one further out than it is
 const cm = (v) => Math.round(v * 1000) / 10, flat = (ring) => ring.map((q) => [q[0], q[2]]);
@@ -16,11 +17,11 @@ const segment = ([x, z], a, b) => { const dx = b[0] - a[0], dz = b[2] - a[2], t 
 
 /** The surfaces of the roofs in the house, in metres: the slopes and the panels, and those that stand upright under a flat one. */
 function surfaces(d, plan, m) {
-  const out = [], put = (k, ring) => { const h = plane(ring), size = h ? abs(surface(flat(ring))) : 1; if (size > BIG || !h) out.push({ k, ring, h }); };
+  const out = [], put = (k, ring, whole) => { const h = plane(ring), size = h ? abs(surface(flat(ring))) : 1; if (size > BIG || !h || whole) out.push({ k, ring, h }); };
   for (const k of plan.bodyList) {
     if (k.roof.panels) { for (const q of k.roof.panels) if (!q.wall) put(k, q.corners.map(([x, y, z]) => { const [u, v] = m([x, z]); return [u, y, v]; })); continue; }
     const own = new RegExp(`^tak_(sadel|valm|pulpet)_${plan.bodyList.length > 1 ? k.id + "_" : ""}\\d+$`);
-    for (const o of d.object) if (own.test(o.n)) { const { p } = o.d[0], n = p.length / 6; put(k, Array.from({ length: n }, (_, i) => p.slice(i * 3, i * 3 + 3).map((v) => v / 100))); }
+    for (const o of d.object) if (own.test(o.n)) { const { p } = o.d[0], n = p.length / 6; put(k, Array.from({ length: n }, (_, i) => p.slice(i * 3, i * 3 + 3).map((v) => v / 100)), isBroken(k.roof.form)); }   // a small hip is a small surface
   }
   return out;
 }
@@ -28,7 +29,7 @@ function surfaces(d, plan, m) {
 /** Where along the side from a to b the roof ends, as [from, to] in metres. */
 function open(s, a, b, n, all) {
   const L = hypot(b[0] - a[0], b[2] - a[2]), N = max(1, ceil(L / 0.05)), at = (t) => [a[0] + (b[0] - a[0]) * t / L, a[2] + (b[2] - a[2]) * t / L];
-  const ends = (t) => { const p = at(t), q = [p[0] + n[0] * 0.02, p[1] + n[1] * 0.02], y = s.h(...p); return !all.some((o) => o !== s && (o.h ? o.h(...q) >= y - NEAR && inside(q, flat(o.ring)) : max(...o.ring.map((c) => c[1])) >= y - NEAR && o.ring.some((c, i) => segment(p, c, o.ring[(i + 1) % o.ring.length]) < 0.01))); };
+  const ends = (t) => { const p = at(t), q = [p[0] + n[0] * 0.02, p[1] + n[1] * 0.02], y = s.h(...p); return !all.some((o) => o !== s && (o.h ? (o.h(...q) >= y - NEAR || (o.k === s.k && abs(o.h(...p) - y) < NEAR)) && inside(q, flat(o.ring)) : max(...o.ring.map((c) => c[1])) >= y - NEAR && o.ring.some((c, i) => segment(p, c, o.ring[(i + 1) % o.ring.length]) < 0.01))); };
   const exact = (t0, t1) => { const was = ends(t0); for (let i = 0; i < 12; i++) { const t = (t0 + t1) / 2; if (ends(t) === was) t0 = t; else t1 = t; } return (t0 + t1) / 2; };
   const out = []; let from = null, last = null;
   for (let i = 0; i < N; i++) { const t = (i + 0.5) * L / N, on = ends(t); if (on && from == null) from = last == null ? 0 : exact(last, t); if (!on && from != null) { out.push([from, exact(last, t)]); from = null; } last = t; }

@@ -10,7 +10,7 @@ globalThis.screen = { width: 1280, height: 800 }; let touch = true; globalThis.m
 const W = '../custom_components/windowlit/www/windowlit/';
 await import(W + 'windowlit-card.js');
 const Card = elements['windowlit-card'].prototype;
-const { screenLimit, judge, frameGuard, autoStep, idleStep, recall, keep, forget, isReading, Readings } = await import(W + 'fn/weak-screen.js');
+const { screenLimit, judge, frameGuard, autoStep, idleStep, recall, keep, forget, isReading, Readings, lookTooSlow, slowLook, keepSlowLook } = await import(W + 'fn/weak-screen.js');
 const { strypt } = await import(W + 'overview.js');
 
 const TABLET = 'Mozilla/5.0 (Linux; Android 13; SM-X200) AppleWebKit/537.36 Chrome/130.0 Safari/537.36', FIRE = 'Mozilla/5.0 (Linux; Android 11; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/130.1 like Chrome/130.0 Safari/537.36', PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0';
@@ -120,4 +120,10 @@ function minute(s) {
 test('a minute with 500 changes, before and after', (t) => {
   const before = minute(home(t, { bunch: false })); t.mock.timers.reset(); const after = minute(home(t)); t.diagnostic(JSON.stringify({ before, after }));
   assert.equal(before.free, 500); assert.ok(after.free <= 40 + 30, String(after.free)); assert.deepEqual([before.colour, after.colour], [10, 10], 'each lamp, door and lock is drawn'); assert.equal(after.late, 0); assert.ok(after.two <= before.two && after.five <= before.five);
+});
+test('Low has the look of the theme, until the screen has shown that it is too slow for it', () => {
+  assert.equal(lookTooSlow({ time: 1900, frames: 1 }), null); assert.equal(lookTooSlow({ time: 2000, frames: 40 }), false); assert.equal(lookTooSlow({ time: 2000, frames: 20 }), true);
+  const said = [], k = { _q: 'low', _lookOn: 'sketch', _fpsGuard: { time: 2000, frames: 40 }, _drawNow() {}, _control: { receipt: (t) => said.push(t) } }; Card._fpsDecision.call(k); assert.equal(k._fpsGuard, null); assert.deepEqual([slowLook(), said], ['', []], '20 pictures a second is enough');
+  k._fpsGuard = { time: 2500, frames: 20 }; Card._fpsDecision.call(k); assert.equal(slowLook(), 'sketch'); assert.match(said[0], /too slow for the theme/);
+  const at = (look) => ({ _q: 'low', _lookOn: 'sketch', _scen: null, getAttribute: (a) => (a === 'data-look' ? look : 'bright') }), slow = at('sketch'), other = at('neon'); Card._sceneLook.call(slow); assert.equal(slow._lookOn, ''); Card._sceneLook.call(other); assert.equal(other._lookOn, 'neon'); forget(); assert.equal(slowLook(), '', 'another quality: it is tried again');
 });

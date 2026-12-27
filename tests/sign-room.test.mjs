@@ -1,6 +1,7 @@
 /* The signs with a text in the 3D picture do not cover each other, and nobody's choice of signs is changed by it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const store = new Map();
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
@@ -56,4 +57,10 @@ test('the meter, the solar panels and the battery make room for each other and a
   const all = [lines.hub, ...lines.tags]; assert.equal(all.length, 3); for (let i = 0; i < 60; i++) sprite(k, 0.3, 0, 'indoor', 'r' + i); r.frame();
   assert.ok(all.every((s) => s.material.visible), 'there is only one of each'); assert.ok(all.filter((s) => s.center.x !== 0.5 || s.center.y !== 0.5).length >= 2, 'they have moved apart');
   O.setSign('power:b', false); O.showSigns(k._scen); assert.deepEqual(all.map((s) => s.visible), [true, true, false]);
+});
+test('what stands open warns: its sign stays, and the temperature outdoors moves away from it', async () => {
+  globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({ measureText: () => ({ width: 50 }) }, { get: (o, n) => o[n] ?? (() => {}), set: () => true }) }) };
+  store.clear(); const k = cardOf(), out = sprite(k, 0, 0, 'outdoor', 't'), open = O.heedSign(O.textSign(['Open'], { width: 240, height: 96, scale: 0.9 })); k._scen.add(open); new SignRoom(k).frame();
+  assert.deepEqual(open.center.toArray(), [0.5, 0.5]); assert.notDeepEqual(out.center.toArray(), [0.5, 0.5]); assert.equal(out.material.visible, true);
+  assert.match(readFileSync(new URL(W + 'fn/open-surface.js', import.meta.url), 'utf8'), /heedSign\(textSign\(\[say\("Open"\)\]/);
 });

@@ -4,7 +4,7 @@ import { esc, number } from "../overview.js";
 import { OPENING_STD, GATE_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
 import { say } from "./lang.js";
 import { inside } from "./planbuild.js";
-import { clearLook, lockHtml, lockValue, lookHtml, lookOthers } from "./drawer-doors.js";
+import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
 const m2 = (v) => number(v, 2);
@@ -63,7 +63,7 @@ export const openingMethods = {
   /** For the whole house, shown when nothing is selected. */
   trimPanel() {
     if (!this.plan.openings.length) return "";
-    return `<details class="rtlv"${this.fold("trim", !!this.plan.trim)}><summary>${esc(say("Casings and sills in the whole house"))}</summary><div class="rtfas">${trimFields(this.plan.trim || {}, null, "rtht", "data-tr")}
+    return `<details class="rtlv"${this.fold("trim")}><summary>${esc(say("Casings and sills in the whole house"))}</summary><div class="rtfas">${trimFields(this.plan.trim || {}, null, "rtht", "data-tr")}
       <p class="rthj">${esc(say("Applies to every door and window. One that should be different is changed when it is selected. The window sill is measured from the wall into the room."))}</p></div></details>`;
   },
   trimOthers(t) {
@@ -73,7 +73,7 @@ export const openingMethods = {
   },
   openingTrim(o, w) {
     const at = indoors(this.plan, w, o), door = doorLik(o.type), same = at[1] === at[-1];
-    return `<details class="rtlv"${this.fold("trimone", !!o.trim)}><summary>${esc(say(door ? "Casing" : "Casing and sills"))}</summary><div class="rtfas">${trimFields(o.trim || {}, trimOf(this.plan, {}), "rtot-", "data-trone", { door })}
+    return `<details class="rtlv"${this.fold("trimone")}><summary>${esc(say(door ? "Casing" : "Casing and sills"))}</summary><div class="rtfas">${trimFields(o.trim || {}, trimOf(this.plan, {}), "rtot-", "data-trone", { door })}
       ${same ? `<p class="rthj">${esc(say(at[1] ? "There is a room on both sides, so a casing is only seen when both sides are chosen." : "There is no room beside it yet, so the outside is not known. Draw the room first, or choose both sides."))}</p>` : ""}
       ${o.trim ? `<button type="button" class="rtk" id="rtot-house" data-trhouse="1">${esc(say("As the rest of the house"))}</button>` : ""}</div></details>`;
   },
@@ -111,19 +111,20 @@ export const openingMethods = {
         <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
-        ${o.type === "garageDoor" ? `<div class="rtpar"><label for="rtogp">Panels<input id="rtogp" data-ov="panels" inputmode="numeric" value="${esc(String(o.panels ?? GATE_STD.panels))}" autocomplete="off"></label>
-        <label for="rtogd">Goes below the floor (m)<input id="rtogd" data-ov="down" inputmode="decimal" value="${esc(m2(o.down ?? GATE_STD.down))}" autocomplete="off"></label></div>
-        <label for="rtogf">Place in the wall<select id="rtogf" data-ov="flush"><option value=""${o.flush ? "" : " selected"}>In the middle</option><option value="1"${o.flush ? " selected" : ""}>Flush with the outside</option></select></label>${lockHtml(this, o, ow)}` : ""}
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
         ${o.type === "free" ? this.shapeChoice(o, ow) : ""}
-        ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
-        ${o.type === "windowPane" ? `<label for="rtog">Hinge<select id="rtog" data-ov="hingeSide"><option value="peak"${o.hingeSide === "peak" ? " selected" : ""}>Top-hung</option><option value="side"${o.hingeSide === "side" ? " selected" : ""}>Side-hung</option></select></label>` : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
         ${o.passage ? "" : `<label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>${into ? esc(into[0]) : "Right of the wall"}</option><option value="-1"${o.out === -1 ? " selected" : ""}>${into ? esc(into[1]) : "Left of the wall"}</option></select></label>
         <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>`}
-        ${lookHtml(this, o, ow)}
+        ${o.passage ? "" : `<details class="rtlv"${this.fold("openinglook")}><summary>${esc(say("Appearance"))}${lookName(o) ? `<small>${esc(say(lookName(o)))}</small>` : ""}</summary><div class="rtfas">
+        ${o.type === "garageDoor" ? `<div class="rtpar"><label for="rtogp">Panels<input id="rtogp" data-ov="panels" inputmode="numeric" value="${esc(String(o.panels ?? GATE_STD.panels))}" autocomplete="off"></label>
+        <label for="rtogd">Goes below the floor (m)<input id="rtogd" data-ov="down" inputmode="decimal" value="${esc(m2(o.down ?? GATE_STD.down))}" autocomplete="off"></label></div>
+        <label for="rtogf">Place in the wall<select id="rtogf" data-ov="flush"><option value=""${o.flush ? "" : " selected"}>In the middle</option><option value="1"${o.flush ? " selected" : ""}>Flush with the outside</option></select></label>${lockHtml(this, o, ow)}` : ""}
+        ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+        ${o.type === "windowPane" ? `<label for="rtog">Hinge<select id="rtog" data-ov="hingeSide"><option value="peak"${o.hingeSide === "peak" ? " selected" : ""}>Top-hung</option><option value="side"${o.hingeSide === "side" ? " selected" : ""}>Side-hung</option></select></label>` : ""}
+        ${lookHtml(this, o, ow)}</div></details>`}
         ${this.openingTrim(o, ow)}
-        ${this.rvHtml(ow)}
+        <details class="rtlv"${this.fold("wallface")}><summary>${esc(say("Doors and windows in the wall"))}<small>${pl.openings.filter((q) => q.wall === ow.id).length}</small></summary><div class="rtfas">${this.rvHtml(ow)}</div></details>
         <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), ...(o.passage ? [] : [say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall towards the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })])].join(" "))}</p>
         <button type="button" class="rtk" data-rt="tabort">${esc(say("Remove {a}", { a: thing }))}</button>`;
     for (const b of f.querySelectorAll("[data-shape],[data-trhouse]")) b.onclick = () => {

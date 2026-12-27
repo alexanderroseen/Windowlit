@@ -9,7 +9,8 @@ import { minorUnit } from "./lang-terms.js";
 import { morph } from "./quick-morph.js";
 import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
 import { METER, findPrice } from "./system/energy-find.js";
-import { askPrices, priceHours, priceNow, unitText } from "./system/price-list.js";
+import { askPrices, isSpot, priceHours, priceNow, priceUnit, unitText } from "./system/price-list.js";
+import { contractNow, lacks, payable } from "./system/contract-price.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
 import { powerText, watt } from "./system/units.js";
 import { usesNow } from "./system/day.js";
@@ -34,12 +35,23 @@ const elColor = (w) => {
   return new THREE.Color(EL_STEP[EL_STEP.length - 1][1]);
 };
 
+// The lines can say the price instead of the power: one colour for all that is bought, and the words are on the sign of the meter.
+const COLOUR_KEY = "sg_energy_colour", PRICE_COLOUR = { low: 0x46c46e, normal: 0xffd23d, high: 0xff6a3d };
+const savedColour = () => { try { return localStorage.getItem(COLOUR_KEY) === "price"; } catch (e) { return false; } };
+/** Is the electricity cheap or expensive now, against the mean of the day: { level, section }. The mean of the sensor, else that of its hours. level is "" when there is nothing to compare with, or the price is the same all day. */
+export function priceLevel(v, mean, hours = []) {
+  const l = hours.length >= 12 ? hours.map((x) => x.v) : [], section = Number.isFinite(mean) ? mean : l.length ? l.reduce((a, x) => a + x, 0) / l.length : NaN;
+  if (!Number.isFinite(v) || !Number.isFinite(section) || (l.length && Math.max(...l) - Math.min(...l) < 1e-9)) return { level: "", section };
+  if (section <= 0) return { level: v <= 0 ? "low" : "normal", section };   // a day that is given away: an hour that costs a little is not expensive
+  return { level: v < section * 0.8 ? "low" : v > section * 1.25 ? "high" : "normal", section };
+}
+
 export default {
   start(ctx) {
     this.k = ctx.card; this.rad = this.k._ovRow("energy");
     this.indoor = ovIndoor();
     this.source = coldCell();
-    this.open = false; this.signs = new Map(); this.mapData = false; this.flow = false;
+    this.open = false; this.signs = new Map(); this.mapData = false; this.flow = false; this.byPrice = savedColour();
     this.unflow = this.k._mode && this.k._mode.register ? this.k._mode.register({ id: "energyLines", nameLabel: "Power right now", active: () => this.flow, close: () => this.assignFlow(false) }) : null;   // another mode, or another tool: the lines are put away
     this.roomSigns = new Map();
     this.statusEl = ovStatus();
@@ -133,13 +145,48 @@ export default {
   price() {
     const s = this.c.price && this.h.states[this.c.price]; if (!ok(s)) return null;
     const a = s.attributes, v = priceNow(this.h, s); if (!Number.isFinite(v)) return null;
-    const section = Number(a.mean != null ? a.mean : a.average), u = unitText(this.h, s);
+    const { level: now, section } = priceLevel(v, Number(a.mean != null ? a.mean : a.average ?? NaN), priceHours(this.h, s, "today")), u = unitText(this.h, s);
     const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents;
 
     const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} ${minorUnit}/kWh` : `${number(x, 2)} kr/kWh`);
-    const level = Number.isFinite(section) && section > 0 ? (v < section * 0.8 ? "low" : v > section * 1.25 ? "high" : "normal") : "";
+    const c = this.contract(), level = c && !c.unread && c.kind !== "fixed" && c.kind !== "monthly" ? now : "";   // with a fixed price no hour is cheaper than another
     return { txt: fmt(v), level, section: Number.isFinite(section) ? fmt(section).replace(/\/kWh$/, "") : null };
   },
+
+  /** The contract of the home, or null until it is known. */
+  contract() { const h = this.h; return h.callWS && !h.mqtt ? contractNow(h) : { kind: null }; },
+  /** What a kWh costs this hour: { pay, unit }, or { why }: what is missing, in words, or "". Never a guess: the price of the exchange alone is not what the home pays. */
+  rate() {
+    const h = this.h, own = (h.config || {}).currency || null, c = this.contract(), id = this.c.price, s = id && ok(h.states[id]) ? h.states[id] : null, u = s && priceUnit(h, s), x = this.curves && this.curves.x; if (!c) return { why: "" };
+    const v = u ? priceNow(h, s) * u.by : !id && x && x.fixed != null ? Number(x.fixed) : NaN, T = payable({ map: new Map(Number.isFinite(v) ? [[0, v]] : []), unit: u ? u.unit : own }, c, own);
+    if (T.how === "unread") return { why: "The electricity contract could not be read, so the cost is not worked out." };
+    if (T.how === "needs") return { why: lacks(c) === "price" ? "Enter the price of the contract to see what it costs." : "Enter the fees per kWh to see what it costs." };
+    if (T.how === "spot" && s && isSpot(h, s)) return { why: "Choose the electricity contract to see what it costs." };
+    const pay = T.pay.get(0); return pay == null || !T.unit || (own && T.unit !== own) ? { why: "" } : { pay, unit: T.unit };
+  },
+  /** Watts from the grid, less than 0 when the home sells, or null when it cannot be known. */
+  bought() { const v = this.view; return v && v.has && (v.grid.w != null || v.has.sun || v.has.battery) ? v.grid.w : this.total; },
+  /** What the electricity that is bought costs per hour, in words, or "". */
+  costNow() {
+    const w = this.bought(), r = w != null && w >= 0 && this.dayLib ? this.rate() : null; if (!r || r.pay == null) return "";
+    const v = (w / 1000) * r.pay; return this.dayLib.money(this.h, Math.abs(v) < 0.005 ? 0 : v, r.unit) + "/h";
+  },
+  /** The sign of the meter below the power: what is bought or sold, and the price in words. */
+  meterRows() {
+    const v = this.c.sys ? this.view : null, g = v && !this.gridOnly && v.has && (v.has.sun || v.has.battery) ? v.grid.w : null, w = g != null ? g : this.bought(), p = this.price();
+    const LEVEL = { low: "Cheap now", normal: "Normal price now", high: "Expensive now" }, price = [p && p.level ? tr(this.h, LEVEL[p.level]) : "", this.costNow()].filter(Boolean).join(" · ");
+    return [g != null || (w != null && w < 0) ? tr(this.h, w < 0 ? "Sells {p}" : "Buys {p}", { p: powerText(Math.abs(w)) }) : "", price].filter(Boolean);
+  },
+  lineColour(w) { const c = this.byPrice && PRICE_COLOUR[this.level]; return c ? new THREE.Color(c) : elColor(w); },
+  /** The frame of the meter's sign has the colour of the price too: with only the sun, a battery and a car there is no other line that shows it. */
+  meterEdge() { const c = this.byPrice && PRICE_COLOUR[this.level]; return "#" + (c || 0xffd23d).toString(16).padStart(6, "0"); },
+  /** What the colours of the lines mean, below the buttons. */
+  legend() {
+    const T = (s) => tr(this.h, s), power = T("Green = under 50 W · yellow = a few hundred W · red = over 1 kW. Uncoloured = no metered appliances."); if (!this.flow || this.mapData) return power;
+    const p = this.price(), why = this.rate().why, more = why ? " " + T(why) : ""; if (!this.byPrice) return power + more;
+    return (p && p.level ? T("Green = cheap · yellow = normal price · red = expensive right now. The sun, the battery and the car keep their own colours.") : T("There is no price to compare with right now, so the colours show the power.") + " " + power) + more;
+  },
+  assignColour(byPrice) { this.byPrice = byPrice; try { localStorage.setItem(COLOUR_KEY, byPrice ? "price" : "power"); } catch (e) { /* only until the page is loaded again */ } this.draw(); this.draw3d(); },
 
   drawExtra() {
     const list = this.view ? energyRows(this.h, this.view, { power: powerText, number }).filter((x) => !(this.gridOnly && x.key === "grid")) : [];
@@ -164,6 +211,7 @@ export default {
     if (p && !this.elKey) parts.push(esc(p.level ? tr(this.h, (p.section ? AVERAGE : PRICE)[p.level], { p: p.txt, a: p.section }) : tr(this.h, "electricity price {p}", { p: p.txt })));
     const M = { low: "Electricity is cheap right now", high: "Electricity is expensive right now", normal: "The electricity price is normal" };
     if (p && p.level && this.k.getAttribute("data-design") === "2") parts.unshift(`<b>${esc(tr(this.h, M[p.level]))}</b>`), parts[1] = parts[1].replace(/<\/?b>/g, "");
+    const cost = this.flow ? this.costNow() : ""; if (cost) parts.push(esc(tr(this.h, "costs {v} right now", { v: cost })));   // what the sign says, for who does not see it
     if (this.k._timeT != null) parts.push(`<span class="ovs">shows now – no history for power</span>`);
     return parts.join(" · ");
   },
@@ -180,6 +228,7 @@ export default {
       const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.ent || "") : null;
       this.indoor.innerHTML = ICON.lightning + `<span class="ovt"></span>` +
         (this.appliances.length ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="false">Power per room</button><button type="button" data-act="flow" aria-pressed="false">Where the power goes</button></span>` +
+          `<span class="ovk" data-colour role="group" aria-label="${esc(tr(this.h, "Colour of the lines"))}" hidden style="display:none"><button type="button" data-act="byPower" aria-pressed="true">${esc(tr(this.h, "Colour by power"))}</button><button type="button" data-act="byPrice" aria-pressed="false">${esc(tr(this.h, "Colour by price"))}</button></span>` +
           `<div class="ovskala ovskala-el" hidden><i aria-hidden="true"></i><span>Green = under 50 W · yellow = a few hundred W · red = over 1 kW. Uncoloured = no metered appliances.</span></div>` : "") +
         (this.appliances.length ? `<details class="ovlista"${this.open ? " open" : ""}><summary></summary><ul>${this.appliances.map((x) =>
           `<li><button type="button" class="ovpost" data-act="app" data-ent="${esc(x.id)}">${esc(x.nameLabel)}<span class="kat"></span></button></li>`).join("")}</ul>` +
@@ -191,7 +240,8 @@ export default {
     if (sam !== this.sam) { this.indoor.querySelector(".ovt").innerHTML = sam; this.sam = sam; }
     const kb = this.indoor.querySelector('[data-act="mapData"]'), sk = this.indoor.querySelector(".ovskala-el");
     if (kb && kb.getAttribute("aria-pressed") !== String(this.mapData)) kb.setAttribute("aria-pressed", String(this.mapData));
-    if (sk) sk.hidden = !this.mapData && !this.flow;   // the lines have the colours of the scale
+    if (sk) { sk.hidden = !this.mapData && !this.flow; if (!sk.hidden) { const el = sk.querySelector("span"), l = this.legend(); if (el.textContent !== l) el.textContent = l; } }   // the lines have the colours of the scale
+    const cb = this.indoor.querySelector("[data-colour]"); if (cb) { const p = this.flow ? this.price() : null, away = !this.flow || !(this.byPrice || (p && p.level)); if (cb.hidden !== away) { cb.hidden = away; cb.style.display = away ? "none" : ""; } for (const b of cb.children) { const on = String((b.dataset.act === "byPrice") === !!this.byPrice); if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on); } }
     const fb = this.indoor.querySelector('[data-act="flow"]'); if (fb) { fb.hidden = !(this.c.total && this.total != null); if (fb.getAttribute("aria-pressed") !== String(this.flow)) fb.setAttribute("aria-pressed", String(this.flow)); }
     const su = this.indoor.querySelector("summary"), st = tr(this.k._hass, "Measured appliances ({n} on)", { n: turnedOn });
     if (su && su.textContent !== st) su.textContent = st;
@@ -267,14 +317,15 @@ export default {
   gives() { const v = this.c.sys && this.view; return !!v && !!((v.sun && v.sun.w >= MIN_W) || (v.battery && Math.abs(v.battery.w || 0) >= MIN_W)); },
   drawLines() {
     const meter = this.flow ? this.meterPlace() : null, has = meter && (this.appliances.some((x) => x.w != null && x.w >= MIN_W && this.place(x.id)) || this.gives());
+    if (has && this.c.price) askPrices(this.h, this.c.price).then((fresh) => { if (fresh && this.grp) { this.draw(); this.draw3d(); } });
     if (has && !this.linesLib) { this.linesLoad ||= import(new URL("./energy-lines.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { this.linesLib = m; if (this.grp) this.draw3d(); }).catch((e) => { console.error("windowlit: the energy lines could not be loaded", e); }); return false; }
     if (!this.linesLib) return false;
     if (!has) { if (!this.lines) return false; this.lines.stop(); this.lines = null; return true; }
-    this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: elColor, say: (l) => (l.kind === "battery" ? tr(this.h, l.into ? "Gives {p}" : "Charges {p}", { p: powerText(l.w) }) : ""), chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${l.kind ? powerText(x.w) : this.catText(x)}`).join(" · ") : "") });
-    const v = this.c.sys ? this.view : null, place = (id) => this.place(id), g = v && !this.gridOnly && v.has && (v.has.sun || v.has.battery) ? v.grid.w : null;
+    this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: (w) => this.lineColour(w), say: (l) => (l.kind === "battery" ? tr(this.h, l.into ? "Gives {p}" : "Charges {p}", { p: powerText(l.w) }) : ""), chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${l.kind ? powerText(x.w) : this.catText(x)}`).join(" · ") : "") });
+    const v = this.c.sys ? this.view : null, place = (id) => this.place(id); this.level = this.byPrice ? (this.price() || {}).level || "" : "";
     const give = this.linesLib.sourcesFor(v, this.givers(), place, meter, { sun: tr(this.h, "Solar panels"), battery: tr(this.h, "Home battery") });
     const cars = this.linesLib.carLines(this.k, this.h, this.appliances, place, meter, { name: tr(this.h, "Car"), level: (n) => number(n) + " %", added: (n) => tr(this.h, "{n} kWh added", { n: number(n, 1) }) }), own = new Set(cars.map((l) => l.itemList[0].id));
-    return this.lines.update([...give, ...cars, ...this.linesLib.linesFor(this.appliances.filter((x) => !own.has(x.id)), place, meter)], meter, this.total, g != null ? tr(this.h, g < 0 ? "Sells {p}" : "Buys {p}", { p: powerText(Math.abs(g)) }) : null);
+    return this.lines.update([...give, ...cars, ...this.linesLib.linesFor(this.appliances.filter((x) => !own.has(x.id)), place, meter)], meter, this.total, this.meterRows(), this.meterEdge());
   },
 
   perRoom() {
@@ -356,6 +407,7 @@ export default {
   click(e) {
     const b = e.target.closest("button"); if (b && this.rad.contains(b) && b.dataset.act === "mapData") return this.assignMap(!this.mapData);
     if (b && this.rad.contains(b) && b.dataset.act === "flow") return this.assignFlow(!this.flow);
+    if (b && this.rad.contains(b) && /^by(Power|Price)$/.test(b.dataset.act || "")) return this.assignColour(b.dataset.act === "byPrice");
     if (!b || !this.rad.contains(b) || b.dataset.act !== "app") return;
     const p = this.place(b.dataset.ent);
     if (this.lines) this.lines.chooseItem(b.dataset.ent);

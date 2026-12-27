@@ -4,6 +4,12 @@ import { nameOnce } from "./fn/text.js";
 import * as THREE from "./three.module.min.js";
 import { t as tr, hhmm } from "./fn/lang.js";
 
+/* A sign, a symbol or a glow is whole or not there: the cut through a storey goes by the point it stands on, not by each point of its picture.
+   What stands within a quarter of a metre above the cut still counts as below: a camera under the ceiling, the outdoor temperature by the door. */
+export const STAND = 0.25;
+export const wholeSprites = (shader) => shader.replace("#include <clipping_planes_vertex>", `#if NUM_CLIPPING_PLANES > 0\n\tvClipPosition = - ( modelViewMatrix[ 3 ].xyz - ( viewMatrix * vec4( 0.0, ${STAND}, 0.0, 0.0 ) ).xyz );\n#endif`);
+if (THREE.ShaderLib && THREE.ShaderLib.sprite) THREE.ShaderLib.sprite.vertexShader = wholeSprites(THREE.ShaderLib.sprite.vertexShader);
+
 
 /* The signs in the 3D picture. What is hidden is a list in this browser: a whole sort ("power") or one sign of it ("power:sensor.fridge"). What is not in the list is shown. */
 export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["pets", "Pets"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];

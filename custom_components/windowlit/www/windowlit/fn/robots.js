@@ -6,7 +6,8 @@ import { icon } from "./icons.js";
 import { esc, kl, release, textSign, tagSign, lightSign, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
-import { assign, shortDate, t as tr } from "./lang.js";
+import { assign, shortDate, t as tr, zoneOf } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 import { onDevice } from "./quick-changes.js";
 import { ROBOTS as ROBOT_IDS, listsOf } from "./home-lists.js";
 import { robotBase } from "./house-frame.js";
@@ -37,18 +38,21 @@ let mapP = null;
 const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(asNew) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
-const day = (h, d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? tr(h, "today") : d.toDateString() === ig.toDateString() ? tr(h, "yesterday") : shortDate(h, d); };
+const day = (h, d) => { const now = Date.now(), z = zoneOf(h); return sameDay(d, now, z) ? tr(h, "today") : sameDay(d, now - 864e5, z) ? tr(h, "yesterday") : shortDate(h, +d); };
 
+const ANY_ROOM = /^(rooms?|rum|rummet)$/;   // "Living room" is not every room that is called something with room
+const wordsOf = (name, least) => norm(name).split(/[^a-z]+/).filter((t) => t.length >= least && !ANY_ROOM.test(t)).map((t) => t.slice(0, 5));
+const sameName = (name, rooms) => rooms.filter((h) => norm(h.nameLabel).trim() === norm(name).trim());
 export function houseRoomFor(nameLabel, houseRoom) {
-  const tok = norm(nameLabel).split(/[^a-z]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));
-  const m = tok.length ? houseRoom.filter((h) => tok.some((t) => norm(h.nameLabel).split(/[^a-z]+/).some((w) => w.startsWith(t)))) : [];
+  const tok = wordsOf(nameLabel, 3), same = sameName(nameLabel, houseRoom);
+  const m = same.length ? same : tok.length ? houseRoom.filter((h) => tok.some((t) => norm(h.nameLabel).split(/[^a-z]+/).some((w) => w.startsWith(t)))) : [];
   return m.length ? [Math.min(...m.map((h) => h.box[0])), Math.min(...m.map((h) => h.box[1])), Math.max(...m.map((h) => h.box[2])), Math.max(...m.map((h) => h.box[3]))] : null;
 }
 export function fitIn(roomD, houseRoom) {
   const pair = [];
   for (const r of roomD) {
-    const tok = norm(nameOfRoom(r)).split(/[^a-z]+/).filter((t) => t.length >= 4).map((t) => t.slice(0, 5));
-    const m = tok.length ? houseRoom.filter((h) => tok.some((t) => norm(h.nameLabel).includes(t))) : [];
+    const tok = wordsOf(nameOfRoom(r), 4), same = nameOfRoom(r) ? sameName(nameOfRoom(r), houseRoom) : [];
+    const m = same.length ? same : tok.length ? houseRoom.filter((h) => tok.some((t) => norm(h.nameLabel).includes(t))) : [];
     if (!m.length) continue;
     pair.push({ d: [r.x0, r.y0, r.x1, r.y1].map((v) => v / 1000), h: [Math.min(...m.map((h) => h.box[0])), Math.min(...m.map((h) => h.box[1])), Math.max(...m.map((h) => h.box[2])), Math.max(...m.map((h) => h.box[3]))] });
   }
@@ -468,7 +472,7 @@ export default {
   freeMiddle() {
     const r = this.k._canvas.getBoundingClientRect(), out = { dx: 0, dy: 0, h: r.height }; if (!this.panelOpen()) return out;
     const p = this.k._panel.getBoundingClientRect();
-    if (p.width > r.width * 0.6) { const t = p.top - r.top, peak = parseFloat(getComputedStyle(this.k._panel).getPropertyValue("--topph")) || 54; out.dy = r.height / 2 - (t - peak > 50 ? (t + peak) / 2 : t - 30); }
+    if (p.width > r.width * 0.6) { const t = this.k._card.matches(".sgmedark") ? r.height : p.top - r.top, peak = parseFloat(getComputedStyle(this.k._panel).getPropertyValue("--topph")) || 54; out.dy = r.height / 2 - (t - peak > 50 ? (t + peak) / 2 : t - 30); }
     else out.dx = (p.right - r.left) / 2;
     return out;
   },
@@ -502,7 +506,7 @@ export default {
     const boat = number(st.attributes.battery) ?? number((this.sensor(r.o, "battery") || {}).state), m2 = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
     const room = rn || (o.v && o.v.exact ? k._starI(o.v.tx, o.v.tz, null) : ""), turnedOn = this.saverOn(id), button = (n, txt, extra = "") => `<button type="button" class="alla" data-act="robot" data-n="${n}" data-key="robot-${n}"${extra}>${esc(txt)}</button>`;
     const html = `<div class="ph" data-robot="${esc(id)}"><h2>${esc(r.nameLabel)}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Close">${icon("x")}</button></div>
-      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Battery", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", this.areaTime(m2, min)) : ""}<dt>Position</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Recording", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? ", " + this.say("the state is missing {n} min", { n: gone }) : ""}`) : ""}</dl></div>
+      <div class="vx"><dl>${dd("State", t.desc)}${dd("Rooms", room)}${dd("Battery", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", this.areaTime(m2, min)) : ""}<dt>Position</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Recording", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? ", " + this.say("the state is missing {n} min", { n: gone }) : ""}`) : ""}</dl></div>
       ${t.detail ? `<p class="varn">${esc(t.detail)}</p>` : ""}
       ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Ride along is shown in 3D. Tap Show 3D first." : MOVABLE.includes(st.state) ? "Ride along isn't available right now: the robot's exact position isn't known." : this.say("Ride-along can be started when {a} is cleaning.", { a: r.nameLabel }))}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr));gap:0 8px">${this.time ? "" : (this.canAka(id) ? button("ak", "Ride along") : "") + (iS ? button("play", iS.newest ? "Replay the latest cleaning run" : "Replay the last saved cleaning run", ' style="grid-column:1/-1"') : insp && ((this.insp.get(id) || {}).reply || {}).st === "error" ? button("seek", "Try again") : "") + (o.v ? button("follow", this.follow === id ? "Stop following" : "Follow") : "") + button("saver", turnedOn ? "Hide the cleaning trail" : "Show the cleaning trail")}${k.profileAllows(id) ? button("info", "More info") : ""}</div>`;
@@ -591,7 +595,8 @@ export default {
     else if (!o.calib) place = "the map could not be fitted to the house";
     else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = this.say("is at {a}", { a: i }); }
     const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? this.say(r.dom === "vacuum" ? "The vacuum" : "The mower") : r.nameLabel;
-    return { card: `${cardName} ${parts[0]}`, lang: parts.concat(place ? [tr(this.k._hass, place)] : []).join(" · "), error: t.error && !t.idle, active: t.active };
+    const cleans = st && st.state === "cleaning" && r.dom === "vacuum";
+    return { card: cleans ? (rn ? this.say("{a} is cleaning {b}", { a: cardName, b: rn }) : this.say("{a} is cleaning", { a: cardName })) : `${cardName} ${parts[0]}`, lang: parts.concat(place ? [tr(this.k._hass, place)] : []).join(" · "), error: t.error && !t.idle, active: t.active };
   },
   draw() {
     if (!this.itemList) return;

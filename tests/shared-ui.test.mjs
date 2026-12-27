@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 globalThis.self = globalThis;
 const {UI_CSS} = await import('../custom_components/windowlit/www/windowlit/fn/ui/ui.js');
@@ -176,4 +177,13 @@ test('text, edges and focus keep AA contrast in both themes', async () => {
     for (const [text, bg] of [['aktiv-text', 'aktiv'], ['handling-text', 'handling'], ['fara-text', 'fara-yta']]) assert.ok(ratio(c(text).slice(0, 3), c(bg).slice(0, 3)) >= 4.5, `${name}: ${text}`);
   }
   assert.ok(pairs > 500);
+});
+
+test('a row of choices that is hidden is not seen: Move had an empty ring under the picture for a child and a babysitter', async () => {
+  const at = (f) => new URL('../custom_components/windowlit/www/windowlit/' + f, import.meta.url), text = (f) => readFileSync(at(f), 'utf8'), move = text('fn/move-mode.js'), ui = text('fn/ui/ui.js');
+  const X = /const X = (["'`])(.*?)\1/.exec(ui)[2], own = /className = "(plval [^"]*)"/.exec(move)[1].split(' ');   // the classes the row has, as it is made
+  const css = [...move.matchAll(/([^{};`]+)\{([^{}`]*)\}/g), ...ui.replaceAll('${X}', X).matchAll(/([^{};`]+)\{([^{}`]*)\}/g)];
+  // Only rules for the row itself, wherever it stands. The one that asks for most decides, and the last of two alike.
+  const shown = (hidden) => { let best = -1, says = 'block'; for (const [, sel, body] of css) { const d = /(?:^|;)\s*display:\s*([^;]+)/.exec(body); if (d) for (const one of sel.split(',')) { const m = /^(:host\(\[data-design="2"\]\)\s+)?((?:\.[\w-]+)+)(\[hidden\])?$/.exec(one.trim()); if (!m || !m[2].slice(1).split('.').every((c) => own.includes(c)) || (m[3] && !hidden)) continue; const n = (m[1] ? 2 : 0) + m[2].split('.').length - 1 + (m[3] ? 1 : 0); if (n >= best) { best = n; says = d[1].trim(); } } } return says; };
+  assert.match(shown(false), /flex/, 'the row is seen when it is used'); assert.equal(shown(true), 'none');
 });

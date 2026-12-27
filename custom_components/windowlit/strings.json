@@ -18,11 +18,13 @@
         "data": {
           "language": "Language",
           "model_url": "House model (address)",
+          "save_changes": "Save only what changed",
           "new_data_key": "Replace the private address of the data area"
         },
         "data_description": {
           "language": "Automatic follows the Home Assistant language.",
           "model_url": "Leave empty to use the Windowlit data area, otherwise the demo house. Starts with / or https:// and ends with .json.",
+          "save_changes": "Off: every change writes your whole home to the disk again. On: only the change is written, which is faster in a large home and wears less on a memory card. Applies after Home Assistant restarts. A copy of your home from before is kept.",
           "new_data_key": "Use this if a link to your plan or your pictures has been shared. Addresses given out earlier stop working when you finish these settings. Your cards find the new address by themselves."
         }
       },
@@ -45,7 +47,7 @@
         },
         "data_description": {
           "sun": "An entity in the sun domain, usually sun.sun.",
-          "snow": "An on/off entity that is on when there is snow.",
+          "snow": "An on/off entity that is on when there is snow, or a sensor with the depth of the snow or how much of the ground it covers. Without one: worked out from the weather of the last ten days.",
           "weather": "A weather entity for temperature and conditions.",
           "bus": "A sensor with the next departures.",
           "bus_against": "A sensor with the next departures in the opposite direction."
@@ -90,6 +92,17 @@
         "child": "Child",
         "babysitter": "Babysitter"
       }
+    },
+    "theme": {
+      "options": {
+        "graphite": "Graphite",
+        "focus": "Focus (always dark)",
+        "neon": "Neon (always dark)",
+        "birch": "Birch",
+        "terracotta": "Terracotta",
+        "sketch": "Sketch",
+        "chosen": "The chosen theme"
+      }
     }
   },
   "exceptions": {
@@ -107,6 +120,87 @@
     },
     "folder_unwritable": {
       "message": "Windowlit cannot use its folder {path} ({error}). Check that the disk is not full and that Home Assistant may write there. Windowlit tries again by itself."
+    },
+    "unknown_room": {
+      "message": "There is no room called {room}. Choose one of the areas in Home Assistant."
+    },
+    "unknown_screen": {
+      "message": "There is no screen called {screen}. These have a name: {screens}."
+    },
+    "no_screens": {
+      "message": "There is no screen called {screen}. No screen has been given a name yet: do that in Windowlit's settings on the screen itself, under Screensaver."
+    },
+    "not_running": {
+      "message": "Windowlit is not running: nothing was shown."
+    },
+    "unknown_theme": {
+      "message": "There is no theme called {theme}. Choose one of these: {themes}."
+    }
+  },
+  "services": {
+    "show_room": {
+      "name": "Show a room",
+      "description": "Shows a room in the 3D view or on the dashboard of a screen. Nothing is shown while something there is open or not saved. Nothing in the home is controlled.",
+      "fields": {
+        "room": {
+          "name": "Room",
+          "description": "An area in Home Assistant. The drawn room that belongs to it is shown."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "The name of the screen, as in Windowlit's settings on the screen itself. Leave empty for every screen that has a name. A screen without a name never shows anything."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Show a message",
+      "description": "Shows a message on a screen, over whatever is open there, until somebody closes it. It interrupts nothing and is read aloud by a screen reader. Everyone who uses the screen can read it.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "What it says, at most 500 characters."
+        },
+        "title": {
+          "name": "Title",
+          "description": "A few words above the message."
+        },
+        "duration": {
+          "name": "Time",
+          "description": "Take the message away by itself after this many seconds. A long message stays longer, so that there is time to read it. Leave empty to keep it until somebody closes it."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "The name of the screen, as in Windowlit's settings on the screen itself. Leave empty for every screen that has a name. A screen without a name never shows anything."
+        }
+      }
+    },
+    "start_screensaver": {
+      "name": "Start the screensaver",
+      "description": "Shows the house as a screensaver until somebody touches the screen. It does not start while something is open or not saved, while somebody writes or while a film plays.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "The name of the screen, as in Windowlit's settings on the screen itself. Leave empty for every screen that has a name. A screen without a name never shows anything."
+        }
+      }
+    },
+    "set_theme": {
+      "name": "Show a theme",
+      "description": "Shows another colour theme on a screen. It is only shown: what is chosen on the screen and for the home is not changed. It goes before a theme that is written in a card.",
+      "fields": {
+        "theme": {
+          "name": "Theme",
+          "description": "The theme to show, or The chosen theme to go back to what is chosen on the screen."
+        },
+        "duration": {
+          "name": "Time",
+          "description": "Go back to the chosen theme by itself after this time, from ten seconds to seven days. Leave empty to keep it until another one comes, somebody chooses a theme on the screen or the page is loaded again."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "The name of the screen, as in Windowlit's settings on the screen itself. Leave empty for every screen that has a name. A screen without a name never shows anything."
+        }
+      }
     }
   }
 }

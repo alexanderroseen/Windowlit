@@ -1,11 +1,13 @@
 /* "Why?" in the box of a lamp, a cover, a lock or a sensor: one sentence about what did it, what else controls it, and the way to the whole map.
    Fetched at the press. The automations are read once and used for the next thing too. It only asks questions. */
-import { styleEl, esc } from "../overview.js";
+import { styleEl, esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { t as tr } from "./lang.js";
 import { lastMove } from "./last-move.js";
 import { offline } from "./control.js";
-import { readHome, buildGraph, around, lastChange, keepReading, keptReading } from "./automation-map.js";
+import { seesPeople } from "./home-lists.js";
+import { stateWord } from "./text.js";
+import { readHome, buildGraph, around, lastChange, startedBy, keepReading, keptReading } from "./automation-map.js";
 import { Words, AutomationView, bringUp } from "./automation-view.js";
 
 const CSS = `
@@ -47,6 +49,17 @@ export async function whoDidIt(hass, home, graph, id) {
 export function besides(graph, id, not) {
   const r = around(graph, { focus: id, hub: 0 }), sensor = !r.controls.length && r.starts.length > 0;
   return { sensor, list: (sensor ? r.starts : r.controls).filter((x) => !not.includes(x.id)) };
+}
+
+const DOORS = new Set(["door", "window", "opening", "garage_door"]);
+/** What started the automation, in words: "Motion in the hall 15.33". from: what startedBy gave. */
+export function startWords(h, from, now = Date.now()) {
+  const { id, state, at } = from, T = (s, v) => tr(h, s, v), s = (h.states || {})[id] || { attributes: {} }, d = id.slice(0, id.indexOf(".")), e = (h.entities || {})[id] || {}, room = (h.areas || {})[e.area_id || ((h.devices || {})[e.device_id] || {}).area_id];
+  const a = nameOn(h, id), t = new Words(h, { states: h.states, now }, { byId: new Map() }).when(at);
+  if (state === "on" && seesPeople(h, id)) return room && room.name ? T("Motion in {a} {t}", { a: room.name, t }) : T("Motion: {a} {t}", { a, t });
+  if (d === "binary_sensor" && DOORS.has((s.attributes || {}).device_class) && (state === "on" || state === "off")) return T(state === "on" ? "{a} was opened {t}" : "{a} was closed {t}", { a, t });
+  if (["event", "button", "input_button"].includes(d) || /_action$/.test(id)) return T("{a} was pressed {t}", { a, t });
+  return T("{a} changed to {b} {t}", { a, b: stateWord(h, { ...s, entity_id: id, state }), t });
 }
 
 export class LampWhy {
@@ -97,9 +110,11 @@ export class LampWhy {
   }
   async answer(r, alive) {
     const s = r.home.states[this.ent], was = this.c, same = was && s && this.at === s.last_changed && s.state === was.state;
-    // What was certain stays certain while the lamp is only dimmed: a new brightness puts a mark of its own over the first one.
-    const c = same && was.sure === "certain" ? was : await whoDidIt(this.h, r.home, r.graph, this.ent);
+    // What was certain stays certain while the lamp is only dimmed: a new brightness puts a mark of its own over the first one. The layer (lamp-trail.js) may have seen it happen.
+    const trail = this.k._lampTrail && this.k._lampTrail.told(this.ent), kept = same && was.sure === "certain";
+    const c = kept ? was : trail ? { at: trail.at, state: trail.state, by: trail.by, user: null, sure: "certain" } : await whoDidIt(this.h, r.home, r.graph, this.ent);
     if (!alive()) return;
+    if (trail) this.from = trail.from; else if (!kept) this.from = c && c.by && c.sure === "certain" && c.by.startsWith("automation.") ? startedBy(r.home, r.graph, c.by, s.context) : null;
     const held = this.held(); this.c = c; this.at = s && s.last_changed; this.r = r; this.w = new Words(this.h, r.home, r.graph); this.phase = "ready"; this.draw(); this.show(); if (held) this.focus(this.el.querySelector(`[data-w="${held}"]`) ? held : "why");
   }
   /** The box was drawn anew or something changed at home: a new answer when the thing itself changed. */
@@ -114,7 +129,7 @@ export class LampWhy {
   draw() {
     const T = (s, v) => this.E(s, v), b = (w, text, ic) => `<button type="button" class="alla" data-w="${w}" data-key="w-${w}">${ic ? icon(ic) : ""} ${T(text)}</button>`;
     this.head.innerHTML = `<button type="button" class="alla" data-w="why" data-key="m-why" aria-expanded="${this.open}" aria-controls="sgwhy-svar">${icon("ask")} ${T("Why?")}</button>`;
-    const tell = !this.open ? "" : this.phase === "reading" ? this.T("Reading the automations …") : this.phase === "ready" ? this.w.reason(this.ent, this.c, ((this.h || {}).user || {}).id) : this.T({ admin: "Only an administrator can read the automations.", closed: "Home Assistant does not answer right now." }[this.phase] || "Stopped. Nothing was read.");
+    const tell = !this.open ? (this.k._lampTrail && this.k._lampTrail.words(this.ent)) || "" : this.phase === "reading" ? this.T("Reading the automations …") : this.phase === "ready" ? this.w.reason(this.ent, this.c, ((this.h || {}).user || {}).id) + (this.from ? ` ${startWords(this.h, this.from)}.` : "") : this.T({ admin: "Only an administrator can read the automations.", closed: "Home Assistant does not answer right now." }[this.phase] || "Stopped. Nothing was read.");
     if (this.say.textContent !== tell) this.say.textContent = tell; this.say.hidden = !tell;
     this.box.hidden = !this.open; if (!this.open) { this.box.innerHTML = ""; return; }
     this.box.innerHTML = this.phase === "reading" ? `<progress aria-label="${T("Reading the automations …")}"></progress>${b("stop", "Stop", "x")}`

@@ -36,7 +36,7 @@ test('new surfaces are shown to the graphics card before they are drawn, unseen 
   part(); ready = false; assert.equal(c.prepare(), true); s.go(3100); assert.equal(s.asked, 2);
   part(); k._renderer.compile = () => { throw new Error('lost'); }; assert.equal(c.prepare(), false, 'drawn as before'); k._composer = {}; assert.equal(c.prepare(), false);
 });
-const CROWN = [8859, 176676.41];   // the lighter crown: 80 or 20 faces a clump instead of 180, and none that is hidden inside another. Until 2026-12-25 it was [33480, 672821.22]
+const CROWN = [8949, 174782.76];   // drawn in to the width and the height of the tree 2026-12-27, before that [8859, 176676.41]: the lighter crown: 80 or 20 faces a clump instead of 180, and none that is hidden inside another. Until 2026-12-25 it was [33480, 672821.22]
 test('the corners of a crown that are counted once end up where they were', () => {
   const g = treeGeo(THREE, 'maple', 7, 2.1, 38, 1).lov, p = g.attributes.position, n = g.attributes.normal; let sum = 0; for (let i = 0; i < p.array.length; i++) sum += p.array[i] * (i % 7 + 1) + n.array[i] * (i % 5 + 1);
   assert.deepEqual([p.count, Math.round(sum * 100) / 100], CROWN);
@@ -75,7 +75,7 @@ test('what is left out of a crown cannot be seen: every line from outside meets 
 test('trees of one kind and about one size share three forms, each as tall as it is, and other trees have their own', () => {
   const list = row(9, 'birch', 7).map((t, i) => ({ ...t, height: 6.6 + i * 0.1 })), { T, groups } = garden([...list, { n: 9, species: 'birch', height: 12, x: 0, z: 9 }, { n: 10, species: 'rowan', height: 7, x: 9, z: 9 }]);
   assert.equal(new Set(groups.slice(0, 9).map(crownOf)).size, 3); assert.equal(new Set(groups.map(crownOf)).size, 5); assert.equal(new Set(groups.map((g) => g.children[1])).size, 11, 'but every tree is there by itself');
-  list.forEach((t, i) => { const f = T.forms.birch.find((x) => x.geo.lov === crownOf(groups[i])); assert.ok(Math.abs(f.h * groups[i].scale.y - t.height) < 1e-9); assert.ok(Math.abs(f.r * groups[i].scale.x - t.height * 0.3) < 1e-9); });
+  list.forEach((t, i) => { const f = T.forms.birch.find((x) => x.geo.lov === crownOf(groups[i])); assert.ok(Math.abs(f.h * groups[i].scale.y - t.height) < 1e-9); assert.ok(Math.abs(f.r * groups[i].scale.x - shapes.crownRadius('birch', t.height)) < 1e-9); });
   assert.deepEqual(groups.slice(0, 3).map((g) => g.scale.toArray()), [[1, 1, 1], [1, 1, 1], [1, 1, 1]], 'a garden with a few trees looks as it did');
 });
 test('trees that share a form are moved, hidden and tapped one by one, and change with the seasons', () => {

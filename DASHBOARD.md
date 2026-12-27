@@ -26,6 +26,45 @@
 - Wall tablets: use the `type: panel` views, so the card fills the screen.
 - Compatibility with every Home Assistant version has not been verified.
 
+## The cards and their settings
+
+| Card | Use it for | Settings |
+|---|---|---|
+| 3D, `windowlit-card` | The house in 3D, or as a plan | [The 3D card](#the-3d-card) |
+| Quick card, `windowlit-quick-card` | Rooms, status and actions on a small screen | [Layout and sections](#quick-card-layout-and-sections) |
+| Whole dashboard, `windowlit-dashboard-card` | Everything on one page | [Settings of the whole dashboard](#settings-of-the-whole-dashboard) |
+| Plant map, `windowlit-plant-map` | The garden from above, with care | [Your own plot](PLANTS.md#your-own-plot), in YAML |
+| Zigbee, `windowlit-zigbee-map` | Zigbee devices with their link quality | [Find a Zigbee device](NETWORK.md#find-a-zigbee-device), in YAML |
+| Adjust light, `windowlit-adjust-card` | A little more or less light | [Adjust a light](README.md#adjust-a-light) |
+
+No card needs any settings to work.
+
+## The 3D card
+
+Edit the dashboard and open the card. Leave a field empty and Windowlit chooses.
+
+| Setting | What it does |
+|---|---|
+| **Display** | The usual card, a [screensaver](SCREENSAVER.md), or a wall panel with the weather, the time and the rooms |
+| **Start view** | Whether the house is shown from outside or inside |
+| **Colours of this card** | A [theme](docs/COLOURS.md) for this card only |
+| **Picture quality** | Automatic, or a level you choose |
+| **Proportions** | Width and height on a wide screen, for example 16/10 |
+| **Room buttons below the picture** | Can be turned off |
+| **Motion and transitions** | Off is calmer, and lighter for a weak tablet |
+| **Weather** and **Bus departures** | Another source than the one that was found |
+
+A feature can be locked on or off for one card in YAML, with its ID from the [list of features](FEATURES.md):
+
+```yaml
+type: custom:windowlit-card
+quality: auto
+look: birch
+features: { weather: false, plotBoundary: true }
+```
+
+What is chosen in the card itself, under **Settings** and **Layers**, counts for the screen and not for the card.
+
 ## The whole dashboard as one card
 
 `custom:windowlit-dashboard-card` fills the screen with four tabs: Home, Rooms, Lighting and More. It is made for a tablet on the wall and works on a phone.
@@ -56,6 +95,33 @@ The picture of the house is the same as on the quick card. On a phone held uprig
 
 A home without a picture says so, and an administrator gets a button to the 3D view.
 
+## Settings of the whole dashboard
+
+Edit the dashboard and open the card. These are the ones that are most often changed:
+
+| Setting | What it does |
+|---|---|
+| **Camera on Home** and **Calendars** | Empty at first, because guests can see a screen on the wall |
+| **Doorbell** | Shows the camera when [someone rings](docs/SECURITY.md#when-someone-rings) |
+| **Guest mode** and **Babysitter mode** | The switches that [hide what is private](docs/SECURITY.md#guests-can-see-a-wall) |
+| **Light scenes** | The two first get a button of their own |
+| **When nobody is near** | Large text after a minute, to be read from three metres |
+| **Choose the rows myself** | Your own names, order and pages under **More** |
+| **Your own cards** | [Pages of your own](#cards-of-your-own) under **More**, with cards from Home Assistant or HACS |
+| **Only function** | A [calm, dark screen](#only-function) |
+
+### Cards of your own
+
+Under **Your own cards** in the editor you can add pages with any card from Home Assistant or HACS. Each page has a name and an icon, and gets a row under **More**.
+
+1. Choose **Add a page** and give it a name.
+2. Choose a card in the list and then **Add the card**, or paste the YAML of one you already have. Home Assistant shows it in the code editor of the card.
+3. Change the order with the arrows.
+
+A card that is missing or breaks shows its name and what was wrong. The rest of the page works. The size of a card follows its `grid_options`, as in a section in Home Assistant.
+
+The pages are not shown in guest mode or babysitter mode unless you turn that on for a page. Windowlit cannot know what a card from somebody else shows.
+
 ## Quick card: layout and sections
 
 The quick card has a picture (`image`) and five sections you can show, hide, place and reorder: `status`, `weather`, `scenes`, `actions` and `footer`. Start from a `layout` and change only what you need:
@@ -82,6 +148,10 @@ With `direct: true` the card asks before it locks, unlocks, opens or closes a do
 The card measures its own width, so `auto` picks `below` when the card is narrower than 600 px and `right` when it is wider. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet with its lights, dimming and buttons to the 3D view. Lamps that Home Assistant has as a group are one row there, and unfold one by one. An administrator chooses with **Choose lights**: **Groups together**, **Every light on its own** or **Choose which**, for that room or the rest of the home. With `image: { room_sheet: picture }` the sheet shows the room itself, with its lights as dots in the picture and as a list below. A card added from the card picker starts with this; `room_sheet: list` gives the plain list. The picture turns white when snow lies on the ground: the card works it out from the last ten days of your weather entity. If you have a sensor of your own, name it with `image: { snow: binary_sensor.snow_on_the_ground }`; a depth in cm or a share in % also works. `season: winter` or `summer` keeps one of them.
 
 A home on two floors shows signs for the rooms in the picture, and a button below it for each of the others.
+
+With **+**, or two fingers, you come closer to the rooms. Tap a room for its lights and what else is in it:
+
+![The quick card zoomed in on the living room and the kitchen: every lamp has a dot to tap](images/quick-card-zoom.webp) ![A room on the quick card: the living room with its lights, each with a switch of its own](images/quick-card-room.webp)
 
 ### Only the house
 

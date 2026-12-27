@@ -14,6 +14,9 @@ export function inSeason(spec, month, inSouth = false) {
   return a <= b ? month >= a && month <= b : month >= a || month <= b;
 }
 
+/** "summer", "winter" or [first month, last month], 1–12, for a thing from the catalogue. It may go past New Year. */
+export const validSeason = (v) => v === "summer" || v === "winter" || (Array.isArray(v) && v.length === 2 && v.every((m) => Number.isInteger(m) && m >= 1 && m <= 12));
+
 export function hiddenNames(data, month, inSouth = false) {
   const hidden = new Set();
   for (const period of Object.values(data?.seasonal?.periods || {})) {

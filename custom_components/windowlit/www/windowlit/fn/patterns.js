@@ -142,7 +142,7 @@ function depth(rotation, tag, n = 0) {
   for (const el of s.querySelectorAll("*")) if (el.shadowRoot) { const r = depth(el, tag, n + 1); if (r) return r; }
   return null;
 }
-async function openUpEditor(cfg) {
+export async function openUpEditor(cfg) {
   const ha = document.querySelector("home-assistant"); if (!ha) return "none";
   const from = location.pathname + location.search;
   history.pushState(null, "", "/config/automation/edit/new");
@@ -161,7 +161,7 @@ async function openUpEditor(cfg) {
   if (location.pathname.startsWith("/config/automation/edit/new")) { history.replaceState(null, "", from); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: true } })); }
   return "error";
 }
-function toast(message) {
+export function toast(message) {
   const ha = document.querySelector("home-assistant");
   if (ha) ha.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: message, duration: 10000 }, bubbles: true, composed: true }));
 }

@@ -93,7 +93,7 @@ test('a presence sensor reaches equally far in the picture and in the coverage, 
 });
 
 test('the settings of the 3D card say which switch for guests was found', async () => {
-  const { panel } = await at('idle-choice.js'), draw = async (states, saved = {}) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { _hass: { language: 'en', states, config: {}, entities: {} }, _config: {}, _readOut: async () => saved }, slopeDir: (id, name, html) => html }, el); return el.innerHTML; };
+  const { panel } = await at('idle-choice.js'), draw = async (states, saved = {}) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { isAdmin: () => true, _hass: { language: 'en', states, config: {}, entities: {} }, _config: {}, _readOut: async () => saved }, slopeDir: (id, name, html) => html }, el); return el.innerHTML; };
   const S = { 'input_boolean.guest_mode': { entity_id: 'input_boolean.guest_mode', state: 'off', attributes: { friendly_name: 'Gästemodus <b>' } } };
   assert.match(await draw(S), /Found in your home: Gästemodus &lt;b&gt;/); assert.match(await draw({}), /No switch for guests was found/);
 });

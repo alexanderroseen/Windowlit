@@ -138,7 +138,7 @@ export function build({ out, from = SOURCE, repo, address, pack = false }) {
     const html = text(PAGE, "index.html"), homes = [...html.matchAll(/<option value="([a-z0-9-]+)" data-t>/g)].map((m) => m[1]);
     const { files, missing, all } = needed(www, homes);
     if (missing.length) throw new Error("Files that are asked for and do not exist: " + missing.map((m) => `${m.address} (${m.from})`).join(", "));
-    const langs = first(path.join(from, "custom_components/windowlit/lang"), path.join(HERE, "../hus/ut/sg-hus/lang")), languages = existsSync(langs) ? readdirSync(langs).filter((f) => /^[a-z]{2,3}\.json$/.test(f)).map((f) => f.slice(0, -5)).sort() : [];
+    const langs = first(path.join(from, "custom_components/windowlit/lang"), path.join(HERE, "../produkt/lang")), languages = existsSync(langs) ? readdirSync(langs).filter((f) => /^[a-z]{2,3}\.json$/.test(f)).map((f) => f.slice(0, -5)).sort() : [];
 
     rmSync(out, { recursive: true, force: true });
     const put = (f, data) => { const p = path.join(out, f); mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, data); };

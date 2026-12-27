@@ -28,7 +28,7 @@ Two walls of glass that meet share the post in the corner. **Solid wall** takes 
 
 ## How a door looks
 
-1. Tap the door. Under **Look of the door**, choose **Plain door**, **Half glass**, **Glass with a rim**, **All glass**, **Round window** or **Three small windows**.
+1. Tap the door and open **Appearance**. Under **Look of the door**, choose **Plain door**, **Half glass**, **Glass with a rim**, **All glass**, **Round window** or **Three small windows**.
 2. Choose **Colour of the door**, and **Clear glass** or **Dark glass**.
 3. Under **Handle, seen from …**, choose **On the left**, **On the right** or **None**. The label says which room you are looking from. **Kind of handle** is a **Lever** or a **Horizontal bar**.
 4. Set **Thickness of the door (cm)** if it matters.
@@ -39,7 +39,7 @@ Two walls of glass that meet share the post in the corner. **Solid wall** takes 
 
 ### The frame
 
-Doors, sliding doors and windows can have a frame of their own colour: under **Frame**, choose **Own colour** and then **Colour of the frame**. A garage door has none, but it can have a lock: choose **On the left** or **On the right** under **Lock, seen from outside**.
+Doors, sliding doors and windows can have a frame of their own colour: open **Appearance** and, under **Frame**, choose **Own colour** and then **Colour of the frame**. A garage door has none, but it can have a lock: choose **On the left** or **On the right** under **Lock, seen from outside**.
 
 The boards round the opening are chosen for the whole house when nothing is selected, under **Casings and sills in the whole house**. To change one, tap it: a window has **Casing and sills**, a door has **Casing**.
 
@@ -51,7 +51,7 @@ Tap the window and choose **Custom-shape window** under **Type**. Under **Shape*
 
 With a wall selected, the choice is for that wall. With nothing selected, it is for the whole house. **Choose several walls …** lets you mark them one by one.
 
-1. Choose **Vertical boards**, **Horizontal boards**, **Brick**, **Render** or **Stone**. **Regular wall** takes it away.
+1. Open **Facade**, or **Facade of the whole house**, and choose **Vertical boards**, **Horizontal boards**, **Brick**, **Render** or **Stone**. **Regular wall** takes it away.
 2. Choose a colour, or your own under **Custom colour**. To take the colour from a photo of your house, use **Facade colour from a photo** in the **Measuring guide**.
 3. For lying joints, such as between large panels, write the distance in **Joints in the facade: distance (cm), 0 for none**. Then set **Joints from (m above the floor)** and **Colour of the joints**.
 
@@ -86,11 +86,53 @@ For tiles inside the front door, or a strip in a doorway:
 
 Choose the step **Roof** at the top of the window. With more than one building, choose the building first.
 
-1. Choose **Flat**, **Gable**, **Hip**, **Shed roof** or **None**, then the slope, the ridge and **Eaves (cm)**.
-2. Under **Covering**, choose **Roof tiles**, **Sheet metal with seams** or **Roofing felt**, and **Roof colour**.
-3. For an edge round the roof, write its height in **Edge round the roof: height (cm), 0 for none**. Then set **The edge sticks out (cm)** and **Colour of the edge**. A flat roof gets a board all the way round, a gable roof its bargeboards.
+1. Choose **Flat**, **Gable**, **Hip**, **Half-hip**, **Gambrel**, **Mansard**, **Shed roof** or **None**, then the slope, the ridge and **Eaves (cm)**.
+2. Open **Covering and colour**. Under **Covering**, choose **Roof tiles**, **Sheet metal with seams** or **Roofing felt**, and **Roof colour**.
+3. For an edge, open **Edge round the roof** and write its height in **Edge round the roof: height (cm), 0 for none**. Then set **The edge sticks out (cm)** and **Colour of the edge**. A flat roof gets a board all the way round, a gable roof its bargeboards.
 4. A flat roof can lie higher than the ceiling: write **Top of the roof above the ceiling (cm)**. The walls go up to it.
-5. **More on the roof** adds a **Chimney**, a **Roof window** or a **Dormer**. Tap the roof in the drawing where it should go.
+5. For sloping ceilings upstairs, open **Walls under the roof** and write a lower height in **Walls under the roof (cm)**. See [a low upper floor](#a-low-upper-floor).
+6. A new building with a shed roof beside another one begins with a roof that falls away from it. **The roof slopes down towards** has the four ways.
+7. **More on the roof** adds a **Chimney**, a **Roof window** or a **Dormer**. Tap the roof in the drawing where it should go.
+
+### A low upper floor
+
+In a house with one and a half floors the roof begins close to the floor upstairs.
+
+1. Draw the upper floor with walls all the way round, as in any house.
+2. Choose the step **Roof**, a shape that slopes and the slope.
+3. In **Walls under the roof (cm)**, write how high the walls are where the roof begins, such as 100. The field is under **Walls under the roof**. The gables and the inside walls follow the slope.
+
+Put the windows in the gables, or use a **Dormer** or a **Roof window**. A window in a low wall is cut off where the roof begins.
+
+### A loft
+
+A loft is a room upstairs that covers only a part of the room below.
+
+1. Choose **New floor with the same walls**, and take away the inside walls you do not want.
+2. Draw the loft as a room. Leave the rest without a room: there it is open down to the floor below.
+3. A railing is drawn by itself along the open edge. Put stairs from the catalogue with their top at that edge, and the railing opens there.
+4. Tap the room below and write its height up to the roof under **More about the room**, at most 5 m.
+
+An upper floor over a part of the house works the same way, with walls only round that part. The rest gets a flat roof. For a roof of another shape there, draw that part as a building of its own.
+
+### A roof with a break
+
+| Shape | What it looks like |
+|---|---|
+| **Gambrel** | Two sides, each steep at the bottom and flatter at the top. The gables go all the way up |
+| **Mansard** | The same on all four sides, without gables |
+| **Half-hip** | A gable roof with a small slope at the top of each gable |
+
+They begin with the usual measures. Change them to those of your house:
+
+- **Gambrel and Mansard:** the slope above the break, the slope below it, and **The break is above the walls (cm)**.
+- **Half-hip:** the slope of the long sides, the slope at the ends, and **The gables go up (cm)**.
+
+Below the fields you see how high the ridge is. A steep side hangs at most 15 cm down over the wall, whatever the eaves are, so that it does not hang before the windows. Snow does not stay on a side that is steeper than 60°.
+
+A **Roof window** or a **Dormer** goes in the surface you tap.
+
+A roof from a file can have a shape of its own. It stays as it is until you choose one of the shapes, and then a new roof is drawn in its place.
 
 The roof is seen from **Outside**. An apartment has none.
 

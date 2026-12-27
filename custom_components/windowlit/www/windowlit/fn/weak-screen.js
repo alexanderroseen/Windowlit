@@ -24,12 +24,19 @@ export function judge(q, v) {
   return to === "low" && !v.again ? { guard: frameGuard(true), fps } : { to, guard: null, fps };
 }
 
+/** Low has no step below it, but a theme that is drawn in the house can be left out. true or false after two seconds of turning, null before that. */
+export const lookTooSlow = (v) => (v.time < 2000 ? null : v.frames / v.time * 1000 < 12);
+// Kept for that theme until another quality is chosen, so that the house does not change its look at every start.
+const SLOW_LOOK = "sg_hus_look_slow"; let slow = null;
+export const slowLook = () => { if (slow === null) try { slow = localStorage.getItem(SLOW_LOOK) || ""; } catch (e) { slow = ""; } return slow; };
+export function keepSlowLook(look) { slow = look; try { look ? localStorage.setItem(SLOW_LOOK, look) : localStorage.removeItem(SLOW_LOOK); } catch (e) {} }
+
 // The other levels are tried again after a day. Low stays until somebody chooses a quality on the screen, otherwise a weak tablet would go back and forth every day.
 const KEY = "sg_hus_takt_low";
 const lowKept = () => { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } };
 export const recall = (kind, version) => (kind === "awake" && lowKept() ? "low" : memory.recall(kind, version));
 export function keep(kind, level, version) { if (level !== "low") return memory.keep(kind, level, version); try { localStorage.setItem(KEY, "1"); } catch (e) {} }
-export function forget() { memory.forget(); try { localStorage.removeItem(KEY); } catch (e) {} }
+export function forget() { memory.forget(); try { localStorage.removeItem(KEY); } catch (e) {} keepSlowLook(""); }
 
 const PAUSE = 2000;
 const FAST = new Set(["power", "apparent_power", "reactive_power", "current", "voltage", "power_factor", "frequency", "energy", "illuminance", "irradiance", "signal_strength", "sound_pressure", "data_rate", "data_size"]);

@@ -29,6 +29,12 @@ Drawing, moving and shared settings need an administrator account. If you are on
 2. Under **Layers**, choose **Only the house** and turn off **Weather**.
 3. On a phone or an old tablet, use the [quick card](../README.md#the-quick-card) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
 
+**A tablet that cannot manage 3D** can show pictures of the house instead, with lights and doors to tap: **Settings → Appearance**, **Show as images**. The button is only there when such pictures lie in `/config/windowlit/data/bild` with an `index.json`, and Windowlit has no tool that makes them yet. **Show 3D** goes back.
+
+To see how hard the screen works, an administrator turns on **Performance meter** under **Settings → Advanced**. It shows the pictures per second in a corner.
+
+![The performance meter in the corner of the house, and its switch under Settings, Advanced](../images/performance-meter.webp)
+
 To see how each screen manages, also the tablet on the wall: **Settings → Advanced → Measure all screens for a day**. Look there the next day. It says whether the house turns smoothly, how long it takes to open and how busy the screen is. Only numbers are saved, in your own Home Assistant.
 
 ## The quick card shows a plain plan
@@ -37,7 +43,7 @@ The picture is made from your 3D model once, by an administrator: **Settings →
 
 ## A guess is wrong
 
-Windowlit chooses the weather, the lock, the car and other devices by itself. It understands names in eleven languages: a fridge that is open is not a door of the house, and "Bin A" is the bin that is emptied on that day. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
+Windowlit chooses the weather, the lock, the car and other devices by itself. It understands names in eleven languages: a fridge that is open is not a door of the house, and "Bin A" is the bin that is emptied on that day. Rooms, lamps and machines are understood in nine more: Portuguese, Czech, Slovak, Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
 
 ## I want to go back
 
@@ -45,6 +51,8 @@ Windowlit chooses the weather, the lock, the car and other devices by itself. It
 - **After it:** load the file again in the same place. You see what will move before anything is changed.
 - **One change:** **Plan → File and export → Undo changes** lists the latest ones, from every screen.
 - Everything is also part of a normal Home Assistant backup.
+- **An earlier version of Windowlit:** install it and restart Home Assistant from its own menu. If you use **Save only what changed**, that restart writes the latest changes into your home, so the earlier version has them too. After a power cut, let Home Assistant start once before you change the version.
+- **You put back `/config/.storage/windowlit` by hand:** stop Home Assistant first, and put back `windowlit.changes` from the same backup too. If the backup has none, delete the one that is there. Otherwise the latest changes can be made again on top of the file you put back.
 
 ## Still stuck?
 

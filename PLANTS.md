@@ -12,7 +12,11 @@ type: custom:windowlit-plant-map
 
 ![The garden map: every plant of the demo garden as a marker around the house](images/garden-map.webp)
 
-Tap a plant to see its details. You see the demo garden only while you have no plants of your own. The 3D demo homes do not show these plants.
+Tap a plant to see its details. You see the demo garden only while you have no plants of your own. The example home with one floor shows the same garden in 3D.
+
+![The garden of an example home in 3D: the plants have their names on them, and the apple tree is chosen](images/plants-3d.webp)
+
+The sign of a plant has the name you gave it. A plant without a name has its kind on the sign.
 
 ## Use your own plants
 
@@ -21,9 +25,13 @@ Plants live in two storage keys: the list (`sg_vaxter`) and the positions in met
 ## Plant string lights
 
 Open **Plan → Plant string lights** in the 3D card.
+![A light string in the maple of the garden: the tree and the light are chosen under Plant string lights](images/plant-string-lights.webp)
+
 Pick a plant or tree, expand **Place or change a string**, choose a light entity
 and select **Save placement**. You can also open a plant or tree directly in
 the model. Enable **Plants** first for plants from your register.
+
+You can also [let go of the string over the plant](docs/PLOT.md#outdoor-lights).
 
 An administrator can place one string per plant. Multiple strings can share
 a light. Moving the plant moves its string. Removing a string leaves the actual

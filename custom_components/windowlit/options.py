@@ -23,7 +23,7 @@ def language_choices(codes) -> list:
 _MODEL = re.compile(r"^(/|https?://)[^\s]+$")
 _ENTITY = re.compile(r"^([a-z_]+)\.[a-z0-9_]+$")
 
-LINKS = {"sun": ("sun",), "snow": ("binary_sensor", "input_boolean"), "weather": ("weather",), "bus": ("sensor",), "bus_against": ("sensor",),
+LINKS = {"sun": ("sun",), "snow": ("binary_sensor", "input_boolean", "sensor"), "weather": ("weather",), "bus": ("sensor",), "bus_against": ("sensor",),
     "lock": ("lock",),
     "car": ("device_tracker",),
     "garage": ("cover",),
@@ -59,7 +59,8 @@ def clean(raw: dict | None) -> dict:
     return {"home": raw.get("home") if raw.get("home") in HOMES else "automatic",
             "profile": raw.get("profile") if raw.get("profile") in PROFILES else "automatic",
             "mqtt_url": broker_url(raw.get("mqtt_url")),
-            "language": language, "model_url": str(raw.get("model_url") or "").strip(), "links": clean_links(raw.get("links"))}
+            "language": language, "model_url": str(raw.get("model_url") or "").strip(), "links": clean_links(raw.get("links")),
+            **({"save_changes": True} if raw.get("save_changes") is True else {})}   # only when it is chosen: a home without it has the same answer as before
 
 
 def clean_links(raw) -> dict:

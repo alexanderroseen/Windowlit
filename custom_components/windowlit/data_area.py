@@ -202,6 +202,21 @@ async def prepare(hass):
         running["data_view"].key = key
     else:
         running["data_key"] = key
+    await _changes(hass, running)
+
+
+async def _changes(hass, running):
+    """The setting "save_changes": every change goes to a small file of its own instead of writing the whole home again (store.py). Off until it is chosen."""
+    from .const import DOMAIN
+    entries = hass.config_entries.async_entries(DOMAIN)
+    on = bool(entries) and entries[0].options.get("save_changes") is True
+    await running["lager"].keep_changes(running["store"].path, on)
+    if running["lager"].keeps_changes and "finish" not in running:
+        from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+
+        async def finish(_event):
+            await running["lager"].finish()
+        running["finish"] = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_FINAL_WRITE, finish)
 
 
 def register(hass):

@@ -29,6 +29,10 @@ import { say, why, byName } from "./lang.js";
 import { HANG, canRaise, hangs } from "./wall-items.js";
 import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
+import { CatalogueDrag } from "./catalogue-drag.js";
+import { hiddenText, seasonField, seasonHtml } from "./item-season.js";
+import { pose } from "./movable-thing.js";
+import { bothPlaces, oneIfItMust, placesClick, placesField, placesHtml, takeUp } from "./two-places-form.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3a2 2 0 0 0-2 2v2H6v-2a2 2 0 0 0-2-2zm-2 2a2 2 0 0 1 4 0v4h12v-4a2 2 0 0 1 4 0v6h-2v1h-2v-1H6v1H4v-1H2z"/></svg>';
 const TURN = 15, LAMP_ITEM = /^(lampa_|takarm_|kronan_|armatur_)/;
@@ -94,7 +98,7 @@ export default {
     const after = k._fmAfter; k._fmAfter = null; this.wallAt = null;
     if (this.admin) {
       this.tangAc = new AbortController();
-      this.buildRow(); this.furnish = new Furnish(this); if (!k._roofSeen) this.roofWatch();
+      this.buildRow(); this.furnish = new Furnish(this); this.catalogueDrag = new CatalogueDrag(this); if (!k._roofSeen) this.roofWatch();
       if (k.dataset.design === "2") Promise.all([import("./wall-view.js"), import("./rule-fields.js")]).then(([v, r]) => { if (this.stop_) return; this.vv = new v.WallView(this); this.rg = new r.Rules(this); if (this.wallAt) { this.vv.resume(this.wallAt); this.wallAt = null; } }).catch(console.error);
 
       k.shadowRoot.addEventListener("keydown", (e) => this.tangent(e), { signal: this.tangAc.signal });
@@ -117,6 +121,7 @@ export default {
     if (this.tangAc) this.tangAc.abort();
     if (k._pressHook === this.hook) k._pressHook = null;
     clearTimeout(this.stm); this.cornerClose(); if (this.gh) { this.gh.stop(); this.gh = null; }
+    this.catalogueDrag?.end();
     if (this.furnish) { if (!k._fmBuilding) this.furnish.leave(true); this.furnish.teardown(); } if (this.vv) this.vv.teardown();
     this.clearRatio();
     if (this.admin) k._ovTakeAway("items");
@@ -312,6 +317,7 @@ export default {
   chooseBase(n) {
     const k = this.k;
     if (!n || !canBeMoved(k._data, n)) return this.notify("That cannot be changed here. Walls, doors, windows and lights have their own tools – tap a piece of furniture or an item on the plot.");
+    if ((k._data.planItems || {})[family(k._data, n)[0]]?.second && canBeHidden(k._data, n)) return this.swapOut(n);   // the house's own thing with two places: both are changed in the same panel
     this.modelRefDraft(n);
   },
   sensorOn(n) {
@@ -415,6 +421,7 @@ export default {
     }
     const all = [...(moved.g ? [moved] : []), ...M.follow, ...goes].filter((q) => q.from && q.to && !stays(q.from, q.to)).map((q) => ({ ...q, size: q.size || furnitureMeasure(d, q.g) })).filter((q) => q.size);
     M.follow.push(...goes);
+    this.k._lfL?.itemsGo(this.k, M, L, [...(moved.id ? [moved] : []), ...Object.keys(M.poster).map((id) => ({ id, now: M.poster[id] }))], moved.id);
     if (all.length) for (const [id, f] of Object.entries(L)) {
       if (!FM_ID.test(id) || !lies(f) || f.hidden || id === moved.id || id in M.poster) continue;
       const p = at(f), form = { d: [cornerWorld({ ...f, ...p })], cc: 0.1, s: 0 }, q = all.find((x) => carried(form, x.size, x.from, x.to)); if (!q) continue;
@@ -507,7 +514,7 @@ export default {
   copy() {
     const u = this.draft, k = this.k; if (!u || !u.type || this.busy()) return this.notify("Select a piece of furniture first (tap it), then Copy.");
     if (u.type === "modelRef") this.clipboard = { id: u.id, modelRef: u.modelRef, nameLabel: u.copyOf ? u.nameLabel : k._itemsName(u.modelRef), x: u.x, z: u.z, y: u.y, aimDir: u.aimDir, b: u.m[0] / 100, d: u.m[1] / 100 };
-    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: { ...this.lampField(u, true), ...(hangs(TYPES[u.type]) || this.raised(u) ? { height: u.height } : {}) }, x: u.x, z: u.z, y: u.y, b: u.m[0] / 100, d: u.m[1] / 100 };
+    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: { ...(u.season ? { season: u.season } : {}), ...this.lampField(u, true), ...(hangs(TYPES[u.type]) || this.raised(u) ? { height: u.height } : {}) }, x: u.x, z: u.z, y: u.y, b: u.m[0] / 100, d: u.m[1] / 100 };
     this.draw(); this.notify(say("{a} copied. Tap Paste (Ctrl+V) – in this room or another.", { a: this.clipboard.nameLabel }));
   },
   duplicate() {
@@ -520,7 +527,8 @@ export default {
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || Math.abs(s.y - u.y) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
-    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || !f.pot !== !u.pot || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005);
+    const f = this.layer()[u.id], p = bothPlaces(u); if (f && (JSON.stringify(f.second) !== JSON.stringify(p.second) || (u.atSecond && ["x", "z", "aimDir"].some((n) => (f[n] || 0) !== (p[n] || 0)) || (u.atSecond && Math.abs(settle(this.k._data, f).y - p.y) > 0.0005)))) return true;
+    return !f || (u.atSecond ? ["nameLabel", "link", "glb"] : ["x", "z", "aimDir", "nameLabel", "link", "glb"]).some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || !!u.seasonAll || JSON.stringify(f.season) !== JSON.stringify(u.season) || !f.pot !== !u.pot || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005 && !u.atSecond);
   },
   paste() {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
@@ -591,7 +599,7 @@ export default {
     const u = this.draft, t = TYPES[type]; if (!u || !t) return;
     const first = u.fresh && !u.replaces && !copyOf && !u.previousType && t.lm;
     const previous = u.type ? TYPES[u.type] : null;
-    u.type = type;
+    u.type = type; oneIfItMust(u);
     if (!keep || !u.m) u.m = t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();
     if (!u.nameLabel || (previous && [previous.nameLabel, say(previous.nameLabel)].includes(u.nameLabel)) || (!keep && this.lampAutoName(u))) u.nameLabel = say(t.nameLabel);   // the name is the home's own from now on, so it starts in its language
@@ -611,7 +619,7 @@ export default {
     const f = settle(this.k._data, this.layer()[id]); if (!f) return;
     if (f.copyOf) return this.modelRefDraft(f.copyOf, { id, fresh: false, copyOf: true, nameLabel: f.nameLabel, x: f.x, z: f.z, y: f.y, aimDir: f.aimDir });
     this.base = null; this.clearRatio();
-    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]); this.raiseFill(this.draft, TYPES[f.type]); this.draft.startY = this.draft.y;
+    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f)), this.k._lfL?.itemPlace(this.k, id, f)); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]); this.raiseFill(this.draft, TYPES[f.type]); this.draft.startY = this.draft.y; takeUp(this.k, this.draft); if (this.draft.atSecond) this.assignUnderlay(this.draft);
     for (const m of this.k._meshPerName[id] || []) m.visible = false;
     this.concealedOwnOne = id;
     this.showRatio(); this.k._collisionStart(); this.furnish.begin(); this.draw(true);
@@ -626,7 +634,7 @@ export default {
     if (this.sensorOn(n)) return;
     const k = this.k, b = this.famBox(n); if (!b) return;
     const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), own = (k._data.planItems || {})[family(k._data, n)[0]], type = own && TYPES[own.type] ? own.type : guessType(n), cm = (v) => Math.max(1, Math.round(v * 100));
-    if (own && type === own.type && family(k._data, n).length === 1) return this.fresh({ replaces: n, ...JSON.parse(JSON.stringify(own)) });   // the house's own thing: the same shape, size, colours and direction to go on from
+    if (own && type === own.type && family(k._data, n).length === 1) return this.fresh(takeUp(k, { replaces: n, ...JSON.parse(JSON.stringify(own)) }));   // the house's own thing: the same shape, size, colours and direction to go on from
     this.fresh({ replaces: n, type, nameLabel: k._itemsName(n), x: c.x, z: c.z, y: b.min.y, m: [cm(s.x), cm(s.z), cm(s.y)], f: TYPES[type].f.slice() });
   },
 
@@ -685,7 +693,7 @@ export default {
   floorUnder(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true, y: u.y, without: this.k._meshPerName[u.id] || [] }); return g ? g.y : 0; },
   relocate(forward, right) {
     const u = this.draft, k = this.k; if (!u || !u.type || k._readStop("fm", u.id)) return;
-    const f = k._finAimDir("forward"), s = k._finStep();
+    const f = k._finAimDir("forward"), s = k._finStep(); u.wound = null;
     u.x += (f.x * forward - f.z * right) * s; u.z += (f.z * forward + f.x * right) * s;
     this.land(true); this.showRatio(); this.draw(); this.furnish.iImage(); k._finShow("fm", u.id);
     this.notify(this.placeText());
@@ -724,7 +732,9 @@ export default {
       geo.setAttribute("position", new THREE.Float32BufferAttribute(part.p.map((v) => v / 100), 3)); geo.setIndex(part.i);
       const ng = geo.toNonIndexed(); geo.dispose(); ng.computeVertexNormals();
       g.add(new THREE.Mesh(ng, new THREE.MeshLambertMaterial(Object.assign({ color: material[part.m].c, side: THREE.DoubleSide }, material[part.m].o ? { transparent: true, opacity: material[part.m].o } : {}, part.po ? { polygonOffset: true, polygonOffsetFactor: -part.po, polygonOffsetUnits: -2 * part.po } : {}))));
+      if (part.r) g.children.at(-1).userData.r = part.r;
     }
+    pose(this.k, u, g.children);   // open, shut or half way as it is at home, and not every way at once
     return g;
   },
   showRatio() {
@@ -736,14 +746,14 @@ export default {
       this.ratio.position.set(u.x, u.y, u.z); this.ratio.rotation.y = ((u.aimDir || 0) * Math.PI) / 180; this.ratio.updateMatrixWorld(true);
     } else {
       old.push(this.ratio);
-      const g = this.buildRatio(onFloor(k._data, u), this.rugs(u));
+      const g = u.wound && this.woundRatio ? this.woundRatio(u) : this.buildRatio(onFloor(k._data, u), this.rugs(u));
       k._scen.add(g); this.ratio = g;
     }
 
     const q = this.furnish.measure(), m = new THREE.Group(), l = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-q.b / 2, 0, -q.d / 2), new THREE.Vector3(q.b / 2, q.h, q.d / 2)), 0xefe4d0);
     l.material.depthTest = false; l.renderOrder = 999; m.add(l); m.position.set(q.x, q.y1, q.z); m.rotation.y = (q.aimDir * Math.PI) / 180;
     if (u.corner || this.cornerEd) { this.hose(l); m.clear(); m.position.set(0, 0, 0); m.rotation.y = 0; m.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cornerWorld(u).map((p) => new THREE.Vector3(p[0], p[1] + u.m[2] / 200, p[2]))), l.material.clone())); m.children[0].renderOrder = 999; }
-    k._scen.add(m); this.mark = m; this.withShow();
+    m.visible = !u.wound; k._scen.add(m); this.mark = m; this.withShow();
     for (const x of old) this.hose(x);
     k._drawNow();
   },
@@ -765,11 +775,12 @@ export default {
   async save() {
     const u = this.draft; if (!u || !u.type || this.busy()) return;
     if (u.type === "modelRef") return this.saveModelRef();
+    if (u.wound) return this.plantLamp().then((m) => m.saveWound(this));
     const nameLabel = String(u.nameLabel || "").trim().slice(0, 60);
     if (!nameLabel) { this.notify("Give the object a name."); const f = this.panel.querySelector("[data-f=nameLabel]"); if (f) f.focus(); return; }
     const link = String(u.link || "").trim();
     if (link && !/^https?:\/\/[^\s"<>]{1,290}$/i.test(link)) { this.notify('The link must start with https:// and have no spaces or the characters " < > (or leave it empty).'); return; }
-    const entry = { type: u.type, nameLabel, x: Math.round(u.x * 100) / 100, z: Math.round(u.z * 100) / 100, y: u.y, aimDir: u.aimDir || 0, m: u.m.map((v) => (TYPES[u.type].lm ? Math.max(0.5, Math.round(v * 10) / 10) : Math.round(v))), f: u.f.slice(0, 2), ...this.lampField(u) };
+    const entry = { type: u.type, nameLabel, ...bothPlaces(u), m: u.m.map((v) => (TYPES[u.type].lm ? Math.max(0.5, Math.round(v * 10) / 10) : Math.round(v))), f: u.f.slice(0, 2), ...this.lampField(u) };
     if (link) entry.link = link;
     if (u.replaces) entry.replaces = u.replaces;
     if (u.glb) entry.glb = u.glb;
@@ -777,6 +788,7 @@ export default {
     if (TYPES[u.type].modeKey === "roof" && this.raised(u)) entry.raised = true;
     if (u.neighbour) entry.neighbour = true;
     if (u.pot) entry.pot = true;
+    if (u.season) entry.season = u.season;
     if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
@@ -797,7 +809,7 @@ export default {
     if (u.fresh) remember(u.type);
     this.saving = false; this.draft = null; this.concealedOwnOne = null; this.withDone(); Object.assign(before, M.before);
     this.undoBars(say(u.fresh ? (u.replaces ? "Replaced {a}" : "Added {a}") : "Changed {a}", { a: u.fresh && u.replaces ? tiny(this.k._itemsName(u.replaces)) : nameLabel }) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
-    await this.rebuild(say(u.fresh ? (u.replaces ? "{a} has replaced the old one – shown on all screens." : "{a} added – shown on all screens.") : "{a} saved – shown on all screens.", { a: nameLabel }) + " " + (!isLampItem(entry.type) ? say("If you want a photo as a surface: Custom surfaces → tap the item.") : entry.ent ? say("Connected to {a}.", { a: this.k._name(entry.ent) }) : say("Not connected.")) + this.errorText(withError), true);
+    await this.rebuild(say(u.fresh ? (u.replaces ? "{a} has replaced the old one – shown on all screens." : "{a} added – shown on all screens.") : "{a} saved – shown on all screens.", { a: nameLabel }) + " " + (!isLampItem(entry.type) ? say("If you want a photo as a surface: Custom surfaces → tap the item.") : entry.ent ? say("Connected to {a}.", { a: this.k._name(entry.ent) }) : say("Not connected.")) + (entry.season ? " " + hiddenText(this.k, entry.season) : "") + this.errorText(withError), true);
   },
   async takeAway(id) {
     const f = this.layer()[id]; if (!f || this.busy() || this.k._readStop("fm", id)) return;
@@ -878,7 +890,8 @@ export default {
     if (a === "cancel") { const l = this.last(); this.cancel(); return l || this.notify("Cancelled. Nothing has changed."); }
     if (a === "including") { this.withOn = !this.withOn; this.draw(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify(this.withOn ? "Tap the furniture that should come along." : "Now a tap moves the furniture again."); }
     if (a === "medslapp") { this.withClear(); this.withOn = false; this.draw(); this.k._drawNow(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify("Only one piece of furniture is moved."); }
-    if (/^(tabort|bytut|hide|byttyp|duplicate)$/.test(a) && this.withStop()) return;
+    if (/^(tabort|bytut|hide|byttyp|duplicate|place-.+)$/.test(a) && this.withStop()) return;
+    if (/^place-/.test(a) && this.draft) { const t = placesClick(this.k, this.draft, a); this.assignUnderlay(this.draft); this.showRatio(); this.draw(); const n = this.panel.querySelector(`[data-fm="${a === "place-away" ? "place-add" : this.draft.atSecond ? "place-2" : "place-1"}"]`); if (n) n.focus({ preventScroll: true }); return this.notify(`${say(t)} ${this.placeText()}`); }
     if (a === "tabort") return this.takeAway(this.draft.id);
     if (a === "tabortid") return this.takeAway(b.dataset.v);
     if (a === "others") { this.openUp(b.dataset.v); return forward(); }
@@ -910,6 +923,7 @@ export default {
     else if (f === "link") u.link = el.value;
     else if (f === "cat") u.iCatalog = el.checked;
     else if (f === "neighbour") { if (el.checked) u.neighbour = true; else delete u.neighbour; }
+    else if (seasonField(this.k, u, f, el) || placesField(this.k, u, f, el)) { if (done) this.draw(); return; }
     else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
     else if (this.lampOthers(f, el, done)) return;
     else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
@@ -933,7 +947,7 @@ export default {
     if (u && !u.type && u.lampItem) h = this.lampChoiceHtml(u);
     else if (u && !u.type) {
       h = `<h3 tabindex="-1">${u.replaces ? say("Replace {a}: what is it?", { a: esc(k._itemsName(u.replaces)) }) : say("Add object: what is it?")}</h3>
-        <p>Choose the shape that is most alike. You change size and colours in the next step.</p>${this.whatHtml(u)}`;
+        <p>Choose the shape that is most alike. You change size and colours in the next step.</p><p>Drag it into the picture, or tap it.</p>${this.whatHtml(u)}`;
       h += `<div class="fmk"><button type="button" data-fm="glb">Custom 3D model (.glb) …</button>${k._glbTidy ? `<button type="button" data-fm="glb-tidy">Clean up unused 3D models</button>` : ""}<button type="button" data-fm="cancel">Cancel</button></div>`;
     } else if (this.last()) {
       h = `<h3 tabindex="-1">${esc(u.nameLabel)}</h3><p class="fmplats">${esc(this.placeText())}</p>${k._readHtml("fm", u.id)}
@@ -979,7 +993,8 @@ export default {
         ${u.mark || u.neighbour ? `<label class="rad"><input type="checkbox" data-f="neighbour"${u.neighbour ? " checked" : ""}> Belongs to a neighbour</label>` : ""}
         ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
         ${this.gl ? this.gl.html(this, u) : ""}
-        ${this.lampConnectHtml(u)}
+        ${placesHtml(k, u)}${seasonHtml(k, u, this.withSeasonal().length)}
+        ${this.plantHtml(u)}${this.lampConnectHtml(u)}
         <fieldset><legend>Name and product</legend>
           <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
           <label>Link to the product (optional)<input type="url" maxlength="300" data-f="link" value="${esc(u.link || "")}" placeholder="https://" autocomplete="off"></label>

@@ -1,0 +1,76 @@
+show_room:
+  fields:
+    room:
+      required: true
+      selector:
+        area:
+    screen:
+      example: Kitchen tablet
+      selector:
+        text:
+          multiple: true
+show_message:
+  fields:
+    message:
+      required: true
+      example: The washing is done
+      selector:
+        text:
+          multiline: true
+    title:
+      example: Laundry room
+      selector:
+        text:
+    duration:
+      selector:
+        number:
+          min: 10
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    screen:
+      example: Kitchen tablet
+      selector:
+        text:
+          multiple: true
+start_screensaver:
+  fields:
+    screen:
+      example: Kitchen tablet
+      selector:
+        text:
+          multiple: true
+set_theme:
+  fields:
+    theme:
+      required: true
+      example: neon
+      selector:
+        select:
+          translation_key: theme
+          mode: dropdown
+          options:
+            - value: graphite
+              label: Graphite
+            - value: focus
+              label: Focus (always dark)
+            - value: neon
+              label: Neon (always dark)
+            - value: birch
+              label: Birch
+            - value: terracotta
+              label: Terracotta
+            - value: sketch
+              label: Sketch
+            - value: chosen
+              label: The chosen theme
+    duration:
+      example: "01:00:00"
+      selector:
+        duration:
+          enable_day: true
+    screen:
+      example: Kitchen tablet
+      selector:
+        text:
+          multiple: true

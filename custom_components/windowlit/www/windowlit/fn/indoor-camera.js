@@ -43,8 +43,15 @@ export class Inside {
     this.roof = new THREE.Group(); this.roof.name = "ga_innertak";
     for (const r of k._room || []) {
       if (!r.box) continue;
+      if (r.vault) {   // it follows the roof, and is open beside a loft
+        for (const { ring, y } of r.vault) {
+          const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ring.slice(2).flatMap((_, i) => [0, i + 1, i + 2].flatMap((n) => [ring[n][0], y[n], ring[n][1]])), 3)); g.computeVertexNormals();
+          const v = new THREE.Mesh(g, this.roofMat); v.userData = { room: r, ring, level: Math.max(...y) - Math.min(...y) < 0.01 }; v.receiveShadow = false; v.castShadow = false; this.roof.add(v);
+        }
+        continue;
+      }
       const [x1, z1, x2, z2] = r.box, m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), this.roofMat);
-      m.rotation.x = Math.PI / 2; m.position.set((x1 + x2) / 2, h, (z1 + z2) / 2); m.receiveShadow = false; m.castShadow = false;
+      m.rotation.x = Math.PI / 2; m.position.set((x1 + x2) / 2, h, (z1 + z2) / 2); m.receiveShadow = false; m.castShadow = false; m.userData = { room: r };
       this.roof.add(m);
     }
     k._scen.add(this.roof);

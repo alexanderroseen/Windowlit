@@ -78,7 +78,7 @@ export function moveMarker(card, atDraw) {
       for (const [id, part] of card._plantMesh) {
         box.setFromObject(part); if (box.isEmpty()) continue;
         const v = card._plantData && card._plantData[id];
-        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && v.nameLabel) || "Plant", box.min.y]);
+        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && (v.nameLabel || v.type)) || "Plant", box.min.y]);
       }
     }
     if (want.furnishings && card._data) {

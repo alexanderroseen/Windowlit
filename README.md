@@ -60,7 +60,17 @@ Choose between six colour themes. Four of them follow light and dark; Focus and 
 
 ![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](images/colours.webp)
 
-[Draw your home](HOWTO-DRAWING.md) · [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [The plot](docs/PLOT.md) · [Furniture and things](docs/FURNISH.md) · [Plants and the garden map](PLANTS.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
+[Draw your home](HOWTO-DRAWING.md) · [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [The plot](docs/PLOT.md) · [Furniture and things](docs/FURNISH.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
+
+## More to discover
+
+- **The garden.** Every plant on a map, with what to do this month and how many hours of sun it gets. [Plants and the garden map](PLANTS.md)
+- **Ride along with the robot vacuum.** See your home from the floor while it cleans. [The robot vacuum and the mower](docs/3D-VIEW.md#the-robot-vacuum-and-the-mower)
+- **What the cameras see.** A cone on the ground for each camera, and the places that none of them covers. [Cameras](docs/SECURITY.md#cameras)
+- **The Wi-Fi and Zigbee in your house.** Weak links, and what would happen if you moved an access point. [Networks](NETWORK.md)
+- **A more even temperature.** Which rooms are too warm or too cold, and what to turn. [The heat balance](docs/CLIMATE-AND-ENERGY.md#the-heat-balance)
+
+![The garden map: every plant of a made-up garden as a marker around the house](images/garden-map.webp)
 
 > Back up Home Assistant before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
 
@@ -118,7 +128,7 @@ Next: [draw more rooms](HOWTO-DRAWING.md) and [add furniture](docs/FURNISH.md).
 
 ## Add a card to a dashboard
 
-The sidebar page works without a dashboard. To add a card, edit a dashboard, choose **Add card → Manual**, paste the YAML and save.
+The sidebar page works without a dashboard. To add a card, edit a dashboard, choose **Add card → Manual**, paste the YAML and save. What you can set for each one is in [The cards and their settings](DASHBOARD.md#the-cards-and-their-settings).
 
 ```yaml
 type: custom:windowlit-card
@@ -185,6 +195,8 @@ This is left in your Home Assistant configuration folder:
 | Where | What |
 |---|---|
 | `/config/.storage/windowlit` | The drawing, furniture, object links and choices for all screens |
+| `/config/.storage/windowlit.changes` | The latest changes, with **Save only what changed**. It belongs together with `windowlit` |
+| `/config/.storage/windowlit.before_changes` | Your home as it was when that setting was first used |
 | `/config/.storage/windowlit.settings` | The settings from Devices & services |
 | `/config/windowlit/data` | Your own house files and pictures |
 | `/config/windowlit/files` | Uploaded 3D models |

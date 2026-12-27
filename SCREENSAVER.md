@@ -4,7 +4,22 @@ The screensaver turns a Windowlit card into a calm wall display. The house fills
 
 ![The screensaver: the house in the evening with a clock, the weather and when the washing is done](images/screensaver.webp)
 
-## Turn it on
+## Over whichever page is open
+
+Do you want the house to come up wherever you are, also over a page with only the quick card or with other cards? Choose it for each screen:
+
+1. Open **Settings → Screensaver** in the 3D card, or **More → Settings** on the dashboard.
+2. Under **The house over the page that is open**, choose after how many minutes: 1, 2, 5, 10 or 30. From the start it is **Never**.
+
+A press, a key or a click closes it, and nothing below is pressed. You are back where you were, and the page is not loaded again. The time begins again when you touch the screen or change page.
+
+It does not start while a dialog or a menu is open, something is not saved, somebody writes, a film plays or the page is edited, and not on the pages under Home Assistant's own **Settings** and **Developer tools**. A camera without sound does not stop it. When a dialog opens or an automation changes page, it closes so that you see it.
+
+It comes instead of the [large text on the dashboard](DASHBOARD.md) on that screen, and never on a page that has a card with `modeKey: idle`. The choice is kept in the browser.
+
+## A page of its own
+
+This is for a tablet that always shows the same page.
 
 Create a separate dashboard view for the tablet and add this card:
 
@@ -36,7 +51,11 @@ A part is only visible when it has something to show.
 
 **Open and unlocked** uses the same list as **Check**. If you hide an item there, it is hidden here too.
 
-**Flag day** and **flag pole** follow the country that is set in Home Assistant.
+![The screensaver when the garage door is open: it is marked in the house and said in words](images/screensaver-garage.webp)
+
+![The screensaver when the front door is open: it is marked in the house and said in words](images/screensaver-door.webp)
+
+**Flag day** and **flag pole** follow the country that is set in Home Assistant. The flag goes up at sunrise and down at sunset. It points where the wind blows and hangs or stands out by its strength, from a wind sensor of your own or else the weather.
 
 | Country | Flag days |
 |---|---|
@@ -78,6 +97,9 @@ vila_wind: true
 These two features are for the normal card, without `modeKey: idle`. Find them under **Settings → Screensaver**.
 
 - **Idle and doorbell** (on from the start on tablets): after 2 minutes without input the card returns to the start view. Between 22:00 and 06:00 the screen is dark and the first tap only wakes it. When a doorbell with a camera rings, its picture is shown for 30 seconds.
+
+![Somebody rings: the picture of the camera at the entrance lies over the house](images/doorbell.webp)
+
 - **Rotate the house when idle** (off from the start): the house turns once every 8 minutes. It needs **Idle and doorbell**. It stands still at night, with reduced motion and when someone touches the screen. It is heavy for a weak tablet.
 
 ## Limits
@@ -86,3 +108,31 @@ These two features are for the normal card, without `modeKey: idle`. Find them u
 - Night times follow the clock of the device.
 - A heavy 3D scene uses battery and makes a small tablet warm. If it struggles, turn off the sky and weather effects or use the quick card.
 - If the screensaver cannot start, the card shows a message and tries again the next time it is idle.
+
+## Let an automation show something
+
+An automation can show a room, a message, the screensaver or a theme on a screen. It only shows: nothing in the home is controlled. It is off from the start, and a screen without a name never shows anything.
+
+1. On the screen: open **Settings → Screensaver** in the 3D card, or **More → Settings** on the dashboard, and write a name under **Shown by automations**, for example `Kitchen tablet`. For a kiosk browser you can put the name in its start address instead: `?windowlit_screen=Kitchen%20tablet`.
+2. In the automation: add the action **Windowlit: Show a message**, **Show a room**, **Start the screensaver** or **Show a theme**. Leave **Screen** empty for every screen that has a name.
+
+```yaml
+action: windowlit.show_message
+data:
+  title: Laundry room
+  message: The washing is done
+  screen: Kitchen tablet
+```
+
+![A message from an automation lies over the house until somebody closes it](images/screen-message.webp)
+
+| Action | What happens |
+|---|---|
+| `windowlit.show_room` | The drawn room that belongs to the area is shown in the 3D view or on the dashboard. On a page without Windowlit the 3D view is opened. |
+| `windowlit.show_message` | The message lies over the page until somebody closes it, and is read aloud by a screen reader. With `duration` (10 to 3600 seconds) it goes away by itself, but never before there is time to read it. |
+| `windowlit.start_screensaver` | The house comes up until somebody touches the screen. |
+| `windowlit.set_theme` | Another colour theme is shown: `graphite`, `focus`, `neon`, `birch`, `terracotta` or `sketch`, or `chosen` to go back. With `duration` (`"01:00:00"`) it goes back by itself, else it stays until another one comes, somebody chooses a theme on the screen or the page is loaded again. It goes before every other choice, also `look:` in a card, and is not saved. |
+
+A room and the screensaver wait for nobody: they are left out while a drawing is not saved, a dialog is open, somebody writes or a film plays. A message interrupts nothing, so it always comes.
+
+A room or a screen that does not exist stops the automation with an error that says which ones there are. A screen that is only switched off does not. An account that may only read cannot use the actions, but its screen can show what they send. Everyone who sees the screen can read the message.

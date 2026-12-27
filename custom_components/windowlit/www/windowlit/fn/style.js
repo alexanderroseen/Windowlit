@@ -1,5 +1,5 @@
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
-import { measuresOn, sceneLookOf, wear } from "./themes.js";
+import { measuresOn, sceneLookOf, screenMode, setMode, wear } from "./themes.js";
 
 
 
@@ -53,21 +53,15 @@ export const STYLE_PARTS = `
 `;
 
 
-const LS_THEME = "sg_hus_tema";
-let pickedTheme = null;
 
 
 export const TIME_COLOR = {"motion": "#c4cfdc", "cctv": "#a59c8f", "opening": "#ff7d5c", "read": "#ff9a80", "light": "#ffb54a", "atHome": "#7ee0a8", "robot": "#d4b0ff", "alarm": "#ff6b6b", "weather": "#9aa3b8", "bus": "#ffffff", "just": "#efe4d0", "network": "#9fd3a8"};
 export const WEATHER_COLOR = {"snow": "#ffffff", "ash": "#ffd84d", "rain": "#6fb3ff", "cloud": "#9aa3b8"};
+/** px for a metre when a drawing is seen from furthest away: a plot of 130 m on a phone. */
+export const DRAWING_LEAST = 3;
 export const DRAWING_COLOR = { current: "#efe4d0", bg: "#0f0d0b", dark: "#171512", green: "#7ee2a8", text: "#ddd5c8" };
-export function themeChoice() {
-  if (pickedTheme === null) { let v = ""; try { v = localStorage.getItem(LS_THEME); } catch (e) {   } pickedTheme = v === "bright" || v === "ljust" ? "bright" : v === "isDark" || v === "morkt" ? "isDark" : "auto"; }
-  return pickedTheme;
-}
-export function saveTheme(v) {
-  pickedTheme = v === "bright" || v === "isDark" ? v : "auto";
-  try { if (pickedTheme === "auto") localStorage.removeItem(LS_THEME); else localStorage.setItem(LS_THEME, pickedTheme); } catch (e) {   }
-}
+/** Light or dark on this screen: kept in themes.js, where the dashboard and the quick card read it too. */
+export const themeChoice = screenMode, saveTheme = setMode;
 
 
 export function themeFrom(hass, config) {
@@ -206,7 +200,7 @@ export const CARD_CSS = `
   .fnval select:focus-visible,.fnval input:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .fnval button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}
   .fnom{margin:8px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs);line-height:1.4}
-  .prestanda{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.82);color:var(--sg-text);font:13px/1.35 ui-monospace,Consolas,monospace;padding:6px 8px;border-radius:var(--sg-r);pointer-events:none;z-index:1}
+  .prestanda{position:absolute;right:66px;bottom:10px;background:rgba(0,0,0,.82);color:var(--sg-text);font:13px/1.35 ui-monospace,Consolas,monospace;padding:6px 8px;border-radius:var(--sg-r);pointer-events:none;z-index:1}
   .kort.smal .prestanda{bottom:auto;top:64px}
   .med{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;pointer-events:none}
   .med[hidden]{display:none}

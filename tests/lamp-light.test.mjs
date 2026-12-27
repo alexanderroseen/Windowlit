@@ -178,3 +178,9 @@ test('a dark floor keeps its colour by day, and is readable when it is lit at ni
   assert.ok(slate.every((v) => v < 0.3) && Math.abs(Math.max(...night) - 0.42) < 1e-9, 'slate');
   const lit = night.map((v, i) => v * [0xdc, 0xbd, 0x90][i]); assert.ok(Math.max(...lit) - Math.min(...lit) < 8, 'slate is grey in the evening too, not brown'); assert.deepEqual(share('#2e2b2a'), night, 'the light map is as before'); assert.deepEqual(share('#dcbd90', 0), [1, 1, 1], 'pale parquet is the same');
 });
+
+test('in the dark Sketch every floor is the same paper: the light sheet is made again without the colour of the floor, and with it when the theme is left', async () => {
+  const { LightMap } = await import(W + 'fn/light-map.js'), k = { _data: { object: [], material: {} }, _lightShadow: false }, m = new LightMap(k), sent = []; m.w = { postMessage: (j) => sent.push(j) };
+  const ask = async () => { m.update([{ f: 1, c: [1, 0.6, 0.3], p: [[1, 0.1, 1]] }], [[0, 0, 3, 3]], 0, 1); await new Promise((r) => setTimeout(r, 130)); };
+  await ask(); k._lookIs = { glazes: true }; await ask(); await ask(); k._lookIs = null; await ask(); assert.deepEqual(sent.map((j) => !!j.maps[0].back), [true, false, true]);
+});

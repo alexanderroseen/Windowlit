@@ -6,6 +6,8 @@ import { asNew } from "./old-words.js";
 import { linked, fabrics } from "./inred-ha.js";
 import { LM_TYPES, LAMP_FIELD, validGround, validOnesLampField, lampParts, shapesFor } from "./lamp-build.js";
 import { outdoorTemplates } from "./outdoor-templates.js";
+import { validSeason } from "./seasonal-objects.js";
+import { validSecond } from "./two-places.js";
 
 export const FM_KEY = "sg_foremal", CAT_KEY = "sg_katalog";
 export const FM_ID = /^fm_[a-z0-9]{4,24}$/, CAT_ID = /^kat_[a-z0-9]{4,24}$/;
@@ -55,8 +57,8 @@ export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t
 for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
   [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"], [["sensor", "binary_sensor"], "appliance"],
   ["binary_sensor", "bed fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
-/** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. */
-export const linksOf = (t) => (t ? [].concat(t.linking || (t.lm || t.group === "Lighting" ? "light" : [])) : []);
+/** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. A lamp can also be on a smart wall switch or in a smart plug: then its switch is the lamp. */
+export const linksOf = (t) => (t ? t.lm || t.group === "Lighting" ? [...new Set([].concat(t.linking || "light", "switch"))] : [].concat(t.linking || []) : []);
 /** A sensor, a valve or a tracker says how a thing is. It is not a lamp: nothing shines because it is on. */
 export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera|device_tracker)\./.test(ent || "");
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
@@ -115,6 +117,13 @@ export function validOnesColors(f) { return Array.isArray(f) && f.length >= 1 &&
 
 export const nameError = (x) => (typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) && "the name is missing or too long";
 
+/** What can stand in one of two places: a thing on the floor or the ground. A lamp shines where it is, what hangs has its wall or its ceiling, and a plant is drawn again with the season. */
+const ONE_PLACE = /^(robotMower|mowZone|curtain|openCurtain|pool|groundSourceHeatPump|fence|plankDeck|deckStep|deckRail|yardManhole)$|stair/i;
+export const canStandInTwo = (type) => { const t = TYPES[type]; return !!t && !ONE_PLACE.test(type) && !t.lm && !t.seasons && !t.line && !t.mount && t.group !== "Lighting" && !["roof", "height"].includes(t.modeKey); };
+const FIELDS = new Set(["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", "season", "second", ...LAMP_FIELD]);
+/** A thing without the fields that are not known here, from a script or a newer version: it is drawn as far as it is understood. The saved thing is not touched. */
+export const understood = (x) => (x && typeof x === "object" && x.type ? Object.fromEntries(Object.entries(x).filter(([k]) => FIELDS.has(k) || k === "open" || k === "ground" || k === "entity")) : x);
+
 export function validItems(id, x) {
   if (typeof id !== "string" || /^(__proto__|constructor|prototype)$/.test(id)) return "invalid id";
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
@@ -146,10 +155,12 @@ export function validItems(id, x) {
   if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "invalid replaced object";
   if ("raised" in x && x.raised !== true) return "invalid height";
   if ("neighbour" in x && x.neighbour !== true) return "invalid owner";
+  if ("season" in x && !validSeason(x.season)) return "invalid months";
+  if ("second" in x && !(validSecond(x.second) && canStandInTwo(x.type))) return "invalid second place";
   if ("pot" in x && !(x.pot === true && POTTED.has(x.type))) return "invalid pot";
   const curtain = ["curtain", "openCurtain", "hotTub"].includes(x.type) && typeof x.open === "boolean", ground = x.type === "groundSourceHeatPump" && "ground" in x;
   if (ground && !validGround(x.ground)) return "invalid choice of what is in the ground";
-  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", ...LAMP_FIELD].includes(k))) return "unknown field";
+  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !FIELDS.has(k))) return "unknown field";
   return true;
 }
 
@@ -437,7 +448,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : undefined)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : f.by?.t)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
     const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
   for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && tint[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
@@ -537,7 +548,7 @@ function houseFurniture(d) {
   for (const [id, f] of items) {
     if (!drawn.has(id)) continue;
     nameLabel[id] = f.nameLabel;
-    if (taken.has(id) || STAYS.test(f.type) || (String(lamp[id] || "").startsWith("light.") && !/(table|floor)lamp$|^lightPole$/i.test(f.type))) continue;
+    if (taken.has(id) || (STAYS.test(f.type) && !(f.type === "car" && f.second)) || (String(lamp[id] || "").startsWith("light.") && !/(table|floor)lamp$|^lightPole$/i.test(f.type))) continue;
     const g = (RUG_LIKE.test(f.type) ? "item_matta_" : "item_") + id.slice(3); more[g] = [id]; nameLabel[g] = f.nameLabel;
   }
   // a group that the home named itself, without a name to read, is called what its first item is called, and +2 when there are two more
@@ -559,7 +570,10 @@ function planItemsNow(items, move, hidden) {
 }
 
 const MAX_LAMPS = 5000;
+/* The house as it was built, also when something stands in its second place at the moment. */
+const atFirst = (d) => (d && (d.object || []).some((o) => o.at) ? { ...d, object: d.object.map((o) => (o.at ? { ...o, d: o.first, at: 0, first: undefined } : o)) } : d);
 export function layerOn(house, layer, season) {
+  house = atFirst(house);
   const { d, nameLabel } = houseFurniture(house);
   const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, onFloor(d, settle(d, f))]);   // on a slope: where the ground is now, the saved place is untouched
   if (!d || !poster.length) return { d, nameLabel, hiddenOnes: new Set(), count: 0, relocated: {} };
@@ -612,6 +626,7 @@ export function layerOn(house, layer, season) {
     for (const k in m) if (!material[k]) material[k] = m[k];
     if (BINS.has(f.type)) o.bin = f.nameLabel;
     if (AIRY.has(f.type)) o.airy = true;
+    if (f.season) o.season = f.season;
     freshOnes.push(o); nameLabel[id] = f.nameLabel;
     if (f.ent && !["curtain","openCurtain"].includes(f.type)) linksOf(TYPES[f.type])[0] === "media_player" && !workOf(f.type) ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
   }

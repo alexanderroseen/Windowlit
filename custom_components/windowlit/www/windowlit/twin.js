@@ -274,7 +274,7 @@ function strikeTogether(keyName, v, validOnes) {
 }
 
 export function importAll(card, button) {
-  if (!card.isAdmin()) { card._message("Only an administrator can load a twin file."); setTimeout(() => card._message(""), 3000); return; }
+  if (!card.isAdmin()) { card._message("Only an administrator can change this."); setTimeout(() => card._message(""), 3000); return; }
   const rotation = card.shadowRoot;
   let inp = rotation.querySelector("input.tvfil");
   if (!inp) {

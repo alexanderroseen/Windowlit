@@ -11,7 +11,8 @@ import { guestOn, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
 import { TEXT as MACHINE, doneList } from "./done.js";
-import { hhmm, listCard, loadLanguage, loc, t } from "./lang.js";
+import { dateText, hhmm, listCard, loadLanguage, t, zoneOf } from "./lang.js";
+import { daysFrom, sameDay } from "./night-hours.js";
 
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
 const GAP = 3 * H, AWAY_MIN = 30 * MIN, KEEP = 30 * MIN;
@@ -378,11 +379,11 @@ export class Away {
   // ---------- the words ----------
   T(s, v) { return t(this.o.hass(), s, v); }
   time(at) {
-    const h = this.o.hass(), now = new Date(), d = new Date(at), k = hhmm(h, d); if (d.toDateString() === now.toDateString()) return k;
-    const y = new Date(now); y.setDate(y.getDate() - 1); if (d.toDateString() === y.toDateString()) return this.T("yesterday {k}", { k });
-    return `${d.toLocaleDateString(loc(h), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "")} ${k}`;
+    const h = this.o.hass(), k = hhmm(h, new Date(at)), days = daysFrom(new Date(), at, zoneOf(h)); if (days === 0) return k;
+    if (days === -1) return this.T("yesterday {k}", { k });
+    return `${dateText(h, at, { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "")} ${k}`;
   }
-  span(a, b) { return this.T("{a}–{b}", { a: this.time(a), b: new Date(a).toDateString() === new Date(b).toDateString() ? hhmm(this.o.hass(), b) : this.time(b) }); }
+  span(a, b) { return this.T("{a}–{b}", { a: this.time(a), b: sameDay(a, b, zoneOf(this.o.hass())) ? hhmm(this.o.hass(), b) : this.time(b) }); }
   long(v) { const m = Math.round(v / MIN); return m < 60 ? this.T("{n} min", { n: Math.max(1, m) }) : m < 48 * 60 ? this.T("{n} h", { n: Math.round(m / 60) }) : this.T("{n} days", { n: Math.round(m / 1440) }); }
   when(r) {
     if (r.end === null) return `${this.T("since {a}", { a: this.time(r.t) })} · ${this.long(Date.now() - r.t)}`;

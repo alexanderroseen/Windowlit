@@ -157,7 +157,7 @@ export function checkFurniture(rows, plan, { fix, bad, length, scale = 1, shift 
 
     // its floor and its room
     const wanted = q.room == null ? null : plan.room.find((r) => key(r.nameLabel || "") === key(q.room) || r.id === String(q.room)), n = Number(q.floor), given = q.floor != null && q.floor !== "";
-    let storey = given ? (Number.isFinite(n) ? round(n) - lowest : ground[String(q.floor).trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? NaN) : wanted ? wanted.storey || 0 : 0;
+    let storey = given ? (Number.isFinite(n) ? round(n) - lowest : (ground[String(q.floor).trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? NaN) - lowest) : wanted ? wanted.storey || 0 : 0;
     if (!Number.isFinite(storey)) { bad("{a}: the floor {b} is not a number. The ground floor is 0.", { a: q.label, b: String(q.floor) }); storey = 0; }
     if (!given && !wanted && several) { const r = plan.room.filter((s) => inside([x, z], s.p)).sort((a, b) => (a.storey || 0) - (b.storey || 0))[0]; storey = r ? r.storey || 0 : 0; fix("{a} has no floor. It was put on floor {n}.", { a: q.label, n: storey }); }
 

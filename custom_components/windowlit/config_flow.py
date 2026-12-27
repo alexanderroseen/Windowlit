@@ -58,6 +58,7 @@ class WindowlitOptions(config_entries.OptionsFlow):
             vol.Required("language", default=chosen): selector.SelectSelector(selector.SelectSelectorConfig(
                 options=choices, mode=selector.SelectSelectorMode.DROPDOWN, translation_key="language")),
             vol.Optional("model_url", description={"suggested_value": now["model_url"]}): selector.TextSelector(),
+            vol.Optional("save_changes", default=now.get("save_changes", False)): selector.BooleanSelector(),
             vol.Optional("new_data_key", default=self._new_key): selector.BooleanSelector(),
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

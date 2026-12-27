@@ -1,0 +1,41 @@
+{
+"last": true,
+"rooms": {
+"none": "vendég ?(?:szob|háló)*|vendégház*|játszószob*|játékszob*|hobbi ?szob*|kazánház*|télikert*|gépház*",
+"storage": "(?:élés)?kamr[aá]*|sp[aáeé]jz*|tároló*|gardrób*|gardrob*|raktár*|lomtár*|fészer*|sufni*|szerszámos*|szerszámkamr*|műhely*|fatároló*|gardróbszob*",
+"garage": "garázs*",
+"sauna": "szaun*",
+"kitchen": "konyh*|teakonyh*|főzőfülke|főzősarok",
+"bath": "fürdő*|wc*|vécé*|mosdó*|toalett*|zuhany*|zuhanyzó*|mellékhelyiség*|illemhely*",
+"laundry": "mosókonyh*|mosóhelyiség*|mosószob*|szárítóhelyiség*|vasalószob*|háztartási helyiség*",
+"stairs": "lépcső*",
+"office": "dolgozó*|irod[aá]*|tanulószob*|home office",
+"gym": "edzőterem*|edzőterm*|edzőszob*|kondi*|konditer*|fitnesz*|fitness*|torna(?:szob|ter)*",
+"bedroom": "háló*|(?:kis|nagy)háló*|(?:gyerek|gyermek|baba|bébi|lány|fiú|kamasz|tini|ifjúsági) ?szob*|(?:gyerekek|szülők|szülői|lányok|fiúk|lányom|fiam|baba) szob*",
+"hall": "előszob*|előtér*|előter*|folyosó*|közlekedő*|bejárat*|szélfogó*|átjáró*",
+"living": "nappali*|étkező*|ebédlő*|(?:tévé|tv) ?szob*|szalon*|társalgó*",
+"outdoors": "terasz*|erkély*|balkon*|verand[aá]*|tornác*|loggi*|udvar*|kert|kert(?:ben|je|i)|előkert*|pergol*|lugas*|filagóri*|kiülő*|(?:kocsi|autó|gépkocsi)beálló*|kültér*"
+},
+"lamps": {
+"outdoorSpot": "reflektor*|fényszóró*|fényvető*",
+"outdoorLamp": "lampás*|(?:kültéri|kerti|utcai) (?:fali ?)?(?:lámp*|világít*|fény*|kar*)|kandeláber*",
+"list": "led ?(?:szalag|csík)*|(?:szalag|csík) ?led*|fényszalag*",
+"lightString": "fényfüzér*|égősor*|fényfüggöny*|karácsonyi (?:fény|égő|izzó|világít)*|girland*|füzér*",
+"floorLamp": "álló ?lámp*|padló ?lámp*|talpas lámp*",
+"tableLamp": "asztali ?(?:lámp|világít|fény)*|(?:író|éjjeli)?(?:asztal|szekrény) ?lámp*|íróasztali ?lámp*|éjjeli ?(?:lámp|fény)*|(?:olvasó|kis|hangulat) ?lámp*|ágy melletti lámp*",
+"wallLamp": "fali ?(?:lámp|kar|fény|világít)*",
+"spot": "spot*|szpot*|süllyesztett*",
+"lightBulb": "mennyezeti*|mennyezet ?(?:lámp|világít)*|plafon*|függő*|függeszték*|csillár*"
+},
+"machines": {
+"none": "hajszárító*|kézszárító*|mosogató|mosogató(?:tálc|szer|medenc)*|ruhaszárító|fregoli*|szennyes*|páraelszívó*|szagelszívó*|elszívó*|mosókonyh*|*helyiség*|szárítókötél*|edényszárító*|csepegtető*|*szob[aá]*",
+"both": "mosó ?(?:és )?szárító*|szárítós mosó ?gép*|kombinált mosó ?gép*",
+"dish": "mosogató ?gép*",
+"washer": "mosó ?gép*",
+"dryer": "(?:ruha)?szárító ?gép*|szárító|szárító(?:ja|m)",
+"micro": "mikrohullám*(?: sütő*)?|mikrosütő*|mikró*",
+"oven": "sütő*|(?:gáz|villany)sütő*|tűzhely*",
+"fridge": "hűtő ?fagyasztó*|hűtő*|frigó*|frizsider*|minibár*",
+"freezer": "fagyasztó*|mélyhűtő*"
+}
+}

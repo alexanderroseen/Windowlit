@@ -49,8 +49,8 @@ export const drawings = () => ({
     f.sheet("b", [[[u, d * 0.12, y], [b - u, d * 0.12, y], [b - u, d * 0.96, h - y], [u, d * 0.96, h - y]]]); f.box("l", u, b - u, d * 0.15, d * 0.15 + t, h * 0.8, h - y);
   }),
   /* Spotlight on a short stand in the ground, tilted up towards what it lights. The spike is below the ground and is not drawn. */
-  groundSpotlight: model((f, b, d, h) => {
-    const u = b / 2, r = b / 2, v = 0.7, C = [d * 0.55, h * 0.8], turn = (s, q) => N(12, (k) => { const a = 2 * PI * k / 12, e = q * r * sin(a); return [u + q * r * cos(a), C[0] - s * cos(v) + e * sin(v), C[1] + s * sin(v) + e * cos(v)]; }), L = d * 0.42;
+  groundSpotlight: model((f, b, d, h, _roof, tilt) => {   // tilt: how many degrees up it looks, when it lights a plant
+    const u = b / 2, r = b / 2, v = tilt == null ? 0.7 : tilt * PI / 180, C = [d * 0.55, h * 0.8], turn = (s, q) => N(12, (k) => { const a = 2 * PI * k / 12, e = q * r * sin(a); return [u + q * r * cos(a), C[0] - s * cos(v) + e * sin(v), C[1] + s * sin(v) + e * cos(v)]; }), L = d * 0.42;
     f.rings("b", [[u, C[0], u * 0.55, u * 0.55, 0], [u, C[0], u * 0.55, u * 0.55, h * 0.03]], 10); f.rings("b", [[u, C[0], u * 0.16, u * 0.16, h * 0.03], [u, C[0], u * 0.16, u * 0.16, h * 0.7]], 6);
     f.loft("a", [turn(-L, 0.55), turn(-L * 0.6, 0.9), turn(L * 0.75, 1)]); f.loft("l", [turn(L * 0.75, 0.84), turn(L * 0.84, 0.8)]);
   }),

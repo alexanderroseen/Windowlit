@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-/* The catalogue searched in nine languages that it has no words for itself: a file of words for each, fetched when the catalogue is opened, and never in a Swedish or an English home. */
+/* The catalogue searched in ten languages that it has no words for itself: a file of words for each, fetched when the catalogue is opened, and never in a Swedish or an English home. */
 globalThis.self ??= globalThis; globalThis.location ??= { search: '', hash: '', pathname: '/' }; globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.document ??= { createElement: () => ({ getContext: () => null }) };
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), load = (n) => import(new URL(n, base)), json = async (n) => JSON.parse(await readFile(new URL(n, base), 'utf8'));
 const kit = await load('kit.js'), types = await kit.types(json), shelves = kit.SHELVES, { makeFinder } = await load('catalogue-search.js'), { WORD_FILES, loadWords, withWords, wordCodes, wordsNow } = await load('catalogue-words.js');
@@ -18,6 +18,7 @@ const THIRTY = {
   nb: "sofa|lenestol|seng|bord|stol|klesskap|bokhylle|skrivebord|speil|teppe|gardin|vaskemaskin|oppvaskmaskin|kjøleskap|stekeovn|toalett|dusj|badekar|tv|taklampe|gulvlampe|radiator|varmepumpe|røykvarsler|sykkel|bil|grill|drivhus|trampoline|postkasse",
   fi: "sohva|nojatuoli|sänky|pöytä|tuoli|vaatekaappi|kirjahylly|työpöytä|peili|matto|verho|pesukone|astianpesukone|jääkaappi|uuni|wc|suihku|kylpyamme|televisio|kattovalaisin|lattiavalaisin|patteri|lämpöpumppu|palovaroitin|polkupyörä|auto|grilli|kasvihuone|trampoliini|postilaatikko",
   de: "Sofa|Sessel|Bett|Tisch|Stuhl|Kleiderschrank|Bücherregal|Schreibtisch|Spiegel|Teppich|Vorhang|Waschmaschine|Geschirrspüler|Kühlschrank|Backofen|Toilette|Dusche|Badewanne|Fernseher|Deckenlampe|Stehlampe|Heizkörper|Wärmepumpe|Rauchmelder|Fahrrad|Auto|Grill|Gewächshaus|Trampolin|Briefkasten",
+  pt: "sofá|poltrona|cama|mesa|cadeira|guarda-roupa|estante|escrivaninha|espelho|tapete|cortina|máquina de lavar|lava-louças|geladeira|forno|sanita|chuveiro|banheira|televisão|candeeiro de teto|candeeiro de pé|radiador|bomba de calor|detetor de fumo|bicicleta|carro|churrasqueira|estufa|trampolim|caixa de correio",
 }, OTHERS = {
   en: "Coffee table|TV bench|Pouffe|Throw cushion|Bedside table|Chest of drawers|Bunk bed|Alarm clock|Bar stool|Microwave|Kettle|Coffee maker|Toaster|Cooker hood|Towel warmer|Toilet brush|Bathroom scale|Tumble dryer|Ironing board|Shoe rack|Cot|Swing set|Fan|Dehumidifier|Robot vacuum|Speaker|Sun lounger|Parasol|Wheelbarrow|Workbench",
   nl: "salontafel|tv-meubel|poef|sierkussen|nachtkastje|ladekast|stapelbed|wekker|barkruk|magnetron|waterkoker|koffiezetapparaat|broodrooster|afzuigkap|handdoekradiator|toiletborstel|weegschaal|wasdroger|strijkplank|schoenenrek|babybedje|schommel|ventilator|luchtontvochtiger|robotstofzuiger|speaker|ligbed|parasol|kruiwagen|werkbank",
@@ -29,6 +30,7 @@ const THIRTY = {
   nb: "salongbord|tv-benk|puff|pyntepute|nattbord|kommode|køyeseng|vekkerklokke|barkrakk|mikrobølgeovn|vannkoker|kaffetrakter|brødrister|kjøkkenvifte|håndkletørker|toalettbørste|badevekt|tørketrommel|strykebrett|skohylle|sprinkelseng|huskestativ|vifte|avfukter|robotstøvsuger|høyttaler|solseng|parasoll|trillebår|arbeidsbenk",
   fi: "sohvapöytä|tv-taso|rahi|koristetyyny|yöpöytä|lipasto|kerrossänky|herätyskello|baarijakkara|mikroaaltouuni|vedenkeitin|kahvinkeitin|leivänpaahdin|liesituuletin|pyyhekuivain|wc-harja|henkilövaaka|kuivausrumpu|silityslauta|kenkäteline|pinnasänky|keinu|tuuletin|ilmankuivain|robotti-imuri|kaiutin|aurinkotuoli|aurinkovarjo|kottikärryt|työpenkki",
   de: "Couchtisch|TV-Schrank|Pouf|Zierkissen|Nachttisch|Kommode|Etagenbett|Wecker|Barhocker|Mikrowelle|Wasserkocher|Kaffeemaschine|Toaster|Dunstabzugshaube|Handtuchheizkörper|Klobürste|Personenwaage|Wäschetrockner|Bügelbrett|Schuhregal|Babybett|Schaukel|Ventilator|Luftentfeuchter|Saugroboter|Lautsprecher|Sonnenliege|Sonnenschirm|Schubkarre|Werkbank",
+  pt: "mesa de centro|rack|pufe|almofada|mesa de cabeceira|cómoda|beliche|despertador|banqueta|micro-ondas|chaleira|máquina de café|torradeira|exaustor|toalheiro elétrico|piaçaba|balança|máquina de secar roupa|tábua de passar|sapateira|berço|baloiço|ventoinha|desumidificador|robô aspirador|coluna de som|espreguiçadeira|guarda-sol|carrinho de mão|bancada de trabalho",
 };
 let asked = [], gone = false; globalThis.fetch = async (url) => { const name = String(url).split('/fn/')[1]; asked.push(name); return gone ? { ok: false, status: 404 } : { ok: true, json: () => json(name) }; };
 
@@ -52,6 +54,10 @@ test('the word of the home goes before a guess, and English still works there', 
   for (const f of [fr, es, de, nl]) for (const w of ['sofa', 'car', 'bathtub', 'Coffee table', 'washing machine']) assert.equal(f(w).hits[0], find(w).hits[0], w);
   assert.ok(es('zzzz').near); assert.deepEqual(es('zzzz'), find('zzzz'));
 });
+test('a Portuguese word is not the Swedish or English one it looks like', () => {
+  const pt = withWords(find, [files.pt]); assert.equal(find('carro').hits[0], 'carrot');
+  for (const [w, en] of [['carro', 'car'], ['carros', 'car'], ['cama', 'bed'], ['vaso de flores', 'potted plant'], ['vaso sanitário', 'toilet'], ['lava-loiça', 'sink unit'], ['cadeirões', 'armchair'], ['árvore', 'deciduous tree']]) { const r = pt(w); assert.ok(!r.near && find.rank(en).hits.slice(0, 12).includes(r.hits[0]), `${w}: ${r.hits.slice(0, 3)}`); }
+});
 test('endings, sizes, colours, places and letters that were left out are no hindrance', () => {
   for (const [c, text, id] of [['es', 'altavoces', 'speaker'], ['es', 'sofá rojo grande', 'sofa'], ['fr', 'une chaise haute pour bébé', 'growingHighChair'], ['it', 'tavolo da pranzo rotondo', 'diningTable'], ['de', 'Kuehlschrank', 'kyl'], ['de', 'weißes Bett 180x200', 'bed'],
     ['da', 'laenestol', 'armchair'], ['pl', 'łóżka', 'bed'], ['fi', 'kaiuttimet', 'speaker'], ['nl', 'leeslampje', 'tableLamp']]) {
@@ -59,8 +65,8 @@ test('endings, sizes, colours, places and letters that were left out are no hind
   }
 });
 test('which file a home needs: the language of Home Assistant, also where Windowlit has no texts, and none for Swedish and English', async () => {
-  assert.deepEqual(['es-419', 'nn', 'no', 'pt-BR', 'sv', 'en-GB', '', undefined].map((c) => wordCodes(home(c))), [['es'], ['nb'], ['nb'], [], [], [], [], []]); assert.deepEqual(wordCodes(null), []);
-  asked = []; for (const c of ['sv', 'en', 'pt']) assert.equal(await loadWords(home(c)), false); assert.deepEqual(asked, []); assert.equal(withWords(find), find, 'the same finder, so the same answers');
+  assert.deepEqual(['es-419', 'nn', 'no', 'pt-BR', 'sv', 'en-GB', '', undefined].map((c) => wordCodes(home(c))), [['es'], ['nb'], ['nb'], ['pt'], [], [], [], []]); assert.deepEqual(wordCodes(null), []);
+  asked = []; for (const c of ['sv', 'en', 'cs']) assert.equal(await loadWords(home(c)), false); assert.deepEqual(asked, []); assert.equal(withWords(find), find, 'the same finder, so the same answers');
   gone = true; assert.equal(await loadWords(home('es')), false); gone = false; assert.equal(await loadWords(home('es')), true); assert.equal(await loadWords(home('es')), false); assert.deepEqual(asked, ['words/es.json', 'words/es.json'], 'asked for again when it did not come, and then kept');
   const slow = loadWords(home('it')), last = loadWords(home('sv')); assert.equal(await slow, false); assert.equal(await last, true); assert.deepEqual(wordsNow(), [], 'the language that was asked for last counts');
 });

@@ -8,7 +8,9 @@ import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf } from "./entity-names.j
 import { robotState } from "./home-state.js";
 import { doubled, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, roomByMotion, touchAlways } from "./motion-control.js";
-import { t as tr, hhmm, byName } from "./lang.js";
+import { t as tr, hhmm, byName, zoneOf } from "./lang.js";
+import { dateHere } from "./home-date.js";
+import { sameDay } from "./night-hours.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
 import { movedAt, sinceWhen } from "./last-move.js";
@@ -28,7 +30,7 @@ const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) /
 
 const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
-const sinceKl = (iso) => { if (!iso) return ""; const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
+const sinceKl = (iso) => { if (!iso) return ""; const t = new Date(iso || 0); return sameDay(t, clock(), zoneOf(HS)) ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
 const CSS = `
   /* one row per thing, as in Control and on the dashboard: what can be done with it comes when the row is pressed */
@@ -95,7 +97,7 @@ export default {
     this.poster = alla.filter((p) => !hidden(p)); this.hiddenOnes = alla.filter(hidden);
     this.draw();
   },
-  stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6 || p.daily) return new Date(clock()).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
+  stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6 || p.daily) return dateHere(clock(), zoneOf(h)).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
   verification(h) {
     HS = h;
     const k = this.k, S = h.states, R = h.entities || {}, D = h.devices || {}, g = this.g, out = [], d = k._data, E = d.entityList;

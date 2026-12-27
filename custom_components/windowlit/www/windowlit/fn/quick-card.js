@@ -4,18 +4,19 @@ import { imageSet, imageSources, readSaved, setKey, stampOf, hasPicture, lookSte
 import { asNew, settings } from "./old-words.js";
 
 import { DESIGN2_CSS, loadTypeface } from "./design2.js";
-import { sceneLookOf, wear } from "./themes.js";
+import { pictureLooks, wear } from "./themes.js";
 import { icon } from "./icons.js";
 import { esc, stateWord } from "./text.js";
 import { codeWord } from "./code-rule.js";
 import { read, follow } from "./ha-storage.js";
-import { t, lang, wanted, loadLanguage, hhmm, why } from "./lang.js";
+import { t, lang, wanted, loadLanguage, hhmm, why, zoneOf } from "./lang.js";
+import { hourIn } from "./night-hours.js";
 import { send, runScript, mayNot } from "./send.js";
 import { tempUnit } from "./home-units.js";
 import { needsConfirm } from "./quick-model.js";
-import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, elsewhereRow, climateText } from "./quick-room-list.js";
+import { CSS as LIST_CSS, asLight, lampsOnce, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, elsewhereRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, roomOpen, tvOn, tvLights, factText, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent, leftPill } from "./quick-badges.js";
-import { carAt, carReads, carLayers } from "./quick-car.js";
+import { carAt, carAsks, carLayers } from "./quick-car.js";
 import { OUTSIDE, outsideLayers, outsideDots } from "./quick-outside.js";
 import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
@@ -200,7 +201,7 @@ function loadRoom(url) {
 const readSd = async (h, set) => readSaved(h, set, read, (await import("./media.js")).imageUrl);
 
 const MODE_FILE = { day: "dag", dusk: "skymning", evening: "kvall-av", night: "natt" };
-export function dayMode(h, fixed, hour = new Date().getHours(), nightFrom = 23) {
+export function dayMode(h, fixed, hour = hourIn(new Date(), zoneOf(h)), nightFrom = 23) {
   if (fixed && fixed !== "auto") return fixed;
   const s = h && h.states["sun.sun"], el = s && Number(s.attributes && s.attributes.elevation);
   const dark = hour >= nightFrom || hour < 5;
@@ -210,7 +211,7 @@ export function dayMode(h, fixed, hour = new Date().getHours(), nightFrom = 23) 
 function isEvening(h) {
   const s = h.states["sun.sun"];
   if (s) return s.state === "below_horizon";
-  const t = new Date().getHours(); return t < 8 || t >= 16;
+  const t = hourIn(new Date(), zoneOf(h)); return t < 8 || t >= 16;
 }
 
 function roomArea(h, lights) { const n = {}; let best = null; for (const e of lights) { const a = areaOf(h, e); if (a) { n[a] = (n[a] || 0) + 1; if (!best || n[a] > n[best]) best = a; } } return best; }
@@ -223,19 +224,20 @@ const zone = (r) => r.area || r.poly;   // where a room is tapped: its floor whe
 // Each room is worked out for itself, and only when one of its lamps or something in its area has changed: the others are the same objects as last time.
 function roomMode(h, room, width, a, mode, C) {
   const evening = mode ? mode !== "day" : isEvening(h);
-  const ml = C.keep("lamps of the rooms", [room], structure, () => roomLights(h, room.map((r) => r.light)));
+  const ml = C.keep("lamps of the rooms", [room], structure, () => roomLights(h, room.map((r) => lampsOnce(h, r.light))));
   const facts = (r, ri) => { const lit = ml[ri].filter((e) => LAMP_ITEM_ON(h.states[e])), at = roomArea(h, r.light); return { id: r.id, nameLabel: r.nameLabel, lights: ml[ri], turnedOn: lit.length > 0, level: roomLevel(h, lit), temp: roomTemp(h, at), open: roomOpen(h, at), e: lit[0] || r.light[0] || "" }; };
   const out = room.map((r, ri) => { let own; const reads = (e) => (own ||= new Set([...ml[ri], ...r.light, ...(r.lamps || []).map((l) => l && l.entity), ...(r.tv || []).flatMap((v) => v.player || []), ...inArea(h, roomArea(h, r.light)), h.areas?.[roomArea(h, r.light)]?.temperature_entity_id])).has(e); return C.keep("room " + ri, [r, ml, width, a], reads, () => {
     if (r.elsewhere) return { ...facts(r, ri), elsewhere: true };
     const own = Array.isArray(r.area) && r.area.length > 2 ? r.area : r.poly, xs = own.map((p) => p[0]), ys = own.map((p) => p[1]), sp = (v) => Math.max(...v) - Math.min(...v);
     const fits = sp(xs) * width >= PRESS_PX && sp(ys) * width / a >= PRESS_PX;
     const lit = ml[ri].filter((e) => LAMP_ITEM_ON(h.states[e]));
-    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: ml[ri], active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), open: roomOpen(h, roomArea(h, r.light)), tv: (r.tv || []).map((v) => ({ line: v.line, top: v.top, on: tvOn(h, v.player) })), box: r.box || null, lamps: r.lamps || [], turnedOn: lit.length > 0, level: roomLevel(h, lit), e: lit[0] || r.light[0] || "", surface: fits || own !== r.poly ? r.surface : 0, tight: !fits,
+    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: ml[ri], active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), open: roomOpen(h, roomArea(h, r.light)), tv: (r.tv || []).map((v) => ({ line: v.line, top: v.top, on: tvOn(h, v.player) })), box: r.box || null, lamps: (r.lamps || []).map((l) => (l && asLight(h, l.entity) !== l.entity ? { ...l, entity: asLight(h, l.entity) } : l)), turnedOn: lit.length > 0, level: roomLevel(h, lit), e: lit[0] || r.light[0] || "", surface: fits || own !== r.poly ? r.surface : 0, tight: !fits,
       middle: r.middle || [xs, ys].map((v) => v.reduce((a, b) => a + b) / v.length), poly: ptsText(r.poly), area: own === r.poly ? "" : ptsText(own) };
   }); }), away = out.filter((r) => r.elsewhere);   // away: rooms the picture does not show
   return { evening, mode, room: out.filter((r) => !r.elsewhere).sort((a, b) => b.surface - a.surface), ...(away.length ? { elsewhere: away } : {}) };
 }
 
+const serviceOf = (ents) => (ents.every((e) => dom(e) === "light") ? "light" : "homeassistant");   // a lamp on a wall switch is no light to Home Assistant
 const planCache = new Map();
 function loadPlan(url) {
   if (!planCache.has(url)) planCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(asNew) : null)).then((d) => (d && (d.format === 1 || d.format === 2) && Array.isArray(d.groups) && d.box ? d : null)).catch(() => null));
@@ -415,9 +417,9 @@ class SgQuickCard extends HTMLElement {
     this.setAttribute("data-design", "2"); loadTypeface();
     this._chg = new Changes(); this._named = null; if (this._h && this._h.states) this._chg.take(this._h);
     this._long = lang(this._h);
-    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, this.getAttribute("data-look")); this._looks = null;
+    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, pictureLooks(this)); this._looks = null;
     // a phone standing up has a picture of its own: the lying one is not even shown on the way there, for it would be cut off and stretched
-    const upright = this._wantPortrait(true), first = !upright ? P1 : sd ? (sd.alt ? lookStem(P + "-portrait", sd.alt.looks, this.getAttribute("data-look")) : P1) : standing.has(P) ? (standing.get(P) ? lookStem(P + "-portrait", standing.get(P).looks, this.getAttribute("data-look")) : P1) : "";
+    const upright = this._wantPortrait(true), first = !upright ? P1 : sd ? (sd.alt ? lookStem(P + "-portrait", sd.alt.looks, pictureLooks(this)) : P1) : standing.has(P) ? (standing.get(P) ? lookStem(P + "-portrait", standing.get(P).looks, pictureLooks(this)) : P1) : "";
     const auto = typeof c.photo != "boolean", photo = !this._gone && (c.photo === true || (auto && this._photoOk));
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
@@ -507,7 +509,7 @@ class SgQuickCard extends HTMLElement {
     const vis = (l) => l.filter((x) => !x.visible_to || !user || x.visible_to.includes(user));
     const lit = C.keep("lit", [], LIGHTS, () => C.ids("light").filter((e) => h.states[e].state === "on")), on = C.keep("on", [], BINARY, () => C.ids("binary_sensor").filter((e) => h.states[e].state === "on"));
     const event = C.keep("event", [minute], EVENTS, () => lastEvent(h));
-    const rooms = imageMode && this._room ? [imageMode.evening, imageMode.mode, ...imageMode.room.map((r) => C.mark(r)), ...(imageMode.elsewhere || []).map((r) => C.mark(r)), C.keep("car", [this._cars], (e) => carReads(this._cars).includes(e), () => (carAt(h, this._cars) || {}).at), C.keep("outside", [this._outside], (e) => (this._outside || []).some((l) => l.light.includes(e)), () => (this._outside || []).flatMap((l) => l.light.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness])))] : imageMode;
+    const rooms = imageMode && this._room ? [imageMode.evening, imageMode.mode, ...imageMode.room.map((r) => C.mark(r)), ...(imageMode.elsewhere || []).map((r) => C.mark(r)), C.keep("car", [this._cars], carAsks(this._cars, c), () => (carAt(h, this._cars, c) || {}).at), C.keep("outside", [this._outside], (e) => (this._outside || []).some((l) => l.light.includes(e)), () => (this._outside || []).flatMap((l) => l.light.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness])))] : imageMode;
     const vals = this._values(h, C), toldVals = vals !== this._vals; this._vals = vals;
     const left = leftPill(h), told = left !== this._left; this._left = left;   // the minutes are not in the signature: when only they change, only the text is written
     const sig = JSON.stringify([!!left, stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), rooms, this._px, off, noPic, user, this._pend, mode, this._snow, this._wxInfo(h), this._sheet, this._roomNow() ? RS.signature(h, this._roomNow(), this._sheet.maps) : 0, this._sheet && this._L ? (this.rooms.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, C.mark(lit), this._climate(h), (event || {}).at, C.mark(on)]);
@@ -590,7 +592,7 @@ class SgQuickCard extends HTMLElement {
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     if (lj) pieces(lj, !L.evening ? dayLayers(this._h, L.room, this._fa, (which, css) => { const x = which === "lit" ? P + "-kvall-pa" : f; return `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="${css}">`; }, (r) => esc(base(r.mask)), f.endsWith("-sno")) : L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return [r.id, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`]; }).concat(outsideLayers(this._h, this._outside, (m) => esc(base(m))).map(([k, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${o};${css}">`])));
-    if (cl) pieces(cl, carLayers(this._h && !mi.hide.includes("car") ? carAt(this._h, this._cars) : null, P, L, (x) => hasPicture(this._sdNow, x)).map(([k, x, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]));
+    if (cl) pieces(cl, carLayers(this._h && !mi.hide.includes("car") ? carAt(this._h, this._cars, this._c) : null, P, L, (x) => hasPicture(this._sdNow, x)).map(([k, x, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]));
     this._tags(b);
     const tv = b.querySelector(".tvl"); if (tv) pieces(tv, tvLights(L.room));
     const ak = b.querySelector(".aktiv"); if (ak) write(ak, L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join(""));
@@ -610,7 +612,7 @@ class SgQuickCard extends HTMLElement {
     return this._m.image.aspect === "fill" && hh > 0 ? hh > w : matchMedia("(orientation: portrait)").matches && w > 0 && w < 600;
   }
   /** The pictures that are shown. Focus and Neon have an evening of their own, all day: what is lit is what they show. A home that has not been drawn with them yet shows the ordinary ones. */
-  get _px() { return lookStem(this._p, this._looks, sceneLookOf(this)); }
+  get _px() { return lookStem(this._p, this._looks, pictureLooks(this)); }
   _pickOrient() {
     if (!this._land) return;
     if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait" }; this._about(); } }); }
@@ -843,8 +845,9 @@ class SgQuickCard extends HTMLElement {
     if (!RULE) return loadAsk(this._h).then(() => this._sureOff(ents, name, from, go), () => { const e = ents.find((x) => dom(x) !== "light"); return e ? this._more(e) : go(); });
     const l = RULE.risky(this._h, ents, name); return l.length ? this._ask({ ...RULE.question(this._h, l, name), ...from, go: () => go(true) }) : go();
   }
-  _allOff(sure) { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on");
-    if (!sure) return this._sureOff(on, "", { f: "alloff", sel: this._sheet ? "[data-sheet=alloff]" : "" }, () => this._allOff(true)); return this._send(h, "light", "turn_off", { entity_id: on }).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
+  /** Every light, and the switches that are lamps in a drawn room. */
+  _allOff(sure) { const h = this._h, drawn = new Set(this._L ? this._every().flatMap((r) => r.lights) : []), on = Object.keys(h.states).filter((e) => (dom(e) === "light" || (dom(e) === "switch" && drawn.has(e))) && h.states[e].state === "on");
+    if (!sure) return this._sureOff(on, "", { f: "alloff", sel: this._sheet ? "[data-sheet=alloff]" : "" }, () => this._allOff(true)); return this._send(h, serviceOf(on), "turn_off", { entity_id: on }).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
   /** What this screen may do (send.js). hides: set by the dashboard, which knows its own guest mode. */
   _rules() { return { hides: this.hides ? this.hides() : undefined, rooms: this._L ? this._every() : undefined }; }
   _send(h, domain, service, data, target) { return send(h, domain, service, data, target, this._rules()); }
@@ -886,8 +889,8 @@ class SgQuickCard extends HTMLElement {
     if (a === "vac") { const v = RS.facts(h, r, this._sheet.maps).vacuum; if (!v) return; const c = v.start();
       return this._send(h, c.domain, c.service, c.data, c.target).then(() => this._receipt(t(h, "The robot vacuum goes to {n}.", { n: r.nameLabel }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, v.entity), f: why(err) }), true)); }
     if (a === "toggle" && !lights.length) return this._receipt(t(h, "No lights available. Check the devices in Home Assistant."), true);
-    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"), go = () => { this._send(h, "light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); };
-      return on ? this._sureOff(lights.filter((e) => dom(e) === "light"), "", { sel: "[data-sheet=toggle]" }, go) : go(); }
+    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"), go = () => { this._send(h, serviceOf(lights), on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); };
+      return on ? this._sureOff(lights, "", { sel: "[data-sheet=toggle]" }, go) : go(); }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
   }
   _lampAct(e, want, brightness, sure) {
@@ -896,7 +899,7 @@ class SgQuickCard extends HTMLElement {
     if (brightness != null) return this._send(h, "light", "turn_on", { entity_id: e, brightness_pct: brightness })
       .catch((err) => { this._asItIs(); this._receipt(err?.code === "this_screen" ? t(h, "Could not change {n}: {f}.", { n: nameLabel(h, e), f: why(err) }) : t(h, "Could not dim the light. Check the device or your access in Home Assistant."), true); });
     if (!sure && want !== true && h.states[e].state === "on") return this._sureOff([e], "", { sel: `${this._sheet ? "[data-sheet=lamp]" : ".prick "}[data-e="${CSS_esc(e)}"]` }, (asked) => this._lampAct(e, asked ? false : want, null, true));
-    return this._send(h, "light", want === false ? "turn_off" : "toggle", { entity_id: e }).catch((err) => { this._asItIs(); this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, e), f: why(err) }), true); });
+    return this._send(h, serviceOf([e]), want === false ? "turn_off" : "toggle", { entity_id: e }).catch((err) => { this._asItIs(); this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, e), f: why(err) }), true); });
   }
   /** Which rows the lists of lamps have: followed only once a sheet has been opened. */
   _lamps(h) { if (!this._lampView) { this._lampView = lampViewOf(h); this._lampView.told.add(this._again2 ||= () => { if (!this._sheet) return; this._sig = ""; this._draw(); }); } return this._lampView; }

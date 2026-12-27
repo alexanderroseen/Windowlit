@@ -3,6 +3,8 @@
    While it is open the sky is clear (k._sunDay, see weather.js): the question is where the sun can reach, not what the weather is today. */
 import { THREE, release, kl } from "../overview.js";
 import { say, byName } from "./lang.js";
+import { isoDay, isoTime } from "./home-date.js";
+import { midnight, minutesIn } from "./night-hours.js";
 import { esc } from "./text.js";
 import { sunFullDay } from "./sun.js";
 import { south } from "./home-units.js";
@@ -12,7 +14,6 @@ import { breather, reaches, shadeMap, solpos } from "../plants/plant-sun.js";
 
 const EVERY = 15, CELL = 0.5, MOST = 6000, EYE = 0.5, LOW = 1.2, WIDE = 4;   // minutes, metres, cells, metres above the ground, and what is a deck: at most so high and at least so many square metres
 const COLOURS = ["#27406b", "#5d7fae", "#b5b79a", "#f2b632", "#fff07a"], STEPS = COLOURS.length;   // from dark to light, so that the order is seen without the colours too
-const iso = (d) => d.toLocaleDateString("en-CA");   // 2026-07-10, as a date field wants it
 const half = (n) => Math.round(n * 2) / 2;
 
 /** How the drawing is turned, for reaches(): the same north as the light of the card. */
@@ -48,8 +49,8 @@ export async function sunHours(data, day, g, { green = [], pause = breather(), g
   const map = await shadeMap({ ...data, object: tall }, green, { rise, pause }), stand = await shadeMap({ ...bare, object: decks }, [], { pause }), inside = await shadeMap({ ...bare, object: floors }, [], { pause });
   const top = (m, x, z) => { const i = Math.floor((x - m.x0) / m.step), j = Math.floor((z - m.z0) / m.step); return i < 0 || j < 0 || i >= m.w || j >= m.h ? null : [m.built.lo[j * m.w + i], m.built.hi[j * m.w + i], m.grown.lo[j * m.w + i], m.grown.hi[j * m.w + i]]; };
   const xs = plot.map((q) => q[0]), zs = plot.map((q) => q[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), wide = Math.max(...xs) - x0, deep = Math.max(...zs) - z0, step = Math.max(CELL, Math.sqrt((wide * deep) / MOST));
-  const at = placeOf(data, g), start = new Date(day); start.setHours(0, 0, 0, 0);
-  const suns = []; for (let m = 0; m < 1440; m += EVERY) { const t = new Date(+start); t.setMinutes(m); const s = solpos(t, g.lat, g.lon); if (s.hojd > 0.5) suns.push({ ...s, m }); }
+  const at = placeOf(data, g), start = (m) => new Date(midnight(day, 0, undefined, 0, m));
+  const suns = []; for (let m = 0; m < 1440; m += EVERY) { const s = solpos(start(m), g.lat, g.lon); if (s.hojd > 0.5) suns.push({ ...s, m }); }
   const cells = [], places = placesOf(data, decks).map((p) => ({ ...p, n: 0, lit: new Uint16Array(suns.length) }));
   for (let j = 0; j * step < deep; j++) {
     for (let i = 0; i * step < wide; i++) {
@@ -97,7 +98,7 @@ export class SunDay {
   /** sun = the module "sun" of the card, box = where the controls go, closed() is called when it has closed itself. */
   constructor(k, sun, box, closed) {
     this.k = k; this.sun = sun; this.box = box; this.closed = closed; this.time0 = k._sunTime; this.month = k._seasonMonth(); this.hours = true;
-    const now = sun.now(); this.min = now.getHours() * 60 + now.getMinutes(); this.day = iso(now); this.nr = 0;
+    const now = sun.now(); this.min = minutesIn(now); this.day = isoDay(now); this.nr = 0;
     k._sunDay = this;
     this.build(); this.choose(this.day);
   }
@@ -121,13 +122,13 @@ export class SunDay {
   press(act) {
     if (act === "play") return this.play(!this.timer);
     const y = Number(this.day.slice(0, 4)), upside = south(this.k._hass, this.k._data);
-    this.choose(act === "today" ? iso(new Date()) : `${y}-${(act === "long") !== !!upside ? "06-21" : "12-21"}`);
+    this.choose(act === "today" ? isoDay(Date.now()) : `${y}-${(act === "long") !== !!upside ? "06-21" : "12-21"}`);
   }
 
   /** Another day: the ends of the slider are where the sun goes up and down. */
   choose(day) {
     this.play(false); this.day = day; this.el("[data-sd=date]").value = day;
-    const g = this.sun.g, noon = new Date(`${day}T12:00:00`), { up, down } = sunFullDay(noon, g.lat, g.lon), m = (d) => d.getHours() * 60 + d.getMinutes(), r = this.el("[data-sd=time]");
+    const g = this.sun.g, noon = new Date(isoTime(day, { h: 12 })), { up, down } = sunFullDay(noon, g.lat, g.lon), m = (d) => minutesIn(d), r = this.el("[data-sd=time]");
     [this.from, this.to] = up && down && m(down) > m(up) ? [Math.floor(m(up) / 5) * 5, Math.min(1435, Math.ceil(m(down) / 5) * 5)] : [0, 1435];
     r.min = this.from; r.max = this.to;
     this.nearNow = Math.abs(noon - Date.now()) < 15 * 864e5;
@@ -142,8 +143,7 @@ export class SunDay {
   }
 
   go(min) {
-    this.min = min; const [y, m, d] = this.day.split("-").map(Number), t = new Date(y, m - 1, d, 0, min);
-    this.at = this.k._sunTime = +t;
+    this.min = min; const t = this.at = this.k._sunTime = isoTime(this.day, { min });
     const r = this.el("[data-sd=time]"), said = kl(t); r.value = min; r.setAttribute("aria-valuetext", said); this.el("output").textContent = said;
     this.sun.tick();
   }
@@ -174,7 +174,7 @@ export class SunDay {
     this.res = null; this.draw(); this.words(); state.textContent = ""; if (!plot || !this.hours) return;
     state.textContent = say("Counting the hours of sun …"); this.box.setAttribute("aria-busy", "true");
     try {
-      const res = await sunHours(k._data, new Date(`${this.day}T12:00:00`), this.sun.g, { green: this.green(), going: () => nr === this.nr });
+      const res = await sunHours(k._data, new Date(isoTime(this.day, { h: 12 })), this.sun.g, { green: this.green(), going: () => nr === this.nr });
       if (nr !== this.nr) return; this.res = res; state.textContent = ""; this.draw(); this.words();
     } catch (e) { if (nr !== this.nr) return; k._error("the hours of sun", e); state.textContent = say("Could not count the hours of sun."); }
     this.box.setAttribute("aria-busy", "false");

@@ -107,7 +107,7 @@ export const underlayMethods = {
   drawUl() {
     const f = this.dlg && this.dlg.querySelector(".rtul"); if (!f) return;
     const u = this.ul(); f.hidden = !u && this.krMode !== "plot";   // a first picture comes in under "I already have …"
-    const vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
+    const vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey, true), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Underlay to trace</legend>
         <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>

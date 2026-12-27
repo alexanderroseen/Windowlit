@@ -41,7 +41,7 @@ export async function openPlanner(card, tab, from) {
 export async function openWaiting(card, from, openUpDialog) {
   const { t } = await import("./lang.js"), h = card._hass, esc = card._twinHelp().esc, admin = card.isAdmin(), groups = waitingGroups(card), T = (s, v) => esc(t(h, s, v));
   const link = (to, text, about) => (admin ? `<button type="button" data-tv="${esc(to)}" aria-label="${esc(text)}: ${esc(about)}">${esc(text)}</button>` : "");
-  const html = `<p class="sam">${T("These lights are not shown in the house, because their area in Home Assistant does not belong to a drawn room.")}${admin ? "" : " " + T("An administrator can connect them.")}</p>` + groups.map((g) => (g.area
+  const html = `<p class="sam">${T("These lights are not shown in the house, because their area in Home Assistant does not belong to a drawn room.")}${admin ? "" : " " + T("Only an administrator can change this.")}</p>` + groups.map((g) => (g.area
     ? `<h3 class="tvh3">${T("Area: {a}", { a: g.name })}</h3><ul class="tvpunkter"><li><span>${g.lamps.map((l) => esc(l.name)).join(", ")}</span>${link("rooms", t(h, "Choose the room"), g.name)}</li></ul>`
     : `<h3 class="tvh3">${T("No area in Home Assistant")}</h3><ul class="tvpunkter">${g.lamps.map((l) => `<li><span>${esc(l.name)}</span>${link("area:" + l.ent, t(h, "Choose the area"), l.name)}</li>`).join("")}</ul>`)).join("");
   openUpDialog ||= (await import(new URL("../twin.js" + new URL(import.meta.url).search, import.meta.url).href)).openUpDialog;

@@ -11,7 +11,9 @@
    - Saved proposals are kept beside the home, see "saved proposals". Nothing here writes to a key that belongs to the home. */
 import { esc, number, release, styleEl, textSign, THREE } from "../overview.js";
 import { groundAt, within } from "./ground-height.js";
-import { hhmm, loadLanguage, t } from "./lang.js";
+import { hhmm, loadLanguage, t, zoneOf } from "./lang.js";
+import { dateHere } from "./home-date.js";
+import { midnight, wallTime } from "./night-hours.js";
 import { cornersOf, readOpenings } from "./outer-doors.js";
 import { obstacle } from "./rays.js";
 import { ask } from "./style.js";
@@ -188,9 +190,11 @@ export const restoreProposal = (k, id, house = houseOf()) => edit(k, house, (L, 
 // ---------- the home, only read ----------
 /** A flat in the middle of a building has no ground of its own in the model: there is nothing to stand a deck on. */
 export const hasGround = (k) => { const m = k._data.mark; return !(k._isLgh() && (!m || m.visible === false)); };
+const HIGH = 2.5, DEEP = 0.6;   // metres from the ground outside to the floor inside: more is no step out onto a deck, and a floor deeper than that lies in the earth
 const groundOf = (k, q) => groundAt(k._data, q.x, q.z);
 const floorY = (r) => r.y || 0;
-const innerRooms = (k) => (k._data.room || []).filter((r) => r.box && !r.outdoor && r.type !== "balcony" && !(r.storey > 0) && floorY(r) < 1);
+const inReach = (k, r) => floorY(r) - ((k._data.mark && k._data.mark.level) || 0) < HIGH;
+const innerRooms = (k) => (k._data.room || []).filter((r) => r.box && !r.outdoor && r.type !== "balcony" && inReach(k, r));   // what stands at the ground, a cellar with it
 /** the nearest point on the outline of a room: { d, x, z, dx, dz } with the direction of that edge */
 function nearestEdge(r, x, z) {
   const P = cornersOf(r); let best = null;
@@ -224,12 +228,13 @@ function hit(k, x, y, z, dx, dz, max) {   // metres to the nearest wall or thing
   }
   return best;
 }
-/** The doors of the ground floor that lead out: { n, x, z, angle, width, room }. Which doors lead out is decided in outer-doors.js; a deck needs one with the
- *  ground outside, not a balcony upstairs or a carport, and a floor to step out from. */
+/** The doors that lead out to the ground: { n, x, z, angle, width, room }. Which doors lead out is decided in outer-doors.js, and which floor they are on does not matter:
+ *  a house on a slope has them on two. A deck needs one with the ground outside at about the height of the floor, not a balcony upstairs or a carport, and a floor to step out from. */
 export function outerDoors(k) {
   const out = [];
   for (const { n, x, z, low, high, angle, width, room, outside } of readOpenings(k._data).doors) {
-    if (!room || room.storey > 0 || floorY(room) >= 1 || (outside && innerRooms(k).includes(outside))) continue;
+    if (!room || (outside && innerRooms(k).includes(outside))) continue;
+    const a = angle * Math.PI / 180, over = floorY(room) - groundAt(k._data, x + Math.cos(a), z + Math.sin(a)); if (over >= HIGH || over < -DEEP) continue;   // a metre out, past the strip along the wall
     const y = floorY(room); if (width < 0.6 || low - y > 0.25 || low - y < -1 || high - y < 1.7) continue;
     if (!out.some((d) => Math.hypot(d.x - x, d.z - z) < 0.4)) out.push({ n, x, z, angle, width, room });   // the two halves of a double door are one
   }
@@ -457,22 +462,22 @@ class ExtensionTool {
     k._sunReal = !!this.day && !this.isOver && !!g; k._sunExt = k._sunReal ? sunMode(this.when(), g.lat, g.lon) : null; k._apply();
   }
   when() {
-    const k = this.k, d = this.day ? new Date() : new Date(k._sunTime ?? Date.now());
-    if (this.day) { if (this.day !== "now") { const [m, x] = this.day.split("-"); d.setMonth(m - 1, x); } d.setHours(0, this.min, 0, 0); }
+    const k = this.k, now = Date.now(), z = zoneOf(this.h), [m, x] = (this.day || "").split("-").map(Number);   // the slider shows the time that the words say
+    const d = new Date(!this.day ? k._sunTime ?? now : this.day === "now" ? midnight(now, 0, z, 0, this.min) : wallTime(dateHere(now, z).getFullYear(), m - 1, x, 0, this.min, z));
     return k._seasonDate ? k._seasonDate(d) : d;
   }
   async sun() {
     const k = this.k, q = this.q, g = sunGeo(k._data, k._hass), el = this.el.querySelector(".sun"), nr = (this.sunNr = (this.sunNr || 0) + 1), on = () => nr === this.sunNr && !this.isOver && this.q === q; if (!g || !el) return;
     const D = this.when(), p = sunMode(D, g.lat, g.lon), wait = () => new Promise((r) => setTimeout(() => r(on()), 0)), parts = this.parts, P = deckAsRoom(k, q, parts), lit = (F) => F.reduce((n, f) => n + f.surface, 0);
     const F = await sunOnTheFloor(P, D, g, wait); if (!F || !on()) return;
-    const area = measureAll(parts).area, at = (d) => hhmm(this.h, d), key = D.toDateString() + JSON.stringify(parts), show = (x) => { el.lastElementChild.textContent = x; };
+    const area = measureAll(parts).area, at = (d) => hhmm(this.h, +d), z = zoneOf(this.h), key = midnight(D, 0, z) + JSON.stringify(parts), show = (x) => { el.lastElementChild.textContent = x; };
     el.firstElementChild.textContent = p.elev < 0 ? this.T("{a}: the sun is down.", { a: at(D) })
       : this.T("{a}: the sun is in the {b}, {c}° up. Sun on {d} of {e} m².", { a: at(D), b: this.T(compassPoint(p.az)), c: Math.round(p.elev), d: number(Math.min(area, lit(F)), 1), e: number(area, 1) });
     (this.sunny || []).forEach(release); this.sunny = this.day && this.shown && !k._level.shadows ? drawFloor(P, F) : null; k._drawNow();   // yellow where the sun is, when the picture has no shadows
     if (this.sunKey === key && el.lastElementChild.textContent) return;
     this.sunKey = null; show(this.T("Calculating the day …")); const per = [];   // every half hour: does at least half the deck have sun?
     for (let m = 0; m < 1440; m += 30) {
-      const x = new Date(D); x.setHours(0, m, 0, 0); const f = await sunOnTheFloor(P, x, g, wait), l = per[per.length - 1]; if (!f || !on()) return;
+      const x = new Date(midnight(D, 0, z, 0, m)), f = await sunOnTheFloor(P, x, g, wait), l = per[per.length - 1]; if (!f || !on()) return;
       if (lit(f) >= area / 2) { if (l && +l[1] === +x) l[1] = new Date(+x + 18e5); else per.push([x, new Date(+x + 18e5)]); }
     }
     this.sunKey = key; show(per.length ? this.T("At least half the deck has sun: about {a}.", { a: per.map((x) => at(x[0]) + "–" + at(x[1])).join(", ") }) : this.T("Half the deck never has sun at the same time that day."));
@@ -637,7 +642,7 @@ class ExtensionTool {
       const a = r ? this.T("the door, {a}", { a: r + (many ? " " + seen[r] : "") }) : this.T("the door") + (many ? " " + seen[r] : "");
       return button(this.T("By {a}", { a }), { attr: `data-u="door" data-i="${i}"` });
     };
-    return `<fieldset><legend>${esc(this.T("Where should the deck be?"))}</legend>${D.length ? "" : `<p>${esc(this.T("The model of this home has no outer door on the ground floor. Choose two corners on the ground instead."))}</p>`}
+    return `<fieldset><legend>${esc(this.T("Where should the deck be?"))}</legend>${D.length ? "" : `<p>${esc(this.T("The model of this home has no outer door at the ground. Choose two corners on the ground instead."))}</p>`}
       <div class="sgext-row">${D.map(door).join("")}${button(this.T("Draw on the ground"), { type: D.length ? "sekundar" : "primar", attr: 'data-u="draw"' })}</div></fieldset>`;
   }
   form() {

@@ -9,6 +9,7 @@ import { shareMethods } from "./drawer-split.js";
 import { edgeChange } from "./drawer-edges.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 import { say } from "./lang.js";
+import { BREAK, WALL, isSloping, measures, usualSlope } from "./roof-form.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -20,6 +21,23 @@ const TYPES = {
 const PARTS = { chimney: ["Chimney", 0.6, 0.6], skylight: ["Roof window", 0.8, 1.2], dormer: ["Dormer", 1.5, 1.2] };
 const PART_TAP = { chimney: "Tap the roof where the chimney should be placed.", skylight: "Tap the roof where the roof window should be placed.", dormer: "Tap the roof where the dormer should be placed." };
 const FLOOR = [["0", "At ground level"], ["kallare", "Below ground (basement)"], ["half", "Half below ground"], ["eget", "Custom value"]];
+
+/** Which way a shed roof falls on a building that stands against others: away from them, so that water and snow do not gather at a wall. box = [x0, z0, x1, z1] of the building and walls = those
+ *  of the other buildings. A wall within a metre counts. With a wall on several sides the roof falls to the side with the least of it, and then away from the one with the most. 0 when it stands by itself. */
+export function fallAway([x0, z0, x1, z1], walls) {
+  const beside = (nx, nz) => {   // how much of a side has a wall outside it: seven looks straight out
+    let n = 0; for (let i = 0; i < 7; i++) {
+      const t = (i + 0.5) / 7, x = nx ? (nx > 0 ? x1 : x0) : x0 + (x1 - x0) * t, z = nz ? (nz > 0 ? z1 : z0) : z0 + (z1 - z0) * t;
+      if (walls.some(({ a, b }) => {
+        const [p, q, f, g] = nx ? [a[1] - z, b[1] - z, (a[0] - x) * nx, (b[0] - x) * nx] : [a[0] - x, b[0] - x, (a[1] - z) * nz, (b[1] - z) * nz]; if (p * q > 0 || p === q) return false;
+        const far = f + (g - f) * p / (p - q); return far > -0.35 && far < 1;
+      })) n++;
+    }
+    return n;
+  };
+  const down = beside(0, 1), left = beside(-1, 0), up = beside(0, -1), right = beside(1, 0);
+  return [[0, down, up], [90, left, right], [180, up, down], [270, right, left]].sort((p, q) => p[1] - q[1] || q[2] - p[2] || p[0] - q[0])[0][0];
+}
 
 export const KR_CSS = `
   .rtsida[data-lage="roof"]>:not(.rttak):not(.rtvanl){display:none!important}
@@ -50,6 +68,12 @@ export const krMethods = {
     k.roof = { ...this.krValues(k).roof, [field]: v };
     if (k.id !== "k1") return;
     const p = this.plan; if (field === "form") p.roof = v; if (field === "slope") p.roofPitch = v; if (field === "ridge") p.ridge = v;
+  },
+  /** Another kind of roof. One that becomes a shed roof falls away from the building beside it, until somebody has chosen a way for it. A slope that nobody has chosen becomes the usual one for the new shape. */
+  krForm(k, form) {
+    const was = this.krValues(k).roof, box = this.krDrawer(k); this.krAssignRoof(k, "form", form);
+    if (was.slope === usualSlope(was.form) && usualSlope(form) !== was.slope) this.krAssignRoof(k, "slope", usualSlope(form));
+    if (form === "monoPitch" && was.form !== form && !was.slopeDir && k.id !== "k1" && box) this.krAssignRoof(k, "slopeDir", fallAway(box, this.plan.wallList.filter((w) => bodyOf(this.plan, w) !== k)));
   },
   krMin(k) { return this.plan.wallList.filter((w) => bodyOf(this.plan, w) === k); },
   krDrawer(k) {
@@ -124,7 +148,7 @@ export const krMethods = {
       this.krNew = { type: v }; this.drawSide(); const i = this.dlg.querySelector("#rtkb"); if (i) i.focus(); return true;
     }
     if (a === "choose") { this.kr = v; this.drawSide(); this.draw(); return true; }
-    if (a === "form") { this.before(); this.krAssignRoof(k, "form", v); this.after(""); return true; }
+    if (a === "form") { const own = !!k.roof.panels; this.before(); if (own) { const { panels, ...roof } = k.roof; k.roof = roof; } this.krForm(k, v); this.after(own ? "The roof from the file is replaced. Undo brings it back." : ""); return true; }
     if (a === "slopeDir") { this.before(); this.krAssignRoof(k, "slopeDir", Number(v)); this.after(""); return true; }
     if (a === "away") { this.krTakeAway(k); return true; }
     if (a === "share") { this.krShare(k); return true; }
@@ -161,9 +185,14 @@ export const krMethods = {
       if (t.value === "eget") { const i = this.dlg.querySelector("#rtkm"); if (i) i.focus(); return true; }
       this.before(); k.floor = t.value === "kallare" ? r2(-x.ceilHeight) : t.value === "half" ? r2(-(x.ceilHeight + 0.3) / 2) : 0;
     } else if (f === "floor") { const n = num(t.value); if (!(n >= -3 && n <= 3)) return error("The floor must be between −3 and 3 metres from the ground.", number(k.floor || 0, 2)); this.before(); k.floor = r2(n); }
-    else if (f === "slope") { this.before(); this.krAssignRoof(k, "slope", Number(t.value)); }
+    else if (f === "slope" || f === "lower" || f === "hip") { this.before(); this.krAssignRoof(k, f, Number(t.value)); }
+    else if (f === "breakAt") { const n = num(t.value), [lo, hi] = BREAK.map((v) => v * 100); if (!(n >= lo && n <= hi)) return error(say("The height must be between {a} and {b} cm.", { a: lo, b: hi }), String(Math.round(measures(x.roof, this.krDrawer(k)).breakAt * 100))); this.before(); this.krAssignRoof(k, "breakAt", r2(n / 100)); }
     else if (f === "ridge" || f === "cover" || f === "colour") { this.before(); this.krAssignRoof(k, f, t.value); }
     else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("The eaves must be between 0 and 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
+    else if (f === "knee") {
+      const n = num(t.value), top = Math.round(x.ceilHeight * 100), lo = WALL[0] * 100; if (!(n >= lo && n <= top)) return error(say("The height must be between {a} and {b} cm.", { a: lo, b: top }), String(Math.round(Math.min(x.roof.knee ?? 9, x.ceilHeight) * 100)));
+      const { knee, ...roof } = x.roof; this.before(); if (n < top) this.krAssignRoof(k, "knee", r2(n / 100)); else k.roof = roof;
+    }
     else if (f === "up") { const n = num(t.value); if (!(n >= 10 && n <= 200)) return error("The top of the roof must be between 10 and 200 cm above the ceiling.", String(Math.round((x.roof.up || 0.2) * 100))); this.before(); this.krAssignRoof(k, "up", r2(n / 100)); }
     else if (f.startsWith("edge-")) {
       const r = edgeChange(x.roof.edge || null, f.slice(5), t.value); if (r.error) { t.setAttribute("aria-invalid", "true"); this.notify(r.error, true); return true; }
@@ -185,7 +214,7 @@ export const krMethods = {
   krAddPart(k, p) {
     const type = this.krPart, [nameLabel, b, d] = PARTS[type];
     if (!k) return this.notify("Tap inside a roof.", true);
-    if (!["gableRoof", "hipRoof", "monoPitch"].includes(this.krValues(k).roof.form)) return this.notify("Choose gable, hip or shed roof first.", true);
+    if (!isSloping(this.krValues(k).roof.form)) return this.notify("Choose a roof that slopes first.", true);
     const now = k.roof.parts || []; if (now.length >= 12) return this.notify("At most 12 parts on a roof.", true);
     this.before(); this.kr = k.id; this.krPart = null;
     this.krAssignRoof(k, "parts", [...now, { id: this.newItemId("d", now), type, x: r2(p[0]), z: r2(p[1]), b, d }]); this.after(say("{a} added.", { a: nameLabel }));
@@ -196,9 +225,10 @@ export const krMethods = {
     if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) return this.notify("Width and depth must be between 1 and 100 metres.", true);
     if (pl.wallList.length + 4 > LIMIT.wallList) return this.notify(say("At most {n} walls.", { n: LIMIT.wallList }), true);
     this.before();
-    const id = this.newItemId("k", pl.bodyList), k = normBody({ type, ceilHeight: th, open, roof: { form, slope, slopeDir: 0 } }, id);
+    const id = this.newItemId("k", pl.bodyList), x0 = r2(p[0]), z0 = r2(p[1]), x1 = r2(x0 + B), z1 = r2(z0 + D);
+    const k = normBody({ type, ceilHeight: th, open, roof: { form, slope, slopeDir: form === "monoPitch" ? fallAway([x0, z0, x1, z1], pl.wallList) : 0 } }, id);
     pl.bodyList = [...pl.bodyList, k]; this.kr = id; this.krNew = null;
-    const x0 = r2(p[0]), z0 = r2(p[1]), x1 = r2(x0 + B), z1 = r2(z0 + D), hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    const hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
     const before = pl.wallList.filter((w) => (w.storey || 0) === this.storey);
     let shared = 0;
     for (let i = 0; i < 4; i++) {

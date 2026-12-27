@@ -4,15 +4,16 @@
 
 import { FM_ID, furnitureMeasure } from "./kit.js";
 import { hhmm, say, shortDate, t as tr, why } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 const V = new URL(import.meta.url).search;
 const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 
 const time = (t) => {
-  const d = new Date(t), now = new Date(), yesterday = new Date(now.getTime() - 86400e3);
+  const d = new Date(t), now = Date.now();
   const kl = hhmm(null, d);
-  if (d.toDateString() === now.toDateString()) return say("today {a}", { a: kl });
-  if (d.toDateString() === yesterday.toDateString()) return say("yesterday {a}", { a: kl });
-  return `${shortDate(null, d)} ${kl}`;
+  if (sameDay(d, now)) return say("today {a}", { a: kl });
+  if (sameDay(d, now - 86400e3)) return say("yesterday {a}", { a: kl });
+  return `${shortDate(null, +d)} ${kl}`;
 };
 const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return say(d < 1 ? "today" : d === 1 ? "yesterday" : "{n} days ago", { n: d }); };
 
@@ -89,7 +90,7 @@ export function changedNames(desc, nameOf, max = 12) {
 }
 
 export async function show(card, button, { openUpDialog, PART_NAME }) {
-  if (!card.isAdmin()) { card._message("Only an administrator can undo changes."); setTimeout(() => card._message(""), 3000); return; }
+  if (!card.isAdmin()) { card._message("Only an administrator can change this."); setTimeout(() => card._message(""), 3000); return; }
   const L = await SOURCE, esc = card._twinHelp().esc, source = await card._source(), meta = { display: card.displayName() };
   const entry = (p) => entryName(card, p);
   const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);

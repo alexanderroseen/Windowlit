@@ -4,16 +4,19 @@ import { esc, number } from "../overview.js";
 import { OPENING_STD } from "./opening-type.js";
 import { ink, sample } from "./photo-sample.js";
 import { say } from "./lang.js";
+import { isBroken, usualSlope } from "./roof-form.js";
 
 const TYPE = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Opening" };
 
 export function rows(pl) {
   const r = [], vn = (w) => { const i = pl.wallList.indexOf(w); return say("Wall {n}", { n: i + 1 }); };
   if (!pl.plot) r.push(["plot", "The plot boundary is missing: measure the corners of the plot (or take them from the plot map)."]);
+  else r.push(["plot:drawn", "The plot boundary is drawn: check its sides against a tape measure or the plot map. Until then its measures say about."]);
   if (pl.underlay.length) r.push(["underlay", "The walls are traced over an underlay: measure a few walls for real and check the scale."]);
   for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, say("Ceiling height in {a}: measure floor to ceiling (default {b} m).", { a: x.nameLabel || say("a room without a name"), b: number(pl.ceilHeight, 2) })]);
   for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, say("{a} in {b}: default dimensions ({c} × {d} m). Measure width and height.", { a: say(TYPE[o.type] || "Opening"), b: vn(w), c: number(s.width, 2), d: number(s.height, 2) })]); }
   for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, (pl.bodyList.length > 1 ? say("Roof pitch on {a}: default 27°. Measure the slope (or take it from an image).", { a: k.nameLabel || k.id }) : say("Roof pitch: default 27°. Measure the slope (or take it from an image)."))]);
+    else if (k.roof && isBroken(k.roof.form) && !k.roof.panels && k.roof.slope === usualSlope(k.roof.form) && [k.roof.lower, k.roof.hip, k.roof.breakAt].every((v) => v == null)) r.push(["tak:" + k.id, pl.bodyList.length > 1 ? say("The roof of {a} has the usual measures for its shape. Measure both slopes and how high up they meet.", { a: k.nameLabel || k.id }) : say("The roof has the usual measures for its shape. Measure both slopes and how high up they meet.")]);
   return r;
 }
 export const remaining = (pl) => rows(pl).filter(([id]) => !(pl.measure || {})[id]);

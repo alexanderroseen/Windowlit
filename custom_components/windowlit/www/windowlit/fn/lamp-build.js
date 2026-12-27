@@ -6,8 +6,9 @@ import { FORM as STRING_SHAPE } from "./string-body.js";
 import { FORM as OUTDOOR_SHAPE } from "./outdoor-body.js";
 import { outdoorName, variant as ownVariant, variantHeight, variantMeasure as ownMeasure } from "./lamp-variants.js";
 import { bent, validOnesCorner } from "./lamp-bend.js";
+import { SPOT_ITEM, validBy } from "./plant-place.js";
 
-export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
+export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent", "by"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
 const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
@@ -26,7 +27,8 @@ export function validGround(g) {
 
 export function validOnesLampField(x, lighting, lm) {
   if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "faulty link to a lamp";
-  if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k in x) ? "unknown field" : true;
+  if ("by" in x && !(SPOT_ITEM.has(x.type) && validBy(x.by))) return "invalid plant to follow";
+  if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k !== "by" && k in x) ? "unknown field" : true;
   if ("nr" in x && !validNr(x.nr)) return "invalid model number";
   if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return "the number of lamps is not 1–500";
   if ("level" in x && !Object.prototype.hasOwnProperty.call(LEVELS, x.level)) return "unknown safety for the shape";

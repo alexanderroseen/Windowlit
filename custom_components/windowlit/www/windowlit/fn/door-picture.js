@@ -2,20 +2,20 @@
 // Two kinds, never mixed up. "fetched 14:03" is what the camera answered when the panel asked. "recorded 13:20, when it changed" is from the
 // camera's own recording; only Reolink offers it (Home Assistant 2026.12: /api/reolink/thumbnail, the first key frame within 10 seconds).
 import { esc } from "./text.js";
-import { say, hhmm, shortDate } from "./lang.js";
+import { say, hhmm, shortDate, zoneOf } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 import { obstacle } from "./rays.js";
 import { readCameras } from "./camera-data.js";
 import { canSe, deadText } from "./camera-live.js";
 import { camerasNow, doorSpots, indoors, bestView } from "./camera-coverage.js";
 import { heading, reading, directionTo, turn } from "./camera-aim.js";
-import { mowAt } from "./clip.js";
+import { cameraStamp, mowAt } from "./clip.js";
 
 const AT_ONCE = 2, TICK = 3000, OLD = 60e3, TIMEOUT = 15e3, SAVED_AFTER = 90e3, APART = 5, SIZE = "width=320&height=180";
 // These answer with a picture they saved earlier and do not say from when, or with a drawing: no time can be given, so no picture is shown.
 const SAVED = new Set(["abode", "august", "blink", "demo", "local_file", "nest", "prosegur", "push", "ring", "skybell", "verisure", "xthings_cloud", "yale", "yi"]);
 const DEAD = ["unavailable", "unknown"];
-const two = (n) => String(n).padStart(2, "0"), stamp = (d) => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-const when = (h, ms) => { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${shortDate(h, d)} `) + hhmm(h, d); };
+const when = (h, ms) => { const d = new Date(ms); return (sameDay(d, Date.now(), zoneOf(h)) ? "" : `${shortDate(h, +d)} `) + hhmm(h, d); };
 
 export const CSS = `
   .sgsak .sgk-dorr{flex:none;width:clamp(136px,calc(var(--sg-fs) * 8.5),50%)}
@@ -130,7 +130,7 @@ export class DoorPictures {
   async then(d, c, signal) {
     const h = this.h, x = (await mowAt(h, c, d.t, 1)).covered; if (!x || signal.aborted || d.t > x.end) return null;   // nothing was recorded just then
     const [, entry, channel] = x.id.slice(x.id.indexOf("FILE|")).split("|"), at = Math.max(d.t, x.start);
-    const r = await h.fetchWithAuth(`/api/reolink/thumbnail/${encodeURIComponent(entry)}/${encodeURIComponent(channel)}/sub/${stamp(new Date(at))}`, { signal });
+    const r = await h.fetchWithAuth(`/api/reolink/thumbnail/${encodeURIComponent(entry)}/${encodeURIComponent(channel)}/sub/${cameraStamp(h, at)}`, { signal });
     if (r.status === 404) this.noView = true;   // an older Home Assistant
     return this.image(r, { at, then: true });
   }

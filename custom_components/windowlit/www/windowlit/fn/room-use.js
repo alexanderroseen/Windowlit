@@ -3,6 +3,7 @@
    The words are those of the light levels (TARGET_VALUES in light-level.js), so a language that is added there works here too.
    A list in the home's own file goes first, and is read by whoever asks (fn/heat.js). Only reads the model and what is furnished, saves nothing. */
 import { TARGET_VALUES } from "./light-level.js";
+import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
 import { cornersOf, leaf, openRooms } from "./outer-doors.js";
 import { within } from "./ground-height.js";
@@ -48,7 +49,9 @@ export function things(k) {
 /** The cookers or the fireplaces of a room, as boxes [x0, z0, x1, z1]. sort: "cooker" or "fire". */
 export const hotThings = (list, room, sort) => list.filter((t) => t.room === room && HOT[sort].has(t.type)).map((t) => t.box);
 
+const outside = (name) => { const own = said("rooms", name); return own ? own.kind === "outdoors" : OUTDOORS.test(name || "") || OPEN_AIR(name); };
 function byName(name) {
+  const own = said("rooms", name); if (own) return own.kind === "none" || own.kind === "outdoors" ? null : own.all.has("living") && (own.kind === "kitchen" || own.kind === "bedroom") ? "living" : own.kind;
   if (SHED.test(name) || SHEDS(name)) return "storage";
   const hit = TARGET_VALUES.find(([re]) => re.test(name)), use = hit ? USE[hit[1]] : null;
   // "Living room and kitchen" is a living room, and so is "TV room with a bed": people sit there. "Tvättstuga" is no TV room.
@@ -56,11 +59,11 @@ function byName(name) {
   return use === "living" && RELAX.test(name) ? "relax" : use;
 }
 /** The use a name alone tells, "outdoors" for a terrace or a balcony, null when it says nothing. */
-export const useByName = (name) => (OUTDOORS.test(name) || OPEN_AIR(name) ? "outdoors" : byName(name));
+export const useByName = (name) => (outside(name) ? "outdoors" : byName(name));
 const posts = new WeakMap();
 /** A balcony, a carport, or a room that is called a terrace. Asked often, so the shape is read once for each model. */
 export function isOutdoors(d, r) {
-  if (r.outdoor || r.type === "balcony" || OUTDOORS.test(r.nameLabel || "") || OPEN_AIR(r.nameLabel)) return true;
+  if (r.outdoor || r.type === "balcony" || outside(r.nameLabel)) return true;
   if (!posts.has(d)) posts.set(d, openRooms(d, (d.room || []).filter((q) => q.box && !q.outdoor && q.type !== "balcony")));
   return posts.get(d).has(r);
 }
@@ -79,7 +82,7 @@ export function roomUses(k, list = things(k)) {
   for (const r of d.room || []) {
     const name = String(r.nameLabel || r.id || ""), own = new Set(list.filter((t) => t.room === r.id).map((t) => t.type)), inside = (THINGS.find(([, types]) => [...own].some((t) => types.has(t))) || [null])[0];
     const use = isOutdoors(d, r) ? "outdoors" : byName(name) || (gates.has(r.id) ? "garage" : inside);
-    out[r.id] = { use, kitchen: use === "kitchen" || (use === "living" && (word("kitchen").test(name) || [...own].some((t) => HOT.cooker.has(t)))) };
+    out[r.id] = { use, kitchen: use === "kitchen" || (use === "living" && (word("kitchen").test(name) || !!said("rooms", name)?.all.has("kitchen") || [...own].some((t) => HOT.cooker.has(t)))) };
   }
   return out;
 }

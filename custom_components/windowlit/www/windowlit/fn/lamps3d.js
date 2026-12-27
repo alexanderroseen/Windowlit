@@ -8,7 +8,8 @@ import { heightError, MODES, readPos, writePos, surfaceUnder, groundFallback, pl
 import { ceilOf, roomAt } from "./room-at.js";
 import { showStatus } from "./style.js";
 import { say } from "./lang.js";
-import { partLight } from "./light-parts.js";
+import { asLight, partLight } from "./light-parts.js";
+import { loadNames } from "./home-words.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
 import { TYPES, FM_ID, SHINES, givesLight, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
@@ -126,7 +127,7 @@ function litBox(meshes, lit) {
 }
 /* The room an item is in: the floor nearest below it, or null outdoors. An item on a table or under a ceiling still belongs to the floor. */
 function roomOfItem(d, f) {
-  const r = roomAt(d && d.room, f.x, f.z, { y: f.y }); return r && (r.y || 0) <= f.y + 0.15 ? r : null;
+  const y = f.y || 0, r = roomAt(d && d.room, f.x, f.z, { y }); return r && (r.y || 0) <= y + 0.15 ? r : null;
 }
 
 /* A lamp that is sunk in a deck or a step (its height in cm): its glass shines and lights the boards, and no glow of its own is drawn in the air over it. */
@@ -255,14 +256,15 @@ class Lamps3d {
     for (const r of this._room) if (r.freshOnes) { r.light = r.light.filter((e) => !r.freshOnes.includes(e)); r.freshOnes = null; }
     this._newerL = {}; d.gardenLamps = [];
     const knownOnes = new Set([...Object.values(d.hooks.lampObject), ...d.outdoorLamps.flatMap((u) => u.ent), ...(d.lamps_not || [])]);
+    for (const e of [...knownOnes]) knownOnes.add(asLight(h, e));   // the same switch shown as a light too: one lamp, the drawn one
     this._lampInit();
     /* A room that is counted with a group of lamps already has every lamp in the group, also when one of them is an item in the plan. */
     const inGroup = new Set(), member = (e) => { for (const x of h.states[e]?.attributes?.entity_id || []) if (!inGroup.has(x)) { inGroup.add(x); member(x); } };
     for (const g of d.roomGroups) g.light.forEach(member);
     for (const [e, L] of this._lampFm) {
       if (inGroup.has(e)) continue;
-      if (!e.startsWith("light.")) continue;   // a linked bin, grill, car or lock is no lamp in the room
-      const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (this._roomAt(L.c0.x, L.c0.z, L.item.y ?? L.c0.y) || {}).id;
+      if (!e.startsWith("light.") && !(L.item && givesLight(L.item.type, e))) continue;   // a linked bin, grill, car or lock is no lamp in the room
+      const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (roomOfItem(d, { x: L.c0.x, z: L.c0.z, y: L.item.y ?? L.c0.y }) || {}).id;   // a lamp on the porch under a balcony is not a lamp of the balcony
       const g = r && !d.roomGroups.some((x) => x.light.includes(e)) && d.roomGroups.find((x) => x.room.includes(r)); if (g) { g.light.push(e); g.freshOnes.push(e); this._roomLight(r, e); }
     }
     const region = (e) => e.area_id || (e.device_id && h.devices && h.devices[e.device_id] && h.devices[e.device_id].area_id) || null;
@@ -279,7 +281,7 @@ class Lamps3d {
     if (!freshOnes.length) { this._entList = null; if (this._lampFm.length) { this._apply(); this._updateChips(); } return; }
 
     const scene = this._scen;
-    const [rPos, rChoice] = await Promise.all([this._readOut("sg_lampor_pos").catch(() => null), this._readOut("sg_lampmodell").catch(() => undefined)]);
+    const [rPos, rChoice] = await Promise.all([this._readOut("sg_lampor_pos").catch(() => null), this._readOut("sg_lampmodell").catch(() => undefined), loadNames(h)]);
     if (this._scen !== scene || this._newerList !== freshOnes) return;
     const pos = rPos || {};
     this._lampModChoice = rChoice === undefined ? this._lampModChoice || {} : rChoice || {};
@@ -543,6 +545,7 @@ class Lamps3d {
     return u.style === "sheen" && u.pts.children.length === 1 ? null : u;
   }
   _spotGrad(u) {
+    const to = u.item ? null : this._lfL?.aimOf(this, u.ent[0]); if (to != null) return { g: ((180 - to) % 360 + 360) % 360, own: true };   // it looks at the plant it stands by
     if (u.item) return { g: (((180 - (u.item.item.aimDir || 0)) % 360) + 360) % 360, own: false };   // the light goes where the model points
     const e = this._lightOwn && this._lightOwn[u.ent[0]], r = e ? +e.aimDir : NaN;
     if (Number.isFinite(r)) return { g: ((r % 360) + 360) % 360, own: true };
@@ -561,7 +564,7 @@ class Lamps3d {
     if (!u) return;
     const key = u.ent[0], dd = +d, g = dd ? ((this._spotGrad(u).g + dd) % 360 + 360) % 360 : null;
     const assign = (r) => { const n = { ...(r[key] || {}) }; if (g == null) delete n.aimDir; else n.aimDir = g; if (Object.keys(n).length) r[key] = n; else delete r[key]; };
-    this._lightOwn = { ...(this._lightOwn || {}) }; assign(this._lightOwn);
+    this._lfL?.unaim(this, key); this._lightOwn = { ...(this._lightOwn || {}) }; assign(this._lightOwn);
     this._apply && this._apply();
     const vt = this._panel.querySelector(".lrikt-v"); if (vt) vt.textContent = spotAimDirText(this._spotGrad(u));
     let txt = "Saved.";
@@ -608,7 +611,7 @@ class Lamps3d {
       k.renderOrder = 21; k.visible = !!(this._lampMove || this._entOnCat("lamps")); k.name = "kontur_" + L.nameLabel; mesh.add(k); L.outline = k;
     }
     const v = this._lampModChoice && this._lampModChoice[L.ent];
-    mesh.rotation.y = v && Number.isFinite(v.aimDir) ? (v.aimDir * Math.PI) / 180 : 0;
+    const to = this._lampM && this._lampM.get(L.ent) === L ? this._lfL?.aimOf(this, L.ent) : null; mesh.rotation.y = to != null ? (to * Math.PI) / 180 : v && Number.isFinite(v.aimDir) ? (v.aimDir * Math.PI) / 180 : 0;
     Object.assign(L, { modelRef, ymin0: geo.boundingBox.min.y, ymax0: geo.boundingBox.max.y });
   }
 
@@ -663,7 +666,7 @@ class Lamps3d {
   _lampTurn(ent, degrees) {
     const L = this._newerL && this._newerL[ent]; if (!L) return;
     this._undoStep("lamp", ent, "Rotated");
-    const v = { ...this._lampModChoice[ent] }; v.aimDir = (((v.aimDir || 0) + degrees) % 360 + 360) % 360; if (!v.aimDir) delete v.aimDir;
+    const v = { ...this._lampModChoice[ent] }, to = this._lfL?.aimOf(this, ent); this._lfL?.unaim(this, ent); v.aimDir = (((to ?? v.aimDir ?? 0) + degrees) % 360 + 360) % 360; if (!v.aimDir) delete v.aimDir;
     const p = L.meshes[0].position, x = L.c0.x + p.x, z = L.c0.z + p.z;
     this._lampModBuild(ent, v, false); this._lampAssign(ent, x, z); this._drawNow();
     (this._lampModError ||= new Set()).add(ent);
@@ -883,7 +886,7 @@ class Lamps3d {
   _treeLit(st, night) {
     const f = (e) => { const c = this._on(e) && !this._isHidden("lamp", e) ? lampColor(st, [e]) : null; return c && { colour: new THREE.Color().setHex(toHex(c.c)), br: c.br }; };
     if (this._treeLight) { this._treeLight.update(night, f); return; }
-    if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && /^(lm_outdoorSpot|groundSpotlight)$/.test(L.item.type) && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0]))) return;
+    if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && /^(lm_outdoorSpot|groundSpotlight)$/.test(L.item.type) && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0])) && !Object.entries(this._followPlant || {}).some(([e, f]) => f && "a" in f && this._on(e.split("#")[0]))) return;
     this._treeLightP = import("./tree-light.js").then((m) => { this._treeLight = new m.TreeLight(this); if (this._scen) { this._apply(); this._drawNow(); } }).catch((e) => { this._treeLightP = null; console.error("sg-hus-3d: the light in the trees", e); });
   }
   _lampLight(st, unique) {

@@ -23,7 +23,12 @@ function editor(m) {
     const h = field(f).height; return h < -0.5 ? say(u.mark ? "The lamp would end up below the ground." : u.deck ? "The lamp would end up below the deck." : "The lamp would end up below the floor.") : h > 2000 ? "The light would be mounted higher than 20 metres." : null;
   };
   Object.defineProperty(ed, "shadowRoot", { value: k.shadowRoot });
+  let shown = null; const show = () => {   // the lines to press on: the card draws them for its own lamps, and here for the one that is furnished
+    const E = ed._slingE, f = E && E.draw && E.fresh === "along" && ed._slingLines(), sig = f && !f.selected ? JSON.stringify([f.lines, f.points]) : ""; if ((shown ? shown.userData.sig : "") === sig) return;
+    if (shown) { k._scen.remove(shown); shown.userData.hose(); shown = null; } if (sig) { shown = k._lampFormGroup(f, "lampSelected"); shown.userData.sig = sig; k._scen.add(shown); }
+  };
   Object.assign(ed, {
+    _slingOne: true, _slingIndoors: () => !!k._roomAt(u.x, u.z), _slingSync() { k._slingSync.call(this); show(); },
     _panel: m.panel, _lampMove: true, _lampSelected: id, _lampM: new Map([[id, {}]]), _slingEl: null,
     _slingE: { ent: id, d: 0, i: 0, draw: false, fresh: null, start: null, indoor: false },
     _drawNow: () => k._drawNow(), _name: () => u.nameLabel, _isLast: () => m.last(), _slingGoes: () => m.turnedOn && m.draft === u && !!u.type && !m.saving,
@@ -42,7 +47,7 @@ function editor(m) {
       const iImage = m.furnish.iBarsFocus() && k.shadowRoot.activeElement; k._slingPanel.call(this, text); if (iImage) iImage.focus({ preventScroll: true });
       const p = m.panel, away = (s) => p.querySelectorAll(s).forEach((x) => x.remove()), indoor = !!k._roomAt(u.x, u.z);
       away(".ph .x,[data-sling=part]"); for (const n of ["cc", "s", ...(plan ? ["h1", "h2"] : [])]) { const i = p.querySelector(`[data-slf=${n}]`); if (i) i.closest("label").remove(); }
-      if (plan) away("[data-sling=level]"); if (plan || indoor) away("[data-sling=fixed][data-v=roof],[data-sling=fixed][data-v=edge]");
+      if (plan) away("[data-sling=level]"); if (plan || indoor) away("[data-sling=fixed][data-v=roof],[data-sling=fixed][data-v=edge]"); if (indoor && !k._roomAt(u.x, u.z).outdoor) away("[data-sling=fixed][data-v=rail],[data-sling=fixed][data-v=deck]"); if (indoor && plan) away("[data-sling=round],[data-sling=along]");
       p.querySelector("legend + .slsum").parentElement.querySelector("legend").textContent = "The whole lamp";
     },
     _fly: (...a) => k._fly(...a),
@@ -52,7 +57,7 @@ function editor(m) {
       k._cam.updateMatrixWorld(); k._slingIsVisible.call(Object.create(this, { _panel: { value: { getBoundingClientRect: () => { const r = k._canvas.getBoundingClientRect(), b = m.furnish.bars.getBoundingClientRect(); return { width: r.width, top: b.height ? b.top : r.bottom }; } } } }));
     },
     _showLamp() { const iImage = m.furnish.iBarsFocus(); m.cornerClose(); m.draw(); const b = iImage ? m.furnish.bars.querySelector(".hu") : m.panel.querySelector("[data-fm=corner]"); if (b) b.focus({ preventScroll: true }); },
-    teardown() { this._slingOf(); ac.abort(); if (this._slingEl) this._slingEl.remove(); m.panel.removeAttribute("aria-label"); },
+    teardown() { this._slingOf(); show(); ac.abort(); if (this._slingEl) this._slingEl.remove(); m.panel.removeAttribute("aria-label"); },
   });
   const o = { signal: ac.signal }, turnedOn = (t, f) => m.panel.addEventListener(t, f, o);
   turnedOn("click", (e) => { const b = e.target.closest("[data-sling]"); if (b) { e.stopPropagation(); ed._slingClick(b.dataset.sling, b.dataset.v); } });

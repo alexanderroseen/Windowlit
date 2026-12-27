@@ -11,6 +11,8 @@ Give each lock and each door or window sensor an [area](../README.md#draw-your-f
 - To let a drawn door follow its sensor, tap the door in [the drawing tool](../HOWTO-DRAWING.md) and choose it under **Sensor in HA**.
 - An interior door never needs to warn you. Tap the door in 3D and choose **Interior door** under **Kind of door**. It counts on all screens. Only an administrator sees the choice.
 
+![Layers with Open turned on: the front door and a window are open, and both are marked in the house](../images/open-doors.webp)
+
 An unlocked door can be locked from its sign, and an open gate closed. Both ask first, and say so when there is no answer.
 
 **A lock or an alarm that wants a code** has a button that says so, such as **Lock with code** or **Disarm with code**. It opens Home Assistant's own dialog, and you write the code there. Windowlit never asks for a code, keeps it or sends it. **Good night** does not lock such a door: it tells you which one it is.
@@ -21,13 +23,27 @@ On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), Home 
 
 Cameras are found by themselves. Open **Check** and the row about the cameras:
 
-1. Choose **Position** beside a camera, then tap the ground where it is mounted and where it is pointing.
-2. A cone on the ground now shows roughly what it sees. It is drawn while the list is open, or when the camera sees a person, a vehicle or an animal.
+![Check with the list of cameras, and a cone on the ground that shows what the camera at the entrance sees](../images/cameras.webp)
+
+1. Choose **Position** beside a camera. Then choose **Move in 3D** and tap the ground where it is mounted, and **Aim in 3D** and tap where it is pointing. A camera that you have added from [the catalogue](FURNISH.md#add-something) and connected is aimed by turning it there.
+2. A cone on the ground now shows roughly what it sees. Set how wide and how far with **Field of view** and **Range**. The cone is drawn while the list is open, or when the camera sees a person, a vehicle or an animal.
 3. Use **Snapshot**, **Live** or **Clips** to look. **Hide** takes away a camera that does not watch the home.
 
 A camera that can turn and has saved positions also has **Look here**. Choose it and tap a spot in the house or the garden: the camera turns to the position that sees it best, and says which. The first time, you choose each position once so that its direction is known.
 
 Only administrators see camera pictures in the 3D view. **Plan → Sensor plan → Camera coverage** shows what no camera sees.
+
+## Where a sensor is missing
+
+A washing machine without a leak sensor, a window that nobody watches, a bedroom without a thermometer: **Plan → Sensor plan** goes through your home and says what is missing. It is for administrators.
+
+![The sensor plan: the list of what is missing, and the places marked in the house](../images/sensor-plan.webp)
+
+1. Open **Shopping list**. Water comes first, then doors and windows, then thermometers. Tap a line to see where it is.
+2. Choose **Never opens** for a window that is always closed, and **Not needed** where no leak sensor is needed. They leave the list on all screens.
+3. **Show in 3D** marks the places in the house: L for a leak, F for a window or a door, T for a thermometer.
+
+**Camera coverage** shows what no camera sees, and suggests where a new one would help the most. **Motion coverage** shows which rooms no motion sensor sees. Both are estimates: furniture, trees and darkness are not counted.
 
 ## When someone rings
 
@@ -50,6 +66,10 @@ evening:
   night: ["21:00", "02:00"]
   leaving: ["06:00", "09:30"]
 ```
+
+The 3D card has a **Good night** button of its own. Turn it on under **Settings → Screensaver**. The rooms go dark one at a time, and the view follows. On a child's screen it is only the child's room.
+
+![Good night: the rooms go dark one at a time](../images/good-night.webp)
 
 ## Guests can see a wall
 

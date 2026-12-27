@@ -29,3 +29,12 @@ test('the field in the drawing tool changes the colour, and the change can be un
   assert.equal(t.outdoorOthers({ dataset: { ute: 'colour:d1' }, value: '#445566' }), true);
   assert.equal(t.plan.deck[0].colour, '#445566'); assert.deepEqual([before, drawn], [1, 1]);
 });
+
+test('a deck that lies high stands on posts in its own colour, from the ground up to the boards, and none at the wall', async () => {
+  const build = (more) => buildHouse(plan({ colour: '#8A5F3C', ...more })), legs = (d) => d.object.find((o) => o.n === 'dackben_d1');
+  for (const h of [0.3, 0.5]) assert.equal(legs(await build({ h })), undefined, `${h} m is a step up, not a platform`);
+  const d = await build({ h: 1.2 }), l = legs(d), ys = l.d.flatMap((q) => q.p.filter((_, i) => i % 3 === 1)); assert.deepEqual(wood(d, 'dackben_d1'), wood(d, 'dack_d1'));
+  assert.equal(Math.min(...ys), Math.round(d.mark.level * 100)); assert.equal(Math.max(...ys), Math.round((d.mark.level + 1.2 - 0.15) * 100)); assert.ok(l.d.length >= 5 && l.d.length <= 8, `${l.d.length} posts under 6 x 2.8 m`);
+  const boards = d.object.find((o) => o.n === 'dack_d1').d[0].p, zs = boards.filter((_, i) => i % 3 === 2), wallSide = Math.min(...zs), xs = boards.filter((_, i) => i % 3 === 0);
+  for (const q of l.d) { const x = q.p.filter((_, i) => i % 3 === 0), z = q.p.filter((_, i) => i % 3 === 2); assert.ok(Math.min(...x) >= Math.min(...xs) && Math.max(...x) <= Math.max(...xs) && Math.max(...z) <= Math.max(...zs), 'inside the edge'); assert.ok(Math.min(...z) > wallSide + 25, 'the house carries that side'); }
+});

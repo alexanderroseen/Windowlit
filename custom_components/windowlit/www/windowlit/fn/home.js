@@ -8,6 +8,8 @@ import { timeLeftText } from "./time-left.js";
 import { esc, ICON, data, nameOn } from "../overview.js";
 import { t as tr, hhmm, say } from "./lang.js";
 import { pictureHtml, mount } from "./person-picture.js";
+import { looseCars, outOfSeason } from "./movable.js";
+import { guestLooks } from "./two-places.js";
 
 const GLOW_MIN = 30, GLOW = 0xc4cfdc;
 
@@ -30,6 +32,17 @@ export default {
     if (Array.isArray(c.persons)) return c.persons.filter((p) => h.states[p]);
     return listsOf(h).of(PERSONS).filter((e) => !not.has(e)).sort();
   },
+  /** The cars that are put out in the home and have a tracker, each once: [{ name, state }]. Which they are is the rule of the pictures (quick-car.js). One that does not answer is not said to be anywhere,
+      and somebody who does not live here is told no more than about the car of the house. taken: the tracker of that car. */
+  drawnCars(h, taken) {
+    const k = this.k, F = k._fn; if (guestLooks(h, k._config) || (F && F.limited && F.limited())) return [];
+    const seen = new Set([taken]), l = [];
+    for (const { id, item } of looseCars(k)) {
+      const e = [item.ent, item.second && item.second.ent].find((x) => /^device_tracker\./.test(x || "")), s = e && h.states[e]; if (!s || seen.has(e) || outOfSeason(k, id)) continue; seen.add(e);
+      if (!["unknown", "unavailable", "none", ""].includes(s.state)) l.push({ e, name: item.nameLabel || item.name || "", state: s.state });
+    }
+    return l.map((c) => ({ ...c, name: c.name && l.filter((x) => x.name === c.name).length === 1 ? c.name : nameOn(h, c.e) }));   // two that are called the same are told apart by their trackers
+  },
   update(h) {
     if (!h || !h.states || !this.k._scen) return;
     const admin = this.k.isAdmin(), d2 = this.k.dataset.design === "2", atHome = [], gone = [], isUnknown = [], pers = this.persons(h);
@@ -40,7 +53,7 @@ export default {
       else if (s === "unknown" || s === "unavailable") isUnknown.push(n);
       else gone.push(admin && s !== "not_home" ? `${n} <span class="ovs">(${esc(s)})</span>` : n);
     }
-    const E = this.k._data.entityList, car = E.car_place && h.states[E.car_place];
+    const E = this.k._data.entityList || {}, car = E.car_place && h.states[E.car_place];
     let carText = "";
     if (car && !["unknown", "unavailable"].includes(car.state)) {
       const iGarage = E.car_choice && h.states[E.car_choice] && h.states[E.car_choice].state === E.car_garage_value;
@@ -61,7 +74,10 @@ export default {
     const left = this.leftText(h); if (left) parts.push("<span data-left></span>");
     if (gone.length) parts.push(`<b>${say("Away")}:</b> ${gone.join(", ")}`);
     if (isUnknown.length) parts.push(`${say("unknown")}: ${isUnknown.join(", ")}`);
+    const drawn = this.drawnCars(h, E.car_place), where = (s) => (s === "home" ? say("home") : `${say("away")}${admin && s !== "not_home" ? ` <span class="ovs">(${esc(s)})</span>` : ""}`);
     if (carText) parts.push(carText);
+    else if (drawn.length === 1 && !car) { const s = drawn[0].state; carText = 1; parts.push(s === "home" ? say("The car: home") : `${say("The car: away")}${admin && s !== "not_home" ? ` <span class="ovs">(${esc(s)})</span>` : ""}`); }
+    if (carText !== 1) for (const c of drawn) parts.push(`${esc(c.name)}: ${where(c.state)}`);
     const away = h.mqtt ? onlyWithHA(this.k._data.roomGroups, h.states) : 0;
     if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 light is only available with Home Assistant" : "{n} lights are only available with Home Assistant", { n: away }))}</span>`);
     const html = ICON.home + `<span class="ovt">${parts.join(" · ")}</span>`;

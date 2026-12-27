@@ -3,6 +3,7 @@
 import { esc, number } from "../overview.js";
 import { LIMIT, bodyOf, normBody, inside } from "./planbuild.js";
 import { say } from "./lang.js";
+import { isBroken } from "./roof-form.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -32,7 +33,7 @@ export const shareMethods = {
   },
   krRow(k) {
     const f = this.krValues(k).roof.form;
-    if ((f !== "gableRoof" && f !== "hipRoof") || this.krNot === k.id || this.plan.bodyList.length >= LIMIT.bodyList || !this.krL(k)) return "";
+    if ((f !== "gableRoof" && f !== "hipRoof" && !isBroken(f)) || this.krNot === k.id || this.plan.bodyList.length >= LIMIT.bodyList || !this.krL(k)) return "";
     return `<div class="rtdela"><p class="rthj">${esc(say("The roof works best if {a} is split into two buildings.", { a: this.krName(k).toLowerCase() }))}</p>
       <div class="rtrad"><button type="button" class="rtk" data-kr="share">Split it for me</button><button type="button" class="rtk" data-kr="inte">Not now</button></div></div>`;
   },

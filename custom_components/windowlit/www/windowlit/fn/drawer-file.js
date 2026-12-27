@@ -3,8 +3,10 @@ import { ask } from "./style.js";
 import { block } from "./quick-morph.js";
 import { isApartment, normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
+import { goneText, keptText } from "./plan-kept.js";
 import { say, why } from "./lang.js";
 import { number } from "../overview.js";
+import { groundStorey } from "./storey-name.js";
 
 export const filMethods = {
   async exportAll() {
@@ -71,7 +73,7 @@ export const filMethods = {
       this.before();
       if (!keep) Object.assign(this.plan, { wallList: p.walls, room: p.rooms.map((q) => ({ nameLabel: "", area_id: "", ...q })), openings: [], storeys: p.storeys, ceilHeight: p.ceiling, bodyList: [{ ...(this.plan.bodyList || [])[0], id: "k1", storeys: p.storeys, ceilHeight: p.ceiling }] });
       this.plan.shell = { file, x: 0, y: -low, z: 0, top: Math.max(3, r.top - low), levels: p.levels.length ? p.levels.map((l) => ({ y: Math.round((l.y - low) * 100) / 100, h: l.h })) : [{ y: 0, h: this.plan.ceilHeight }] };
-      Object.assign(this.plan, this.drawingPart(normPlan(this.plan))); this.storey = 0; this.selected = null; this.chain = null; this.roomP = null; this.wantIt();
+      Object.assign(this.plan, this.drawingPart(normPlan(this.plan))); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.wantIt();
       this.lampsFrom(p.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, y: q.y - low })));
       this.adapt(); this.after(facts + (linked ? " " + linked : "") + " " + say(p.rooms.some((q) => !q.nameLabel) ? "Name the rooms like the areas in Home Assistant, then save." : "Save to use it."));
     } catch (e) { this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true); }
@@ -88,14 +90,14 @@ export const filMethods = {
   /** Puts a drawing that plan-check.js has read in the place of the one that is shown. */
   async useChecked(r) {
     this.before();
-    const part = this.drawingPart(r.plan); delete part.use; if (!part.underlay.length) delete part.underlay;   // the picture that is drawn on is not in the answer
-    Object.assign(this.plan, part); this.storey = 0; this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
+    const part = this.drawingPart(r.plan); delete part.use; if (!part.underlay.length) delete part.underlay; if (part.groundLevel == null) delete part.groundLevel;   // the picture that is drawn on is not in the answer
+    Object.assign(this.plan, part); this.groundWas = null; this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
     const { roomFloor } = await import("./lamps-in-file.js"); await this.lampsFrom(r.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, storey: q.storey, ...(q.high == null ? {} : { y: roomFloor(this.plan, q) + q.high }) }))); filMethods.furnitureFrom.call(this, r.furniture);
   },
   /** A first drawing out of the areas in Home Assistant (areas-start.js). */
   async fromAreas() {
     const { start } = await import("./areas-start.js"), h = this.k._hassLive || this.k._hass || {};
-    const r = await start({ root: this.dlg, home: h, replaces: !!(this.plan.wallList.length || this.plan.room.length), apartment: isApartment(this.plan), storeyName: (i) => this.storeyName(i) });
+    const r = await start({ root: this.dlg, home: h, replaces: !!(this.plan.wallList.length || this.plan.room.length), apartment: isApartment(this.plan) });
     if (!r || !this.plan) return;
     const building = this.plan.building; await filMethods.useChecked.call(this, r); if (building) this.plan.building = building;
     this.newLamps = null;   // no places are saved: a lamp without one stands in the room of its area, also after the walls are pulled
@@ -109,8 +111,8 @@ export const filMethods = {
       const text = await fil.text(); let x; try { x = JSON.parse(text); } catch (e) { if (/[{[]/.test(text)) return this.importAnswer(text); throw new Error("the file is not a valid JSON file"); }
       if (x && typeof x === "object" && !Array.isArray(x.wallList)) { const { check } = await import("./plan-check.js"), c = check(x); if (c.error || c.fixed.length || c.wrong.length) return this.importAnswer(JSON.stringify(x, null, 1)); }
       if (!x || typeof x !== "object" || !(Array.isArray(x.wallList) || Array.isArray(x.walls))) throw new Error("it is not a house drawing (walls missing)");
-      if (Array.isArray(x.walls)) x = planForm(x);
-      let fresh = normPlan(x);
+      const file = x; if (Array.isArray(x.walls)) x = planForm(x);
+      let fresh = normPlan(x); const gone = goneText({ ...file, underlay: null, underlays: null }, fresh, say), kept = keptText(fresh, say), lost = await (await import("./planbygge-items.js")).undrawn(fresh.items).catch(() => []);   // the underlays have a sentence of their own
       if (!fresh.wallList.length && !fresh.room.length && !(Array.isArray(x.underlay) && x.underlay.length)) throw new Error("the drawing is empty");
       const hasKey = this.plan.wallList.length || this.plan.room.length;
       if (hasKey && !(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: say("The file has {a} walls and {b} rooms. You can undo until you close.", { a: fresh.wallList.length, b: fresh.room.length }), ja: "Replace the drawing", dangerous: true }))) return;
@@ -122,9 +124,9 @@ export const filMethods = {
         finally { if (button) { block(button, false); } }
       }
       this.before();
-      const part = this.drawingPart(fresh); delete part.use;
-      Object.assign(this.plan, part); this.storey = 0; this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set();
-      this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + say("Save the drawing to use it."));
+      const part = this.drawingPart(fresh); delete part.use; this.groundWas = null;
+      Object.assign(this.plan, part); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set();
+      this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + [gone, kept, lost.length ? say("Things that cannot be drawn, but are kept in the drawing: {a}.", { a: lost.slice(0, 5).map(([n]) => n).join(", ") + (lost.length > 5 ? " …" : "") }) : "", say("Save the drawing to use it.")].filter(Boolean).join(" "));
       if (button) button.focus();
     } catch (e) {
       this.notify(say("Could not read {a}: {b}. Select a .json file saved from the drawing tool.", { a: fil.name, b: why(e) }), true);

@@ -10,6 +10,7 @@
 
 import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
+import { openAbove } from "./over-rooms.js";
 import { say } from "./lang.js";
 import { joined, solid, trimPieces } from "./opening-styles.js";
 import { touchOnly } from "./text.js";
@@ -229,16 +230,20 @@ export const r3Methods = {
     const pl = this.plan, H = pl.ceilHeight, g = this.r3.group, m = this.r3.mat, type = pl.roof, alla = pl.wallList;
     const own = alla.length ? normPlan(pl) : null, byBody = !!own && planParts(own).roof;
     if (!alla.length || (type === "none" && !byBody)) return false;
-    const peakV = Math.max(...alla.map((w) => w.storey || 0)), middle = (p) => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+    const peakV = Math.max(...alla.map((w) => w.storey || 0));
     let n = 0;
     const add = (geo, mt) => { const me = new THREE.Mesh(geo, mt); me.userData.v = null; g.add(me); box.expandByObject(me); n++; };
     for (const x of room) {
       if (!x.p || x.p.length < 3 || x.type === "balcony") continue;
-      const xv = x.storey || 0, covered = pl.room.some((q) => (q.storey || 0) === xv + 1 && q.p && (inside(middle(q.p), x.p) || inside(middle(x.p), q.p)));
+      const mine = own.room.find((q) => q.id === x.id); if (!mine) continue;
       const form = byBody ? bodyOf(own, x).roof.form : type, up = byBody && form === "flat" && bodyOf(own, x).roof.up || 0.2;
-      if (covered || !(form === "flat" || xv < peakV)) continue;
-      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), { depth: up, bevelEnabled: false });
-      geo.rotateX(-Math.PI / 2); geo.translate(0, xv * VH + H, 0); add(geo, m.roof);
+      for (const { storey: xv, rings } of openAbove(own, mine)) {
+        if (xv > storey || !(form === "flat" || xv < peakV)) continue;
+        for (const R of rings) {
+          const geo = new THREE.ExtrudeGeometry(new THREE.Shape(R.map(([px, pz]) => new THREE.Vector2(px, -pz))), { depth: up, bevelEnabled: false });
+          geo.rotateX(-Math.PI / 2); geo.translate(0, xv * VH + H, 0); add(geo, m.roof);
+        }
+      }
     }
     if (byBody && peakV <= storey) {
       if (!this.roofLib) import("./planbuild-roof.js").then((t) => { this.roofLib = t; if (this.r3) this.r3Build(true); });

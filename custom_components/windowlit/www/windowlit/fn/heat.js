@@ -8,7 +8,8 @@
 
 
 import { esc, number, data, textSign, tagSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
-import { hhmm, shortDate, t as tr, byName } from "./lang.js";
+import { hhmm, shortDate, t as tr, byName, zoneOf } from "./lang.js";
+import { hourIn, midnight, wallTime } from "./night-hours.js";
 import { saverError } from "./commands.js";
 import { obstacle, isObscured, solid } from "./rays.js";
 import { floorOf, hotThings, isCold, isLivedIn, onLevel, roomUses, things } from "./room-use.js";
@@ -16,6 +17,7 @@ import { cornersOf } from "./outer-doors.js";
 import { daylightGlass } from "./planbuild.js";
 import { within } from "./ground-height.js";
 import { storeyNow } from "./room-at.js";
+import { groundStorey } from "./storey-name.js";
 import { sunMode } from "./sun.js";
 import { mainKind } from "./system/heat-sources.js";
 import { deltaHome, fromC, limitWords } from "./home-units.js";   // the statistics are fetched in °C, and written in the unit of the home
@@ -160,8 +162,8 @@ export class Balans {
       const l = this.st && this.st[gr.id];
       if (l && l.length) {
         x.average = average(l.map((p) => p.m)); x.fullDay = l.length / 24;
-        const night = l.filter((p) => new Date(p.t).getHours() < 6); x.night = night.length >= 12 ? average(night.map((p) => p.m)) : null;
-        const per = {}; for (const p of l) (per[new Date(p.t).toDateString()] ||= []).push(p.m);
+        const z = zoneOf(k._hass), night = l.filter((p) => hourIn(p.t, z) < 6); x.night = night.length >= 12 ? average(night.map((p) => p.m)) : null;
+        const per = {}; for (const p of l) (per[midnight(p.t, 0, z)] ||= []).push(p.m);
         const dm = Object.values(per).filter((a) => a.length >= 12).map(average), mm = average(dm);
         x.spread = dm.length > 1 ? Math.sqrt(average(dm.map((v) => (v - mm) ** 2))) : null;
         x.deviation = x.average - this.goal;
@@ -285,9 +287,9 @@ export class Balans {
         }
       }
     }
-    const dirs = [], isIt = new Date().getFullYear();
+    const dirs = [], isIt = new Date().getFullYear(), zone = zoneOf(k._hass);
     for (let d = 0; d < 365; d += 14) for (let m = 0; m < 1440; m += 30) {
-      const t = new Date(isIt, 0, 4 + d, 0, m), s = sunMode(t, geo.lat, geo.lon); if (s.elev < 2) continue;
+      const t = new Date(wallTime(isIt, 0, 4 + d, 0, m, zone)), s = sunMode(t, geo.lat, geo.lon); if (s.elev < 2) continue;
       const [rx, rz] = direction(k, s.az), c = Math.cos(s.elev * Math.PI / 180);
       dirs.push(new THREE.Vector3(rx * c, Math.sin(s.elev * Math.PI / 180), rz * c));
     }
@@ -496,7 +498,7 @@ export class Balans {
   floorUnder(e) {
     const k = this.k, all = k._room || []; if (!all.some((r) => r.storey)) return 0;
     const h = k._pickUp && k._pickUp(e), r = h && h.point && k._roomAt(h.point.x, h.point.z, h.point.y); if (r) return floorOf(r);
-    const s = storeyNow(k), one = all.find((q) => (q.storey || 0) === (s || 0)); return one ? floorOf(one) : 0;
+    const s = storeyNow(k), one = all.find((q) => (q.storey || 0) === (s ?? groundStorey(k._data))); return one ? floorOf(one) : 0;
   }
   cancelMove(t) { if (this.escL) { document.removeEventListener("keydown", this.escL); this.escL = null; } this.moves = null; if (this.k._pressHook) this.k._pressHook = null; if (t) this.kl.notify(t); this.draw(); }
   async relocateSensor(i, modeKey, known) {

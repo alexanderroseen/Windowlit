@@ -4,7 +4,7 @@
 import { THREE, esc, heedSign, release, tagSign } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { linked } from "./inred-ha.js";
-import { hasTime, timeText, workOf, workState, workText } from "./item-state.js";
+import { cardOf, houseCar, timeText, workOf, workState, workText } from "./item-state.js";
 import { HANGS_HIGH } from "./kit.js";
 import { t } from "./lang.js";
 import { updateTub } from "./tub.js";
@@ -90,19 +90,23 @@ export function updateSign(k, id, item) {
   on.userData.sign = m; on.add(m); return true;
 }
 
-const thingOf = (k, ent) => Object.values({ ...k._data?.planItems, ...k._fmStorage }).map(linked).find((f) => f.ent === ent && (workOf(f.type, f.ent) || hasTime(f.type)));
-/** What a thing is doing, in words, when it is tapped. False when the entity belongs to nothing that works. */
+/** What is placed in the drawing and connected to this entity: the first that a tap can tell something about. */
+export const thingOf = (k, ent) => Object.values({ ...k._data?.planItems, ...k._fmStorage }).map(linked).find((f) => f.ent === ent && cardOf(f.type, f.ent)) || houseCar(k, ent);
+/** The panel of a thing, the same for every kind: its name, how it is, the values, the buttons, and More info. rows and under: html. */
+export const panelHtml = (h, { name, ent, state, rows = "", under = "", info = true }) => `${phHtml(esc(name))}
+      <div class="vx"><dl><dt>${esc(t(h, "State"))}</dt><dd role="status" data-thing="${esc(ent)}">${esc(state)}</dd>${rows}</dl></div>${under}
+      ${info ? `<button type="button" class="alla" data-act="info" data-e="${esc(ent)}" data-key="ti">${esc(t(h, "More info"))}</button>` : ""}`;
+/** What a thing is doing, in words, when it is tapped and its device has nothing more to say (fn/thing-card.js). False when the entity belongs to nothing that works. */
 export function showThing(k, ent) {
   const f = thingOf(k, ent), left = !!f && timeText(k._hass, f.type, k._stat(ent)); if (!f || !k._panel || !(left || workOf(f.type))) return false;
   const h = k._hass; k._closePanel(false); k._panel.setAttribute("aria-label", f.nameLabel);
-  k._panel.innerHTML = `${phHtml(esc(f.nameLabel))}
-      <div class="vx"><dl><dt>${esc(t(h, "State"))}</dt><dd role="status" data-thing="${esc(ent)}">${esc(workText(h, f.type, k._stat(ent)))}</dd></dl></div>
-      <button type="button" class="alla" data-act="info" data-e="${esc(ent)}" data-key="ti">${esc(t(h, "More info"))}</button>`;
+  k._panel.innerHTML = panelHtml(h, { name: f.nameLabel, ent, state: workText(h, f.type, k._stat(ent)) });
   clearInterval(k._thingT); if (left) k._thingT = setInterval(() => updateThing(k), 10e3);   // the minutes go on also when nothing in the home changes
   k._panel.hidden = false; k._panel.querySelector(".x")?.focus({ preventScroll: true }); return true;
 }
 /** Keeps the words up to date while the panel is open. */
 export function updateThing(k) {
+  if (k._thingCard?.()) return;   // a card with values keeps itself up to date
   const dd = k._panel && !k._panel.hidden && k._panel.querySelector?.("[data-thing]"), f = dd && thingOf(k, dd.dataset.thing); if (!f) { clearInterval(k._thingT); return; }
   const text = workText(k._hass, f.type, k._stat(f.ent)); if (dd.textContent !== text) dd.textContent = text;
 }

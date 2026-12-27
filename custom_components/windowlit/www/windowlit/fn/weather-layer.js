@@ -4,9 +4,10 @@
 
 import { connect } from "./astro.js";
 import { hhmm, say } from "./lang.js";
+import { inNight, sameDay } from "./night-hours.js";
 import { tempC, windHome, windMs, windUnit } from "./home-units.js";
 import * as sky from "./sky-bodies.js";
-import { THREE, number, release, direction } from "../overview.js";
+import { THREE, nextCell, number, release, direction } from "../overview.js";
 import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
 import { rayHits } from "./ray-hits.js";
 import { anyCleared, clearing, isCleared } from "./yard-surfaces.js";
@@ -17,17 +18,65 @@ let BOX, roofMap, roofAt;
 const H = 3600000, WHITE = new THREE.Color(0xffffff);
 
 const TEST = { sun: ["sunny", 18, 3, 200], rain: ["rainy", 9, 6, 225], snowfall: ["snowy", -3, 3, 0], snowstorm: ["snowy", -7, 12, 315, 19],
-  frost: ["clear-night", -5, 1, 90], fog: ["fog", 1, 1, 180] };
-const TEST_SNOW = { snowfall: true, snowstorm: true, sun: false, rain: false, frost: false };
+  frost: ["clear-night", -5, 1, 90], fog: ["fog", 1, 1, 180], thunder: ["lightning-rainy", 14, 9, 225] };   // thunder has no button: ?sg_vader=thunder
+const TEST_SNOW = { snowfall: true, snowstorm: true, sun: false, rain: false, frost: false, thunder: false };
 const TEST_MEMORY = { snowstorm: { snowH: 9, b: 315, v: 11, from: Date.now() - 20 * H }, snowfall: { snowH: 4, b: 0, v: 3, from: Date.now() - 5 * H } };
 const TRY_OUT = [["now", "Now"], ["sun", "Sun"], ["rain", "Rain"], ["snowfall", "Snowfall"], ["snowstorm", "Snowstorm"], ["frost", "Frost"], ["fog", "Fog"]];
-const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog" };
+const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog", thunder: "thunder" };
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const dash = (b) => say(DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8]);
 import { moonPhase, precipitation } from "./weather-state.js";
 
 const PHASE_NAME = ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"];
 export const phaseName = (p) => PHASE_NAME[Math.round(p * 8) % 8];
+
+// ---------- lightning ----------
+// The sky lights up softly, once in 15 to 45 seconds: far from the three flashes a second of WCAG 2.3.1. The sky and the haze in front of it, no lamp and no shadow.
+export const BOLT_MS = 1300, BOLT_GAP = [15e3, 45e3]; const RISE_MS = 300;
+const smooth = (t) => t * t * (3 - 2 * t);
+/** How much of the light there is, ms after it began: 0 to 1 and back, one single wave. */
+export const bolt = (ms) => (ms <= 0 || ms >= BOLT_MS ? 0 : ms < RISE_MS ? smooth(ms / RISE_MS) : smooth(1 - (ms - RISE_MS) / (BOLT_MS - RISE_MS)));
+/** Is there thunder, and may the sky light up? Never with reduced motion, on Low, at night in the screensaver, in the house as at night, or in a look or a picture with a sky of its own. */
+export function mayFlash(k) {
+  const c = k._config || {}, rest = k._rest?.idling ? k._rest : null;
+  if (!/^lightning/.test(k._weatherCriterion || "") || !k._scen || k._withoutMotion() || k._q === "low" || k._fn?.limited?.()) return false;
+  if (k._nightOn || k._themeForce === "night" || k._fn?.activeOnes?.get?.("idle")?.night?.hidden === false) return false;
+  if (k._lookIs || k._pictureMoon || k._dygnGrad || k._visible === false || globalThis.document?.hidden) return false;
+  return !rest || (!!rest.drawing?.() && !(c.idle_night !== false && inNight(new Date(), c.idle_nightFrom, c.idle_nightTo)));   // the screensaver: only along with its own pictures, never in a still one
+}
+export class Lightning {
+  constructor(k, random = Math.random) { this.k = k; this.random = random; this.next = this.from = null; this.shown = 1; }
+  gap() { return BOLT_GAP[0] + this.random() * (BOLT_GAP[1] - BOLT_GAP[0]); }
+  /** Asked right before each picture: how bright the sky is, 1 as usual. */
+  level(now) {
+    if (!mayFlash(this.k)) { this.next = this.from = null; return (this.shown = 1); }
+    this.next ??= now + this.gap();
+    if (this.from === null && now >= this.next) { this.from = now; clearTimeout(this.end); this.end = setTimeout(() => { if (this.shown !== 1) this.k._drawNow(); }, BOLT_MS + 200); }   // begins with a picture, never in the middle; and the sky is never left bright when the pictures stop
+    if (this.from !== null && now - this.from >= BOLT_MS) { this.from = null; this.next = now + this.gap(); }
+    const night = Math.min(1, Math.max(0, this.k._night || 0));
+    return (this.shown = this.from === null ? 1 : 1 + bolt(now - this.from) * (0.3 + 4.7 * night));   // a dark sky needs more to be seen at all
+  }
+  /** The weather is new, or a picture has been drawn: when the next one is needed. The screensaver draws by itself. */
+  after() {
+    const k = this.k; if (!mayFlash(k)) { clearTimeout(this.t); this.t = 0; return; } this.hook();
+    if (k._rest?.idling) return; if (this.from !== null || this.shown !== 1) return nextCell(k);
+    const now = performance.now(); this.next ??= now + this.gap();
+    if (!this.t) this.t = setTimeout(() => { this.t = 0; if (mayFlash(k) && !k._rest?.idling) k._drawNow(); }, Math.max(0, this.next - now) + 5);
+  }
+  hook() {
+    const k = this.k, s = k._scen; k._lightning = this; if (k._lightningScene === s) return; k._lightningScene = s; const f = s.onBeforeRender;
+    s.onBeforeRender = (...a) => { f?.apply(s, a); const l = k._lightning, v = l ? l.level(performance.now()) : 1; s.backgroundIntensity = v; l?.haze(s.fog, v); };
+  }
+  /** The ground far away fades into a haze with the colour of the sky at the horizon. The usual view looks down and sees only that, and without it the horizon would be a dark band under a bright sky. */
+  haze(fog, v) {
+    let h = this.lit;
+    if (h && !(h.fog === fog && fog.color.equals(h.now))) { if (h.fog !== fog && h.fog.color.equals(h.now)) h.fog.color.copy(h.was); h = this.lit = null; }   // the weather or the hour gave it a new colour: that one counts
+    if (!fog || (v === 1 && !h)) return;
+    h ??= { fog, was: fog.color.clone() }; fog.color.copy(h.was); this.lit = null;
+    if (v !== 1) { fog.color.multiplyScalar(v); h.now = fog.color.clone(); this.lit = h; }
+  }
+  stop() { clearTimeout(this.t); clearTimeout(this.end); this.t = 0; this.haze(this.lit?.fog, 1); if (this.k._lightning === this) this.k._lightning = null; if (this.k._scen) this.k._scen.backgroundIntensity = 1; }
+}
 
 export function layer(weather, V) { ({ BOX, roofMap, roofAt } = V); return new Layer(weather); }
 
@@ -37,7 +86,7 @@ class Layer {
     connect(this.k);
     this.mt = document.createElement("span"); this.mt.className = "ovs"; this.mt.setAttribute("aria-live", "polite");
     v.indoor.after(this.mt);
-    this.memoryT = 0; this.memoryData = null;
+    this.memoryT = 0; this.memoryData = null; this.lightning = new Lightning(this.k);
     if (!TEST[v.testId]) v.testId = null;
     v.tryOut.innerHTML = TRY_OUT.map(([id, n]) => `<button type="button" data-vprov="${id}" aria-pressed="false">${n}</button>`).join("") + `<button type="button" data-vskott aria-pressed="${this.cleared()}" title="Cleared surfaces (driveway, paths, entrance) get no snow or drifts">Cleared surfaces</button>`;
   }
@@ -75,7 +124,7 @@ class Layer {
     this.moon();
     if (!asks) { this.drifts(m, s); this.wallSnow(m, temp); }
     this.yrsno(k._snow_on && !k._withoutMotion() && Math.max(wind, Number.isFinite(by) ? by * 0.8 : 0) >= 8);
-    this.text(m, test);
+    this.text(m, test); this.lightning.after();
   }
 
 
@@ -110,7 +159,7 @@ class Layer {
     if (test) t.push(`<b>${say("Trying out {a}", { a: say(TEST_NAME[test]) })}</b> ${say("(not now) – tap Now for the weather right now")}`);
     if (m && m.ok !== false && (m.snowH != null)) {
       if (m.snowH >= 0.5) {
-        const f = m.from ? new Date(m.from) : null, today = f && f.toDateString() === new Date().toDateString();
+        const f = m.from ? new Date(m.from) : null, today = f && sameDay(f, Date.now());
         t.push(`${say(!f ? "has snowed for about {n} h" : today ? "has snowed for about {n} h since {k}" : "has snowed for about {n} h since yesterday {k}", { n: number(m.snowH, 0), k: f ? hhmm(null, f) : "" })}, ${say("mostly wind from {a}", { a: dash(m.b) })}${m.v ? ` (${number(windHome(this.k._hass, m.v), 0)} ${windUnit(this.k._hass)})` : ""}`);
       } else if (m.ok) t.push(`${say("no snow in the last 48 h")}, ${say("mostly wind from {a}", { a: dash(m.b) })}`);
     }
@@ -264,7 +313,7 @@ class Layer {
     const k = this.k;
     for (const o of [this.drive, this.yr, this.wall]) if (o) release(o);
     if (!(this.k._rest && this.k._rest.idling)) sky.clear(this.k);
-    this.drive = this.yr = this.wall = null; this.mt.remove();
+    this.drive = this.yr = this.wall = null; this.mt.remove(); this.lightning.stop();
     if (k._frostF || k._snowTest != null) { k._frostF = 0; k._snowTest = null; if (k._scen) k._apply(); }
   }
 }

@@ -1,4 +1,5 @@
-// The house in 3D in the themes that have a look of their own, Focus, Neon and Sketch (TEMA-VAL d, TEMA-SKISS). Fetched when one of them is chosen, never on Low.
+// The house in 3D in the themes that have a look of their own, Focus, Neon and Sketch (TEMA-VAL d, TEMA-SKISS). Fetched when one of them is chosen.
+// On Low the colours are the same but the lines fewer: each mesh with lines is one more thing to draw, and a weak screen feels that more than the last step.
 // The same model, materials and lamps: only the last step, from light to the colours of the screen, is another one. What is dark or grey takes the colours of the theme;
 // what has a strong colour of its own, above all the light of a lamp, but also a flag, keeps it, so what is on is still the first thing that is seen. Nothing in the scene is changed, so going back is exact.
 import { THREE } from "../overview.js";
@@ -12,7 +13,7 @@ export const LOOKS = {
   focus: { step: "CustomToneMapping", low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", line: "#dfe9e6", strength: 0.42 },
   neon: { step: "CineonToneMapping", low: "0.0018,0.0018,0.0044", high: "0.075,0.062,0.235", line: "#56e1ff", strength: 0.8 },
   sketch: { step: "ReinhardToneMapping", theme: "sketch", mode: "light", low: "0.50,0.46,0.38", high: "0.913,0.871,0.753", ink: "0.030,0.028,0.024", strength: 0.7, pencil: 0.3 },
-  "sketch-dark": { step: "ACESFilmicToneMapping", theme: "sketch", mode: "dark", low: "0.0052,0.0170,0.0390", high: "0.034,0.082,0.150", ink: "0.50,0.68,0.84", strength: 0.6, pencil: 0 },
+  "sketch-dark": { step: "ACESFilmicToneMapping", theme: "sketch", mode: "dark", low: "0.0052,0.0170,0.0390", high: "0.034,0.082,0.150", ink: "0.50,0.68,0.84", glaze: "0.34,0.16,0.068", strength: 0.6, pencil: 0 },
 };
 const colours = (look) => THEMES[LOOKS[look].theme || look][LOOKS[look].mode || "dark"];
 const three = (f) => `vec3( ${f} )`;
@@ -30,16 +31,49 @@ export const gradeOf = (L) => (L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( 
 /** A drawing: from the shade of the pencil to the bare paper, with strokes where it is darkest. What is lit is coloured in, as with a crayon: on paper it takes light away, on blue it shines.
     A line of the pencil is less than no light (INK), which nothing else in the scene is: that is how it is told from a dark wall. */
 const INK = -4;
+/** What a lamp only just reaches is too dark to keep its colour, and a dark floor would stay blue in a lit room. There the paper is glazed: warmer the more light it has, softly, and what no lamp shines on is as blue as before. */
+const glazed = (L) => `
+  float dim = smoothstep( 0.25, 0.5, ( hi - lo ) / max( hi, 0.001 ) ) * smoothstep( 0.06, 0.2, hi ) * step( o.b, o.r );
+  tone = mix( tone, mix( ${three(L.low)}, ${three(L.glaze)}, s ), dim );`;
 const drawnOf = (L) => `vec3 ${L.step}( vec3 color ) { float ink = clamp( max( color.r, max( color.g, color.b ) ) / ${INK.toFixed(1)}, 0.0, 1.0 ); vec3 o = NeutralToneMapping( max( color, vec3( 0.0 ) ) ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
   float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
   float s = clamp( 1.12 * l / ( l + ${L.mode === "light" ? "0.028" : "0.045"} ), 0.0, 1.0 ), stroke = smoothstep( 0.28, 0.5, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) - 0.5 ) );
-  vec3 tone = mix( ${three(L.low)}, ${three(L.high)}, s ) * ( 1.0 - ${L.pencil.toFixed(2)} * stroke * ( 1.0 - smoothstep( 0.08, 0.32, s ) ) );
+  vec3 tone = mix( ${three(L.low)}, ${three(L.high)}, s ) * ( 1.0 - ${L.pencil.toFixed(2)} * stroke * ( 1.0 - smoothstep( 0.08, 0.32, s ) ) );${L.glaze ? glazed(L) : ""}
   return mix( mix( tone, ${L.mode === "light" ? `${three(L.high)} * mix( vec3( 1.0 ), pow( o / max( hi, 0.001 ), vec3( 1.0, 0.6, 1.6 ) ), 0.8 )` : `${WARM} * 0.95`}, keep ), ${three(L.ink)}, ink ); }`;
 /** The text of three.js with our steps in it. A text without the places leaves everything as it is. */
 export function withSteps(chunk) {
   let s = chunk; for (const L of Object.values(LOOKS)) { const at = new RegExp(`vec3 ${L.step}\\( vec3 color \\) \\{[^}]*\\}`); if (!at.test(s) || !/vec3 NeutralToneMapping\(/.test(s)) return null; s = s.replace(at, ""); }
   return s + "\n" + Object.values(LOOKS).map(gradeOf).join("\n");
 }
+/** A nearly black floor gives nearly nothing back, so the last step cannot see that a lamp shines on it. The surface itself knows how much light it gets, and of which colour:
+    under a warm lamp it gives back as much as PAPER does. What only the moon or a white light reaches is not changed. */
+const PAPER = 0.16;
+export const GLAZED = "WARM_ON_DARK";
+export const warmOnDark = `#ifdef ${GLAZED}
+{ vec3 got = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.002 ) ); float most = max( got.r, max( got.g, got.b ) ), least = min( got.r, min( got.g, got.b ) );
+  float warm = smoothstep( 0.25, 0.5, ( most - least ) / max( most, 0.001 ) ) * step( got.b, got.r ); outgoingLight += got * warm * max( 0.0, ${PAPER.toFixed(2)} - dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ); }
+#endif
+`;
+const DARK = new WeakSet(), LIT = ["MeshStandardMaterial", "MeshPhysicalMaterial", "MeshLambertMaterial", "MeshPhongMaterial"];
+/** Asked by every surface as it is drawn, for surfaces come and go. It is made again only when the look is changed. */
+export function glazeSurface(scene, m) {
+  const on = DARK.has(scene); if (on === !!(m.defines && GLAZED in m.defines)) return;
+  const d = { ...m.defines }; if (on) d[GLAZED] = 1; else delete d[GLAZED]; m.defines = d; m.needsUpdate = true;
+}
+/** On paper what counts is how strong the colour of the light is, and a nearly black floor gives back too little of it: such a room looked unlit. There the floor itself has the colour of its room's lamps,
+    as strong as a pale floor shows it. The darker the floor the more: from GREY on it is left alone. A floor in an unlit room, and one with a map of its own on it (heat), are not touched. */
+const PAPERS = new WeakMap(), FLOORS = new WeakMap(), BLACK = 0.05, GREY = 0.12, WHITE = new THREE.Color(1, 1, 1), lamp = new THREE.Color();
+const floorOf = (k, m) => { const l = k._floor; if (!l) return null; let f = FLOORS.get(l); if (!f || f.n !== l.length) FLOORS.set(l, (f = { n: l.length, of: new Map(l.map((g) => [g.m, g])) })); return f.of.get(m); };
+export function colourFloor(k, m) {
+  const g = floorOf(k, m), s = g?.room?.strength || 0, base = m.userData.baseColor; if (!(s > 0) || !base) return;
+  const dark = 1 - THREE.MathUtils.smoothstep(0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b, BLACK, GREY), id = g.group?.id; if (!(dark > 0) || (id != null && k._floorExtra?.[id]?.over)) return;
+  const chosen = id != null && k._selected === id, near = !!g.group && k._hover === id; lamp.set(g.room.floorColor); if (chosen || near) lamp.lerp(WHITE, chosen ? 0.55 : 0.28);   // as the card marks a pale floor
+  const aside = chosen || near || !g.group || k._gaOn ? 0 : k._scen5?.focusGrad?.(!!k._selected) || 0, much = dark * (0.2 + 0.35 * s) * (1 - 0.7 * aside), e = m.emissive, i = m.emissiveIntensity;   // aside: another room is chosen
+  const now = [e.r * i, e.g * i, e.b * i], want = [lamp.r, lamp.g, lamp.b].map((v, j) => Math.max(v * much, now[j])); if (want.some((v, j) => v > now[j] + 1e-6)) { e.setRGB(...want); m.emissiveIntensity = 1; }
+}
+let surfaces = false, asking = false;
+const askSurfaces = () => { if (asking) return; asking = true; for (const n of LIT) THREE[n].prototype.onBeforeRender = function (r, scene) { glazeSurface(scene, this); const k = PAPERS.get(scene); if (k) colourFloor(k, this); }; };
+const warmSurfaces = () => { askSurfaces(); if (!surfaces) { surfaces = true; THREE.ShaderChunk.opaque_fragment = warmOnDark + THREE.ShaderChunk.opaque_fragment; } };
 let ready = null;
 const prepare = () => { if (ready === null) { const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment); ready = !!s; if (s) THREE.ShaderChunk.tonemapping_pars_fragment = s; } return ready; };
 
@@ -64,6 +98,35 @@ export function inkSign(r, scene, m) {
 }
 const askSigns = () => { if (!asked) { asked = true; THREE.SpriteMaterial.prototype.onBeforeRender = function (r, scene) { inkSign(r, scene, this); }; } };
 
+/** THREE.EdgesGeometry, line for line the same, but it knows a corner by whole numbers instead of by a text: a house has a hundred thousand of them. */
+export function edgesOf(geometry, angle) {
+  const p = geometry.getAttribute("position"), idx = geometry.getIndex(), count = idx ? idx.count : p.count, least = Math.cos(THREE.MathUtils.DEG2RAD * angle), out = [];
+  const table = (n) => new Int32Array(2 ** Math.ceil(Math.log2(Math.max(8, n * 2)))).fill(-1), R = (v) => Math.round(v * 1e4);
+  const X = new Float64Array(p.count), Y = new Float64Array(p.count), Z = new Float64Array(p.count), id = new Int32Array(p.count), T = table(p.count), tm = T.length - 1;
+  for (let i = 0; i < p.count; i++) {
+    const x = (X[i] = R(p.getX(i))), y = (Y[i] = R(p.getY(i))), z = (Z[i] = R(p.getZ(i))); let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)); h = (h ^ (h >>> 15)) & tm;
+    for (;;) { const j = T[h]; if (j < 0) { T[h] = id[i] = i; break; } if (X[j] === x && Y[j] === y && Z[j] === z) { id[i] = j; break; } h = (h + 1) & tm; }
+  }
+  // Every side of a triangle in the order it came: its corners, and the way its surface faces until the triangle on the other side has come.
+  const A = new Int32Array(count), B = new Int32Array(count), I = new Int32Array(count), J = new Int32Array(count), N = new Float64Array(count * 3), open = new Uint8Array(count), E = table(count), em = E.length - 1; let n = 0;
+  const slot = (a, b) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663); h = (h ^ (h >>> 15)) & em; while (E[h] >= 0 && (A[E[h]] !== a || B[E[h]] !== b)) h = (h + 1) & em; return h; };
+  const put = (i) => out.push(p.getX(i), p.getY(i), p.getZ(i)), tri = new THREE.Triangle(), u = new THREE.Vector3(), c = [0, 0, 0];
+  for (let i = 0; i + 2 < count; i += 3) {
+    for (let j = 0; j < 3; j++) c[j] = idx ? idx.getX(i + j) : i + j; const [q, r, s] = c; if (id[q] === id[r] || id[r] === id[s] || id[s] === id[q]) continue;
+    tri.a.fromBufferAttribute(p, q); tri.b.fromBufferAttribute(p, r); tri.c.fromBufferAttribute(p, s); tri.getNormal(u);
+    for (let j = 0; j < 3; j++) {
+      const v = c[j], w = c[(j + 1) % 3], back = E[slot(id[w], id[v])];
+      if (back >= 0 && open[back]) { if (u.x * N[back * 3] + u.y * N[back * 3 + 1] + u.z * N[back * 3 + 2] <= least) { put(v); put(w); } open[back] = 0; continue; }
+      const at = slot(id[v], id[w]); if (E[at] < 0) { E[at] = n; A[n] = id[v]; B[n] = id[w]; I[n] = v; J[n] = w; N[n * 3] = u.x; N[n * 3 + 1] = u.y; N[n * 3 + 2] = u.z; open[n++] = 1; }
+    }
+  }
+  for (let i = 0; i < n; i++) if (open[i]) { put(I[i]); put(J[i]); }
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
+}
+
+const much = (o) => (o.geometry.index || o.geometry.getAttribute("position")).count;
+/** For a weak screen: every wall, the roof (which is hidden when the rooms are seen, and costs nothing then), and what has most to draw. */
+const few = (l) => { const must = (o) => isWall(o) || /^tak_/.test(o.name || ""); return [...l.filter(must), ...l.filter((o) => !must(o)).sort((a, b) => much(b) - much(a)).slice(0, 35)]; };
 const isWall = (o) => o.isMesh && !o.isInstancedMesh && /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/.test(o.name || "");
 
 const NEAR = 11, WIDE = 0.05, MOST = 60000;   // metres from the eye to what it looks at; metres; corners: a room with more than that gets its outline only
@@ -93,17 +156,19 @@ export function furnitureEdges(k, r) {
 }
 
 export class SceneLook {
-  constructor(k, look) {
-    this.k = k; this.look = look; this.room = null; this.mark = []; this.lines = []; if (!prepare()) return;
+  /** weak: a weak screen. The walls and what matters most get lines, and a room somebody goes close to gets its outline only. */
+  constructor(k, look, weak = false) {
+    this.k = k; this.look = look; this.weak = weak; this.room = null; this.mark = []; this.lines = []; if (!prepare()) return;
     // paper: light that is added to it is only white (tree-light.js)
     const L = LOOKS[look], r = k._renderer, scen = k._scen; this.paper = L.pencil != null && L.mode === "light"; this.was = [r.toneMapping, scen.background];
     if (k._data && !k._pictureMoon) k._pictureMoon = this.moon = { ...pictureMoon(startView(k._data)), strength: 0.28 };   // the same soft light on the front at noon as at night: the real moon is often down by day, and the house would be black
-    r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(colours(look).bg); const drawn = L.pencil != null; if (drawn) { askSigns(); DRAWINGS.add(scen); this.scen = scen; }
-    this.mat = new Map(); const walls = []; scen.traverse((o) => { if (isWall(o) || drawn && isDrawn(o)) walls.push(o); });
+    r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(colours(look).bg); const drawn = L.pencil != null; this.ink = drawn && k._composer ? INK : null; if (drawn) { askSigns(); DRAWINGS.add(scen); this.scen = scen; } if (L.glaze) { this.glazes = true; warmSurfaces(); DARK.add(scen); } if (this.paper) { askSurfaces(); PAPERS.set(scen, k); }
+    this.mat = new Map(); let walls = []; scen.traverse((o) => { if (isWall(o) || drawn && isDrawn(o)) walls.push(o); });
+    if (weak) walls = few(walls);
     for (const o of walls) {
       const m0 = [].concat(o.material)[0]; if (!m0) continue;
       let m = this.mat.get(m0); if (!m) this.mat.set(m0, m = new THREE.LineBasicMaterial({ color: drawn ? new THREE.Color(INK, INK, INK) : L.line, fog: !drawn, transparent: true, opacity: isWall(o) ? L.strength : L.strength * 0.7, depthWrite: false, toneMapped: drawn, clippingPlanes: m0.clippingPlanes, clipIntersection: m0.clipIntersection }));
-      const e = new THREE.EdgesGeometry(o.geometry, 40), g = drawn ? byHand(e, isWall(o) ? 0 : SHORT) : e; if (drawn && !g.getAttribute("position").count) { g.dispose(); continue; }
+      const e = edgesOf(o.geometry, 40), g = drawn ? byHand(e, isWall(o) ? 0 : SHORT) : e; if (drawn && !g.getAttribute("position").count) { g.dispose(); continue; }
       const l = new THREE.LineSegments(g, m); l.name = "look_edge"; l.raycast = () => {}; l.renderOrder = 3; o.add(l); this.lines.push(l);
     }
   }
@@ -112,7 +177,7 @@ export class SceneLook {
     const k = this.k; if (!this.was) return; const c = k._controls, close = !!c && !k._rest && !k._gaOn && k._lookPause == null && k._cam.position.distanceTo(c.target) < (this.room ? NEAR + 2 : NEAR), r = close ? viewRoom(k) : null;
     if (r === this.room) return; this.room = r; this.unmark(); if (!r) return;
     const y = (r.y || 0) + 0.07, P = r.poly && r.poly.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]], main = colours(this.look).main;
-    this.mark = [[band(P, y), new THREE.MeshBasicMaterial({ color: main, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })], [furnitureEdges(k, r), new THREE.LineBasicMaterial({ color: main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })]]
+    this.mark = [[band(P, y), new THREE.MeshBasicMaterial({ color: main, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })], [this.weak ? null : furnitureEdges(k, r), new THREE.LineBasicMaterial({ color: main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })]]
       .filter(([g]) => g).map(([g, m]) => { const o = g.isLines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.name = "look_room"; o.raycast = () => {}; o.renderOrder = 4; k._scen.add(o); return o; });
   }
   /** The measures of a drawing, over the picture that was just drawn. Their file is fetched the first time they are wanted. */
@@ -124,6 +189,6 @@ export class SceneLook {
   off() {
     this.unmark(); this.room = null; this.sizes?.off(); this.sizes = null;
     for (const l of this.lines) { l.parent?.remove(l); l.geometry.dispose(); } this.lines = []; for (const m of this.mat?.values() || []) m.dispose();
-    const { k, was } = this; if (this.scen) DRAWINGS.delete(this.scen); if (!was) return; this.was = null; if (this.moon && k._pictureMoon === this.moon) k._pictureMoon = null; if (k._renderer) k._renderer.toneMapping = was[0]; if (k._scen && k._scen.background === this.ground) k._scen.background = was[1];
+    const { k, was } = this; this.ink = null; if (this.scen) { DRAWINGS.delete(this.scen); DARK.delete(this.scen); if (PAPERS.delete(this.scen) && k._scen === this.scen) k._floorColor?.(); } if (!was) return; this.was = null; if (this.moon && k._pictureMoon === this.moon) k._pictureMoon = null; if (k._renderer) k._renderer.toneMapping = was[0]; if (k._scen && k._scen.background === this.ground) k._scen.background = was[1];
   }
 }

@@ -1,5 +1,6 @@
 import { sceneLamps } from "./scene-lights.js";
 import { openPreview } from "./favorites.js";
+import { houseLamps } from "./house-lamps.js";
 
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
@@ -38,7 +39,8 @@ const MODES_CSS = `
   .hem{display:inline-flex;align-items:center;gap:6px;padding:0 12px}.hem svg{display:block}
   .topp .io{border-radius:var(--sg-r-stor);display:inline-flex;align-items:center;gap:8px}
   .topp .io svg{width:20px;height:20px;fill:currentColor}
-  .smal .topp>.rad{flex-wrap:nowrap}.smal .topp .v2d{flex:none;justify-content:center}.smal .topp .io.lgh{width:44px;padding:0;justify-content:center}.smal .topp .io.lgh span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} 
+  .smal .topp>.rad{flex-wrap:nowrap}.smal .topp .v2d{flex:none;justify-content:center}.smal .topp .io:is(.lgh,.tight){width:44px;padding:0;justify-content:center}.smal .topp .io:is(.lgh,.tight) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} 
+  @media (max-width:379px){.kort.smal>.ram>.hoger{gap:4px}}
   .chips.rum{flex-wrap:wrap;overflow-x:visible}
   .chips.rum .chip.ov{display:none}
   .chips.rum .fler{font-weight:600}
@@ -75,6 +77,11 @@ const MODES_CSS = `
   .sgrum h3{margin:12px 0 4px;padding-top:8px;border-top:2px solid var(--sg-kant);font-size:var(--sg-fs);color:var(--sg-text-2)}
 `;
 
+/** On a narrow card Outside and 2D share the row with the round buttons, and Undo is one more of them. When the word has no room the button shows its picture only; its label still says it all. */
+export function fitTop(card, top) {
+  const io = top && top.querySelector(".io"); if (!io) return; io.classList.remove("tight");
+  if (card && card.matches(".smal") && io.offsetWidth && (io.scrollWidth > io.clientWidth + 1 || io.parentElement.scrollWidth > io.parentElement.clientWidth + 1)) io.classList.add("tight");
+}
 export const IO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l-3-3 1.4-1.4L21 8l-5.6 5.4L14 12l3-3H7zm10 10H7l3 3-1.4 1.4L3 16l5.6-5.4L10 12l-3 3h10z"/></svg>';
 
 /** Writes the sheet of a room anew under somebody who has scrolled down in it: a curve that is being fetched takes the place of the one before it, an open table stays open, and nothing jumps. */
@@ -236,7 +243,7 @@ export class StatusRow {
   update() {
     const k = this.k, d = k._data; if (!this.lr || !d) return;
     this.profile();
-    const alla = new Set(d.roomGroups.flatMap((g) => g.light)), n = [...alla].filter((e) => k._on(e)).length;
+    const n = houseLamps(k).filter((e) => k._on(e)).length;
     const m = this.lr.querySelector(".mrk"), t = m.querySelector(".mrkt"), txt = T(k._hass, "{n} on", { n });
     m.hidden = !n; if (t.textContent !== txt) t.textContent = txt; m.lastChild.textContent = n;
     this.arrange(false);

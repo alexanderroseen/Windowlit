@@ -42,7 +42,7 @@
    "roof": {
     "form": "monoPitch",
     "slope": 8,
-    "slopeDir": 90,
+    "slopeDir": 270,
     "eaves": 0.3,
     "colour": "#85503f",
     "cover": "tiles"

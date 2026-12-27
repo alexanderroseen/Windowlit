@@ -26,7 +26,9 @@ Keyboard: the arrow keys move the cursor 10 cm (1 m with Shift), Enter places a 
 
 When walls enclose an area, the tool lists it under **Suggested rooms**. Choose **Make a room**.
 
-A wall can have any angle: select it and write the **Angle (degrees)** and the **Length (m)**. A longer wall keeps its angle.
+A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. A longer wall keeps its angle.
+
+The length of each wall is written beside it when there is room. In a small room, the longest walls and the one you selected come first: zoom in to see the rest. With something selected, what is about the whole house is in the row **The whole house**.
 
 Somebody else may change the furniture on another screen while you draw. The tool stays open and your drawing is kept.
 
@@ -39,7 +41,9 @@ Under **Start from … → Rooms from your areas**, choose **Draw rooms from my 
 3. Drag the walls right. The rooms beside a wall follow, and doors and windows stay where they are. With a keyboard: choose the wall in **List of walls, rooms, doors and windows**, then use the two **10 cm** buttons under **Selected**.
 4. Move the doors and windows, remove those that are not there, and choose **Save the drawing**.
 
-The sizes, doors and windows are guesses from what the rooms are called. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement.
+The sizes, doors and windows are guesses from what the rooms are called. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**.
+
+In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too.
 
 ## Start from something you have
 
@@ -59,6 +63,10 @@ A file from Sweet Home 3D before version 5.3 has to be opened in a newer version
 
 Not read: DWG and IFC (export as DXF or SVG) and other 3D formats such as USDZ (export as `.glb` from Blender). Windowlit says so if you choose one.
 
+What Windowlit does not know in a drawing is kept and saved again, but not drawn, and you are told which fields it is. What cannot be used is listed before you save, so keep a copy of the file.
+
+Is a wall made so short that a door or a window no longer fits, you are told that it was removed. **Undo** brings it back.
+
 A picture is saved in the media folder of Home Assistant when you save the drawing, without its location and at most 2000 pixels wide. The other files are only read in your browser, except a 3D model, which is saved with the house.
 
 ## Draw a larger home
@@ -69,7 +77,7 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 4. Add doors and windows.
 5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number.
 6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms.
-7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**.
+7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**. Once the drawing is shown, that choice is under **File**.
 
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
 
@@ -142,8 +150,13 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - rooms: p holds the corners in order around the room. Every room has a name, and area_id when I have an area for it.
 - openings: wall is the id of a wall, pos is the distance from a to the MIDDLE of the opening. sill is its height above the floor.
   type: door, window, sliding_door, garage_door, glazing. entity is the sensor on it, if I have one.
-- floor: 0 is the ground floor, 1 the one above. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
-- roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
+- floor: 0 is the ground floor, 1 the one above, -1 a basement. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
+- groundLevel: only when I have told you how high the house stands. How far the ground is below the floor, in metres, from 0 to -1.5. Left out it is -0.45.
+- roof shape: flat, gable, hip, shed (one slope), gambrel (two slopes on two sides), mansard (two slopes on all four sides), half_hip (a gable with a small hip at the top), none.
+  ridge: x or z (z is up and down the page). pitch in degrees.
+  gambrel and mansard: pitch is the flat upper slope, lower_pitch the steep one below it, and break how many metres above the walls they meet. half_hip: hip_pitch is the slope at the ends, and break how high the gable goes. Leave out what you do not know.
+  wall_height in a sloping roof is how high the walls of the top floor go before the roof begins, in metres, when that is lower than the ceiling (a house with one and a half floors).
+- a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.

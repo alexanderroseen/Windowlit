@@ -35,7 +35,7 @@ export const CSS = AGENDA_CSS + EVENING_CSS + `
   .home .people{flex:none;padding:10px 8px;display:flex}.home .people:empty{display:none}.home .who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:.9375rem}.home .who>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .home .who .pp{border:2px solid var(--d-text)}.home .who.away .pp{border:2px dashed var(--d-edge)}
   .home .who b{font-weight:500}.home .who small{font-size:.9375rem;color:var(--d-dim)}
-  .home .cam{flex:1 1 88px;min-height:56px;max-height:260px;position:relative;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);font:inherit}.home .cam[hidden],.home.tight .cam,.home.tighter .people{display:none}
+  .home .cam{flex:1 1 88px;min-height:56px;max-height:260px;position:relative;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);font:inherit}.home .cam[hidden],.home.tight .cam,.home.tighter .people{display:none}.home.snug .right .row{min-height:45px}
   .home .cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.home .cam img:not([src]){display:none}.home .cam .c{position:absolute;left:10px;bottom:10px;background:rgba(18,18,18,.86);color:#ecebe8;border-radius:10px;padding:3px 9px;font-size:.9375rem}
   .lost .home .house,.lost .home .cam img,.lost .home .play svg,.lost .home .row>svg,.lost .home .act svg{opacity:.55}.home .head h1:focus{outline:3px solid var(--d-main);outline-offset:2px;border-radius:4px}
   .narrow .home{display:flex;flex-direction:column;gap:12px;height:auto;min-height:100%}.narrow .home .left,.narrow .home .right{display:contents}.narrow .home .time .k,.narrow .home .time .d{display:none}.narrow .home .time{order:1;min-height:24px}
@@ -221,10 +221,10 @@ export class HomeView {
     this.put(".agenda", this.agenda.html(h, now)); this.put(".tiles", own ? "" : tilesHtml(h, c, now, lost)); mount(this.card.shadowRoot, () => this.card.hass); this.put(".people", peopleHtml(h, c)); if (lost) this.$(".cam").setAttribute("aria-disabled", "true"); else this.$(".cam").removeAttribute("aria-disabled");
     const cam = entry(c.camera); this.$(".cam").hidden = !cam; if (cam && !this.cam.src && !this.snapping) this.snap(); this.fit();
   }
-  // The state of the house and what has to be done go first: when they need the room, the camera gives up its place, and then the people, before anything has to be scrolled. While all is calm both stay, and a low screen is scrolled.
+  // The state of the house and what has to be done go first: when they need the room, the camera gives up its place, and then the people, before anything has to be scrolled. While all is calm both stay. The rows sit closer before any of that, in every state.
   fit() {
     const r = this.$(".right"), at = [r.clientHeight, r.clientWidth, this.html[".back"], this.html[".state"], this.html[".visit"], this.html[".people"]].join(); if (at === this.fitted) return; this.fitted = at;
-    const over = () => r.scrollHeight > r.clientHeight + 1; this.el.classList.remove("tight", "tighter"); if (!this.state.urgent.length && !this.html[".visit"] && !this.html[".back"]) return; if (over()) this.el.classList.add("tight"); if (over()) this.el.classList.add("tighter");
+    const over = () => r.scrollHeight > r.clientHeight + 1; this.el.classList.remove("snug", "tight", "tighter"); if (over()) this.el.classList.add("snug"); if (!this.state.urgent.length && !this.html[".visit"] && !this.html[".back"]) return; if (over()) this.el.classList.add("tight"); if (over()) this.el.classList.add("tighter");
   }
   // A new home has no picture yet. Then it says so, and leads to where it is made, instead of an empty frame.
   nothing(h) {

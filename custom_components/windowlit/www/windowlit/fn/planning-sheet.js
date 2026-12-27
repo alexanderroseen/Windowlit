@@ -14,7 +14,7 @@ const TABS = [
   { id: "extension", ik: "home", g: "Measure and draw", nameLabel: "Try an extension", m: "See a deck on the house with sizes and sun. The house is not changed.", start: "[data-act=extension]", rows: ["planera"] },
   { id: "network", ik: "wifi", g: "Devices and network", nameLabel: "Network", m: ["Wi-Fi network", "Zigbee network"], parts: [".natval"], panel: true },
   { id: "sensorplan", ik: "motion", g: "Devices and network", nameLabel: "Sensor plan", m: ["Camera coverage", "Motion coverage"], rows: ["sensors"] },
-  { id: "pattern", ik: "clock", g: "Devices and network", nameLabel: "Automation", m: "Finds habits in the history and suggests automations.", rows: ["pattern"] },
+  { id: "pattern", ik: "clock", g: "Devices and network", nameLabel: "Automation", m: "Finds habits in the history and suggests automations.", rows: ["point-automation", "pattern"] },
   { id: "fil", ik: "load", g: "File", nameLabel: "File and export", m: ["The 3D model (.glb)", "The twin file (.json)"], parts: [".verktyg"] },
 ];
 const KNOWN_ONES = new Set([...EXPLORE, ...SETTING, ...TABS.flatMap((f) => f.rows || [])]);

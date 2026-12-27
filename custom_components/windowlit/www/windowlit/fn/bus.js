@@ -235,6 +235,7 @@ export default {
     if (this.tracks().some(([b, l]) => b.bus.visible || this.modeKey(now, b, l) != null)) this.k._drawNow();
   },
   instant() {
+    if (this.k?._scen && snowOnStreets(this.k)) this.k._drawNow();   // snow has come or gone: the street does not wait for the next departure
     if (!this.bus) return;
     const now = this.k._now();
     for (const [track, itemList] of this.tracks()) {

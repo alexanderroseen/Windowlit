@@ -42,6 +42,7 @@ export const UI_CSS = `
 
   
   ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.vpil button,.fnval button,.tvknappar button,.entlista li button){border:1px solid var(--sg-knapp-kant);background:var(--sg-knapp-bg);border-radius:var(--sg-r)}
+  ${X} .entlista li button.aktiv{background:var(--sg-aktiv);border-color:var(--sg-aktiv)}
   ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
   ${X} button.sg-brytare{border-radius:var(--sg-r)}
   ${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}
@@ -53,6 +54,7 @@ export const UI_CSS = `
   ${X} .chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   
   ${X} .sg-segval{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;padding:3px;border-radius:var(--sg-r-stor);background:var(--sg-yta-2);border:1px solid var(--sg-knapp-kant)}
+  ${X} .sg-segval[hidden]{display:none}
   ${X} .sg-segval>button{display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:0;background:none;color:var(--sg-text)}
   ${X} .sg-segval>button svg{width:20px;height:20px;fill:currentColor;flex:none}
   ${X} .sg-segval>:is([aria-pressed=true],[aria-checked=true]){background:var(--sg-aktiv);color:var(--sg-aktiv-text);font-weight:700}
@@ -176,12 +178,12 @@ ${CURVE_CSS}
   :host :is(.sglr,.rtlagen,.rtflik,.sgark-flikar,.sg-segval)>button:is(button,[role=tab]){min-width:min-content}
   :host .rtlagen{flex-wrap:wrap}
   /* One dropdown everywhere: the name above, the list below in the full width, so that every list in a view starts and ends at the same place. */
-  :host :is(.sgark,.sgber,.panel,[role=dialog]) :is(.fnval:has(>label+select),label:has(>select)){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start;justify-items:stretch;white-space:normal}
+  :host :is(.sgark,.sgber,.panel,[role=dialog]) :is(.fnval:has(>label+select),label:has(>select)):not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start;justify-items:stretch;white-space:normal}
   :host :is(.sgark,.sgber,.panel,[role=dialog]) select{appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;height:auto;padding:8px 36px 8px 12px;font:inherit;font-size:var(--sg-fs);text-align:start;text-overflow:ellipsis;color:var(--sg-text);border:1px solid var(--sg-kant);border-radius:var(--sg-r);
     background:linear-gradient(45deg,transparent 50%,currentColor 50%) no-repeat right 18px center/6px 6px,linear-gradient(-45deg,transparent 50%,currentColor 50%) no-repeat right 12px center/6px 6px,var(--sg-kontroll)}
   /* The four buttons of the menus. Normal: a surface and a thin edge. Choice: no surface until it is chosen. Main: filled. Icon: round.
      Rows of a list look like rows, not like buttons. The rule comes last so that no view has a look of its own. */
-  ${X} :is(.sgark,.sgber,.rtdlg,.panel) button:not([role],.sgark-huv *,.x,.sg-knapp.primar,.hu,.sg-knapp.spok,.sgpl-lista *,.sg-brytare,.chip,.txt,.ovpost,.sgfall,.okl li>button,.hrad button,.pph,.sg-ratt *,.info,.rtrund,.fara):not([aria-pressed=true]){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
+  ${X} :is(.sgark,.sgber,.rtdlg,.panel) button:not([role],.sgark-huv *,.x,.sg-knapp.primar,.hu,.sg-knapp.spok,.sgpl-lista *,.sg-brytare,.chip,.txt,.ovpost,.sgfall,.okl li>button,.hrad button,.pph,.sg-ratt *,.info,.rtrund,.fara,.entlista .aktiv):not([aria-pressed=true]){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
   ${X} :is(.sgark,.sgber,.rtdlg,.panel) :is(button[aria-pressed=true],.sg-segval>[aria-checked=true],.rtlagen>[aria-selected=true]){background:var(--sg-aktiv);color:var(--sg-aktiv-text);border:1px solid var(--sg-aktiv);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
   ${X} :is(.sgark,.sgber,.rtdlg,.panel) .chip:not([aria-pressed=true]):not(.chips.rum *,.sgsok-plats *){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
   /* Buttons that lie on the picture are the same normal button. */

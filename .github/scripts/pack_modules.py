@@ -143,7 +143,7 @@ const parts = (names) => names.split(" ").map((p) => `fn/home-templates-${p}.js`
 const BY_ITSELF = [
   ["windowlit-card.js", ["datasource.js", "fn/source-row.js", "fn/version.js", "fn/surface-texture.js", "fn/ha-storage.js", "fn/collapse.js", "fn/ui/kommande.js", "fn/ui/hand-rows.js", "fn/former.js",
     "fn/planbuild-format.js", "fn/opening-build.js", "fn/opening-styles.js", "fn/planbuild-materials.js", "fn/planbuild-roof.js", "fn/planbuild-ground.js", "fn/planbygge-yard.js", "fn/planbygge-items.js", "fn/indoor-templates.js", "fn/planbygge-interior.js",
-    "fn/garden-plants.js", "fn/light-map.js", "fn/water-points.js", "fn/plant-registry.js", fn("returnTo"), "fn/wall-panel.js", "fn/touch-camera.js", "fn/found-row.js", "functions.js"]],
+    "fn/garden-plants.js", "fn/light-map.js", "fn/water-points.js", "fn/plant-registry.js", fn("returnTo"), "fn/wall-panel.js", "fn/touch-camera.js", "fn/found-row.js", "fn/ground-snow.js", "functions.js"]],
   ["functions.js", ["fn/system.js", ...onAtStart(false), ...onAtStart(true)]],
   ["fn/trees.js", ["fn/tree-shapes.js"]], ["fn/items.js", ["fn/furnish-module.js"]], ["fn/show-when.js", ["fn/living.js", "fn/floors.js"]], ["fn/open.js", ["fn/open-surface.js"]],
   ["fn/time.js", ["fn/away-section.js", "fn/room-day-view.js"]], ["fn/weather.js", ["fn/weather-layer.js"]], ["fn/home.js", ["fn/waves.js"]], ["fn/energy.js", ["fn/energy-lines.js", "fn/system/ev-find.js"]],

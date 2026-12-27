@@ -58,6 +58,7 @@ test('lit lights, names of devices and moved sensors are not changes; a renamed 
   const H = home(), s = H.screen(); await H.rest([s]); const a = await A.signature(s.k);
   s.k._hass.states['light.hall'] = { state: 'on' }; H.store.sg_enheter_pos = { x: 1 }; H.store.sg_kameror = { c: 1 }; H.store.sg_namn = { 'light.hall': 'Roof' }; H.store.sg_dolda = { 'zb:1': {} };
   assert.equal(await A.signature(s.k), a);
+  s.k._fmStorage = { fm_car: { type: 'suvCar', entity: 'device_tracker.car' } }; s.k._meshPerName = { fm_car: [{}] }; assert.notEqual(await A.signature(s.k), a, 'a connected car has a picture of its own: drawn once more'); s.k._fmStorage.fm_car.entity = undefined; assert.equal(await A.signature(s.k), a, 'one that is not connected is part of the house as before'); delete s.k._fmStorage;
   H.store.sg_namn = { 'rum:hall': 'Entrance' }; assert.notEqual(await A.signature(s.k), a);
 });
 test('two resting screens do the work once', async () => {

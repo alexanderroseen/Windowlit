@@ -122,7 +122,7 @@ class Devices3d {
     f.type = "button"; f.className = "lagerflytt"; f.hidden = true; f.setAttribute("aria-pressed", "false"); f.textContent = "Move the symbols";
     f.addEventListener("click", () => this._entMoveMode(!this._entMove));
     rad.appendChild(f);
-    this.shadowRoot.querySelector(".entlista").addEventListener("click", (e) => { const b = e.target.closest("button[data-e]"); if (b) this._moreInfo(b.dataset.e); });
+    this.shadowRoot.querySelector(".entlista").addEventListener("click", (e) => { const b = e.target.closest("button[data-e]"); if (b) this._control ? this._control.open(b.dataset.e) : this._moreInfo(b.dataset.e); });
   }
 
   /** Is there a device to move? Counted again only when the home has got more or fewer entities: this is asked at every redraw of the menu. */

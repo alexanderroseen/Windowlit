@@ -4,17 +4,20 @@
 import { connect, place } from "./astro.js";
 import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
-import { t, hhmm, assign as assignE } from "./lang.js";
+import { t, hhmm, assign as assignE, zoneOf } from "./lang.js";
+import { dateHere } from "./home-date.js";
 import { homeDay } from "./idle-bin.js";
 import { dayWord } from "./name-words.js";
 import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
-import { hourIn, inNight } from "./night-hours.js";
+import { daysFrom, hourIn, inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
 import { cardWeather } from "./weather-state.js";
 import { flagDay } from "./flag-days.js";
 import { draw, homeLine } from "./idle-row.js";
 import { cameraNow } from "./idle-camera.js";
+import { storeyNames } from "./storey-name.js";
+import { eachLamp, houseLamps, outsideLamps } from "./house-lamps.js";
 
 
 export const fullDay = (c, d = new Date()) => { const h = hourIn(d); return inNight(d, (c || {}).idle_nightFrom, (c || {}).idle_nightTo, 5) ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
@@ -70,7 +73,8 @@ const CSS = `
   .vilo-info.vh-no::before{left:-220px;right:-22px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.byter{opacity:0}
   .vilo-info.vh-nv{left:22px} .vilo-info.vh-no{right:22px;text-align:right}
-  .vilo-info .vt{display:block;font-size:min(8rem,22cqw);font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .vilo-info .vt{display:block;font-size:min(8rem,22cqw);font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+  @media (max-width:640px){.vilo-info .vt{font-size:min(8rem,18cqw)}}
   .vilo-info .vd{display:block;margin-top:4px;font-size:max(1.35rem,var(--sg-fs-l))}
   .vilo-info .vr{display:block;margin-top:8px;font-size:max(1.35rem,var(--sg-fs-l))}
   .vilo-info .vr+.vr{margin-top:2px}
@@ -82,12 +86,12 @@ const I = {
   day(now, st) {
     if (!this.iC) this.iC = this.el.insertAdjacentHTML("beforeend", `<style>${CSS}${sky.CSS}</style>`) || 1;
     const c = this.k._config || {}, out = [];
-    const hh = this.k._hassLive || this.k._hass;
-    if (partOn(c, "vecka")) out.push(t(hh, "wk {n}", { n: week(now) }));
+    const hh = this.k._hassLive || this.k._hass, here = dateHere(now, zoneOf(hh));
+    if (partOn(c, "vecka")) out.push(t(hh, "wk {n}", { n: week(here) }));
     const h = this.k._hassLive || this.k._hass, fd = partOn(c, "flaggdag") && flagDay(now, h, c);
     if (fd) out.push(t(h, fd));
-    const a = partOn(c, "advent", h) ? advent(now) : 0;
-    if (a) out.push(t(h, (now.getDay() ? ["1st week of Advent", "2nd week of Advent", "3rd week of Advent", "4th week of Advent"] : ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"])[a - 1]));
+    const a = partOn(c, "advent", h) ? advent(here) : 0;
+    if (a) out.push(t(h, (here.getDay() ? ["1st week of Advent", "2nd week of Advent", "3rd week of Advent", "4th week of Advent"] : ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"])[a - 1]));
     return out.join(" · ");
   },
 
@@ -97,7 +101,7 @@ const I = {
     const now = new Date(), atPos = cardWeather(k, h);
     const v = atPos && st[atPos], temp = v ? tempC(h, v, v.attributes.temperature) : NaN;
 
-    const ad = partOn(c, "advent", h) ? advent(now) : 0;
+    const ad = partOn(c, "advent", h) ? advent(dateHere(now, zoneOf(h))) : 0;
     if (ad) out.unshift({ t: sky.light(ad), c: "vljus" });
     I.frost.call(this, partOn(c, "frost") && Number.isFinite(temp) && temp <= sky.FROST_DEGREES);
     I.skyDome.call(this, st, atPos && st[atPos]);
@@ -108,7 +112,7 @@ const I = {
       const atHome = homeLine(h, st, c, (e) => nameLabel(st, e).split(" ")[0]);
       if (atHome) out.push({ t: esc(atHome), c: "v2" });
     }
-    if (this.T?.floorsOf?.(k).length > 1 && k._storey != null) out.push({ t: esc(t(h, "Floor {n}", { n: k._storey + 1 })), c: "v2" });
+    if (this.T?.floorsOf?.(k).length > 1 && k._storey != null) out.push({ t: esc(storeyNames(k._data, h, (s, o) => t(h, s, o))(k._storey)), c: "v2" });
     return partOn(c, "dygn") && fullDay(c) === "night" ? [] : out;
   },
 
@@ -151,7 +155,7 @@ const I = {
     if (!Number.isFinite(next.getTime())) return "";
     let l = (down - opening) % DAY; if (l < 0) l += DAY;
     const m = Math.round(l / 6e4);
-    return `${t(h, up ? "sunrise" : "sunset")}${up && theDay(next) > theDay(new Date()) ? t(h, " tomorrow") : ""} ${KL(next)}${Number.isFinite(m) ? ` · ${t(h, "daylight {h} h {m} min", { h: Math.floor(m / 60), m: m % 60 })}` : ""}`;
+    return `${t(h, up ? "sunrise" : "sunset")}${up && daysFrom(Date.now(), next, zoneOf(h)) > 0 ? t(h, " tomorrow") : ""} ${KL(next)}${Number.isFinite(m) ? ` · ${t(h, "daylight {h} h {m} min", { h: Math.floor(m / 60), m: m % 60 })}` : ""}`;
   },
 
 
@@ -160,10 +164,14 @@ const I = {
     draw.call(this, (s, now) => daysTo(s, now, h?.config?.time_zone), partOn(k._config || {}, "dygn") && fullDay(k._config) === "night", lost);
     this.room = "";
 
-    const grp = ((k._data && k._data.roomGroups) || []).filter((g) => g.light && g.light.length);
-    if (grp.length) { const turnedOn = grp.filter((g) => g.light.some((e) => k._on(e))).length; this.room = turnedOn === 0 ? t(h, "All lights are off") : t(h, "Lights on in {a} of {b} rooms", { a: turnedOn, b: grp.length }); }
+    const outside = new Set(outsideLamps(k)), out = [...outside].filter((e) => k._on(e)).length;   // a lamp outside is told as outside, also when a room has it, as on Home
+    const grp = ((k._data && k._data.roomGroups) || []).map((g) => eachLamp(k, g.light || []).filter((e) => !outside.has(e))).filter((l) => l.length);
+    if (grp.length) {
+      const turnedOn = grp.filter((l) => l.some((e) => k._on(e))).length, inside = turnedOn ? t(h, "Lights on in {a} of {b} rooms", { a: turnedOn, b: grp.length }) : t(h, out ? "Off indoors" : "All lights are off");
+      this.room = out ? `${inside}, ${t(h, "{n} outside", { n: out })}` : inside;
+    }
     else {
-      const ents = [...new Set((k._lamps || []).map((l) => l.ent).filter(Boolean))], n = ents.length;
+      const no = new Set((k._thingFm || []).map(([e]) => e)), ents = [...new Set([...eachLamp(k, (k._lamps || []).map((l) => l.ent).filter((e) => e && !no.has(e))), ...houseLamps(k)])], n = ents.length;
       if (n) { const turnedOn = ents.filter((e) => k._on(e)).length; this.room = turnedOn === 0 ? t(h, "All {n} lights off", { n }) : turnedOn === n ? t(h, "All {n} lights on", { n }) : t(h, "{a} of {n} lights on", { a: turnedOn, n }); }
     }
   }

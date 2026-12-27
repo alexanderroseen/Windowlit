@@ -123,7 +123,7 @@ test('trees and thujas stand on the slope, and a moved tree too', CARD, async ()
   const { k, data, at } = await home({ tree: inPlan }), T = Object.create((await import(W + 'fn/trees.js')).default);
   Object.assign(T, { k, f: await import(W + 'fn/tree-shapes.js'), plants: await import(W + 'fn/garden-plants.js') }); k._level = { shadows: false }; T.build();
   const groups = T.grp.children.filter((g) => g.isGroup); assert.equal(groups.length, 7); for (const g of groups) stands(g.name || 'thuja', corners(g), at, 0.3);
-  data.tree[0].plantItem = 'T1'; Object.defineProperty(k, '_alwaysMode', { value: () => [17, 12] }); k._alwaysUpdate(); assert.deepEqual([groups[0].position.x, groups[0].position.z], [17, 12]); stands('the moved tree', corners(groups[0]), at, 0.3);
+  data.tree[0].plantItem = 'T1'; Object.defineProperty(k, '_alwaysMode', { value: () => [17, 11] }); k._alwaysUpdate(); assert.deepEqual([groups[0].position.x, groups[0].position.z], [17, 11]); stands('the moved tree', corners(groups[0]), at, 0.3);
 });
 test('a mower drives with all its wheels on the slope', CARD, async () => {
   const { k, data, lawn, at } = await home(), robots = Object.create((await import(W + 'fn/robots.js')).default), body = new THREE.Group(), sign = new THREE.Object3D(), box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.4).translate(0, 0.145, 0), new THREE.MeshBasicMaterial()); body.add(box);   // its wheels 4.5 cm up in its group, as in body()

@@ -13,7 +13,8 @@ export function outerSide(w, rooms, m = (q) => q) {
   const [ax, az] = m(w.a), [bx, bz] = m(w.b), L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, d = w.t / 2 + 0.15;
   const near = rooms.filter((r) => (r.storey || 0) === (w.storey || 0) && r.type !== "balcony").map((r) => r.p.map(m));
   const room = (sd) => [0.2, 0.5, 0.8].some((s) => near.some((p) => inRing(p, ax + ux * L * s - uz * d * sd, az + uz * L * s + ux * d * sd)));
-  const left = room(1), right = room(-1); return left === right ? 0 : left ? -1 : 1;
+  const left = room(1), right = room(-1); if (!left && !right && w.storey > 0) return outerSide({ ...w, storey: w.storey - 1 }, rooms, m);   // beside a loft: the room below says it
+  return left === right ? 0 : left ? -1 : 1;
 }
 /** The outer walls of the house, or of one building in it. */
 export const outerWalls = (plan, body) => plan.wallList.filter((w) => w.side !== "neighbour" && w.side !== "indoor" && (!body || body(w)) && (w.side === "outdoor" || outerSide(w, plan.room) !== 0));
@@ -30,7 +31,8 @@ export function skin(w, parts, m, side, a, u, L) {
     const f = SKIN / thick, mix = (p, q) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], pull = (q, first) => { const s = along(q), n = first ? (s < 0.01 - h ? SKIN : 0) : s > L + h - 0.01 ? -SKIN : 0; return [q[0] + u[0] * n * 100, q[1] + u[1] * n * 100]; };
     const cut = side > 0 ? [mix(c[0], c[1]), mix(c[3], c[2])] : [mix(c[1], c[0]), mix(c[2], c[3])];
     const out = side > 0 ? [c[0], cut[0], cut[1], c[3]] : [cut[0], c[1], c[2], cut[1]], inn = side > 0 ? [cut[0], c[1], c[2], cut[1]] : [c[0], cut[0], cut[1], c[3]];
-    const piece = (name, q) => ({ ...d, m: name, p: d.p.map((v, i) => (i % 3 === 1 ? v : Math.round(q[((i / 3) | 0) % 4][i % 3 ? 1 : 0] * 10) / 10)) });
+    const own = Array.from({ length: 8 }, (_, k) => c.findIndex(([x, z]) => x === d.p[k * 3] && z === d.p[k * 3 + 2]));   // the corners at the top go the other way round than those at the bottom, and a side between the wrong two leans through the wall
+    const piece = (name, q) => ({ ...d, m: name, p: d.p.map((v, i) => (i % 3 === 1 ? v : Math.round(q[own[(i / 3) | 0]][i % 3 ? 1 : 0] * 10) / 10)) });
     return [piece(m, out), piece("wall", inn.map((q, i) => pull(q, i < 2)))];
   });
 }

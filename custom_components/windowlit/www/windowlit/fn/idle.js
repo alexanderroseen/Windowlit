@@ -58,7 +58,7 @@ export default {
     if (!this.night.hidden) { if (!night || this.alarm().length) this.night.hidden = true; else this.clock(); }
     if (Date.now() - this.later < IDLE_MS || this.ring) return;
     if (!this.idling) { this.idling = true; this.home(night).catch((e) => console.error("sg-hus-3d: vila", e)); }
-    if (night && this.night.hidden && !this.k._rest && !this.alarm().length && this.k.isConnected && this.k.offsetParent !== null) { this.clock(); this.night.hidden = false; }
+    if (night && this.night.hidden && !globalThis.__windowlitSaver?.on && !this.k._rest && !this.alarm().length && this.k.isConnected && this.k.offsetParent !== null) { this.clock(); this.night.hidden = false; }
   },
   clock() { const t = hhmm(null, this.now()), b = this.night.querySelector("b"); if (b.textContent !== t) b.textContent = t; },
 

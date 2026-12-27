@@ -46,7 +46,7 @@ export function sidesHtml(rt, w) {
     ${s.panel ? numberField(`rtvi${i}b`, `side:${i}:board`, "Width of a board (cm)", number(s.panel * 100, 1)) : ""}
     <div class="rtpar">${numberField(`rtvi${i}n`, `side:${i}:from`, "From the floor (m)", m2(s.from || 0))}${numberField(`rtvi${i}t`, `side:${i}:to`, "Up to (m), empty for the whole wall", s.to == null ? "" : m2(s.to))}</div>
     <div class="rtrad">${away(`rtvi${i}x`, `side:${i}:away`, "Remove", say("Remove {a}", { a: name }))}</div></div>`; };
-  return `<div class="rtfas"><p id="rtvil"><b>The wall towards the rooms</b></p>${rooms.map((r) => {
+  return `<div class="rtfas">${rooms.map((r) => {
     const own = all.map((s, i) => [s, i]).filter(([s]) => s.room === r.id);
     return own.map(([s, i], k) => entry(s, i, r, own.length > 1 ? k + 1 : 0)).join("") + (all.length < MAX.inside ? `<div class="rtrad"><button type="button" class="rtk" id="rtvi-${esc(r.id)}" data-fas="side:new:${esc(r.id)}">${esc(say(own.length ? "One more surface towards {a}" : "Colour or boards towards {a}", { a: nameOf(r) }))}</button></div>` : "");
   }).join("")}</div>`;

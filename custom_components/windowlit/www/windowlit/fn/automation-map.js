@@ -3,7 +3,7 @@
      buildGraph(home)          pure: { nodes, edges, byId, coverage }
      findProblems(graph)       pure: a list of findings, each with how sure it is
      filterGraph(graph, want)  pure: one room, a search, one thing, and without the nodes that are tied to almost everything
-     findThings, explain, around, lastChange   pure: the same as an answer to "why did it turn on?", in the order things happen
+     findThings, explain, around, lastChange, startedBy   pure: the same as an answer to "why did it turn on?", in the order things happen
    An arrow points the way the influence goes: what starts or is read -> automation -> what is controlled.
    The words of Home Assistant changed in 2024.8 (service -> action) and 2024.10 (platform -> trigger, trigger/condition/action -> plural). Both are read. */
 
@@ -650,6 +650,23 @@ export function lastChange(home, graph, id) {
   return near.length ? { ...out, by: near[0][1], sure: "possible", ...(near.length > 1 ? { others: near.slice(1).map((x) => x[1]) } : {}) } : out;
 }
 const ranAt = (home, n) => { const s = (home.states || {})[n.id]; return s && s.attributes && s.attributes.last_triggered !== undefined ? s.attributes.last_triggered : n.lastTriggered; };
+
+/** Could the run have asked for this state? Asked about the thing and about the groups it is in: an automation that only turns the group off did not light the lamp. */
+export function mayHave(graph, by, id, state) {
+  const groups = graph.edges.filter((e) => e.to === id && e.kind === "controls" && (graph.byId.get(e.from) || {}).group).map((e) => e.from), own = [id, ...groups].filter((x) => graph.edges.some((e) => e.owner === by && e.from === by && e.to === x && e.kind === "controls"));
+  return !own.length || own.some((x) => couldHave(graph, { id: by, via: [] }, x, state));
+}
+/** The sensor, the door or the button that started the automation: { id, state, at }, or null when that is not certain. Never guessed from the time.
+    Home Assistant gives a run a mark of its own, with the mark of what started it as the parent (components/automation/entity.py), and what the run changes gets the mark of the run. A clock, a press on Run and a restart leave no such parent.
+    by: the automation that did it; mark: the context of what it changed; seen: Map of mark -> [{ id, state, at }] for the marks that have been replaced since. */
+export function startedBy(home, graph, by, mark, seen = null) {
+  const S = home.states || {}, run = (S[by] || {}).context || {}, parent = mark && (run.id && run.id === mark.parent_id ? run.parent_id : mark.parent_id); if (!parent) return null;
+  const had = (id) => { const s = S[id]; return s && s.context && s.context.id === parent ? { id, state: s.state, at: Date.parse(s.last_updated || s.last_changed) } : ((seen && seen.get(parent)) || []).find((x) => x.id === id) || null; };
+  // A group of sensors has the mark of the sensor in it that noticed something: then it is that sensor.
+  const real = (x, met) => { const m = (graph.byId.get(x.id) || {}).group || ((S[x.id] || {}).attributes || {}).entity_id ? list(((S[x.id] || {}).attributes || {}).entity_id).filter((i) => !met.includes(i)).map(had).filter(Boolean) : []; return m.length === 1 ? real(m[0], [...met, x.id]) : x; };
+  const from = new Set(graph.edges.filter((e) => e.kind === "starts" && e.to === by && e.enabled).map((e) => e.from)), hits = new Map([...from].map(had).filter(Boolean).map((x) => real(x, [x.id])).map((x) => [x.id, x]));
+  return hits.size === 1 ? [...hits.values()][0] : null;
+}
 
 /* ---------- one reading for several questions ---------- */
 const READ = new WeakMap(), KEEP_MS = 10 * 60e3, homeOf = (hass) => hass.connection || hass.callWS;

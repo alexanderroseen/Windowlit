@@ -138,11 +138,11 @@ const heads = (k) => k.shadowRoot.querySelectorAll('.mer .all h2').map((e) => e.
 const SMOKE = (s) => ({ 'binary_sensor.smoke': [s, { device_class: 'smoke', friendly_name: 'Smoke alarm' }] }), START = { 'vacuum.v': ['docked', { friendly_name: 'Robot' }], ...SMOKE('off') };
 
 test('More: a row that needs something is marked in words and its group comes first, settled when the view is opened and not after', async () => {
-  const k = await page(house(START), { groups: GROUPS }, '#more'); assert.deepEqual(heads(k), ['House', 'Everyday', 'Technology']); assert.equal(k.$('.mark'), null); assert.match(at(k, 'Care').textContent, /Nothing right now/);
-  await k.next(later(k.hass, { 'vacuum.v': ['error', { friendly_name: 'Robot' }] })); assert.deepEqual(heads(k), ['House', 'Everyday', 'Technology'], 'not under the finger'); assert.equal(at(k, 'Robot').querySelector('.mark').textContent, 'error');
-  k.go('home'); await ticks(); k.go('more'); await ticks(); assert.deepEqual(heads(k), ['Everyday', 'House', 'Technology']);
-  await k.next(later(k.hass, { 'vacuum.v': ['docked', { friendly_name: 'Robot' }], ...SMOKE('unavailable') })); assert.deepEqual(heads(k), ['Everyday', 'House', 'Technology']); assert.match(at(k, 'Care').querySelector('.mark').textContent, /1 to do/);
-  k.go('home'); await ticks(); k.go('more'); await ticks(); assert.deepEqual(heads(k), ['House', 'Technology', 'Everyday']);
+  const k = await page(house(START), { groups: GROUPS }, '#more'); assert.deepEqual(heads(k), ['House', 'Everyday', 'Technology', 'This screen']); assert.equal(k.$('.mark'), null); assert.match(at(k, 'Care').textContent, /Nothing right now/);
+  await k.next(later(k.hass, { 'vacuum.v': ['error', { friendly_name: 'Robot' }] })); assert.deepEqual(heads(k), ['House', 'Everyday', 'Technology', 'This screen'], 'not under the finger'); assert.equal(at(k, 'Robot').querySelector('.mark').textContent, 'error');
+  k.go('home'); await ticks(); k.go('more'); await ticks(); assert.deepEqual(heads(k), ['Everyday', 'House', 'Technology', 'This screen']);
+  await k.next(later(k.hass, { 'vacuum.v': ['docked', { friendly_name: 'Robot' }], ...SMOKE('unavailable') })); assert.deepEqual(heads(k), ['Everyday', 'House', 'Technology', 'This screen']); assert.match(at(k, 'Care').querySelector('.mark').textContent, /1 to do/);
+  k.go('home'); await ticks(); k.go('more'); await ticks(); assert.deepEqual(heads(k), ['House', 'Technology', 'Everyday', 'This screen']);
 });
 
 test('Care opens as a view of its own, follows what happens, and closes with its button, with Back and with the menu', async () => {

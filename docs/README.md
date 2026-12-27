@@ -27,18 +27,22 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 | A tablet on the wall | [The whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card) and the [screensaver](../SCREENSAVER.md) |
 | A computer | [The page in the sidebar](../SIDEBAR.md) |
 
-- [Doors, cameras and guests](SECURITY.md)
+- [Doors, cameras and guests](SECURITY.md), and [where a sensor is missing](SECURITY.md#where-a-sensor-is-missing)
+- [The robot vacuum and the mower](3D-VIEW.md#the-robot-vacuum-and-the-mower): ride along while it cleans
+- [The bus on the street](3D-VIEW.md#the-bus-on-the-street)
 - [The electric car](CLIMATE-AND-ENERGY.md#the-electric-car): see it charge, and when it is cheapest
 - [The price of electricity hour by hour](CLIMATE-AND-ENERGY.md#the-price-hour-by-hour)
 - [Only function](../DASHBOARD.md#only-function): a calm, dark screen without effects
 - [Things without a room](3D-VIEW.md#things-without-a-room), and two rooms made one
 - [Climate and energy](CLIMATE-AND-ENERGY.md): the heat map, heat from the ground, where the power goes
-- [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md)
+- [The heat balance](CLIMATE-AND-ENERGY.md#the-heat-balance): which rooms are too warm or too cold, and what to turn
+- [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md): the maps, and how far the Wi-Fi reaches
 
 ## Look something up
 
 - [Problems and answers](PROBLEMS.md)
 - [Settings of the integration](SETTINGS.md): language, which devices to use, robot maps, your own 3D model
+- [The cards and their settings](../DASHBOARD.md#the-cards-and-their-settings)
 - [Every feature](../FEATURES.md) and [everything in the furniture catalogue](../CATALOGUE.md)
 - [Templates for sensors](../PACKAGES.md) and [a screen without Home Assistant, over MQTT](../MQTT.md)
 - [What is new](../CHANGELOG.md)

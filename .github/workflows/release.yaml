@@ -1,6 +1,7 @@
 name: Release
 # Every push to main is checked. A new version in the integration manifest is
 # tagged and released only when the tests, HACS and Hassfest all pass.
+# 1.2.0b1 becomes a pre-release, 1.2.0 a stable one: see release-plan.mjs.
 on:
   push:
     branches: [main]
@@ -44,7 +45,7 @@ jobs:
         env:
           APPROVE_MAJOR: ${{ inputs.approve_major }}
         run: |
-          git tag --list > "$RUNNER_TEMP/tags.txt"
+          git tag --list --format="%(refname:short) %(creatordate:unix)" > "$RUNNER_TEMP/tags.txt"
           node .github/scripts/release-plan.mjs "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.plan.outputs.tag != ''
@@ -65,4 +66,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Windowlit $TAG" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/windowlit.zip"
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+        run: gh release create "$TAG" ${PRERELEASE:+--prerelease} --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Windowlit $TAG" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/windowlit.zip"

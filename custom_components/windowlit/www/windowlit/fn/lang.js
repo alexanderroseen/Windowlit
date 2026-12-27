@@ -131,8 +131,14 @@ export function t(h, s, v) {
 export const say = (s, v) => t(LAST, s, v);
 /** Why something failed, to stand inside a sentence: what the error says, in the language of the home, or other when it says nothing. */
 export const why = (e, other = "unknown error") => say(String((e && e.message) || (typeof e === "string" && e) || other)).replace(/([^.])\.$/, "$1");   // the sentence has its own full stop
+const ALSO = new Set();
+/** Something else that has to come with the language, for the module that needs it (home-words.js). f(h) is null when there is nothing to wait for, or a promise that never fails: true when the card has to draw again. */
+export const withLanguage = (f) => { ALSO.add(f); if (LAST) f(LAST); };
 /** Loads the language pack once per language; resolves to true when the texts changed (the caller redraws). */
 export function loadLanguage(h) {
+  const texts = loadTexts(h), more = [...ALSO].map((f) => f(h)).filter(Boolean); return more.length ? Promise.all([texts, ...more]).then((l) => l.includes(true)) : texts;
+}
+function loadTexts(h) {
   const c = code(h), first = loadPack(h, c);
   if (OPT || !h || !h.connection) return first;
   // Windowlit's own language setting comes after the first drawing: when it says something else, that language is fetched too.

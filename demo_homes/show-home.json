@@ -2,6 +2,7 @@
  "v": 1,
  "nameLabel": "Show home",
  "use": true,
+ "aircraft": {"sensor": "sensor.demo_aircraft", "flights": [{"airline": "Example Air", "callsign": "EXA 214", "from": "Paris", "to": "Oslo", "model": "Airbus A320", "altitude": 34000, "speed": 450, "course": 25, "beside": 9000, "reach": 55000}, {"airline": "Sample Airways", "callsign": "SMP 68", "from": "Rome", "to": "Dublin", "model": "Boeing 737-800", "altitude": 9000, "speed": 260, "course": 300, "beside": -5000, "reach": 24000}]},
  "north": 0,
  "roof": "gableRoof",
  "roofPitch": 34,
@@ -11,7 +12,7 @@
  "building": {"type": "villa", "tr": 0},
  "bodyList": [
   {"id": "k1", "nameLabel": "The house", "type": "house", "roof": {"form": "gableRoof", "slope": 34, "ridge": "x", "eaves": 0.45, "colour": "#34383c", "cover": "sheet", "parts": [{"id": "c1", "type": "chimney", "x": 5.6, "z": 3, "w": 0.7, "d": 0.7}]}},
-  {"id": "k2", "nameLabel": "Garage", "type": "garage", "ceilHeight": 2.5, "roof": {"form": "monoPitch", "slope": 7, "slopeDir": 90, "eaves": 0.3, "colour": "#34383c", "cover": "sheet"}}
+  {"id": "k2", "nameLabel": "Garage", "type": "garage", "ceilHeight": 2.5, "roof": {"form": "monoPitch", "slope": 7, "slopeDir": 270, "eaves": 0.3, "colour": "#34383c", "cover": "sheet"}}
  ],
  "wallList": [
   {"id": "n0", "a": [0, 0], "b": [12, 0], "t": 0.3, "storey": 0, "facade": "lap", "colour": "#c9c5b8"},
@@ -55,14 +56,14 @@
   {"id": "front", "wall": "s0", "type": "door", "pos": 4.25, "width": 1, "ent": "binary_sensor.demo_front_door_contact"},
   {"id": "terrace", "wall": "s0", "type": "glazing", "pos": 9.6, "width": 3.6, "height": 2.2, "ent": "binary_sensor.demo_terrace_door_contact"},
   {"id": "gate", "wall": "gs", "type": "garageDoor", "pos": 3.1, "width": 4.6, "height": 2.1, "ent": "cover.demo_garage_door"},
-  {"id": "kn", "wall": "n0", "type": "windowPane", "pos": 2.6, "width": 2.2, "height": 1.05, "sill": 1.15, "ent": "binary_sensor.demo_kitchen_window_contact"},
+  {"id": "kn", "wall": "n0", "type": "windowPane", "out": -1, "pos": 2.6, "width": 2.2, "height": 1.05, "sill": 1.15, "ent": "binary_sensor.demo_kitchen_window_contact"},
   {"id": "lw", "wall": "w0", "type": "windowPane", "pos": 2.2, "width": 2, "height": 1.7, "sill": 0.5},
   {"id": "kw", "wall": "w0", "type": "windowPane", "pos": 6.1, "width": 1.2, "height": 1.3, "sill": 0.9},
   {"id": "lsw", "wall": "s0", "type": "windowPane", "pos": 6.6, "width": 1.2, "height": 1.7, "sill": 0.5},
   {"id": "os", "wall": "s0", "type": "windowPane", "pos": 1.5, "width": 1.6, "height": 1.3, "sill": 0.9},
   {"id": "ln", "wall": "n0", "type": "windowPane", "pos": 10.5, "width": 0.9, "height": 0.7, "sill": 1.4},
   {"id": "sn", "wall": "n1", "type": "windowPane", "pos": 7.75, "width": 1, "height": 1.3, "sill": 0.9},
-  {"id": "cn", "wall": "n1", "type": "windowPane", "pos": 2.4, "width": 1.8, "height": 1.3, "sill": 0.9, "ent": "binary_sensor.demo_children_room_window_contact"},
+  {"id": "cn", "wall": "n1", "type": "windowPane", "out": -1, "pos": 2.4, "width": 1.8, "height": 1.3, "sill": 0.9, "ent": "binary_sensor.demo_children_room_window_contact"},
   {"id": "cw", "wall": "w1", "type": "windowPane", "pos": 6.1, "width": 1.2, "height": 1.3, "sill": 0.9},
   {"id": "bw", "wall": "w1", "type": "windowPane", "pos": 2.1, "width": 1.6, "height": 1.3, "sill": 0.9, "ent": "binary_sensor.demo_bedroom_window_contact"},
   {"id": "bs", "wall": "s1", "type": "windowPane", "pos": 9.6, "width": 2.4, "height": 1.7, "sill": 0.5},

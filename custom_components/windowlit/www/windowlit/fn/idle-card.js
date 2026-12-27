@@ -58,8 +58,8 @@ export class IdleCard {
     const el = (this.el = document.createElement("div")); el.className = "vilo"; el.hidden = true;
     el.innerHTML = `<div class="vilo-dim"></div><div class="vilo-info ${CORNER[0]}" id="sg-vilo-info"><span class="vt"></span><span class="vd"></span><span class="vrader"></span></div><div class="vilo-kol" id="sg-vilo-kol"></div>` +
       `<button type="button" class="vk" aria-label="The wall tablet is resting. Tap to show the house with buttons." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
-    el.querySelector(".vk").addEventListener("click", (e) => { e.stopPropagation(); this.wakeUp(); });
-    frame.append(el);
+    el.querySelector(".vk").addEventListener("click", (e) => { e.stopPropagation(); if (k.leaveSaver) k.leaveSaver(); else this.wakeUp(); });
+    frame.append(el); (globalThis.__windowlitIdle ||= new Set()).add(this);   // idle-anywhere.js never starts on a page that has a screensaver
     this.wasTouched = () => { this.later = Date.now(); };
     for (const t of TOUCH) window.addEventListener(t, this.wasTouched, { capture: true, passive: true });
     this.t = setInterval(() => this.inspect(), 5000);
@@ -69,6 +69,7 @@ export class IdleCard {
   }
 
   tidy() {
+    globalThis.__windowlitIdle?.delete(this);
     clearInterval(this.t); cancelAnimationFrame(this.raf);
     if (this.wasTouched) for (const t of TOUCH) window.removeEventListener(t, this.wasTouched, { capture: true });
     if (this.el) { this.wakeUp(); this.el.remove(); } this.el = null;
@@ -96,7 +97,7 @@ export class IdleCard {
     this.b = null; this.views = null; const T = (this.T = await import("./idle-board.js"));
     try { this.views = await T.views(k); } catch (e) {   }
     if (this.vT !== v0 || !this.el) return;
-    this.floor(); this.nr = T.viewNr(this.views, k._config); if (!this.park) import("./idle-park.js").then((m) => m.default(this)); import("./idle-still.js").then((m) => { if (this.idling) { this.s && this.s.of(); this.s = new m.default(this); } }); import("./idle-sway.js").then((m) => { this.p = m.default.bind(this); }); import("./idle-info.js").then((m) => { this.i = m.default; this.idling && this.update(); }); this.idling = true; this.el.hidden = false; k.setAttribute("data-vila", "");
+    this.floor(); this.nr = T.viewNr(this.views, k._config); if (!this.park && !k.leaveSaver) import("./idle-park.js").then((m) => m.default(this)); import("./idle-still.js").then((m) => { if (this.idling) { this.s && this.s.of(); this.s = new m.default(this); } }); import("./idle-sway.js").then((m) => { this.p = m.default.bind(this); }); import("./idle-info.js").then((m) => { this.i = m.default; this.idling && this.update(); }); this.idling = true; this.el.hidden = false; k.setAttribute("data-vila", "");
     const bl = k._fn && k._fn.activeOnes.get("bildlage"); if (bl && bl.turnedOn) bl.of(false);
     if (k._fn) k._fn.apply();
     this.update(); if (k._size) k._size(); k._drawNow && k._drawNow();
@@ -161,7 +162,7 @@ export class IdleCard {
     const rows = !I ? [] : lost ? [{ t: t(k._hass, "No connection to Home Assistant since {k}", { k: hhmm(k._hass, this.lost) }) }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);
-    const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall tablet is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });
+    const vk = this.el.querySelector(".vk"), al = t(k._hass, k.leaveSaver ? "The screen is resting. {r}Tap to go back to the page." : "The wall tablet is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });
     assignE(vk, al, "aria-label");
     const vr = info.querySelector(".vrader"); assignE(vr, html, "html");
     if (I) I.aside.call(this);

@@ -1,9 +1,8 @@
 
 
 import { say } from "./lang.js";
-import { wallSurfaces } from "./wall-surfaces.js";
 
-export const FIXED = { own: "Custom height", roof: "Under roof", edge: "The eaves", wall: "The wall" };
+export const FIXED = { own: "Custom height", roof: "Under roof", edge: "The eaves", rail: "Railing or screen", deck: "Edge of the deck", wall: "The wall" };
 export const MAX_LAMPS = 600, MAX_POINTS = 100;
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 export const spacing = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -29,7 +28,7 @@ export function partsOf(P) {
     return l;
   });
 }
-function simplify(l, tol) {
+export function simplify(l, tol) {
   if (l.length < 3) return l;
   const a = l[0], b = l[l.length - 1], v = b.map((x, i) => x - a[i]), q = v.reduce((s, x) => s + x * x, 0) || 1e-9; let m = 0, k = 0;
   for (let i = 1; i < l.length - 1; i++) { const t = Math.max(0, Math.min(1, v.reduce((s, x, j) => s + x * (l[i][j] - a[j]), 0) / q)), d = spacing(l[i], a.map((x, j) => x + v[j] * t)); if (d > m) { m = d; k = i; } }
@@ -95,70 +94,4 @@ export function validLightString(v) {
   if (!readForm(v)) return "the string's shape is invalid";
   if (!number(v[0], -1000, 1000) || !number(v[1], -1000, 1000) || Object.keys(v[2]).some((k) => k !== "form" && k !== "p")) return "unknown field in the string's position";
   return Array.isArray(v[2].p) && v[2].p.length <= MAX_LAMPS + 100 && v[2].p.every(point) ? true : "the string's light points are faulty";
-}
-
-const ROOF = /(^|_)tak(_|$)/, NOT_ROOF = /^(armatur|lampa|granne)|_(kant|gavel|fasad|profil|u)(_|$)|^tak_(gavel|fasad)/, AIR = 0.02;
-const EDGE_OUT = 0.07;
-const horns = (P) => {
-  const p = [...new Map(P.map((q) => [`${r2(q[0])},${r2(q[2])}`, q])).values()].sort((a, b) => a[0] - b[0] || a[2] - b[2]), X = (o, a, b) => (a[0] - o[0]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[0] - o[0]);
-  const half = (l) => { const h = []; for (const q of l) { while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], q) <= 1e-4) h.pop(); h.push(q); } h.pop(); return h; };
-  return p.length < 3 ? [] : [...half(p), ...half([...p].reverse())];
-};
-const iCasing = (H, x, z, m = 0) => H.every((a, i) => { const b = H[(i + 1) % H.length], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return ((b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0])) / l >= -m; });
-function heightOf(t, x, z) {
-  let y = null;
-  for (const [a, b, c] of t) {
-    const D = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(D) < 1e-6) continue;
-    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / D, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / D; if (u < -1e-3 || v < -1e-3 || u + v > 1.001) continue;
-    const h = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y == null || h < y) y = h;
-  }
-  return y;
-}
-export function roofSurfaces(d) {
-  if (!d) return []; if (d._slingRoof) return d._slingRoof;
-  const corner3 = (o) => (o.d || []).flatMap(({ p }) => { const l = []; for (let i = 0; i + 2 < (p || []).length; i += 3) l.push([p[i] / 100, p[i + 1] / 100, p[i + 2] / 100]); return l; });
-  const tri = (o) => (o.d || []).flatMap(({ p, i: ix }) => { const l = [], q = (n) => [p[n * 3] / 100, p[n * 3 + 1] / 100, p[n * 3 + 2] / 100]; for (let i = 0; i + 2 < (ix || []).length; i += 3) l.push([q(ix[i]), q(ix[i + 1]), q(ix[i + 2])]); return l; });
-  const T = [];
-  for (const o of d.object || []) { if (!ROOF.test(o.n) || NOT_ROOF.test(o.n)) continue; const P = corner3(o), H = horns(P); if (H.length > 2) T.push({ n: o.n, P, H, t: tri(o), down: 0, edges: [] }); }
-  for (const k of T) {
-    const pre = k.n.startsWith("roof") ? k.n + "_" : k.n.slice(0, k.n.search(/_tak(_|$)/)) + "_", c = k.H.reduce((s, p) => [s[0] + p[0] / k.H.length, s[1] + p[2] / k.H.length], [0, 0]);
-    for (const o of d.object || []) {
-      if (!o.n.startsWith(pre) || T.some((q) => q.n === o.n)) continue; let m = 0, peak = Infinity, ok = true; const V = corner3(o), wide = (j) => Math.max(...V.map((q) => q[j])) - Math.min(...V.map((q) => q[j])); if (!V.length || Math.max(wide(0), wide(2)) < 1) continue;
-      for (const [x, y, z] of V) { const h = heightOf(k.t, x + (c[0] - x) * 0.01, z + (c[1] - z) * 0.01); if (h == null || h - y > 0.4 || y - h > 0.6) { ok = false; break; } m = Math.max(m, h - y); peak = Math.min(peak, h - y); }
-      if (ok && peak < 0.1) k.down = Math.max(k.down, m);
-    }
-  }
-  for (const k of T) k.H.forEach((a, i) => {
-    const b = k.H[(i + 1) % k.H.length], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < 0.3) return;
-    const u = [(b[0] - a[0]) / l, (b[2] - a[2]) / l], n = [u[1], -u[0]];
-    const covered = [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => { const x = a[0] + (b[0] - a[0]) * t + n[0] * 0.15, z = a[2] + (b[2] - a[2]) * t + n[1] * 0.15; return T.some((q) => q !== k && iCasing(q.H, x, z)); });
-    if (covered.length > 2) return;
-    const y = (p) => Math.min(...k.P.filter((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) < 0.06).map((q) => q[1]), (heightOf(k.t, p[0], p[2]) ?? Infinity) - k.down) - AIR;
-    k.edges.push({ a: [a[0] + (n[0] - u[0]) * EDGE_OUT, y(a), a[2] + (n[1] - u[1]) * EDGE_OUT], b: [b[0] + (n[0] + u[0]) * EDGE_OUT, y(b), b[2] + (n[1] + u[1]) * EDGE_OUT] });
-  });
-  Object.defineProperty(d, "_slingRoof", { value: T, enumerable: false, configurable: true });
-  return T;
-}
-export function underRoof(d, x, z, now = -Infinity) {
-  const L = []; for (const k of roofSurfaces(d)) { const h = iCasing(k.H, x, z, 0.02) ? heightOf(k.t, x, z) : null; if (h != null) L.push(h - k.down - AIR); }
-  return L.length ? L.sort((a, b) => (Number.isFinite(now) ? Math.abs(a - now) - Math.abs(b - now) : a - b))[0] : null;
-}
-function nearest(L, p, max) {
-  let m = null;
-  for (const { a, b } of L) {
-    const vx = b[0] - a[0], vz = b[2] - a[2], l = Math.hypot(vx, vz); if (l < 0.05) continue;
-    let t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[2] - a[2]) * vz) / (l * l))); const corner = Math.min(0.2, l / 4) / l; if (t < corner) t = 0; else if (t > 1 - corner) t = 1;
-    const q = [a[0] + vx * t, a[1] + (b[1] - a[1]) * t, a[2] + vz * t], s = Math.hypot(q[0] - p[0], q[2] - p[2]); if (s <= max && (!m || s < m.s - 1e-6)) m = { s, q };
-  }
-  return m && m.q;
-}
-
-export function fixed(d, f, p, max = 0.6) {
-  if (f === "roof") { const y = underRoof(d, p[0], p[2], p[1]); return y == null ? null : [p[0], y, p[2]]; }
-  if (f === "edge") return nearest(roofSurfaces(d).flatMap((k) => k.edges), p, max);
-  if (f === "wall") {
-    const L = wallSurfaces(d).filter((w) => (p[0] - w.a[0]) * w.n[0] + (p[2] - w.a[1]) * w.n[1] > -0.1).map(({ a, b, n }) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = 0.03, ux = ((b[0] - a[0]) / l) * o, uz = ((b[1] - a[1]) / l) * o; return { a: [a[0] + n[0] * o - ux, p[1], a[1] + n[1] * o - uz], b: [b[0] + n[0] * o + ux, p[1], b[1] + n[1] * o + uz] }; });
-    return nearest(L, p, max);
-  }
-  return p;
 }

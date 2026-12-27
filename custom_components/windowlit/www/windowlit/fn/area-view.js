@@ -137,7 +137,7 @@ export class AreaView {
   fresh(r) { const at = (kind, l, key) => (l || []).filter(Boolean).map((x) => { const n = (this.h[kind] || {})[x[key]]; return n && (n.area_id || null) !== (x.area_id || null) ? { ...x, area_id: n.area_id || null } : x; }); return { ...r.home, devices: at("devices", r.home.devices, "id"), entities: at("entities", r.home.entities, "entity_id") }; }
   async ask(moves) { const r = await this.reading(moves); if (!r) return { blind: true, list: [] }; const list = affected(this.fresh(r), moves); return list.length ? { list } : null; }
   async write(m) {
-    const h = this.h; if (!this.k.isAdmin() || typeof h.callWS !== "function") throw new Error(this.T("Only an administrator can do this."));
+    const h = this.h; if (!this.k.isAdmin() || typeof h.callWS !== "function") throw new Error(this.T("Only an administrator can change this."));
     await h.callWS(m.kind === "device" ? { type: "config/device_registry/update", device_id: m.id, area_id: m.area || null } : { type: "config/entity_registry/update", entity_id: m.id, area_id: m.area || null });
   }
   failed(e) { console.error("sg-hus-3d: area-view.js", e); return this.T("Home Assistant did not save this. Try again."); }

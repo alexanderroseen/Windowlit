@@ -7,6 +7,9 @@ import { say } from "./lang.js";
 import { glassFields, hasLooks, lookFields } from "./opening-look.js";
 import { floorFields, insideFields, insideRooms, hasSurfaces } from "./surface-fields.js";
 import { FLAT_UP, hasEdges, roofEdge, roofUp, wallJoints } from "./edge-fields.js";
+import { keepOn, keptOf } from "./plan-kept.js";
+import { SLOPING, brokenFields, isBroken, usualSlope, wallUnder } from "./roof-form.js";
+import { lofts, openAbove } from "./over-rooms.js";
 /** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
  *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
 export function wallEnds(w, plan) {
@@ -43,7 +46,7 @@ const entId = v => (typeof v === "string" && /^[a-z_]+\.[\w]{1,80}$/.test(v) ? v
 const text = v => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "").trim().slice(0, LIMIT.nameLabel);
 
 export const ROOF_COVERS = ["tiles", "sheet", "felt"], ROOF_COLOUR = "#5b5f66";
-export const ROOF_SHAPES = ["flat", "gableRoof", "hipRoof", "monoPitch", "none"];
+export const ROOF_SHAPES = ["flat", ...SLOPING, "none"];
 const BODY_TYPES = ["house", "garage", "shed", "carport", "extension", "patioRoof"];
 export const OUTDOOR = { plot: 0, mark: 200, deck: 20, lines: 100, tree: 300, height: 64, beds: 100, yard: 60 };
 
@@ -54,12 +57,13 @@ function roofPart(q) {
   return { ...x, b: size(x.b ?? w, std[0]), d: size(x.d, std[1]) };
 }
 function normRoof(t) {
-  const u = { form: ROOF_SHAPES.includes(t.form) ? t.form : "flat", slope: round(number(t.slope, 5, 50, 27)), ridge: t.ridge === "x" || t.ridge === "z" ? t.ridge : "auto",
-    slopeDir: [90, 180, 270].includes(t.slopeDir) ? t.slopeDir : 0, eaves: number(t.eaves, 0, 1, 0.3) };
+  const form = ROOF_SHAPES.includes(t.form) ? t.form : "flat", u = { form, slope: round(number(t.slope ?? usualSlope(form), 5, 50, usualSlope(form))), ridge: t.ridge === "x" || t.ridge === "z" ? t.ridge : "auto",
+    slopeDir: [90, 180, 270].includes(t.slopeDir) ? t.slopeDir : 0, eaves: number(t.eaves, 0, 1, 0.3), ...(isBroken(form) ? brokenFields(t) : {}) };
   if (/^#[0-9a-f]{6}$/i.test(t.colour)) u.colour = t.colour;
   if (ROOF_COVERS.includes(t.cover)) u.cover = t.cover;
   const edge = roofEdge(t.edge); if (edge) u.edge = edge;
   const up = roofUp(t.up); if (up) u.up = up;
+  const knee = wallUnder(t.knee); if (knee != null && SLOPING.includes(form)) u.knee = knee;
   const point = q => Array.isArray(q) && q.length === 3 && q.every(v => Number.isFinite(v) && abs(v) <= 1000);
   if (Array.isArray(t.panels) && t.panels.length && t.panels.length <= 64 &&
       t.panels.every(r => Array.isArray(r?.corners) && [3,4].includes(r.corners.length) &&
@@ -74,7 +78,7 @@ export function normBody(k, id) {
   const u = { id, nameLabel: text(k.nameLabel), type, storeys: round(number(k.storeys, 1, LIMIT.storeys, 1)), ceilHeight: number(k.ceilHeight, 2, 5, 2.4), floor: number(k.floor, -3, 3, 0),
     roof: normRoof(k.roof && typeof k.roof === "object" ? k.roof : {}) };
   if (k.open === true) u.open = true;
-  return u;
+  return keepOn(k, u, "body");
 }
 export const bodyOf = (p, x) => (x && x.body && (p.bodyList || []).find(k => k.id === x.body)) || (p.bodyList || [])[0];
 
@@ -83,6 +87,9 @@ export function emptyPlan() {
 }
 export const SIDES = ["auto", "outdoor", "neighbour", "indoor"];
 export const isApartment = p => !!(p && p.building && p.building.type === "apartment");
+/** Where the ground meets the house, in metres: the floor of the ground floor is 0. A drawing that says nothing has it 45 cm down. */
+export const GROUND = { usual: -0.45, low: -1.5 };
+export const groundLevel = p => isApartment(p) ? 0 : p?.groundLevel ?? GROUND.usual;
 
 /** The finished 3D model that stands in for the drawn walls (glb-house.js): its file and how the storeys lie in it. */
 function normShell(s) {
@@ -114,9 +121,11 @@ export function normPlan(v) {
   p.nameLabel = text(v.nameLabel);
   p.use = v.use === true;
   if (v.items && typeof v.items === "object" && !Array.isArray(v.items)) p.items = v.items;
+  const kept = keptOf(v); if (kept) p.kept = kept;
+  if (v.groundLevel != null && v.groundLevel !== "" && Number.isFinite(Number(v.groundLevel))) p.groundLevel = round(number(v.groundLevel, GROUND.low, 0, GROUND.usual) * 100) / 100;
   p.north = ((number(v.north, -720, 720, 0) % 360) + 360) % 360;
   p.roof = ROOF_SHAPES.includes(f.roof) ? f.roof : "flat";
-  p.roofPitch = round(number(f.roofPitch, 5, 50, 27));
+  p.roofPitch = round(number(f.roofPitch ?? usualSlope(p.roof), 5, 50, usualSlope(p.roof)));
   p.ridge = f.ridge === "x" || f.ridge === "z" ? f.ridge : "auto";
   p.ceilHeight = number(f.ceilHeight, 2, 5, 2.4);
   p.storeys = round(number(f.storeys, 1, LIMIT.storeys, 1));
@@ -142,7 +151,7 @@ export function normPlan(v) {
     if (w.inside) insideFields(w, nw);
     const glass = glassFields(w.glass); if (glass) nw.glass = glass;
     const joints = wallJoints(w.joints); if (joints) nw.joints = joints;
-    p.wallList.push(nw);
+    p.wallList.push(keepOn(w, nw, "wall"));
   }
   for (const r of Array.isArray(v.room) ? v.room.slice(0, LIMIT.room) : []) {
     const pp = (r && Array.isArray(r.p) ? r.p.slice(0, LIMIT.corner) : []).map(pkt).filter(Boolean);
@@ -156,7 +165,7 @@ export function normPlan(v) {
     if (text(r.group)) nr.group = text(r.group);
     if (/^(tile|slate|slate_square|concrete|paint|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
     if (r.floor_colour || r.floors) floorFields(r, nr, pkt);
-    p.room.push(nr);
+    p.room.push(keepOn(r, nr, "room"));
   }
   insideRooms(p);
   const vOf = Object.fromEntries(p.wallList.map(w => [w.id, w]));
@@ -183,6 +192,7 @@ export function normPlan(v) {
       if (/^(start|end)$/.test(o.lock)) fresh.lock = o.lock;
       const down = r2(number(o.down, 0, GATE_MAX.down, 0)); if (down) fresh.down = down;
     }
+    keepOn(o, fresh, "opening");
   }
 
   for (const u of Array.isArray(v.underlay) ? v.underlay.slice(0, LIMIT.storeys + 1) : []) {
@@ -219,7 +229,6 @@ export function inside(p, pp) {
   return in_;
 }
 
-function middle(pp) { return [pp.reduce((s, q) => s + q[0], 0) / pp.length, pp.reduce((s, q) => s + q[1], 0) / pp.length]; }
 
 export function triangles(pp) {
   const n = pp.length; if (n < 3) return [];
@@ -287,8 +296,7 @@ export function planMode(plan) {
   return { alla, bx, dx, dz, m: q => [q[0] + dx, q[1] + dz] };
 }
 
-const TILTED = ["gableRoof", "hipRoof", "monoPitch"];
-export const planParts = p => ({ roof: !!p && !isApartment(p) && ((p.bodyList || []).length > 1 || p.roof === "gableRoof" || p.roof === "hipRoof" || p.roof === "monoPitch" || (p.bodyList || []).some(k => k.roof.panels || k.roof.form === "flat" && (k.roof.parts || []).some(q => q.type === "chimney"))), joist: !!p && p.room.some(r => r.type === "balcony"), mark: !!p && !isApartment(p) && Object.keys(OUTDOOR).some(k => p[k]), neighbour: false });
+export const planParts = p => ({ roof: !!p && !isApartment(p) && ((p.bodyList || []).length > 1 || SLOPING.includes(p.roof) || (p.bodyList || []).some(k => k.roof.panels || k.roof.form === "flat" && (k.roof.parts || []).some(q => q.type === "chimney"))), joist: !!p && p.room.some(r => r.type === "balcony"), mark: !!p && !isApartment(p) && Object.keys(OUTDOOR).some(k => p[k]), neighbour: false });
 
 /** The material of a building's roof: its own colour and covering when they are chosen, whatever shape the roof has. The covering stands last in the name, where
  *  textureName() reads it. along: which way the ridge goes, x or z; the seams of sheet metal go across it, down the slope. */
@@ -311,9 +319,10 @@ export async function buildHouseEverything(planIn, opt = {}) {
   if (hasSurfaces(planIn)) opt = { ...opt, surf: await import("./surface-build.js") };
   const plan = normPlan(planIn), looks = hasLooks(plan) ? await import("./door-build.js") : null, opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
   const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, styles = plan.trim || plan.openings.some(o => o.trim) ? await import("./opening-styles.js") : null, d = buildHouse(planIn, { ...opt, opening, mat, styles, looks });
-  const part = planParts(plan), extra = part.roof || part.joist ? await import("./planbuild-roof.js") : null;
+  const part = planParts(plan), rails = part.joist || lofts(plan).length > 0, extra = part.roof || rails ? await import("./planbuild-roof.js") : null;
   if (part.roof && !plan.shell) extra.buildAllRoof(d, plan);
-  if (part.joist) extra.buildRailings(d, plan);
+  if (rails) extra.buildRailings(d, plan);
+  if (extra) extra.buildVaults(d, plan);
   if (hasEdges(plan) && !plan.shell && !isApartment(plan)) (await import("./edge-build.js")).buildEdges(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
@@ -324,7 +333,7 @@ export async function buildHouseEverything(planIn, opt = {}) {
 export function buildHouse(planIn, opt = {}) {
   const plan = normPlan(planIn);
   const lgh = isApartment(plan), several = plan.bodyList.length > 1;
-  const joist = r => r.type === "balcony", extraMat = {};
+  const joist = r => r.type === "balcony", extraMat = {}, level = groundLevel(plan), low = round(level * 100);
   const { bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
 
   const measure = x => { const k = bodyOf(plan, x); return { k, VH: k.ceilHeight + 0.3, H: round(k.ceilHeight * 100) }; };
@@ -336,7 +345,10 @@ export function buildHouse(planIn, opt = {}) {
       && [0.2, 0.5, 0.8].some(s => [out, -out].some(d => inside([ax + (bx_ - ax) * s + nx * d, az + (bz - az) * s + nz * d], r.p))));
     const low = atPos.length ? min(...atPos.map(r => r.floor || 0)) : 0;
     let peak = atPos.length ? max(...atPos.map(r => (r.floor || 0) + (r.ceilHeight || k.ceilHeight))) : k.ceilHeight;
-    if (TILTED.includes(k.roof.form) && w.storey >= max(...plan.wallList.filter(q => bodyOf(plan, q) === k).map(q => q.storey))) peak = max(peak, k.ceilHeight);
+    if (SLOPING.includes(k.roof.form) && w.storey >= max(...plan.wallList.filter(q => bodyOf(plan, q) === k).map(q => q.storey))) peak = max(peak, k.ceilHeight);
+    // under a wall upstairs it ends at that floor, also in a room that is open up to the roof: the windows up there are in the other wall
+    const at = s => [ax + (bx_ - ax) * s, az + (bz - az) * s], on = (p, q) => { const v = [q.b[0] - q.a[0], q.b[1] - q.a[1]], t = ((p[0] - q.a[0]) * v[0] + (p[1] - q.a[1]) * v[1]) / (v[0] ** 2 + v[1] ** 2); return t > -0.01 && t < 1.01 && hypot(p[0] - q.a[0] - v[0] * t, p[1] - q.a[1] - v[1] * t) < 0.06; };
+    if (peak > k.ceilHeight + 0.3 && [0.1, 0.5, 0.9].every(s => plan.wallList.some(q => q.storey === w.storey + 1 && bodyOf(plan, q) === k && on(at(s), q)))) peak = k.ceilHeight + 0.3;
     return { low, H: round((peak - low) * 100) };
   };
   const r3 = x => round(x * 1000) / 1000;
@@ -344,7 +356,9 @@ export function buildHouse(planIn, opt = {}) {
   const skirt = (w, { k, VH }, low) => {
     const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), out = w.t / 2 + 0.15, nx = -(bz - az) / L * out, nz = (bx_ - ax) / L * out;
     const near = (storey, d) => plan.room.filter(r => r.storey === storey && r.type !== "balcony" && bodyOf(plan, r) === k && [0.2, 0.5, 0.8].some(s => inside([ax + (bx_ - ax) * s + nx * d, az + (bz - az) * s + nz * d], r.p)));
-    if (!w.storey || k.open || !near(w.storey, 1).length === !near(w.storey, -1).length) return 0;
+    // beside a loft there is no room on either side up here: then the room below says which walls are outer walls
+    const s = near(w.storey, 1).length || near(w.storey, -1).length ? w.storey : w.storey - 1;
+    if (!w.storey || k.open || !near(s, 1).length === !near(s, -1).length) return 0;
     const under = [1, -1].flatMap(d => near(w.storey - 1, d)), top = under.length ? max(...under.map(r => (r.floor || 0) + (r.ceilHeight || k.ceilHeight))) : k.ceilHeight;
     return max(0, min(45, round((VH + low - top) * 100)));
   };
@@ -355,7 +369,7 @@ export function buildHouse(planIn, opt = {}) {
   const k2 = tp.length > 2 ? 2 : edge, plot = [frame[0] + dx - k2, frame[1] + dz - k2, frame[2] + dx + k2, frame[3] + dz + k2].map(v => round(v * 100) / 100);
   const T = plot.map(v => round(v * 100));
   if (!lgh) {
-    object.push({ n: "ground_plot", d: [{ m: "mark", ...drawer([[T[0], T[1]], [T[0], T[3]], [T[2], T[3]], [T[2], T[1]]], -47, -45) }] });
+    object.push({ n: "ground_plot", d: [{ m: "mark", ...drawer([[T[0], T[1]], [T[0], T[3]], [T[2], T[3]], [T[2], T[1]]], low - 2, low) }] });
     snow.ground_plot = "#e6eefa";
   }
 
@@ -394,7 +408,8 @@ export function buildHouse(planIn, opt = {}) {
       const turned = o.handle === "start";   // the hinges are on the other side
       if (o.ent && o.type === "garageDoor") gates[o.ent] = bn;
       else if (o.ent) openings.push({ ent: o.ent, object: [bn], door, hingeSide: g.slide ? "slide" : door ? "side" : o.hingeSide, axisLine: abs(ux) >= abs(uz) ? "x" : "z", out: 1,
-        led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) } });
+        led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) },
+        ...(o.type === "windowPane" || o.type === "free" ? { sash: { ...(o.frame_colour ? { c: o.frame_colour } : {}), ...(o.type === "free" ? { form: o.form.map(([u, v]) => [r3(u), r3((Y + min(y1, v * 100)) / 100)]) } : {}) } } : {}) });   // it has no frame of its own: open-surface.js draws one while it is open
     }
     if (end > s + 0.001) parts.push(drawer(beacon(s, end, w.t), 0, H));
     if (gw) {
@@ -430,7 +445,7 @@ export function buildHouse(planIn, opt = {}) {
   plan.room.forEach((r, i) => {
     const { k, VH, H } = measure(r), lift = k.floor + (r.floor || 0);
     const pp = r.p.map(cm), nameLabel = r.nameLabel || say("Room {n}", { n: i + 1 }), floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
-    if (!r.storey && !lgh && !joist(r) && lift > -0.45) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, -45, Y) }] });
+    if (!r.storey && !lgh && !joist(r) && round(lift * 100) > low) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, low, Y) }] });
     if (joist(r)) object.push({ n: floor, d: [{ m: "concrete", ...tile(pp, Y - 18, Y + 2) }] });
     else {
       const y0 = r.storey || lgh ? Y - 26 : Y, whole = { m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, y0, Y + 4) };
@@ -438,9 +453,13 @@ export function buildHouse(planIn, opt = {}) {
     }
     if (r.storey) groups.roof.push(floor);
 
-    const covered = plan.room.some(q => q.storey === r.storey + 1 && bodyOf(plan, q) === k && (inside(middle(q.p), r.p) || inside(middle(r.p), q.p)));
     const peakV = max(0, ...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
-    if (!joist(r) && !lgh && (!k.roof.panels || r.storey < peakV) && (k.roof.form === "flat" || (TILTED.includes(k.roof.form) && r.storey < peakV)) && !covered) { const n = "tak_" + r.id, Ht = r.ceilHeight ? round(r.ceilHeight * 100) : H; object.push({ n, d: [{ m: roofMaterial(k, extraMat), ...tile(pp, Y + Ht, Y + Ht + round(100 * (k.roof.form === "flat" && k.roof.up || FLAT_UP))) }] }); groups.roof.push(n); snow[n] = "#f4f8fd"; }
+    // a flat roof lies where nothing is built over the room: over all of it, over a part, or higher up where it is open to the floor above
+    if (!joist(r) && !lgh && (k.roof.form === "flat" || SLOPING.includes(k.roof.form))) for (const { storey, rings } of openAbove(plan, r)) {
+      if (storey >= peakV && (k.roof.form !== "flat" || k.roof.panels)) continue;
+      const n = "tak_" + r.id + (storey > r.storey ? "_up" + storey : ""), Ht = storey > r.storey ? round((storey - r.storey) * VH * 100 - (r.floor || 0) * 100) + H : r.ceilHeight ? round(r.ceilHeight * 100) : H, up = round(100 * (k.roof.form === "flat" && k.roof.up || FLAT_UP)), mt = roofMaterial(k, extraMat);
+      object.push({ n, d: rings.map(R => ({ m: mt, ...tile(R.map(cm), Y + Ht, Y + Ht + up) })) }); groups.roof.push(n); snow[n] = "#f4f8fd";
+    }
     const rx = mm.map(q => q[0]), rz = mm.map(q => q[1]);
     const box = [min(...rx), min(...rz), max(...rx), max(...rz)].map(v => round(v * 100) / 100);
 
@@ -467,7 +486,7 @@ export function buildHouse(planIn, opt = {}) {
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (plan.mark || []).some(m => m.sort === "grass") && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms,
-    entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
+    entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
     clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
     tv: [], music: [], zigbee, network: { start: {} },
     surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool" } },

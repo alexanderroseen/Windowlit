@@ -1,7 +1,8 @@
 
 
 import { esc } from "../overview.js";
-import { hhmm, shortDate, say, byName } from "./lang.js";
+import { hhmm, shortDate, say, byName, zoneOf } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 import { pictureHtml, mount } from "./person-picture.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -76,8 +77,8 @@ export function ga(k, x) {
   if (x.type === "room") { k._chooseGroup(x.id, true); return say("Showing {a}.", { a: x.nm }); }
   if (x.type === "person") {
     const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: ${say("unknown")}.`;
-    const d = st.last_changed ? new Date(st.last_changed) : null, today = d && d.toDateString() === new Date().toDateString();
-    const when = !d ? "" : (today ? "" : shortDate(k._hass, d) + " ") + hhmm(k._hass, d);
+    const d = st.last_changed ? new Date(st.last_changed) : null, today = d && sameDay(d, Date.now(), zoneOf(k._hass));
+    const when = !d ? "" : (today ? "" : shortDate(k._hass, +d) + " ") + hhmm(k._hass, d);
     return `${say(PERSON[st.state] ? "{a} is {b}" : "{a} is in {b}", { a: x.nm, b: PERSON[st.state] ? say(PERSON[st.state]) : st.state })}${when ? ` (${say("since {k}", { k: when })})` : ""}.`;
   }
   if (x.type === "items") {

@@ -3,11 +3,17 @@ import { esc, kl } from "../overview.js";
 import { camera } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
 import { shortDate, t as tr } from "./lang.js";
+import { dateHere, isoDay } from "./home-date.js";
+import { homeTime, hourIn, minutesIn, sameDay } from "./night-hours.js";
 
 const ROTATION = "media-source://reolink";
 const TYPES = { motion: "motion", person: "person", people: "person", vehicle: "vehicle", animal: "animal", pet: "animal", "dog cat": "animal", visitor: "visitor", doorbell: "visitor", package: "package" };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
-const number = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12), +s.slice(12, 14)).getTime();
+// A camera names its files by its own clock, and that is the clock at home, whatever the screen and the profile say: 20261226213005.
+const zone = (h) => h?.config?.time_zone || "";
+const number = (h, s) => homeTime(h, `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}`) + s.slice(12, 14) * 1000;
+/** The same backwards: how the camera would write a time. */
+export function cameraStamp(h, t) { const m = minutesIn(t, zone(h)), two = (n) => String(n).padStart(2, "0"); return isoDay(t, zone(h)).replace(/-/g, "") + two(Math.floor(m / 60)) + two(m % 60) + two(new Date(t).getSeconds()); }
 const leaf = (h, id) => h.callWS({ type: "media_source/browse_media", media_content_id: id }).then((r) => (r && r.children) || []);
 
 let cctvCache = null;
@@ -24,10 +30,10 @@ function types(title) {
 }
 
 async function todaysMow(h, cam, t) {
-  const d = new Date(t), res = cam.replace("/CAM|", "/RES|") + "|sub";
+  const d = dateHere(t, zone(h)), res = cam.replace("/CAM|", "/RES|") + "|sub";
   const day = `${res.replace("/RES|", "/DAY|")}|${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}`;
   const filer = (await leaf(h, day)).filter((x) => x.media_content_id.includes("/FILE|"));
-  return filer.map((x) => { const p = x.media_content_id.split("|"); return { id: x.media_content_id, start: number(p[p.length - 2]), end: number(p[p.length - 1]), types: types(x.title) }; })
+  return filer.map((x) => { const p = x.media_content_id.split("|"); return { id: x.media_content_id, start: number(h, p[p.length - 2]), end: number(h, p[p.length - 1]), types: types(x.title) }; })
     .filter((x) => Number.isFinite(x.start)).sort((a, b) => a.start - b.start);
 }
 
@@ -35,7 +41,7 @@ export async function mowAt(h, cctv, t, count = 4) {
   const m = await camerasIMedia(h), cam = m[norm(cctv.nameLabel)] || m[norm(cctv.id)];
   if (!cam) return { missing: true };
   let itemList = await todaysMow(h, cam, t);
-  if (new Date(t).getHours() < 1) itemList = (await todaysMow(h, cam, t - 3600e3).catch(() => [])).concat(itemList);
+  if (hourIn(t, zone(h)) < 1) itemList = (await todaysMow(h, cam, t - 3600e3).catch(() => [])).concat(itemList);
   const covered = itemList.find((x) => x.start - 5e3 <= t && t <= x.end + 30e3) || null;
   const near = itemList.filter((x) => x !== covered).sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t)).slice(0, count - (covered ? 1 : 0));
   return { covered, mow: (covered ? [covered] : []).concat(near).sort((a, b) => a.start - b.start), theDay: itemList.length };
@@ -82,7 +88,7 @@ export class Clips {
   constructor(k, draw, say) { this.k = k; this.draw = draw; this.say = say; this.nr = 0; this.v = null; this.el = null; }
   get id() { return this.v && this.v.id; }
   clear() { this.nr++; this.v = null; this.el = null; }
-  when(ms) { const d = new Date(ms); return (d.toDateString() === new Date().toDateString() ? "" : `${shortDate(null, d)} `) + kl(d); }
+  when(ms) { const d = new Date(ms); return (sameDay(d, Date.now()) ? "" : `${shortDate(null, +d)} `) + kl(d); }
 
   async find(c, t) {
     this.clear();

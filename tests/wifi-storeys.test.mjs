@@ -91,8 +91,8 @@ test('a node that is moved straight up is calculated again', async () => {
 });
 test('the weakest rooms are looked for on all floors and say which one they are on; a home on one floor says nothing about floors', async () => {
   const rows = (h) => [...h.matchAll(/data-n="room"[^>]*>([^<]*)</g)].map((m) => m[1]);
-  const show = layer(data.show, { Node: at(data.show.room.find((r) => r.id === 'kitchen')) }); await show.coverTally(); const h = show.coverSection(); assert.ok(rows(h).length && rows(h).every((t) => / · Floor [12]$/.test(t)), rows(h).join()); assert.ok(rows(h).some((t) => /Floor 2$/.test(t)));
-  assert.match(h, /The figures count all floors\. The picture shows Floor 1\./); assert.match(h, /walls and floors dampen/); assert.match(h, /The plot:/);
+  const show = layer(data.show, { Node: at(data.show.room.find((r) => r.id === 'kitchen')) }); await show.coverTally(); const h = show.coverSection(); assert.ok(rows(h).length && rows(h).every((t) => / · (Ground floor|Floor 2)$/.test(t)), rows(h).join()); assert.ok(rows(h).some((t) => /Floor 2$/.test(t)));
+  assert.match(h, /The figures count all floors\. The picture shows Ground floor\./); assert.match(h, /walls and floors dampen/); assert.match(h, /The plot:/);
   const villa = layer(data.villa, { Node: at(data.villa.room[0]) }); await villa.coverTally(); const v = villa.coverSection(); assert.ok(rows(v).length); assert.doesNotMatch(v, /Floor \d|all floors|floors dampen/); assert.match(v, /The house at 5 GHz/);
 });
 test('a flat speaks of the home and not of a plot', async () => {

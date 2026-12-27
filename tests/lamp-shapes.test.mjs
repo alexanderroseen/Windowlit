@@ -83,6 +83,12 @@ test('models that got a source are drawn as that source shows', () => {
   for (const nr of ['H6007', 'H6075', 'H6083', 'H611B', 'H611C', 'H611Z', 'H6135', 'H6137', 'H615F', 'H16A0']) assert.equal(feelAgain({ model: nr }, 'light.test').level, 'series', nr);
 });
 
+test('every light that is guessed or unknown says where its number was found, and when', async () => {
+  const { r } = await file('lamp-catalog.json'), unsure = Object.entries(rows).filter(([, row]) => row[1] === 'gs' || row[1] === 'g?');
+  assert.ok(unsure.length);
+  for (const [nr, row] of unsure) { const [why, url, date] = r[row[6]] || []; assert.ok(why, nr); assert.match(url, /^https:\/\/\S+$/, nr); assert.match(date, /^\d{4}-\d\d-\d\d$/, nr); }
+});
+
 test('a number on R is drawn as the same number on H when Govee gives both the same name', () => {
   for (const nr of ['1250', '1310', '1311', '1401', '14A1', '14B1', '14C1', '14C2', '3A51', '60B3', '617G', '707A', '707B', '707C']) {
     const [r, h] = ['R', 'H'].map((l) => { const { fam, body, measure: m } = feelAgain({ model: l + nr }, 'light.test'); return { fam, body, m }; }); assert.deepEqual(r, h, nr);

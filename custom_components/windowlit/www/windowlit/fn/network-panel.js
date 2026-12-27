@@ -14,7 +14,7 @@ const CSS = `
   .sgark .sgark-inre>.natval{align-items:center;margin:0 0 8px}
   .sgark .sgark-inre>.natval::before{content:attr(data-name);font-weight:700;color:var(--sg-text);padding-right:4px}
   .sgark .sgark-inre>.natval button{min-height:44px}
-  .sgark .sgark-inre>.natval~.panel>.nband.whichnet{display:none}   
+  .sgark .sgark-inre>.natval~.panel>.nband.whichnet,.sglan-inre>.natval~.panel>.nband.whichnet{display:none}   
   .nflow .nl{height:5px}
   .nflow .nl-average{background:repeating-linear-gradient(90deg,var(--sg-aktiv) 0 14px,transparent 14px 20px)}
 `;
@@ -42,7 +42,7 @@ class NetworkPanel {
     if (p.hidden) return;
     if (!this.turnedOn()) { this.leave(); return; }
     if (this.home) return;
-    if (!k._sheet) return;
+    if (!k._sheet || p.closest(".sglan-inre")) return;   // Plan, Network has the panel in it: a sheet of its own would close Plan, and the network with it
     const v = k._sheet.v;
     if (v && v.id === "layer") {
       p.hidden = true; this.waiting = true;

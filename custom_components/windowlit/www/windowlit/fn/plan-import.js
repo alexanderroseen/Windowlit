@@ -6,6 +6,7 @@ import { swipeAway } from "./sheet-swipe.js";
 import { check, told } from "./plan-check.js";
 import { CSS, picture } from "./plan-paste.js";
 import { say, why } from "./lang.js";
+import { storeyNames } from "./storey-name.js";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const OWN = `
@@ -34,7 +35,7 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
   const rows = (title, l, open) => (l.length ? `<details${open ? " open" : ""}><summary>${esc(title)}</summary><ul>${l.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>` : "");
   return `<h2 id="pp-h" tabindex="-1">${esc(say("The home in {a}", { a: file }))}</h2>
     <p class="pps">${esc(say("{a} walls, {b} rooms, {c} doors and windows.", { a: c.walls, b: c.rooms, c: c.openings }) + (n ? " " + say("Pieces of furniture: {n}.", { n }) : ""))}</p>
-    <div class="ppbild">${picture(r.plan, r.furniture || [], (s) => r.names[s] || say("Floor {n}", { n: s }))}</div>
+    <div class="ppbild">${picture(r.plan, r.furniture || [], (s) => r.names[s] || storeyNames(r.plan)(s))}</div>
     ${n ? `<label class="ppmed"><input type="checkbox" data-med checked>${esc(say("Place the furniture too"))}</label>${own ? `<p>${esc(say("The home already has furniture ({n}). All of it stays where it is, and a new piece that would stand in it is left out.", { n: own }))}</p>` : ""}` : ""}
     ${rows(say("Did not come along ({n})", { n: r.left.length }), told(r.left, say), true)}
     ${rows(say("Furniture that is not in the catalogue ({n})", { n: unfit }), r.unfit.map(([s, k]) => (k > 1 ? `${s} ×${k}` : s)))}

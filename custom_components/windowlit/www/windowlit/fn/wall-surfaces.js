@@ -37,6 +37,18 @@ export function wallSurfaces(d) {
   return out;
 }
 
+/** The wall that a ray meets first, from its front: { x, y, z, n } in metres, or null. ray: { origin, direction }. seen(x, y, z, n) says whether that place is in the picture, so a wall that is lowered or on another floor is looked through. */
+export function wallRay(surfaces, { origin: o, direction: r }, seen = () => true) {
+  let best = null;
+  for (const { a, b, n, y1, y2 } of surfaces) {
+    const f = r.x * n[0] + r.z * n[1]; if (f > -1e-4) continue;
+    const t = ((a[0] - o.x) * n[0] + (a[1] - o.z) * n[1]) / f; if (t <= 0 || best && t >= best.t) continue;
+    const x = o.x + r.x * t, y = o.y + r.y * t, z = o.z + r.z * t, l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l;
+    if (y < y1 || y > y2 || s < 0 || s > 1 || !seen(x, y, z, n)) continue; best = { t, x, y, z, n };
+  }
+  return best;
+}
+
 /* A wall seen from the front: { n (towards the room), r (to the right along it), o, s1, s2, y1, y2, pieces, room }. s is metres along r from o. */
 const along = (V, x, z) => (x - V.o[0]) * V.r[0] + (z - V.o[1]) * V.r[1], away = (V, x, z) => (x - V.o[0]) * V.n[0] + (z - V.o[1]) * V.n[1];
 

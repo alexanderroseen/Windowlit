@@ -10,6 +10,7 @@ import { settle } from "./ground-height.js";
 import { say } from "./lang.js";
 import { roofAt } from "./roof-items.js";
 import { fromCeiling } from "./roof-place.js";
+import { withSeason } from "./item-season.js";
 
 const ROW = 8;
 export const WITH = {
@@ -21,6 +22,7 @@ export const WITH = {
     if (!u || !u.type || u.replaces) return "Replace one piece of furniture at a time.";
     if (id === u.id) return "You are already holding it.";
     if (this.k._isLast("fm", id)) return say("{a} is locked and cannot come along.", { a: say(this.withName(id)) });
+    if ((f || (this.k._data.planItems || {})[id])?.second) return say("{a} has two places. Move it by itself.", { a: say(this.withName(id)) });
     return (FM_ID.test(id) ? f && !f.hidden : canBeMoved(this.k._data, id) && !(f && f.hidden)) && this.withPlace(id) ? "" : "It cannot be moved.";
   },
   withToggle(id) {
@@ -70,12 +72,14 @@ export const WITH = {
     const out = { poster: {}, before: {}, follow: [] }, r2 = (v) => Math.round(v * 100) / 100, L = this.layer();
     for (const q of this.including || []) {
       const p = this.withMode(q), to = { x: r2(p.x), z: r2(p.z), y: Math.round(p.y * 1000) / 1000, aimDir: p.aimDir, ...(p.m ? { m: p.m } : {}) }, m0 = !q.copyOf && furnitureMeasure(this.k._data, q.id);
-      const entry = q.copyOf ? { ...JSON.parse(JSON.stringify(L[q.id])), ...to } : Math.abs(to.x - m0.x) < 0.006 && Math.abs(to.z - m0.z) < 0.006 && Math.abs(to.y - m0.y) < 0.006 && !to.aimDir ? null : to;
+      const entry = q.copyOf ? { ...(this.draft.seasonAll && L[q.id].type ? withSeason(JSON.parse(JSON.stringify(L[q.id])), this.draft.season) : JSON.parse(JSON.stringify(L[q.id]))), ...to } : Math.abs(to.x - m0.x) < 0.006 && Math.abs(to.z - m0.z) < 0.006 && Math.abs(to.y - m0.y) < 0.006 && !to.aimDir ? null : to;
       const ok = entry ? validItems(q.id, entry) : true; if (ok !== true) return { error: `${say(this.withName(q.id))}: ${say(ok)}` };
       out.poster[q.id] = entry; out.before[q.id] = L[q.id] ? JSON.parse(JSON.stringify(L[q.id])) : null; if (!q.copyOf) out.follow.push({ g: q.id, from: this.place(q.id), to });
     }
     return out;
   },
+  /** Those that come along and are of the catalogue: what is in the model itself has no months of its own. */
+  withSeasonal() { return (this.including || []).filter((q) => q.copyOf && this.layer()[q.id]?.type); },
   withWrite(v, M) { for (const [id, p] of Object.entries(M.poster)) { if (p) v[id] = p; else delete v[id]; } },
   withDone() { for (const q of this.including || []) q.concealed = null; this.withOn = false; },
   withStop() { if (!(this.including || []).length) return false; this.notify("This works on one piece of furniture at a time. Release the others first."); return true; },

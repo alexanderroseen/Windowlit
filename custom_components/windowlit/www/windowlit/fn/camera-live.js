@@ -3,7 +3,8 @@
 import { esc } from "../overview.js";
 import { camera, ptzFor, saveCamera } from "./camera-data.js";
 import { aimState, reading, settled, learned, presetDirections } from "./camera-aim.js";
-import { assign, hhmm, shortDate, t as tr } from "./lang.js";
+import { assign, hhmm, shortDate, t as tr, zoneOf } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 
 const STEP_MS = 400;
 const ARROWS = [["up", "▲", "Rotate up"], ["left", "◀", "Turn left"], ["right", "▶", "Turn right"], ["down", "▼", "Rotate down"]];
@@ -15,7 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function deadText(nameLabel, s, now = new Date(), h = null) {
   const d = s && s.last_changed ? new Date(s.last_changed) : null;
   if (!d || isNaN(d)) return tr(h, "{a} is not responding right now.", { a: nameLabel });
-  return tr(h, "{a} has not responded since {k}.", { a: nameLabel, k: d.toDateString() === now.toDateString() ? hhmm(h, d) : `${shortDate(h, d)} ${hhmm(h, d)}` });
+  return tr(h, "{a} has not responded since {k}.", { a: nameLabel, k: sameDay(d, now, zoneOf(h)) ? hhmm(h, d) : `${shortDate(h, +d)} ${hhmm(h, d)}` });
 }
 const HOLD_MAX = 10000, TICK = 100;
 export async function holdWait(held, min = STEP_MS, max = HOLD_MAX, sleep = wait) {

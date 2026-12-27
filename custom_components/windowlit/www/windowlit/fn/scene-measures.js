@@ -1,19 +1,22 @@
 // Measures on the house in 3D, in the theme Sketch (TEMA-SKISS). Lines and numbers lie over the picture, in the size of ordinary text, so they are as easy to read however far away the house is.
 // A measure is only there when its line is longer than its number: far away the buildings have theirs, and closer the rooms get theirs, one by one.
+// Outdoors the buildings go first, then the decks, then the plot. A plot nobody has measured says "about".
 import { THREE } from "../overview.js";
 import { esc } from "./text.js";
 import { dimensionsOf, lengthText } from "./dimensions.js";
+import { within } from "./ground-height.js";
+import { say } from "./lang.js";
 
-const FROM_WALL = 0.7, IN_ROOM = 0.22, GAP = 8, ROOM_LEAST = 120, WALL_HIGH = 3;   // metres from the outer wall, metres inside the wall; pixels a line has to be longer than its number; pixels a line in a room has to be; metres
-const SPOTS = [0.5, 0.36, 0.64, 0.22, 0.78, 0.08, 0.92], EDGE = 58;   // where on its line a number can stand; pixels for the buttons above and below
+const FROM_WALL = 0.7, FROM_DECK = 0.4, IN_ROOM = 0.22, GAP = 8, ROOM_LEAST = 120, WALL_HIGH = 3;   // metres from the outer wall or the boundary, metres from a deck, metres inside the wall; pixels a line has to be longer than its number; pixels a line in a room has to be; metres
+const SPOTS = [0.5, 0.36, 0.64, 0.22, 0.78, 0.08, 0.92], EDGE = 58, ALONG = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];   // where on its line a number can stand; pixels for the buttons above and below; where on a line outdoors it is looked whether it is seen
 const add = (p, v, t) => [p[0] + v[0] * t, p[1] + v[1] * t];
 
 /** The lines to show, the most important first. eye: where it is seen from, [x, y, z]. rooms: false from outside, where the roof hides what is behind it; or the id of the room somebody is close to: then only that one.
-    ways: where the line can lie, the best first. */
+    ways: where the line can lie, the best first. A point is [x, z], or [x, z, y] where the ground slopes. rough: the number says about. */
 export function linesFor(D, eye, rooms) {
   const out = [], [ex, ey, ez] = eye, far = (p) => Math.hypot(p[0] - ex, p[1] - ez), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const inside = (p, own) => D.bodies.some((b) => { if (b === own) return false; const u = p[0] * b.x[0] + p[1] * b.x[1], v = p[0] * b.z[0] + p[1] * b.z[1]; return u > b.box[0] && u < b.box[2] && v > b.box[1] && v < b.box[3]; });
-  const behind = ([x, z], y) => D.bodies.some((b) => {   // the last part of the way from the eye goes through a building, below its roof
+  const behind = ([x, z], y, of = D.bodies) => of.some((b) => {   // the last part of the way from the eye goes through a building, below its roof
     const u = (p, q) => p * b.x[0] + q * b.x[1], v = (p, q) => p * b.z[0] + q * b.z[1], part = seen([u(ex, ez), v(ex, ez)], [u(x, z), v(x, z)], b.box); return !!part && ey + (y - ey) * part[1] < b.y + WALL_HIGH;
   });
   const by = (l) => l.sort((s, t) => s.c - t.c).map((s) => s.l), only = typeof rooms === "string";
@@ -29,8 +32,27 @@ export function linesFor(D, eye, rooms) {
     const [a, c, b, e] = r.box, at = (u, v) => [r.x[0] * u + r.z[0] * v, r.x[1] * u + r.z[1] * v], i = Math.min(IN_ROOM, r.w / 6, r.d / 6), two = (...l) => by(l.map(([s, t]) => ({ c: far(mid(s, t)), l: { a: s, b: t } })));
     for (const [m, ways] of [[r.w, two([at(a, c + i), at(b, c + i)], [at(a, e - i), at(b, e - i)])], [r.d, two([at(a + i, c), at(a + i, e)], [at(b - i, c), at(b - i, e)])]]) out.push({ m, y: r.y + 0.05, ways, room: r.id, size: r.area });
   }
+  if (!only) outdoors(D, out, by, (a, b, y, least) => { const P = ALONG.map((k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); return P.some((p) => inside(p) && D.rooms.some((r) => within(...p, r.ring))) || !rooms && P.filter((p) => behind(p, y) && behind(p, y, D.rooms)).length >= least; }, (a, b) => far(mid(a, b)));
   return out.sort((s, t) => t.size - s.size);
 }
+/** The lines of the decks and the plot. A line that goes through a room is left out, and one that is partly behind the house: hidden(a, b, y, least), least being how many of the places along it. The way from a wall may begin behind that wall. */
+function outdoors(D, out, by, hidden, far) {
+  const put = (m, y, ways, size, rough, least = 1) => { const l = by(ways.filter((w) => !hidden(w.a, w.b, y, least)).map((w) => ({ c: far(w.a, w.b), l: w }))); if (l.length) out.push({ m, y, ways: l, size: size + Math.min(m, 900), ...(rough ? { rough } : {}) }); };
+  const beside = ({ a, b, n }, k) => ({ a: [...add(a, n, k), ...a.slice(2)], b: [...add(b, n, k), ...b.slice(2)], from: [a, b] });
+  for (const d of D.decks || []) {
+    if (d.round) { put(d.round, d.y, [[1, 0], [0, 1]].map((v) => ({ a: add(d.mid, v, -d.round / 2), b: add(d.mid, v, d.round / 2) })), -1000); continue; }
+    if (d.sides) { for (const s of d.sides) put(s.m, d.y, [beside(s, FROM_DECK)], -1000); continue; }
+    for (const [m, u, v, i] of [[d.w, d.x, d.z, 0], [d.d, d.z, d.x, 1]]) put(m, d.y, [-1, 1].map((k) => {   // from the corners that lie furthest out, on the side the line is
+      const on = (p, w) => p[0] * w[0] + p[1] * w[1], edge = d.box[k < 0 ? 1 - i : 3 - i] + k * FROM_DECK, end = (q) => d.ring.filter((p) => Math.abs(on(p, u) - q) < 0.03).sort((s, t) => k * (on(t, v) - on(s, v)))[0], ends = [d.box[i], d.box[i + 2]];
+      const [a, b] = ends.map((q) => [u[0] * q + v[0] * edge, u[1] * q + v[1] * edge]); return { a, b, from: ends.map((q, n) => end(q) || [a, b][n]) };
+    }), -1000);
+  }
+  if (!D.plot) return; const { gaps, sides, rough } = D.plot;
+  for (const { m, a, b } of gaps) put(m, a[2], [{ a, b }], -2000, rough, 4);
+  for (const s of sides) put(s.m, s.a[2], [beside(s, FROM_WALL)], -3000, rough);
+}
+/** The number on a line. */
+export const textOf = (h, l) => (l.rough ? say("about {v}", { v: lengthText(h, l.m, true) }) : lengthText(h, l.m));
 /** The part of a line that is in the frame, from 0 to 1, or null. */
 export function seen(a, b, [x0, y0, x1, y1]) {
   let s = 0, t = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -41,7 +63,7 @@ export function seen(a, b, [x0, y0, x1, y1]) {
 export function place(lines, at, wide, high, frame, marks = []) {
   const taken = [...marks], out = [], hit = (q) => taken.some((t) => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);
   const one = (l, w, { a, b, from }) => {
-    const p = at([a[0], l.y, a[1]]), q = at([b[0], l.y, b[1]]), part = p && q && seen(p, q, frame); if (!part) return null;
+    const p = at([a[0], a[2] ?? l.y, a[1]]), q = at([b[0], b[2] ?? l.y, b[1]]), part = p && q && seen(p, q, frame); if (!part) return null;
     const dx = q[0] - p[0], dy = q[1] - p[1], long = Math.hypot(dx, dy), room = w / 2 / long + 0.02, [s, t] = [part[0] + room, part[1] - room]; if (long < (l.room ? Math.max(ROOM_LEAST, w + GAP) : w + GAP) || s > t) return null;
     let turn = Math.atan2(dy, dx); if (turn > Math.PI / 2) turn -= Math.PI; else if (turn <= -Math.PI / 2) turn += Math.PI;
     const c = Math.abs(Math.cos(turn)), n = Math.abs(Math.sin(turn)), hw = (w * c + high * n) / 2 + 2, hh = (w * n + high * c) / 2 + 2;
@@ -59,7 +81,7 @@ const f = (v) => v.toFixed(1);
 export function svgOf(list, at, high) {
   return list.map((l) => {
     const { p, q } = l, d = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], k = l.room ? 4 : 5, tick = ([x, y]) => `M${f(x - (u[0] - u[1]) * k)} ${f(y - (u[1] + u[0]) * k)}L${f(x + (u[0] - u[1]) * k)} ${f(y + (u[1] + u[0]) * k)}`, h = (l.w / 2 + 4) / d, on = (t) => `${f(p[0] + (q[0] - p[0]) * t)} ${f(p[1] + (q[1] - p[1]) * t)}`;
-    const help = (l.from || []).map((g, i) => { const s = at([g[0], l.y, g[1]]), e = i ? q : p; return s ? `M${f(s[0])} ${f(s[1])}L${f(e[0])} ${f(e[1])}` : ""; }).join("");
+    const help = (l.from || []).map((g, i) => { const s = at([g[0], g[2] ?? l.y, g[1]]), e = i ? q : p; return s ? `M${f(s[0])} ${f(s[1])}L${f(e[0])} ${f(e[1])}` : ""; }).join("");
     return `${help ? `<path class="h" d="${help}"/>` : ""}<path d="M${on(0)}L${on(Math.max(0, l.o - h))}M${on(Math.min(1, l.o + h))}L${on(1)}${tick(p)}${tick(q)}"/><text transform="translate(${f(l.x)} ${f(l.y)}) rotate(${f(l.turn)})" y="${f(high * 0.27)}">${esc(l.text)}</text>`;
   }).join("");
 }
@@ -81,7 +103,7 @@ export class SceneMeasures {
     this.key = key; clearTimeout(this.later); if (!again) this.later = setTimeout(() => { this.key = ""; this.frame(this.near, true); }, 400);   // what lies over the picture may still have been on its way
     if (!this.high) { const t = document.createElementNS("http://www.w3.org/2000/svg", "text"); el.append(t); const s = getComputedStyle(t); this.high = parseFloat(s.fontSize) || 13; this.pen = document.createElement("canvas").getContext("2d"); this.pen.font = `600 ${this.high}px ${s.fontFamily}`; }
     const at = ([x, y, z]) => { const v = this.v.set(x, y, z).project(cam); return v.z > 1 || v.z < -1 ? null : [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; }, wide = (t) => { if (!this.widths.has(t)) this.widths.set(t, this.pen.measureText(t).width); return this.widths.get(t); };
-    const lines = linesFor(this.D, cam.position.toArray(), inside && (this.near || true)); for (const l of lines) l.text = lengthText(k._hassLive || k._hass, l.m);
+    const lines = linesFor(this.D, cam.position.toArray(), inside && (this.near || true)); for (const l of lines) l.text = textOf(k._hassLive || k._hass, l);
     const edge = H > 320 ? EDGE : 4, marks = this.marks(at, H);
     el.innerHTML = svgOf(place(lines, at, wide, this.high, [4, edge, W - 4, H - edge], marks), at, this.high);
   }

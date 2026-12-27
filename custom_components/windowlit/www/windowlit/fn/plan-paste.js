@@ -5,6 +5,7 @@ import { swipeAway } from "./sheet-swipe.js";
 import { check, told, reply } from "./plan-check.js";
 import { KINDS, picture as furnitureIn, readKinds } from "./plan-furniture.js";
 import { say } from "./lang.js";
+import { storeyNames } from "./storey-name.js";
 
 /** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
 export const INSTRUCTIONS = `Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
@@ -15,8 +16,13 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - rooms: p holds the corners in order around the room. Every room has a name, and area_id when I have an area for it.
 - openings: wall is the id of a wall, pos is the distance from a to the MIDDLE of the opening. sill is its height above the floor.
   type: door, window, sliding_door, garage_door, glazing. entity is the sensor on it, if I have one.
-- floor: 0 is the ground floor, 1 the one above. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
-- roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
+- floor: 0 is the ground floor, 1 the one above, -1 a basement. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
+- groundLevel: only when I have told you how high the house stands. How far the ground is below the floor, in metres, from 0 to -1.5. Left out it is -0.45.
+- roof shape: flat, gable, hip, shed (one slope), gambrel (two slopes on two sides), mansard (two slopes on all four sides), half_hip (a gable with a small hip at the top), none.
+  ridge: x or z (z is up and down the page). pitch in degrees.
+  gambrel and mansard: pitch is the flat upper slope, lower_pitch the steep one below it, and break how many metres above the walls they meet. half_hip: hip_pitch is the slope at the ends, and break how high the gable goes. Leave out what you do not know.
+  wall_height in a sloping roof is how high the walls of the top floor go before the roof begins, in metres, when that is lower than the ceiling (a house with one and a half floors).
+- a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.
@@ -66,7 +72,7 @@ export function instructions(areas) {
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /** The drawing small, one picture for each floor. title: what a floor is called. */
-export function picture(p, furniture = [], title = (n) => say("Floor {n}", { n })) {
+export function picture(p, furniture = [], title = storeyNames(p)) {
   const storeys = [...new Set([...p.wallList, ...p.room].map((x) => x.storey || 0))].sort(), all = [...p.wallList.flatMap((w) => [w.a, w.b]), ...p.room.flatMap((r) => r.p)]; if (!all.length) return "";
   const xs = all.map((q) => q[0]), zs = all.map((q) => q[1]), x0 = Math.min(...xs) - 0.4, z0 = Math.min(...zs) - 0.4, w = Math.max(...xs) - x0 + 0.4, h = Math.max(...zs) - z0 + 0.4, fs = Math.max(w, h * 1.4) / 26, n2 = (v) => Math.round(v * 100) / 100;
   return storeys.map((s) => {

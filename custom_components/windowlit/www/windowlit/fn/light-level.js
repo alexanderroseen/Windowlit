@@ -4,6 +4,7 @@ import * as THREE from "../three.module.min.js";
 import { say } from "./lang.js";
 import { textSign } from "../overview.js";
 import { icon } from "./icons.js";
+import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
 import { openAt } from "./see-through-walls.js";
 import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from "./wall-light.js";
@@ -29,11 +30,12 @@ const READ = [[/grov[\s-]?(?:kök|entr[eé])\p{L}*/giu, "laundry"], [/^(?:(?:mas
 const plain = (s) => READ.reduce((t, [re, to]) => t.replace(re, to), String(s ?? "").trim());
 // An "entrée" is French too: a word for another room, in any of the languages, goes before the hall.
 const known = (s) => ROOM_WORDS.some(([re, label]) => label !== "hold" && re.test(s));
-export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (name) => { const s = plain(name); return re.test(s) || (!known(s) && other(name)); } }, label, lx]; });
+const LABEL = { bath: "badrum", laundry: "laundry room", office: "arbetsrum", bedroom: "sovrum", hall: "hold", living: "vardagsrum" };   // home-words.js says it in English
+export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (name) => { const own = said("rooms", name); if (own) return (LABEL[own.kind] || own.kind) === label; const s = plain(name); return re.test(s) || (!known(s) && other(name)); } }, label, lx]; });
 const RV_STD = ["room", 100];
 const RV_STEP = [10, 20, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
-const either = (re, more) => { const other = named(more); return { test: (s) => re.test(s) || other(s) }; };
-const OUTDOOR = [[either(/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "haustür*|*eingang|voordeur*|hoveddør*|inngang*|indgang*|ulko ?ov*|etuov*|puerta|ingresso|wejści*"), "outdoor entrance", 20], [either(/altan|terrass|dack|däck|patio|terrace|deck/i, PLACES.patio), "altan", 10]];
+const either = (re, more, use) => { const other = named(more); return { test: (s) => re.test(s) || other(s) || (!!use && said("rooms", s)?.kind === use) }; };
+const OUTDOOR = [[either(/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "haustür*|*eingang|voordeur*|hoveddør*|inngang*|indgang*|ulko ?ov*|etuov*|puerta|ingresso|wejści*"), "outdoor entrance", 20], [either(/altan|terrass|dack|däck|patio|terrace|deck/i, PLACES.patio, "outdoors"), "altan", 10]];
 const ROOM_LABELS = { badrum: "bathroom", arbetsrum: "study", sovrum: "bedroom", vardagsrum: "living room", hold: "hall" };
 const OUTDOOR_STD = ["path and driveway", 5], ZONE_R = 4.5;
 const IS_DARK = 0.4, STRONGLY = 6, STRONGLY_MIN = 500;

@@ -12,37 +12,7 @@ export function info(h, want) {
   const s = st[e], a = s.attributes || {}, t = tempHome(h, s, a.temperature);   // temp: in the unit of the home
   return { entity: e, temp: Number.isFinite(t) ? t : null, ...weatherState(s.state, a, tempC(h, s, a.temperature)) };
 }
-const memo = new Map();
-
-const HOUR = 36e5, DAYS = 10;   // the recorder keeps ten days unless somebody has said otherwise
-/** Does snow lie on the ground? l: [{ t, s, temp }] in order, in °C or null. About half a centimetre falls in an hour, and a degree above zero takes a tenth in an hour.
-    Snow that fell in the last day counts at once, and older snow until it has had time to melt. */
-export function snowLies(l, now = Date.now()) {
-  let pack = 0, fresh = 0, temp = null;
-  l.forEach((x, i) => {
-    const to = Math.min(now, i + 1 < l.length ? l[i + 1].t : now), h = Math.max(0, to - x.t) / HOUR; if (Number.isFinite(x.temp)) temp = x.temp;
-    if (/^snowy/.test(x.s)) { pack = Math.min(30, pack + h * (x.s === "snowy" ? 0.5 : 0.15)); fresh += Math.max(0, to - Math.max(x.t, now - 24 * HOUR)) / HOUR; }
-    else if (temp > 0) pack = Math.max(0, pack - 0.1 * temp * h);
-  });
-  return fresh >= 0.5 || pack >= 1;
-}
-/** What an entity says about snow: true, false, or null when it does not answer. A share or a depth counts from a fifth of the ground or one centimetre. */
-export function snowSaid(x) {
-  const s = String(x?.state ?? "").toLowerCase(), n = Number(s), u = x?.attributes?.unit_of_measurement; if (!s || s === "unknown" || s === "unavailable") return null;
-  if (s === "on" || s === "true") return true; if (s === "off" || s === "false") return false;
-  return Number.isFinite(n) ? n >= ({ "%": 20, mm: 10, m: 0.01, in: 0.4 }[u] ?? 1) : null;
-}
-/** Asked again once an hour. null: nobody knows. */
-export function snowCover(h, e) {
-  const m = memo.get(e); if (m && Date.now() - m.t < HOUR) return m.p;
-  const p = (async () => {
-    try {
-      const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(Date.now() - DAYS * 24 * HOUR).toISOString(), entity_ids: [e], minimal_response: false, no_attributes: false, significant_changes_only: false });
-      let a = {}; return snowLies(((r && r[e]) || []).map((x) => { a = x.a || x.attributes || a; return { t: x.lu ? x.lu * 1e3 : Date.parse(x.last_updated || x.last_changed), s: x.s ?? x.state ?? "", temp: tempC(h, { attributes: a }, a.temperature) }; }));
-    } catch { memo.delete(e); return null; }
-  })();
-  memo.set(e, { t: Date.now(), p }); return p;
-}
+export { snowCover, snowLies, snowSaid } from "./ground-snow.js";
 export { moonPhase };
 
 

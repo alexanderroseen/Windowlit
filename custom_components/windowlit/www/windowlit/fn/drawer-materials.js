@@ -23,13 +23,17 @@ export function facadePanel(rt, w = null) {
   const now = common(walls, (x) => x.facade || ""), colour = common(walls, (x) => (x.facade ? x.colour || FACADES[x.facade][1] : "")), off = !walls.length, any = walls.some((x) => x.facade);
   const title = picking ? say(walls.length === 1 ? "Facade of 1 marked wall" : "Facade of {n} marked walls", { n: walls.length }) : say(w ? "Facade of the wall" : "Facade of the whole house");
   const kinds = [["", "Regular wall"], ...Object.entries(FACADES).map(([k, [n]]) => [k, n])];
-  return `<div class="rtfas"><p id="rtfal"${picking ? ' role="status"' : ""}><b>${esc(title)}</b></p>
+  const chosen = kinds.find(([k]) => k === now), fold = (id, title, inner, small = "") => `<details class="rtlv"${rt.fold ? rt.fold(id) : ""}><summary>${title}${small ? `<small>${esc(say(small))}</small>` : ""}</summary>${inner}</details>`;
+  const own = `<div class="rtfas">${picking ? `<p id="rtfal" role="status"><b>${esc(title)}</b></p>` : ""}
     ${picking ? `<p class="rthj">Tap walls in the drawing to mark them. Tap again to take one away. Marked walls stay when you change floor.</p>` : ""}
     <div class="rtformer" role="group" aria-labelledby="rtfal">${kinds.map(([k, n]) => `<button type="button" class="rtk" id="rtfas-${k || "none"}" data-fas="kind:${k}" aria-pressed="${!off && now === k}"${off ? ' aria-disabled="true"' : ""}><svg viewBox="0 0 32 26" aria-hidden="true"><path d="${PICTURE[k]}"/></svg>${n}</button>`).join("")}</div>
     ${any ? `<p id="rtfac">Colour of the facade</p><div class="rtrad" role="group" aria-labelledby="rtfac">${COLOURS.map(([c, n]) => `<button type="button" class="rtk rtfarg" id="rtfas-${c.slice(1)}" data-fas="colour:${c}" aria-pressed="${colour === c}" aria-label="${n}" title="${n}"><i style="background:${c}"></i></button>`).join("")}</div>
     <label for="rtvfc">Custom colour<input id="rtvfc" type="color" style="min-height:44px" data-fasc="1" value="${esc(colour || FACADES.puts[1])}"></label>` : ""}
     ${jointsHtml(pl, walls)}
-    <div class="rtrad">${w ? `<button type="button" class="rtk" id="rtfas-all" data-fas="all">Same on the whole house</button>` : ""}${picking ? `<button type="button" class="rtk" id="rtfas-done" data-fas="done">Done</button>` : `<button type="button" class="rtk" id="rtfas-pick" data-fas="pick">Choose several walls …</button>`}</div></div>${w && !picking ? sidesHtml(rt, w) + glassHtml(w) : ""}`;
+    <div class="rtrad">${w ? `<button type="button" class="rtk" id="rtfas-all" data-fas="all">Same on the whole house</button>` : ""}${picking ? `<button type="button" class="rtk" id="rtfas-done" data-fas="done">Done</button>` : `<button type="button" class="rtk" id="rtfas-pick" data-fas="pick">Choose several walls …</button>`}</div></div>`;
+  if (picking) return own;
+  const sides = w ? sidesHtml(rt, w) : "", n = w ? (w.inside || []).length : 0;
+  return (w ? glassHtml(w) : "") + fold("facade", `<span id="rtfal">${esc(say(w ? "Facade" : "Facade of the whole house"))}</span>`, own, chosen ? chosen[1] : "") + (sides ? fold("sides", `<span>${esc(say("The wall towards the rooms"))}</span>`, sides, n ? String(n) : "") : "");
 }
 const count = (n) => say(n === 1 ? "1 wall" : "{n} walls", { n });
 function paint(rt, walls, change, message) { if (!walls.length) return rt.notify("Mark a wall first."); rt.before(); walls.forEach(change); rt.after(""); rt.drawSide(); rt.draw(); rt.notify(message); }
@@ -51,10 +55,10 @@ export function facadeMark(rt, t) {
   const P = rt.facadePick, on = !P.has(id); if (on) P.add(id); else P.delete(id); rt.drawSide(); rt.draw();
   rt.modeKey(say(on ? "Wall {n} is marked." : "Wall {n} is not marked.", { n: rt.plan.wallList.findIndex((x) => x.id === id) + 1 }), true);
 }
-export const matRoom = (r, room, picking) => { const groups = [...new Set(room.map((q) => q.group).filter(Boolean))]; return `<label for="rtrgr">Goes with (optional)<input id="rtrgr" data-rv="group" list="rtrgl" maxlength="60" value="${esc(r.group || "")}" autocomplete="off"></label><datalist id="rtrgl">${groups.map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
-  <label for="rtrgm">Floor<select id="rtrgm" data-rv="golvmat">${Object.entries(FLOOR_MAT).map(([k, [n]]) => `<option value="${k}"${(r.floor_mat || "parquet") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-  ${floorHtml(r, picking)}
+export const groupRoom = (r, room) => { const groups = [...new Set(room.map((q) => q.group).filter(Boolean))]; return `<label for="rtrgr">Goes with (optional)<input id="rtrgr" data-rv="group" list="rtrgl" maxlength="60" value="${esc(r.group || "")}" autocomplete="off"></label><datalist id="rtrgl">${groups.map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
   <p class="rthj">Rooms with the same name under "Goes with" become a button in 3D.</p>`; };
+export const matRoom = (r, room, picking) => `<label for="rtrgm">Floor<select id="rtrgm" data-rv="golvmat">${Object.entries(FLOOR_MAT).map(([k, [n]]) => `<option value="${k}"${(r.floor_mat || "parquet") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+  ${floorHtml(r, picking)}`;
 
 export function matOthers(rt, t, o) {
   const d = t.dataset; let m;

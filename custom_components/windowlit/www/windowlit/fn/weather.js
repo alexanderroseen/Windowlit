@@ -144,7 +144,7 @@ export default {
     for (const t of this.tree) for (const m of t.ms) if (!m.matrixAutoUpdate) { m.matrixAutoUpdate = true; m.updateMatrix(); }
   },
   instant(now) {
-    const k = this.k, yr = this.vl && this.vl.yr; if (!k._scen || (!this.pts && !this.sway && !yr)) return;
+    const k = this.k, yr = this.vl && this.vl.yr; this.vl?.lightning.after(); if (!k._scen || (!this.pts && !this.sway && !yr)) return;
     const dt = this.latest ? Math.min(0.1, (now - this.latest) / 1000) : 0; this.latest = now;
     const [dx, dz] = this.operation || [0, 0];
     if (this.pts && this.pts.visible && dt) {

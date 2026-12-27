@@ -5,7 +5,8 @@ import { partOn } from "./part-on.js";
 import { guestNote } from "./home-state.js";
 import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
-import { isSv, byName } from "./lang.js";
+import { isSv, byName, say } from "./lang.js";
+import { ONLY, isNo, lockedRows, mark, ownScreen } from "./who-may.js";
 import { flagNote, landOf } from "./flag-days.js";
 import { FLAGS } from "./flag-drawings.js";
 
@@ -21,10 +22,17 @@ const base = (k) => (k._config && k._config[BASE]) || k._config || {};
 // "Only function" on this screen (night-mode.js): these parts are left out here. What is saved for all wall panels is not touched, so they are back when it is turned off.
 const only = () => { try { return !!localStorage.getItem("sg_only_function"); } catch (e) { return false; } };
 const QUIET = mirrorParts({ vila_nederbord: false, vila_skyDome: false, vila_norrsken: false, vila_frost: false });
-const add = (k, v) => { const b = base(k); k._idleHome = clear(v); k._config = { ...b, ...mirrorParts(k._idleHome), ...(only() ? QUIET : {}), [BASE]: b }; };
+// What somebody has chosen for this screen alone, without being an administrator: parts and looks, never which sensors are read. Kept in this browser, and only what differs from the home.
+export const OWN = "sg_idle_screen";
+const PART_KEYS = new Set(partField({ mower: true }).turnedOn.map((f) => f[0])), LOOKS = new Map(CHOICE.map((f) => [f[0], f[5].map((x) => x[0])]));
+const fits = (key, x) => (PART_KEYS.has(key) ? typeof x === "boolean" : !!LOOKS.get(key)?.includes(x));
+export const ownKept = () => { try { return Object.fromEntries(Object.entries(clear(JSON.parse(localStorage.getItem(OWN)))).filter(([key, x]) => fits(key, x))); } catch (e) { return {}; } };
+const keepOwn = (o) => { try { if (Object.keys(o).length) localStorage.setItem(OWN, JSON.stringify(o)); else localStorage.removeItem(OWN); return true; } catch (e) { return false; } };
+const ownNow = (k) => (ownScreen(k) ? ownKept() : {});   // a child, a guest and a screen that only shows see what the home has
+const add = (k, v) => { const b = base(k); k._idleHome = clear(v); k._config = { ...b, ...mirrorParts(k._idleHome), ...mirrorParts(ownNow(k)), ...(only() ? QUIET : {}), [BASE]: b }; };
 
 export async function apply(k) {
-  try { add(k, await k._readOut(KEY)); } catch (e) { if (only() || k._idleHome) add(k, k._idleHome); return; }
+  try { add(k, await k._readOut(KEY)); } catch (e) { if (only() || k._idleHome || Object.keys(ownNow(k)).length) add(k, k._idleHome); return; }
   if (k._idleFollow || !k.follow) return;
   k._idleFollow = k.follow(KEY, (v) => { add(k, v); const s = k._rest; if (s && s.idling) { if (k._fn) k._fn.apply(); s.thePicture(); s.update(); } });
 }
@@ -45,13 +53,16 @@ export async function panel(I, el) {
   const parts = Object.fromEntries(turnedOn.map((f) => [f[0].slice(5), f]));
   const st = () => ((k._hassLive || k._hass) || {}).states || {};
   const nameLabel = (id) => (((st()[id] || {}).attributes) || {}).friendly_name || id;
-  const c = () => ({ ...base(k), ...mirrorParts(v) });
+  const admin = !!k.isAdmin?.(), may = ownScreen(k), A = may ? await import("./idle-anywhere.js") : null, N = may ? await import("./screen-actions.js") : null; let own = ownNow(k), all = admin && (!may || !Object.keys(own).length);
+  if (!admin && !may) { el.innerHTML = lockedRows("The screensaver", [["What it shows", say("The same on every wall tablet in the home.")]]); return; }
+  const homeNow = () => ({ ...base(k), ...mirrorParts(v) }), c = () => (all ? homeNow() : { ...homeNow(), ...mirrorParts(own) });
+  const differs = (key) => !all && key in own ? `<span class="fnb"><b>${esc(say("Only on this screen"))}</b></span>` : "";
 
   const help = (f) => { const x = f[5].replace(/ Default: (on|off)\.$/, ""); return x.includes("°C") ? limitWords(k._hassLive || k._hass, x) : x; };
   const note = (id) => { const h = k._hassLive || k._hass, s = /^flagg(dag|stang)$/.test(id) ? flagNote(h, c(), id, !!FLAGS[landOf(h)]) : ""; return s && `<span class="fnb">${esc(s)}</span>`; };
   const breaker = (id) => {
     const f = parts[id]; if (!f) return ""; const p = partOn(c(), id, k._hassLive || k._hass);
-    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), help(f))}</span>${note(id)}</span></label>`;
+    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), help(f))}</span>${note(id)}${differs("vila_" + id)}</span></label>`;
   };
   const rad = (id, label, inner, help) => `<div class="fnval"><label for="${id}">${label}</label>${inner}</div>${help ? `<p class="fnom">${help}</p>` : ""}`;
   const choice = (now, itemList) => itemList.map(([x, n]) => `<option value="${esc(x)}"${x === now ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -74,26 +85,37 @@ export async function panel(I, el) {
 
   const draw = (focus) => {
     const held = focus && I.panel && I.panel.hold && I.panel.hold();
-    el.innerHTML = `<fieldset><legend>The screensaver</legend>
-      <p class="fnom">This is what you see on the wall tablet when nobody is touching it. The choices apply to all wall tablets in the house and are saved immediately.</p>
+    el.innerHTML = `${A ? `<fieldset><legend>${esc(say("When nobody is near"))}</legend>${A.control(k._hassLive || k._hass)}</fieldset><fieldset><legend>${esc(say("Shown by automations"))}</legend>${N.control(k._hassLive || k._hass)}</fieldset>` : ""}<fieldset><legend><span>The screensaver</span>${all ? ` ${mark()}` : ""}</legend>
+      ${admin && may ? `<div class="fnval"><label for="sk-scope">Applies to:</label><select id="sk-scope" data-scope="1"><option value="home"${all ? " selected" : ""}>${esc(say("All wall tablets in the home"))}</option><option value="screen"${all ? "" : " selected"}>${esc(say("Only this screen"))}</option></select></div>` : ""}
+      <p class="fnom">${all ? "This is what you see on the wall tablet when nobody is touching it. The choices apply to all wall tablets in the house and are saved immediately." : "This is what you see on this screen when nobody is touching it. What you choose is saved in this browser. The rest is as the home has it."}</p>
+      ${all && Object.keys(own).length ? `<p class="fnom">${esc(say("This screen has choices of its own, and they go first here."))}</p>` : ""}
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
       <p class="fnom">Tap the picture to come back.</p>
       ${only() ? `<p class="fnom">Only function is on for this screen, under Appearance. Rain and snow, the sky, northern lights and frost are left out here, whatever is chosen below.</p>` : ""}
       ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
-      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
-      ${I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
-      ${Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
+      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he)) + (differs(key) && `<p class="fnom">${differs(key)}</p>`)).join(""))}
+      ${!all ? "" : I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
+      ${Object.keys(own).length ? `<div class="fnval"><button type="button" data-sk="follow">${esc(say("Use what the home has here too"))}</button></div>` : ""}
+      ${all && Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
     const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
     if (held) held();
   };
   const save = async (others, focus) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others({ ...clear(x) })) })); v = fresh; add(k, v); draw(focus); I.status(sv ? "Sparat." : "Saved."); }
-    catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(sv ? "Could not save. Only an administrator can change this." : "Could not save. Only administrators can change this."); }
+    catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(isNo(e) ? say(ONLY) : say("Could not save. Try again.")); }
   };
-  const assign = (key, varde, focus) => save((x) => { delete x[readName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus);
+  const saveOwn = (next, focus, text = "Saved on this screen.") => { const kept = keepOwn(next); if (kept) own = next; add(k, v); draw(focus); I.status(say(kept ? text : "Cannot be saved in this browser.")); };
+  const assignOwn = (key, x, focus) => {
+    const h = homeNow(), home = PART_KEYS.has(key) ? partOn(h, key.slice(5), k._hassLive || k._hass) : h[key] || LOOKS.get(key)?.[0], next = { ...own }; if (!fits(key, x)) return draw(focus);
+    if (x === home) delete next[key]; else next[key] = x; saveOwn(next, focus);
+  };
+  const assign = (key, varde, focus) => (!all ? assignOwn(key, varde, focus) : save((x) => { delete x[readName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus));
   el.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset; e.stopPropagation();
-    if (d.del) assign("vila_" + d.del, t.checked, `[data-del="${d.del}"]`);
+    if (A && t.id === A.ID) { const kept = A.choose(t.value); draw("#" + A.ID); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }
+    else if (N && t.id === N.ID) { const kept = N.choose(t.value); t.value = N.name(); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }
+    else if (d.scope) { all = t.value === "home"; draw("#sk-scope"); }
+    else if (d.del) assign("vila_" + d.del, t.checked, `[data-del="${d.del}"]`);
     else if (d.lagg && t.value) assign(d.lagg, [...[].concat(c()[d.lagg] || []), t.value], "#" + t.id);
     else if (d.color) assign(d.color, [1, 3, 5].map((i) => parseInt(t.value.slice(i, i + 2), 16)), "#" + t.id);
     else if (d.key) assign(d.key, t.value.trim(), "#" + t.id);
@@ -102,6 +124,7 @@ export async function panel(I, el) {
     const b = e.target.closest("button[data-sk]"); if (!b) return; e.stopPropagation();
     const what = b.dataset.sk;
     if (what === "show") show(I).catch((x) => console.error("sg-hus-3d: provvisningen", x));
+    else if (what === "follow") saveOwn({}, '[data-sk="show"]', "This screen has what the home has.");
     else if (what === "noll") save(() => ({}), '[data-sk="show"]');
     else if (what === "nollfarg") assign("bussfarg", "", "#sk-bussfarg");
     else if (what === "away") { const keyName = b.dataset.key; assign(keyName, [].concat(c()[keyName] || []).filter((_, i) => i !== Number(b.dataset.i)), "#sk-" + keyName); }

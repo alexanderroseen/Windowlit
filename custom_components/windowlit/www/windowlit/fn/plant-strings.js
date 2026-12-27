@@ -1,22 +1,35 @@
 import * as T from "../three.module.min.js";
 import { plantModelRef } from "../plant3d.js";
-import { STRING_KEY, treeKey } from "./string-keys.js";
+import { STRING_KEY, bedKey, treeKey } from "./string-keys.js";
 import { groundUnder, slopes } from "./ground-height.js";
+import { crownRadius } from "./tree-shapes.js";
 import { say } from "./lang.js";
 import { plantMonth } from "./plant-climate.js";
+import { isLamp, lampChoices } from "./lamp-choices.js";
+import { itemsOf } from "./plant-place.js";
+import { placedKind } from "./plant-heights.js";
+import { partOf } from "./home-templates-parts.js";
 
 export { STRING_KEY, treeKey };
-const lightId = /^light\.[a-z0-9_]+$/;
 const clamp = T.MathUtils.clamp;
 const tau = Math.PI * 2;
 const warm = [255, 183, 99];
 
 export function bindings(value) {
   return Object.fromEntries(Object.entries(value || {}).filter(([key, id]) =>
-    /^(plant|tree|bed):.+/.test(key) && typeof id === "string" && lightId.test(id)));
+    /^(plant|tree|bed|item):.+/.test(key) && isLamp(id)));
 }
 
 const label = v => [v.type, v.nameLabel].filter(Boolean).join(" ") || String(v.id);
+
+/** A plant from the catalogue: a tree, a bush or a flower outdoors, or one in a pot indoors. A hedge is as long as a wall, and one that hangs from the ceiling has nothing to stand beside. */
+export const plantType = (type) => !/hedge$/i.test(type) && (!!placedKind(type) || (partOf.get(type) === "potted" && type !== "goldenPothos"));
+/** The meshes of a thing lie where they are in the house: gathered round its own foot, as the models of the other plants. */
+function itemModel(k, id, x, y, z) {
+  const parts = (k._meshPerName || {})[id] || []; if (!parts.length) return null;
+  const g = new T.Group(); for (const m of parts) { const c = new T.Mesh(m.geometry, m.material); c.position.copy(m.position); c.position.x -= x; c.position.y -= y; c.position.z -= z; g.add(c); }
+  g.position.set(x, y, z); return g;
+}
 
 export function targets(k) {
   const data = k._data, ground = data.mark?.level || 0, out = new Map();
@@ -43,8 +56,11 @@ export function targets(k) {
     add(treeKey(tree), tree.nameLabel || say("Tree {n}", { n: tree.n }), x, slopes(data) ? groundUnder(data, x, z) : ground + (tree.y || 0), z, model, null, tree);
   }
   for (const bed of data.beds || []) for (const q of bed.plants || []) {
-    const key = "bed:" + JSON.stringify([bed.id ?? bed.nameLabel, q.id ?? q.v.id ?? [q.x, q.z]]);
-    add(key, label(q.v) + " · " + (bed.nameLabel || say("Planting bed")), q.x, q.y, q.z, null, q.v);
+    add(bedKey(bed, q), label(q.v) + " · " + (bed.nameLabel || say("Planting bed")), q.x, q.y, q.z, null, q.v);
+  }
+  for (const [id, f] of Object.entries(itemsOf(k))) if (f && !f.hidden && plantType(f.type)) {
+    add("item:" + id, f.nameLabel || id, f.x, f.y || 0, f.z, itemModel(k, id, f.x, f.y || 0, f.z));
+    const t = out.get("item:" + id); if (t) t.item = f;
   }
   return out;
 }
@@ -93,6 +109,19 @@ export function glow(model, bulbs, reach) {
   return { pos, power };
 }
 
+/** What goes round a plant: { target, shape }, or null when nothing of it is drawn. cache is shared between the plants and thrown away by the one who asks. */
+export function shapeFor(k, target, cache) {
+  let model = target.model;
+  if (!model && target.plant) {
+    const date = k._seasonDate();
+    model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: plantMonth(k, date), cache });
+  }
+  if (!model && !target.tree) return null;
+  target.angle = model?.rotation.y || 0;
+  if (!target.model && target.key.startsWith("plant:")) target.angle = k._turnOf("plantItem", target.plant.id) * Math.PI / 180;
+  return { target, shape: strand(model, target.tree) };
+}
+
 export function strand(model, tree) {
   const samples = canopy(model);
   let height = 0, radius = 0;
@@ -102,7 +131,7 @@ export function strand(model, tree) {
   }
   if (!height || !radius) {
     height = tree?.height || 6;
-    radius = tree?.r || height * (tree?.species === "spruce" ? 0.24 : 0.3);
+    radius = tree?.r || crownRadius(tree?.species, height);
   }
   const rows = 18, sectors = 32, grid = new Float32Array(rows * sectors);
   for (const p of samples) {
@@ -287,7 +316,6 @@ const css = `
 .plant-string label { display:grid; gap:4px; font-weight:600 }
 .plant-string summary { display:list-item; min-height:44px; padding:10px 0; box-sizing:border-box; font-weight:600; cursor:pointer }
 .plant-string details[open] summary { margin-bottom:.25rem }
-.plant-string button.primary { color:var(--sg-aktiv-text); background:var(--sg-aktiv); border-color:var(--sg-aktiv) }
 .plant-string button:disabled { cursor:default; border-style:dashed }
 .plant-string :is(button,select,summary):focus-visible { outline:3px solid var(--sg-fokus); outline-offset:2px }
 .plant-string .actions { display:flex; flex-wrap:wrap; gap:.65rem }
@@ -344,7 +372,7 @@ class StringPanel {
     buttons.className = "actions";
     buttons.style.marginTop = ".75rem";
     this.save = button(buttons, "Save placement", () => this.write(this.light.value));
-    this.save.className = "primary";
+    this.save.className = "sg-knapp primar";
     this.remove = button(buttons, "Remove string", () => this.write(null));
     this.status = element(root, "span");
     this.status.setAttribute("role", "status");
@@ -371,9 +399,7 @@ class StringPanel {
     if (choices.has(previous)) this.place.value = previous;
     this.light.replaceChildren(new Option("Choose a light", ""));
     if (this.owner.editable) {
-      for (const [id, state] of Object.entries(k._hass?.states || {})) {
-        if (lightId.test(id) && k.profileAllows(id)) this.light.add(new Option((state.attributes?.friendly_name || id) + " · " + id, id));
-      }
+      for (const [id, name] of lampChoices(k._hass)) if (k.profileAllows(id)) this.light.add(new Option(name + " · " + id, id));
     }
     this.light.value = this.entity || "";
     if (this.light.selectedIndex < 0) this.light.selectedIndex = 0;
@@ -492,13 +518,29 @@ export class PlantStrings {
   }
 
   async save(key, id) {
-    if (!this.editable || !key || (id !== null && (!this.available.has(key) || typeof id !== "string" || !lightId.test(id) ||
+    if (!this.editable || !key || (id !== null && (!this.available.has(key) || !isLamp(id) ||
         !this.k._hass.states[id] || !this.k.profileAllows(id)))) throw new Error("Invalid placement");
     const result = await this.k._others(STRING_KEY, links => {
       if (id === null) delete links[key];
       else links[key] = id;
     }, bindings);
     this.accept(result);
+  }
+
+  /** The lamps of some plants at once: change = { plant: lamp or null }. Gives what they had, to go back to. */
+  async change(change) {
+    await this.begun;
+    if (!this.editable) throw new Error("Could not save. Try again.");
+    let before = {};
+    const result = await this.k._others(STRING_KEY, links => {
+      before = {};
+      for (const [key, id] of Object.entries(change)) {
+        before[key] = links[key] ?? null;
+        if (id) links[key] = id; else delete links[key];
+      }
+    }, bindings);
+    this.accept(result);
+    return before;
   }
 
   panel(parent, fixed) {
@@ -523,7 +565,7 @@ export class PlantStrings {
     this.batch = null;
     if (!Object.keys(this.links).length && !this.panels.size) {
       this.available.clear();
-      if (removed) k._drawNow();
+      if (removed) { k._lfL?.stand(k); k._drawNow(); }
       return;
     }
     this.available = targets(k);
@@ -532,15 +574,8 @@ export class PlantStrings {
     for (const [key, entity] of Object.entries(this.links)) {
       const target = this.available.get(key);
       if (!target) continue;
-      let model = target.model;
-      if (!model && target.plant) {
-        const date = k._seasonDate();
-        model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: plantMonth(k, date), cache });
-      }
-      if (!model && !target.tree) continue;
-      target.angle = model?.rotation.y || 0;
-      if (!target.model && key.startsWith("plant:")) target.angle = k._turnOf("plantItem", target.plant.id) * Math.PI / 180;
-      placements.push({ target, entity, shape: strand(model, target.tree) });
+      const round = shapeFor(k, target, cache);
+      if (round) placements.push({ ...round, entity });
     }
     for (const resource of Object.values(cache)) resource.dispose();
     if (placements.length) {
@@ -548,6 +583,7 @@ export class PlantStrings {
       this.batch.update(k._hass?.states || {}, this.lampColor);
     }
     this.visit(p => p.refresh());
+    k._lfL?.stand(k);   // a string that was wound round a plant by hand comes back, or goes
     k._drawNow();
   }
 

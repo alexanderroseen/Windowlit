@@ -4,7 +4,7 @@
 import { makeFinder, plainWord, stems } from "./catalogue-search.js";
 import { wanted } from "./lang.js";
 
-export const WORD_FILES = ["da", "de", "es", "fi", "fr", "it", "nb", "nl", "pl"];
+export const WORD_FILES = ["da", "de", "es", "fi", "fr", "it", "nb", "nl", "pl", "pt"];
 const SAME = { nn: "nb", no: "nb", gsw: "de" }, SURE = 90, WHOLE = 96, KEYS = 8, asked = new Map(), readers = new WeakMap();
 let now = [];
 /** The words in use. It is the same list until the language changes. */

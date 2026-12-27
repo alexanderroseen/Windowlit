@@ -11,6 +11,7 @@ import { esc, styleEl } from "../overview.js";
 import { sceneLamps, sceneDead } from "./scene-lights.js";
 import { t, say, byName } from "./lang.js";
 import { tryAgain } from "./try-again.js";
+import { houseLamps, outsideLamps } from "./house-lamps.js";
 /** A scene is shown in 3D first (fn/scene-preview.js, loaded on demand). Never falls back to turning it on unseen. */
 let previewLoads = false;
 export function openPreview(k, ent) {
@@ -111,8 +112,8 @@ export class Common {
 
 
   active() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "hela"; }
-  outdoor() { return [...new Set([...(this.k._data.outdoorLamps || []).flatMap((u) => u.ent), ...(this.k._data.gardenLamps || [])])].filter((e) => this.finns(e)); }
-  lamps() { return [...new Set([...this.k._data.roomGroups.flatMap((g) => g.light), ...this.outdoor()])].filter((e) => this.finns(e)); }
+  outdoor() { return outsideLamps(this.k); }
+  lamps() { return houseLamps(this.k); }
   openUp() {
     const k = this.k; this.things = false; this.changes = false; this.just_ = false; this.cen_ = this.html();
     k._sheet.openUp({ id: "hela", title: "Whole house", draw: (el) => { el.innerHTML = this.cen_; if (!el._sgCen) { el._sgCen = true; this.connect(el); } }, close: () => { this.things = false; clearTimeout(this.thingT); } })

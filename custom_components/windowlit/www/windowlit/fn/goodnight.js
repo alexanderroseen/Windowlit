@@ -7,6 +7,7 @@ import { listCard, say } from "./lang.js";
 import { wantsCode } from "./code-rule.js";
 import { ask } from "./style.js";
 import { styleEl } from "../overview.js";
+import { outsideLamps } from "./house-lamps.js";
 
 const CSS = `.gnskylt{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;max-width:90%;
     padding:14px 24px;border-radius:var(--sg-r-stor,14px);background:var(--sg-yta);border:2px solid var(--sg-aktiv);color:var(--sg-text);font-size:clamp(22px,4.5vw,40px);font-weight:700;text-align:center;line-height:1.2}
@@ -52,6 +53,11 @@ export default {
   },
   /** An unlocked door that wants a code is named, and nobody is told to sleep well over it. "" when there is none. */
   codeNote() { const e = this.unlocked(true); return e.length ? say(e.length === 1 ? "{a} is unlocked and wants a code. Lock it in Home Assistant." : "{a} are unlocked and want a code. Lock them in Home Assistant.", { a: listCard(this.k._hass, e.map((x) => this.k._name(x))) }) : ""; },
+  /** Good night leaves the lamps outside alone, and says so when they are lit. "" when they are off, and on a child's screen. */
+  outsideNote() {
+    if (this.kidRoom()) return ""; const l = outsideLamps(this.k), n = l.filter((e) => this.k._on(e)).length;
+    return n ? `${say("Outdoor lighting")}: ${say("{n} of {m} lit", { n, m: l.length })}.` : "";
+  },
   /** Asked before the lights go out, while somebody is still there to answer. The lights are turned off whatever the answer is. */
   async askLock(e) {
     const k = this.k, a = listCard(k._hass, e.map((x) => k._name(x)));
@@ -97,8 +103,11 @@ export default {
     }
     const room = this.theRooms();
     if (!room.length) {
-      if (!locking) { const note = this.codeNote(); this.draw(note ? `${say("Everything is already off.")} ${note}` : say(this.unlocked().length ? "Everything is already off." : "Everything is already off. Sleep well!")); return; }
-      this.running = true; this.done = false; const text = await this.lastWords(locking, "", id); if (id !== this.run) return; this.done = true; this.end(text); return;
+      if (!locking) {
+        const note = this.codeNote(), out = this.outsideNote(), off = out ? say("Off indoors") + "." : say("Everything is already off.");
+        this.draw(note || out ? [off, note, out].filter(Boolean).join(" ") : say(this.unlocked().length ? "Everything is already off." : "Everything is already off. Sleep well!")); return;
+      }
+      this.running = true; this.done = false; const text = await this.lastWords(locking, "", id); if (id !== this.run) return; this.done = true; this.end([text, this.outsideNote()].filter(Boolean).join(" ")); return;
     }
     this.running = true; this.done = false; this.draw(say(room.length === 1 ? "{n} room to turn off." : "{n} rooms to turn off.", { n: room.length }));
     this.before = { t: k._controls.target.clone(), p: k._cam.position.clone(), v: k._displayMode };
@@ -115,7 +124,7 @@ export default {
     }
     const text = await this.lastWords(locking, say("Done. Sleep well!"), id); if (id !== this.run) return;
     if (!this.unlocked().length && !this.codeNote()) { this.showSign("Sleep well!"); await wait(2200); if (id !== this.run) return; }
-    this.done = true; this.end(text);
+    this.done = true; this.end([text, this.outsideNote()].filter(Boolean).join(" "));
   },
   houseCheck() {
     this.done = false; this.draw();

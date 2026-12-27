@@ -8,7 +8,7 @@
 import { esc } from "../overview.js";
 import { say } from "./lang.js";
 import { icon } from "./icons.js";
-const LAST_TEXT = { yaml: "Locked in the card settings", admin: "Locked by admin" };
+const LAST_TEXT = { yaml: "Locked in the card settings", admin: "Only an administrator can change this." };
 const START = [["simple", "Simple"], ["common", "Standard"], ["allt", "Everything"]];
 const FOLDED = ["time", "planera"];
 const BORROW = { show: [".chips.lager", ".entlista"], season: ['.ovrad[data-fn="season"]'], sun: ['.ovrad[data-fn="sun"]'] };

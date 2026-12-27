@@ -167,6 +167,27 @@ test('doors in a drawn house that follow the rules (Lives by) open towards the f
   const { k, meshes, box } = home({ fm_plain01: item('fridge') }), live = new Live(k), R = (hingeHw) => ({ fm_plain01: { entity: 'binary_sensor.x', type: 'hatch', hingeHw } }), shut = points(meshes()), front = box().max.z;
   for (const side of ['left', 'right', 'down']) { live.update({ states: say('binary_sensor.x', 'on') }, R(side)); assert.ok(box().max.z > front + 0.2, side); live.update({ states: say('binary_sensor.x', 'off') }, R(side)); assert.deepEqual(points(meshes()), shut, side); }
 });
+test('a rule that opens a thing from the catalogue moves its door and leaves the thing where it stands, and what glows is not its body', () => {
+  const at = (h) => { const b = new THREE.Box3(); for (const m of h.meshes()) { m.updateMatrix(); b.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m.matrix)); } return b; };
+  for (const type of DOORS) {
+    const h = home({ fm_plain01: item(type) }), live = new Live(h.k), rule = (kind) => ({ fm_plain01: { entity: 'binary_sensor.x', type: kind } }), shut = points(h.meshes()), before = at(h), looks = h.meshes().map((m) => m.material);
+    live.update({ states: say('binary_sensor.x', 'on') }, rule('hatch')); const now = points(h.meshes()), kept = new Set(shut.map(String));
+    assert.notDeepEqual(now, shut, type); assert.ok(now.filter((p) => kept.has(String(p))).length > 35, `${type}: the body stands still`); assert.ok(Math.abs(at(h).min.z - before.min.z) < 0.03, `${type}: its back stays at the wall`);
+    live.update({ states: say('binary_sensor.x', 'off') }, rule('hatch')); assert.deepEqual(points(h.meshes()), shut, type);
+    live.update({ states: say('binary_sensor.x', 'on') }, rule('glow')); const lit = h.meshes().filter((m, i) => m.material !== looks[i]).length; assert.ok(lit > 0 && (h.meshes().length < 2 || lit < h.meshes().length), `${type}: ${lit} of ${h.meshes().length}`);
+    live.stop(); assert.deepEqual(h.meshes().map((m) => m.material), looks);
+  }
+});
+test('a thing that is picked to be moved looks as it is at home: a curtain half way, a door that is open, a lid that is off', () => {
+  const picked = (type, ent, states) => { const m = Object.assign(Object.create(furnish), { k: Object.assign(home({ fm_x0000001: item(type) }).k, { _hass: { states } }) }); return m.buildRatio({ id: 'fm_x0000001', ...item(type), ent }).children; };
+  const shown = (meshes, r) => meshes.filter((m) => m.userData.r === r && m.visible).length;
+  let c = picked('openCurtain', 'cover.x', say('cover.x', 'open', { current_position: 50 })); assert.equal(shown(c, 'q2'), 0); assert.ok(shown(c, 'q3') > 0); const half = points(c);
+  c = picked('openCurtain', 'cover.x', say('cover.x', 'open', { current_position: 100 })); assert.notDeepEqual(points(c), half);
+  c = picked('openCurtain', 'cover.x', say('cover.x', 'closed', { current_position: 0 })); assert.ok(shown(c, 'q2') > 0); assert.equal(shown(c, 'q3'), 0);
+  const shut = points(picked('fridge', 'binary_sensor.x', say('binary_sensor.x', 'off'))); assert.notDeepEqual(points(picked('fridge', 'binary_sensor.x', say('binary_sensor.x', 'on'))), shut);
+  assert.equal(shown(picked('hotTub', 'binary_sensor.x', say('binary_sensor.x', 'on')), 'q1'), 0); assert.ok(shown(picked('hotTub', 'binary_sensor.x', say('binary_sensor.x', 'off')), 'q1') > 0);
+  assert.ok(picked('fridge', undefined, {}).every((m) => m.visible));
+});
 test('a home that never opens the catalogue knows the same connections', () => {
   for (const [id, links] of Object.entries(early)) if (!TYPES[id].lm) assert.deepEqual(links, linksOf(TYPES[id]), id);
   assert.equal(viewer.fm_spa0001?.ent, 'lock.spa', 'a hot tub with a lock is drawn for people who only look');

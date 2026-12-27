@@ -3,6 +3,7 @@ import { floorsOf, planSheet } from "./plan-sheet.js";
 import { inFeet } from "./dimensions.js";
 import { loc, say } from "./lang.js";
 import { esc } from "../overview.js";
+import { groundStorey, storeyNames } from "./storey-name.js";
 
 const app = () => /Home Assistant\//.test(navigator.userAgent);   // the app cannot print a page
 /** All floors after one another, one sheet of paper each. */
@@ -23,7 +24,7 @@ function save(svg, name) {
 
 export async function open(card, button, openUpDialog) {
   const data = card._data, h = card._hass, dlg = openUpDialog(card, button, say("Drawing with measures")), floors = data ? floorsOf(data) : [], date = new Date().toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" });
-  const choice = { paper: inFeet(h) ? "letter" : "a4", at: Math.max(0, floors.indexOf(card._storey ?? floors[0])) }, floorName = (s) => (floors.length > 1 ? say("Floor {n}", { n: floors.indexOf(s) + 1 }) : "");
+  const choice = { paper: inFeet(h) ? "letter" : "a4", at: Math.max(0, floors.indexOf(card._storey ?? groundStorey(data))) }, names = storeyNames(data, h), floorName = (s) => (floors.length > 1 ? names(s) : "");
   const sheet = (s) => planSheet(data, s, { h, paper: choice.paper, date, floorName: floorName(s) });
   if (!floors.length) return dlg.content(`<p class="tvfel">${esc(say("There are no rooms to draw yet."))}</p>`, [["close", say("Close")]]);
   let url = ""; dlg.onClose(() => URL.revokeObjectURL(url));

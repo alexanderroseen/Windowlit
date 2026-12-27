@@ -7,6 +7,7 @@
 //     state    how to read it instead (a key in KINDS). Without entity the home's own are used, as in a home without the setting.
 //     calm     words for a state that means all is well: { "None": "All are fine" }. The key is the state as Home Assistant has it, or as it is shown
 //     A row that needs someone wears a mark, and its group comes first. The order is settled when the view is opened and then left alone.
+//   pages: [{ name, icon, cards, guests }]   pages of the home's own with any cards (dashboard-pages.js), in a group below the others. Guests and the babysitter only get one with guests: true
 //   groupsOf(h, c, x)   the groups with their entities, seldom worked out anew      stateOf(h, row, now)   what a row says right now
 import { dom, watched, starting, quietOf, isLock, lockState, isAlarm, alarming, bins, player, number, temperature, clock, daysUntil, dead, entries, nameOf } from "./dashboard-state.js";
 import { CarePage, careThings, careCount, quietDevice, CSS as CARE } from "./dashboard-care.js";
@@ -19,6 +20,7 @@ import { ICONS, icon } from "./icons.js";
 import { cardWord, esc } from "./text.js";
 import { OWN, labels, phrases, pic } from "./dashboard-names.js";
 import { dateText, t, lang, lampWord } from "./lang.js";
+import { THEMES, lookFor } from "./themes.js";
 import { homeTime } from "./night-hours.js";
 import { leftText, steady, timeLeft } from "./time-left.js";
 
@@ -38,7 +40,7 @@ export const CSS = `
   .narrow .mer{padding:16px}.narrow .mer .groups{grid-template-columns:minmax(0,1fr);gap:18px}.narrow .mer .r{min-height:52px}
   @container (max-width:17rem){.mer .r{flex-wrap:wrap;gap:0 12px}.mer .r .n{flex:1 1 calc(100% - 34px)}.mer .r .v{flex:1;max-width:none;text-align:left}.mer .r>.sg-i:first-child~.v{padding-left:34px}.mer .r>.sg-i:first-child~.v.mark{flex:0 1 auto;margin-left:34px;padding-left:10px}}   /* large text on a phone: the value below the name */
 ${CARE}
-  .mer .elv[hidden]{display:none}`;
+  .mer .elv[hidden]{display:none}.mer .r>ha-icon{flex:none;width:22px;height:22px;--mdc-icon-size:22px;color:var(--d-dim)}`;
 
 const drawn = (n) => typeof n === "string" && (Object.hasOwn(OWN, n) || Object.hasOwn(ICONS, n));
 
@@ -190,7 +192,7 @@ export function groupsOf(h, c = {}, at = {}) {
 }
 /** { value, alert, lit, ok, dead }: the colours of the dashboard, at most one of alert, lit and ok. Never throws: what cannot be read has not answered. */
 export function stateOf(h, r, now = Date.now()) {
-  if (!r.kind) return { value: "" };
+  if (!r.kind) return { value: r.value || "" };
   try { return KINDS[r.kind].say(h, r.ents, now); } catch (e) { console.error("windowlit dashboard:", r.name, e); return silent(h); }
 }
 /** Where a row leads: a tab, or a view. A path without a slash is a view in the dashboard we are in. */
@@ -199,7 +201,7 @@ export function target(path, here = location.pathname) {
   return { url: "/" + (path.startsWith("/") ? path : (here.split("/")[1] || "") + "/" + path).replace(/^\/+/, "") };
 }
 
-const line = (key, name, ik, s, extra = "", mark = false) => `<li><button type="button" class="r" ${key}${extra}>${ik ? pic(ik, s.lit && !s.alert ? "lit" : "") : ""}<span class="n">${esc(name)}</span>${s.value ? ` <span class="v${s.alert ? (mark ? " mark" : " alert") : s.ok && mark ? " fine" : ""}">${s.alert && mark ? icon("warning") : s.ok && mark ? icon("trestle") : ""}${mark ? `<span>${phrases(s.value)}</span>` : phrases(s.value)}</span>` : ""}${icon("pil-h", { cls: "go" })}</button></li>`;
+const line = (key, name, ik, s, extra = "", mark = false) => `<li><button type="button" class="r" ${key}${extra}>${ik ? (ik.includes(":") ? `<ha-icon icon="${esc(ik)}" aria-hidden="true"></ha-icon>` : pic(ik, s.lit && !s.alert ? "lit" : "")) : ""}<span class="n">${esc(name)}</span>${s.value ? ` <span class="v${s.alert ? (mark ? " mark" : " alert") : s.ok && mark ? " fine" : ""}">${s.alert && mark ? icon("warning") : s.ok && mark ? icon("trestle") : ""}${mark ? `<span>${phrases(s.value)}</span>` : phrases(s.value)}</span>` : ""}${icon("pil-h", { cls: "go" })}</button></li>`;
 const shown = (h, r, now) => { const K = KINDS[r.kind] || {}, l = K.list ? K.list(h, r.ents, now) : r.ents; return K.first ? [...l].sort((a, b) => K.first(h, b) - K.first(h, a)) : l; };
 /** The groups in the order they are shown: those with a row that needs someone first, else as they are written. */
 export const orderOf = (h, groups, now = Date.now()) => { const need = groups.map((g) => g.rows.some((r) => stateOf(h, r, now).alert)); return groups.map((g, i) => i).sort((a, b) => need[b] - need[a] || a - b); };
@@ -215,25 +217,34 @@ export function listHtml(h, r, lost = 0, now = Date.now()) {
   return `<div class="h"><h2 id="mer-list">${esc(r.name)}</h2><button type="button" class="round fill" data-close aria-label="${esc(t(h, "Close"))}">${icon("x")}</button></div><ul>${l.map((x) => line(`data-e="${esc(x.entity)}"`, name.get(x.entity), "", { value: x.said || plain(h, x, now), alert: !!(K.first && K.first(h, x)) }, lost ? ' aria-disabled="true"' : "")).join("")}</ul>${l.length ? "" : `<p class="wait">${esc(t(h, "All are responding"))}</p>`}`;
 }
 
+/** The home's own pages. An icon is one of Home Assistant's ("mdi:sofa") or one of ours. In guest and babysitter mode only those an administrator has let through: nobody knows what such a card shows. */
+export function pagesOf(h, c, hides = "") {
+  if (!Array.isArray(c.pages)) return []; const text = (v) => (typeof v === "string" ? v.trim() : "");
+  return c.pages.map((p, i) => ({ p, i })).filter(({ p }) => p && typeof p === "object" && (!hides || p.guests === true)).map(({ p, i }) => ({ name: text(p.name) || t(h, "Page {n}", { n: i + 1 }), icon: drawn(p.icon) || /^[\w-]+:[\w-]+$/.test(text(p.icon)) ? text(p.icon) : "monitoring", path: "", kind: "", ents: [], cards: Array.isArray(p.cards) ? p.cards : [] }));
+}
+const pagesGroup = (h, card) => { const rows = pagesOf(h, card.config, card.hides); return rows.length ? [{ title: t(h, "Your own pages"), rows }] : []; };
+/** The last group, also below rows of the home's own: what is chosen for the screen itself (dashboard-settings.js). */
+const screenGroup = (h, card) => ({ title: t(h, "This screen"), rows: [{ name: t(h, "Settings"), icon: "settings", path: "", kind: "", ents: [], settings: true, get value() { return t(h, THEMES[lookFor(card.config)].name); } }] });
+
 // Where the list was when a row led away, so that Back returns to the same row. It outlives the card: Home Assistant may build a new one.
 let left = null;
 export class MoreView {
   constructor(card) {
-    this.card = card; this.el = document.createElement("div"); this.el.className = "mer-v"; this.el.innerHTML = '<div class="mer"><div class="all"></div><section class="care" aria-labelledby="mer-care" hidden></section><section class="elv" aria-labelledby="mer-power" hidden></section><dialog aria-labelledby="mer-list"></dialog></div>';
+    this.card = card; this.el = document.createElement("div"); this.el.className = "mer-v"; this.el.innerHTML = '<div class="mer"><div class="all"></div><section class="care" aria-labelledby="mer-care" hidden></section><section class="elv" aria-labelledby="mer-power" hidden></section><section class="inst" aria-labelledby="mer-settings" hidden></section><section class="pages" aria-labelledby="mer-pages" hidden></section><dialog aria-labelledby="mer-list"></dialog></div>';
     this.box = this.el.querySelector(".all"); this.list = this.el.querySelector("dialog"); this.at = -Infinity; this.x = {}; this.order = null;
     this.care = new CarePage(card, this.el.querySelector(".care"), () => this.closed(this.care));
-    this.power = { open: false, el: this.el.querySelector(".elv"), close() {} };   // fetched when it is opened
+    for (const [k, c] of [["power", ".elv"], ["settings", ".inst"], ["pages", ".pages"]]) this[k] = { open: false, el: this.el.querySelector(c), close() {} };   // fetched when they are opened
     // The rows are reused, so one can become another while a finger is on it: such a press is not meant for what stands there now.
     const key = (ev) => { const b = ev.target.closest("button"); return b ? [b.dataset.r, b.dataset.e, b.dataset.c].join() : ""; }; this.el.addEventListener("pointerdown", (ev) => { this.down = key(ev); });
     this.el.addEventListener("click", (ev) => { const d = this.down; this.down = null; if (d && ev.detail !== 0 && d !== key(ev)) return; this.click(ev); }); this.list.addEventListener("close", () => { this.open = null; });
   }
   /** What lies open above the rows: the card closes it with Back. */
-  get dialog() { return this.care.open ? this.care : this.power.open ? this.power : this.list; }
+  get dialog() { return this.care.open ? this.care : this.power.open ? this.power : this.settings.open ? this.settings : this.pages.open ? this.pages : this.list; }
   show() { this.back = !!left && left.from === location.pathname; if (this.away !== false) { this.away = false; this.order = this.back ? left.order : null; } if (this.html) this.restore(); if (this.card.want === "power") { this.card.want = ""; this.openPower(null); } }   // a card put back on the page is not drawn again until something changes
   hide() { if (this.dialog.open) { this.leaving = true; this.dialog.close(); this.leaving = false; } this.away = true; if (left && left.from === location.pathname) left = null; }
   plan(h, now) {
     const n = Object.keys(h.states).length, drawnNow = this.card.drawn, indoor = this.card.indoor;
-    if (n !== this.n || h.entities !== this.reg || h.devices !== this.dev || drawnNow !== this.x.drawn || indoor !== this.x.indoor || now - this.at > PLAN_MS || now < this.at) { Object.assign(this, { n, reg: h.entities, dev: h.devices, at: now }); Object.assign(this.x, { drawn: drawnNow, indoor }); this.groups = groupsOf(h, this.card.config, this.x); this.watch(h); }
+    if (n !== this.n || h.entities !== this.reg || h.devices !== this.dev || drawnNow !== this.x.drawn || indoor !== this.x.indoor || now - this.at > PLAN_MS || now < this.at) { Object.assign(this, { n, reg: h.entities, dev: h.devices, at: now }); Object.assign(this.x, { drawn: drawnNow, indoor }); this.groups = this.card.hides ? pagesGroup(h, this.card) : [...groupsOf(h, this.card.config, this.x), ...pagesGroup(h, this.card), screenGroup(h, this.card)]; this.watch(h); }
     return this.groups;
   }
   // What the rows read. Of a device only whether it answers is shown, and that is all that is asked about it.
@@ -251,9 +262,10 @@ export class MoreView {
   }
   draw(full, lost, force = true) {
     const gone = this.card.gone, h = gone && Object.keys(gone).length ? Object.assign(Object.create(full), { states: { ...gone, ...full.states } }) : full;   // a lock that has disappeared has not answered
+    if (this.pages.open) this.pages.draw(full, lost);   // its cards may read anything in the home
     const now = Date.now(); if (this.same(h, lost, now) && !force) return; if (force) this.at = -Infinity; const groups = this.plan(h, now); if (!lost) this.care.ask(h, this.things(), now); this.order ||= orderOf(h, groups, now).map((i) => groups[i].title);
     if (this.care.open) { const x = this.care.html(h, this.things(), lost, now); if (x !== this.cared) { this.cared = x; morph(this.care.el, x); } }
-    if (this.power.open) this.power.draw(h, lost, now);
+    if (this.power.open) this.power.draw(h, lost, now); if (this.settings.open) this.settings.draw(h, lost, now);
     const html = moreHtml(h, groups, lost, now, this.order); if (html !== this.html) { this.html = html; morph(this.box, html); }
     if (this.open) { const x = listHtml(h, this.open, lost, now); if (x !== this.listed) { this.listed = x; morph(this.list, x); } }
     this.restore();
@@ -262,24 +274,28 @@ export class MoreView {
     if (!this.back || !left) return; this.back = false; const b = this.box.querySelector(`[data-r="${left.row}"]`), m = this.el.parentElement; if (m) m.scrollTop = left.top; if (b) b.focus({ preventScroll: true }); left = null;
   }
   click(ev) {
-    if (ev.target === this.list) return this.list.close();
-    const b = ev.target.closest("button"), h = this.card.hass; if (!b) return; if (b.dataset.close !== undefined || b.dataset.back !== undefined) return this.dialog.close();
+    if (ev.target === this.list) return this.list.close(); if (this.pages.open) return void (this.pages.top.contains(ev.target) && ev.target.closest("[data-back]") && this.pages.close());   // a press in a card is the card's own
+    const b = ev.target.closest("button"), h = this.card.hass; if (!b) return; if (b.dataset.close !== undefined || b.dataset.back !== undefined) return this.dialog.close(); if (this.settings.open) return;   // its page hears its own
     if (b.dataset.long !== undefined) return this.care.fold(); if (b.dataset.again !== undefined) return this.power.again();
     if (this.card.lost) { if (this.list.open) this.list.close(); return this.card.say(t(h, "No connection to Home Assistant")); }
     if (b.dataset.c) return this.card.more(b.dataset.e); if (b.dataset.e) { this.list.close(); return this.card.more(b.dataset.e); }   // Home Assistant's own box would open behind this one
     const [i, j] = b.dataset.r.split("."), r = this.groups[i] && this.groups[i].rows[j]; if (!r) return;
+    if (r.settings) return this.openSettings(b.dataset.r); if (r.cards) return this.openOwn(r, b.dataset.r);
     const path = (this.card.narrow && r.phone) || r.path; if (path) return this.go(path, b.dataset.r);
     if (r.kind === "care") return this.openPage(this.care, b.dataset.r); if (r.kind === "power") return this.openPower(b.dataset.r);
     if (r.ents.length === 1 && !r.ents[0].all) return this.card.more(r.ents[0].entity);
     this.open = r; this.listed = listHtml(h, r); morph(this.list, this.listed); this.list.showModal(); this.list.scrollTop = 0;
   }
   things() { for (const g of this.groups) for (const r of g.rows) if (r.kind === "care" || (r.kind === "devices" && r.ents[0].all)) return r.ents; return []; }
-  /** The electricity (dashboard-energy.js). A press on something else while it is fetched takes its place. */
-  openPower(row) {
-    if (this.power.draw) return this.openPage(this.power, row); const turn = (this.turn = (this.turn || 0) + 1);
-    import("./dashboard-energy.js").then((m) => {
-      if (!this.power.draw) { const st = document.createElement("style"); st.textContent = m.CSS + m.PAGE_CSS; this.el.prepend(st); this.power = new m.EnergyPage(this.card, this.el.querySelector(".elv"), () => this.closed(this.power)); }
-      if (turn === this.turn && !this.away && !this.dialog.open) this.openPage(this.power, row);
+  openPower(row) { this.openLate("power", () => import("./dashboard-energy.js"), (m, ...a) => new m.EnergyPage(...a), row); }
+  openSettings(row) { this.openLate("settings", () => import("./dashboard-settings.js"), (m, ...a) => new m.SettingsPage(...a), row); }
+  openOwn(page, row) { this.chosen = page; this.openLate("pages", () => import("./dashboard-pages.js"), (m, ...a) => new m.OwnPages(...a, () => this.chosen), row); }
+  /** A page that is fetched the first time. A press on something else meanwhile takes its place. */
+  openLate(k, load, make, row) {
+    if (this[k].draw) return this.openPage(this[k], row); const turn = (this.turn = (this.turn || 0) + 1);
+    load().then((m) => {
+      if (!this[k].draw) { const st = document.createElement("style"); st.textContent = [m.CSS, m.PAGE_CSS].join(""); this.el.prepend(st); this[k] = make(m, this.card, this[k].el, () => this.closed(this[k])); }
+      if (turn === this.turn && !this.away && !this.dialog.open) this.openPage(this[k], row);
     }).catch((e) => { console.error("windowlit dashboard:", e); if (turn === this.turn) this.card.say(t(this.card.hass, "The view could not be loaded")); });
   }
   /** A page in place of the rows. row: the one that led there; null when it was opened from Home. */

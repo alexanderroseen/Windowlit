@@ -6,7 +6,9 @@
    IS  Presidential decree 5/1991  https://www.stjornarradid.is/verkefni/stjornskipan-og-thjodartakn/thjodartakn/fani-islands/notkun-fanans/
    A birthday follows the person: look at the list again when a king, a queen or a president changes. */
 import { partEnt } from "./part-on.js";
-import { lang, t } from "./lang.js";
+import { lang, t, zoneOf } from "./lang.js";
+import { dateHere } from "./home-date.js";
+import { hourIn } from "./night-hours.js";
 
 /** The country of the home, two letters. A Swedish home that has not said where it is counts as Sweden. */
 export const landOf = (h) => String((h && h.config && h.config.country) || (h && lang(h) === "sv" ? "SE" : "")).toUpperCase();
@@ -91,7 +93,8 @@ export function holidays(h) {
 export function today(now, h, c) {
   const land = landOf(h), own = ownSource(h, c), st = (h && h.states) || {};
   if (own) { const name = (own.startsWith("calendar.") ? event : says)(st[own]); return name ? { name, flag: true, land, half: false } : null; }
-  const day = dayIn(land, now), calendar = !FIXED[land] && holidays(h), name = (calendar && event(st[calendar])) || (day && day.name);
+  const z = zoneOf(h), at = dateHere(now, z); at.setHours(hourIn(now, z));   // the date there, and the hour: a flag can go to the top at noon
+  const day = dayIn(land, at), calendar = !FIXED[land] && holidays(h), name = (calendar && event(st[calendar])) || (day && day.name);
   return name ? { name, flag: !!day, land: (day && day.land) || land, half: !!(day && day.half) } : null;
 }
 export const flagDay = (now, h, c) => (today(now, h, c) || {}).name || null;

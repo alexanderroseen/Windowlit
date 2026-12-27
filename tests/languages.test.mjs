@@ -4,7 +4,7 @@ import fs from 'node:fs';
 /* Which languages there are, and what each home reads: Swedish that comes with Windowlit, English that is built in, a language without a file,
    and a file somebody has put in the data area. The integration lists the files (data_area.py), and nothing else says which languages there are. */
 const C = new URL('../custom_components/windowlit/', import.meta.url), WWW = new URL('www/windowlit/', C), read = (f) => fs.readFileSync(f, 'utf8');
-const SV = [new URL('lang/sv.json', C), new URL('../../../hus/ut/sg-hus/lang/sv.json', import.meta.url)].find((f) => fs.existsSync(f));   // in the published repository, and where it is written
+const SV = [new URL('lang/sv.json', C), new URL('../../lang/sv.json', import.meta.url)].find((f) => fs.existsSync(f));   // in the published repository, and where it is written
 const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 globalThis.self ??= globalThis; globalThis.location ??= { href: 'https://ha.example.com/house/0' };
 let screen = '', fetched = [], packs = {}; globalThis.localStorage = { getItem: (k) => (k === 'sg_hus_sprak' && screen ? screen : null), setItem() {}, removeItem() {} };

@@ -1,8 +1,12 @@
 
 import { textSign, THREE } from "../overview.js";
+import { say } from "./lang.js";
 const NEAR = 22;
 let meter;
 
+
+/** What stands on the sign of a plant: its own name, or what it is. Its number says nothing to anybody. */
+export const plantSign = (v, id) => String(v?.nameLabel || (v?.type && say(v.type)) || id);
 
 /** A ring is drawn as near as the name is; from afar seventy rings hide the garden. While plants are moved every ring shows. All rings are one mesh, so the shader decides. */
 export function ringsNear(mat, reach) {
@@ -20,7 +24,7 @@ export function nameTags(k) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
   ringsNear(mat, () => (k._plantMove ? 1e4 : NEAR));
   for (const [id, part] of k._plantMesh || []) {
-    const v = k._plantData[id], nameLabel = String((v && v.nameLabel) || id), height = new THREE.Box3().setFromObject(part).max.y - part.position.y;
+    const v = k._plantData[id], nameLabel = plantSign(v, id), height = new THREE.Box3().setFromObject(part).max.y - part.position.y;
     const ring = new THREE.Mesh(geo, mat); ring.userData.ring = true; ring.position.y = 0.04 / part.scale.y; ring.scale.set(1 / part.scale.x, 1, 1 / part.scale.z);
     const mat2 = (meter ||= document.createElement("canvas").getContext("2d")); mat2.font = "bold 37px system-ui,sans-serif";
     const b = Math.max(320, Math.ceil(mat2.measureText(nameLabel).width) + 48);

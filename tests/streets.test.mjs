@@ -38,6 +38,11 @@ test('snow colours the streets without a bus', () => {
   const k = card({ neighbours: [HOUSE], roads: ROADS }), f = begin(around, k), c = () => found(k, 'omgivning_vag')[0].material.color.getHex(), dry = c();
   k._snow_on = true; f.instant(); assert.notEqual(c(), dry); k._snow_on = false; f.instant(); assert.equal(c(), dry); f.stop();
 });
+test('snow colours the street and the ground of a bus without neighbours, at once and with a new picture', () => {
+  let drawn = 0; const k = card({ bus: ROUTE }), b = begin(bus, k), c = () => ['omgivning_vag', 'omgivning_mark'].map((n) => found(k, n)[0].material.color.getHex()), dry = c(); k._drawNow = () => { drawn++; };
+  k._snow_on = true; b.instant(); const white = c(); assert.ok(white.every((x, i) => x !== dry[i])); assert.equal(drawn, 1); b.instant(); assert.equal(drawn, 1);
+  k._snow_on = false; b.instant(); assert.deepEqual(c(), dry); b.stop();
+});
 test('the neighbourhood is never cut to an island, and its ground ends inside the haze', async () => {
   const { readFile } = await import('node:fs/promises'), W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), scene = await readFile(new URL('fn/scene.js', W), 'utf8'), streets = await readFile(new URL('fn/streets.js', W), 'utf8'), card = await readFile(new URL('windowlit-card.js', W), 'utf8');
   assert.doesNotMatch(scene, /scen_kvarter|new THREE\.Plane\(/, 'no planes that cut the houses nearby');

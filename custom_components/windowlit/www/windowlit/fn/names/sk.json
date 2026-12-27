@@ -1,0 +1,43 @@
+{
+"as": {
+"práčov": "pranicov"
+},
+"rooms": {
+"none": "zimn(?:á|ej) záhrad~|hosťovsk(?:á|ej) (?:izb~|spáln~)|(?:izba|spálňa) (?:pre )?host(?:í|ia|ov)|hern(?:a|e|i)|technick(?:á|ej) miestnos*|záhradný dom(?:ček|čeku|ec)",
+"storage": "špajz~|komor(?:a|y|e|u|ou)|komôrk~|šatník~|šatn(?:a|e|i|u)|sklad|sklad(?:u|e|ík|isko|isku)|kôln~|kumbál~|skriň~|dieln(?:a|e|i)|odkladac* priestor*|prístrešok na náradie|drevár(?:eň|ni)",
+"garage": "garáž~",
+"sauna": "saun~",
+"kitchen": "kuchyn~|kuchyňsk(?:ý|om) kút*|kuchynsk(?:ý|om) kút*",
+"bath": "kúpeľn~|kúpeľk~|záchod~|wc|vécko|toalet(?:a|y|e|u)|sprch(?:a|y|e|ový kút)|umyvár*",
+"laundry": "pranicov*|sušiar(?:eň|ni|ne)",
+"stairs": "schodisk*|schody|schodoch",
+"office": "pracovn(?:a|e|i|u|ou)|pracovn(?:ý|á) (?:kút*|izba)|kancelári*|študovn~",
+"gym": "posilňovn~|posilovn~|fitk*|fitness*|telocvičn~|cvičebn~",
+"bedroom": "spáln~|spálničk~|detsk(?:á|ej|ú) izb~|detsk(?:á|ej|ú)(?! [a-z])|izbičk~|(?:dievčensk|chlapčensk|študentsk|rodičovsk)(?:á|ej) izb~|izb(?:a|e|u) (?:detí|syna|dcéry|rodičov|chlapcov|dievčat|bábätka|pre bábätko|pre deti)",
+"hall": "chodb~|chodbičk~|predsie[nň]*|hal(?:a|y|e|u)|vstup(?:u|ná hala)?|vchod(?:u|e)?|zádver*|závetri*|podest(?:a|e)",
+"living": "obývač*|obývac*|jedál(?:eň|ne|ni|enský kút)|televízna (?:izba|miestnosť)|spoločenská miestnosť|salón(?:u|ik)?",
+"outdoors": "teras~|balk[oó]n~|lodži*|loggi*|verand~|altán~|altánk~|pergol~|záhrad~|dvor|dvore|dvora|dvorč*|vonku|vonkajš(?:ie|ia) (?:posedenie|kuchyn~)|prístreš*|predzáhradk~"
+},
+"lamps": {
+"outdoorSpot": "reflektor*|svetlomet*",
+"outdoorLamp": "lampáš*|lucern*|(?:vonkajš*|záhradn*|pouličn*) (?:nástenn* )?(?:lamp*|svietidl*|svetl*|osvetleni*)",
+"list": "(?:led|sveteln*) pás*|pás*(?: s)? led|led lišt*",
+"lightString": "(?:sveteln*|vianočn*|led) (?:reťaz*|girland*)|reťaz*|girland*|vianočn* (?:svetielk*|svetl*|osvetleni*)|svetielk*",
+"floorLamp": "stojac*|stojanov*|podlahov*|lampa na podlahe",
+"tableLamp": "stoln* (?:lamp*|svietidl*|svetl*)|stolov* lamp*|lampičk*|nočn* (?:lamp*|svetl*)|čítaci* lamp*|(?:lampa|svetlo) (?:na|pri) (?:písac* |nočn* )?stol*",
+"wallLamp": "nástenn*|(?:lampa|svetlo) na stene|aplik[ay]",
+"spot": "bodov*|spot*|zapusten*|zápustn*|podhľadov*",
+"lightBulb": "stropn*|luster*|lustr*|závesn*|plafon*|visiac*|horné svetlo|na strope"
+},
+"machines": {
+"none": "fén*|sušiak*|sušičk(?:a|y|u) (?:vlasov|rúk|na (?:vlasy|ruky|ovocie)|ovocia)|digestor*|odsávač*|drez*|kôš*|koš*|pranicov*|šnúr*|miestnos*|odkvapk*|žehl*",
+"both": "práčk(?:a|y|u|ou)(?: so?)? sušičk*|kombinovan* práčk*",
+"dish": "umývačk*",
+"washer": "práčk*",
+"dryer": "sušičk*",
+"micro": "mikrovln*",
+"oven": "rúr(?:a|y|u|e|ou)|šporák*|sporák*",
+"freezer": "mrazni[čc]*|mrazák*|mraziak*|mraziac* box",
+"fridge": "chladni[čc]*|ľadni[čc]*|minibar"
+}
+}

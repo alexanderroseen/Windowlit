@@ -52,11 +52,16 @@ test("the list of features has every feature and the right number", async () => 
  * guide, or under a reason why no guide needs it. Is this red for a line you have written? Say it in the guide where the reader looks, and add the line here. */
 const NEWS = {
   "HOWTO-DRAWING.md": {
+    "In a house on a slope both floors can have a door": ["A house with a basement knows"], "A floor is called what it is called in Home Assistant": ["A floor has the same name everywhere"],
     "**Angle (degrees)**": ["A wall and north can have any angle"],
     "They can stand edge to edge": ["A door and a window can stand edge to edge"],
     "Drag a wall and the rooms beside it follow": ["Drag a wall and the rooms"],
+    "Once the drawing is shown, that choice is under": ["**Draw the house** is calmer"],
+    "The length of each wall is written beside it": ["The measures in the drawing no longer"],
     "The tool stays open and your drawing is kept": ["The drawing tool stays open when"],
     "A home from Sweet Home 3D, `.sh3d`": ["More files can become your drawing"],
+    "What Windowlit does not know in a drawing is kept": ["A drawing from a file keeps", "A car or a locked thing"],
+    "a door or a window no longer fits": ["You are told when a door"],
     "Windowlit looks at what is in the file and opens the right tool": ["One way in for what"],
     "## Several houses": ["With several houses, each one"],
     "**Draw rooms from my areas …**": ["A first home out of your areas"],
@@ -66,11 +71,17 @@ const NEWS = {
   },
   "docs/WALLS-AND-ROOF.md": {
     "under **Lock, seen from outside**": ["A garage door can have a lock"],
+    "A roof from a file can have a shape of its own": ["A roof with a shape of its own"],
+    "**The break is above the walls (cm)**": ["Three more roofs under"],
+    "In **Walls under the roof (cm)**, write how high": ["A house with one and a half floors"],
+    "A railing is drawn by itself along the open edge": ["A loft: where a room upstairs"],
+    "The rest gets a flat roof": ["An upper floor over a part of a room"],
     "**Edge round the roof: height (cm), 0 for none**": ["A roof can have an edge"],
     "**Top of the roof above the ceiling (cm)**": ["A flat roof can lie higher"],
     "**Joints in the facade: distance (cm), 0 for none**": ["A facade can have lying joints"],
     "**Look of the door**": ["A door has a look"],
     "**Glass with posts**": ["A wall can be glass"],
+    "a roof that falls away from it": ["A new shed, carport or patio roof"],
     "A narrow strip works too": ["Another floor in a part of a room can be a narrow"],
     "**Colour or boards towards …**": ["A room can have its own floor"],
     "**Choose several walls …**": ["Choose the facade in pictures"],
@@ -78,17 +89,37 @@ const NEWS = {
     "**Custom-shape window**": ["Windows of six shapes"],
   },
   "docs/PLOT.md": {
+    "the weather of the last ten days": ["Snow on the ground in 3D and in the screensaver"],
+    "**Draw along an edge** shows every eaves": ["**Draw along an edge**"],
     "choose **Cleared** or **The snow stays**": ["Choose for each surface on the plot"],
+    "**Along a line**": ["The ground can be drawn in several levels"],
+    "**Floor above the ground (cm)**": ["Choose how far the floor of the house"],
     "are shown cleared": ["A driveway and a path that are cleared"],
     "lights the tree or shrub it stands by": ["A garden spotlight lights"],
     "**Name (optional)**": ["A tree has a name"],
+    "the crown is as wide as is usual for the species": ["A tree is as wide and as high"],
     "**The plant, or a sensor in the soil**": ["A tree can be one of the plants"],
     "**Lamp at the tree**": ["A tree has its lamps"],
     "A deck has its own **Colour**": ["A deck has a colour"],
+    "lays it along the eaves of the nearest roof": ["A string light is laid round"],
+    "A smart plug can be chosen too": ["A light string in a smart plug"],
+    "Let go of a lamp over a plant": ["Let go of a garden spotlight over"],
   },
   "docs/FURNISH.md": {
+    "only its door opens": ["With **Reacts to**, only the door of a fridge"],
+    "**Round the whole ceiling**": ["A light strip can follow the edges"],
+    "A tap on a car, a charger, a heat pump, a hot tub or an appliance shows a card": ["Tap a car, a charger, a heat pump"],
+    "it drives out along the driveway": ["A connected car drives out"],
+    "**When it stands there**": ["A thing in the house or the garden can be there"],
+    "**Add a second place**": ["A thing can have two places"],
+    "It is read as one car with two places": ["A car that a drawing from a file has"],
     "Deck edge light": ["Lamps for the deck"],
+    "drag a shape straight into the picture": ["Drag a thing straight out"],
+    "follows the wall you point at, also up and down": ["What hangs on a wall follows"],
+    "goes to the table you point at": ["A lamp or a vase that is dragged"],
+    "on a smart wall switch or in a smart plug": ["A lamp on a smart wall switch"],
     "also understands the language of Home Assistant": ["Search for furniture in Dutch"],
+    "German or Portuguese": ["The catalogue can be searched in Portuguese"],
     "The tool stays open for the next thing": ["When you add one thing after"],
     "Motion sensor on a wall, in a corner or on the ceiling": ["Motion sensors for the wall"],
     "A chair under a table and a curtain behind a sofa are left alone": ["A chair under a table"],
@@ -104,6 +135,13 @@ const NEWS = {
   },
   "docs/3D-MODEL.md": { "Windowlit finds the storeys, walls and rooms": ["A whole house as a finished 3D model"], "follow Home Assistant when they are objects of their own": ["Doors, windows, garage doors and blinds in your own"] },
   "docs/3D-VIEW.md": {
+    "**Rooms apart** moves the rooms": ["**Rooms apart**: the rooms of the floor"],
+    "with all floors apart the basement stands on the lawn": ["**All floors apart** works in a house with a basement"],
+    "a basement with a door on the low side of a slope leads out to the garden": ["**Walk around** works in a house with a basement"],
+    "In a thunderstorm it lights up softly": ["In a thunderstorm the sky"],
+    "**Layers → Aircraft** shows": ["See the aircraft that fly past"],
+    "**Layers → What turned on the light** is off": ["See what turned on a light"],
+    "**Automation → Choose a sensor and a light**": ["Tap a sensor and then a light"],
     "The house fills the screen, with only": ["On a phone the house in 3D has"],
     "The panel starts folded away under its tabs": ["On a phone the panel lets go of a room"],
     "Tap a garage door, a blind or a lock": ["Tap a garage door, a blind or a lock"],
@@ -123,6 +161,7 @@ const NEWS = {
     "**Why did it turn on?**": ["For administrators: why did it turn on"],
   },
   "docs/CLIMATE-AND-ENERGY.md": {
+    "**Colour by price**": ["**Where the power goes** can show the price"],
     "### The price hour by hour": ["The price of electricity by the hour"],
     "### When it is cheapest to charge": ["When it is cheapest to charge"],
     "### See it charge": ["Where the power goes follows the electricity to the car"],
@@ -131,8 +170,14 @@ const NEWS = {
     "such as the electricity meter, the solar panels or the home battery": ["The signs of the electricity meter"],
     "water and gas": ["Water and gas by the hour"],
     "**The air in the rooms**": ["The air of each room"],
+    "**Layers → Warmth and air** is off until": ["See which way warm air goes between the rooms"],
   },
   "docs/COLOURS.md": {
+    "**Another theme in the evening** changes": ["Another colour theme in the evening"],
+    "A slow screen draws the house a little softer while you turn it": ["On a screen where the 3D view is slow"],
+    "the shortest way to the plot boundary": ["**Sketch** also has measures outdoors"],
+    "there are fewer lines, and if the screen is still too slow": ["Focus, Neon and Sketch now show the house"],
+    "or open **More → Settings** on the dashboard": ["The dashboard has its own settings"],
     "One card can have colours of its own": ["Each card can have colours of its own"], "colour only the menus": ["**Colours** says which themes"],
     "**Time of day** follows the sun": ["The house can always be shown as at night"],
     "| **Graphite** |": ["Choose the colours: Graphite"],
@@ -154,13 +199,16 @@ const NEWS = {
   },
   "docs/SETTINGS.md": { "English and Swedish are included": ["Swedish is included"], "metres from the station": ["A robot mower that tells its place"] },
   "docs/PROBLEMS.md": {
+    "If you use **Save only what changed**": ["Windowlit can save only what changed"],
     "**Settings → Advanced → Measure all screens for a day**": ["**Settings → Advanced → Measure all screens"],
     "draws a picture of every room": ["Every home can draw its own pictures"],
     "says that the pictures are better": ["The edge of a deck with a string", "The evening and night pictures"],
     "names in eleven languages": ["Lamps, heights and trees are understood", "Rooms and machines are understood"],
+    "are understood in nine more": ["Rooms, lamps and machines with names in Portuguese"],
     '"Bin A" is the bin': ["The collection day is shown"],
   },
   "DASHBOARD.md": {
+    "you can add pages with any card from Home Assistant or HACS": ["Add your own pages under **More**"],
     "That question cannot be turned off": ["A lock, a gate, a door, a window or an alarm on a direct"], "If the thing changes while you are asked": ["The question on a direct button"],
     "## Only function": ["**Only function**"],
     "unfold one by one": ["Lamps that Home Assistant has as a group"],
@@ -180,12 +228,13 @@ const NEWS = {
     "Single-storey house with a deck": ["The example villa has a facade"],
   },
   "README.md": { "you see a furnished example home until you draw your own": ["Before you have drawn your home"], "your home is back as it was if you add Windowlit again": ["Windowlit can be removed"] },
-  "SCREENSAVER.md": { "**Flag day** and **flag pole** follow the country": ["Flag days for Norway"], "**Advent candles**, with the week": ["Advent candles are on from the start"], "**The bus in the picture** keeps to the left": ["The bus keeps to the left"], "**The flag on flag days**": ["Choose where the flag stands"], "A flat is shown open from above": ["In a drawn home the house fills"], "lawn mower in the picture": ["The robot mower can be shown"] },
-  "PLANTS.md": { "shows an aerial photo under the garden map": ["The garden map can show an aerial photo"], "the map shows it, with your house": ["The plant map shows the whole plot"], "The months follow where you live": ["The care advice of the plants"], "The hours of sun are counted for the summer where you live": ["The plant map counts the hours of sun"] },
-  "NETWORK.md": { "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
+  "SCREENSAVER.md": { "## Let an automation show something": ["Automations can show a room", "An automation can show a theme on a screen"], "## Over whichever page is open": ["The house in 3D can come up as a screensaver"], "**Flag day** and **flag pole** follow the country": ["Flag days for Norway"], "**Advent candles**, with the week": ["Advent candles are on from the start"], "**The bus in the picture** keeps to the left": ["The bus keeps to the left"], "**The flag on flag days**": ["Choose where the flag stands"], "A flat is shown open from above": ["In a drawn home the house fills"], "lawn mower in the picture": ["The robot mower can be shown"] },
+  "PLANTS.md": {
+    "A plant without a name has its kind on the sign": ["A plant without a name of its own"], "shows an aerial photo under the garden map": ["The garden map can show an aerial photo"], "the map shows it, with your house": ["The plant map shows the whole plot"], "The months follow where you live": ["The care advice of the plants"], "The hours of sun are counted for the summer where you live": ["The plant map counts the hours of sun"] },
+  "NETWORK.md": { "The example home has a made-up Wi-Fi": ["The example homes have a Wi-Fi and a Zigbee"], "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
 };
 const NO_GUIDE = {
-  "a fault that is gone: it is as the reader already expects": ["The dots of the rooms no longer", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
+  "a fault that is gone: it is as the reader already expects": ["The roof of a low part of the house ends", "The handrail of a balcony has", "A house in the shape of an L with one gable", "The street and the ground round the plot turn white", "Lamps that are lit outdoors are counted", "Without a chosen sun entity", "When no lock, door or alarm sensor answers", "What is **Good to know** about a plant", "In **Sketch** the lines of the network maps", "**Save placement** under", "The performance meter no longer", "The sign of a room upstairs", "On a wall tablet the list on Home", "In the light **Sketch** theme a nearly black floor", "The buttons for the floors of the house are", "The screens for a child and a babysitter no longer", "A curtain, a door or a lid that is connected", "The sign **Open** at a door", "**Show full drawing** shows the whole plot", "The roof of the garage in the show home", "The list of rooms under **Search**", "The walls round the windows", "**Wi-Fi network** and **Zigbee network** under", "The advice about the Wi-Fi no longer", "A symbol, a sign or a glow near", "When the vacuum cleans **Living room**", "**Move** no longer shows two empty", "On a screen for a babysitter or a child", "**Custom surfaces** works again", "On a screen for a child or a babysitter, a house", "On a phone, **Outside** and **2D** no longer", "In the dark **Sketch** theme a room", "Sketch comes up faster", "The dots of the rooms no longer", "An open window has a sash", "The light in a tree goes away", "The hours of sun in each room, and a season", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
     "When the weather source is silent", "The lock of the front door is found", "Restoring an earlier point can always", "A bus route drawn on another", "When Home Assistant is busy for a moment", "Security overview says when a camera", "The power of the house is right", "The dark screen wakes with Tab", "The next departure is right",
     "**On without motion** no longer warns", "On a phone you pull the menu", "A choice in the menus of the 3D view",
     "On a phone the plot goes on", "A tree lit by a spotlight", "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
@@ -195,6 +244,7 @@ const NO_GUIDE = {
     "Signs in the 3D view no longer", "On a phone the row of layers", "A failed save says so", "Rooms on the second floor", "On a phone the panel folds", "Light under kitchen units", "The evening pictures look", "Pinch to zoom works",
     "South of the equator", "Temperature, wind and limits", "The house is no longer grey", "On a phone the picture stops", "The weather in the quick card", "On a phone the search", "A long line wraps", "When the thermometer you chose", "A lamp that is drawn but",
   ],
+  "it follows by itself: nothing to choose": ["The flag in the screensaver follows"],
   "faster or lighter by itself: nothing to choose": [
     "The first view after an installation", "The card does less than half the work", "A thing is saved in about half", "Lighter for the tablet", "Broad-leaved trees", "Power, light level and signal", "About a third fewer", "While the house loads", "It has less than half", "The house is no longer loaded",
     "The house model and other large files", "The 3D card reads 76 kB",
@@ -229,6 +279,52 @@ function gaps(lines) {
   return bad;
 }
 
+/* Every feature has a guide. Its name in FEATURES.md leads to the heading, and these words stand under that heading. Is this red for a feature you have made? Say in a guide how to
+ * use it, let its name in FEATURES.md lead there, and add the words here. */
+const SAID = {
+  everythingOk: "in plain words what needs you", atHome: "who is home, and whether the car is", find: "| **Search** |", ga: "**Walk around**", bus: "**Draw the bus route**", robots: "**Ride along**", pets: "**Pets**",
+  show: "**Devices**", places: "shortcuts to your rooms", idle: "**Idle and doorbell**", vilavrid: "**Rotate the house when idle**", isOpen: "**Layers → Open**", goodnight: "**Good night** button", barnvakt: "**Babysitter**",
+  time: "**Time travel**", pattern: "**Make automation**", "point-automation": "**Automation → Choose a sensor and a light**", weather: "**Weather**", climate: "**Indoor climate**", energy: "how much the house uses", cameras: "Cameras are found by themselves", plants: "**Plants – names and info**",
+  plotBoundary: "**Plot boundary**", lawn: "**Layers → Mowing border**", zigbee: "**Layers → Zigbee devices**", rorligt: "Curtain, blind", relocateLamps: "**Move**", network: "**Wi-Fi network**", "lamp-trail": "**Layers → What turned on the light**", "air-trails": "**Layers → Warmth and air**", aircraft: "**Layers → Aircraft**", sensors: "**Shopping list**",
+  planera: "**Rethink**", items: "**Add object**", designer: "drawing tool", export: "**File and export**", sun: "**Real sun**", season: "**Season**", tips: "**How to control the view**", roomName: "**Room names**",
+  visanar: "**Show only when**", compass: "The compass", throughWall: "**See through walls**", surroundings: "**The neighbourhood → Fetch the neighbourhood**", tree: "trees and bushes", photo: "**Photo mode**",
+  surfaces: "**Plan → Custom surfaces**", bildlage: "**Show as images**", prestanda: "**Performance meter**",
+};
+/** What stands under a heading, to the next one that is as large or larger. null: there is no such heading. */
+function under(s, hash) {
+  let size = 0; const out = [];
+  for (const l of plain(s).split("\n")) { const h = l.match(/^(#{1,6}) (.+)$/); if (h && size && h[1].length <= size) break; if (h && !size && anchor(h[2]) === hash) size = h[1].length; if (size) out.push(l); }
+  return size ? out.join("\n") : null;
+}
+/** The features without a guide, in words that say what to do. */
+function noGuide(features, list) {
+  return features.flatMap(({ id, nameLabel }) => {
+    const row = list.split("\n").find((l) => l.endsWith(`| \`${id}\` |`)), to = row?.match(/^\| \[([^\]]+)\]\(([^)#]+)#([^)]+)\) \|/), say = (what) => [`${id} (${nameLabel}): ${what}`];
+    if (!to) return say("has no guide. Say in a guide how to use it, and let its name in FEATURES.md lead to the heading");
+    if (to[1].replace(/ \(admin\)$/, "") !== nameLabel) return say(`is called "${to[1]}" in FEATURES.md`);
+    const part = text.has(new URL(to[2], ROOT).href) ? under(text.get(new URL(to[2], ROOT).href), to[3]) : null;
+    if (part == null) return say(`${to[2]}#${to[3]} is no heading in a guide`);
+    return !SAID[id] ? say("write in SAID which words in the guide are about it") : part.includes(SAID[id]) ? [] : say(`${to[2]}, under #${to[3]}, no longer says ${SAID[id]}`);
+  });
+}
+
+test("every feature is described in a guide", async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { FEATURES, LAYER_TEXT, BASE_VIEW } = await import(new URL("functions.js", WWW)), list = text.get(new URL("FEATURES.md", ROOT).href);
+  assert.deepEqual(noGuide(FEATURES, list), []);
+  assert.deepEqual(Object.keys(SAID).filter((id) => !FEATURES.some((f) => f.id === id)), [], "no such feature any more");
+  // The column Where says the way to it, and Plan and Explore are looked for in the test of the menus.
+  const layers = [...Object.values(LAYER_TEXT).map((x) => x[0]), ...BASE_VIEW.map((x) => x.nameLabel)];
+  assert.deepEqual([...list.matchAll(/ \| Layers → ([^|]+?) \| /g)].map((m) => m[1]).filter((x) => !layers.includes(x)), []);
+  // A made-up feature is found, in all the ways it can be without a guide.
+  const kite = { id: "kite", nameLabel: "Fly a kite" }, row = (name) => `| ${name} | It flies. | Layers | light | on | on | on | \`kite\` |`;
+  assert.match(noGuide([kite], list).join(), /^kite \(Fly a kite\): has no guide/);
+  assert.match(noGuide([kite], row("Fly a kite")).join(), /has no guide/, "a row in the list is no guide");
+  assert.match(noGuide([kite], row("[Fly a kite](docs/PLOT.md#fly-a-kite)")).join(), /is no heading in a guide/);
+  assert.match(noGuide([kite], row("[Fly a kite](docs/PLOT.md#a-deck)")).join(), /write in SAID/);
+  assert.match(noGuide([{ id: "ga", nameLabel: "Walk around" }], "| [Walk around](docs/PLOT.md#a-deck) | x | x | x | x | x | x | `ga` |").join(), /no longer says \*\*Walk around\*\*/);
+});
+
 test("everything new is in a guide, or there is a reason why not", async () => {
   const lines = news(await readFile(new URL("CHANGELOG.md", ROOT), "utf8")); assert.ok(lines.length > 170, `${lines.length} lines`);
   assert.deepEqual(gaps(lines), []);
@@ -239,25 +335,33 @@ test("everything new is in a guide, or there is a reason why not", async () => {
 /* The buttons in the steps. A bold word under these headings is a text on the screen, and has to be a whole text of its own in one of the files that draw that part. "" is what
  * stands above the first heading. Red after you have given a button a new name? Write the new name in the guide. A new heading with steps? Say here which files draw it.
  * Not a button, and not looked for: a bold word that ends with a colon, a full stop or a question mark. */
-const HOUSE = ["mode-bar.js", "planning-sheet.js", "drawer.js"], ELSEWHERE = ["Settings → System → General", "Energy dashboard"];   // Home Assistant's own
+const HOUSE = ["mode-bar.js", "planning-sheet.js", "drawer.js"], ELSEWHERE = ["Settings → System → General", "Energy dashboard", "Settings → Devices & services → Windowlit → Configure", "Entities"];   // Home Assistant's own
 const STEPS = {
   "docs/WALLS-AND-ROOF.md": {
     "": HOUSE, "Glass walls": ["drawer-doors.js"], "How a door looks": ["drawer-doors.js", "drawer-openings.js"], "Facade": ["drawer-materials.js", "planbuild-materials.js", "drawer-edges.js", "drawer.js", "measure-guide.js"],
-    "The wall towards a room": ["drawer-surfaces.js", "mode-bar.js", "planning-sheet.js"], "Floors": ["drawer-surfaces.js", "planbuild-materials.js"], "Roof": ["drawer.js", "drawer-roof.js", "drawer-edges.js", "../windowlit-card.js"],
+    "The wall towards a room": ["drawer-materials.js", "drawer-surfaces.js", "mode-bar.js", "planning-sheet.js"], "Floors": ["drawer-surfaces.js", "planbuild-materials.js"], "Roof": ["drawer.js", "drawer-roof.js", "drawer-edges.js", "../windowlit-card.js"],
   },
   "docs/PLOT.md": {
-    "": [...HOUSE, "drawer-outdoor.js"], "What you can draw": ["drawer-outdoor.js", "drawer-green.js", "drawer-edges.js", "drawer-borders.js"], "Where the snow is cleared": ["drawer-outdoor.js", "weather-layer.js"],
+    "": [...HOUSE, "drawer-outdoor.js"], "What you can draw": ["drawer-outdoor.js", "layers.js", "../functions.js", "drawer-heights.js", "drawer-green.js", "drawer-edges.js", "drawer-borders.js"], "How high the house stands": ["drawer.js", "drawer-body.js"], "Where the snow is cleared": ["drawer-outdoor.js", "weather-layer.js", "../../../strings.json"],
     "A deck": ["drawer-outdoor.js", "mode-bar.js", "planning-sheet.js"], "A kerb": ["drawer-outdoor.js", "drawer-green.js", "drawer-edges.js"], "A tree of your own": ["drawer-outdoor.js", "drawer-green.js"],
-    "The houses around you": ["drawer-outdoor.js", "layers.js", "../functions.js"], "Outdoor lights": ["drawer-outdoor.js", "lamp-models.js"],
+    "The houses around you": ["drawer-outdoor.js", "layers.js", "../functions.js"], "Outdoor lights": ["drawer-outdoor.js", "lamp-follow.js", "lamp-items.js", "lamp-models.js", "planning-sheet.js", "string-lights.js", "string-shape.js", "panel.js"],
   },
   "docs/FURNISH.md": {
-    "": [], "Add something": ["mode-bar.js", "planning-sheet.js", "furnish-module.js", "furnish-catalogue.js", "catalog.json"], "Move, copy or remove it": ["mode-bar.js", "planning-sheet.js", "furnish-module.js"],
-    "At the height you choose": ["wall-items.js", "furnish-module.js"], "Connect it to a device": ["lamp-items.js"], "Try before you buy": ["mode-bar.js", "planning-sheet.js", "planning.js"], "Use a model of your own": ["furnish-module.js"],
+    "": [], "Add something": ["mode-bar.js", "planning-sheet.js", "furnish-module.js", "furnish-catalogue.js", "catalog.json"], "Move, copy or remove it": ["mode-bar.js", "planning-sheet.js", "furnish-module.js", "move-mode.js"],
+    "At the height you choose": ["wall-items.js", "furnish-module.js"], "A strip of light along an edge": ["indoor-edges.js", "string-lights.js", "lamp-corner.js", "mode-bar.js", "planning-sheet.js", "lamps3d.js", "../windowlit-card.js"], "Only a part of the year": ["item-season.js"], "Two places": ["two-places-form.js"], "Connect it to a device": ["lamp-items.js", "rule-fields.js"], "Try before you buy": ["mode-bar.js", "planning-sheet.js", "planning.js"], "Use a model of your own": ["furnish-module.js"],
     "Tips": ["mode-bar.js", "planning-sheet.js", "restore.js"],
   },
-  "docs/3D-VIEW.md": { "The sun on a day": ["mode-bar.js", "mode-sheet.js", "sun.js", "sun-day.js"] },
-  "docs/CLIMATE-AND-ENERGY.md": { "Electricity, water and gas": ["mode-bar.js", "energy.js", "dashboard-energy.js", "dashboard-more.js", "energy-cost-view.js", "ui/price-bars.js", "settings.js", "sign-choice.js"], "The electric car": ["mode-bar.js", "planning-sheet.js", "catalog.json", "lamp-items.js", "energy.js", "dashboard-energy.js", "energy-cost-view.js", "dashboard-more.js"] },
-  "DASHBOARD.md": { "Only function": ["quick-model.js", "quick-editor.js", "dashboard-editor.js"] },
+  "docs/3D-VIEW.md": {
+    "The sun on a day": ["mode-bar.js", "mode-sheet.js", "sun.js", "sun-day.js"], "The robot vacuum and the mower": ["mode-bar.js", "robots.js", "ride-along.js", "layers.js", "../functions.js"],
+    "The bus on the street": ["mode-bar.js", "bus.js", "bus-draw.js"],
+  },
+  "docs/SECURITY.md": { "Cameras": ["mode-bar.js", "cameras.js", "planning-sheet.js", "sensors.js"], "Where a sensor is missing": ["mode-bar.js", "planning-sheet.js", "sensors.js"] },
+  "NETWORK.md": {
+    "The Wi-Fi map": ["mode-bar.js", "planning-sheet.js", "network.js", "../windowlit-card.js"], "Find one device": ["network-show.js", "network.js"],
+    "The Zigbee map": ["mode-bar.js", "planning-sheet.js", "network.js", "layers.js", "../functions.js", "../windowlit-card.js"],
+  },
+  "docs/CLIMATE-AND-ENERGY.md": { "The heat balance": ["mode-bar.js", "climate.js", "heat.js"], "Electricity, water and gas": ["mode-bar.js", "energy.js", "dashboard-energy.js", "dashboard-more.js", "energy-cost-view.js", "ui/price-bars.js", "settings.js", "sign-choice.js"], "The electric car": ["mode-bar.js", "planning-sheet.js", "catalog.json", "lamp-items.js", "energy.js", "dashboard-energy.js", "energy-cost-view.js", "dashboard-more.js"] },
+  "DASHBOARD.md": { "Only function": ["quick-model.js", "quick-editor.js", "dashboard-editor.js"], "The 3D card": ["editor.js", "settings.js", "layers.js"], "Settings of the whole dashboard": ["dashboard-editor.js"] },
 };
 /** A text without what changes in it: "Floor in part {n}" and "Floor in part 1" are the same, and so are "Hidden items ({n})" and "Hidden items". */
 const same = (s) => (s.length > 120 ? "" : s.replaceAll("&amp;", "&").replace(/\{\w+\}/g, "…").replace(/(?<=\p{L}) \d+$/u, " …").replace(/ \(…\)$/, "").replace(/[\s…]+$/, "").trim());   // longer than that is no button
@@ -293,7 +397,8 @@ const PLACES = {
   },
   "docs/FURNISH.md": {
     "Add something": { "Plan": 2, "Add": 3, "Search objects": 2, "Add object": 2 },
-    "Move, copy or remove it": { "Plan": 2, "Add": 3, "Cancel": 4, "Copy": 3, "Remove": 3, "Save": 2, "Edit objects": 2, "Move": 2, "Replace …": 4, "Hide": 2 },
+    "Move, copy or remove it": { "Plan": 2, "Add": 3, "Cancel": 4, "Copy": 3, "Remove": 3, "Save": 2, "Edit objects": 2, "Move": 2, "Rings in": 1, "Replace …": 4, "Hide": 2 },
+    "Connect it to a device": { "Remove the link": 2 },
     "At the height you choose": { "Height above the floor (cm)": 2, "Height above the ground (cm)": 2, "Height above the deck (cm)": 2 },
     "Try before you buy": { "Plan": 2, "Measure": 2 },
     "Use a model of your own": { "Custom 3D model (.glb) …": 2 },
@@ -302,11 +407,22 @@ const PLACES = {
   "docs/3D-VIEW.md": {
     "The sun on a day": { "Explore": 2, "Play the day": 2 },
   },
+  "docs/SECURITY.md": {
+    "Cameras": { "Live": 2, "Plan": 2, "Camera coverage": 2 },
+    "Where a sensor is missing": { "Plan": 2, "Camera coverage": 2, "Motion coverage": 2 },
+  },
+  "NETWORK.md": {
+    "The Wi-Fi map": { "Plan": 2, "Network": 2, "Wi-Fi network": 2, "Move nodes": 2, "Coverage": 2 },
+    "The Zigbee map": { "Plan": 3, "Network": 2, "Zigbee network": 2, "Layers": 3, "Zigbee devices": 3 },
+  },
   "docs/CLIMATE-AND-ENERGY.md": {
+    "The heat balance": { "Save": 2 },
     "Electricity, water and gas": { "More": 3, "Electricity": 3, "Settings": 5, "Today": 6 },
     "The electric car": { "Plan": 2, "Electricity": 3, "kWh": 3, "Save": 2 },
   },
   "DASHBOARD.md": {
+    "The 3D card": { "Start view": 2, "Colours of this card": 2, "Motion and transitions": 2, "Weather": 2, "Bus departures": 2, "Settings": 5 },
+    "Settings of the whole dashboard": { "Calendars": 2, "Light scenes": 2, "More": 2 },
     "Only function": { "Only function": 2, "Colour theme": 4, "Time of day": 4, "Weather, sun and moon": 2, "Effects": 2 },
   },
 };
@@ -353,7 +469,7 @@ test("the ways through the menus are there: Plan, Explore and what stands in the
   const names = async (f, from) => { const s = await readFile(new URL("fn/" + f, WWW), "utf8"); return [...s.slice(s.indexOf(from)).matchAll(/\{ id: "\w+", ik: "[^"]+", g: "[^"]+", nameLabel: "([^"]+)"/g)].map((m) => m[1]); };
   const menus = { Plan: await names("planning-sheet.js", "const TABS"), Explore: await names("mode-sheet.js", "const U_TABS") }, bad = []; let n = 0;
   assert.ok(menus.Plan.length > 8 && menus.Explore.length > 5);
-  for (const [href, s] of text) for (const [, way] of href.endsWith("CHANGELOG.md") ? [] : plain(s).matchAll(/\*\*((?:Plan|Explore) → [^*\n]+)\*\*/g)) {
+  for (const [href, s] of text) for (const [, way] of href.endsWith("CHANGELOG.md") ? [] : plain(s).matchAll(/(?:\*\*|\| )((?:Plan|Explore) → [^*|,\n]+?)(?=\*\*| \||, )/g)) {
     n++; const [menu, row] = way.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").split(/\s*→\s*/); if (!menus[menu].includes(row)) bad.push(`${href.slice(ROOT.href.length)}: ${way}`);
   }
   // A row with start opens its tool at once, so there is no button of the same name to press after it.
