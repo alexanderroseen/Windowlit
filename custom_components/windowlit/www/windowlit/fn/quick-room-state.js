@@ -4,7 +4,7 @@
 import { t, byName } from "./lang.js";
 import { dom, nameLabel } from "./home-status.js";
 import { canControl } from "./quick-model.js";
-import { isOn, lampName, pctOf, roomLights } from "./quick-lamp-sheet.js";
+import { DIMMEST, SAME_PCT, isOn, lampName, pctOf, placesOf, roomLights, strengthOf } from "./quick-lamp-sheet.js";
 import { roomRows, counts } from "./quick-room-list.js";
 import { EVENT_MS, MIN_H, MIN_W } from "./quick-badges.js";
 import { ZOOM_DOTS } from "./quick-dots.js";
@@ -13,16 +13,15 @@ import { restarted } from "./restart-time.js";
 import { any, classed, of, structure } from "./quick-changes.js";
 
 export const MAX_POOLS = 8;                            // light pools in the whole picture: each one is a mask the tablet has to blend
-export const DIMMEST = 0.35;                           // a lamp at 1 % still has to be seen
+export { DIMMEST };
 const CLIMATE = any(of("climate"), classed("sensor", new Set(["temperature", "humidity"])));
-const SAME_PCT = 10, SAME_COLOUR = 40;
+const SAME_COLOUR = 40;
 const GATES = new Set(["garage", "door", "gate"]), OPENINGS = new Set(["door", "window", "opening", "garage_door"]);
 
 const complete = (h) => ({ ...h, states: h?.states || {}, entities: h?.entities || {}, devices: h?.devices || {}, areas: h?.areas || {} });
 const isPlace = (l) => typeof l?.entity === "string" && Array.isArray(l.xy) && l.xy.length === 2 && l.xy.every(Number.isFinite);
 // The same home with only these entities in the registry, so that asking once per room does not go through all of it every time.
 const onlyEntities = (h, want) => { const entities = {}; for (const id in h.entities) if (want(id)) entities[id] = h.entities[id]; return { ...h, entities }; };
-const strengthOf = (pct) => (pct > 0 ? Math.round((DIMMEST + (1 - DIMMEST) * Math.min(100, pct) / 100) * 100) / 100 : 0);
 
 // colour null = the lamp does not say: use the picture's own light. white = a shade of white, no colour anyone has chosen.
 export function lampColour(S) {
@@ -55,11 +54,6 @@ export function recentEvents(hass, now = Date.now()) {
 }
 
 // ---------- the light in the evening picture ----------
-// Where the lamp stands. A lamp without a place of its own stands where a group it belongs to has been placed.
-function placesOf(h, id, placed) {
-  const own = placed.filter((l) => l.entity === id);
-  return (own.length ? own : placed.filter((l) => h.states[l.entity]?.attributes?.entity_id?.includes?.(id))).map((l) => l.xy);
-}
 function glowOf(h, lights, placed) {
   const lit = lights.filter((e) => isOn(h.states[e])).map((e) => ({ entity: e, pct: pctOf(h.states[e]), ...lampColour(h.states[e]), at: placesOf(h, e, placed) }));
   if (!lit.length) return { whole: { mode: "none", strength: 0, colour: null, white: true, pools: [] }, pools: [], partly: false };

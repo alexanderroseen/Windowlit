@@ -82,7 +82,7 @@ export function roofAbove(d, x, y, z) {
 }
 /** Points along the strips, 25 cm apart: what the light on the floor is counted from. */
 export const alongStrips = (S, x, y, z) => S.flatMap((s) => { const n = Math.max(1, Math.round(s.len / 0.25)); return Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) / n - 0.5) * s.len; return [x + s.x + Math.cos(s.v) * t, y, z + s.z - Math.sin(s.v) * t]; }); });
-function segment(m) {
+export function segment(m) {
   const g = m && m.geometry; if (!g) return null;
   if (g.userData.sides !== undefined) return g.userData.sides;
   if (m.isPoints) return (g.userData.sides = []);

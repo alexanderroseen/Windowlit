@@ -232,7 +232,7 @@ export async function demoSource(opt = {}) {
     const dx = DRAWN_CENTRE[0] - (Math.min(...xs) + Math.max(...xs)) / 2, dz = DRAWN_CENTRE[1] - (Math.min(...zs) + Math.max(...zs)) / 2;
     storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f, ...(f.entity ? {entity: f.entity} : {}) }]));
   }
-  const follower = new Map();
+  const follower = new Map(); let together = null;   // the players that play together while the layer for music is on
   const listener = new Set();
   const error = (t) => { const e = new Error(t); e.code = t === "Unauthorized" ? "unauthorized" : "unavailable"; return e; };
 
@@ -326,7 +326,7 @@ export async function demoSource(opt = {}) {
     return out;
   }
   const IDLE = { light: "off", binary_sensor: "off", lock: "locked", cover: "closed", person: "home", vacuum: "docked" };
-  const ownHistoryLog = new Map();
+  const ownHistoryLog = new Map(); let walked = [];   // the sensors somebody walks past while the layer for it is on
   function historyLog(m) {
     const from = Date.parse(m.start_time), to = m.end_time ? Math.min(Date.parse(m.end_time), Date.now()) : Date.now(), attr = m.no_attributes === false, out = {};
     const sek = (t) => t / 1000;
@@ -479,6 +479,18 @@ export async function demoSource(opt = {}) {
     assignServiceReply(nameLabel, fn) { serviceReply.set(nameLabel, fn); },
     /** What flies past now. The layer (fn/aircraft.js) tells it while somebody looks, and nothing moves otherwise. */
     aircraft(of) { const s = P && P.aircraft && S[P.aircraft.sensor]; if (!s) return; const list = of(P.aircraft.flights); s.state = String(list.length); s.attributes.flights = list; s.last_changed = s.last_updated = new Date().toISOString(); changed(); },
+    /** Two players of the example home play the same in a group while somebody looks at the layer (fn/music-trails.js), and are as they were afterwards. What somebody did with one meanwhile stays. */
+    music(on) {
+      if (!P || on === !!together) return; const ids = Object.keys(S).filter((id) => id.startsWith("media_player.")).sort((a, b) => (S[b].state === "playing") - (S[a].state === "playing")).slice(0, 2); if (ids.length < 2) return;
+      if (on) { together = ids.map((id) => [id, S[id].state, S[id].attributes]); for (const id of ids) { S[id].state = "playing"; S[id].attributes = { volume_level: 0.4, ...S[id].attributes, group_members: [...ids] }; } }
+      else { for (const [id, state, attributes] of together) { if (S[id].state === "playing") S[id].state = state; const now = S[id].attributes; S[id].attributes = { ...now }; for (const k of ["group_members", "volume_level"]) if (k === "group_members" || (!(k in attributes) && now[k] === 0.4)) delete S[id].attributes[k]; } together = null; }
+      for (const id of ids) S[id].last_changed = S[id].last_updated = new Date().toISOString(); changed();
+    },
+    /** Somebody walks past these sensors of the example home, one after another, while the layer (fn/motion-trail.js) is on. Only the history says it, and null takes it away. */
+    walk(ids) {
+      for (const id of walked) ownHistoryLog.delete(id); walked = P && ids ? ids.filter((id) => S[id] && !ownHistoryLog.has(id)) : []; const at = (min) => (Date.now() - min * 6e4) / 1000;
+      walked.forEach((id, i) => { const min = 2 * (walked.length - i); ownHistoryLog.set(id, [{ s: "off", lu: at(60) }, { s: "on", lu: at(min) }, { s: "off", lu: at(min - 0.5) }]); });
+    },
     assignSun(el, az) { sun = [el, az]; },
     assignSnow(v) { snow = !!v; },
 

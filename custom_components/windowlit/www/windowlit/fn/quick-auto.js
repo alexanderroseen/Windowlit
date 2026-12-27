@@ -42,7 +42,8 @@ function hash(s) {
 export async function signature(k) {
   const saved = await Promise.all(SEEN.map(async (n) => { const v = await k._readOut(n), x = v == null || !KEEP[n] ? v : KEEP[n](v); return x == null || (typeof x === "object" && !Object.keys(x).length) ? null : x; }));
   const rooms = (k._data || {}).room || [], cut = seenRooms(rooms).size < rooms.filter((r) => Array.isArray(r.box)).length ? "one storey " : "";   // drawn with every storey in one picture before: once more
-  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : ""));
+  const lines = k._lampM || k._lampFm ? (await import("./quick-render.js")).hasLines(k) : false;   // saved before the pictures knew where a strip runs: once more, and only in a home that has one
+  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + (lines ? "lines" : "") + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : ""));
 }
 
 const job = (v) => { const o = obj(v); return { ...o, pending: o.pending || [], trash: o.trash || [], runs: o.runs || [] }; };

@@ -196,6 +196,34 @@ Signs with values are chosen in another place: **Settings → Appearance → 3D 
 
 **Start mode** at the bottom sets many layers at once: **Simple**, **Standard** or **Everything**. Every feature is listed in [Features](../FEATURES.md).
 
+### Music between the rooms
+
+**Layers → Music between the rooms** is off until somebody chooses it. A speaker or a TV that plays then has soft waves round it, where it stands. They reach further and are clearer when the volume is higher. A player that does not say its volume has small, faint waves.
+
+- **No waves**: it is paused, off or muted, or its volume is zero.
+- **A trail between speakers**: they play the same in a group. It goes from the speaker that leads to each of the others.
+- **No trail**: Home Assistant does not say which speakers are together, as with Google Cast groups, or two speakers say different things.
+- **Not in the picture**: Home Assistant knows the room of a speaker but not where it stands. [Connect it to a thing in the drawing](FURNISH.md#connect-it-to-a-device), or show **Speakers** in the row **Show:** and move the symbol to its place. The panel says how many play without a place.
+
+Tap a speaker in the panel to open its player. The picture shows the waves when you look indoors, with at most six trails, and the panel says the same in words. With low picture quality there are only the words. What is played is not shown, and the waves follow the volume, not the beat: Home Assistant does not know the beat.
+
+### The way through the house
+
+**Layers → The way through the house** shows in which order the motion sensors reacted, as a trail through the doors and the stairs. It helps you see whether the sensors sit in the right places, and what moved in the night. Choose the latest **5 min**, **15 min** or **60 min**. Older parts are paler and thinner, and the panel has the same list in words, with the time by the clock of the home.
+
+It shows how people move at home, so there are limits that cannot be changed:
+
+- Only an administrator can turn it on. It is never there on a screen for a child, a babysitter or a guest, or on a fixed panel on the wall, and it goes off when the screensaver starts.
+- It is off again the next time the page is opened, and no start mode or card setting turns it on.
+- The history is read from Home Assistant when you turn it on. Nothing is saved.
+- Sensors cannot tell people apart, and nobody is named. When sensors far apart react at almost the same time a new trail begins, and the panel says that it can be several people, or an animal.
+
+- **No line between two points**: no way is known between them in the drawing, for example because a stair is missing.
+- **A sensor is missing**: Home Assistant knows its room but not where it is. [Connect it to a thing in the drawing](FURNISH.md#connect-it-to-a-device), or show **Motion** in the row **Show:** and move the symbol to its place.
+- **What does not count**: a restart of Home Assistant, a sensor that comes back after not responding, and one that has been on all the time.
+
+With reduced motion the line is still and has an arrow. With low picture quality there is only the list.
+
 ## Change the home
 
 The tools are under **Plan** and need an administrator.

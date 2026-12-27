@@ -138,3 +138,13 @@ test('the screensaver fades what is outside the plot, and the furniture is still
   k._pSam.apart(); assert.equal([...all.keys()].length, k._allMat.length, 'nothing is kept of what was taken away'); alike(picture(k), picture(plain), 'apart'); k._pSam.off = false; collect(k);
   for (const undo of all.values()) undo(); alike(picture(k), first, 'awake'); collect(k); alike(picture(k), first, 'awake and joined'); assert.equal(picture(k).calls, 2);
 });
+test('the lines a theme draws on the furniture do not make every part a draw call of its own', () => {
+  const k = home(), lines = () => { for (const m of k._pickGoal) { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()); l.name = 'look_edge'; m.add(l); } };
+  collect(k); const joined = picture(k); lines(); collect(k); alike(picture(k), joined, 'with lines'); assert.equal(picture(k).calls, joined.calls);
+  const own = new THREE.Object3D(); own.name = 'something else'; k._pickGoal[0].add(own); collect(k); assert.equal(k._pickGoal[0].material.visible, true, 'a part that carries something else is by itself, as before');
+});
+test('the lines of a drawing go on the parts of the furniture and not on the joined mesh as well', async () => {
+  const { drawnTwice } = await import(W + 'fn/scene-look.js'), k = home(); assert.equal(drawnTwice(k).size, 0, 'nothing is joined yet');
+  collect(k); const joined = [...k._pSam.groups.values()]; assert.ok(joined.length); assert.deepEqual([...drawnTwice(k)], joined.map((g) => g.me));
+  joined[0].it[0].m.name = 'dack_1'; assert.ok(!drawnTwice(k).has(joined[0].me), 'a deck gets its lines from the joined mesh only');
+});

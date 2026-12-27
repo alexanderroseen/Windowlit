@@ -4,21 +4,25 @@ Open the 3D card and choose the gear, then **Appearance**, or open **More → Se
 
 | Theme | What it looks like |
 |---|---|
-| **Graphite** | Calm grey with a warm light. This is the default |
-| **Focus** | Almost black. The house is dark with thin lines, so that what is lit stands out |
+| **Graphite** | Calm grey with a warm light, and a thin line along the top of the walls between the rooms. This is the default |
+| **Focus** | Almost black. The house is dark with thin lines, so that what is lit stands out. Go close to a room and the line round it glows out over the floor and up the walls |
 | **Neon** | Like Focus, with stronger colours |
-| **Birch** | Cool and light, or deep green in the dark |
-| **Terracotta** | Warm earth tones |
-| **Sketch** | The house as a drawing by hand: pencil on paper, or a blueprint in the dark |
+| **Birch** | Light: a pale house with a wooden roof in cool daylight. Dark: a deep green dusk with warm windows |
+| **Terracotta** | Light: limewashed walls in a low evening sun, with long shadows. Dark: clay, with the glow of a fire |
+| **Sketch** | The house as a drawing by hand: pencil on paper, with strokes in the shadows and lit lamps in crayon, or a blueprint in the dark |
+| **Aurora** | A cold blue night with green and violet northern lights over the roofs and the ground. The light of the lamps is warm against it |
+| **Gold thread** | A black house drawn with thin gold lines. Where a lamp is on, the room turns to gold |
+| **Watercolour** | The house painted on paper, with fine lines in ink. The light of a lamp is paint that has run out over the floor |
+| **Architect model** | A model in white card on a black table. Only lamps, lit windows and what needs you have a colour |
 
 - An administrator can choose a theme **for every screen in the home**. Anyone can choose another one for their own screen.
 - **One card can have colours of its own.** Open the settings of the card in Home Assistant and choose under **Colours of this card**. It is there for the 3D card, the quick card and the dashboard, where it includes the picture of the house. In YAML it is `look: birch`. That card then stays as it is when the theme of the home or the screen changes.
-- **Light or dark** follows Home Assistant until you change it. The choice is for the screen you are at, and holds for the 3D card, the quick card and the dashboard. A card with a `theme` of its own keeps it. Focus and Neon are always dark.
+- **Light or dark** follows Home Assistant until you change it. The choice is for the screen you are at, and holds for the 3D card, the quick card and the dashboard. A card with a `theme` of its own keeps it. Focus, Neon, Aurora, Gold thread and Architect model are always dark, and Watercolour is always light.
 - Sketch writes the measurements of the house over its walls, and those of a room when you come closer. Outdoors it also writes the size of each deck, the sides of the plot and the shortest way to the plot boundary. Those of the plot say *about* until you tick that the boundary is checked, in the measuring guide of the drawing tool. All measures can be turned off in the same place.
-- Focus, Neon and Sketch draw the house in their own way. In **Low** picture quality there are fewer lines, and if the screen is still too slow the house gets its ordinary look back; the theme then says so. Graphite, Birch and Terracotta colour only the menus. Each theme says which it is.
+- Focus, Neon, Sketch, Aurora, Gold thread, Watercolour, Architect model, Terracotta and Birch draw the house in their own way. In **Low** picture quality there are fewer lines, and if the screen is still too slow the house gets its ordinary look back; the theme then says so. Apart from the line along the walls, Graphite colours only the menus. Each theme says which it is.
 - **Another theme in the evening** changes the theme by itself, from sunset to sunrise or between two times by the clock at home. An automation can [show a theme on a screen](../SCREENSAVER.md#let-an-automation-show-something) for a while.
 
-The pictures on the quick card and the dashboard are drawn beforehand. After you have chosen Focus, Neon or Sketch, an administrator draws them again: **Settings → Screen → Quick card picture → Update the quick card picture**.
+The pictures on the quick card and the dashboard are drawn beforehand. After you have chosen Focus, Neon, Sketch, Aurora, Gold thread, Watercolour, Architect model, Terracotta or Birch, an administrator draws them again: **Settings → Screen → Quick card picture → Update the quick card picture**.
 
 ![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](../images/colours.webp)
 

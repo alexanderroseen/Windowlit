@@ -1,5 +1,26 @@
 # Windowlit changelog
 
+## 1.0.3
+
+- A new colour theme, **Aurora**: a cold blue night with green and violet northern lights over the roofs and the ground, and warm light where a lamp is on. The light stands still. Always dark.
+- A new colour theme, **Gold thread**: a black house drawn with thin gold lines, where a room turns to gold when a lamp is on. Always dark.
+- A new colour theme, **Watercolour**: the house painted on paper with fine lines in ink, where the light of a lamp is paint that has run. Always light.
+- A new colour theme, **Architect model**: a model in white card on a black table, where only lamps, lit windows and what needs you have a colour. Always dark.
+- **Terracotta** and **Birch** now draw the house in their own way too, light and dark. Terracotta: limewashed walls in a low evening sun with long shadows, and in the dark clay with the glow of a fire. Birch: a pale house with a wooden roof in cool daylight, and in the dark a deep green dusk. An administrator draws the pictures of the home again.
+- **Graphite**: a thin line along the top of the walls tells the rooms apart, dark by day and pale in the evening. Not with low picture quality.
+- **Sketch**: every shadow has pencil strokes, more the darker it is, and a lit lamp is coloured in with the grain of a crayon.
+- In **Sketch** and **Watercolour** the furniture is still drawn together after a lamp has been switched or something has moved. Before, every piece was drawn by itself from then on, which made the picture slower.
+- In the dark you see which rooms are lit from far away: the light of the lamps lies on the lower part of the walls too, in their own colour. Not with low picture quality.
+- **Focus** and **Neon**: go close to a room and the line round it glows out over the floor and up the walls, and from far away a faint light on the ground shows the shape of the house. In Neon the line is a tube with a white core, and the furniture is violet. In Focus, what is fine has a green of its own, not the mint of what you chose.
+- **Layers → Music between the rooms**: soft waves where music plays, and a trail from the speaker that leads a group to the others. Off until you choose it.
+- **Drawing with measures** can show **Areas and paint**: floor, walls and litres of paint for each room, on the screen and on paper.
+- **Drawing with measures** shows how each door opens, with an arrow for a sliding door and a dashed line for a garage door.
+- **Quick card**: a room where a lamp is on faintly is seen to be lit, by day too.
+- **Quick card**: a light strip, a string light or a long fitting shines along its whole shape, also round a corner. The pictures of the home are drawn again once for this.
+- Rain and snow in the screensaver are three moving layers each instead of up to 90, so that a wall tablet has less to do.
+- The names in the closed row **Tools** are in the language of the home.
+- Two cars that leave or come home at the same time no longer drive through each other: the second one waits until the way is clear.
+
 ## 1.0.2
 
 - A house with a basement knows which floor is at the ground: a deck can be built at its doors, indoors shows that floor first, and a house on a slope can have doors out from two floors. Before, the basement was taken for the ground floor.

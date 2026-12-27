@@ -20,6 +20,8 @@ import { placesOf, outline as carOutline, cutOut } from "./quick-car.js";
 import { looseCars, outOfSeason } from "./movable.js";
 import { moveThing } from "./two-places-draw.js";
 import { drawnIn } from "./two-places.js";
+import { segment, strips } from "./lamps3d.js";
+import { cornerWorld } from "./lamp-bend.js";
 
 // the pictures follow the size of the home: the whole plot from the front, the house from high above
 export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
@@ -174,10 +176,69 @@ function lampCentres(k) {
   return Object.fromEntries(Object.entries(acc).map(([e, a]) => [e, [a[0] / a[3], a[1] / a[3], a[2] / a[3]]]));
 }
 
+const LONG = 0.7, THIN = 4, SHORT = 0.03, CORNERS = 24, GLOW = 0.9;   // metres, so many times longer than wide · of the picture: shorter is a point · points in a line · metres from the line that its light is seen
+/** The straight parts of a lamp that the house or Home Assistant draws, as pairs of points in metres. None for one that is no longer than it is wide. */
+function meshLines(m) {
+  const g = m.geometry, p = g && g.attributes.position; if (!p || !p.count || m.isPoints) return [];
+  if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), w = b.max.x - b.min.x, d = b.max.z - b.min.z, most = Math.max(w, d); if (most < LONG) return [];
+  let S = strips(p, g.index, b); if (!S.length) S = segment(m) || []; if (!S.length && Math.min(w, d) * THIN <= most) S = [{ x: 0, z: 0, len: most, v: d > w ? Math.PI / 2 : 0 }];   // a row of bulbs has no long side of its own
+  m.updateWorldMatrix(true, false);
+  return S.map((s) => [-1, 1].map((q) => new THREE.Vector3(c.x + s.x + q * Math.cos(s.v) * s.len / 2, c.y, c.z + s.z - q * Math.sin(s.v) * s.len / 2).applyMatrix4(m.matrixWorld).toArray()));
+}
+/** The same for a lamp from the catalogue: along its corners, or along its longer side. */
+function itemLines(f) {
+  if (!f || !f.m) return []; const u = { ...f, y: f.y || 0 };
+  const [w, d] = f.m, most = Math.max(w, d); if (most < LONG * 100 || Math.min(w, d) * THIN > most) return [];
+  return [cornerWorld(d > w ? { ...u, corner: [[0, 0, -d / 200], [0, 0, d / 200]] } : u)];
+}
+/** The lamps in the rooms that are long: strips, strings and long fittings, { entity: [[[x, y, z], …], …] }. Those outside have a mask that is drawn from their own light. */
+export function lampLines(k) {
+  const out = {};
+  for (const [e, L] of [...(k._lampM || []), ...(k._lampFm || [])]) {
+    const u = L.outdoor; if (u && !u.inside) continue;
+    const at = u && u.pts ? u.pts.position : { x: 0, y: 0, z: 0 }, l = u ? ((L.form && L.form.d) || [u.p || []]).map((P) => P.map((q) => [q[0] + at.x, q[1] + at.y, q[2] + at.z])) : L.fm ? itemLines(L.item) : (L.meshes || []).flatMap(meshLines);
+    const long = l.filter((P) => P.length > 1); if (long.length) (out[e] ||= []).push(...long);
+  }
+  return out;
+}
+/** Is there one that stands in a room? Then the pictures of a home from before the lines were saved are drawn once more. */
+export const hasLines = (k) => Object.values(lampLines(k)).some((l) => l.some((P) => { const [a, b] = P; return !!roomAt((k._data || {}).room, (a[0] + b[0]) / 2, (a[2] + b[2]) / 2, { y: a[1] }); }));
+/** A line with as few points as it can have without looking different. */
+function fewer(P, off) {
+  if (P.length < 3) return P; const a = P[0], b = P.at(-1), n = Math.hypot(b[0] - a[0], b[1] - a[1]); let far = 0, at = 0;
+  for (let i = 1; i < P.length - 1; i++) { const q = P[i], d = n > 1e-6 ? Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / n : Math.hypot(q[0] - a[0], q[1] - a[1]); if (d > far) { far = d; at = i; } }
+  return far <= off ? [a, b] : [...fewer(P.slice(0, at + 1), off).slice(0, -1), ...fewer(P.slice(at), off)];
+}
+/** The lines as they lie in the picture, or null when they are too short there to be more than a point. */
+export function lineIn(lines, at) {
+  const l = (lines || []).map((P) => P.map(at)).filter((P) => P.every(Boolean)), all = l.flat(); if (!all.length) return null;
+  const wide = (i) => Math.max(...all.map((q) => q[i])) - Math.min(...all.map((q) => q[i])); if (Math.max(wide(0), wide(1)) < SHORT) return null;
+  let off = 0.002, r = l; do { r = l.map((P) => fewer(P, off)); off *= 2; } while (off < 1 && r.flat().length > CORNERS);
+  return r.map((P) => P.map((q) => q.map(r4)));
+}
 export { lampsOf };
-function lampsIn(centres, g, proj, cut, states) {
-  return lampsOf(g.light, states).filter((e) => centres[e]).map((e) => [e, proj(centres[e][0], Math.min(centres[e][1], cut || 1e9), centres[e][2])]).filter(([, q]) => q)
-    .map(([entity, q]) => ({ entity, xy: [r4(Math.min(1, Math.max(0, q[0]))), r4(Math.min(1, Math.max(0, q[1])))] }));
+function lampsIn(centres, lines, g, proj, cut, states) {
+  const at = ([x, y, z]) => proj(x, Math.min(y, cut || 1e9), z);
+  return lampsOf(g.light, states).filter((e) => centres[e]).flatMap((entity) => {
+    const q = at(centres[entity]), line = lineIn(lines[entity], at); return q ? [{ entity, xy: [r4(Math.min(1, Math.max(0, q[0]))), r4(Math.min(1, Math.max(0, q[1])))], ...(line ? { line } : {}) }] : [];
+  });
+}
+/** Opens the mask of a room along its strips. It lets through what the room's lamps change, and on a floor that is almost black that is next to nothing, just where the strip shines. a: RGBA, only the alpha is
+ *  changed, and never made less. lines: in the picture, 0 to 1. far: how far the light is seen, in widths of the picture. */
+export function openAlong(a, W, H, lines, far) {
+  const R = far * W;
+  for (const P of lines) for (let i = 1; i < P.length; i++) {
+    const [x0, y0, x1, y1] = [P[i - 1][0] * W, P[i - 1][1] * H, P[i][0] * W, P[i][1] * H], dx = x1 - x0, dy = y1 - y0, n = dx * dx + dy * dy || 1;
+    for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - R)); y < Math.min(H, Math.max(y0, y1) + R); y++) for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - R)); x < Math.min(W, Math.max(x0, x1) + R); x++) {
+      const t = Math.min(1, Math.max(0, ((x + 0.5 - x0) * dx + (y + 0.5 - y0) * dy) / n)), d = Math.hypot(x + 0.5 - x0 - t * dx, y + 0.5 - y0 - t * dy), v = Math.round(255 * Math.min(1, (1 - d / R) * 2)), j = (y * W + x) * 4 + 3; if (v > a[j]) a[j] = v;
+    }
+  }
+  return a;
+}
+function openMask(cv, lamps, lines, proj, cut) {
+  const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), at = (p, a = 0, b = 0) => proj(p[0] + a, Math.min(p[1], cut || 1e9), p[2] + b); let any = false;
+  for (const l of lamps) { if (!l.line) continue; const p = lines[l.entity][0][0], o = at(p), metre = o ? Math.max(...[at(p, 1), at(p, 0, 1)].map((q) => (q ? Math.hypot(q[0] - o[0], (q[1] - o[1]) * cv.height / cv.width) : 0))) : 0; if (metre > 0) { openAlong(im.data, cv.width, cv.height, l.line, GLOW * metre); any = true; } }
+  if (any) x.putImageData(im, 0, 0);
 }
 // The televisions of the home that something in Home Assistant plays on: the room each one is in, and the long side of its screen in metres.
 export function screens(d, meshes) {
@@ -382,13 +443,14 @@ export async function render(k, set = "house", o = {}) {
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark, maskWidth(MASK, orient)); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     const allOn = await modeKey(allSeen, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
     for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [R.w] : [maskWidth(FINE_MASK, orient), 5])); delete u.points; if (m.share > 0) u.m = m; }
-    const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
+    const proj = projector(k, R), room = [], centres = lampCentres(k), lines = lampLines(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {
       for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id], tv = screensIn(tvs, g, proj, cutOn ? CUT : 0, pr.top);
+        const lamps = lampsIn(centres, lines, g, proj, cutOn ? CUT : 0, k._hass && k._hass.states); if (m) openMask(m.canvas, lamps, lines, proj, cutOn ? CUT : 0);   // before the walls cut it: nothing of it reaches the next room
         walls.push(...pr.walls); if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
         if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0, k._hass && k._hass.states), ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps, ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well

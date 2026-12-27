@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // Focus and Neon in 3D (TEMA-VAL d): only the last step from light to colour is another one, and a lamp that is on keeps its colour.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
-const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { LOOKS, SceneLook, band, edgesOf, byHand, inkSign, withSteps } = await import(W + 'fn/scene-look.js'), { SCENE_LOOKS, THEMES } = await import(W + 'fn/themes.js'), { THREE } = await import(W + 'overview.js');
+const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { LOOKS, SceneLook, band, spill, wash, around, edgesOf, byHand, inkSign, JoinedLines, withSteps, styles, styleSurface, nameOutput, thinned } = await import(W + 'fn/scene-look.js'), { SCENE_LOOKS, THEMES } = await import(W + 'fn/themes.js'), { THREE } = await import(W + 'overview.js');
 
 const step = (a, c, x) => { const t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
 /** The colour of a lamp that is kept: a warm one brings no blue, one that is pink by choice does. */
@@ -15,17 +15,66 @@ function shown(look, [r, g, b]) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = 0.2126 * r + 0.7152 * g + 0.0722 * b, keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.06, 0.4, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
   return warm([r, g, b]).map((o, i) => (low[i] + high[i] * 0.9 * l ** 1.1 / (l + 0.22) + 0.6 * l ** 24) * (1 - keep) + o * 0.95 * keep);
 }
-const DARK = SCENE_LOOKS.filter((l) => LOOKS[l].pencil == null), DRAWN = SCENE_LOOKS.filter((l) => LOOKS[l].pencil != null);
+const DARK = SCENE_LOOKS.filter((l) => LOOKS[l].pencil == null && !LOOKS[l].keep), DRAWN = SCENE_LOOKS.filter((l) => LOOKS[l].pencil != null && !LOOKS[l].body), SHARED = Object.values(LOOKS).filter((L) => L.shared);
 const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-test('the themes with a look of their own are always dark, and each has its own step', () => {
-  assert.deepEqual(Object.keys(LOOKS), SCENE_LOOKS); assert.deepEqual([DARK, DRAWN], [['focus', 'neon'], ['sketch', 'sketch-dark']]); for (const id of DARK) assert.ok(THEMES[id].dark && !THEMES[id].light, id); for (const id of DRAWN) assert.ok(THEMES[LOOKS[id].theme][LOOKS[id].mode], id);
-  assert.equal(new Set(Object.values(LOOKS).map((L) => L.step)).size, SCENE_LOOKS.length); for (const L of Object.values(LOOKS)) assert.equal(typeof THREE[L.step], 'number');
+test('the themes with a look of their own are always dark, and each has its own step or a name that tells it from the other one with the same', () => {
+  assert.deepEqual(Object.keys(LOOKS), SCENE_LOOKS); assert.deepEqual([DARK, DRAWN], [['focus', 'neon', 'terracotta-dark', 'birch-dark'], ['sketch', 'sketch-dark']]); for (const id of ['focus', 'neon', 'aurora', 'gold', 'cardmodel']) assert.ok(THEMES[id].dark && !THEMES[id].light, id); for (const id of ['terracotta', 'birch']) { assert.ok(THEMES[id].dark && THEMES[id].light, id); assert.equal(LOOKS[id].mode, 'light'); assert.equal(LOOKS[id + '-dark'].theme, id); } for (const id of DRAWN) assert.ok(THEMES[LOOKS[id].theme][LOOKS[id].mode], id);
+  assert.equal(new Set(Object.values(LOOKS).map((L) => L.step)).size, SCENE_LOOKS.length - SHARED.length); for (const L of SHARED) assert.ok(L.surface && Object.values(LOOKS).filter((M) => M.step === L.step).length === 2, L.surface); for (const L of Object.values(LOOKS)) assert.equal(typeof THREE[L.step], 'number');
 });
 test('the steps fit in the three.js that comes with the card, and another three.js is left alone', () => {
-  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment, s = withSteps(chunk); assert.ok(s); for (const L of Object.values(LOOKS)) assert.equal(s.split(`vec3 ${L.step}(`).length, 2, 'once');
+  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment, s = withSteps(chunk); assert.ok(s); for (const L of Object.values(LOOKS)) assert.equal(s.split(`vec3 ${L.step}(`).length, SHARED.some((M) => M.step === L.step) ? 3 : 2, 'once for each look'); for (const L of SHARED) assert.match(s, new RegExp(`#ifdef ${L.surface}\\nvec3 ${L.step}\\([^]*?\\n#else\\nvec3 ${L.step}\\(`));
   assert.ok(s.indexOf('vec3 NeutralToneMapping(') < s.indexOf('vec3 CustomToneMapping(')); assert.equal((s.match(/\{/g) || []).length, (s.match(/\}/g) || []).length); assert.equal(withSteps('void main() {}'), null);
   for (const n of ['0.55, 0.65', '0.3, 0.45', '0.02, 0.12', 'o.r - o.b +', '0.06, 0.4', '0.45, 0.6', '0.0, 0.16', '0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 )']) assert.ok(s.includes(n), 'the same numbers as in this test: ' + n);
+});
+test('Aurora: every surface knows its look and whether it stands under the sky, is made again only when that changes, and has nothing left afterwards', () => {
+  const scen = new THREE.Scene(), of = (name) => { const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()); m.name = name; m.material.defines = { MINE: 1 }; return m; }, roof = of('tak_sadel_n'), chair = of('fm_chair'), draw = (o, s = scen) => styleSurface(s, o.material, o);
+  assert.ok(THEMES.aurora.dark && !THEMES.aurora.light); draw(roof); assert.equal(roof.material.version, 0, 'nothing is done in another theme');
+  const a = new SceneLook({ _scen: scen, _renderer: {} }, 'aurora'); for (let i = 0; i < 3; i++) { draw(roof); draw(chair); } assert.deepEqual([roof, chair].map((o) => [o.material.defines, o.material.version]), [[{ MINE: 1, LOOK_AURORA: 1, OPEN_SKY: 1 }, 1], [{ MINE: 1, LOOK_AURORA: 1 }, 1]]);
+  draw(roof, new THREE.Scene()); assert.ok(!('LOOK_AURORA' in roof.material.defines), 'another scene is left alone'); draw(roof); a.off(); draw(roof); draw(chair); for (const o of [roof, chair]) assert.deepEqual(o.material.defines, { MINE: 1 });
+  assert.ok(THREE.ShaderChunk.opaque_fragment.includes(styles)); assert.equal((styles.match(/^ *#if/gm) || []).length, (styles.match(/^ *#endif/gm) || []).length); assert.doesNotMatch(styles, /time/, 'it stands still');
+});
+test('Terracotta and Birch have daylight: the sun stands low or high beside the camera whatever the clock says, the walls and the roof know what they are, and all is given back', () => {
+  const home = { own: { startView: { pos: [0, 10, 20], goal: [0, 0, 0] } } }, scen = new THREE.Scene(), of = (name) => { const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()); m.name = name; return m; }, wall = of('vagg_1'), roof = of('tak_sadel_n'), tree = of('trad_1'), draw = (o) => { styleSurface(scen, o.material, o); return Object.keys(o.material.defines || {}).sort(); };
+  for (const [look, name] of [['terracotta', 'LOOK_TERRACOTTA'], ['birch', 'LOOK_BIRCH']]) {
+    const l = new SceneLook({ _scen: scen, _renderer: {}, _data: home }, look), [height, az] = l.sky; assert.equal(height, LOOKS[look].sun.height); assert.ok(height > 2, 'it throws shadows'); const x = Math.sin(az * Math.PI / 180), z = -Math.cos(az * Math.PI / 180); assert.ok(z > 0 && Math.abs(x) > 0.5, 'the front is lit, from the side');
+    assert.deepEqual([draw(wall), draw(roof), draw(tree)], [[name, 'ON_WALL', 'OPEN_SKY'], [name, 'ON_ROOF', 'OPEN_SKY'], [name, 'OPEN_SKY']]); l.off(); assert.deepEqual([wall, roof, tree].map(draw), [[], [], []]); assert.equal(scen.background, null);
+  }
+  for (const look of ['terracotta-dark', 'birch-dark', 'focus']) { const l = new SceneLook({ _scen: scen, _renderer: {}, _data: home }, look); assert.equal(l.sky, undefined, 'evening light'); l.off(); }
+});
+test('Aurora keeps the colours of the sky and of a lamp, and a grey wall is blue', () => {
+  const v = (s) => s.split(',').map(Number), L = LOOKS.aurora, show = (c) => { const hi = Math.max(...c), lo = Math.min(...c), l = light(c), keep = step(0.12, 0.5, (hi - lo) / Math.max(hi, 0.001)) * step(0.004, 0.05, hi); return warm(c).map((o, i) => (v(L.low)[i] + v(L.high)[i] * 0.9 * l ** 1.1 / (l + 0.22) + 0.6 * l ** 24) * (1 - keep) + o * 0.95 * keep); };
+  for (const n of ['0.12, 0.5', '0.004, 0.05']) assert.ok(L.keep.includes(n)); const lamp = show([0.8, 0.45, 0.15]), wall = show([0.2, 0.2, 0.22]), sky = show([0.05, 0.3, 0.17]); assert.ok(lamp[0] > lamp[2] * 3 && light(lamp) > 4 * light(wall)); assert.ok(wall[2] > wall[0] * 1.5); assert.ok(sky[1] > sky[0] * 3 && light(sky) < light(lamp)); assert.ok(light(show([1, 1, 1])) > 0.6);
+});
+test('Aurora: the light of the moon is taken back, so that the bands and the lamps are what has a colour', () => {
+  assert.match(LOOKS.aurora.keep, /1\.0 - 0\.6 \* smoothstep\( 0\.0, 0\.1, min\( o\.g - o\.r, o\.b - o\.g \)/); const roof = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()), scen = new THREE.Scene(); roof.name = 'roof_k1_0';
+  const a = new SceneLook({ _scen: scen, _renderer: {} }, 'aurora'); styleSurface(scen, roof.material, roof); assert.ok('OPEN_SKY' in roof.material.defines, 'a roof stands under the sky'); const lawn = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()); lawn.name = 'samlat_'; lawn.userData.ground = true; styleSurface(scen, lawn.material, lawn); assert.ok('OPEN_SKY' in lawn.material.defines && 'ON_GROUND' in lawn.material.defines, 'grass and stone in one mesh'); a.off();
+});
+test('Watercolour and Architect model share a step with Sketch: what is drawn and the last picture have the name of the look, and nothing is left afterwards', () => {
+  for (const [look, name] of [['watercolour', 'LOOK_WATERCOLOUR'], ['cardmodel', 'LOOK_CARDMODEL']]) {
+    const pass = () => ({ material: { fragmentShader: 'void main() {}', version: 0 } }), p = pass(), scen = new THREE.Scene(), k = { _scen: scen, _renderer: { toneMapping: THREE.NeutralToneMapping }, _outputPass: p }, ground = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()), glow = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); ground.name = 'ground_plot';
+    const a = new SceneLook(k, look), draw = () => { for (const o of [ground, glow]) o.material.onBeforeRender({}, scen, null, null, o); }; draw(); assert.equal(p.material.fragmentShader, `#define ${name}\nvoid main() {}`);
+    assert.ok(name in ground.material.defines && 'ON_GROUND' in ground.material.defines && !('NOT_LIT' in ground.material.defines)); assert.ok(name in glow.material.defines && 'NOT_LIT' in glow.material.defines, 'it has no light of its own to change');
+    k._outputPass = pass(); a.near(); assert.ok(k._outputPass.material.fragmentShader.startsWith('#define ' + name), 'effects that are built anew'); a.off(); draw(); assert.equal(k._outputPass.material.fragmentShader, 'void main() {}'); assert.equal(k._renderer.toneMapping, THREE.NeutralToneMapping);
+    for (const o of [ground, glow]) assert.equal(Object.keys(o.material.defines).length, 0);
+  }
+  nameOutput(null, 'LOOK_CARDMODEL'); nameOutput({ material: {} }, ''); assert.ok(styles.startsWith('#ifndef NOT_LIT'));
+});
+test('Watercolour: a word in ink can be read on the paper of its sign, a line too, and Architect model keeps only what has a colour', () => {
+  const v = (s) => s.split(',').map(Number), L = LOOKS.watercolour, seen = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }; assert.ok(seen(v(L.ink), v(L.paper)) >= 4.5);
+  const scen = new THREE.Scene(), of = (o) => new THREE.SpriteMaterial(o), sign = of({ depthTest: false }), glow = of({ blending: THREE.AdditiveBlending }), a = new SceneLook({ _scen: scen, _renderer: {} }, 'watercolour'), draw = (m) => m.onBeforeRender({ getRenderTarget: () => null }, scen, null, null, null); [sign, glow].forEach(draw);
+  assert.ok('A_SIGN' in sign.defines && !('A_SIGN' in glow.defines)); assert.equal(sign.color.r, 1, 'its colour is not touched'); a.off(); [sign, glow].forEach(draw); assert.ok(!Object.keys(sign.defines).length && !Object.keys(glow.defines).length); assert.match(styles, /#elif defined\( LOOK_WATERCOLOUR \) && defined\( A_SIGN \)/);
+  assert.ok(THEMES.watercolour.light && !THEMES.watercolour.dark && THEMES.cardmodel.dark && !THEMES.cardmodel.light); assert.match(LOOKS.cardmodel.keep, /0\.2, 0\.5/);
+});
+test('lines that lie close together are thinned out, and a line that stands alone is kept', () => {
+  const line = (x, z = 0) => [x, 0, z, x, 0, z + 2], of = (l) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(l.flat(), 3)), n = (g) => g.getAttribute('position').count / 2;
+  const ribs = n(thinned(of(Array.from({ length: 40 }, (_, i) => line(i * 0.025))), 0.1)); assert.ok(ribs >= 9 && ribs <= 12, `forty ribs on a metre: ${ribs}`); assert.equal(n(thinned(of([line(0), line(1), line(2), [0, 0, 0, 2, 0, 0]]), 0.1)), 4); assert.equal(byHand(of([line(0)]), 0, 1).getAttribute('position').count, 2);
+});
+test('Gold thread: what a lamp shines on is gold, an alarm keeps its red, and the unlit house is nearly black', () => {
+  const show = ([r, g, b]) => { const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = light([r, g, b]), keep = step(0.62, 0.8, (hi - lo) / Math.max(hi, 0.001)) * (1 - step(0, 0.35, (g - b) / Math.max(hi, 0.001)) * (g <= r ? 1 : 0)) * step(0.05, 0.2, hi), gold = [hi ** 0.9, 0.6 * hi ** 0.9 + 0.3 * hi ** 4, 0.17 * hi ** 0.9 + 0.45 * hi ** 4]; return [r, g, b].map((o, i) => (0.0015 + gold[i] * step(0, 0.05, l) * 0.95) * (1 - keep) + o * 0.95 * keep); };
+  for (const n of ['0.62, 0.8', '0.0, 0.35', '0.05, 0.2']) assert.ok(LOOKS.gold.keep.includes(n)); assert.ok(LOOKS.gold.tone.includes('0.0, 0.05, l'));
+  const lit = show([0.8, 0.45, 0.15]), dark = show([0.02, 0.02, 0.025]), alarm = show([0.9, 0.12, 0.1]); assert.ok(lit[0] > lit[1] && lit[1] > lit[2] * 1.5, String(lit)); assert.ok(light(lit) > 30 * light(dark)); assert.ok(alarm[0] > 0.6 && alarm[1] < 0.3, String(alarm)); assert.ok(styles.includes('#ifdef LOOK_GOLD'));
+  const k = { _scen: new THREE.Scene(), _renderer: {} }; assert.ok(new SceneLook(k, 'gold').rain < 0.5); assert.equal(new SceneLook(k, 'neon').rain, 1);
 });
 test('a lit floor stays warm and is much lighter than snow, walls and sky', () => {
   for (const look of DARK) {
@@ -55,11 +104,11 @@ test('the room somebody goes close to gets an outline inside its walls and its o
   const scen = new THREE.Scene(), box = (x, z) => new THREE.BoxGeometry(1, 0.8, 1).toNonIndexed().translate(x, 0.4, z).getAttribute('position').array, two = [...box(2, 2), ...box(8, 2)], m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(two, 3)), new THREE.MeshLambertMaterial()); scen.add(m);
   const room = [{ id: 'a', box: [0, 0, 5, 4] }, { id: 'b', box: [5, 0, 10, 4] }], half = two.length / 2, target = new THREE.Vector3(2, 0, 2), k = { _scen: scen, _renderer: {}, _data: { room, object: [] }, _mobPart: { sofa: [{ mesh: m, s: 0, len: half }], bed: [{ mesh: m, s: half, len: half }] }, _controls: { target }, _cam: { position: new THREE.Vector3(2, 30, 2) } };
   const a = new SceneLook(k, 'focus'), marks = () => scen.children.filter((o) => o.name === 'look_room'), wide = (g) => { g.computeBoundingBox(); return [g.boundingBox.min.x, g.boundingBox.max.x]; };
-  a.near(); assert.equal(marks().length, 0, 'the whole home has none'); k._cam.position.y = 8; a.near(); assert.equal(marks().length, 2);
+  a.near(); assert.equal(marks().length, 0, 'the whole home has none'); k._cam.position.y = 8; a.near(); assert.equal(marks().length, 4, 'the outline, the furniture and the light of the outline on the floor and up the walls');
   const [floor, edges] = marks(), [x0, x1] = wide(floor.geometry); assert.ok(x0 > 0 && x0 < 0.2 && x1 < 5 && x1 > 4.8, `inside the walls: ${x0} ${x1}`); assert.deepEqual(wide(edges.geometry), [1.5, 2.5], 'only the sofa'); assert.equal('#' + floor.material.color.getHexString(), THEMES.focus.dark.main);
   a.near(); assert.equal(marks()[0], floor, 'nothing new while the room is the same'); target.x = 8; a.near(); assert.deepEqual(wide(marks()[1].geometry), [7.5, 8.5]);
   assert.ok(k._pictureMoon, 'light on the front of the house whatever the hour');
-  k._lookPause = ''; a.near(); assert.equal(marks().length, 0, 'never in the pictures of the home'); k._lookPause = null; a.near(); assert.equal(marks().length, 2); a.off(); assert.equal(marks().length, 0); assert.equal(k._pictureMoon, null);
+  k._lookPause = ''; a.near(); assert.equal(marks().length, 0, 'never in the pictures of the home'); k._lookPause = null; a.near(); assert.equal(marks().length, 4); const halo = () => scen.children.filter((o) => o.name === 'look_around').length; assert.equal(halo(), 1); a.off(); assert.equal(halo(), 0); assert.equal(marks().length, 0); assert.equal(k._pictureMoon, null);
   const theirs = k._pictureMoon = {}; new SceneLook(k, 'neon').off(); assert.equal(k._pictureMoon, theirs, 'the light of a picture being drawn is left alone');
 });
 test('the lines are those of three.js, one for one', () => {
@@ -73,6 +122,26 @@ test('a weak screen: every wall and what has most to draw get lines, and a room 
 });
 test('an outline follows the corners whichever way the room was drawn', () => {
   const P = [[0, 0], [5, 0], [5, 2], [3, 2], [3, 4], [0, 4]]; for (const p of [P, [...P].reverse()]) { const v = band(p, 0).getAttribute('position').array; for (let i = 0; i < v.length; i += 3) assert.ok(v[i] >= -0.001 && v[i] <= 5.001 && v[i + 2] >= -0.001 && v[i + 2] <= 4.001); }
+});
+test('the light of an outline is strongest at the walls, gone in the middle and never outside the room, whatever its shape', () => {
+  const L_ = [[0, 0], [6, 0], [6, 3], [3, 3], [3, 6], [0, 6]], tilted = [[0, 0], [5, 1], [4, 6], [-1, 5]], inside = (P, x, z) => { let n = false; P.forEach(([a, b], i) => { const [c, d] = P[(i + 1) % P.length]; if (b > z !== d > z && x < (c - a) * (z - b) / (d - b) + a) n = !n; }); return n; };
+  for (const P of [L_, [...L_].reverse(), tilted]) {
+    const g = spill(P, 0, 1), p = g.getAttribute('position'), c = g.getAttribute('color'), used = new Set(g.index.array); assert.equal(c.itemSize, 4);
+    for (const i of used) assert.ok(inside(P, p.getX(i), p.getZ(i)), `${p.getX(i)} ${p.getZ(i)}`);
+    const all = [...used].map((i) => c.getW(i)); assert.ok(Math.max(...all) > 0.95); assert.ok(Math.min(...all) === 0); assert.ok(all.every((v) => v >= 0 && v <= 1));
+  }
+  assert.ok(spill([[0, 0], [60, 0], [60, 40], [0, 40]], 0, 1).getAttribute('position').count < 5600, 'a large hall is not a large net'); assert.equal(spill([[0, 0], [1, 0]], 0, 1), null);
+});
+test('the light up the walls fades with the height, and the light around the house lies on the ground outside it', () => {
+  const g = wash([[0, 0], [4, 0], [4, 3], [0, 3]], 1, 1.2), p = g.getAttribute('position'), c = g.getAttribute('color');
+  for (let i = 0; i < p.count; i++) { assert.ok(p.getX(i) > 0 && p.getX(i) < 4 && p.getZ(i) > 0 && p.getZ(i) < 3); if (p.getY(i) < 1.01) assert.equal(c.getW(i), 1); if (p.getY(i) > 2.19) assert.equal(c.getW(i), 0); }
+  const rooms = [{ box: [0, 0, 5, 4] }, { box: [5, 0, 9, 4] }, { box: [0, 0, 30, 30], y: 2.6 }], a = around(rooms, (x) => x / 10, 3), q = a.getAttribute('position'), w = a.getAttribute('color'); let near = 0;
+  for (const i of new Set(a.index.array)) { const x = q.getX(i), z = q.getZ(i), d = Math.hypot(Math.max(0, -x, x - 9), Math.max(0, -z, z - 4)); assert.ok(Math.abs(w.getW(i) - Math.max(0, 1 - d / 3) ** 2) < 1e-5, `${x} ${z}`); assert.ok(Math.abs(q.getY(i) - x / 10 - 0.06) < 1e-5, 'on the ground'); if (d > 0 && d < 0.5) near++; }
+  assert.ok(near > 20); assert.ok(around([{ box: [0, 0, 200, 90] }], () => 0).getAttribute('position').count < 6700); assert.equal(around([], () => 0), null); assert.equal(around([{ box: [0, 0, 5, 4], y: 2.6 }], () => 0), null);
+});
+test('Neon draws furniture in another colour than walls, and a weak screen gets no glow', () => {
+  assert.notEqual(LOOKS.neon.things, LOOKS.neon.line); const scen = new THREE.Scene(), k = { _scen: scen, _renderer: {}, _data: { room: [{ id: 'a', box: [0, 0, 5, 4] }], object: [] }, _mobPart: {}, _room: [], _controls: { target: new THREE.Vector3(2, 0, 2) }, _cam: { position: new THREE.Vector3(2, 8, 2) } };
+  const n = (weak) => { const a = new SceneLook(k, 'neon', weak); a.near(); const c = scen.children.filter((o) => o.name === 'look_room').length; a.off(); return c; }; assert.deepEqual([n(false), n(true)], [3, 1]);
 });
 test('the pictures of the home choose their look whatever the screen shows, with every line', () => {
   const card = readFileSync(new URL('windowlit-card.js', W), 'utf8'); assert.match(card, /_sceneLook\(want = this\._lookPause \?\? sceneLookOf\(this\)\)/); assert.match(card, /new m\.SceneLook\(this, want, low && this\._lookPause == null\)/);
@@ -157,4 +226,17 @@ test('pale floors, unlit rooms, the heat map and every other look are exactly as
 test('a dark floor that is chosen or pointed at is still marked, and steps aside for another room that is', async () => {
   const plain = (await lit('#2e2b2a')).glow(), chosen = (await lit('#2e2b2a', { more: { _selected: 'g' } })).glow(), near = (await lit('#2e2b2a', { more: { _hover: 'g' } })).glow(), aside = (await lit('#2e2b2a', { more: { _selected: 'x', _scen5: { focusGrad: (on) => (on ? 1 : 0) } } })).glow();
   assert.ok(chosen[2] > near[2] && near[2] > plain[2]); assert.ok(aside[0] < 0.5 * plain[0]);
+});
+test('lines of what stands still are one set: a moved thing gets its own back, a hidden one is left out, and all go away', () => {
+  const scen = new THREE.Scene(), add = (name, x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()); m.name = name; m.position.x = x; scen.add(m); return m; }, [a, b, c] = [add('samling_a', 0), add('samling_b', 5), add('samling_c', 9)];
+  const k = { _scen: scen, _renderer: {} }, look = new SceneLook(k, 'sketch'), sets = () => scen.children.filter((o) => o.name === 'look_edges'), n = (o) => o.children[0].geometry.getAttribute('position').count, right = () => { const g = sets()[0].geometry; g.computeBoundingBox(); return g.boundingBox.max.x; }, own = () => [a, b, c].map((o) => o.children[0].visible);
+  look.near(); assert.equal(sets().length, 1); assert.deepEqual(own(), [false, false, false]); assert.equal(sets()[0].geometry.getAttribute('position').count, n(a) + n(b) + n(c)); assert.ok(right() > 9.4 && right() < 9.7, 'where the things stand'); const first = sets()[0]; look.near(); assert.equal(sets()[0], first, 'nothing is made anew when nothing happens');
+  c.visible = false; look.near(); assert.ok(right() < 5.7); c.visible = true; look.near(); assert.ok(right() > 9.4);
+  c.position.x = 20; look.near(); assert.deepEqual(own(), [false, false, true]); assert.ok(right() < 5.7); scen.remove(b); look.near(); assert.equal(sets()[0].geometry.getAttribute('position').count, n(a)); scen.add(b);
+  k._pSam = { off: true }; look.near(); assert.equal(sets().length, 0); assert.deepEqual(own(), [true, true, true], 'the floors are apart'); k._pSam = null; look.near(); assert.equal(sets().length, 1);
+  look.off(); assert.equal(sets().length, 0); assert.equal(a.children.length, 0);
+});
+test('lines that are cut in different ways are not put in the same set', () => {
+  const scen = new THREE.Scene(), cut = [new THREE.Plane()], line = (planes) => { const o = new THREE.Mesh(), l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)), new THREE.LineBasicMaterial({ clippingPlanes: planes })); o.add(l); scen.add(o); return l; };
+  const j = new JoinedLines([line(null), line(null), line(cut), line(cut), line([])]); assert.deepEqual(j.sets.map((q) => q.it.length), [2, 2]); j.off();
 });

@@ -2,8 +2,9 @@
 // Each lamp has a mask of its own, since one string of lights is many metres long and no round pool fits it.
 //   outsideLamps(d, groups, proj, states)   the lamps that shine in the picture and belong to no room: [{ light, at }]
 //   outsideLayers(h, list, url)             the light to draw now: [[key, opacity, css]], one picture for each step of brightness
+//   outsideSpots(h, list)                   where the lit ones stand: [[x, y]]
 //   outsideDots(list)                       the same lamps as a room for the dots of quick-dots.js
-import { isOn, pctOf } from "./quick-lamp-sheet.js";
+import { isOn, pctOf, strengthOf } from "./quick-lamp-sheet.js";
 import { lampsOf } from "./quick-lamp-group.js";
 
 export const OUTSIDE = "outside", MOST = 24, STEPS = 4, EDGE = 0.02;
@@ -38,8 +39,9 @@ export function outsideLayers(h, list, url) {
   }
   return [...by].sort((a, b) => a[0] - b[0]).map(([step, masks]) => {
     const img = masks.map((m) => `url('${url(m)}')`).join(",");
-    return [`${OUTSIDE} ${step}`, (0.35 + 0.65 * step / STEPS).toFixed(2), `-webkit-mask-image:${img};mask-image:${img}`];
+    return [`${OUTSIDE} ${step}`, strengthOf(100 * step / STEPS).toFixed(2), `-webkit-mask-image:${img};mask-image:${img}`];
   });
 }
 
+export const outsideSpots = (h, list) => (list || []).filter((l) => l.at && l.light.some((e) => isOn(h.states[e]))).map((l) => l.at);
 export const outsideDots = (list) => (list && list.length ? [{ id: OUTSIDE, nameLabel: "Outside", lamps: list.flatMap((l) => l.light.map((entity) => ({ entity, xy: l.at }))) }] : []);

@@ -47,6 +47,7 @@ export const FEATURES = [
   { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for administrators only." },
   { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
   { id: "pets", nameLabel: "Pets", group: "Overview", cost: "low", standard: [0, 0, 0], description: "Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row." },
+  { id: "music-trails", nameLabel: "Music between the rooms", group: "Overview", cost: "low", standard: [0, 0, 0], description: "Soft waves round a speaker or a TV that plays, where it stands. They are stronger when the volume is higher. Speakers that play the same in a group have a trail from the one that leads to the others. The panel says the same in words, and a tap there opens the player. The waves follow the volume, not the beat, and what is played is not shown." },
   { id: "show", nameLabel: "Devices on the map", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The \"Show:\" row – lights, locks, sensors etc. as symbols and a list." },
   { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to your rooms and outdoor areas." },
   { id: "plants", modelRef: true, nameLabel: "Plants – names and info", group: "Garden", cost: "high", standard: [1, 1, 1], description: "Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow." },
@@ -55,6 +56,7 @@ export const FEATURES = [
   { id: "relocateLamps", nameLabel: "Move lights", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The button for moving lights and fixtures." },
   { id: "network", nameLabel: "The network (Wi-Fi, Zigbee, Z-Wave and Matter)", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. Where the router has sensors for it, the lines are thicker the more goes through them. The Zigbee, Z-Wave and Matter networks are reached from the same button when the home has them. Read only, nothing in the networks is changed." },
   { id: "lamp-trail", nameLabel: "What turned on the light", group: "Planning", cost: "low", standard: [0, 0, 0], admin: true, description: "When an automation turns on a light, a trail of light runs once from the motion sensor, the door or the button that started it to the light. The box of the light says the same in words. Only when Home Assistant says for certain what started it. It shows where somebody moves: only for administrators, never on a screen for a child, a babysitter or a guest." },
+  { id: "motion-trail", nameLabel: "The way through the house", group: "Planning", cost: "low", standard: [0, 0, 0], admin: true, visit: true, description: "In which order the motion sensors reacted the latest 5, 15 or 60 minutes, as a trail through the doors and the stairs. Older parts fade, and the panel says the same in words. Sensors cannot tell people apart, so nobody is named. It shows how people move at home: only for administrators, never on a screen for a child, a babysitter or a guest and never in the screensaver. It is off again the next time the page is opened, and nothing is saved." },   // visit: chosen for this visit to the page only, never saved
   { id: "sensors", nameLabel: "Sensor planning", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places." },
   { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Administrators can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
   { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only administrators can change them (Add object, Change object)." },
@@ -85,7 +87,7 @@ const KIND = {
   tools: ["find", "ga", "time", "pattern", "places", "relocateLamps", "planera", "items", "designer", "export", "photo", "surfaces"],
   display: ["visanar", "tips", "idle", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage", "point-automation"],
 };
-const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", aircraft: "time", zigbee: "planera", network: "planera", "lamp-trail": "planera", sensors: "planera" };
+const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", aircraft: "time", zigbee: "planera", network: "planera", "lamp-trail": "planera", "motion-trail": "planera", sensors: "planera" };
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
@@ -98,6 +100,7 @@ export const LAYER_TEXT = {
   show: ["Devices", "Lights, locks and sensors as symbols in the view."],
   roomName: ["Room names", "Names, lit lights and temperature in the rooms."],
   pets: ["Pets", "Your dog or cat where its sensors say it is."],
+  "music-trails": ["Music between the rooms", "Waves round what plays, and trails between speakers that play the same."],
   isOpen: ["Open", "Open doors and windows show as a coloured surface with a sign."],
   "air-trails": ["Warmth and air", "Which way warm air goes between the rooms, estimated from the thermometers, and where fans blow."],
   compass: ["Compass", "Shows where north is. Tap it to turn the view so that north is up."],
@@ -112,6 +115,7 @@ export const LAYER_TEXT = {
   zigbee: ["Zigbee devices", "Where the Zigbee devices are in the house."],
   network: ["The network", "Wi-Fi, Zigbee, Z-Wave and Matter: how the devices reach each other."],
   "lamp-trail": ["What turned on the light", "A trail of light from the sensor to the light it turned on. Only for administrators: it shows where somebody moves."],
+  "motion-trail": ["The way through the house", "The order in which the motion sensors reacted. Only for administrators, and only until the page is closed: it shows how people move at home."],
   sensors: ["Sensor plan", "Where the house lacks sensors."],
 };
 
@@ -186,6 +190,7 @@ export class Features {
     this.display = denHasTheDisplay();
     this.data = lsJson(LS_CACHE, { standard: {}, displays: {} });
     this.custom = lsJson(LS_CUSTOM, {});
+    this.visit = new Set();   // what is chosen only until the page is closed
     this.activeOnes = new Map();
     this.loading = new Map();
     this.error = new Set(); this.failed = new Map(); this.toFetch = new Set();   // toFetch: files that are asked for again by themselves
@@ -201,6 +206,7 @@ export class Features {
 
   varde(id, displayId = this.display.id, type) {
     const f = META[id]; if (!f) return false;
+    if (f.visit) return displayId === this.display.id && this.visit.has(id) && this.loadUp[id] !== false;   // the card settings can take it away and never turn it on
     if (displayId === this.display.id && id in this.loadUp) return !!this.loadUp[id];
     const s = displayId && this.data.displays && this.data.displays[displayId];
     type = type || (s && s.type) || this.display.type;
@@ -252,6 +258,7 @@ export class Features {
   }
 
   last(id) {
+    if (META[id]?.visit) return this.loadUp[id] === false ? "yaml" : "";
     if (id in this.loadUp) return "yaml";
     if (this.admin) return "";
     const s = this.data.displays && this.data.displays[this.display.id];
@@ -362,7 +369,10 @@ export class Features {
     this.data = d; ls.set(LS_CACHE, JSON.stringify(d));
   }
 
+  /** Never saved, and never for another screen. */
+  assignVisit(id, turnedOn) { if (turnedOn && this.admin) this.visit.add(id); else this.visit.delete(id); }
   async assign(id, turnedOn, goal = { display: this.display.id }) {
+    if (META[id]?.visit) { if (goal.display === this.display.id) this.assignVisit(id, turnedOn); await this.apply(); return "visit"; }
     if (this.lent && goal.display === this.display.id) this.lent.delete(id);
     if (goal.display === this.display.id && !this.admin) {
       this.custom[id] = !!turnedOn; ls.set(LS_CUSTOM, JSON.stringify(this.custom));
@@ -382,12 +392,14 @@ export class Features {
   /** Shows layers for a while without saving anything: what the person chose, here and in Home Assistant, is as it was when they are given back. */
   async lend(ids, on) {
     const lent = this.lent || (this.lent = new Set());
-    for (const id of ids) if (META[id]) { if (on) lent.add(id); else lent.delete(id); }
+    for (const id of ids) if (META[id] && !META[id].visit) { if (on) lent.add(id); else lent.delete(id); }
     await this.apply();
   }
 
   async assignSeveral(map) {
-    const ids = Object.keys(map || {}).filter((id) => META[id]); if (!ids.length) return;
+    const all = Object.keys(map || {}).filter((id) => META[id]), ids = all.filter((id) => !META[id].visit); if (!all.length) return;
+    for (const id of all) if (META[id].visit) this.assignVisit(id, map[id]);
+    if (!ids.length) return this.apply();
     if (this.lent) for (const id of ids) this.lent.delete(id);   // the person's own choice goes first
     for (const id of ids) this.custom[id] = !!map[id];
     ls.set(LS_CUSTOM, JSON.stringify(this.custom));
@@ -400,7 +412,7 @@ export class Features {
 
   startModeModule(nameLabel) {
     const i = { simple: 0, common: 1 }[nameLabel], tel = this.type() === "telefon", out = {};
-    for (const f of FEATURES) if (f.kind === "layer" && this.finns(f.id) && !this.last(f.id)) out[f.id] = i === undefined ? !(tel && f.cost === "high") : !!f.standard[i];
+    for (const f of FEATURES) if (f.kind === "layer" && this.finns(f.id) && !this.last(f.id) && !(f.visit && i === undefined)) out[f.id] = i === undefined ? !(tel && f.cost === "high") : !!f.standard[i];
     return out;
   }
   async dop(displayId, nameLabel, type) {
@@ -421,6 +433,7 @@ export class Features {
     } catch (e) { if (!this.sysLib) this._sysTry = (this._sysTry || 0) + 1; console.warn("sg-hus-3d: the systems (sg_system) could not be read", e); }
   }
   async apply() {
+    if (this.visit?.size && (!this.admin || this.limited() || this.card._rest?.idling)) this.visit.clear();   // somebody else can be at the screen: it has to be chosen again
     if (!this.card._scen) return;
     this.floors();
     if (!this.sysLib) await this.loadSystem();
@@ -482,7 +495,8 @@ export class Features {
     try { m && m.stop && m.stop(); } catch (e) { console.error(`sg-hus-3d: ${id}.stopp`, e); }
   }
 
-  haltAll() { clearTimeout(this._fullT); clearTimeout(this._againT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); this._floorsAway(); }
+  /** warm: the same visit goes on, and the house is only built again. */
+  haltAll(warm) { if (!warm) this.visit?.clear(); clearTimeout(this._fullT); clearTimeout(this._againT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); this._floorsAway(); }
   // The administrator right was taken away while the card was open: move modes and planning close. A drawing that is not saved
   // stays open until it is closed, because closing it would throw the work away; Home Assistant refuses to save it anyway.
   adminGone() {

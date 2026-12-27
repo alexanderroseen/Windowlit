@@ -50,16 +50,61 @@ export function sortLamps(h, list, room) {
 
 export const roomLevel = (h, list) => Math.max(0, ...list.filter((e) => h.states[e]).map((e) => pctOf(h.states[e])));
 
+export const DIMMEST = 0.35;                           // a lamp at 1 % still has to be seen
+/** How strongly a lamp at so many per cent shows in a picture, 0 to 1. The one rule for the rooms, the lamps outside and the room sheet, by day and in the evening. */
+export const strengthOf = (pct) => (pct > 0 ? Math.round((DIMMEST + (1 - DIMMEST) * Math.min(100, pct) / 100) * 100) / 100 : 0);
+export const SAME_PCT = 10;                            // lamps closer to each other than this count as equally strong
+/** Where the lamp stands: [[x, y], …]. A lamp without a place of its own stands where a group it belongs to has been placed. */
+export const placesOf = (h, id, placed) => lampsAt(h, id, placed).map((l) => l.xy);
+function lampsAt(h, id, placed) {
+  const own = placed.filter((l) => l.entity === id); return own.length ? own : placed.filter((l) => h.states[l.entity]?.attributes?.entity_id?.includes?.(id));
+}
+const isAt = (q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite), cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+/** The straight parts of a lamp in the picture, both ways in widths of it. line: saved for a strip, a string and a long fitting. Any other lamp, and a picture from before there were lines, is one point. */
+function legsOf(l, fa) {
+  const at = (q) => [q[0], q[1] / fa], P = (Array.isArray(l.line) ? l.line : []).filter((p) => Array.isArray(p) && p.length > 1 && p.every(isAt)).map((p) => p.map(at));
+  return P.length ? P.flatMap((p) => p.slice(1).map((q, i) => [p[i], q])) : [[at(l.xy), at(l.xy)]];
+}
+function gap([a, b], [c, d]) {
+  const off = (p, [s, e]) => { const x = e[0] - s[0], y = e[1] - s[1], k = Math.min(1, Math.max(0, ((p[0] - s[0]) * x + (p[1] - s[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - s[0] - k * x, p[1] - s[1] - k * y); };
+  if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return 0;
+  return Math.min(off(a, [c, d]), off(b, [c, d]), off(c, [a, b]), off(d, [a, b]));
+}
+const RINGS = 24;   // fewer are seen as steps on a plain floor
+/** The light along a strip, one layer whatever shape it has: as strong within a quarter of its reach and then less and less, like the pool of any other lamp. Plain strokes and no blur filter: every browser draws them. */
+function alongCss(legs, strong, fa) {
+  const w = Math.round(1000 * fa), by = new Map(), n = (v) => Math.round(v * w); for (const { leg: [a, b], R } of legs) { const r = n(R); by.set(r, (by.get(r) || "") + `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`); }
+  const R = [...by.keys()], sum = (i) => strong * i / RINGS;
+  const rings = Array.from({ length: RINGS }, (_, i) => `<g opacity='${+(1 - (1 - sum(i + 1)) / (1 - sum(i))).toFixed(3)}'>${R.map((r, j) => `<use href='#p${j}' stroke-width='${Math.round(2 * r * (1 - 0.75 * (i + 0.5) / RINGS))}'/>`).join("")}</g>`).join("");
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='1000' viewBox='0 0 ${w} 1000' preserveAspectRatio='none' fill='none' stroke='#000' stroke-linecap='round'><defs>${R.map((r, j) => `<path id='p${j}' d='${by.get(r)}'/>`).join("")}</defs>${rings}</svg>`;
+  return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}')`;
+}
+
+/** The light of the room's lit lamps as a mask over the picture where every lamp is lit. r: the room as it lies in the picture. The picture itself is shown with the strength of the strongest lamp. */
 export function maskCss(h, r, fa, url) {
-  const lit = r.lights.filter((e) => isOn(h.states[e])), at = Object.fromEntries((r.lamps || []).map((l) => [l.entity, l.xy])), m = `url('${url}')`;
-  const whole = `-webkit-mask-image:${m};mask-image:${m}`;
-  if (!lit.length || lit.length >= r.lights.length || lit.some((e) => !at[e])) return whole;
-  const b = r.box || [0, 0, 0.5, 0.5], size = Math.max(b[2] - b[0], (b[3] - b[1]) / fa), dark = r.lights.filter((e) => at[e] && !lit.includes(e)).map((e) => at[e]);
-  // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off, or that one's light would show as well
-  const reach = (p) => Math.max(0.22 * size, Math.min(0.55 * size, 1.1 * Math.min(9, ...dark.map((q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) / fa))))), top = Math.max(...lit.map((e) => pctOf(h.states[e])), 1);
-  const g = lit.map((e) => { const R = reach(at[e]); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(at[e][0] * 100).toFixed(1)}% ${(at[e][1] * 100).toFixed(1)}%,rgba(0,0,0,${(pctOf(h.states[e]) / top).toFixed(2)}) 25%,transparent)`; });
+  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}`;
+  const spot = (l) => l.xy.join() + (l.line ? JSON.stringify(l.line) : ""), spots = new Map();   // a strip round a room has its middle where the ceiling lamp hangs
+  for (const e of lit) { const at = lampsAt(h, e, placed), pct = pctOf(h.states[e]); if (!at.length) return whole; for (const l of at) { const k = spot(l); if (!(spots.get(k)?.pct >= pct)) spots.set(k, { xy: l.xy, line: l.line, legs: legsOf(l, fa), pct }); } }
+  const L = [...spots.values()], top = Math.max(...L.map((l) => l.pct)), low = Math.min(...L.map((l) => l.pct)), all = lit.length >= r.lights.length;
+  if (!L.length || (all && top - low < SAME_PCT)) return whole;
+  const b = r.box || [0, 0, 0.5, 0.5], size = Math.max(b[2] - b[0], (b[3] - b[1]) / fa), dark = r.lights.filter((e) => !lit.includes(e)).flatMap((e) => lampsAt(h, e, placed)).filter((l) => !spots.has(spot(l))).flatMap((l) => legsOf(l, fa));
+  // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off or weaker, or that one's light would show as well
+  const reach = (p, leg, least, most) => Math.max(least * size, Math.min(most * size, 1.1 * Math.min(9, ...[...dark, ...L.filter((l) => l.pct <= p.pct - SAME_PCT).flatMap((l) => l.legs)].map((q) => gap(leg, q)))));
+  const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : 0;   // all lit: the whole room as the weakest one, and the stronger ones on top of that
+  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) return alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.1, 0.35) })), strong, fa); const R = reach(l, l.legs[0], 0.22, 0.55); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  if (floor) g.push(`linear-gradient(rgba(0,0,0,${floor.toFixed(2)}),rgba(0,0,0,${floor.toFixed(2)}))`);
   const img = [m, ...g].join(","), n = g.length;
   return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}`;
+}
+
+/** A line round the lit rooms, amber with a dark one outside it, so that a weak light is told from none without the colour and on any floor. One layer for the whole picture. Two lit rooms on one
+ *  open floor get one line round both: what falls inside a lit room is taken away. spots: lit lamps that have no dot and no room, as points. All of it as it lies in the picture. */
+export function litEdge(rooms, spots = []) {
+  const d = rooms.filter((r) => r.turnedOn).map((r) => String(r.area || r.poly || "").trim().split(/\s+/)).filter((p) => p.length > 2).map((p) => `M${p.map((q) => q.replace(",", " ")).join("L")}Z`).join(""), s = spots.map((q) => `M${q[0]} ${q[1]}h0`).join("");
+  if (!d && !s) return "";
+  const line = (p, dark, light) => `<path d='${p}' stroke='#14161a' stroke-width='${dark}'/><path d='${p}' stroke='#ffc23d' stroke-width='${light}'/>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none' fill='none' stroke-linejoin='round' stroke-linecap='round'><style>path{vector-effect:non-scaling-stroke}</style>${d ? `<mask id='m' maskUnits='userSpaceOnUse' x='-1' y='-1' width='3' height='3'><path d='M-1 -1H2V2H-1Z' fill='#fff'/><path d='${d}' fill='#000'/></mask><g mask='url(#m)'>${line(d, 7, 4)}</g>` : ""}${s ? line(s, 11, 7) : ""}</svg>`;
+  return `<i class="lj edge" style="background:url(&quot;data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}&quot;) 0 0/100% 100% no-repeat"></i>`;
 }
 
 

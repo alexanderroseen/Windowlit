@@ -56,7 +56,7 @@ Draw walls, doors and windows, furnish the rooms and link things to your own dev
 
 ![The drawing tool with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
-Choose between six colour themes. Four of them follow light and dark; Focus and Neon are always dark.
+Choose between ten colour themes. Four of them follow light and dark, one is always light and the others are always dark.
 
 ![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](images/colours.webp)
 

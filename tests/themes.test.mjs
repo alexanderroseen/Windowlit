@@ -11,7 +11,7 @@ const all = Object.entries(THEMES).flatMap(([id, t]) => ['dark', 'light'].filter
 const card = () => ({ a: {}, getAttribute(k) { return this.a[k] ?? null; }, setAttribute(k, v) { this.a[k] = v; }, n: 0, _lookChanged() { this.n++; } });
 
 test('Every theme has the same thirteen colours, and they can be read', () => {
-  const names = Object.keys(THEMES.graphite.dark); assert.equal(names.length, 13); assert.equal(all.length, 10);
+  const names = Object.keys(THEMES.graphite.dark); assert.equal(names.length, 13); assert.equal(all.length, 14);
   for (const [n, c, m] of all) {
     assert.deepEqual(Object.keys(c), names, n); for (const v of Object.values(c)) assert.match(v, /^#[0-9a-f]{6}$/, n);
     const need = (f, b, min) => assert.ok(ratio(c[f], c[b]) >= min, `${n}: ${f} on ${b} is ${ratio(c[f], c[b]).toFixed(2)}`);
@@ -21,7 +21,7 @@ test('Every theme has the same thirteen colours, and they can be read', () => {
   }
 });
 test('Sketch has a drawing on paper and one on blue, the night is on blue, and a theme without a look of its own has none', () => {
-  const at = (look, tema) => T.sceneLookOf({ getAttribute: (k) => (k === 'data-look' ? look : tema) ?? null }); assert.deepEqual([at('sketch', 'bright'), at('sketch', 'isDark'), at('sketch', 'night'), at('neon', 'isDark'), at('birch', 'bright'), at(null, null)], ['sketch', 'sketch-dark', 'sketch-dark', 'neon', '', '']);
+  const at = (look, tema) => T.sceneLookOf({ getAttribute: (k) => (k === 'data-look' ? look : tema) ?? null }); assert.deepEqual([at('sketch', 'bright'), at('sketch', 'isDark'), at('sketch', 'night'), at('neon', 'isDark'), at('birch', 'bright'), at('birch', 'isDark'), at('terracotta', 'night'), at('graphite', 'bright'), at(null, null)], ['sketch', 'sketch-dark', 'sketch-dark', 'neon', 'birch', 'birch-dark', 'terracotta-dark', '', '']);
 });
 test('A theme that is only dark stays dark in a light home', () => {
   assert.deepEqual([T.modeOf('neon', 'light'), T.modeOf('focus', 'light'), T.modeOf('birch', 'light'), T.modeOf('birch', 'dark'), T.modeOf('nonsense', 'light')], ['dark', 'dark', 'light', 'dark', 'light']);
@@ -48,8 +48,8 @@ test('The plant map and the Zigbee map: in the colours of Home Assistant until a
   const el = card(), at = (config, darkMode) => T.wearHome(el, { themes: { darkMode } }, config); assert.deepEqual([at({}, true), at({}, false), at({ theme: 'dark' }, false), at({ look: 'neon' }, false)], ['dark', 'light', 'dark', 'dark']); assert.deepEqual(el.a, { 'data-look': 'neon', 'data-mode': 'dark' });
   T.setScreen('birch'); assert.equal(el.n, 1, 'and it is told when somebody chooses'); T.setScreen('');
 });
-test('The choice: six pictures, the chosen one marked in words too, and who it is for', async () => {
+test('The choice: ten pictures, the chosen one marked in words too, and who it is for', async () => {
   const { themeHtml } = await import('../custom_components/windowlit/www/windowlit/fn/theme-choice.js'), at = (o) => themeHtml({ look: 'birch', mode: 'light', admin: true, all: true, locked: false, screen: '', home: 'birch', ...o });
-  const h = at(); assert.equal((h.match(/type="radio"/g) || []).length, 6); assert.match(h, /value="birch" checked/); assert.equal((h.match(/Always dark/g) || []).length, 2); assert.match(h, /data-tema-alla checked/); assert.equal((h.match(/Only the menus/g) || []).length, 3); assert.equal((h.match(/The house and the menus/g) || []).length, 3); assert.doesNotMatch(at({ slow: 'neon' }), /its ordinary look/); assert.match(at({ slow: 'neon', look: 'neon' }), /has its ordinary look: this screen is too slow/); assert.ok(h.includes('#e8edec'), 'shown as it looks in this mode');
-  assert.ok(!at({ admin: false }).includes('data-tema-alla')); assert.match(at({ screen: 'neon', look: 'neon' }), /Only this screen has Neon\. The rest of the home has Birch\.[^]*Use Birch here too/); assert.equal((at({ slow: 'neon' }).match(/Only the menus here: this screen is too slow/g) || []).length, 1, 'said on the theme that was too slow'); assert.ok(!at({ slow: '' }).includes('too slow')); assert.ok(!at({ screen: 'birch', look: 'birch' }).includes('data-tema-folj'), 'nothing to follow when it is the same'); const l = at({ locked: true }); assert.equal((l.match(/ disabled/g) || []).length, 6); assert.match(l, /locked/);
+  const h = at(); assert.equal((h.match(/type="radio"/g) || []).length, 10); assert.match(h, /value="birch" checked/); assert.equal((h.match(/Always dark/g) || []).length, 5); assert.equal((h.match(/Always light/g) || []).length, 1); assert.match(h, /data-tema-alla checked/); assert.equal((h.match(/Only the menus/g) || []).length, 1); assert.equal((h.match(/The house and the menus/g) || []).length, 9); assert.doesNotMatch(at({ slow: 'neon' }), /its ordinary look/); assert.match(at({ slow: 'neon', look: 'neon' }), /has its ordinary look: this screen is too slow/); assert.ok(h.includes('#e8edec'), 'shown as it looks in this mode');
+  assert.ok(!at({ admin: false }).includes('data-tema-alla')); assert.match(at({ screen: 'neon', look: 'neon' }), /Only this screen has Neon\. The rest of the home has Birch\.[^]*Use Birch here too/); assert.equal((at({ slow: 'neon' }).match(/Only the menus here: this screen is too slow/g) || []).length, 1, 'said on the theme that was too slow'); assert.ok(!at({ slow: '' }).includes('too slow')); assert.ok(!at({ screen: 'birch', look: 'birch' }).includes('data-tema-folj'), 'nothing to follow when it is the same'); const l = at({ locked: true }); assert.equal((l.match(/ disabled/g) || []).length, 10); assert.match(l, /locked/);
 });

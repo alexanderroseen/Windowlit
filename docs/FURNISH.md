@@ -123,7 +123,7 @@ A lamp can also be on a smart wall switch or in a smart plug: choose the switch,
 
 A tap on a car, a charger, a heat pump, a hot tub or an appliance shows a card with how it is and its most important values, such as the battery of the car or the temperature in the freezer. A tap never starts a fan, a plug, a coffee maker or a grill: the card has a switch for that. In guest mode the card says nothing about the car.
 
-A car that is connected to its tracker is only there while it is at home. Look at the house in 3D when it leaves, and it drives out along the driveway to the street; when it comes home it drives in. It never goes through a wall, a hedge or a garage door that is shut: without a free way it only fades. With reduced motion, or in low picture quality, it is there or not at once. The pictures of the house in Home and on the quick card show it only while it is at home too.
+A car that is connected to its tracker is only there while it is at home. Look at the house in 3D when it leaves, and it drives out along the driveway to the street; when it comes home it drives in. Two cars that drive at the same time wait for each other. It never goes through a wall, a hedge or a garage door that is shut: without a free way it only fades. With reduced motion, or in low picture quality, it is there or not at once. The pictures of the house in Home and on the quick card show it only while it is at home too.
 
 Without a connection the thing is only furniture. You can connect it at any time.
 

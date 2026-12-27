@@ -101,6 +101,10 @@
         "birch": "Birch",
         "terracotta": "Terracotta",
         "sketch": "Sketch",
+        "aurora": "Aurora (always dark)",
+        "gold": "Gold thread (always dark)",
+        "watercolour": "Watercolour (always light)",
+        "cardmodel": "Architect model (always dark)",
         "chosen": "The chosen theme"
       }
     }

@@ -52,6 +52,7 @@ test("the list of features has every feature and the right number", async () => 
  * guide, or under a reason why no guide needs it. Is this red for a line you have written? Say it in the guide where the reader looks, and add the line here. */
 const NEWS = {
   "HOWTO-DRAWING.md": {
+    "Choose **Areas and paint** under **Show**": ["**Drawing with measures** can show"], "A door is drawn open, with the arc its leaf goes along": ["**Drawing with measures** shows how each door opens"],
     "In a house on a slope both floors can have a door": ["A house with a basement knows"], "A floor is called what it is called in Home Assistant": ["A floor has the same name everywhere"],
     "**Angle (degrees)**": ["A wall and north can have any angle"],
     "They can stand edge to edge": ["A door and a window can stand edge to edge"],
@@ -105,7 +106,7 @@ const NEWS = {
     "A smart plug can be chosen too": ["A light string in a smart plug"],
     "Let go of a lamp over a plant": ["Let go of a garden spotlight over"],
   },
-  "docs/FURNISH.md": {
+  "docs/FURNISH.md": { "Two cars that drive at the same time wait for each other": ["Two cars that leave or come home at the same time"],
     "only its door opens": ["With **Reacts to**, only the door of a fridge"],
     "**Round the whole ceiling**": ["A light strip can follow the edges"],
     "A tap on a car, a charger, a heat pump, a hot tub or an appliance shows a card": ["Tap a car, a charger, a heat pump"],
@@ -135,6 +136,7 @@ const NEWS = {
   },
   "docs/3D-MODEL.md": { "Windowlit finds the storeys, walls and rooms": ["A whole house as a finished 3D model"], "follow Home Assistant when they are objects of their own": ["Doors, windows, garage doors and blinds in your own"] },
   "docs/3D-VIEW.md": {
+    "**Layers → Music between the rooms** is off until": ["**Layers → Music between the rooms**: soft waves"],
     "**Rooms apart** moves the rooms": ["**Rooms apart**: the rooms of the floor"],
     "with all floors apart the basement stands on the lawn": ["**All floors apart** works in a house with a basement"],
     "a basement with a door on the low side of a slope leads out to the garden": ["**Walk around** works in a house with a basement"],
@@ -173,12 +175,13 @@ const NEWS = {
     "**Layers → Warmth and air** is off until": ["See which way warm air goes between the rooms"],
   },
   "docs/COLOURS.md": {
+    "a thin line along the top of the walls between the rooms": ["**Graphite**: a thin line"], "with strokes in the shadows and lit lamps in crayon": ["**Sketch**: every shadow has pencil strokes"], "limewashed walls in a low evening sun": ["**Terracotta** and **Birch** now draw"], "The house painted on paper, with fine lines in ink": ["A new colour theme, **Watercolour**"], "A model in white card on a black table": ["A new colour theme, **Architect model**"], "drawn with thin gold lines": ["A new colour theme, **Gold thread**"], "green and violet northern lights": ["A new colour theme, **Aurora**"], "the line round it glows out over the floor and up the walls": ["**Focus** and **Neon**: go close to a room"],
     "**Another theme in the evening** changes": ["Another colour theme in the evening"],
     "A slow screen draws the house a little softer while you turn it": ["On a screen where the 3D view is slow"],
     "the shortest way to the plot boundary": ["**Sketch** also has measures outdoors"],
     "there are fewer lines, and if the screen is still too slow": ["Focus, Neon and Sketch now show the house"],
     "or open **More → Settings** on the dashboard": ["The dashboard has its own settings"],
-    "One card can have colours of its own": ["Each card can have colours of its own"], "colour only the menus": ["**Colours** says which themes"],
+    "One card can have colours of its own": ["Each card can have colours of its own"], "colours only the menus": ["**Colours** says which themes"],
     "**Time of day** follows the sun": ["The house can always be shown as at night"],
     "| **Graphite** |": ["Choose the colours: Graphite"],
     "The house is dark with thin lines": ["Focus and Neon show"],
@@ -234,7 +237,7 @@ const NEWS = {
   "NETWORK.md": { "The example home has a made-up Wi-Fi": ["The example homes have a Wi-Fi and a Zigbee"], "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
 };
 const NO_GUIDE = {
-  "a fault that is gone: it is as the reader already expects": ["The roof of a low part of the house ends", "The handrail of a balcony has", "A house in the shape of an L with one gable", "The street and the ground round the plot turn white", "Lamps that are lit outdoors are counted", "Without a chosen sun entity", "When no lock, door or alarm sensor answers", "What is **Good to know** about a plant", "In **Sketch** the lines of the network maps", "**Save placement** under", "The performance meter no longer", "The sign of a room upstairs", "On a wall tablet the list on Home", "In the light **Sketch** theme a nearly black floor", "The buttons for the floors of the house are", "The screens for a child and a babysitter no longer", "A curtain, a door or a lid that is connected", "The sign **Open** at a door", "**Show full drawing** shows the whole plot", "The roof of the garage in the show home", "The list of rooms under **Search**", "The walls round the windows", "**Wi-Fi network** and **Zigbee network** under", "The advice about the Wi-Fi no longer", "A symbol, a sign or a glow near", "When the vacuum cleans **Living room**", "**Move** no longer shows two empty", "On a screen for a babysitter or a child", "**Custom surfaces** works again", "On a screen for a child or a babysitter, a house", "On a phone, **Outside** and **2D** no longer", "In the dark **Sketch** theme a room", "Sketch comes up faster", "The dots of the rooms no longer", "An open window has a sash", "The light in a tree goes away", "The hours of sun in each room, and a season", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
+  "a fault that is gone: it is as the reader already expects": ["The names in the closed row **Tools**", "**Quick card**: a room where a lamp is on faintly", "**Quick card**: a light strip, a string light or a long fitting", "Rain and snow in the screensaver are three moving layers", "The roof of a low part of the house ends", "The handrail of a balcony has", "A house in the shape of an L with one gable", "The street and the ground round the plot turn white", "Lamps that are lit outdoors are counted", "Without a chosen sun entity", "When no lock, door or alarm sensor answers", "What is **Good to know** about a plant", "In **Sketch** the lines of the network maps", "**Save placement** under", "The performance meter no longer", "The sign of a room upstairs", "On a wall tablet the list on Home", "In the light **Sketch** theme a nearly black floor", "The buttons for the floors of the house are", "The screens for a child and a babysitter no longer", "A curtain, a door or a lid that is connected", "The sign **Open** at a door", "**Show full drawing** shows the whole plot", "The roof of the garage in the show home", "The list of rooms under **Search**", "The walls round the windows", "**Wi-Fi network** and **Zigbee network** under", "The advice about the Wi-Fi no longer", "A symbol, a sign or a glow near", "When the vacuum cleans **Living room**", "**Move** no longer shows two empty", "On a screen for a babysitter or a child", "**Custom surfaces** works again", "On a screen for a child or a babysitter, a house", "On a phone, **Outside** and **2D** no longer", "In the dark **Sketch** theme a room", "In **Sketch** and **Watercolour** the furniture is still drawn together", "Sketch comes up faster", "The dots of the rooms no longer", "An open window has a sash", "The light in a tree goes away", "The hours of sun in each room, and a season", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
     "When the weather source is silent", "The lock of the front door is found", "Restoring an earlier point can always", "A bus route drawn on another", "When Home Assistant is busy for a moment", "Security overview says when a camera", "The power of the house is right", "The dark screen wakes with Tab", "The next departure is right",
     "**On without motion** no longer warns", "On a phone you pull the menu", "A choice in the menus of the 3D view",
     "On a phone the plot goes on", "A tree lit by a spotlight", "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
@@ -249,7 +252,7 @@ const NO_GUIDE = {
     "The first view after an installation", "The card does less than half the work", "A thing is saved in about half", "Lighter for the tablet", "Broad-leaved trees", "Power, light level and signal", "About a third fewer", "While the house loads", "It has less than half", "The house is no longer loaded",
     "The house model and other large files", "The 3D card reads 76 kB",
   ],
-  "seen in the picture by itself: nothing to choose or find": ["A thermostat that is off", "Dates and clock times follow",
+  "seen in the picture by itself: nothing to choose or find": ["In the dark you see which rooms are lit", "A thermostat that is off", "Dates and clock times follow",
     "An example home is told in your units",
     "A sliding door in a drawn home", "Plants are drawn in the month", "Quick card: lit rooms show", "Snow clings", "With a room chosen", "A Zigbee device looks", "Lamps in a model or a drawing", "The rings around plants", "The light on a deck", "Snow on 26 more",
     "The picture of a room is larger", "Snow on sheds", "On a phone the house comes right",
@@ -285,7 +288,7 @@ const SAID = {
   everythingOk: "in plain words what needs you", atHome: "who is home, and whether the car is", find: "| **Search** |", ga: "**Walk around**", bus: "**Draw the bus route**", robots: "**Ride along**", pets: "**Pets**",
   show: "**Devices**", places: "shortcuts to your rooms", idle: "**Idle and doorbell**", vilavrid: "**Rotate the house when idle**", isOpen: "**Layers → Open**", goodnight: "**Good night** button", barnvakt: "**Babysitter**",
   time: "**Time travel**", pattern: "**Make automation**", "point-automation": "**Automation → Choose a sensor and a light**", weather: "**Weather**", climate: "**Indoor climate**", energy: "how much the house uses", cameras: "Cameras are found by themselves", plants: "**Plants – names and info**",
-  plotBoundary: "**Plot boundary**", lawn: "**Layers → Mowing border**", zigbee: "**Layers → Zigbee devices**", rorligt: "Curtain, blind", relocateLamps: "**Move**", network: "**Wi-Fi network**", "lamp-trail": "**Layers → What turned on the light**", "air-trails": "**Layers → Warmth and air**", aircraft: "**Layers → Aircraft**", sensors: "**Shopping list**",
+  plotBoundary: "**Plot boundary**", lawn: "**Layers → Mowing border**", zigbee: "**Layers → Zigbee devices**", rorligt: "Curtain, blind", relocateLamps: "**Move**", network: "**Wi-Fi network**", "lamp-trail": "**Layers → What turned on the light**", "motion-trail": "**Layers → The way through the house**", "air-trails": "**Layers → Warmth and air**", "music-trails": "**Layers → Music between the rooms**", aircraft: "**Layers → Aircraft**", sensors: "**Shopping list**",
   planera: "**Rethink**", items: "**Add object**", designer: "drawing tool", export: "**File and export**", sun: "**Real sun**", season: "**Season**", tips: "**How to control the view**", roomName: "**Room names**",
   visanar: "**Show only when**", compass: "The compass", throughWall: "**See through walls**", surroundings: "**The neighbourhood → Fetch the neighbourhood**", tree: "trees and bushes", photo: "**Photo mode**",
   surfaces: "**Plan → Custom surfaces**", bildlage: "**Show as images**", prestanda: "**Performance meter**",

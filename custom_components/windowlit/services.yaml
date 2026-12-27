@@ -62,6 +62,14 @@ set_theme:
               label: Terracotta
             - value: sketch
               label: Sketch
+            - value: aurora
+              label: Aurora (always dark)
+            - value: gold
+              label: Gold thread (always dark)
+            - value: watercolour
+              label: Watercolour (always light)
+            - value: cardmodel
+              label: Architect model (always dark)
             - value: chosen
               label: The chosen theme
     duration:

@@ -27,7 +27,7 @@ export const PANELS = {
 };
 export const EXPLORE = { anyone: l('ga time sun photo plantmap'), admin: l('why place') };
 /** Functions that only an administrator has. All others can be turned on and off by anyone for the own screen, when no administrator has locked them there. */
-export const ADMIN_FUNCTIONS = l('pattern point-automation relocateLamps network lamp-trail sensors designer prestanda');
+export const ADMIN_FUNCTIONS = l('pattern point-automation relocateLamps network lamp-trail motion-trail sensors designer prestanda');
 /** What only the home has in the screensaver: which sensors it reads. The parts and the looks can be chosen for the own screen. */
 export const CARDS = {   // Home Assistant lets nobody but an administrator edit a page
   'quick card': l(`data-ask data-askdown data-askup data-down data-foot=show_source data-foot=show_updated data-foot=show_view3d data-imp data-impadd=1 data-import=1 data-layout data-ok=0 data-ok=1 data-only=1

@@ -156,7 +156,7 @@ const WALL_INDOOR = LOWERED;
 const ANIM_MS = 700;
 const GLOW = 0.28;
 const EXPORT_NOT = new Set(["sol_skiva", "sol_bana", "bussen", "allt_ok", "vader_sno", "vader_regn", "vader_utetemperatur", "vader_mane", "vader_sol", "vader_drivor", "vader_yr", "buss_skylt", "wifitackning"]);
-const OV_ORDER = ["barnvakt", "goodnight", "everythingOk", "atHome", "bus", "cameras", "find", "ga", "robots", "pets", "weather", "climate", "air-trails", "energy", "sensors", "time", "pattern", "season", "planera", "designer", "sun", "bildlage"];
+const OV_ORDER = ["barnvakt", "goodnight", "everythingOk", "atHome", "motion-trail", "bus", "cameras", "find", "ga", "robots", "pets", "music-trails", "weather", "climate", "air-trails", "energy", "sensors", "time", "pattern", "season", "planera", "designer", "sun", "bildlage"];
 const MAX_POINT_LIGHTS = 8;
 const LONG_PRESS_MS = 600;
 const forward = (m, s = 1) => { m.polygonOffset = true; m.polygonOffsetFactor = -2 * s; m.polygonOffsetUnits = -4 * s; return m; };
@@ -771,7 +771,7 @@ class SgHouse3d extends HTMLElement {
     this._alwaysOf?.(); this._alwaysOf = null; this._earlierOf?.(); this._earlierOf = null;
     if (this._control) this._control.stop(); this._statusRow?.just?.stop();
     this._running = false;
-    if (this._fn) this._fn.haltAll();
+    if (this._fn) this._fn.haltAll(warm);
     clearInterval(this._fnTimer); this._fnRetrieved = false;
     this._calm?.stop();
     if (this._raf) cancelAnimationFrame(this._raf);
@@ -1517,7 +1517,7 @@ class SgHouse3d extends HTMLElement {
     if (this._itemMat && updateSeasonalItems(this, { month: mn, snow: !!this._snow_on }, this._itemMat)) this._drawNow();
 
     const night = !!this._nightLock?.(this);   // only the light: _elev is where the sun is, and is what a screen reader is told
-    const [elevV, azV] = this._lookIs || night ? [-20, az] : this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
+    const [elevV, azV] = this._lookIs || night ? this._lookIs?.sky || [-20, az] : this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
     const day = soft(-7, 6, elevV);   // at 65° north the sun reaches 1° at noon in December; with 10° it never became day
     const dusk = Math.exp(-Math.pow((elevV - 2) / 7, 2));
     const bgDownward = lerpF(0x14244f, 0xdcefff, day).lerp(new THREE.Color(0xf2b08a), dusk * 0.55 * (1 - 0.3 * day));
@@ -2999,6 +2999,10 @@ class SgHouse3d extends HTMLElement {
     import(new URL("./fn/scene-look.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { if (this._lookOn !== want || !this._scen || this._lookIs) return; this._lookIs = new m.SceneLook(this, want, low && this._lookPause == null); if (low) this._fpsGuard = frameGuard(); this._apply(); this._drawNow(); }).catch(() => {});   // without the file the house is as in Graphite
   }
 
+  _edges() {   // the rooms are told apart in Graphite (room-edges.js); without the file they are as before
+    if (this._roomEdges || this._lookOn || this._q === "low") { this._roomEdges?.frame(); return; } this._roomEdges = { frame() {}, off() {} };
+    import(new URL("./fn/room-edges.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { this._roomEdges = new m.RoomEdges(this); this._drawNow(); }).catch(() => {});
+  }
   _drawNow() {
     if (!this._scen || this._raf || this._visible === false || this._paused || this._calm?.hold()) return;
     this._raf = requestAnimationFrame((t) => this._frame(t));
@@ -3007,7 +3011,7 @@ class SgHouse3d extends HTMLElement {
   _frame(t) {
     this._raf = 0;
     if (!this._scen || !this._renderer) return;
-    this._sceneLook(); this._lookIs?.near();
+    this._sceneLook(); this._lookIs?.near(); this._edges();
     const now = performance.now();
     const v = this._fpsGuard;
     if (v && this._touch) { if (!v.drag) v.drag = now; else if (now - v.drag > 250) { v.time += now - this._latest; v.frames++; } } else if (v) v.drag = 0;

@@ -20,11 +20,12 @@ export const CSS = `
   .vilo-himmel,.vilo-himmel>div{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .vilo-himmel i{position:absolute;display:block}
   .vilo-himmel .vst{position:absolute;left:0;top:0;width:100%;height:24%;fill:var(--sg-himmel-3,#eef2ff)}
-  .vilo-himmel .vmo{height:9%;background:radial-gradient(closest-side,var(--sg-himmel-4,rgba(226,232,242,1)),var(--sg-himmel-5,rgba(226,232,242,.6)) 55%,transparent);animation:sg-moln 140s ease-in-out infinite alternate}
+  .vilo-himmel .vmo{height:9%;background:radial-gradient(closest-side,var(--sg-himmel-4,rgba(226,232,242,1)),var(--sg-himmel-5,rgba(226,232,242,.6)) 55%,transparent)}
+  .vilo-himmel .vmd{inset:0;animation:sg-moln 140s ease-in-out infinite alternate}
   .vilo-himmel .vn{left:-10%;top:-4%;width:120%;height:30%;background:radial-gradient(ellipse 28% 55% at 28% 30%,var(--sg-himmel-6,rgba(90,255,170,.34)),transparent),radial-gradient(ellipse 34% 42% at 62% 20%,var(--sg-himmel-7,rgba(70,220,200,.28)),transparent),radial-gradient(ellipse 20% 60% at 80% 36%,var(--sg-himmel-8,rgba(150,120,255,.2)),transparent)}
   .vilo-himmel .vro{left:0;top:0;width:100%;height:30%;background:linear-gradient(rgba(255,150,90,.30),var(--sg-himmel-9,rgba(255,120,110,.12)) 55%,transparent)}
-  @keyframes sg-moln{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
-  @media (prefers-reduced-motion: reduce){.vilo-himmel .vmo{animation:none}}
+  @keyframes sg-moln{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+  @media (prefers-reduced-motion: reduce){.vilo-himmel .vmd{animation:none}}
 `;
 
 export function light(n) {
@@ -79,7 +80,9 @@ export function skyDome(sun, weather, north, now = new Date()) {
   const wet = !!precipitation(weather?.state);   // however clear the rest of the sky is: no stars in a snowstorm
   if (north && lowered && blanket < 0.6 && !wet) backdrop += '<i class="vn"></i>';
   if (lowered && blanket < 0.7 && !wet) backdrop += `<svg class="vst" aria-hidden="true" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
-  backdrop += CLOUD_PLACE.slice(0, Math.round(blanket * CLOUD_PLACE.length)).map(([x, y, b], i) => `<i class="vmo" style="left:${x}%;top:${y}%;width:${b}%;animation-delay:-${i * 23}s;opacity:${lowered ? 0.14 : 0.3}"></i>`).join("");
+  // two drifts carry every cloud: each moving element is a layer of its own for the graphics chip
+  const clouds = CLOUD_PLACE.slice(0, Math.round(blanket * CLOUD_PLACE.length)).map(([x, y, b]) => `<i class="vmo" style="left:${x}%;top:${y}%;width:${b}%;opacity:${lowered ? 0.14 : 0.3}"></i>`);
+  for (const odd of [0, 1]) { const own = clouds.filter((_, i) => i % 2 === odd); if (own.length) backdrop += `<i class="vmd" style="animation-delay:-${odd * 95}s">${own.join("")}</i>`; }
   if (Number.isFinite(height) && height > -6 && height < 8 && blanket < 0.85) body += '<i class="vro"></i>';
   // the sun and the moon are drawn in 3D (fn/weather-layer.js): true bearing and height, behind houses, only when in view
   return { backdrop, body };

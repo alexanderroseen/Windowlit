@@ -9,7 +9,7 @@ export { CRITERION, weatherName };
 import { precipitation, cloudCover, cardWeather } from "./weather-state.js";
 import { outdoorSpot } from "./outer-doors.js";
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-const COUNT = { low: 1200, medium: 2500, high: 5000 };
+const COUNT = { low: 1200, medium: 2500, high: 5000 }, RAIN = 0.45;   // RAIN: how much a drop is seen
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
 export const BOX = { x0: -30, x1: 48, z0: -36, z1: 30, y0: -0.6, y1: 20 };
 
@@ -123,7 +123,7 @@ export default {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const m = snow ? new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })
-      : new THREE.LineBasicMaterial({ color: 0xb4c6e6, transparent: true, opacity: 0.45, depthWrite: false });
+      : new THREE.LineBasicMaterial({ color: 0xb4c6e6, transparent: true, opacity: RAIN, depthWrite: false });
     this.pts = snow ? new THREE.Points(g, m) : new THREE.LineSegments(g, m);
     this.pts.name = snow ? "vader_sno" : "vader_regn"; this.pts.frustumCulled = false; this.pts.renderOrder = 7;
     this.pts.userData = { snow, phase };
@@ -147,6 +147,7 @@ export default {
     const k = this.k, yr = this.vl && this.vl.yr; this.vl?.lightning.after(); if (!k._scen || (!this.pts && !this.sway && !yr)) return;
     const dt = this.latest ? Math.min(0.1, (now - this.latest) / 1000) : 0; this.latest = now;
     const [dx, dz] = this.operation || [0, 0];
+    if (this.pts && !this.pts.userData.snow) this.pts.material.opacity = RAIN * (k._lookIs?.rain ?? 1);   // fainter in a theme where thin lines are the house
     if (this.pts && this.pts.visible && dt) {
       const p = this.pts.geometry.attributes.position, a = p.array, { snow, phase } = this.pts.userData, n = phase.length, W = BOX.x1 - BOX.x0, D = BOX.z1 - BOX.z0;
       const slopeDir = snow ? 1.1 : 9, operation = snow ? 0.5 : 0.25, t = now / 1000;

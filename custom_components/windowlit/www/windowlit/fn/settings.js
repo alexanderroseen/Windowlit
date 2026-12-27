@@ -220,7 +220,7 @@ export class Settings {
       ["How well the screens manage", say("Every screen that shows the house measures itself for a day.")], ["Layers on other screens", say("What another screen, or every screen of a type, shows from the start.")]]);
 
     if (F.admin) {
-      const layer = this.fnList().filter((f) => f.kind === "layer"), G = this.k._fnLib.LAYER_GROUPS;
+      const layer = this.fnList().filter((f) => f.kind === "layer" && !f.visit), G = this.k._fnLib.LAYER_GROUPS;
       h += own ? `<p class="fnom">The layers on this screen are chosen in the Layers panel (the Layers button in the image). Choose another screen or a type under Applies to in order to set its layers.</p>`
         : `<fieldset><legend>${goal.type ? say("Layer from the start at all screens of type {a}", { a: esc(small(say(Object.fromEntries(this.k._fnLib.TYPES)[goal.type]))) }) : say("Layer from the start at {a}", { a: esc(F.nameLabel(goal.display)) })}</legend>${G.map((g) => { const fs = layer.filter((f) => f.layerGroup === g.id); return fs.length ? `<h3>${esc(g.nameLabel)}</h3>${fs.map((f) => this.breaker(f)).join("")}` : ""; }).join("")}</fieldset>`;
     }

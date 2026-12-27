@@ -1,6 +1,7 @@
 
 
 import { THREE } from "../overview.js";
+import { RoomFill } from "./room-fill.js";
 import { WallFocus } from "./wall-focus.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 
@@ -24,7 +25,7 @@ const SHADOW = 0.42;
 export const designOn = (k) => k.getAttribute("data-design") === "2";
 
 export class Scen {
-  constructor(k) { this.k = k; this.parts = []; this.walls = new WallFocus(k); }
+  constructor(k) { this.k = k; this.parts = []; this.walls = new WallFocus(k); this.fill = new RoomFill(k); }
 
   static outline(d) {
     if (d.drawn && Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2) return d.plotBoundary;   // the ground of a drawn plot ends here
@@ -188,7 +189,7 @@ export class Scen {
     return [new THREE.Color(c).lerp(GRAY, 0.6 * f), i * (1 - 0.7 * f), dim * (1 - 0.45 * f)];
   }
 
-  focusWalls() { this.walls.update(this.focusGrad(!!this.k._selected)); }
+  focusWalls() { const f = this.focusGrad(!!this.k._selected); this.walls.update(f); this.fill.update(f); }
 
   focusGrad(selectedHas) {
     const now = performance.now();

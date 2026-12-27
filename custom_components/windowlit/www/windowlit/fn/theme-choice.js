@@ -2,7 +2,7 @@
 import { esc } from "./text.js";
 import { say } from "./lang.js";
 import { ONLY, isNo, lockedRows, mark } from "./who-may.js";
-import { LOOK_KEY, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt } from "./themes.js";
+import { LOOK_KEY, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, onlyMode, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt } from "./themes.js";
 import { keepSlowLook, slowLook } from "./weak-screen.js";
 
 export const THEME_CSS = `
@@ -40,7 +40,7 @@ function eveningHtml(e, { sun = "up", far, now, undrawn }) {
 
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. look: the theme of the day. evening: the one for the evening, as it holds here. shown: a theme from an automation. */
 export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, shown = "", ...at }) {
-  const one = ([id, t]) => { const only = !(t.dark && t.light); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : id === slow ? "Only the menus here: this screen is too slow" : "The house and the menus"))}</small>${only ? `<small>${esc(say("Always dark"))}</small>` : ""}</label>`; };
+  const one = ([id, t]) => { const only = onlyMode(t); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : id === slow ? "Only the menus here: this screen is too slow" : "The house and the menus"))}</small>${only ? `<small>${esc(say(only))}</small>` : ""}</label>`; };
   return `<fieldset><legend>${esc(say("Colours"))}</legend><div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
     ${slow && slow === look ? `<p class="fnom">${esc(say("The house has its ordinary look: this screen is too slow for the theme."))}</p>` : ""}
     ${shown ? `<p class="fnom">${esc(say("An automation shows {a} here now.", { a: named(shown) }))}</p><button type="button" data-tema-valt>${esc(say("Show the chosen theme"))}</button>` : ""}

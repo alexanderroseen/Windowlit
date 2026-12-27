@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.self = globalThis;
 const { withoutArea, areaInName, suggest, affected, targetOf, followers, movesOut, moved, namedBy, areaOf } = await import("../custom_components/windowlit/www/windowlit/fn/area-things.js");
-const A = Object.fromEntries([["kitchen", "Kitchen"], ["sauna", "Sauna"], ["bedroom", "Bedroom"], ["garden", "Garden"], ["koket", "Köket"], ["sov", "Sovrummet"], ["leo", "Leos rum"]].map(([area_id, name]) => [area_id, { area_id, name }]));
+const A = Object.fromEntries([["kitchen", "Kitchen"], ["sauna", "Sauna"], ["bedroom", "Bedroom"], ["garden", "Garden"], ["koket", "Köket"], ["sov", "Sovrummet"], ["olle", "Olles rum"]].map(([area_id, name]) => [area_id, { area_id, name }]));
 const st = (name, at = {}) => ({ state: "on", attributes: { friendly_name: name, ...at } });
 function home() {
   const devices = { d1: { id: "d1", name: "Kitchen ceiling", area_id: null, manufacturer: "Acme", model: "One" }, d2: { id: "d2", name: "Plug", area_id: null }, d3: { id: "d3", name: "Car", area_id: null }, d4: { id: "d4", name: "Service", area_id: null, entry_type: "service" }, d5: { id: "d5", name: "Thermometer", area_id: null }, d6: { id: "d6", name: "Has one", area_id: "sauna" } };
@@ -22,7 +22,7 @@ test("what is without an area: things in a room, not groups, cars, services or s
 });
 
 test("an area is found in a name", () => {
-  for (const [name, area] of [["Kitchen ceiling", "kitchen"], ["Köksfläkten", "koket"], ["Taklampa kök", "koket"], ["Sovrum fönster", "sov"], ["Sovrumslampan", "sov"], ["Leos rum lampa", "leo"], ["Spotlight utanför sauna", null], ["Curtain", null], ["Gardin", null], ["Garden light", "garden"], ["Zyx", null], ["", null], ["Kitchen and sauna switch", "kitchen"]]) assert.equal(areaInName(name, A), area, name);
+  for (const [name, area] of [["Kitchen ceiling", "kitchen"], ["Köksfläkten", "koket"], ["Taklampa kök", "koket"], ["Sovrum fönster", "sov"], ["Sovrumslampan", "sov"], ["Olles rum lampa", "olle"], ["Spotlight utanför sauna", null], ["Curtain", null], ["Gardin", null], ["Garden light", "garden"], ["Zyx", null], ["", null], ["Kitchen and sauna switch", "kitchen"]]) assert.equal(areaInName(name, A), area, name);
   assert.equal(areaInName("Bath fan", { a: { area_id: "a", name: "Bath" }, b: { area_id: "b", name: "Bath" } }), null, "two areas that fit as well");
   assert.equal(areaInName("Snug lamp", { a: { area_id: "a", name: "Living room", aliases: ["Snug"] } }), "a");
 });

@@ -13,7 +13,7 @@ from .const import DOMAIN
 from .websocket import _only_looks
 
 NAME_MAX, KNOWN_MAX = 40, 200
-THEMES = ("graphite", "focus", "neon", "birch", "terracotta", "sketch")   # fn/themes.js; tests/theme-evening.test.mjs compares them
+THEMES = ("graphite", "focus", "neon", "birch", "terracotta", "sketch", "aurora", "gold", "watercolour", "cardmodel")   # fn/themes.js; tests/theme-evening.test.mjs compares them
 CHOSEN = "chosen"   # back to the theme that is chosen on the screen
 _LOGGER = logging.getLogger(__name__)
 

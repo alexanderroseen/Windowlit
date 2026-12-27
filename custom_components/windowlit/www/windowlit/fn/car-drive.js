@@ -1,6 +1,7 @@
 /* A car that leaves drives out along the driveway and fades away, and one that comes home drives in. fn/movable-thing.js says when: only while somebody looks.
    The way is looked for once, when the car moves: from where it stands, over the driveway, to the street, or to the edge of the plot where the streets are not known.
    It turns no sharper than a car can, and keeps clear of everything that is as high as its bumper: walls, hedges, fences, a gate that is shut, another car. No such way: it only fades where it stands.
+   Two that drive at the same time do not run into each other: the second one waits until the way is clear.
    What drives is a copy. The car itself is there or not as before, and is only out of sight until the copy has come home. Nothing is drawn when no car moves. */
 import { THREE } from "../overview.js";
 import { groundAt, within } from "./ground-height.js";
@@ -12,7 +13,7 @@ import { inSurface, shapeOf, surfaceKind } from "./yard-surfaces.js";
 
 // metres. STEP: between two places on the way. TURN: the radius of the tightest turn for the middle of the car. BESIDE: how far outside the driveway the middle of the car may be. VERGE, STREET: as in yard-surfaces.js.
 const CELL = 0.1, STEP = 0.4, TURN = 4.8, BESIDE = 0.6, OWN = 1.5, VERGE = 5, STREET = 3, ROOM = 10, LOW = 0.2, MOST = 60000;
-const FADE_MS = 900, SPEED = 2.6, SHORT_MS = 2200, LONG_MS = 7000, FADES_FROM = 0.62;
+const FADE_MS = 900, SPEED = 2.6, SHORT_MS = 2200, LONG_MS = 7000, WAIT_MS = 9000, FADES_FROM = 0.62;
 const FLAT = /^(mark_|ground_plot$|golv_|sockel_|sno|bilg?_)/, GATE = /^(gardenGate|doubleGate)$/, OPEN = new Set(["open", "opening", "on"]);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -56,7 +57,7 @@ function hinders(k, own, at, [x0, z0, x1, z1]) {
   for (const o of d.object || []) {
     if (FLAT.test(o.n) || o.n === own) continue;
     const f = layer[o.n] && linked(layer[o.n]);
-    if (f && ((k._meshPerName || {})[o.n] || []).every((m) => !m.visible)) continue;   // another car that is away
+    if (f && ((k._meshPerName || {})[o.n] || []).every((m) => !m.visible) && of(k).get(o.n)?.out !== false) continue;   // another car that is away. One on its way home has its place already
     const open = /^garageport_/.test(o.n) ? gateIsOpen(k, o.n) : !!f && GATE.test(f.type) && !!f.ent && itemState(f.type, k._stat(f.ent)).v === 1;
     if (open) { const cells = new Set(); stamp(o, (q) => cells.add(q)); if (cells.size) gates.set(o.n, cells); } else stamp(o, (q) => { full[q] = 1; });
   }
@@ -118,10 +119,27 @@ const runs = new WeakMap(), of = (k) => runs.get(k) || (runs.set(k, new Map()), 
 export function stop(k, id) { const r = of(k).get(id); if (r) r.end(); }
 export const moving = (k, id) => of(k).has(id);
 
+/** How far out a run is at a time, 0 to 1, and how clear its car is then. */
+const along = (r, now) => { const t = clamp((now - r.t0) / r.ms, 0, 1); return !r.found ? (r.out ? t : 1 - t) : r.out ? t ** 1.6 : (1 - t) ** 1.6; };   // it leaves slowly at first, and comes to rest slowly
+const clear = (r, u) => (r.found ? clamp((1 - u) / (1 - FADES_FROM), 0, 1) : 1 - u);
+/** The outline of the car then, or null when there is nothing to run into. One that has come stands where it stands. */
+function outline(r, now) {
+  const u = along(r, now); if (clear(r, u) < 0.15) return null; const q = u * (r.way.length - 1), i = Math.floor(q), j = Math.min(r.way.length - 1, i + 1), [x, z, a] = r.way[i].map((v, n) => v + (r.way[j][n] - v) * (q - i));
+  return { x, z, c: Math.cos(a), s: Math.sin(a), l: r.at.long / 2 + 0.1, w: r.at.wide / 2 - 0.1 };   // a little air before and behind, and without the mirrors
+}
+const corners = (p) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [p.x + a * p.l * p.c - b * p.w * p.s, p.z + a * p.l * p.s + b * p.w * p.c]);
+const meet = (p, q) => [[p.c, p.s], [-p.s, p.c], [q.c, q.s], [-q.s, q.c]].every(([x, z]) => { const [A, B] = [p, q].map((r) => corners(r).map((v) => v[0] * x + v[1] * z)); return Math.max(...A) > Math.min(...B) && Math.max(...B) > Math.min(...A); });
+/** How long the car has to wait so that it does not meet another one that drives, in ms; null when waiting does not help. */
+function patience(r, others, now) {
+  for (let w = 0; w <= WAIT_MS; w += 250) { r.t0 = now + w; const end = Math.max(r.t0 + r.ms, ...others.map((o) => o.t0 + o.ms)); let ok = true; for (let t = now; ok && t <= end; t += 100) { const p = outline(r, t); ok = !p || !others.some((o) => { const q = outline(o, t); return q && meet(p, q); }); } if (ok) return w; }
+  return null;
+}
+
 /** Drives a car. car: { id, meshes, f }, meshes: its parts that are seen. out: it leaves; otherwise it comes. */
 export function drive(k, { id, meshes, f = null }, out) {
   stop(k, id); const scene = k._scen, at = scene && standing(meshes, f); if (!at) return null;
-  const found = wayOut(k, at, id), way = found ? found.way : [[at.x, at.z, at.turn]], high = heights(k, at, way), n = way.length - 1;
+  let found = wayOut(k, at, id); const now = performance.now(), others = [...of(k).values()].filter((r) => r.found), wait = found && others.length ? patience({ out, at, way: found.way, found: true, ms: clamp((found.way.length - 1) * STEP / SPEED * 1000, SHORT_MS, LONG_MS) }, others, now) : 0; if (wait === null) found = null;
+  const way = found ? found.way : [[at.x, at.z, at.turn]], high = heights(k, at, way), n = way.length - 1;
   const ms = found ? clamp(n * STEP / SPEED * 1000, SHORT_MS, LONG_MS) : FADE_MS, g = new THREE.Group(), inner = new THREE.Group(), copies = [], parts = [];
   g.name = "car_drive"; g.add(inner); inner.position.set(-at.x, -at.y, -at.z);
   for (const m of meshes) m.traverse((o) => {
@@ -133,21 +151,20 @@ export function drive(k, { id, meshes, f = null }, out) {
   const place = (u) => {   // u: how much of the way out it has gone, 0 to 1
     const s = u * n, i = Math.min(n, Math.floor(s)), j = Math.min(n, i + 1), t = s - i, mix = (a, b) => a + (b - a) * t;
     g.position.set(mix(way[i][0], way[j][0]), mix(high[i], high[j]), mix(way[i][1], way[j][1])); g.rotation.y = at.turn - mix(way[i][2], way[j][2]);
-    const o = found ? clamp((1 - u) / (1 - FADES_FROM), 0, 1) : 1 - u; for (const [c, base, clear] of copies) { const was = c.transparent; c.opacity = base * o; c.transparent = clear || o < 1; if (was !== c.transparent) c.needsUpdate = true; }
+    const o = clear(run, u); for (const [c, base, clear] of copies) { const was = c.transparent; c.opacity = base * o; c.transparent = clear || o < 1; if (was !== c.transparent) c.needsUpdate = true; }
     for (const q of inner.children) if (o < 0.5) q.castShadow = false;
     return s;
   };
-  const run = { id, out, way, found: !!found, raf: 0, end() {
+  const run = { id, out, at, way, ms, t0: now + (wait || 0), found: !!found, raf: 0, end() {
     if (of(k).get(id) !== run) return; of(k).delete(id); cancelAnimationFrame(run.raf);
     g.removeFromParent(); for (const [c] of copies) c.dispose(); for (const [o, was] of parts) if (o.geometry !== was) was.dispose(); for (const m of hidden) m.visible = true; if (k._scen) k._drawNow();
   } };
   const shut = (s) => !!found && found.gates.some(([name, first, last]) => (out ? s <= last + 1 : s >= first - 1) && !stillOpen(k, name))   // one that has been passed may shut;
   const elsewhere = () => !out && parts.some(([o, was]) => o.geometry !== was);   // it was put in its other place (two-places-draw.js) while it came
-  const t0 = performance.now(), step = () => {
-    const t = clamp((performance.now() - t0) / ms, 0, 1), u = !found ? (out ? t : 1 - t) : out ? t ** 1.6 : (1 - t) ** 1.6;   // it leaves slowly at first, and comes to rest slowly
-    const s = place(u);
+  const step = () => {
+    const at0 = performance.now(), t = clamp((at0 - run.t0) / ms, 0, 1), s = place(along(run, at0));
     if (t >= 1 || k._scen !== scene || k._timeFilter || k._visible === false || k._q === "low" || (k._withoutMotion && k._withoutMotion()) || shut(s) || elsewhere()) return run.end();
-    k._drawNow(); run.raf = requestAnimationFrame(step);
+    if (t > 0) k._drawNow(); run.raf = requestAnimationFrame(step);   // while it waits nothing moves
   };
   of(k).set(id, run); place(out ? 0 : 1); scene.add(g); k._drawNow(); run.raf = requestAnimationFrame(step); return run;
 }

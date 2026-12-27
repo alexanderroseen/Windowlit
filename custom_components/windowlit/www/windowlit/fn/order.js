@@ -39,7 +39,7 @@ function group(k) {
 import { t as tr, assign } from "./lang.js";
 function heading(k, d) {
   const isVisible = [...d.querySelector(".ovvi").children].filter((r) => !r.hidden), b = d.querySelector("summary b"), n = d.querySelector(".ovvn");
-  const t = tr(k._hass, "Tools ({n})", { n: isVisible.length }), l = isVisible.map((r) => nameLabel(k, r.dataset.fn)).join(", ");
+  const t = tr(k._hass, "Tools ({n})", { n: isVisible.length }), l = isVisible.map((r) => tr(k._hass, nameLabel(k, r.dataset.fn))).join(", ");
   assign(b, t); assign(n, l);
   d.hidden = !isVisible.length;
 }

@@ -123,7 +123,19 @@ For a joiner, an electrician or a furniture shop. Open **Plan → File and expor
 1. Choose the floor and the paper: A4, A3 or Letter. The scale is the largest that fits.
 2. **Save as a picture (SVG)** saves that floor. **Print or save as PDF** takes every floor, one sheet each. Print in full size (100 %), otherwise the scale is wrong. The ruler on the sheet is right in any size.
 
+A door is drawn open, with the arc its leaf goes along. A sliding door has an arrow, and a garage door is a dashed line. They open as in your drawing: change **Opens to**, or the side of the handle, under **Selected**. In a home from a finished 3D model, only the doors you have drawn yourself are shown.
+
 A room is measured between its walls and the building over its outer walls. Feet and inches are used if your Home Assistant measures in miles. The numbers come from your drawing, so measure on site before you order or build. The app cannot print: open Home Assistant in a browser.
+
+### Areas and paint for each room
+
+Choose **Areas and paint** under **Show** in the same box. The table has the floor, the walls and the paint for each room, and a sum for the home.
+
+1. Choose how many **coats of paint** you want.
+2. Type how far the paint goes. It is on the tin. The table starts with 8 m² for a litre, or 350 ft² for a gallon.
+3. Save or print it, as with the drawing.
+
+The walls are counted without doors, windows and open passages, and under a sloping roof only as high as they are. The ceiling and the reveals of the windows are not in it. Bathrooms, laundries and saunas have a sum of their own, since they need tiles or paint made for wet rooms. Balconies and carports are left out. The paint is rounded up.
 
 ## Let an AI assistant draw it
 

@@ -4,11 +4,12 @@ import { dimensionsOf, areaText, inFeet, lengthText } from "./dimensions.js";
 import { say } from "./lang.js";
 
 const WALL = /^(vagg|wall)/, WINDOW = /^(fonster|window)/, DOOR = /^(dorr|door)/, STAIRS = /^(trapp|stair)/;
-const LOW = 0.4, CUT = 1.5, MARGIN = 10, FOOT = 24, CHAIN = 7, FIRST = 6;   // the height of the cut in metres, the rest in mm on the paper
-export const PAPER = { a4: [297, 210], a3: [420, 297], letter: [279.4, 215.9] };
+const LOW = 0.4, CUT = 1.5, FOOT = 24, CHAIN = 7, FIRST = 6;   // the height of the cut in metres, the rest in mm on the paper
+export const MARGIN = 10, PAPER = { a4: [297, 210], a3: [420, 297], letter: [279.4, 215.9] };
+const HALO = 'paint-order="stroke" stroke="#fff" stroke-width=".9" stroke-linejoin="round"';   // white round a text that the arc of a door goes through
 const SCALES = [20, 25, 50, 75, 100, 125, 150, 200, 250, 400, 500, 1000], FEET = [24, 32, 48, 64, 96, 128, 192, 384, 768, 1536];
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const r2 = (v) => Math.round(v * 100) / 100;
+export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export const r2 = (v) => Math.round(v * 100) / 100;
 
 /** Where the plane at height y (metres) goes through one mesh: closed outlines where the mesh is closed, else loose lines. Points in metres [x, z]. */
 export function slice({ p, i }, y) {
@@ -44,7 +45,23 @@ export const floorsOf = (data) => [...new Set((data?.room || []).filter((r) => r
 
 /** The outlines of the things with such names at height y, one list per mesh. */
 const cuts = (data, which, y) => (data.object || []).filter((o) => which.test(o.n || "")).flatMap((o) => (o.d || []).filter((d) => d.p && d.i).map((d) => slice(d, y))).filter((l) => l.length);
-const width = (s, size) => String(s).length * size * 0.56;   // near enough for a sans-serif: a little too wide rather than too narrow
+export const width = (s, size) => String(s).length * size * 0.56;   // near enough for a sans-serif: a little too wide rather than too narrow
+
+/** How the doors of a floor open, for those the house file knows it for: a home from a 3D file may not say, and then nothing is drawn. Nothing is guessed. */
+const point = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const swingsOf = (data, storey) => (Array.isArray(data.doorSwings) ? data.doorSwings : []).filter((q) => q && (q.storey || 0) === storey && point(q.a) && point(q.b) && point(q.n) && Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 0.1);
+/** One door on the paper. M: from metres to the paper, k: mm for a metre. at: points along what is drawn, svg: the leaf at a right angle to the wall and the arc it goes along, an arrow beside a sliding door, a dashed line for a gate that goes up. */
+function doorMark(q, M, k) {
+  const { a, b, n } = q, w = Math.hypot(b[0] - a[0], b[1] - a[1]), on = (s, d = 0) => [a[0] + (b[0] - a[0]) * s + n[0] * d, a[1] + (b[1] - a[1]) * s + n[1] * d], along = (f) => Array.from({ length: 17 }, (_, i) => M(f(i / 16)));
+  const lineTo = (p, r, more) => `<path d="M${p.join(" ")}L${r.join(" ")}" ${more}/>`, g = (s) => `<g data-door="${esc(q.id)}" fill="none" stroke="#111" stroke-width=".18">${s}</g>`;
+  if (q.type === "garageDoor") return { at: along((s) => on(s)), svg: g(lineTo(M(a), M(b), 'stroke-width=".3" stroke-dasharray="1.6 1"')) };
+  if (q.type === "slidingDoor") {   // the half near b is the one that moves
+    const d = (q.t || 0) / 2 + 1.4 / k, p = M(on(0.75, d)), r = M(on(0.25, d)), l = Math.hypot(r[0] - p[0], r[1] - p[1]), u = [(r[0] - p[0]) / l, (r[1] - p[1]) / l], barb = (s) => [r2(r[0] - u[0] * 1.4 - u[1] * s), r2(r[1] - u[1] * 1.4 + u[0] * s)].join(" ");
+    return { at: along((s) => on(0.75 - s / 2, d)), svg: g(lineTo(M(a), M(on(0.5)), "") + lineTo(p, r, "") + `<path d="M${barb(0.6)}L${r.join(" ")}L${barb(-0.6)}"/>`) };
+  }
+  const p = M(a), e = M(b), tip = M(on(0, w)), r = r2(w * k), way = (e[0] - p[0]) * (tip[1] - p[1]) - (e[1] - p[1]) * (tip[0] - p[0]) > 0 ? 1 : 0;
+  return { at: [...along((s) => on(0, w * s)), ...along((s) => on(Math.cos(s * Math.PI / 2), w * Math.sin(s * Math.PI / 2)))], svg: g(lineTo(p, tip, 'stroke-width=".4"') + `<path d="M${e.join(" ")}A${r} ${r} 0 0 ${way} ${tip.join(" ")}" stroke-width=".13"/>`) };
+}
 
 /** The sheet as an SVG text in millimetres. o: { h (Home Assistant: feet or metres), paper, date, floorName, name }. null when the floor has no rooms. */
 export function planSheet(data, storey, o = {}) {
@@ -62,15 +79,22 @@ export function planSheet(data, storey, o = {}) {
   const room = [page[0] - 2 * MARGIN - space[0] - space[2], page[1] - 2 * MARGIN - FOOT - space[1] - space[3]];
   const scale = (inFeet(h) ? FEET : SCALES).find((s) => size[0] * 1000 / s <= room[0] && size[1] * 1000 / s <= room[1]) || Math.ceil(Math.max(size[0] * 1000 / room[0], size[1] * 1000 / room[1]) / 100) * 100;
   const k = 1000 / scale, off = [MARGIN + space[0] + (room[0] - size[0] * k) / 2, MARGIN + space[1] + (room[1] - size[1] * k) / 2], M = (p) => { const t = T(p); return [r2(off[0] + (t[0] - low[0]) * k), r2(off[1] + (t[1] - low[1]) * k)]; };
+  // The doors do not change the scale. One that opens out over the edge of the sheet moves the drawing as far as there is empty paper, and what is still outside is cut off.
+  const swings = swingsOf(data, storey), doors = () => swings.map((q) => doorMark(q, M, k)), over = (list, lo, hi) => [0, 1].map((n) => { const v = list.flatMap((m) => m.at.map((p) => p[n])); return [Math.max(0, lo[n] - Math.min(...v)), Math.max(0, Math.max(...v) - hi[n])]; });
+  const ends = [page[0] - MARGIN, page[1] - MARGIN - FOOT]; let marks = doors();
+  over(marks, [MARGIN, MARGIN], ends).forEach(([less, more], n) => { const spare = Math.max(0, (room[n] - size[n] * k) / 2); if (!less !== !more) off[n] += less ? Math.min(less, spare) : -Math.min(more, spare); }); marks = doors();
+  const half = MARGIN / 2, edge = [page[0] - half, ends[1] + 1], cut = over(marks, [half, half], edge).flat().some((v) => v > 0);
+  const crossed = (x, z, w, d, turn = 0) => { const c = Math.cos(turn * Math.PI / 180), q = Math.sin(turn * Math.PI / 180); return marks.some((m) => m.at.some(([a, b]) => Math.abs((a - x) * c + (b - z) * q) < w / 2 + 0.6 && Math.abs((b - z) * c - (a - x) * q) < d / 2 + 0.6)); };
   const path = (l) => l.map(({ line, closed }) => "M" + line.map((p) => M(p).join(" ")).join("L") + (closed ? "Z" : "")).join("");
   const only = (list, closed) => list.map((l) => l.filter((x) => x.closed === closed)).filter((l) => l.length);
   const draw = (list, a) => (list.length ? `<g ${a}>${list.map((l) => `<path d="${path(l)}"/>`).join("")}</g>` : "");   // a path per mesh: two walls that overlap in a corner are both filled
-  const low1 = cuts(data, WALL, y + LOW), wall = cuts(data, WALL, y + CUT), glass = cuts(data, WINDOW, y + CUT), door = cuts(data, DOOR, y + 1), stairs = [0.1, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3].flatMap((s) => cuts(data, STAIRS, y + s));
+  const low1 = cuts(data, WALL, y + LOW), wall = cuts(data, WALL, y + CUT), glass = cuts(data, WINDOW, y + CUT), open = new Set(swings.filter((q) => q.type === "door").map((q) => q.name)), door = cuts({ object: (data.object || []).filter((q) => !open.has(q.n)) }, DOOR, y + 1), stairs = [0.1, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3].flatMap((s) => cuts(data, STAIRS, y + s));
   const s = [
     draw(D.rooms.map((r) => [{ line: r.ring, closed: true }]), 'fill="none" stroke="#888" stroke-width=".15" stroke-dasharray="1.2 .8"'),   // seen where there is no wall: a balcony, or between two open rooms
     draw(stairs, 'fill="none" stroke="#777" stroke-width=".15"'), draw(only(low1, true), 'fill="#fff" stroke="#111" stroke-width=".18"'),
     draw(only(wall, true), 'fill="#111" fill-rule="evenodd" stroke="#111" stroke-width=".1"'), draw(only(wall, false), 'fill="none" stroke="#111" stroke-width=".25"'),
     draw(glass, 'fill="none" stroke="#111" stroke-width=".18"'), draw(door, 'fill="#fff" stroke="#111" stroke-width=".18"'),
+    cut ? `<svg aria-hidden="true" x="${half}" y="${half}" width="${r2(edge[0] - half)}" height="${r2(edge[1] - half)}" viewBox="${half} ${half} ${r2(edge[0] - half)} ${r2(edge[1] - half)}">${marks.map((m) => m.svg).join("")}</svg>` : marks.map((m) => m.svg).join(""),
   ];
   const text = (x, z, t, z0 = 2.6, more = "") => `<text x="${r2(x)}" y="${r2(z)}" font-size="${r2(z0)}" ${more}>${esc(t)}</text>`;
   // The rooms: name, area and the measures between the walls, as large as there is room for, upright where the room is narrow.
@@ -79,14 +103,15 @@ export function planSheet(data, storey, o = {}) {
     let n = 0, z = 0, turn = false;
     for (n = 3; n > 0 && !z; n--) { z = fits(c.w, c.d, n); if (!z && (z = fits(c.d, c.w, n))) turn = true; if (z) break; }
     if (!z) { n = 1; z = 1.7; }   // a cupboard: the name may go over its walls, but it is there
-    s.push(`<g text-anchor="middle"${turn ? ` transform="rotate(-90 ${r2(c.x)} ${r2(c.z)})"` : ""}>` + rows.slice(0, n).map((t, i) => text(c.x, c.z + (i - (n - 1) / 2) * z * 1.35 + z * 0.35, t, z, i ? 'fill="#444"' : 'font-weight="600"')).join("") + "</g>");
+    const hit = crossed(c.x, c.z, Math.max(...rows.slice(0, n).map((t) => width(t, z))), n * z * 1.35, turn ? -90 : 0);
+    s.push(`<g text-anchor="middle"${hit ? " " + HALO : ""}${turn ? ` transform="rotate(-90 ${r2(c.x)} ${r2(c.z)})"` : ""}>` + rows.slice(0, n).map((t, i) => text(c.x, c.z + (i - (n - 1) / 2) * z * 1.35 + z * 0.35, t, z, i ? 'fill="#444"' : 'font-weight="600"')).join("") + "</g>");
   }
   // The measures outside: over the whole building, and the rooms along that side nearest to the wall.
   const line = (a, b, n, t) => {   // a, b on the paper, n the way outwards
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 0.5) return ""; const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], q = (p) => `<path d="M${r2(p[0] - (u[0] + n[0]) * 0.9)} ${r2(p[1] - (u[1] + n[1]) * 0.9)}L${r2(p[0] + (u[0] + n[0]) * 0.9)} ${r2(p[1] + (u[1] + n[1]) * 0.9)}" stroke-width=".3"/>`;
     let w = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (w > 89.99) w -= 180; else if (w <= -90.01) w += 180;   // upright measures are read from the right
     const z = Math.min(2.6, (d - 1) / width(t, 1)), up = [Math.sin(w * Math.PI / 180), -Math.cos(w * Math.PI / 180)], m = [(a[0] + b[0]) / 2 + up[0] * 0.9, (a[1] + b[1]) / 2 + up[1] * 0.9];
-    return `<g stroke="#111" stroke-width=".15" fill="none"><path d="M${a.map(r2).join(" ")}L${b.map(r2).join(" ")}"/>${q(a)}${q(b)}</g>` + (z >= 1.5 ? text(m[0], m[1], t, z, `text-anchor="middle" transform="rotate(${r2(w)} ${r2(m[0])} ${r2(m[1])})"`) : "");
+    return `<g stroke="#111" stroke-width=".15" fill="none"><path d="M${a.map(r2).join(" ")}L${b.map(r2).join(" ")}"/>${q(a)}${q(b)}</g>` + (z >= 1.5 ? text(m[0], m[1], t, z, `${crossed(m[0] + up[0] * z * 0.35, m[1] + up[1] * z * 0.35, width(t, z), z, w) ? HALO + " " : ""}text-anchor="middle" transform="rotate(${r2(w)} ${r2(m[0])} ${r2(m[1])})"`) : "");
   };
   for (const [b, axis, side] of sides) {
     const at = axis ? b.box[side ? 3 : 1] : b.box[side ? 2 : 0], P = (along, mm) => { const v = at + (side ? 1 : -1) * mm / k, u = axis ? [along, v] : [v, along]; return M([b.x[0] * u[0] + b.z[0] * u[1], b.x[1] * u[0] + b.z[1] * u[1]]); };

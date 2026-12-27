@@ -96,8 +96,8 @@ test('a browser whose storage is full keeps the choice as long as the page is op
 
 // ---------- pictures ----------
 test('the house in the evening: its own pictures, else those of the day, and a theme that only has menus has the ordinary ones', (c) => {
-  noon(c); const a = card({}, home(null)), looks = () => { a.wear(); return T.pictureLooks(a); }; T.setHome('sketch', ALWAYS('neon')); assert.deepEqual(looks(), ['neon', 'sketch'], 'the day is on paper though Neon is always dark'); T.setHome('sketch', ALWAYS('birch')); assert.deepEqual(looks(), []);
-  T.setHome('birch', ALWAYS('focus')); assert.deepEqual(looks(), ['focus']); T.setHome('focus'); assert.deepEqual(looks(), ['focus']); T.showTheme('neon'); assert.deepEqual(looks(), ['neon', 'focus']);
+  noon(c); const a = card({}, home(null)), looks = () => { a.wear(); return T.pictureLooks(a); }; T.setHome('sketch', ALWAYS('neon')); assert.deepEqual(looks(), ['neon', 'sketch'], 'the day is on paper though Neon is always dark'); T.setHome('sketch', ALWAYS('graphite')); assert.deepEqual(looks(), []);
+  T.setHome('graphite', ALWAYS('focus')); assert.deepEqual(looks(), ['focus']); T.setHome('focus'); assert.deepEqual(looks(), ['focus']); T.showTheme('neon'); assert.deepEqual(looks(), ['neon', 'focus']);
 });
 
 // ---------- an automation ----------
@@ -154,5 +154,5 @@ test('polar night, midnight sun, far north and no sun: the choice says which tim
 });
 test('the choice says when the pictures of the house have to be drawn in the theme of the evening', async () => {
   const saved = (looks) => home(null, undefined, { callWS: async (m) => { if (m.type === 'frontend/get_system_data') return { value: m.key === 'sg_snabbkort_hus' && looks ? { format: 1, room: { looks }, filer: {} } : null }; throw { code: 'unknown_command' }; } }), says = async (looks, look = 'neon') => { T.setHome('birch', { ...BY_SUN, look }); const s = await settings({ h: saved(looks) }); await ticks(); const yes = /not drawn in \w+ yet: those of the day are shown/.test(s.words()); s.el.remove(); return yes; };
-  assert.deepEqual([await says(['focus']), await says([]), await says(['neon']), await says(['focus'], 'terracotta'), await says(null)], [true, true, false, false, false]);
+  assert.deepEqual([await says(['focus']), await says([]), await says(['neon']), await says(['focus'], 'graphite'), await says(['focus'], 'terracotta'), await says(null)], [true, true, false, false, true, false]);
 });

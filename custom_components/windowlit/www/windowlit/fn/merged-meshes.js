@@ -37,8 +37,8 @@ function fits(m, panes) {
   if (!m.isMesh || !m.visible || !m.parent || !FAM.test(m.name || "") || panes.has(t) || Array.isArray(t) || !(t.visible || t.userData.joined) || m.userData.r || !g.attributes.position || !g.attributes.normal || (g.userData && g.userData.sides)) return false;
   const hook = t.faded && t.faded.hook === t.onBeforeCompile ? t.faded.before : t.onBeforeCompile;   // the screensaver fades what is outside the plot, a copy too
   if (hook !== (t.surfaceHook ? t.surfaceHook[0] : hookless)) return false;   // drawn in a way that a copy does not know
-  // see-through parts are sorted by distance one by one, and a picture on a part needs its own coordinates
-  return !(t.transparent || t.map || m.children.length) && Object.keys(g.attributes).every((n) => PLAIN.has(n));
+  // see-through parts are sorted by distance one by one, and a picture on a part needs its own coordinates. The lines of a theme (scene-look.js) are drawn by themselves and follow the part
+  return !(t.transparent || t.map || m.children.some((c) => c.name !== "look_edge")) && Object.keys(g.attributes).every((n) => PLAIN.has(n));
 }
 
 export function collect(k) {

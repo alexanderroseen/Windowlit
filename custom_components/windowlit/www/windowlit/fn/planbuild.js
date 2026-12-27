@@ -337,7 +337,7 @@ export function buildHouse(planIn, opt = {}) {
   const { bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
 
   const measure = x => { const k = bodyOf(plan, x); return { k, VH: k.ceilHeight + 0.3, H: round(k.ceilHeight * 100) }; };
-  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));
+  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], doorSwings = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));
 
   const wallMeasure = (w, k) => {
     const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), nx = -(bz - az) / L, nz = (bx_ - ax) / L, out = w.t / 2 + 0.15;
@@ -406,6 +406,8 @@ export function buildHouse(planIn, opt = {}) {
         sides: [1, -1].map(s => plan.room.filter(r => r.storey === w.storey && inside([cx - uz * reach * s, cz + ux * reach * s], outline.get(r)))) });
       if (o.passage) continue;
       const turned = o.handle === "start";   // the hinges are on the other side
+      // How every door opens, also one without a sensor: a its hinge (a sliding door goes towards a), b its other end, n the side it opens to. For the drawing on paper.
+      if (door) { const [a, b] = [s0, s1].map(v => [r3(ax + ux * v), r3(az + uz * v)]); doorSwings.push({ id: o.id, name: bn, type: o.type, storey: w.storey, t: w.t, a: turned ? b : a, b: turned ? a : b, n: nU.map(r3) }); }
       if (o.ent && o.type === "garageDoor") gates[o.ent] = bn;
       else if (o.ent) openings.push({ ent: o.ent, object: [bn], door, hingeSide: g.slide ? "slide" : door ? "side" : o.hingeSide, axisLine: abs(ux) >= abs(uz) ? "x" : "z", out: 1,
         led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) },
@@ -485,7 +487,7 @@ export function buildHouse(planIn, opt = {}) {
 
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (plan.mark || []).some(m => m.sort === "grass") && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
-    lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms,
+    lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms, doorSwings,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
     clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
     tv: [], music: [], zigbee, network: { start: {} },

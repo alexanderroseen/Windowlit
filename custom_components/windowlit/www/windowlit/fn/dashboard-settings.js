@@ -4,7 +4,7 @@
 import { mount } from "./theme-choice.js";
 import { WHO_CSS } from "./who-may.js";
 import { saveTheme } from "./style.js";
-import { MODES, SCENE_LOOKS, THEMES, chosen, lookFor, modeLocked, screenMode, setMode } from "./themes.js";
+import { MODES, SCENE_LOOKS, THEMES, chosen, lookFor, modeLocked, onlyMode, screenMode, setMode } from "./themes.js";
 import { farChoice, setFar } from "./dashboard-card.js";
 import { ID as HOUSE, choose, control } from "./idle-anywhere.js";
 import * as SCREEN from "./screen-actions.js";
@@ -37,7 +37,7 @@ const note = (s) => `<p class="fnom">${esc(s)}</p>`;
 
 /** Light or dark, and what the screen does when nobody is near: the house over every page, or on this one the large text. */
 export function restHtml(h, card) {
-  const c = card.config, locked = modeLocked(c), theme = THEMES[lookFor(c)], one = theme.dark && theme.light ? "" : theme.dark ? "Always dark" : "", far = card.farOn ? FAR[1][1] : FAR[2][1];
+  const c = card.config, locked = modeLocked(c), theme = THEMES[lookFor(c)], one = onlyMode(theme), far = card.farOn ? FAR[1][1] : FAR[2][1];
   return `<fieldset><legend>${esc(t(h, "Appearance on this screen"))}</legend><div class="fnval"><label for="mer-mode">${esc(t(h, "Light or dark:"))}</label><select id="mer-mode"${locked ? " disabled" : ""}>${options(h, MODES, locked ? (/^(light|bright|ljust)$/i.test(c.theme) ? "bright" : "isDark") : screenMode())}</select></div>
     ${locked ? note(t(h, "The theme is locked in the card settings (YAML).")) : ""}${one ? note(`${t(h, theme.name)}: ${t(h, one)}`) : ""}${SCENE_LOOKS.includes(lookFor(c)) ? note(t(h, "If the picture on Home does not follow, an administrator has to update the quick card picture.")) : ""}</fieldset>
     <fieldset><legend>${esc(t(h, "Screensaver"))}</legend>${control(h)}${card.house && !c.far ? note(t(h, "It comes instead of the large text.")) : card.phone ? "" : `<div class="fnval"><label for="mer-far">${esc(t(h, "When nobody is near"))}</label><select id="mer-far"${card.farLocked ? " disabled" : ""}>${options(h, FAR, card.farLocked ? (c.far ? "yes" : "no") : farChoice())}</select></div>
