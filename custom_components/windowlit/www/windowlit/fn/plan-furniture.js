@@ -62,7 +62,7 @@ function meets(p, q) {
   return { deep, ways: out.sort((a, b) => abs(a[1]) - abs(b[1])) };
 }
 /** An L is two boxes, so that the coffee table may stand in the corner of the sofa. */
-function boxes(q) {
+export function boxes(q) {
   const c = CORNER.exec(q.type); if (!c) return [q];
   const { ax, az } = axes(q.aimDir), arm = min(1, q.w * 0.4), back = min(1, q.d * 0.62), s = c[3] === "Left" ? -1 : 1, u = s * (q.w - arm) / 2, v = -(q.d - back) / 2;
   return [{ ...q, d: back, x: q.x + az[0] * v, z: q.z + az[1] * v }, { ...q, w: arm, x: q.x + ax[0] * u, z: q.z + ax[1] * u }];

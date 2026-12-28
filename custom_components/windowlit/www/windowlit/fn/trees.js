@@ -8,6 +8,7 @@
 
 
 import { THREE, data, release } from "../overview.js";
+import { streetLevel } from "./street-level.js";
 import { footRise, slopes } from "./ground-height.js";
 import { COLOR } from "../plant3d.js";
 
@@ -51,7 +52,7 @@ export default {
     return this.k._real ? this.k._real.material(nameLabel, eg) : new THREE.MeshLambertMaterial(eg);
   },
   build() {
-    const k = this.k, d = k._data, g0 = (d.mark && d.mark.level) || 0, shadow = !!k._level.shadows;
+    const k = this.k, d = k._data, g0 = streetLevel(d), shadow = !!k._level.shadows;
     const grp = new THREE.Group(); grp.name = "trad_former"; grp.position.y = g0; this.grp = grp;
     this.lovM = {}; this.needleM = []; this.snowM = this.mat("snow", { color: SNOW }); this.snowMesh = []; this.twig = []; this.lovMesh = [];
     this.trunkM = this.mat("trunk", { color: 0xffffff });

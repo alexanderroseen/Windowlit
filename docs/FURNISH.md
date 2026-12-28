@@ -62,6 +62,10 @@ It keeps that height when you move it. **Set it down** puts it back where it wou
 
 **Wall view**, in the same panel, shows a wall straight from the front, for what hangs on it. Drag a thing up or down, or choose another wall.
 
+## Room to move
+
+**Room to move**, under **Plan → Add** and in the drawing tool, says when a door hits a piece of furniture, or when a way through is narrower than 80 cm. Press the advice to see where, with the measure. Choose **Hide this advice** if you want it like that: it comes back only when something there is moved.
+
 ## A strip of light along an edge
 
 A light strip or a light string can follow the edges of the room it is in, also round corners. Open its shape first:

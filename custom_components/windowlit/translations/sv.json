@@ -103,7 +103,12 @@
         "gold": "Guldtråd (alltid mörkt)",
         "watercolour": "Akvarell (alltid ljust)",
         "cardmodel": "Arkitektmodell (alltid mörkt)",
+        "glass": "Glas (alltid mörkt)",
+        "cartoon": "Tecknat",
+        "bridge": "Bryggan (alltid mörkt)",
+        "own": "Egen färg",
         "focus": "Fokus (alltid mörkt)",
+        "focus-green": "Fokus grön (alltid mörkt)",
         "neon": "Neon (alltid mörkt)",
         "chosen": "Det valda temat"
       }

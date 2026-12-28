@@ -22,6 +22,6 @@ test('lamps lit outside are told, and nothing is said to be off while they shine
 });
 test('the lamps in the rooms and the ones outside stand beside each other', () => {
   const lit = { poster: [], give, isLit: [{ nameLabel: 'Kitchen', n: 2 }], lit: 2, h };
-  assert.match(story({ ...lit, out: 14 }).under, /^2 lights on · 14 outdoors · /);
+  assert.match(story({ ...lit, out: 14 }).under, /^2 lights on indoors · 14 outdoors · /);
   assert.doesNotMatch(story(lit).under, /outdoors/);
 });

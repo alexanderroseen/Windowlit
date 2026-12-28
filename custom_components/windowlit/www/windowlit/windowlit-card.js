@@ -68,6 +68,7 @@ import { Laptop } from "./fn/laptop.js";
 import { Mode, registerTheCard } from "./fn/mode.js";
 import { Panel } from "./fn/panel.js";
 import { middle, startView, panLimit } from "./fn/house-frame.js";
+import { refit, startFor } from "./fn/plot-fit.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, storeyNow } from "./fn/room-at.js";
@@ -662,7 +663,7 @@ class SgHouse3d extends HTMLElement {
       return;
     }
     if (id !== this._startId) return;
-    this._loadTry = 0;
+    this._loadTry = 0; this._houseMs = performance.now() - this._t0;
     if (!this.isConnected) { this._running = false; return; }
     try {
       this._initGL();
@@ -701,6 +702,7 @@ class SgHouse3d extends HTMLElement {
     this._first = false;
     this._assignDisplayMode(this._e, false);
     try { joinParts(this); } catch (e) { console.error("sg-hus-3d: floor-texture", e); }   // before the first picture: a third as much to prepare
+    this._builtMs = performance.now() - this._t0;
     this._listen();
     this._plantListen();
     this._buildTvMusic();
@@ -1044,7 +1046,7 @@ class SgHouse3d extends HTMLElement {
     c.screenSpacePanning = false;
     c.target.set(...startView(this._data).goal);
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera"); this._lat("phone-view", "phoneView");
+    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera"); this._lat("phone-view", "phoneView"); this._lat("area-gate", "areaGate");
     c.zoomToCursor = true;
     c.listenToKeyEvents(this._canvas);
     c.addEventListener("change", () => { this._limit(); this._drawNow(); });
@@ -1302,7 +1304,7 @@ class SgHouse3d extends HTMLElement {
   _middle() { const [x, z] = middle(this._data); return new THREE.Vector3(x, 1.2, z); }
   _restoreView(silent) {
     if (this._view2d) this._view2dOf(1);
-    const v = startView(this._data, !this._displayMode), goal = new THREE.Vector3(...v.goal), pos = new THREE.Vector3(...v.pos);
+    const v = startFor(this, !this._displayMode), goal = new THREE.Vector3(...v.goal), pos = new THREE.Vector3(...v.pos); this._startAt = v.pos;
     if (!silent && this._controls && !this._withoutMotion()) { this._fly(goal, pos); return; }
     this._cam.position.copy(pos);
     this._cam.lookAt(goal);
@@ -1343,6 +1345,7 @@ class SgHouse3d extends HTMLElement {
       this._composer.setPixelRatio(pr);
       this._composer.setSize(w, h);
     }
+    refit(this);
     return true;
   }
 
@@ -1354,7 +1357,7 @@ class SgHouse3d extends HTMLElement {
 
   _assignDisplayMode(goal, animera) {
     if (this._gaOn && goal === 1) return;
-    const swap_ = this._displayMode !== goal, still = swap_ && this._scen && !this._view2d && !this._gaOn && this._cam.position.distanceTo(new THREE.Vector3(...startView(this._data, !this._displayMode).pos)) < 0.05; this._displayMode = goal;
+    const swap_ = this._displayMode !== goal, still = swap_ && this._scen && !this._view2d && !this._gaOn && this._cam.position.distanceTo(new THREE.Vector3(...startFor(this, !this._displayMode).pos)) < 0.05; this._displayMode = goal;
     if (still) this._restoreView(!animera);   // nobody has moved the view: inside is seen from higher up than outside
     if (swap_ && designOn(this) && this._scen) queueMicrotask(() => this._scen && this._apply());
     if (this.shadowRoot) {
@@ -1592,6 +1595,7 @@ class SgHouse3d extends HTMLElement {
       if (s.gray && !this._snow_on) s.m.color.offsetHSL(0, -1, 0);
     }
     if (this._snow_on && this._scen5 && this._scen5.groundSync) this._scen5.groundSync();
+    this._paintGroundSnow?.(THREE, this, bare);
 
     for (const u of this._outdoor) {
       const f = lampColor(st, this._touch6?.isDark.size ? u.ent.filter((e) => !this._touch6.isDark.has(e)) : u.ent, u.std);
@@ -1641,7 +1645,7 @@ class SgHouse3d extends HTMLElement {
       else if (s > 0 && this._gaOn) { c = g.room.colour; i = 0.35 + 0.4 * s; }
       else if (s > 0) { const map = this._lightShadow !== false && this._ljk && this._displayMode > 0.5; c = g.room.floorColor; i = map ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0, map); }
       else if (ex) { c = ex.c; i = ex.i * (ex.soft ? 1 - 0.8 * (this._night || 0) : 1); }   // soft: the picture is lifted at night, and the same mark would turn a dark room white
-      if (selected || hov) {
+      if ((selected || hov) && !(selected && this._lookIs?.pick && !(ex && ex.over))) {   // Focus has a line round the chosen room, and its floor as the lamps light it
         const lift = selected ? 0.55 : 0.28;
         c = ex && ex.over && ex.i > 0 ? new THREE.Color(ex.c).lerp(new THREE.Color(0xffffff), lift * 0.6)
           : s > 0 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), lift) : new THREE.Color(0x8fc0ff);
@@ -1907,6 +1911,7 @@ class SgHouse3d extends HTMLElement {
     this._canvas.focus();
   }
   _zoomTo(f) {
+    if (f > 1 && this._areaGate?.onward()) return;
     const c = this._controls, off = this._cam.position.clone().sub(c.target);
     off.setLength(clamp(off.length() * f, c.minDistance, c.maxDistance));
     this._cctv = null; this._cam.position.copy(c.target).add(off); c.update(); this._drawNow();

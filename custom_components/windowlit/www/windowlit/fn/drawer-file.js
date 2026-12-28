@@ -42,7 +42,7 @@ export const filMethods = {
         const b = this.dlg.querySelector(one.back); if (b) block(b, true, true);
         try { return await this.ulLoadUp(one); } finally { const q = this.dlg && this.dlg.querySelector(one.back); if (q) block(q, false); const u = this.dlg && this.dlg.querySelector(".rtul"); if (u && !u.hidden) u.scrollIntoView({ block: "nearest" }); }
       }
-      if (kind === "lines") { await this.viLoad(); return await this.viRead(one); }
+      if (kind === "lines") { await this.viLoad(); const r = await this.viRead(one); this.comparing = { floors: {}, notes: [] }; this.comparePicture?.(); return r; }
       if (kind === "model") return await filMethods.importShell.call(this, one);
       if (kind === "drawing") return await this.importAll(one);
       throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, IFC, .usdz, .glb, .obj or a drawing saved from Windowlit");
@@ -70,6 +70,7 @@ export const filMethods = {
       if (own) { if (!p.rooms.length) keep = true; else if (!(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: facts + " " + say("Your walls, rooms, doors and windows are replaced. You can undo until you close."), ja: "Replace the drawing", dangerous: true }))) return; }
       const file = await store(this.k, r.bytes, true), low = p.levels.length ? p.levels[0].y : 0;
       this.before();
+      if (!keep) this.comparing = { floors: {}, notes: [] };
       if (!keep) Object.assign(this.plan, { wallList: p.walls, room: p.rooms.map((q) => ({ nameLabel: "", area_id: "", ...q })), openings: [], storeys: p.storeys, ceilHeight: p.ceiling, bodyList: [{ ...(this.plan.bodyList || [])[0], id: "k1", storeys: p.storeys, ceilHeight: p.ceiling }] });
       this.plan.shell = { file, x: 0, y: -low, z: 0, top: Math.max(3, r.top - low), levels: p.levels.length ? p.levels.map((l) => ({ y: Math.round((l.y - low) * 100) / 100, h: l.h })) : [{ y: 0, h: this.plan.ceilHeight }] };
       Object.assign(this.plan, this.drawingPart(normPlan(this.plan))); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.wantIt();
@@ -88,6 +89,7 @@ export const filMethods = {
   },
   /** Puts a drawing that plan-check.js has read in the place of the one that is shown. */
   async useChecked(r) {
+    this.comparing = { floors: {}, notes: [...(r.wrong || []), ...(r.fixed || []), ...(r.notes || [])] };
     this.before();
     const part = this.drawingPart(r.plan); delete part.use; if (!part.underlay.length) delete part.underlay; if (part.groundLevel == null) delete part.groundLevel;   // the picture that is drawn on is not in the answer
     Object.assign(this.plan, part); this.groundWas = null; this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
@@ -123,6 +125,7 @@ export const filMethods = {
         finally { if (button) { block(button, false); } }
       }
       this.before();
+      this.comparing = { floors: {}, notes: [], previous: this.plan.underlay };
       const part = this.drawingPart(fresh); delete part.use; this.groundWas = null;
       Object.assign(this.plan, part); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set();
       this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + [gone, kept, lost.length ? say("Things that cannot be drawn, but are kept in the drawing: {a}.", { a: lost.slice(0, 5).map(([n]) => n).join(", ") + (lost.length > 5 ? " …" : "") }) : "", say("Save the drawing to use it.")].filter(Boolean).join(" "));

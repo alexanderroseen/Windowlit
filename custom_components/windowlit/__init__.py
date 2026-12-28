@@ -12,7 +12,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, URL_VER, KORT
 from .options import clean
 from .store import NotSaved, Storage
-from . import websocket, files, osm, data_area, diagnostics, screens
+from . import area_map, area_weather, lights_rest, websocket, files, osm, data_area, diagnostics, screens
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -166,7 +166,7 @@ async def _serve(hass, running):
         running["version"], running["base"] = v, f"{URL_VER}/{v}"
         done.add("code")
     for name, register in (("commands", websocket.register),
-                           ("files", files.register), ("osm", osm.register), ("data", data_area.register), ("screens", screens.register)):
+                           ("files", files.register), ("osm", osm.register), ("area map", area_map.register), ("area weather", area_weather.register), ("resting lamps", lights_rest.register), ("data", data_area.register), ("screens", screens.register)):
         if name not in done:
             register(hass)
             done.add(name)

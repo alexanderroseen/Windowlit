@@ -73,7 +73,7 @@ export class Own {
   // ---------- Home ----------
   draw(x) {
     const v = this.view, items = v.choice, plan = blocks(items), first = /^(todo|silent)$/.test(x.s.tone) || !!x.lost; this.x = x; if (first) plan.unshift(...plan.splice(plan.findIndex((b) => b.k === "state"), 1));
-    this.feed(items, x); const by = rowsOf(x.s, lampRow(x.h, x.sum), x.day ? [x.day] : []), used = new Set(), want = plan.map((b) => {
+    this.feed(items, x); const by = rowsOf(x.s, lampRow(x.h, x.sum), [].concat(x.day || [])), used = new Set(), want = plan.map((b) => {
       const rows = b.rows ? b.rows.map((i) => (by[i.id] ? by[i.id].map((r) => row(x.lost ? { ...r, ok: false } : r, x.h, !!x.lost)).join("") : PARTS[i.id] ? "" : this.rowHtml(i, x))).join("") : "";
       if (b.k === "state") { const el = v.$(".state"); v.stay(el, () => v.put(".state", stateHtml(x.h, x.s, x.sum, x.said, null, rows))); return el; }
       if (b.k !== "rows" && b.k !== "tiles") return v.$(b.k === "camera" ? ".cam" : "." + b.k);

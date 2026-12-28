@@ -1,5 +1,6 @@
 // Does snow lie on the ground? The one rule for the house in 3D, its screensaver and the quick card. What somebody has chosen in Season, or for a day, goes first and is known by
 // the view itself. After that comes the entity that is chosen for snow, as long as it answers, and last the weather of the last ten days. Nobody guesses from the month.
+import { mergedSnow, paintGroundSnow, snowFraction } from "./snow-depth.js";
 import { options } from "./lang.js";
 import { tempC } from "./home-units.js";
 import { cardWeather } from "./weather-state.js";
@@ -68,12 +69,14 @@ function look() {
   if (globalThis.document?.hidden) return;
   for (const k of [...cards]) {
     if (!k._scen) { cards.delete(k); continue; }   // taken down: it says so itself when it is back
-    try { if (snowOf(k) !== !!k._snow_on) k._apply(); } catch (e) { console.error("windowlit: ground-snow.js", e); }
+    try { if (snowOf(k) !== !!k._snow_on || (k._snowFraction ?? null) !== snowFraction(k)) k._apply(); } catch (e) { console.error("windowlit: ground-snow.js", e); }
   }
   if (!cards.size) { clearInterval(timer); timer = 0; }
 }
 /** The card fetches this when its house has been drawn, and asks _groundSnow from then on. */
 export function connect(k) {
   if (!k._scen) return;
+  k._paintGroundSnow = paintGroundSnow;
+  k._mergedSnow = mergedSnow;
   k._groundSnow = snowOf; cards.add(k); timer ||= setInterval(look, LOOK); look();
 }

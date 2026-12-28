@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // Focus and Neon in 3D (TEMA-VAL d): only the last step from light to colour is another one, and a lamp that is on keeps its colour.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
-const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { LOOKS, SceneLook, band, spill, wash, around, edgesOf, byHand, inkSign, JoinedLines, withSteps, styles, styleSurface, nameOutput, thinned } = await import(W + 'fn/scene-look.js'), { SCENE_LOOKS, THEMES } = await import(W + 'fn/themes.js'), { THREE } = await import(W + 'overview.js');
+const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { LOOKS, SceneLook, band, spill, wash, around, edgesOf, byHand, inkSign, gradeOf, JoinedLines, withSteps, styles, styleSurface, nameOutput, thinned } = await import(W + 'fn/scene-look.js'), { SCENE_LOOKS, THEMES } = await import(W + 'fn/themes.js'), { THREE } = await import(W + 'overview.js');
 
 const step = (a, c, x) => { const t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
 /** The colour of a lamp that is kept: a warm one brings no blue, one that is pink by choice does. */
@@ -15,15 +15,15 @@ function shown(look, [r, g, b]) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = 0.2126 * r + 0.7152 * g + 0.0722 * b, keep = Math.max(ss(0.55, 0.65, hi - lo), ss(0.3, 0.45, hi - lo) * (1 - ss(0.02, 0.12, lo)), ss(0.06, 0.4, hi - lo) * ss(0, 0.16, r - b + Math.max(0, g - b)));
   return warm([r, g, b]).map((o, i) => (low[i] + high[i] * 0.9 * l ** 1.1 / (l + 0.22) + 0.6 * l ** 24) * (1 - keep) + o * 0.95 * keep);
 }
-const DARK = SCENE_LOOKS.filter((l) => LOOKS[l].pencil == null && !LOOKS[l].keep), DRAWN = SCENE_LOOKS.filter((l) => LOOKS[l].pencil != null && !LOOKS[l].body), SHARED = Object.values(LOOKS).filter((L) => L.shared);
+const DARK = SCENE_LOOKS.filter((l) => LOOKS[l].pencil == null && !LOOKS[l].keep && !LOOKS[l].body), DRAWN = SCENE_LOOKS.filter((l) => LOOKS[l].pencil != null && !LOOKS[l].body), SHARED = Object.values(LOOKS).filter((L) => L.shared);
 const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 test('the themes with a look of their own are always dark, and each has its own step or a name that tells it from the other one with the same', () => {
-  assert.deepEqual(Object.keys(LOOKS), SCENE_LOOKS); assert.deepEqual([DARK, DRAWN], [['focus', 'neon', 'terracotta-dark', 'birch-dark'], ['sketch', 'sketch-dark']]); for (const id of ['focus', 'neon', 'aurora', 'gold', 'cardmodel']) assert.ok(THEMES[id].dark && !THEMES[id].light, id); for (const id of ['terracotta', 'birch']) { assert.ok(THEMES[id].dark && THEMES[id].light, id); assert.equal(LOOKS[id].mode, 'light'); assert.equal(LOOKS[id + '-dark'].theme, id); } for (const id of DRAWN) assert.ok(THEMES[LOOKS[id].theme][LOOKS[id].mode], id);
-  assert.equal(new Set(Object.values(LOOKS).map((L) => L.step)).size, SCENE_LOOKS.length - SHARED.length); for (const L of SHARED) assert.ok(L.surface && Object.values(LOOKS).filter((M) => M.step === L.step).length === 2, L.surface); for (const L of Object.values(LOOKS)) assert.equal(typeof THREE[L.step], 'number');
+  assert.deepEqual(Object.keys(LOOKS), SCENE_LOOKS); assert.deepEqual([DARK, DRAWN], [['focus', 'neon', 'terracotta-dark', 'birch-dark', 'glass'], ['sketch', 'sketch-dark']]); for (const id of ['focus', 'neon', 'aurora', 'gold', 'cardmodel', 'glass', 'bridge']) assert.ok(THEMES[id].dark && !THEMES[id].light, id); for (const id of ['terracotta', 'birch']) { assert.ok(THEMES[id].dark && THEMES[id].light, id); assert.equal(LOOKS[id].mode, 'light'); assert.equal(LOOKS[id + '-dark'].theme, id); } for (const id of DRAWN) assert.ok(THEMES[LOOKS[id].theme][LOOKS[id].mode], id);
+  assert.equal(new Set(Object.values(LOOKS).map((L) => L.step)).size, SCENE_LOOKS.length - SHARED.length); for (const L of SHARED) assert.ok(L.surface && Object.values(LOOKS).filter((M) => M.step === L.step && !M.shared).length === 1, L.surface); for (const L of Object.values(LOOKS)) assert.equal(typeof THREE[L.step], 'number');
 });
 test('the steps fit in the three.js that comes with the card, and another three.js is left alone', () => {
-  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment, s = withSteps(chunk); assert.ok(s); for (const L of Object.values(LOOKS)) assert.equal(s.split(`vec3 ${L.step}(`).length, SHARED.some((M) => M.step === L.step) ? 3 : 2, 'once for each look'); for (const L of SHARED) assert.match(s, new RegExp(`#ifdef ${L.surface}\\nvec3 ${L.step}\\([^]*?\\n#else\\nvec3 ${L.step}\\(`));
+  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment, s = withSteps(chunk); assert.ok(s); for (const L of Object.values(LOOKS)) assert.equal(s.split(`vec3 ${L.step}(`).length, 2 + SHARED.filter((M) => M.step === L.step).length, 'once for each look'); for (const L of SHARED) assert.match(s, new RegExp(`#ifdef ${L.surface}\\nvec3 ${L.step}\\([^]*?\\n#else\\n(#ifdef \\w+\\n)?vec3 ${L.step}\\(`));
   assert.ok(s.indexOf('vec3 NeutralToneMapping(') < s.indexOf('vec3 CustomToneMapping(')); assert.equal((s.match(/\{/g) || []).length, (s.match(/\}/g) || []).length); assert.equal(withSteps('void main() {}'), null);
   for (const n of ['0.55, 0.65', '0.3, 0.45', '0.02, 0.12', 'o.r - o.b +', '0.06, 0.4', '0.45, 0.6', '0.0, 0.16', '0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 )']) assert.ok(s.includes(n), 'the same numbers as in this test: ' + n);
 });
@@ -177,8 +177,9 @@ test('lines by hand: the same every time, past the corner when they are long, an
 });
 test('a sign in a drawing is written in ink, the glow of a lamp is left alone, and leaving the theme gives the sign its own colour back', () => {
   const scen = new THREE.Scene(), k = { _scen: scen, _renderer: {} }, look = new SceneLook(k, 'sketch'), sign = new THREE.SpriteMaterial({ depthTest: false, toneMapped: false }), glow = new THREE.SpriteMaterial({ depthTest: false, blending: THREE.AdditiveBlending }), into = { getRenderTarget: () => ({}) }, screen = { getRenderTarget: () => null };
-  for (const m of [sign, glow]) inkSign(into, scen, m); assert.equal(sign.color.r, -4); assert.equal(glow.color.r, 1); inkSign(into, scen, sign); inkSign(screen, scen, sign); assert.equal(sign.color.r, 1, 'straight on the screen it is read as it is');
-  inkSign(into, scen, sign); look.off(); inkSign(into, scen, sign); assert.equal(sign.color.r, 1); const other = new SceneLook(k, 'neon'); inkSign(into, scen, sign); assert.equal(sign.color.r, 1); other.off();
+  for (const m of [sign, glow]) inkSign(into, scen, m); assert.equal(sign.color.r, -10); assert.equal(glow.color.r, 1); inkSign(into, scen, sign); inkSign(screen, scen, sign); assert.equal(sign.color.r, 1, 'straight on the screen it is read as it is');
+  inkSign(into, scen, sign); look.off(); inkSign(into, scen, sign); assert.equal(sign.color.r, 1); const other = new SceneLook(k, 'neon'); inkSign(into, scen, sign); assert.equal(sign.color.r, -4, 'in a dark theme the words are told apart too'); other.off(); inkSign(into, scen, sign); assert.equal(sign.color.r, 1); const paint = new SceneLook(k, 'cartoon'); inkSign(into, scen, sign); assert.equal(sign.color.r, 1); paint.off();
+  for (const L of Object.values(LOOKS)) if (L.pencil == null && !L.body) assert.match(gradeOf(L), /vec3\( 0\.90 \), word \)/, 'and stay white');
 });
 
 test("the dark Sketch glazes what a lamp only just reaches, and no other look does", async () => {

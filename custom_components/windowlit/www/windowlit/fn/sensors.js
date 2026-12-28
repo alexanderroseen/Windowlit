@@ -43,6 +43,14 @@ export default {
     this.show3d = false; this.open = false; this.showNot = false; this.showNotLeak = false; this.v = normal(null);
     this.rad.addEventListener("click", (e) => this.click(e));
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName !== "DETAILS") return; if (e.target.dataset.d === "cctv") this.cctvOpen = e.target.open; else if (e.target.dataset.d === "touch") this.touchOpen = e.target.open; else this.open = e.target.open; }, true);
+    this.cctvSelected = new Set();
+    this.rad.addEventListener("change", ({ target }) => {
+      if (!target.matches("input[data-coverage]") || !this.cctvRes) return;
+      const id = target.dataset.n;
+      if (target.checked) this.cctvSelected.add(id);
+      else this.cctvSelected.delete(id);
+      this.cctvPaint?.();
+    });
     this.cctvOn = false; this.cctvOpen = true; this.cctvNr = 0; this.touchOn = false; this.touchOpen = true;
     try { this.v = await readHeat(this.k); } catch (e) { this.error = "Could not read the labels in HA – all openings are shown."; }
     try { if (!this.k._entConn) this.k._entConn = (await this.k._readOut("sg_enheter_koppling")) || {}; } catch (e) { this.k._error("sensor connections", e); }
@@ -157,7 +165,7 @@ export default {
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.n || "") : null;
     this.indoor.innerHTML = html; this.html = html;
-    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary")].find((x) => (x.dataset.act || x.tagName) + "|" + (x.dataset.n || "") === focus) || this.indoor.querySelector("summary"); if (el) el.focus(); }
+    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary,input[data-coverage]")].find((x) => (x.dataset.act || x.tagName) + "|" + (x.dataset.n || "") === focus) || this.indoor.querySelector("summary"); if (el) el.focus(); }
   },
   point(x) {
     const k = this.k;
@@ -226,6 +234,7 @@ export default {
         return this.cctvOn && nr === this.cctvNr && !this.stopped;
       });
       if (!res || nr !== this.cctvNr || !this.cctvOn) return;
+      this.cctvSelected = new Set(res.rows.filter(row => row.ready && this.cctvSelected.has(row.id)).map(row => row.id));
       this.cctvRes = res; this.cctvSig = this.cctvMod.cameraSig(k); this.cctvPr = null;
       this.html = null; this.draw(); this.cctvDraw();
       this.notify("Camera coverage is ready.");
@@ -246,6 +255,7 @@ export default {
     const group = (heading, rows, tips) => (rows.length ? `<li class="ovs"><b>${esc(heading)}</b>${tips ? " – " + esc(tips) : ""}</li>` + rows.join("") : "");
     const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || byName(a.text, b.text));
     const windowPaneWithout = per("windowPaneWithout").filter((m) => !m.num), windowPaneWith = per("windowPane").filter((m) => !m.num).length, door0 = doors.filter((m) => !m.num).length;
+    h += this.cctvMod.coverageList(r, this.cctvSelected, T, esc);
     h += r.guess.length ? `<p class="ovs"><b>${esc(T("The places are guesses"))}</b> ${esc(T("for {a}. Move and aim them under Cameras, and the coverage is recalculated.", { a: r.guess.join(", ") }))}</p>`
       : `<p class="ovs">Calculated from the cameras' saved positions.</p>`;
     h += `<p class="ovs">PTZ is counted with today's direction. Trees, bushes and furniture do not block, and darkness is not counted.</p>`;
@@ -269,18 +279,15 @@ export default {
     const g = this.cctvGrp = new THREE.Group(); g.name = "kameratackning";
     if (r.grid) {
       const G = r.grid, P = 16, c = document.createElement("canvas"); c.width = G.nx * P; c.height = G.nz * P;
-      const x = c.getContext("2d");
-      for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
-        const a = G.num[j * G.nx + i]; if (a < 0) continue;
-        const px = i * P, py = j * P;
-        x.fillStyle = a === 0 ? "rgba(230,60,60,0.4)" : a === 1 ? "rgba(255,180,30,0.45)" : "rgba(50,200,110,0.45)"; x.fillRect(px + 1, py + 1, P - 2, P - 2);
-        if (a === 0) { x.strokeStyle = "rgba(255,255,255,0.6)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px + 4, py + 4); x.lineTo(px + P - 4, py + P - 4); x.moveTo(px + P - 4, py + 4); x.lineTo(px + 4, py + P - 4); x.stroke(); }
-        else if (a >= 2) { x.fillStyle = "rgba(255,255,255,0.85)"; x.beginPath(); x.arc(px + P / 2, py + P / 2, 2.5, 0, Math.PI * 2); x.fill(); }
-      }
       const tex = character(c); tex.magFilter = THREE.NearestFilter;
-      const geo = new THREE.PlaneGeometry(G.nx * G.step, G.nz * G.step); geo.rotateX(-Math.PI / 2);
-      const m = decal(geo, tex);
-      m.position.set(G.x0 + G.nx * G.step / 2, G.level + 0.04, G.z0 + G.nz * G.step / 2); m.renderOrder = 6; g.add(m);
+      this.cctvPaint = () => {
+        this.cctvMod.paintCoverage(c.getContext("2d"), P, r, this.cctvSelected);
+        tex.needsUpdate = true;
+        k._drawNow();
+      };
+      this.cctvPaint();
+      const m = decal(this.cctvMod.coveragePlane(THREE, k._data, G), tex);
+      m.renderOrder = 6; g.add(m);
     }
     const colour = (a) => (a === 0 ? "#ff5a5a" : a === 1 ? "#ffb020" : "#3ddc84");
     for (const m of r.goal) {
@@ -329,7 +336,7 @@ export default {
     return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Plan → Rethink.</p></details>`;
   },
   touchTakeAway() { if (this.touchGrp) { release(this.touchGrp); this.touchGrp = null; if (this.k) this.k._drawNow(); } },
-  cctvTakeAway() { if (this.cctvGrp) { release(this.cctvGrp); this.cctvGrp = null; if (this.k) this.k._drawNow(); } },
+  cctvTakeAway() { this.cctvPaint = null; if (this.cctvGrp) { release(this.cctvGrp); this.cctvGrp = null; if (this.k) this.k._drawNow(); } },
   stop() {
     clearTimeout(this.tm); clearTimeout(this.stm);
     this.stopped = true; if (!this.k) return;

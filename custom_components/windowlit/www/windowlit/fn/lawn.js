@@ -149,7 +149,7 @@ export default {
   winter(on) {
     const k = this.k, own = this.white; if (own && k._snow) k._snow = k._snow.filter((s) => s !== own);
     this.white = null; if (!on || !k._snow) return;
-    on.userData.baseColor = on.color.clone(); k._snow.push(this.white = { m: on, snow: new THREE.Color(SNOW), gray: false });
+    on.userData.baseColor = on.color.clone(); k._snow.push(this.white = { m: on, snow: new THREE.Color(SNOW), gray: false, lawn: true });
     if (k._snow_on || k._frostF) k._apply();   // otherwise it is green already
   },
   g0() { const m = this.k._data && this.k._data.mark; return (m && m.level) || 0; },

@@ -8,6 +8,9 @@ import { THREE, esc, number, ICON, textSign, tagSign, lightSign, nextCell, direc
 export { CRITERION, weatherName };
 import { precipitation, cloudCover, cardWeather } from "./weather-state.js";
 import { outdoorSpot } from "./outer-doors.js";
+import { DARK_MIN, askRain, goDark, skyLines } from "./rain-now.js";
+import { outsideLamps } from "./house-lamps.js";
+import { ask } from "./style.js";
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 }, RAIN = 0.45;   // RAIN: how much a drop is seen
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
@@ -47,18 +50,18 @@ export default {
     this.source = coldCell(); this.rad.append(this.indoor, this.source);
     this.tryOut = document.createElement("span"); this.tryOut.className = "ovk"; this.tryOut.setAttribute("role", "group"); this.tryOut.setAttribute("aria-label", "Try weather");
     this.rad.append(this.tryOut); this.openUpTest = this.k._ovFold(this.rad, "Try weather", this.tryOut);
-    this.rad.addEventListener("click", (e) => { const b = e.target.closest("[data-vprov]"); if (b) this.test(b.dataset.vprov); else if (e.target.closest("[data-vskott]") && this.vl) this.vl.toggleCleared(); });
+    this.rad.addEventListener("click", (e) => { const b = e.target.closest("[data-vprov]"); if (b) this.test(b.dataset.vprov); else if (e.target.closest("[data-vdark]")) this.dark(); else if (e.target.closest("[data-vskott]") && this.vl) this.vl.toggleCleared(); });
     this.testId = readTest(); if (this.testId) this.layer().then(() => this.update(this.k._hass));
     this.update(this.k._hass);
   },
   entity(h) { return cardWeather(this.k, h); },
   update(h) {
     if (!h || !h.states || !this.k._scen) return;
-    const id = this.entity(h); let s = id && h.states[id];
+    this.said(h); const id = this.entity(h); let s = id && h.states[id];
     if (this.testId && this.vl) s = this.vl.testStat(this.testId, s);
     this.laterS = s;
     if (!s || s.state === "unavailable" || s.state === "unknown") {
-      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">' + say("Weather: no weather information right now.") + '</span>'; this.html = null;
+      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">' + say("Weather: no weather information right now.") + (this.skyHtml || "") + '</span>'; this.html = null;
       this.source.assign(h, [{ what: "Weather", id }]);
       this.assign(null); return;
     }
@@ -66,13 +69,21 @@ export default {
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
     const parts = [Number.isFinite(temp) ? `<b>${say("Outside")} ${number(temp)}°</b>` : `<b>${say("Outside")}</b>`, esc(weatherName(h, s.state))];
     if (Number.isFinite(wind)) parts.push(`${windWords(h, from ? say("wind {n} m/s from {a}", { n: W(wind), a: say(from) }) : say("wind {n} m/s", { n: W(wind) }))}${by > wind + 2 ? ` <span class="ovs">(${say("gusts {n}", { n: W(by) })})</span>` : ""}`);
-    const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
+    const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}${this.skyHtml || ""}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }
     this.source.assign(h, [{ what: "Outside, weather and wind", id }]);
     this.assign({ criterion: s.state, temp, wind: wind || 0, bearing: Number(a.wind_bearing) || 0, cloud: cloudCover(s.state, a) });
     if (this.vl) this.vl.update(h, id, s);
     else if (!this.vlT) this.vlT = setTimeout(() => this.layer().then(() => this.update(this.k._hass)), 2500);
   },
+  /** The rain on its way, thunder close by and the northern lights: the same lines as on Home. */
+  said(h, now) {
+    const at = Date.now(); if (!now && at - (this.saidAt || 0) < 1e4) return; this.saidAt = at;   // every state of the home is looked through
+    askRain(h, () => this.k && this.said(this.k._hass, true)); const lit = () => outsideLamps(this.k).some((e) => this.k._on(e));
+    const html = skyLines(h).map((r) => `<span style="display:block;margin-top:4px"><b>${esc(r.name)}</b>${r.value ? " · " + esc(r.value) : ""}</span>${r.id === "aurora" && lit() ? `<button type="button" class="chip" data-vdark>${esc(say("Turn off outside for {n} min", { n: DARK_MIN }))}</button>` : ""}`).join("");
+    if (html === (this.skyHtml || "")) return; this.skyHtml = html; if (this.html !== undefined) this.update(h);
+  },
+  dark() { const k = this.k; return goDark(k._hass, outsideLamps(k).filter((e) => k._on(e)), (o) => ask(k, o), (s) => { k._message?.(s); setTimeout(() => this.k && this.said(this.k._hass, true), 1500); }); },
   layer() { return (this.vlP ||= import("./weather-layer.js" + new URL(import.meta.url).search).then((m) => (this.vl = this.k ? m.layer(this, { BOX, roofMap, roofAt }) : null))); },
   test(id) {
     this.testId = id === "now" ? null : id;

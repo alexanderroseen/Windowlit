@@ -81,8 +81,17 @@ export const outdoorMethods = {
         <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>${esc(tell("Edge {n} ({a} m)", { n: k + 1, a: number(lengthM(q, d.p[(k + 1) % d.p.length]), 1) }))}</option>`).join("")}</select></label>
         <label for="rtuc-${esc(d.id)}">Colour<input type="color" style="min-height:44px" id="rtuc-${esc(d.id)}" data-ute="colour:${esc(d.id)}" value="${esc(d.colour || MATERIAL.wood.c)}"></label>
         ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">${esc(tell("Remove deck {n}", { n: i + 1 }))}</button></div>`).join("")}</div></details>
-      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this._neighbourHouse ? `<p class="rthj">${esc(tell("Neighbours and roads are only shown around the main house. They are fetched for the place set in Home Assistant, and this house has no place of its own."))}</p>` : `<div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighbourhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>`}
+      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this.neighbourHtml()}
       ${this.outdoorRoadPanel()}</div></details></div>`;
+  },
+  // A house has it under The plot. A flat has no plot, and has it among the rest of the drawing.
+  neighbourHtml() {
+    return `${this._neighbourHouse ? `<p class="rthj">${esc(tell("Neighbours and roads are only shown around the main house. They are fetched for the place set in Home Assistant, and this house has no place of its own."))}</p>` : `<div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighbourhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>`}`;
+  },
+  flatNeighbourhood(el) {
+    if (!el) return;
+    if (!this._neighbourLast) setTimeout(() => this.outdoorNeighbourRead(), 0);
+    el.innerHTML = this.neighbourHtml();
   },
 
 

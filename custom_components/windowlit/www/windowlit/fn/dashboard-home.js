@@ -4,6 +4,7 @@ import { manyRooms } from "./speakers.js";
 import { Few, homeNow, resident, people, temperatures, departures, player, number, clock, dead, entry, entries, nameOf } from "./dashboard-state.js";
 import { Split, rows, drawnOutside, lampsAll, lampSum, lampsFrom, lampWords } from "./dashboard-lamps.js";
 import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
+import { askRain, openSky, skyLines, skyRow } from "./rain-now.js";
 import { Evening, periodAt, checkNow, eveningRow, CSS as EVENING_CSS } from "./dashboard-evening.js";
 import { morph } from "./quick-morph.js";
 import { ON_PICTURE } from "./quick-model.js";
@@ -64,14 +65,14 @@ export const keep = (id, l) => { try { if (l) localStorage.setItem(KEPT + id, JS
 
 const key = (b) => (b && b.dataset ? ["act", "e", "more", "go", "eve", "tell", "visit", "at", "away", "own", "id", "hides"].map((n) => b.dataset[n]).join() : "");   // which button it is, whatever row it has been moved to
 const OFF = ' aria-disabled="true"';
-export const row = (r, h, lost) => { const inner = `${icon(r.icon, { cls: r.lit ? "lit" : r.fine ? "fine" : "" })}<span class="n">${esc(r.name)}</span><span class="v">${phrases(r.value)}</span>${r.ok ? icon("trestle", { cls: "ok" }) : r.go || r.eve || r.ent || r.tell ? icon("pil-h", { cls: "go" }) : ""}`;
-  return r.go || r.eve || r.ent || r.tell ? `<button type="button" class="row" data-id="${esc(r.id)}" ${r.go ? `data-go="${r.go}"` : r.eve ? `data-eve="${r.eve}" aria-haspopup="dialog"` : r.tell ? `data-tell="${esc(r.tell)}"` : `data-more="${esc(r.ent)}"`}${lost && !r.go ? OFF : ""}>${inner}</button>` : `<div class="row${r.id === "rest" ? " all" : ""}">${inner}</div>`; };
+export const row = (r, h, lost) => { const inner = `${icon(r.icon, { cls: r.lit ? "lit" : r.fine ? "fine" : "" })}<span class="n">${esc(r.name)}</span><span class="v">${phrases(r.value)}</span>${r.ok ? icon("trestle", { cls: "ok" }) : r.go || r.eve || r.act || r.ent || r.tell ? icon("pil-h", { cls: "go" }) : ""}`;
+  return r.go || r.eve || r.act || r.ent || r.tell ? `<button type="button" class="row" data-id="${esc(r.id)}" ${r.act ? `data-act="${r.act}" aria-haspopup="dialog"` : r.go ? `data-go="${r.go}"` : r.eve ? `data-eve="${r.eve}" aria-haspopup="dialog"` : r.tell ? `data-tell="${esc(r.tell)}"` : `data-more="${esc(r.ent)}"`}${lost && !r.go ? OFF : ""}>${inner}</button>` : `<div class="row${r.id === "rest" ? " all" : ""}">${inner}</div>`; };
 /** head: the headline just above. What it already says is not said once more in the first row: there only what is new is left. */
 const act = (r, lost, head = "") => { const said = !!r.text && !!r.name && head.toLowerCase().includes(r.name.toLowerCase()); return `<div class="act ${r.tone || "see"}">${r.still ? `<div class="more">` : `<button type="button" class="more" data-more="${esc(r.ent)}"${said ? ` aria-label="${esc(r.name)}: ${esc(r.text)}"` : ""}${lost ? OFF : ""}>`}${icon(r.icon)}<span>${said ? "" : `<b>${esc(r.name)}</b>`}${r.text ? `<small>${esc(r.text)}</small>` : ""}</span></${r.still ? "div" : "button"}>${r.button ? `<button type="button" class="btn${r.button.primary ? " main" : ""}" data-act="${r.button.act}"${r.button.act === "code" ? ' aria-haspopup="dialog"' : ""} data-e="${esc(r.ent)}" aria-label="${esc(r.button.label)}: ${esc(r.name)}"${r.busy ? OFF + ' aria-busy="true"' : lost ? OFF : ""}>${esc(r.button.label)}</button>` : ""}</div>`; };
 
 /** The state card(s): the headline first, then what needs someone, then what is fine. lamps: from lampSum(), a number (those lit in the rooms), or null while the rooms are not known. eve: the row that follows the day (dashboard-evening.js), always just below the lamps. mine: the rows of a Home of one's own (dashboard-own.js), as markup; what needs someone is shown whatever they chose. */
 export function stateHtml(h, s, lamps, lost = "", eve = null, mine = null) {
-  const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = eve ? [eve] : [];
+  const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = [].concat(eve || []);
   const head = (a, b) => `<div class="head" role="status"><h1 tabindex="-1">${esc(a)}</h1>${b ? `<p>${esc(b)}</p>` : ""}</div>`;
   if (mine !== null) { const top = lost ? head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost })) : head(s.title, s.under);
     return s.urgent.length || lost ? `<div class="card">${top}${s.urgent.map((r, i) => act(r, !!lost, i || lost ? "" : s.title)).join("")}</div><div class="card rest">${mine}</div>` : `<div class="card">${top}${mine}</div>`; }
@@ -200,6 +201,12 @@ export class HomeView {
   outside(h, rooms) {
     return this.split.out(h, rooms, this.card.config.outdoor, this.card.drawn);
   }
+  /** The rain on its way, thunder close by and the northern lights: one row, and only when there is something to say. */
+  sky(h) {
+    askRain(h, () => { this.skyAt = 0; this.card.redraw(); }); const now = Date.now(), l = now - (this.skyAt || 0) < 1e4 ? this.skyNow : ((this.skyAt = now), (this.skyNow = skyLines(h))); if (!l.length) return l;
+    return skyRow(h, l, l.some((r) => r.id === "aurora") && this.litOutside(h).length > 0);
+  }
+  litOutside(h) { const R = this.house && this.house.rooms; return R ? [...this.outside(h, R)].filter((e) => h.states[e]?.state === "on") : []; }
   put(sel, html) { if (this.html[sel] === html) return; this.html[sel] = html; morph(this.$(sel), html); }
   // Worked out only when something in the house has changed: a power reading has nothing to do with the lamps.
   lamps(h, changed) {
@@ -218,7 +225,7 @@ export class HomeView {
     const s = this.state = !all ? this.state : homeNow(h, c, { start: f.start, indoor: this.card.indoor, last: this.last, pending: this.pending, now, moved: (e) => sinceWhen(h, e, this.known ||= () => this.card.redraw(), now) });
     if (all) this.askLast(h, s); this.el.dataset.tone = lost ? "lost" : s.tone;
     this.nothing(full); const sum = this.lamps(full, f.house || force || sheet), open = this.evening && this.evening.open, rings = !!s.urgent[0] && s.urgent[0].id === "alarm", kind = lost || rings ? "" : periodAt(c, now), k = kind || open ? checkNow(h, c, { s, list: sum && this.list, sum, indoor: this.card.indoor, all: full }) : null;
-    const own = this.uid && this.choice && this.own ? this.own : null, day = eveningRow(h, kind, k), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
+    const own = this.uid && this.choice && this.own ? this.own : null, day = lost ? eveningRow(h, kind, k) : [...this.sky(full), eveningRow(h, kind, k)].filter(Boolean), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
     this.pickButton(full, lost); this.stay(this.$(".hides"), () => this.put(".hides", this.hidesHtml(full)));
     if (open) { if (rings) this.evening.dialog.close(); else { this.check = { h, k, o: { lost, now, failed: this.failed } }; this.evening.draw(); } } else this.check = k && { h, k, o: { lost, now, failed: this.failed } };
     if (!lost) { this.welcome(full, minute); if (this.back) this.back.take(rings); } if (this.back) this.stay(this.$(".back"), () => this.put(".back", this.back.html(h, rings)));
@@ -293,7 +300,7 @@ export class HomeView {
     const see = b.dataset.act === "code" ? b.dataset.e : b.dataset.more;
     if (see) { if (this.evening && this.evening.open) this.evening.dialog.close(); return this.card.more(see); }   // Home Assistant's own dialog would open behind the sheet
     const h = this.card.hass, e = b.dataset.e, a = b.dataset.act; if (!a) return;
-    if (a === "rooms") return this.openRooms(e); if (a === "play") return this.play(e); if (a === "alloff") return this.evening.allOff();
+    if (a === "sky") return openSky(h, this.skyNow || [], this.litOutside(h), (o) => import("./style.js").then((m) => m.ask(this.card, o)), (s) => this.say(s)); if (a === "rooms") return this.openRooms(e); if (a === "play") return this.play(e); if (a === "alloff") return this.evening.allOff();
     const media = { previous: "media_previous_track", next: "media_next_track" }[a];
     if (media) return this.call("media_player", media, e);
     const name = (this.state.urgent.find((r) => r.ent === e) || {}).name || e, is = (v) => (x) => (x.states[e] || {}).state === v;

@@ -13,6 +13,8 @@ import { floorOf, isOutdoors, onLevel, roomUses } from "./room-use.js";
 import { TYPES } from "./kit.js";
 import { inSurface, waysOf } from "./yard-surfaces.js";
 
+export { coverageList, coveragePlane, paintCoverage } from "./camera-selection.js";
+
 const STEP = 1;
 const EYES = 1.0;
 const WEIGHT = { door: 10, windowPaneWithout: 6, road: 3, items: 3, windowPane: 2, cell: 0.3 };
@@ -221,10 +223,14 @@ export function camerasNow(k, start, now = Date.now()) {
     const c = camera(k, id), dir = k._timeT != null ? null : heading(c.heading, reading(h, c));   // in Time travel the direction then is not known
     let s = mem.get(id); if (!s) mem.set(id, (s = { dir, next: dir, t: now }));
     if (alike(dir, s.dir)) s.next = s.dir; else if (!alike(dir, s.next)) { s.next = dir; s.t = now; } else if (now - s.t >= REST) s.dir = dir;
-    return s.dir == null ? c : towards(c, s.dir);
+    const aimed = s.dir == null ? c : towards(c, s.dir);
+    const saved = k._cctvMode?.cameras?.[id];
+    // camera() fills in missing coordinates with guesses. Keep those in the overview only.
+    const uncertain = c.fresh && (!c.moved || (saved?.modeKey && !saved.goal && s.dir == null) || (saved?.goal && !saved.modeKey));
+    return { ...aimed, uncertain: !!uncertain };
   });
 }
-export const cameraSig = (k, now) => JSON.stringify(camerasNow(k, false, now).map((x) => [x.modeKey, x.goal, x.height, x.fov, x.range]));
+export const cameraSig = (k, now) => JSON.stringify(camerasNow(k, false, now).map((x) => [x.id, x.nameLabel, x.uncertain, x.modeKey, x.goal, x.height, x.fov, x.range]));
 
 // Doors and cameras one by one, for the picture beside a door in Security overview (door-picture.js).
 const underRoof = (k, x, z, y, over = 0) => { const r = k._roomAt(x, z, y); return !!r && !r.outdoor && (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.5) + over > y; };
@@ -253,6 +259,13 @@ export function bestView(occ, cameras, spots) {
 }
 
 
+export function coverageRow(k, c) {
+  const valid = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+  const ready = !c.uncertain && valid(c.modeKey) && valid(c.goal) &&
+    (c.modeKey[0] !== c.goal[0] || c.modeKey[1] !== c.goal[1]);
+  return { id: c.id, name: c.nameLabel || c.id, ready, inside: ready && indoors(k, c), cells: [] };
+}
+
 export async function calculate(k, hasSensor, pause) {
   try { await readCameras(k); } catch (e) {   }
   const occ = obstacle(k), goal = goalList(k, hasSensor), grid = gridLines(k);
@@ -263,8 +276,15 @@ export async function calculate(k, hasSensor, pause) {
   const kams = camerasNow(k, true), known = candidates(k), totally = kams.length + known.length;
   let completed = 0;
   const pktNum = new Uint8Array(P.length), goalSeen = goal.map(() => new Set()), pktCctv = P.map(() => null);
+  const rows = [];
   for (const c of kams) {
-    for (const i of ser(occ, c, P)) { pktNum[i]++; if (i < nGoal) { goalSeen[owner[i]].add(c.nameLabel); (pktCctv[i] ||= new Set()).add(c.nameLabel); } }
+    const row = coverageRow(k, c);
+    rows.push(row);
+    for (const i of ser(occ, c, P)) {
+      pktNum[i]++;
+      if (i < nGoal) { goalSeen[owner[i]].add(c.nameLabel); (pktCctv[i] ||= new Set()).add(c.nameLabel); }
+      else if (row.ready) row.cells.push(grid.pkt[i - nGoal].i);
+    }
     if (!(await pause(++completed / totally))) return null;
   }
 
@@ -292,6 +312,6 @@ export async function calculate(k, hasSensor, pause) {
     for (const i of freshOnes) covered[i] = 1;
     suggestion.push(Object.assign({}, c, { score: bestOfP, tacker: [...goalNewer].map((mi) => goal[mi]).sort((a, b) => WEIGHT[b.type] - WEIGHT[a.type]), cells }));
   }
-  const guess = kams.filter((c) => !c.moved).map((c) => c.nameLabel);
-  return { goal, grid, outdoor, en, two, suggestion, guess, cameras: kams.map((c) => c.nameLabel) };
+  const guess = kams.filter((c) => c.uncertain).map((c) => c.nameLabel);
+  return { rows, goal, grid, outdoor, en, two, suggestion, guess, cameras: kams.map((c) => c.nameLabel) };
 }

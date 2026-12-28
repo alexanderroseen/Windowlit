@@ -1,0 +1,143 @@
+// The rain on the map of the area: pictures that Home Assistant has fetched, drawn over the ground, and the list of times under it.
+// The times are always about the home, also when the map has been moved.
+import { command } from "./commands.js";
+import { hhmm, say } from "./lang.js";
+import { ask } from "./style.js";
+import { AreaSky } from "./area-sky.js";
+import { snowing } from "./rain-now.js";
+import { strength, words } from "./rain-words.js";
+
+const EVERY = 5 * 60e3, NONE = 4, STEP = 300, BACK = 30 * 60, AHEAD = 60 * 60, LEVELS = [7, 5, 3];
+export const NIGHT = ["#5596c0", "#8fcdf0", "#e8f6ff"], DAY = ["#4a8fc0", "#1f5f98", "#0b2c57"];
+export const CSS = `
+  .sgam .amrain{position:absolute;left:10px;bottom:10px;width:min(620px,calc(100% - 84px));box-sizing:border-box;padding:10px 12px 6px;border-radius:var(--sg-r-l);background:var(--sg-yta-panel);color:var(--sg-text)}.sgam .amrain[hidden]{display:none}
+  .sgam .amtop{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 12px}.sgam .amrain .amsource{position:static;min-height:44px;margin:-6px -6px 0 auto;padding:0 10px;border:0;background:none;color:var(--sg-text-2,var(--sg-text));font:inherit;font-size:var(--sg-fs-s);text-decoration:underline;text-underline-offset:3px;text-align:right}.sgam .amrain .amsource[hidden]{display:none}
+  .sgam .amcredit{display:none;margin:2px 0 0;font-size:12px;line-height:1.25;color:var(--sg-text-3)}.sgam.narrow .amcredit{display:block}.sgam.narrow .amrain:not(.bare){left:6px;bottom:6px;width:calc(100% - 12px);padding:8px 10px 6px}
+  .sgam.narrow .amtop{flex-wrap:nowrap}.sgam.narrow .amsaid{flex:1 1 0;margin-bottom:2px}.sgam.narrow .amsaid b{font-size:16px}.sgam.narrow .amrain .amsource{flex:0 1 auto;max-width:42%}.sgam.narrow .amtimes{height:54px}.sgam.narrow .ambars{bottom:20px}.sgam.narrow .ambars .l3{height:32px}.sgam.narrow .ambars .l2{height:22px}.sgam.narrow .ambars .l1{height:12px}
+  .sgam .amrain.bare{width:auto;padding:4px 8px}.sgam .amrain.bare .amsaid{display:none}.sgam .amrain.bare .amsource{margin:0}
+  .sgam .amsaid{margin:0 0 6px;flex:1 1 180px;line-height:1.3}.sgam .amsaid b{display:block;font-size:var(--sg-fs-l,18px);font-weight:600}.sgam .amsaid span{font-size:var(--sg-fs-s);color:var(--sg-text-2,var(--sg-text))}
+  .sgam .amtimes{position:relative;height:62px;touch-action:none;cursor:pointer;border-radius:8px}.sgam .amtimes[hidden]{display:none}.sgam .amtimes:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:3px}
+  .sgam .ambars{position:absolute;inset:0 0 22px;display:flex;align-items:flex-end;gap:2px}.sgam .ambars i{flex:1;height:3px;border-radius:2px;box-sizing:border-box;background:var(--sg-text-3)}
+  .sgam .ambars .l1{height:14px;background:var(--am1)}.sgam .ambars .l2{height:26px;background:var(--am2)}.sgam .ambars .l3{height:40px;background:var(--am3)}.sgam .ambars .lx{background:none}
+  .sgam .ambars .maybe{background:none;border:1.5px dashed var(--sg-text-3);border-bottom-style:solid}.sgam .ambars .l0.maybe{border-width:0 0 1.5px;border-bottom-style:dashed}.sgam .ambars .l1.maybe,.sgam .ambars .l2.maybe,.sgam .ambars .l3.maybe{border-color:var(--am2)}
+  .sgam .amhand{position:absolute;top:0;bottom:20px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--sg-text);pointer-events:none}.sgam .amhand::after{content:"";position:absolute;left:-5px;bottom:-6px;width:13px;height:13px;border-radius:50%;background:var(--sg-text)}
+  .sgam .amclock{position:absolute;inset:auto 0 0;height:16px;font-size:var(--sg-fs-s);line-height:16px;color:var(--sg-text-3);pointer-events:none}.sgam .amclock span{position:absolute;transform:translateX(-50%);white-space:nowrap}.sgam .amclock .chosen{color:var(--sg-text);font-weight:600}
+`;
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+export const NAMES = { smhi: "SMHI", opera: "EUMETNET OPERA", mrms: "NOAA MRMS", rainviewer: "RainViewer" }, KEY = "sg_area_map";
+/** Where the rain comes from, in a few words. */
+export const sourceSaid = (s) => (s?.choice === "off" ? say("Rain radar: off") : !s?.source ? say("Rain radar: none here") : s.choice === "auto" || !s.choice ? say("Source: automatic, {a}", { a: NAMES[s.source] }) : say("Source: {a}", { a: NAMES[s.source] }));
+
+/** The square of three by three tiles around the home on one level, in world numbers. */
+export function squareOf(home, z) { const n = 2 ** z; return { x: (Math.floor(((home.x % 1) + 1) % 1 * n) - 1) / n + Math.floor(home.x), y: (Math.floor(home.y * n) - 1) / n, size: 3 / n }; }
+/** The finest level whose square covers what is seen. Its edge is never in sight. */
+export function levelFor(home, v, w, h) {
+  const l = v.x - w / 2 / v.s, r = v.x + w / 2 / v.s, t = v.y - h / 2 / v.s, b = v.y + h / 2 / v.s;
+  return LEVELS.find((z) => { const q = squareOf(home, z); return l >= q.x && t >= q.y && r <= q.x + q.size && b <= q.y + q.size; }) ?? 3;
+}
+/** Which picture shows a time, and how many minutes it has to be moved on. frames: [[seconds, …]] with the oldest first. */
+export function pictureAt(frames, t) {
+  if (!frames.length) return null; const last = frames.at(-1); if (t > last[0]) return { i: frames.length - 1, on: (t - last[0]) / 60 };
+  let i = 0; for (let j = 1; j < frames.length; j++) if (Math.abs(frames[j][0] - t) <= Math.abs(frames[i][0] - t)) i = j;
+  return { i, on: 0 };
+}
+/** The bars: every five minutes from half an hour back to an hour ahead, [{ t, level, sure }]. level null: not known. */
+export function barsOf(said, now) {
+  const mid = Math.floor(now / STEP) * STEP, all = said?.rain || [], found = [];
+  for (let t = mid - BACK; t <= mid + AHEAD; t += STEP) {
+    const near = all.reduce((a, p) => (Math.abs(p[0] - t) < Math.abs((a?.[0] ?? -1e12) - t) ? p : a), null);
+    found.push({ t, level: near && Math.abs(near[0] - t) <= STEP * 1.5 ? near[1] : null, sure: t <= now + (said?.sure_minutes || 30) * 60 });
+  }
+  return found;
+}
+
+/** One picture as two canvases: the rain, and stripes where no radar sees. Heavy rain has dots too, so that it is not only a colour. */
+function paint(cells, n, colours, stripe) {
+  const make = () => { const c = document.createElement("canvas"); c.width = c.height = n; return c; }, rain = make(), none = make(), a = rain.getContext("2d"), b = none.getContext("2d"), A = a.createImageData(n, n), B = b.createImageData(n, n), C = colours.map(rgb), S = rgb(stripe);
+  let unseen = false;
+  for (let i = 0; i < n * n; i++) {
+    const v = cells[i], x = i % n, y = (i / n) | 0, o = i * 4;
+    if (v > 0 && v < NONE) { const c = C[v === 3 && x % 5 < 2 && y % 5 < 2 ? 0 : v - 1]; A.data[o] = c[0]; A.data[o + 1] = c[1]; A.data[o + 2] = c[2]; A.data[o + 3] = 225; }
+    else if (v === NONE && (x + y) % 9 < 2) { unseen = true; B.data[o] = S[0]; B.data[o + 1] = S[1]; B.data[o + 2] = S[2]; B.data[o + 3] = 150; }
+  }
+  a.putImageData(A, 0, 0); b.putImageData(B, 0, 0); return { rain, none: unseen ? none : null };
+}
+async function cellsOf(text) {
+  const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)), im = await createImageBitmap(new Blob([bytes], { type: "image/png" }), { colorSpaceConversion: "none" }), c = document.createElement("canvas"); c.width = c.height = im.width;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0); im.close(); const d = g.getImageData(0, 0, c.width, c.width).data, out = new Uint8Array(c.width * c.width);
+  for (let i = 0; i < out.length; i++) out[i] = Math.round(d[i * 4] / 50); return { cells: out, n: c.width };
+}
+
+export class AreaRain {
+  /** map: the AreaMap it is drawn on. redraw(): asks the map to draw. */
+  constructor(k, home, redraw) { this.k = k; this.sky = new AreaSky(k, redraw); this.home = home; this.redraw = redraw; this.levels = {}; this.said = null; this.t = null; }
+  get now() { return Date.now() / 1000; }
+  async start() {
+    if (this.on) return; this.on = true; this.t = null; const again = () => { if (this.on && !document.hidden) this.fetch(); }; this.timer = setInterval(again, EVERY); this.sky.start(); this.fetch();
+  }
+  stop() { this.on = false; this.sky.stop(); clearInterval(this.timer); this.levels = {}; }   // the pictures are large: the map asks again next time
+  async fetch() {
+    try { this.said = await command(this.k._hass, "area_rain_home"); this.lost = false; } catch (e) { this.lost = true; }   // a Home Assistant that has not restarted since the update has no radar
+    if (!this.on) return; this.show(); if (this.z) this.need(this.z, true);
+  }
+  async need(z, again) {
+    const l = (this.levels[z] ||= { frames: [], drawn: new Map() }); if (l.busy || (l.asked && !again) || !this.said?.source) return; l.busy = l.asked = true;
+    try {
+      const r = await command(this.k._hass, "area_rain", { z }); const old = new Map(l.frames.map((f) => [f[0], f[1]]));
+      const frames = []; for (const [t, text] of r.frames || []) frames.push([t, old.get(t) || (await cellsOf(text))]);
+      l.frames = frames; l.move = r.move; l.credit = r.credit; for (const t of l.drawn.keys()) if (!frames.some((f) => f[0] === t)) l.drawn.delete(t);
+    } catch (e) { l.asked = false; } finally { l.busy = false; }
+    if (this.on) { this.redraw(); this.show(); }
+  }
+  colours(day, stripe) { const key = `${day}${stripe}`; if (key !== this.key) { this.key = key; this.C = day ? DAY : NIGHT; this.stripe = stripe; this.C.forEach((c, i) => this.el?.style.setProperty(`--am${i + 1}`, c)); for (const l of Object.values(this.levels)) l.drawn.clear(); } }
+  draw(c, v, w, h, dpr) {
+    const z = levelFor(this.home, v, w, h); if (z !== this.z) { this.z = z; this.show(); } this.need(z);
+    const l = this.levels[z]?.frames.length ? this.levels[z] : Object.values(this.levels).find((q) => q.frames.length); if (!l) return;
+    const own = Number(Object.keys(this.levels).find((q) => this.levels[q] === l)), at = pictureAt(l.frames, this.t ?? this.now), [time, { cells, n }] = l.frames[at.i];
+    let p = l.drawn.get(time); if (!p) l.drawn.set(time, (p = paint(cells, n, this.C, this.stripe)));
+    const q = squareOf(this.home, own), size = q.size * v.s * dpr, x = ((q.x - v.x) * v.s + w / 2) * dpr, y = ((q.y - v.y) * v.s + h / 2) * dpr, on = this.t === null ? 0 : Math.min(60, at.on), dx = (l.move?.[0] || 0) * on * size / n, dy = (l.move?.[1] || 0) * on * size / n;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; if (p.none) c.drawImage(p.none, x, y, size, size);
+    c.globalAlpha = on > 30 ? 0.5 : 1; c.drawImage(p.rain, x + dx, y + dy, size, size); c.globalAlpha = 1;
+  }
+
+  // ---- the sentence and the times ----
+  build(el, changed) {
+    this.changed = changed; this.el = el; el.className = "amrain"; el.innerHTML = `<div class="amtop"><p class="amsaid" role="status"><b></b><span></span></p><button type="button" class="amsource" aria-haspopup="dialog" hidden>${say("Rain radar: off")}</button></div><div class="amtimes" role="slider" tabindex="0" aria-label="${say("Rain at home. Choose a time")}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="ambars"></div><i class="amhand"></i><div class="amclock" aria-hidden="true"></div></div><p class="amcredit"></p>`; el.hidden = true;
+    this.creditEl = el.querySelector(".amcredit"); this.pickEl = el.querySelector(".amsource"); this.pickEl.addEventListener("click", () => this.pick());
+    const s = (this.strip = el.querySelector(".amtimes"));
+    const pick = (e) => { const r = s.getBoundingClientRect(), n = this.bars.length; this.choose(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n)))); };
+    s.addEventListener("pointerdown", (e) => { if (e.button) return; try { s.setPointerCapture(e.pointerId); } catch (x) { /* the finger is already gone */ } this.held = true; pick(e); }); s.addEventListener("pointermove", (e) => this.held && pick(e));
+    for (const n of ["pointerup", "pointercancel"]) s.addEventListener(n, () => (this.held = false));
+    s.addEventListener("keydown", (e) => { const n = this.bars?.length; if (!n) return; const i = this.index(), to = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, PageDown: i - 3, PageUp: i + 3, Home: 0, End: n - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); e.stopPropagation(); this.choose(Math.max(0, Math.min(n - 1, to))); });
+  }
+  /** Another source. RainViewer is told which map tiles are looked at and is for private use only, so nobody gets it without having said yes to that. */
+  async pick() {
+    const k = this.k, now = this.said?.choice || "auto", mark = (id, text) => ({ id, text: id === now ? say("{a} (chosen)", { a: text }) : text });
+    const id = await ask(k, { title: say("Where should the rain come from?"), text: say("Automatic takes SMHI in Sweden, EUMETNET OPERA in the rest of Europe and NOAA MRMS in the United States. They are not told where you live. In the Nordic countries MET Norway says when it will rain, and is told where you live to about a kilometre. RainViewer covers most of the world, but only for private use, and it is told roughly where the home is."),
+      choice: [mark("auto", say("Automatic")), ...Object.entries(NAMES).map(([i, n]) => mark(i, n)), mark("off", say("No rain radar")), { id: "", text: say("Cancel") }], standard: "" });
+    if (!id || id === now) return;
+    try { const D = await import("../datasource.js"); await D.readAndWrite(D.haSource(() => k._hass, ""), KEY, (v) => ({ ...v, radar: id })); }
+    catch (e) { k._message?.(say("The choice could not be saved. Try again.")); return; }
+    this.levels = {}; this.z = 0; this.t = null; await this.fetch(); this.redraw();
+  }
+  index() { const t = this.t ?? this.now; return this.bars.reduce((a, b, i) => (b.t <= t ? i : a), 0); }
+  choose(i) { const b = this.bars[i]; this.t = this.now - b.t >= 0 && this.now - b.t < STEP ? null : b.t; this.mark(); this.redraw(); }
+  show() {
+    if (!this.el) return; const s = this.said, h = this.k._hass, may = !!this.k.isAdmin?.(), none = !s?.source; this.el.hidden = !s || (none && !may); if (this.el.hidden) return this.changed?.();
+    this.pickEl.hidden = !may; if (this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
+    if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
+    const w = words(h, s, this.now, this.kind()); this.el.querySelector("b").textContent = w?.head || ""; this.el.querySelector("span").textContent = w?.more || "";
+    this.strip.hidden = !!w?.down; this.bars = barsOf(s, this.now); const box = this.el.querySelector(".ambars");
+    box.replaceChildren(...this.bars.map((b) => { const e = document.createElement("i"); e.className = `l${b.level ?? "x"}${b.sure ? "" : " maybe"}`; return e; }));
+    this.strip.setAttribute("aria-valuemin", "0"); this.strip.setAttribute("aria-valuemax", String(this.bars.length - 1)); this.mark(); this.changed?.();
+  }
+  mark() {
+    if (!this.bars?.length) return; const i = this.index(), b = this.bars[i], n = this.bars.length, h = this.k._hass, time = this.t === null ? say("Now") : hhmm(h, b.t * 1000);
+    this.el.querySelector(".amhand").style.left = `${(i + 0.5) / n * 100}%`;
+    const c = this.el.querySelector(".amclock"); c.replaceChildren(...[[0, hhmm(h, this.bars[0].t * 1000)], [i, time], [n - 1, hhmm(h, this.bars[n - 1].t * 1000)]].filter(([j], q) => q === 1 || Math.abs(j - i) > n * 0.2).map(([j, s]) => { const e = document.createElement("span"); e.textContent = s; e.style.left = `${Math.max(5, Math.min(95, (j + 0.5) / n * 100))}%`; if (j === i) e.className = "chosen"; return e; }));
+    const what = b.level === null ? say("Not known") : strength(b.level, this.kind()); this.strip.setAttribute("aria-valuenow", String(i)); this.strip.setAttribute("aria-valuetext", `${time}, ${what}${b.sure ? "" : `, ${say("uncertain")}`}`);
+  }
+  kind() { return snowing(this.k._hass) ? "snow" : "rain"; }
+  credit() { return [...new Set([this.levels[this.z]?.credit || this.said?.credit, this.said?.ahead === "met" ? "MET Norway" : "", this.sky.credit()].filter(Boolean))].join(", "); }
+}

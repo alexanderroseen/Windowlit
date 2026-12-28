@@ -52,6 +52,30 @@ const UNITS = ["centimetres", "millimetres", "feet", "inches"];
 /** The notes as sentences. A value can be a note itself: ["walls {a}", { a: "north" }] or ["rooms"]. */
 export const told = (notes, say) => notes.map(([s, v = {}]) => say(s, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? told([x], say)[0] : UNITS.includes(x) ? say(x) : x]))));
 
+/** Resolve references before translating. Generic file notes have no geometry. */
+export function noteParts(plan, [key, values = {}]) {
+  const found = new Set(), add = v => { if (v) found.add(v); };
+  const wall = id => add(plan.wallList.find(w => w.id === slug(id)));
+  const room = id => plan.room.filter(r => r.id === slug(id) || r.nameLabel === id).forEach(add);
+  for (const [k,v] of Object.entries(values)) {
+    if (Array.isArray(v)) {
+      const id = v[1]?.a;
+      if (id == null) continue;
+      if (/^walls? /.test(v[0])) wall(id);
+      else if (/^rooms? /.test(v[0])) room(id);
+      else {
+        const opening = plan.openings.find(o => o.id === slug(id));
+        if (opening) wall(opening.wall);
+      }
+    } else {
+      const prefix = key.split("{" + k + "}")[0];
+      if (/wall $/i.test(prefix)) wall(v);
+      if (/room $/i.test(prefix) || (/^Rooms /.test(key) && ["a","b"].includes(k))) room(v);
+    }
+  }
+  return [...found];
+}
+
 /** The drawing in an answer: the JSON alone, inside a code fence, or with words around it. */
 export function read(raw, note = () => {}) {
   const text = String(raw || "").replace(/^\uFEFF/, "").trim();

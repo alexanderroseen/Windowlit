@@ -85,21 +85,39 @@ function alongCss(legs, strong, fa) {
   return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}')`;
 }
 
+export function roomPoints(poly) {
+  const p = Array.isArray(poly) ? poly : String(poly || "").trim().split(/\s+/).map(q => q.split(",").map(Number));
+  return p.filter(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite));
+}
+/** The room's shape as a clip-path, "" when there is none. */
+export function clipOf(poly) {
+  const p = roomPoints(poly); return p.length < 3 ? "" : `clip-path:polygon(${p.map((q) => `${+(q[0] * 100).toFixed(2)}% ${+(q[1] * 100).toFixed(2)}%`).join(",")})`;
+}
 /** The light of the room's lit lamps as a mask over the picture where every lamp is lit. r: the room as it lies in the picture. The picture itself is shown with the strength of the strongest lamp. */
-export function maskCss(h, r, fa, url) {
-  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}`;
+export function maskCss(h, r, fa, url, daylight = false) {
+  const clip = clipOf(r.area) || clipOf(r.poly);
+  const boundary = clip ? ";" + clip : "";
+  // A complete evening layer already has the saved wall mask. Daylight and
+  // partial pools use the floor outline, including recesses in open rooms.
+  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}` + (daylight ? boundary : "");
   const spot = (l) => l.xy.join() + (l.line ? JSON.stringify(l.line) : ""), spots = new Map();   // a strip round a room has its middle where the ceiling lamp hangs
   for (const e of lit) { const at = lampsAt(h, e, placed), pct = pctOf(h.states[e]); if (!at.length) return whole; for (const l of at) { const k = spot(l); if (!(spots.get(k)?.pct >= pct)) spots.set(k, { xy: l.xy, line: l.line, legs: legsOf(l, fa), pct }); } }
   const L = [...spots.values()], top = Math.max(...L.map((l) => l.pct)), low = Math.min(...L.map((l) => l.pct)), all = lit.length >= r.lights.length;
   if (!L.length || (all && top - low < SAME_PCT)) return whole;
   const b = r.box || [0, 0, 0.5, 0.5], size = Math.max(b[2] - b[0], (b[3] - b[1]) / fa), dark = r.lights.filter((e) => !lit.includes(e)).flatMap((e) => lampsAt(h, e, placed)).filter((l) => !spots.has(spot(l))).flatMap((l) => legsOf(l, fa));
   // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off or weaker, or that one's light would show as well
-  const reach = (p, leg, least, most) => Math.max(least * size, Math.min(most * size, 1.1 * Math.min(9, ...[...dark, ...L.filter((l) => l.pct <= p.pct - SAME_PCT).flatMap((l) => l.legs)].map((q) => gap(leg, q)))));
+  // At the next weaker lamp leave about 10% of the peak. With a linear
+  // fade after 25% of the radius this puts the neighbour at 92.5%.
+  const reach = (p, leg, most) => {
+    const neighbours = [...dark, ...L.filter(l => l.pct <= p.pct - SAME_PCT).flatMap(l => l.legs)];
+    const nearest = Math.min(Infinity, ...neighbours.map(q => gap(leg, q)).filter(d => d > 1e-6));
+    return Math.max(0.001, Math.min(most * size, nearest / 0.925));
+  };
   const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : 0;   // all lit: the whole room as the weakest one, and the stronger ones on top of that
-  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) return alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.1, 0.35) })), strong, fa); const R = reach(l, l.legs[0], 0.22, 0.55); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) return alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.35) })), strong, fa); const R = reach(l, l.legs[0], 0.41); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
   if (floor) g.push(`linear-gradient(rgba(0,0,0,${floor.toFixed(2)}),rgba(0,0,0,${floor.toFixed(2)}))`);
   const img = [m, ...g].join(","), n = g.length;
-  return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}`;
+  return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}${boundary}`;
 }
 
 /** Has a lit lamp of the room a dot in the picture? Then that says that the room is lit. */

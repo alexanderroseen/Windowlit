@@ -12,6 +12,8 @@ import { SLOPING, brokenFields, isBroken, usualSlope, wallUnder } from "./roof-f
 import { convex, lofts, lowerPart, openAbove } from "./over-rooms.js";
 import { SLAB, ceilingOf, normCeilings, riseOf } from "./storey-heights.js";
 import { tallSize, wantsUp } from "./tall-windows.js";
+import { frame as extent } from "./house-frame.js";
+import { flatStreet } from "./street-level.js";
 /** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
  *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
 export function wallEnds(w, plan) {
@@ -566,7 +568,7 @@ export function buildHouse(planIn, opt = {}) {
   const out = {
 
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
-    ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (plan.mark || []).some(m => m.sort === "grass") && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
+    ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (lgh || (plan.mark || []).some(m => m.sort === "grass")) && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms, doorSwings,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
     clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
@@ -575,7 +577,10 @@ export function buildHouse(planIn, opt = {}) {
   };
   if (plan.bodyList[0].ceilings) { const k = plan.bodyList[0]; out.storeyLevels = Array.from({ length: k.storeys + 1 }, (_, s) => r3(k.floor + riseOf(k, s))); }   // the floors of the house, and where the next one would lie
   if (plan.shell) dress(out, plan, { dx, dz });
-  if (lgh) Object.assign(out, { type: "apartment", building: { type: "apartment", tr: plan.building.tr } });
+  if (lgh) {
+    Object.assign(out, { type: "apartment", building: { type: "apartment", tr: plan.building.tr } });
+    const b = extent(out); Object.assign(out.surroundings, { level: flatStreet(plan.building.tr, plan.ceilHeight), own: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]] });
+  }
   return out;
 }
 

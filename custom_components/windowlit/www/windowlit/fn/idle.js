@@ -71,6 +71,7 @@ export default {
   },
   async home(night) {
     const k = this.k; if (!k._scen || this.unsaved()) return false;
+    k._areaGate?.close();
     if (k._gaOn) { const ga = k._fn.activeOnes.get("ga"); if (ga) ga.of(true); }
     const time = k._fn.activeOnes.get("time"); if (k._timeT != null && time) time.assign(null);
     if (k._sheet.v) await k._sheet.close({ silent: true });

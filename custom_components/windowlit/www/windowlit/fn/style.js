@@ -157,7 +157,7 @@ export const CARD_CSS = `${FOLD_ARROW}
   .hem svg{display:none;width:24px;height:24px;fill:currentColor}
   .kort.smal :is(.hem,.lgk,.sgk,.angk){width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   .kort.smal :is(.hem,.lgk,.sgk,.angk) svg{display:block}
-  .kort.smal :is(.hem,.lgk,.sgk,.angk) span{display:none}
+  .kort.smal :is(.hem,.lgk,.sgk,.angk,.kartk) span{display:none}
   .fnk svg{width:24px;height:24px;fill:currentColor}
   
   :is(.lgk,.sgk,.angk){display:inline-flex;align-items:center;gap:6px;padding:0 14px}
@@ -420,7 +420,7 @@ export function ask(var_, o = {}) {
   const d = document.createElement("dialog");
   d.className = "sg-fraga"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
   d.setAttribute("aria-labelledby", time); if (o.text) d.setAttribute("aria-describedby", xid);
-  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Are you sure?")}</h2>${o.text ? `<p id="${xid}">${escH(o.text)}</p>` : ""}
+  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Are you sure?")}</h2>${o.text ? `<p id="${xid}"${/\n/.test(o.text) ? ' style="white-space:pre-line"' : ""}>${escH(o.text)}</p>` : ""}
     <div class="sg-fraga-knappar">${choice.map((v, i) => `<button type="button" data-i="${i}" class="${v.dangerous ? "sg-fara" : v.ja ? "sg-ja" : ""}">${escH(v.text)}</button>`).join("")}</div>`;
   fixed.appendChild(d);
   return new Promise((done) => {

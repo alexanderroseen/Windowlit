@@ -57,6 +57,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
+| A building from an architect's program, `.ifc` (IFC2X3 or IFC4) | Its floors, walls, rooms, doors, windows and stairs become a drawing, with the roof when its shape is a common one and the furniture that is in the catalogue. You see it before it is used, and what did not come along is listed. |
 | A room scan of one floor: `.glb` from Polycam or `.usdz` from RoomPlan | Its walls, rooms, doors and windows become a drawing. In a `.glb`, a gap through a wall without a name becomes a passage or a window. Check them, and one measure you know, before you use it. Furniture does not come along. |
 | The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](docs/3D-MODEL.md), and its walls and rooms become the drawing. |
 | A drawing saved from Windowlit, `.json` | It is opened. |
@@ -64,7 +65,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 A file from Sweet Home 3D before version 5.3 has to be opened in a newer version and saved again. An `.obj` has its colours in another file, so the house is grey: export it as `.glb` to keep them. A PDF with a password has to be printed to a new PDF without one.
 
-Not read: DWG and IFC (export as DXF or SVG) and other 3D formats such as USDZ (export as `.glb` from Blender). Windowlit says so if you choose one.
+Not read: DWG (export as DXF or SVG), packed or XML forms of IFC (export as plain `.ifc`) and other 3D formats, such as a `.usdz` that is not a room scan (export as `.glb` from Blender). Windowlit says so if you choose one.
 
 What Windowlit does not know in a drawing is kept and saved again, but not drawn, and you are told which fields it is. What cannot be used is listed before you save, so keep a copy of the file.
 
@@ -173,7 +174,7 @@ Can an assistant such as Claude or ChatGPT read your floor plan? Let it write th
 
 Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Plan → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
 
-Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. Windowlit has no AI of its own and sends nothing.
+Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. **Compare with the original** lays the drawing over your picture of the floor plan: choose the picture, mark where one wall starts and ends, and drag **Drawing opacity**. The picture stays on your device. Windowlit has no AI of its own and sends nothing.
 
 <details>
 <summary>The instructions, without your areas</summary>

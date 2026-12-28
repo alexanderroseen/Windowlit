@@ -5,6 +5,7 @@ import { whenText } from "./bus-time.js";
 import { THREE, esc, kl, ICON, data, textSign, tagSign, nextCell, release, character } from "../overview.js";
 import { follow } from "./ha-storage.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
+import { streetLevel } from "./street-level.js";
 
 const valid = (v) => !!v && Array.isArray(v.route) && v.route.length >= 2 && !!v.route[v.hold] && v.route.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
 
@@ -58,7 +59,7 @@ export default {
   },
   departures(h, id = this.k._config.bus || (this.o && this.o.sensor)) {
     const s = id && h && h.states && h.states[id];
-    if (!s || s.state === "unavailable") return null;
+    if (!s || ["unavailable", "unknown"].includes(s.state)) return null;
     const a = s.attributes, itemList = Array.isArray(a.upcoming) && a.upcoming.length ? a.upcoming : [a];
     return itemList.map((x) => ({ line: x.line, against: x.direction || x.destination, plan: timeOf(x.scheduled_time), time: timeOf(x.expected_time || x.scheduled_time),
       realtime: !!x.real_time, later: Math.round(Number(x.delay_minutes != null ? x.delay_minutes : (x.delay || 0) / 60)) || 0, setting: !!x.canceled })).filter((x) => x.time);
@@ -76,11 +77,15 @@ export default {
   },
   text() {
     if (!this.k._scen) return;
+    const configured = !!(this.k._config.bus || this.o?.sensor);
+    const hide = !configured && !this.drawing;
+    if (this.rad.hidden !== hide) this.rad.hidden = hide;
+    if (hide) return;
     if (this.drawing) { const r = this.drawLib.rowHtml(this.drawing, this.own); if (r !== this.html) this.rad.innerHTML = this.html = r; return; }
     const n = this.next(), now = this.k._now();
     let t;
     this.urgent = false;
-    if (!this.itemList) t = `<b>${say("Bus")}:</b> ${say("no bus information right now.")}`;
+    if (!this.itemList) t = `<b>${say("{a} is not responding", { a: say("Bus") })}</b>`;
     else if (!n) t = `<b>${say("Bus")}:</b> ${say("no more departures right now.")}`;
     else {
       const min = Math.round((n.time.getTime() - now) / 60000);
@@ -102,7 +107,7 @@ export default {
   fly() { const [x, z] = this.o.busStop; this.k._flyTo(x, z, 38); },
 
   buildSurroundings() {
-    const k = this.k, d = data(k), g0 = (k._data.mark && k._data.mark.level) || 0, grp = new THREE.Group(); grp.name = "surroundings";
+    const k = this.k, d = data(k), g0 = streetLevel(k._data), grp = new THREE.Group(); grp.name = "surroundings";
     const mat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
     showStreets(k, "bus", d.roads && d.roads.length ? d.roads : [{ width: 5.5, p: this.o.route }]);
 
@@ -218,7 +223,7 @@ export default {
     let j = 1; while (j < track.s.length - 1 && track.s[j] < s) j++;
     const a = track.p[j - 1], b = track.p[j], f = (s - track.s[j - 1]) / ((track.s[j] - track.s[j - 1]) || 1);
     const x = a.x + (b.x - a.x) * f, z = a.y + (b.y - a.y) * f, dx = b.x - a.x, dz = b.y - a.y, l = Math.hypot(dx, dz) || 1;
-    const g0 = (this.k._data.mark && this.k._data.mark.level) || 0, side = SIDE * (this.way || 1);
+    const g0 = streetLevel(this.k._data), side = SIDE * (this.way || 1);
     track.bus.position.set(x - dz / l * side, g0 - 0.12, z + dx / l * side);
     track.bus.rotation.y = Math.atan2(-dz, dx);
     const night = this.k._night || 0;

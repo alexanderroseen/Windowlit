@@ -1030,7 +1030,7 @@ class Lamps3d {
     const including = this._lightWith || new Set(this._point.map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
     const light = this._lightPoints(st, known, including);
 
-    if (this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if (l.rect && known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2])) light.push({ ...l, f: l.f * 2.2, spill: l.rect });
+    if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if (l.rect && known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2])) light.push({ ...l, f: l.f * 2.2, spill: l.rect });
     const floor = (() => { const g = known.filter((k) => !k.outdoor && Number.isFinite(k.floor)).map((k) => k.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; })();
     this._ljk.update(light, storeyBoxes(this, floor), floor, night);
   }

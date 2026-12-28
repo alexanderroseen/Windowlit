@@ -55,8 +55,8 @@ test('what needs somebody is told when the panel is folded away, in the singular
 });
 
 test('every choice in More presses the button it stands for, and each of those is in the card', () => {
-  const all = read('windowlit-card.js') + read('fn/touch-camera.js'); assert.deepEqual(ROWS.map((r) => r[0]), ['.sgk', '.lgk', '.fnk', '.v2d', '.sgtck', '.angk']);
-  for (const [q] of ROWS) assert.match(all, new RegExp(`class="[^"]*\\b${q.slice(1)}\\b`), q);
+  const all = read('windowlit-card.js') + read('fn/touch-camera.js') + read('fn/area-gate.js'); assert.deepEqual(ROWS.map((r) => r[0]), ['.sgk', '.lgk', '.fnk', '.v2d', '.kartk', '.sgtck', '.angk']);
+  for (const [q] of ROWS) assert.match(all, new RegExp(`class(?:Name = |=)"[^"]*\\b${q.slice(1)}\\b`), q);
 });
 
 test('a room is let go when it has been moved out of the picture by hand, and not before', () => {

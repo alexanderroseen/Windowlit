@@ -112,7 +112,7 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
     const nameLabel = isLit.map((x) => esc(tt(x.nameLabel).toLowerCase()));
     const room = nameLabel.length <= 2 ? itemList(nameLabel) : tt("{a}, {b} and {n} more rooms", { a: nameLabel[0], b: nameLabel[1], n: nameLabel.length - 2 });
     return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> in {a}.", { a: room })}`,
-      under: under(tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+      under: under(out ? tt(lit === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: lit }) : tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   return { level: "lugnt", sentence: turnedOff || tt(idlingIsOpen ? "Nothing needs you right now." : "All is calm."),

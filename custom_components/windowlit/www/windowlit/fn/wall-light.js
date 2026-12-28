@@ -81,8 +81,8 @@ export function cellsOf(k) {
 }
 
 export const shownStorey = (k) => k._storey ?? groundStorey(k._data);   // the storeys above lie with the roof until one of them is chosen
-export function wallFit(k) {   // seen from inside the walls are lowered: how much, and from which height
-  const i = shownStorey(k), up = i && k._storeys && (k._storeys.relocated || []).find((q) => q[4] === i && /^vagg_/.test(q[0].name));
+export function wallFit(k, i = shownStorey(k)) {   // seen from inside the walls are lowered: how much, and from which height
+  const up = i && k._storeys && (k._storeys.relocated || []).find((q) => q[4] === i && /^vagg_/.test(q[0].name));
   return up ? { s: up[0].scale.y, y: up[0].position.y } : { s: i > groundStorey(k._data) || !k._wall ? 1 : k._wall.scale.y, y: (k._wall && k._wall.position.y) || 0 };
 }
 /* A mesh of darkShape that stays on the walls while they are lowered and raised. */

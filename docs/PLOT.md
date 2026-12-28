@@ -37,13 +37,13 @@ You are told how many doors have no deck or steps outside.
 
 ## Where the snow is cleared
 
-Windowlit works out whether snow lies on the ground from the weather of the last ten days, and the street and the ground round the plot turn white with the plot. If you have an entity that knows better, choose it as **Snow on the ground** in **Settings → Devices & services → Windowlit → Configure**: one that is on when there is snow, or a sensor with its depth or how much of the ground it covers.
+Windowlit works out whether snow lies on the ground from the weather of the last ten days, and the street and the ground round the plot turn white with the plot. If you have an entity that knows better, choose it as **Snow on the ground** in **Settings → Devices & services → Windowlit → Configure**: one that is on when there is snow, or a sensor with its depth or how much of the ground it covers. With a sensor for the depth in cm, mm, m or inches the ground turns white little by little, from patches at 1 cm to all white at 5 cm.
 
 When snow lies on the ground, the driveway and the paths to the doors are shown cleared. To decide for yourself, open **Everything on the plot**, find the surface and choose **Cleared** or **The snow stays** under **Snow**. **Cleared surfaces** in the weather row turns it off for all of them.
 
 ## A deck
 
-A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. Not sure where to build one? **Plan → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
+A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Plan → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
 
 ## A kerb
 
@@ -61,6 +61,10 @@ Under **Everything on the plot**, each tree has:
 ## The houses around you
 
 **The neighbourhood → Fetch the neighbourhood** draws the houses, roads and forest nearby, from OpenStreetMap. Your approximate location (±100 m) is sent there, and you are asked first. If a road lies wrong, set the distance under **Roads by the plot**. **Remove the neighbourhood** takes it all away.
+
+In a flat **The neighbourhood** is in the list beside the drawing. How high up you live is the number of floors up, where you chose that you are drawing an apartment. The rest of your building is a grey block that ends at your floor, so nothing stands before the rooms.
+
+Blocks of flats have the height of the map and rows of windows, and some of them are lit when it is dark. Close to a house they are drawn lower, so that they do not hide it.
 
 ![The houses, the road and the bus stop around the show home, with the choice With the neighbourhood](../images/neighbourhood.webp)
 

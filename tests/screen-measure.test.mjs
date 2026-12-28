@@ -66,3 +66,8 @@ test('the answer is in words, and a name cannot bring markup', () => {
   assert.match(rowsOf(r(40))[0], /a little jerky: 20/); assert.match(rowsOf({ ...r(80), parts: { 'turn.low': { n: 50, ms: 5000 } } })[0], /slow: 10/); assert.match(rowsOf(r(12))[0], /Nobody has turned/);
   const h = listHtml({ a: r(80), b: r(80), bad: null }, { a: '<b>x' }, () => 'now'); assert.ok(!h.includes('<b>x')); assert.match(h, /Screen without a name, 1080 × 810/); assert.match(listHtml({}, {}), /No screen has answered/);
 });
+
+test('a start tells when the home was read, when it stood built and when everything was there', () => {
+  const m = new Meter(() => 0); m.opened(card({ _houseMs: 812.4, _builtMs: 2204.6, _readyMs: 7011.2 })); m.opened(card({ _readyMs: 900 }));
+  assert.deepEqual(m.take().starts, [{ ms: 7011, q: 'medium', house: 812, built: 2205 }, { ms: 900, q: 'medium' }]);
+});

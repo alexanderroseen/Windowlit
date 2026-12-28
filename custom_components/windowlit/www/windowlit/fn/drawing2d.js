@@ -12,6 +12,11 @@ import { fitRooms } from "./quick-fit.js";
 import { BUDGET, morePoints } from "./light-budget.js";
 
 const AIR = 0.13;       // of the picture around the house, where it cannot be laid beside the buttons
+// Refresh the secondary light layer even if no lamp changed when the plan opened.
+function refreshPlanLight(k) {
+  if (k._ljk && k._lightSt && k._lightKnown) k._lightMap(k._lightSt, k._lightKnown, k._night || 0);
+}
+
 const DOORS = 0.35;     // metres outside the walls: a garage door and a lamp on the wall are a part of the plan
 const FAR = 2000;       // metres: the narrow lens looks from far away
 const lerp = (a, b, s) => a + (b - a) * s;
@@ -82,7 +87,7 @@ function button(k, turnedOn) {
 }
 function of(k, silent) {
   if (!k._view2d) return;
-  const f = k._v2dBefore; k._view2d = false; k._v2dBefore = null; k._plan2d?.off(); read(k, false); button(k, false);
+  const f = k._v2dBefore; k._view2d = false; k._v2dBefore = null; k._plan2d?.off(); refreshPlanLight(k); read(k, false); button(k, false);
   if (!silent && f) { if (f.shown !== 1) k._assignDisplayMode(f.shown, !k._withoutMotion()); k._fly(f.t, f.p); }
   return f;
 }
@@ -118,5 +123,5 @@ export function drawing2d(k) {
   k._fly(goal, pos);
   const plan = (k._plan2d = new Plan2d(k)); plan.high = v.high || 2 * v.pos[1] * half(PLAN_FOV); if (k._cctv) plan.fly(k._cctv, pos, goal); else plan.settle();
   if (k._renderer.getClearAlpha) { plan.floor = floorOf(k); plan.signs = new PlanSigns(k); }
-  k._v2dBefore = before; k._view2d = true; read(k, true); button(k, true); k._drawNow();
+  k._v2dBefore = before; k._view2d = true; refreshPlanLight(k); read(k, true); button(k, true); k._drawNow();
 }

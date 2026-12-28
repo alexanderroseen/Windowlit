@@ -7,6 +7,7 @@ import { levelY } from "./floors.js";
 
 const EPS = 0.02, OUT = 0.4, NEXT = 0.6;       // metres: the same line; how much of an outer wall goes with the room; how thick a wall between two rooms can be
 const SLACK = 3, SLANT = 0.92, HALF = 1.3;     // what sticks out further than this is ground; the slant the view opens with; how high the walls are seen
+const SLIVER = 0.005, BESIDE = 0.003;           // metres: what only touches a room is not in it; the cut goes just outside the line, for a side that lies exactly in the cut comes and goes with every turn
 const GROUND = /^(mark_|ground)/;
 
 /** A room as pieces between two heights in the drawing, each with a straight left and right side: { z0, z1, l0, l1, r0, r1 }, l0 and r0 at z0. */
@@ -135,7 +136,7 @@ export class RoomsApart extends Apart {
     if (a.x < x0 - SLACK || b.x > x1 + SLACK || a.z < z0 - SLACK || b.z > z1 + SLACK) return { at: this.inWay(a, b) ? NONE : out, whole };
     if (whole) { const i = this.floorAt((a.x + b.x) / 2, 0, (a.z + b.z) / 2), y = (a.y + b.y) / 2; return i === this.outside ? { at: this.inWay(a, b) ? NONE : out, whole } : { at: y < this.low || y > this.high ? NONE : [i], whole }; }
     const at = []; let share = 0; const w = Math.max(b.x - a.x, 0.02), d = Math.max(b.z - a.z, 0.02);
-    this.pieces.forEach((q, i) => { const u = Math.min(a.x + w, q.box[2]) - Math.max(a.x, q.box[0]), v = Math.min(a.z + d, q.box[3]) - Math.max(a.z, q.box[1]); if (u > 0 && v > 0) { at.push(i); share += u * v; } });
+    this.pieces.forEach((q, i) => { const u = Math.min(a.x + w, q.box[2]) - Math.max(a.x, q.box[0]), v = Math.min(a.z + d, q.box[3]) - Math.max(a.z, q.box[1]); if (u > SLIVER && v > SLIVER) { at.push(i); share += u * v; } });
     if (share < 0.35 * w * d) return { at: this.inWay(a, b) ? NONE : out, whole };
     return { at: b.y <= this.low || a.y >= this.high ? NONE : at, whole };
   }
@@ -162,7 +163,7 @@ export class RoomsApart extends Apart {
     r.clippingPlanes = []; r.autoClear = false; r.shadowMap.autoUpdate = true; scene.background = null; try { this.render.call(r, scene, up); } finally { r.clippingPlanes = own; } return false;
   }
   cut(i) {
-    const p = this.planes, q = this.pieces[i], set = (j, x, z, c) => { p[j].normal.set(x, 0, z); p[j].constant = c; };
+    const p = this.planes, q = this.pieces[i], set = (j, x, z, c) => { p[j].normal.set(x, 0, z); p[j].constant = c + BESIDE; };
     if (!q) { for (let j = 0; j < 6; j++) p[j].constant = FAR; return; }
     p[0].constant = -this.low; p[1].constant = this.high; const [l, r, a, b] = q.edge, d = q.z1 - q.z0;
     const L = Math.hypot(d, q.l1 - q.l0), R = Math.hypot(d, q.r1 - q.r0), lx = d / L, lz = -(q.l1 - q.l0) / L, rx = -d / R, rz = (q.r1 - q.r0) / R;

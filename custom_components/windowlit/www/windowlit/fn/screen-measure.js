@@ -32,7 +32,8 @@ export class Meter {
   }
   opened(k) {
     if (!k._readyMs || this.seen.has(k)) return; this.seen.add(k);
-    this.d.starts.push({ ms: Math.round(k._readyMs), q: k._q || "" });
+    const at = (name, ms) => (ms > 0 ? { [name]: Math.round(ms) } : {});
+    this.d.starts.push({ ms: Math.round(k._readyMs), q: k._q || "", ...at("house", k._houseMs), ...at("built", k._builtMs) });   // ms from the start: the home is read, it stands built, everything is there
   }
   lostGraphics() { this.d.lost++; }
   /** A timer that comes late says how long the page was busy with something else. Works in every browser. */

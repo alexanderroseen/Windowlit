@@ -4,6 +4,9 @@ import { THREE } from "../overview.js";
 import { RoomFill } from "./room-fill.js";
 import { WallFocus } from "./wall-focus.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
+import { isCut, paintTurf, plotCut } from "./plot-cut.js";
+import { refit } from "./plot-fit.js";
+import { inStudio, studioColours, under } from "./studio.js";
 
 const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 140, HOME_R = 30;
 /** Where the distance fog begins and ends for a camera this far from what it looks at: behind the home, also when a narrow screen needs a camera far away. */
@@ -47,6 +50,7 @@ export class Scen {
     const k = this.k, scen = k._scen;
     if (!scen) return;
     this.tidy();
+    if (d.type === "apartment" && (this.foot = this.contactShadow(d, under(d)))) { this.parts.push(this.foot); scen.add(this.foot); this.foot.visible = inStudio(k); }
     if (d.type === "apartment" || d.mark?.visible === false) return;
     const groundY = (d.mark && d.mark.level) || 0, ring = Scen.outline(d);
     this.far = this.farGround(groundY);
@@ -56,6 +60,7 @@ export class Scen {
       if (this.soft) this.parts.push(this.soft);
     }
     const s = this.contactShadow(d, groundY); if (s) this.parts.push(s);
+    this.side = plotCut(d, groundY); if (this.side) this.parts.push(this.side);
     const [fx, fz] = ring ? ring.reduce((a, [x, z]) => [a[0] + x / ring.length, a[1] + z / ring.length], [0, 0]) : [0, 0];
     this.far.position.set(fx, this.far.position.y, fz);
     const round = aroundPlot(THREE, d, Array.from({ length: 48 }, (_, i) => [fx + FAR_R * Math.cos(i * Math.PI / 24), fz + FAR_R * Math.sin(i * Math.PI / 24)]), this.far.position.y, { x: fx, z: fz });
@@ -67,6 +72,7 @@ export class Scen {
   groundSync() {
     if (this.far) this.far.material.color.copy(this.groundColour(true));
     if (this.soft) this.soft.material.color.copy(this.groundColour(false));
+    if (this.side?.visible) paintTurf(this.side, this.groundColour(false));
   }
 
   snowSync() {
@@ -84,8 +90,9 @@ export class Scen {
     const edge = 1.6, w = x2 - x1 + 2 * edge, h = z2 - z1 + 2 * edge;
     const c = document.createElement("canvas"); c.width = 256; c.height = Math.max(32, Math.round(256 * h / w));
     const g = c.getContext("2d"), px = c.width / w;
+    g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);   // the mask reads how light a point is, not how see-through
     g.filter = `blur(${Math.round(edge * px * 0.45)}px)`;
-    g.fillStyle = "#000"; g.fillRect(edge * px * 0.75, edge * px * 0.75, c.width - edge * px * 1.5, c.height - edge * px * 1.5);
+    g.fillStyle = "#fff"; for (const r of b) g.fillRect((r[0] - x1 + edge * 0.75) * px, (r[1] - z1 + edge * 0.75) * px, (r[2] - r[0] + edge * 0.5) * px, (r[3] - r[1] + edge * 0.5) * px);   // room by room: a house with a corner cut out has no shadow in the corner
     const tex = new THREE.CanvasTexture(c);
     this.k._textures && this.k._textures.push(tex);
     const geo = drape(THREE, new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), d, { x: (x1 + x2) / 2, z: (z1 + z2) / 2 });
@@ -99,8 +106,11 @@ export class Scen {
     if (!this.far) return;
     let about = this._about;
     if (!about || !about.parent) about = this._about = this.k._scen && this.k._scen.getObjectByName("omgivning_mark") || null;
-    let isVisible = !!about; for (let o = about; isVisible && o; o = o.parent) if (!o.visible) isVisible = false;
-    this.far.visible = !isVisible;
+    let isVisible = !!about, top = about; for (let o = about; isVisible && o; o = o.parent) { top = o; if (!o.visible) isVisible = false; }
+    if (isVisible && top !== this.k._scen) isVisible = false;   // the streets were taken away
+    const cut = !!this.side && isCut(this.k, isVisible); this.far.visible = !isVisible && !cut; if (this.soft) this.soft.visible = !cut;
+    if (!this.side) return; this.side.visible = cut; if (cut) paintTurf(this.side, this.groundColour(false));
+    for (const o of this.wood?.children || []) if (/^skog_/.test(o.name)) o.layers.set(cut ? 31 : 0);   // the forest stands outside the plot. No camera sees layer 31, and the snow on it keeps its own on and off
   }
 
   groundColour(far) {
@@ -144,7 +154,7 @@ export class Scen {
   }
 
   fog(down) {
-    const sc = this.k._scen; if (!sc || !this.far) return;
+    const sc = this.k._scen; if (!sc || (!this.far && !sc.children.some((o) => o.name === "surroundings"))) return;   // a flat has a haze only where it has a street
     if (!sc.fog) { sc.fog = new THREE.Fog(0xffffff, FOG_NEAR, FOG_FAR); this.baseFog = sc.fog; }
     if (this.fogOn !== sc) {   // before each picture, after what others do there (surfaces.js, idle-card.js)
       const before = sc.onBeforeRender; this.fogOn = sc;
@@ -155,12 +165,15 @@ export class Scen {
     if (this.soft) this.soft.material.color.copy(this.groundColour(false));
   }
 
-  /** Before every picture. The neighbourhood is always whole: it is never cut to an island round the plot, whatever the camera looks at. */
+  /** Before every picture. The neighbourhood is always whole: it is never cut to an island round the plot, whatever the camera looks at. Only without a neighbourhood the plot is a piece of its own (plot-cut.js). */
   block() {
-    const k = this.k; if (!this.far || !k._scen) return;
+    const k = this.k, studio = inStudio(k); if (this.foot) this.foot.visible = studio && !k._plan2d && !k._view2d;   // the plan is the same as in the quick card
+    if (k._scen && studio !== !!this._studio) { this._studio = studio; queueMicrotask(() => k._scen && k._apply?.()); }   // a walk began or ended: the sky takes over, or gives way
+    if (!this.far || !k._scen) return;
     if (k._renderer) k._renderer.localClippingEnabled = true;
     const about = k._scen.getObjectByName("surroundings") || null, n = about ? about.children.length : 0;
-    if (about !== this._near || n !== this._nearN) { this._near = about; this._nearN = n; this.edge(); }   // the streets have come or gone: the ground of the card steps aside or takes over
+    const wood = this.side && k._scen.children.find((o) => o.name === "trad_former") || null, trees = wood ? wood.children.length : 0, free = !!this.side && isCut(k, false);
+    if (about !== this._near || n !== this._nearN || wood !== this.wood || trees !== this._trees || free !== this._free) { this._near = about; this._nearN = n; this.wood = wood; this._trees = trees; this._free = free; this.edge(); refit(k); }   // the streets have come or gone: the ground of the card steps aside or takes over
   }
 
   bright() { return this.k.getAttribute("data-tema") === "bright"; }
@@ -174,7 +187,7 @@ export class Scen {
     const n = (1 - day) * (1 - 0.5 * dusk);
     up.lerp(GRAPHITE_UP, 0.92 * n); downward.lerp(GRAPHITE_DOWNWARD, 0.85 * n);
     if (this.bright()) { up.lerp(CALC_UP, 0.5); downward.lerp(CALC_DOWNWARD, 0.6); }
-    greySky(this.k, up, downward, day);
+    greySky(this.k, up, downward, day); if ((this._studio = inStudio(this.k))) studioColours(up, downward, day, dusk);
     this.fog(downward);
   }
   hemi(h, day) {
@@ -183,13 +196,15 @@ export class Scen {
   }
 
   focus(g, selectedHas, selected, hov, c, i, dim, turnOn) {
+    if (this.k._lookIs?.pick) { this.focusGrad(selectedHas); return [c, i, dim]; }
     if (selected && !turnOn) return [LEG, Math.max(i, 0.45), dim];
     const f = this.focusGrad(selectedHas);
     if (f <= 0 || selected || hov || !g.group) return [c, i, dim];
     return [new THREE.Color(c).lerp(GRAY, 0.6 * f), i * (1 - 0.7 * f), dim * (1 - 0.45 * f)];
   }
 
-  focusWalls() { const f = this.focusGrad(!!this.k._selected); this.walls.update(f); this.fill.update(f); }
+  /* Focus and Focus green show the chosen room in the surfaces themselves (room-pick.js) */
+  focusWalls() { const f = this.k._lookIs?.pick ? 0 : this.focusGrad(!!this.k._selected); this.walls.update(f); this.fill.update(f); }
 
   focusGrad(selectedHas) {
     const now = performance.now();
@@ -210,8 +225,8 @@ export class Scen {
   tidy() {
     this.walls.away();
     if (this.baseFog && this.k._scen?.fog === this.baseFog) this.k._scen.fog = null;
-    this.baseFog = this.far = this.soft = null;
+    this.baseFog = this.far = this.soft = this.side = this.wood = this.foot = null;
     for (const m of this.parts) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.map && m.material.map.dispose(); m.material.alphaMap && m.material.alphaMap.dispose(); m.material.dispose(); }
-    this.parts = []; this._near = this._snowPaint = undefined;
+    this.parts = []; this._near = this._snowPaint = this._free = undefined;
   }
 }

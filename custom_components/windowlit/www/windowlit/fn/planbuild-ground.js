@@ -1,5 +1,6 @@
 
 
+import { insetPools } from "./deck-pools.js";
 import { say } from "./lang.js";
 import { normBeds, bedPlacement } from "./rabattdata.js";
 import { normYard, buildYard } from "./planbygge-yard.js";
@@ -193,6 +194,11 @@ export function buildGround(d, plan, yard) {
   });
   d.beds = u.beds.map((b) => ({ id: b.id, nameLabel: b.nameLabel, plants: bedPlacement(b).map((q) => { const [x, z] = m([q.x, q.z]).map((v) => Math.round(v * 100) / 100); return { id: q.id, v: q.v, x, z, y: Math.round((mark + H(x, z)) * 100) / 100 }; }) }));
   if (yard && u.yard.length) { buildYard(yard, u.yard, { m, mark, H, newItem }); for (const [k, c] of Object.entries(yard.mat)) d.material[k] = c; }
+  if (u.deck.length && u.mark.some(y => y.sort === "pool")) {
+    const pools = new Map(u.mark.filter(y => y.sort === "pool").map(y =>
+      ["mark_pool_" + y.id, y.p.map(q => m(q).map(cm))]));
+    insetPools(d.object, pools, {}, cm(mark));
+  }
   Object.assign(d.material, MATERIAL);
   return d;
 }

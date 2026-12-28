@@ -69,7 +69,7 @@ export const underlayMethods = {
     const c = this.ulC.get(u.media); if (c) return c.ok ? c.img : null;
     const e = { img: new Image(), ok: false }; this.ulC.set(u.media, e);
     imageUrl(this.k, u.media).then((url) => {
-      e.img.onload = () => { e.ok = true; this.draw(); };
+      e.img.onload = () => { e.ok = true; this.draw(); this.comparePicture?.(); };
       e.img.onerror = () => { e.error = true; this.drawUl(); };
       e.img.src = url;
     }).catch(() => { e.error = true; this.drawUl(); });
@@ -158,7 +158,7 @@ export const underlayMethods = {
     if (!(L >= 0.1 && L <= 200)) { i.setAttribute("aria-invalid", "true"); i.focus(); return this.notify("Enter the distance in metres, between 0.1 and 200.", true); }
     if (px < 5) { this.ulP = []; this.drawUl(); this.draw(); return this.notify("The points are too close together in the image. Place them further apart.", true); }
     const mpp = Math.min(1, Math.max(1e-4, L / px)), A = this.ulToV(u, a), f = mpp / u.mpp;
-    this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp;
+    this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp; this.unscaledPictures?.delete(u.media);
     this.ulMode = null; this.ulP = null;
     this.after(say("The scale is set: {a} m between A and B. The image is {b} × {c} m. Draw the walls on top.", { a: m2(L), b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) }));
     if (this.cv) this.cv.focus({ preventScroll: true });
@@ -179,7 +179,7 @@ export const underlayMethods = {
     if (f === "width") {
       const B = t.value.trim() ? num(t.value) : NaN;
       if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("The width must be between 0.2 and 400 metres.", true); return true; }
-      this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(say("The image is {b} × {c} m.", { b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) })); return true;
+      this.before(); this.unscaledPictures?.delete(u.media); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(say("The image is {b} × {c} m.", { b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) })); return true;
     }
     if (f === "rotation") {
       const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Enter the rotation in degrees, for example 2.5.", true); return true; }
@@ -225,6 +225,7 @@ export const underlayMethods = {
       this.before(); pl.underlay = (pl.underlay || []).filter((x) => x.storey !== storey).concat(u);
       if (storey >= 0 && this.storey !== storey) this.swapStorey(storey);
       if (!old && !hn.length) this.adapt();
+      (this.unscaledPictures ||= new Set()).add(media);
       this.ulUp = false; this.ulMode = "scale"; this.ulP = []; this.chain = null; this.roomP = null; this.ulGroundOnImage();
       this.after(`The image is under the drawing area. Set the scale: tap two points in the image with a known measurement between them (or enter the image width in the side panel).`);
       if (this.cv) this.cv.focus({ preventScroll: true });
@@ -270,6 +271,7 @@ export const underlayMethods = {
         const j = await toJpeg(blob), media = await loadUp(this.k, j.blob);
         (this.ulNewer ||= new Set()).add(media); await this.ulCacha(media, j.blob);
         const f = j.b / (Number(u.b) || j.b), { data, ...rest } = u;
+        if (!(u.mpp > 0) || ![u.x,u.z,u.rotation].every(Number.isFinite)) (this.unscaledPictures ||= new Set()).add(media);
         out.push(Object.assign(rest, { media, b: j.b, h: j.h, mpp: (Number(u.mpp) || 0.01) / f }));
       } catch (e) { error++; }
     }

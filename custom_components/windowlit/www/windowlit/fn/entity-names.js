@@ -12,6 +12,8 @@ export const large = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A cover that lets somebody or the rain in. A blind or an awning does not. */
 export const GATES = new Set(["garage", "door", "gate", "window"]);
 const CLOSED = new Set(["off", "closed"]);
+/** Does a finding of all-ok.js need somebody, or can it wait? The same answer in Control and in Check: what is important, smoke, water and what stands open, and a lamp or thing that can be turned off. */
+export const needsYou = (p) => !!(p.important || (p.order != null && p.order <= 3) || p.turnOff);
 /** Which of the things that are watched an entity is: "lock" (also a sensor that says whether something is locked), "opening", "alarm", "siren", "cold", "battery", or "" for all else.
  *  Left out on purpose: `problem` is mostly a printer out of paper, and `tamper` stays on for good in a sensor without its back plate. A home where they matter has them in its alarm, which is told. */
 export function kindOf(e, s) {

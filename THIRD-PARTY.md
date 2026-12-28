@@ -9,6 +9,10 @@
 | Battery types (`fn/battery-types.json`), from the Battery Notes library | MIT | Andrew Jackson, see below |
 | Linen, weave, walnut, oak and plaster (`surface/*.jpg`), made from materials of Poly Haven | CC0 1.0 | https://polyhaven.com, no notice required |
 
+Optional map of the area © [OpenMapTiles](https://openmaptiles.org/) © OpenStreetMap contributors, served by [OpenFreeMap](https://openfreemap.org/), fetched on request.
+
+Rain radar, lightning and rain ahead on that map, fetched by Home Assistant while somebody looks and changed to three strengths around the home: [SMHI](https://www.smhi.se/) (CC BY 4.0), [EUMETNET OPERA](https://www.eumetnet.eu/) (CC BY 4.0), [NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/) (public domain), [MET Norway](https://api.met.no/) (CC BY 4.0), [DMI](https://opendatadocs.govcloud.dk/) (CC BY 4.0) and, only when chosen, [RainViewer](https://www.rainviewer.com/) (private use).
+
 Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright), fetched on request.
 
 - **three.js** (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, `GLTFExporter.js`, `GLTFLoader.js`): MIT License, Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js

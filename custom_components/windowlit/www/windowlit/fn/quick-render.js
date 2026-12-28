@@ -2,7 +2,7 @@ import { PLAN_CUT, PLAN_FOV, planView } from "./plan-camera.js";
 import { imageSet, pictureName, setKey } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
 import { asNew, asNow, ready } from "./old-words.js";
-import { SCENE_LOOKS } from "./themes.js";
+import { PICTURE_LOOKS } from "./themes.js";
 
 
 
@@ -389,9 +389,9 @@ export async function render(k, set = "house", o = {}) {
   const middles = lampCentres(k), { loose, all: allOut } = lampsOutside(k, given, middles, ST), every = withLoose(k._hass, given, loose, middles, model, ST), listOf = new Map(given.map((g) => [g.id, g.light]));   // listOf: the room file keeps the list of the home
   const { seen: groups, elsewhere } = calm ? splitGroups(every, model, CUT) : { seen: every, elsewhere: [] }, lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? allOut : [];
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], lampsOut = allOut.flatMap((u) => u.ent), alla = [...new Set(lampsOf(every.flatMap((g) => g.light).concat(lampsOut), ST).concat(loose.all))], allSeen = elsewhere.length ? [...new Set(groups.flatMap((g) => g.light).concat(lampsOut))] : alla.filter((e) => !loose.all.includes(e) || lampsOut.includes(e) || lit.some((g) => g.light.includes(e)));   // alla: every lamp there is, also those that must stay dark because their storey is cut away
-  const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length + 2 * SCENE_LOOKS.length;
+  const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length + 2 * PICTURE_LOOKS.length;
   const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [], put = carsPutOut(k, set !== "plot"), standing = [k._carU, k._carG, ...put.map((c) => c.group)], tracked = carNames(k);
-  const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? SCENE_LOOKS : []; SN_OFF = SN.snittAv;
+  const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? PICTURE_LOOKS : []; SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch, roundOf(orient)) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
   let i = 0, unlit = null, within = null;

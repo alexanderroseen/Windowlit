@@ -102,11 +102,11 @@ export function lampsFrom(h, on) {
 }
 /** In a home without drawn rooms every lamp is only a lamp. */
 export function lampsAll(h) { const x = lampsFrom(h, 0); return { ...x, on: x.other, other: 0, none: !Object.keys(h.states).some((e) => dom(e) === "light") }; }
-/** short: "3 on" instead of "3 lights on". */
+/** short: "3 on" instead of "3 lights on". With lamps lit outside as well the inside is named too, "3 indoors, 2 outside": otherwise the second number reads as a part of the first. */
 export function lampWords(h, s, short = false) {
   if (s.none) return t(h, "No lights");
   const away = [s.out && t(h, "{n} outside", { n: s.out }), s.other && t(h, "{n} elsewhere", { n: s.other })].filter(Boolean), quiet = s.quiet ? t(h, "{n} not responding", { n: s.quiet }) : "";
-  return [s.on ? (short ? t(h, "{n} lit", { n: s.on }) : countWord(h, s.on)) : quiet ? "" : t(h, away.length ? "Off indoors" : "All off"), ...away, quiet].filter(Boolean).join(", ");
+  return [s.on ? s.out ? t(h, short ? "{n} indoors" : s.on === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: s.on }) : (short ? t(h, "{n} lit", { n: s.on }) : countWord(h, s.on)) : quiet ? "" : t(h, away.length ? "Off indoors" : "All off"), ...away, quiet].filter(Boolean).join(", ");
 }
 
 const OUTSIDE_MS = 8000;

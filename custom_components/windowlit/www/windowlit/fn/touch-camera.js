@@ -61,6 +61,7 @@ export class TouchCamera {
   /** One step: zoom and turn around A, then move so that A lies under `at`. A is taken again where a limit stopped the view, so that the way back starts at once. */
   apply({ A, at, zoom = 1, turn = 0 }) {
     const c = this.c, cam = this.k._cam; if (!c || !cam) return;
+    if (this.fingers.size === 2 && this.k._areaGate?.out(zoom)) zoom = 1;   // past the furthest place: on through the clouds to the map
     const p = cam.position, T = c.target, d = p.distanceTo(T), s = clamp(d * zoom, c.minDistance, c.maxDistance) / d;
     for (const v of [p, T]) { v.sub(A).multiplyScalar(s); if (turn) v.applyAxisAngle(UP, turn); v.add(A); }
     cam.lookAt(T); cam.updateMatrixWorld();
@@ -201,7 +202,7 @@ export class TouchCamera {
     this.lift();
   }
   press(id) {
-    const c = this.c, k = this.k; if (!c || c.enabled === false) return; const [, , , how, by] = BUTTONS.find((b) => b[0] === id); this.still(); k._cctv = null;
+    const c = this.c, k = this.k; if (!c || c.enabled === false) return; const [, , , how, by] = BUTTONS.find((b) => b[0] === id); this.still(); k._cctv = null; if (id === "zout" && k._areaGate?.onward()) return;
     this.glide(COAST, how === "tilt" ? (s) => this.tilt(by * s) : (s) => this.apply({ A: c.target.clone(), ...(how === "zoom" ? { zoom: by ** s } : { turn: by * s }) }));
   }
   tip() {

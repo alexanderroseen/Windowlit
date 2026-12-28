@@ -8,7 +8,7 @@ import { morph } from "./quick-morph.js";
 import { FOLD, PHRASE } from "./dashboard-names.js";
 import { Few, lookAgain, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
-import { DASH_THEMES, DEFAULT, THEMES, wear } from "./themes.js";
+import { DASH_SHAPES, DASH_THEMES, DEFAULT, THEMES, wear } from "./themes.js";
 import { t, lang, loadLanguage, hhmm } from "./lang.js";
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
 
@@ -34,7 +34,7 @@ export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, "")
 export const DARK = THEMES[DEFAULT].dark, LIGHT = THEMES[DEFAULT].light;
 
 const CSS = `${FOLD_ARROW}
-  :host{display:block}${DASH_THEMES}
+  :host{display:block}${DASH_THEMES}${DASH_SHAPES}
   /* The notch and the line at the bottom of a phone. Home Assistant has a name of its own for them, and its page often keeps clear of them already: only what is left is ours. */
   :host{--d-low:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--d-it:max(0px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - var(--d-top,0px)));--d-il:max(0px,calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) - var(--d-left,0px)));--d-ir:max(0px,calc(var(--safe-area-inset-right,env(safe-area-inset-right,0px)) - var(--d-right,0px)))}
   .dash{height:var(--d-h,100vh);min-height:240px;box-sizing:border-box;padding:var(--d-it) var(--d-ir) 0 var(--d-il);display:flex;flex-direction:column;position:relative;background:var(--d-bg);color:var(--d-text);font:400 1rem/1.3 "SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
@@ -55,6 +55,7 @@ const CSS = `${FOLD_ARROW}
   .ham{flex:none;display:flex;justify-content:center;padding:8px 16px;border-top:1px solid var(--d-line)}.ham[hidden]{display:none}.ham .btn{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:10px}
   .low nav{min-height:52px}.low nav button{flex-direction:row;gap:8px;min-height:48px}.low .ham{padding:4px 16px}.narrow .bar{padding:6px 16px}
   /* From across the room. It lies above everything, so nothing below it moves. The sizes are in px: they follow the screen and not the size of the text, which is already as large as it can be. */
+  dialog.sg-fraga{--sg-yta-panel:var(--d-card);--sg-kontroll:var(--d-card);--sg-text:var(--d-text);--sg-text-2:var(--d-text);--sg-text-3:var(--d-dim);--sg-kant:var(--d-edge);--sg-aktiv:var(--d-main);--sg-aktiv-text:var(--d-main-text);--sg-fokus:var(--d-main);--sg-r:12px;--sg-r-stor:20px;--sg-fs:1rem;--sg-fs-l:1.25rem;font-family:"SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif}   /* the shared question in the colours of the dashboard */
   dialog.far{box-sizing:border-box;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--d-bg);color:var(--d-text);font-family:"SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;outline:0}dialog.far::backdrop{background:var(--d-bg)}
   .far button{box-sizing:border-box;width:100%;height:100%;padding:4vh 5vw;border:0;background:none;color:inherit;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:.3em;font-size:var(--far,96px);line-height:1.08}.far button:focus-visible{outline:4px solid currentColor;outline-offset:-12px;border-radius:24px}
   .far b{font-weight:600;text-wrap:balance;overflow-wrap:break-word;max-width:100%}.far .l{font-size:var(--far-l,48px);line-height:1.2;color:var(--d-dim);max-width:100%;overflow-wrap:break-word}.far .l:empty{display:none}.far.alert{background:var(--d-alert);color:var(--d-card)}.far.alert .l{color:inherit}
@@ -65,6 +66,34 @@ const CSS = `${FOLD_ARROW}
 /** Smaller letters until the text has room, and until its longest word has: broken in the middle it cannot be read from afar. smaller() is false when it is as small as it may be. */
 export function wholeWords(b, smaller) {
   b.style.overflowWrap = "normal"; while ((b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && smaller()) ; b.style.overflowWrap = "";   // a word that has no room even then is broken after all
+}
+
+// Only give up the guest exit when this dashboard's own menu is reachable.
+// A notch, a CSS header height or the phone app alone tells us nothing.
+function headerMenu(card) {
+  try {
+    let host = card;
+    while (host && host.localName !== "hui-root") host = host.getRootNode()?.host;
+    const root = host?.shadowRoot;
+    const header = root?.querySelector(".header, .toolbar, app-header, ha-topbar, ha-top-app-bar");
+    if (!header || header.hidden || header.inert) return false;
+    const selector = "ha-menu-button, ha-sidebar-toggle";
+    const menu = header.querySelector(selector) || header.shadowRoot?.querySelector(selector);
+    if (!menu || menu.hidden || menu.disabled || menu.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]')) return false;
+    if (!menu.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const r = menu.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)) return false;
+    // A clipped header or a kiosk overlay may leave the button's size intact.
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    let hit = card.ownerDocument.elementFromPoint(x, y);
+    while (hit) {
+      if (hit === menu || menu.contains(hit)) return true;
+      const next = hit.shadowRoot?.elementFromPoint(x, y);
+      if (next === hit) break;
+      hit = next;
+    }
+  } catch { /* An inaccessible or changing header is unknown. */ }
+  return false;
 }
 
 class DashboardCard extends HTMLElement {
@@ -134,9 +163,16 @@ class DashboardCard extends HTMLElement {
   _noBell() { if (this._bell) this._bell.stop(); this._bell = null; }
   get bell() { return this._bell || null; }
   _build() { this.shadowRoot.innerHTML = `<style>${CSS}${grip(".narrow dialog:not(.far,.ring)", "var(--d-dim)")}${rise(".narrow dialog[open]:not(.far,.ring)")}</style><div class="dash"><div class="top" role="alert"></div><main></main><div class="ham" hidden><button type="button" class="btn">${icon("menu")}<span>${esc(t(this._h, "Open Home Assistant's menu"))}</span></button></div><div class="say" role="status"></div><nav></nav></div>`; this.shadowRoot.querySelector(".ham button").addEventListener("click", () => this.homeAssistant()); this.shadowRoot.querySelector(".top").addEventListener("click", (e) => { if (e.target.closest("button")) this.go("home"); }); this.shadowRoot.querySelector("nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) this.go(b.dataset.tab); }); }
+  _menuRow() {
+    const row = this.shadowRoot.querySelector(".ham");
+    const hide = this.shut ? this.tab !== "home" || (this.hides === "guest" && headerMenu(this)) : this.tab !== "more";
+    if (row.hidden !== hide) row.hidden = hide;
+    return row;
+  }
   _size() {
     const d = this.shadowRoot?.querySelector(".dash"); if (!d) return;
     const r = this.getBoundingClientRect(), top = Math.max(0, r.top + (document.scrollingElement?.scrollTop || 0)), h = this.preview ? PREVIEW : Math.round(innerHeight - top), w = this.clientWidth, rem = (typeof getComputedStyle === "function" && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16, at = [top, r.left, innerWidth - r.right].map((x) => Math.max(0, Math.round(x) || 0)), key = [h, w, rem, ...at].join();
+    this._menuRow();
     if (key === this._fits) return; this._fits = key; if (h > 0) this.style.setProperty("--d-h", h + "px"); if (w > 0) this.style.setProperty("--d-w", w + "px"); ["top", "left", "right"].forEach((n, i) => this.style.setProperty("--d-" + n, at[i] + "px"));
     // A phone lying down is low: two columns side by side, also where a page of that width would otherwise have one.
     const low = h > 0 && h < LOW && w >= PAIR; if (w > 0) { d.classList.toggle("low", low); d.classList.toggle("narrow", w < WIDE && !low); d.classList.toggle("big", w / rem < BIG); }
@@ -235,7 +271,7 @@ class DashboardCard extends HTMLElement {
     const count = s.urgent.length && !this.lost ? `<i class="count${s.urgent.some((r) => r.tone === "alert") ? " alert" : " see"}" aria-hidden="true">${rings ? "!" : s.urgent.length}</i>` : "", told = count ? `<span class="sr">: ${esc(rings ? s.title : [s.title, s.under].filter(Boolean).join(". "))}</span>` : "";
     const nav = TABS.filter(([id]) => !this.shut || id !== "more").map(([id, ik, name]) => `<button type="button" data-tab="${id}"${id === this.tab ? ' aria-current="page"' : ""}><span>${icon(ik)}${id === "home" ? count : ""}</span>${esc(menuWord(h, name))}${id === "home" ? told : ""}</button>`).join(""), n = sr.querySelector("nav");
     if (nav !== this._sig) { this._sig = nav; morph(n, nav); n.setAttribute("aria-label", t(h, "Main menu")); }
-    const ham = sr.querySelector(".ham"), word = t(h, "Open Home Assistant's menu"); ham.hidden = this.tab !== (this.shut ? "home" : "more"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;
+    const ham = this._menuRow(), word = t(h, "Open Home Assistant's menu"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;
     this._farDraw(); const v = this._views[this.tab]; if (v) { v.followRooms?.(!!rings); v.draw(h, this.lost || 0, force); }
   }
   // What Home would say, known on every tab. Most changes in a home mean nothing here, and then the last answer is kept.

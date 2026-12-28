@@ -3,6 +3,7 @@
 //   airRooms(h, rooms)     the rooms with a sensor: [{ id, nameLabel, co2, humidity }]. humidity is the same sensor as in the room's own sheet
 //   rowsHtml(h, list)      the lines below the rooms: those that are not good, and the good ones behind one line when they are many
 //   new AirPage(...)       the day of one room, closed with Back. The drawing is dashboard-energy.js, fetched when the first room is opened
+import { airOut } from "./air-out.js";
 import { airDay, airNow, airSensors } from "./system/day.js";
 import { areaOfEntity, areaOfRoom, roomFacts } from "./room-facts.js";
 import { morph } from "./quick-morph.js";
@@ -53,10 +54,23 @@ export function nowWords(h, kind, e) { const n = airNow(h, kind, e); return n.v 
 const FEW = 3;   // so many good ones are shown as they are
 /** Nothing it measures is out of the ordinary. A sensor that does not respond is not good: nobody knows. */
 export const airGood = (h, r) => KINDS.every((k) => { if (!r[k]) return true; const n = airNow(h, k, r[k]); return n.v != null && n.level === "good"; });
+function airing(h,list) {
+  const hit = airOut(h,list);
+  if (!hit) return "";
+  const reading = v => v.toLocaleString(loc(h),{maximumFractionDigits:1});
+  const label = id => h.states[id].attributes?.friendly_name || id;
+  const summary = t(h,hit.brief
+    ? "Air out {room} for just a minute or two. Humidity is {n}% inside and the air is drier outside."
+    : "Open a window in {room}. Humidity is {n}% inside and the air is drier outside.",
+    { room:hit.room.nameLabel, n:Math.round(hit.damp) });
+  const detail = t(h,"Inside {a} g/m³ ({sensors}). Outside {b} g/m³ ({weather}).",
+    { a:reading(hit.content), b:reading(hit.water), sensors:hit.sensors.map(label).join(", "), weather:label(hit.weather) });
+  return '<p style="overflow-wrap:anywhere"><strong>' + esc(summary) + '</strong><br><small style="color:var(--d-dim);font-size:.9375rem">' + esc(detail) + '</small></p>';
+}
 export function rowsHtml(h, list, lost = 0, open = false) {
   if (!list.length) return ""; const good = list.filter((r) => airGood(h, r)), fold = good.length > FEW, first = fold ? list.filter((r) => !good.includes(r)) : list;
   const ul = (l) => (l.length ? `<ul>${l.map((r) => rowHtml(h, r, lost)).join("")}</ul>` : "");
-  return `<h2>${esc(t(h, "The air in the rooms"))}</h2>${ul(first)}${fold ? foldHtml(t(h, "Good air"), t(h, "{n} rooms", { n: good.length }), open, "air") + (open ? ul(good) : "") : ""}`;
+  return `<h2>${esc(t(h, "The air in the rooms"))}</h2>${lost ? "" : airing(h,list)}${ul(first)}${fold ? foldHtml(t(h, "Good air"), t(h, "{n} rooms", { n: good.length }), open, "air") + (open ? ul(good) : "") : ""}`;
 }
 function rowHtml(h, r, lost) {
   return `<li><button type="button" class="rm" data-air="${esc(r.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="air">${icon("wind")}</span><span><b>${esc(r.nameLabel)}</b><small>${phrases(KINDS.filter((k) => r[k]).map((k, i) => (i ? small : String)(nowWords(h, k, r[k]))).join(", "))}</small></span></button></li>`;

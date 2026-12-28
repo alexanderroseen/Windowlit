@@ -2,11 +2,16 @@
 
 import { THREE, data, release, glowTex } from "../overview.js";
 import { mergeStill } from "./merge-still.js";
-import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
+import { showStreets, hideStreets, snowOnStreets, upright } from "./streets.js";
+import { streetLevel } from "./street-level.js";
+import { blockWindows } from "./block-windows.js";
+import { under } from "./studio.js";
 
 const WALL_H = 2.9, OUTBUILDING_H = 2.4, LOW_H = 2.6;
 const SLOPE = Math.tan(27 * Math.PI / 180), OUTBUILDING_TILT = Math.tan(18 * Math.PI / 180);
+const TILT = 0.14;   // radians, a roof that falls to one side
 const FACADE = ["#8c2a1f", "#e9e4d6", "#d9c27a", "#9aa3a6", "#6f7f6a", "#c9cfd2", "#7d5a45", "#b5452f"];
+const PLASTER = ["#cfc6b4", "#b9b2a6", "#c7b39a", "#a9aeb0", "#b98f78"];   // blocks of flats
 const ROOF_F = ["#2f3237", "#4a3b36", "#3b4046", "#5a2e28"];
 const HEDGE = { h: 1.8, b: 1.0 };
 const LANTERN = { spacing: 32, h: 5.2 };
@@ -28,6 +33,13 @@ export function glow() {
   return glowTex([[0, "rgba(255,214,150,1)"], [0.35, "rgba(255,190,110,0.45)"], [1, "rgba(255,170,80,0)"]]);
 }
 
+/** The wall goes up into a flat or sloping roof all the way round. With a level top the high side of the roof hangs in the air. The roof is 0.18 thick with its middle 0.1 over the wall. */
+function meetRoof(g, high, tilt, across) {
+  const p = g.attributes.position, t = Math.tan(tilt);
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, high / 2 + 0.1 - 0.05 / Math.cos(tilt) + (across ? -p.getZ(i) : p.getX(i)) * t);
+  g.computeVertexNormals();
+}
+
 export default {
   start(ctx) {
     this.k = ctx.card; this.k._neighbourVision(true); this.k._pSam?.again();
@@ -41,7 +53,7 @@ export default {
     return this.k._real ? this.k._real.material(nameLabel, eg) : new THREE.MeshLambertMaterial(eg);
   },
   build(d) {
-    const k = this.k, g0 = (k._data.mark && k._data.mark.level) || 0, shadow = !!k._level.shadows;
+    const k = this.k, g0 = streetLevel(k._data), shadow = !!k._level.shadows;
     const grp = new THREE.Group(); grp.name = "grannskapet"; this.grp = grp;
     this.roof = [];
 
@@ -49,18 +61,20 @@ export default {
     const same = (nameLabel, colour) => { const id = nameLabel + "|" + colour; if (!kinds.has(id)) kinds.set(id, this.mat(nameLabel, colour)); return kinds.get(id); };
     for (const h of d.neighbours || []) {
       const r = hash(h.id), hg = new THREE.Group(); hg.name = "granne_" + h.id; hg.userData.nameLabel = h.nameLabel;
-      const facade = same(h.mat || "shed", h.colour || (h.dwelling ? FACADE[r % FACADE.length] : FACADE[(r >> 3) % 3 ? 0 : 1]));
+      const facade = same(h.mat || "shed", h.colour || (h.ring ? PLASTER[r % PLASTER.length] : h.dwelling ? FACADE[r % FACADE.length] : FACADE[(r >> 3) % 3 ? 0 : 1]));
       const gable = h.gable && h.gable !== h.colour ? same("shed", h.gable) : facade;
       const roofM = same("roof", h.roof || ROOF_F[(r >> 5) % ROOF_F.length]); if (!this.roof.includes(roofM)) { roofM.userData.baseColor = roofM.color.clone(); this.roof.push(roofM); }
-      for (const [cx, cz, L, W, a] of h.parts) {
+      if (h.ring) {   // a block of flats has the outline of the map and a flat roof
+        const block = new THREE.Mesh(upright(h.ring, h.high), [roofM, facade]); block.position.y = g0; hg.add(block);
+      } else for (const [cx, cz, L, W, a] of h.parts) {
         const narrow = Math.min(L, W) < 3, flat = narrow || h.roofType === "monoPitch", vh = narrow ? LOW_H : h.dwelling ? WALL_H : OUTBUILDING_H;
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(L, vh, W), facade);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(L, vh, W), facade); if (flat) meetRoof(wall.geometry, vh, narrow ? 0 : TILT, L >= W);
         wall.position.set(cx, g0 + vh / 2, cz); wall.rotation.y = -a; hg.add(wall);
         let roof;
         if (flat) {
 
           roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.18, W + 0.4), roofM);
-          if (!narrow) { if (L >= W) roof.geometry.rotateX(0.14); else roof.geometry.rotateZ(0.14); }
+          if (!narrow) { if (L >= W) roof.geometry.rotateX(TILT); else roof.geometry.rotateZ(TILT); }
         } else {
 
           const lang = L >= W, len = (lang ? L : W) + 0.8, br = (lang ? W : L) / 2 + 0.4, th = br * (h.dwelling ? SLOPE : OUTBUILDING_TILT);
@@ -71,7 +85,7 @@ export default {
         }
         roof.position.set(cx, g0 + vh + (flat ? 0.1 : -0.05), cz); roof.rotation.y = -a; hg.add(roof);
       }
-      hg.traverse((o) => { if (o.isMesh) { o.castShadow = shadow; o.receiveShadow = shadow; o.raycast = noneHit; } });
+      hg.traverse((o) => { if (o.isMesh) { o.name = "house_next_door"; o.castShadow = shadow; o.receiveShadow = shadow; o.raycast = noneHit; } });
       grp.add(hg);
     }
     const roads = (d.roads || []).filter((v) => v.p && v.p.length > 1);
@@ -133,6 +147,9 @@ export default {
       }
     }
     mergeStill(grp);
+    const rings = (l) => (Array.isArray(l[0][0]) ? l : [l]), own = d.own && under(k._data) - g0 > 3 ? rings(d.own).map((ring) => ({ ring, from: g0, to: under(k._data) })) : [];
+    this.panes = blockWindows([...own, ...(d.neighbours || []).filter((h) => h.ring).flatMap((h) => rings(h.ring).map((ring) => ({ ring, from: g0, to: g0 + h.high })))]);
+    if (this.panes) grp.add(this.panes);
     k._scen.add(grp); showStreets(k, "surroundings", roads);
     this.litS = -1; this.snowS = null;
     k._drawNow();
@@ -143,7 +160,7 @@ export default {
     const goal = (k._night || 0) > ON ? 1 : 0;
     let modified = snowOnStreets(k);
     if (goal !== this.litS) {
-      this.litS = goal;
+      this.litS = goal; this.panes?.userData.light(goal);
       this.mainM.color.set(goal ? 0xffe2b0 : 0x3a3d42);
       this.sheenM.opacity = goal ? 0.9 : 0; this.poleM.opacity = goal ? 0.55 : 0;
       modified = true;
@@ -161,6 +178,6 @@ export default {
     if (this.k) this.k._neighbourVision(false);
     if (this.grp) { release(this.grp); this.grp = null; hideStreets(this.k, "surroundings"); }
     if (this.glowTex) { this.glowTex.dispose(); this.glowTex = null; }
-    this.roof = [];
+    this.roof = []; this.panes = null;
   },
 };

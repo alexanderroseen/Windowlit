@@ -41,7 +41,7 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
     ${rows(say("Furniture that is not in the catalogue ({n})", { n: unfit }), r.unfit.map(([s, k]) => (k > 1 ? `${s} ×${k}` : s)))}
     ${rows(say("Look at this afterwards ({n})", { n: r.wrong.length }), told(r.wrong, say))}
     ${rows(say("Put right by Windowlit ({n})", { n: r.notes.length + r.fixed.length }), told([...r.notes, ...r.fixed], say))}
-    <p>${esc(say("Colours and the roof do not come along. Choose them in the drawing tool afterwards."))}</p>
+    <p>${esc(say(r.roof ? "The colours do not come along. Choose them in the drawing tool afterwards, and look at the roof." : "Colours and the roof do not come along. Choose them in the drawing tool afterwards."))}</p>
     ${replaces ? `<p>${esc(say("Your walls, rooms, doors and windows are replaced. You can undo until you close."))}</p>` : ""}
     <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
 }
@@ -53,7 +53,7 @@ export async function readHome(file, home = {}, kinds = null, kind = format(file
   const h = await read(file, { areas: home.areas, kinds }), r = check(h.drawing, { ...home, kinds });
   if (r.error) throw new Error(say(...r.error)); if (!r.count.walls && !r.count.rooms) throw new Error("the home has no walls and no rooms");
   for (const o of r.plan.openings) if (h.passages.includes(o.id)) o.passage = "wall";   // a door frame without a door
-  return { ...r, notes: h.notes, left: h.left, unfit: h.unfit, names: h.names };
+  return { ...r, notes: h.notes, left: h.left, unfit: h.unfit, names: h.names, roof: (h.drawing.bodies || []).some((b) => b.roof) };
 }
 
 /** Sweet Home 3D: read, shown, and given back when the person says yes, else null. o: { root, home, replaces, own }. */

@@ -36,7 +36,7 @@ function fits(m, panes) {
   const t = m.material, g = m.geometry;
   if (!m.isMesh || !m.visible || !m.parent || !FAM.test(m.name || "") || panes.has(t) || Array.isArray(t) || !(t.visible || t.userData.joined) || m.userData.r || !g.attributes.position || !g.attributes.normal || (g.userData && g.userData.sides)) return false;
   const hook = t.faded && t.faded.hook === t.onBeforeCompile ? t.faded.before : t.onBeforeCompile;   // the screensaver fades what is outside the plot, a copy too
-  if (hook !== (t.surfaceHook ? t.surfaceHook[0] : hookless)) return false;   // drawn in a way that a copy does not know
+  if ((t.snowBefore || hook) !== (t.surfaceHook ? t.surfaceHook[0] : hookless)) return false;   // drawn in a way that a copy does not know
   // see-through parts are sorted by distance one by one, and a picture on a part needs its own coordinates. The lines of a theme (scene-look.js) are drawn by themselves and follow the part
   return !(t.transparent || t.map || m.children.some((c) => c.name !== "look_edge")) && Object.keys(g.attributes).every((n) => PLAIN.has(n));
 }
@@ -83,6 +83,7 @@ export function collect(k) {
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); if (col) geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
     me.name = "samlat_" + (many ? "" : f.material.userData.nameLabel || ""); me.userData.ground = f.name.startsWith("mark_"); me.userData.deck = l.every((m) => /^dack_/.test(m.name)); me.castShadow = f.castShadow; me.receiveShadow = f.receiveShadow; me.renderOrder = f.renderOrder; me.raycast = () => {};
     f.parent.add(me); S.groups.set(key, { key, me, it: parts }); built++;
+    if (k._snowFraction != null) k._mergedSnow?.(THREE, S.groups.get(key), k._snowFraction);
     for (const it of parts) { it.look = look(it.m); it.mat.visible = false; it.mat.userData.joined = true; it.m.castShadow = false; }
   }
   flat(S);

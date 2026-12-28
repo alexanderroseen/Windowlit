@@ -42,7 +42,7 @@ def _inside(lat, lon, p):
 
 
 def parse(reply, lat, lon, b, now=None):
-    buildings, roads, forest = [], [], []
+    buildings, roads, forest, own = [], [], [], None
     for e in reply.get("elements", []):
         if e.get("type") != "way":
             continue
@@ -50,8 +50,6 @@ def parse(reply, lat, lon, b, now=None):
         if len(p) < 2:
             continue
         if "building" in t and len(p) >= 4:
-            if _inside(lat, lon, p):
-                continue
             h = {"id": e["id"], "p": p, "type": t.get("building", "yes")}
             try:
                 if "building:levels" in t:
@@ -60,6 +58,9 @@ def parse(reply, lat, lon, b, now=None):
                     h["h"] = float(str(t["height"]).replace("m", "").strip())
             except ValueError:
                 pass
+            if _inside(lat, lon, p):
+                own = h     # the home's own building: a house is drawn by hand, a flat lies in it
+                continue
             buildings.append(h)
         elif "highway" in t:
             v = {"type": t["highway"], "p": p}
@@ -75,6 +76,8 @@ def parse(reply, lat, lon, b, now=None):
     # "#" is the main house: the place is the one set in Home Assistant. One saved before this was written down has no "house" and is the main house's too.
     result = {"v": 1, "house": "#", "fetched": now or time.strftime("%Y-%m-%d"), "bbox": b, "source": "OpenStreetMap contributors (ODbL)",
           "buildings": buildings[:MAX_BUILDINGS], "roads": roads, "woods": forest}
+    if own:
+        result["own"] = own
     import json
     while len(json.dumps(result)) > MAX_BYTES and (result["woods"] or result["roads"] or len(result["buildings"]) > 20):
         if result["woods"]:

@@ -117,7 +117,7 @@ export const krMethods = {
     if (mark && this.krLast !== v.id) this.kr = bodyOf(pl, mark).id;
     this.krLast = v ? v.id : null;
     if (!pl.bodyList.some((k) => k.id === this.kr)) this.kr = "k1";
-    const fok = this.k.shadowRoot.activeElement, fokSel = fok && side.contains(fok) && fok.closest(".rtkropp,.rttak,.rtute,.rtvanh") ? (fok.id ? "#" + fok.id : fok.dataset.kr ? `[data-kr="${fok.dataset.kr}"]` : null) : null;
+    const fok = this.k.shadowRoot.activeElement, fokSel = fok && side.contains(fok) && fok.closest(".rtkropp,.rttak,.rtute,.rtvanh,.rtgrann") ? (fok.id ? "#" + fok.id : fok.dataset.kr ? `[data-kr="${fok.dataset.kr}"]` : null) : null;
     const bld = side.querySelector(".rtkropp"); let roof = side.querySelector(".rttak");
     if (!roof) {
       const outdoor = document.createElement("div"); outdoor.className = "rtute"; roof = document.createElement("fieldset"); roof.className = "rttak";
@@ -128,7 +128,7 @@ export const krMethods = {
     side.querySelector(".rtkr").hidden = lgh; roof.hidden = !roofMode;
     side.dataset.lage = this.krMode || ""; side.parentElement.dataset.lage = side.dataset.lage;
     this.updSteps(); this.krStoreys(side);
-    if (lgh) { if (fokSel) side.querySelector(fokSel)?.focus({ preventScroll: true }); return; }
+    if (lgh) { this.flatNeighbourhood(side.querySelector(".rtgrann")); if (fokSel) side.querySelector(fokSel)?.focus({ preventScroll: true }); return; }
     this.krConnect();
     this.krBuildPanel(bld);
     if (roofMode) this.krRoofPanel(roof);

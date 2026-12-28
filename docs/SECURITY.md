@@ -47,7 +47,7 @@ A washing machine without a leak sensor, a window that nobody watches, a bedroom
 2. Choose **Never opens** for a window that is always closed, and **Not needed** where no leak sensor is needed. They leave the list on all screens.
 3. **Show in 3D** marks the places in the house: L for a leak, F for a window or a door, T for a thermometer.
 
-**Camera coverage** shows what no camera sees, and suggests where a new one would help the most. **Motion coverage** shows which rooms no motion sensor sees. Both are estimates: furniture, trees and darkness are not counted.
+**Camera coverage** shows what no camera sees, and suggests where a new one would help the most. Tick one or more cameras in the list to see only their squares: a dot means that two or more of them see it. The totals still count every camera. **Motion coverage** shows which rooms no motion sensor sees. Both are estimates: furniture, trees and darkness are not counted.
 
 ## When someone rings
 
@@ -77,7 +77,7 @@ The 3D card has a **Good night** button of its own. Turn it on under **Settings 
 
 ## Guests can see a wall
 
-A camera and calendars are never shown on the dashboard's Home until you choose them. With **Guest mode** you name a switch. While it is on, locks, cameras, calendars, people and history are hidden. Alarms are always shown.
+A camera and calendars are never shown on the dashboard's Home until you choose them. With **Guest mode** you name a switch. While it is on, locks, cameras, calendars, people and history are hidden. Alarms are always shown. If Home Assistant's own menu cannot be reached, for example on a kiosk screen, Home has a button that opens it.
 
 ```yaml
 type: custom:windowlit-dashboard-card

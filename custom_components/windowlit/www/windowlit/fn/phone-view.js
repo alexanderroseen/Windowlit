@@ -1,7 +1,7 @@
 /* The house on a phone: a picture with few buttons over it. Search, layers, settings and the rest are gathered under "More", the panel under the picture is folded away until somebody wants it,
    and the compass and Reset view come when the view has been turned or moved. A narrow card on a touch screen only: a computer and a wall tablet are as they were. */
 import { styleEl } from "../overview.js";
-import { startView } from "./house-frame.js";
+import { startFor } from "./plot-fit.js";
 import { icon } from "./icons.js";
 import { say } from "./lang.js";
 import { focusBack } from "./quick-morph.js";
@@ -28,7 +28,7 @@ const CSS = `
   .sgmerk,.sgshline{display:none}
   .kort.smal.sgenkel .sgmerk:not([hidden]){display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0}
   .sgmerk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .kort.smal.sgenkel>.ram>.hoger>:is(.sgk,.lgk,.fnk,.angk),.kort.sgenkel>.ram>.topp .v2d:not([aria-pressed=true]),.kort.sgenkel>.ram>.sgtc>.sgtck[aria-expanded=false]{display:none!important}
+  .kort.smal.sgenkel>.ram>.hoger>:is(.sgk,.lgk,.fnk,.angk,.kartk),.kort.sgenkel>.ram>.topp .v2d:not([aria-pressed=true]),.kort.sgenkel>.ram>.sgtc>.sgtck[aria-expanded=false]{display:none!important}
   .kort.smal.sgenkel:not(.sgmoved)>.ram>.hoger>.hem{display:none}
   ${SHUT}>:not(.ram,.sglarm,.sglr,.sgshline){display:none!important}
   ${SHUT}>.ram.ram{aspect-ratio:auto!important;height:var(--sg-shut,70vh)!important;min-height:0!important;max-height:none!important}
@@ -43,7 +43,7 @@ const CSS = `
 
 // What More holds: which button it presses, the text, the picture, and whether it is a switch. Reset view is not here: it comes over the picture when there is something to reset. A button that is hidden on this screen (a child's, a guest's) is not in More either.
 export const ROWS = [
-  [".sgk", "Search", "search"], [".lgk", "Layers", "layer"], [".fnk", "Settings", "settings"], [".v2d", "Plan (view)", "mapData", "aria-pressed"], [".sgtck", "Buttons that move the view", "relocate", "aria-expanded"],
+  [".sgk", "Search", "search"], [".lgk", "Layers", "layer"], [".fnk", "Settings", "settings"], [".v2d", "Plan (view)", "mapData", "aria-pressed"], [".kartk", "Map of the area", "area"], [".sgtck", "Buttons that move the view", "relocate", "aria-expanded"],
   [".angk", "Undo", "undo"],
 ];
 
@@ -98,7 +98,7 @@ export class PhoneView {
 
   moved() {
     const k = this.k, cam = k._cam, c = k._controls; if (!cam || !c || !k._data) return;
-    const { turned, moved } = offHome(cam.position, c.target, startView(k._data, !k._displayMode)), on = this.on(), s = k.shadowRoot, held = s.activeElement;
+    const { turned, moved } = offHome(cam.position, c.target, startFor(k, !k._displayMode)), on = this.on(), s = k.shadowRoot, held = s.activeElement;
     this.card.classList.toggle("sgmoved", moved);
     const compass = s.querySelector(".sgkmp"), away = on && !turned; if (compass && compass.hidden !== away) compass.hidden = away;
     if (held && held.matches?.(".hem,.sgkmp") && !held.getClientRects().length) k._canvas.focus({ preventScroll: true });

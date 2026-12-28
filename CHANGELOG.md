@@ -1,5 +1,38 @@
 # Windowlit changelog
 
+## 1.0.7
+
+- **Map**: zoom out past the street and you go through the clouds to a map of the area. Move it with a finger, zoom out to the country and the continent, and pinch in on the home to come back. The Map button does the same. An administrator is asked the first time, and the map is then kept in Home Assistant.
+- **Rain radar** on the map, with a list of times you drag along: half an hour back and an hour ahead, always for the home. SMHI in Sweden, EUMETNET OPERA in the rest of Europe, NOAA MRMS in the United States. **Source** on the map changes it, turns it off, or takes RainViewer for the rest of the world. Stripes show where no radar sees.
+- **Rain on its way** is said on Home and in Check, such as "Dry at home until about 14:45". So is thunder within 30 km. Home has one row for all of it, the most important first; press it to read the rest. More than half an hour ahead it only says "perhaps".
+- **Lightning and aircraft** on the map: lightning from Blitzortung when you have that integration, otherwise from DMI in the Nordic countries, and aircraft from a sensor such as Flightradar24.
+- **Northern lights possible** is said on Home and in Check when Home Assistant's Aurora integration says so, it is dark and the sky is not covered. From there you can turn off the lamps outside for 30 minutes. They are lit again by themselves.
+- **Rooms shown apart** no longer flicker along the walls and the foundation when you turn the view.
+- **Without the neighbourhood** a plot with a drawn boundary is shown as a piece cut out of the ground, with turf and soil down the sides.
+- **A flat** stands in a calm studio with a soft shadow under it instead of in the open sky. It is light by day and dark at night.
+- **The neighbourhood round a flat**: houses, streets and trees lie as far below as the flat is up, and the rest of your own building is a grey block that ends at your floor. Fetch it in the drawing tool, under **The neighbourhood**. If you have fetched it before, fetch it again to get your own building. Without it the flat stands in the studio.
+- Three new colour themes. **Glass**: the rooms are seen through walls of glass, with a photo or the camera of the device behind the house if you like. **Cartoon**: clear colours and ink lines, by day and by night. **Bridge**: coloured fields and round frames, as on a ship in space. Update the quick card picture after you have chosen one.
+- **Own colour** among the themes: choose a colour, and the menus are made from it in light and in dark. It is made lighter or darker where it would be hard to see.
+- **Check** hides what is not set up, such as a bus or people, and says when something that is set up does not answer. Laundry and vehicles have rows of their own. An administrator has a way to add what is hidden.
+- The first view in **Layers**, Only the house, is now called **House and plot**. It shows the house and your plot as you have drawn it.
+- **Guest view** on Home shows its own menu button only when the menu of Home Assistant cannot be reached.
+- The small signs in 3D, such as the power and the temperature, can be read in every theme. They were nearly as dark as the walls in Focus, Neon, Aurora and the dark Birch and Terracotta.
+- **Blocks of flats** in the neighbourhood have rows of windows, and some are lit when it is dark. Round a house they now have the height of the map, but are drawn lower close by, so that they do not hide the house.
+- **Focus** shows the room you choose as its lamps light it, with a green line round it. Its floor is no longer pale. The other rooms step back but keep a little of the colour of their light.
+- **Focus green** is a new theme: the room you choose is green and the others are grey. The dots of the lamps still show which rooms are lit.
+- **Room to move**: the drawing tool and Add say when a door hits a piece of furniture or a way through is narrower than 80 cm. Press the advice to see where, with the measure. Hide it if you want it like that.
+- **Compare with the original**: when a file or an AI has read a floor plan, lay the drawing over the picture before you save, and see which wall or room a remark is about.
+- **Airing**: Rooms says when it helps to open a window in a damp room. It counts the water in the air inside and outside, not only the percentage, and shows which sensors it used.
+- **A soft shadow** where a house meets the ground, day and night.
+- On a phone the view starts far enough away for the whole of that piece.
+- **Lights** says where they are lit when some of them are outside: "3 indoors, 2 outside".
+- **Is everything OK?** and **Needs you** say the same: what needs you, and how much can wait. The warning triangle is only there when something needs you.
+- A neighbouring house with a flat or sloping roof has walls that go all the way up to it.
+- **Camera coverage**: tick one or more cameras to see what they cover together and where they overlap. The squares follow sloping ground.
+- **A pool in a deck** sits in it, with the water just under the boards and a rim all the way round.
+- **Snow depth**: with a sensor for it, the ground turns white little by little, from patches at 1 cm to all white at 5 cm.
+- The light of a lamp stays inside the walls of its room in the quick card and in the plan.
+
 ## 1.0.6
 
 - Every row that opens has the same arrow, large and to the right, on the card, the dashboard and in the editors. In **Check** all icons stand on one line, and who is home is a headline with the facts under it.
@@ -9,7 +42,8 @@
 - **Northern lights**: the bands are weaker on roofs and walls, so that the shape of the house is seen.
 - Lamps in the edge of a deck sit in the middle of the side that is seen, and shine outwards.
 - In drawn homes a garage door meets the driveway with a ramp, and the plinth ends at the sides of the door.
-- The import help mentions IFC, the check of the drawing warns about a stair that goes through a wall above, and small models have a readable file size.
+- **IFC**: open a building from an architect's program, as an `.ifc` file, in the drawing tool. Floors, walls, rooms, doors, windows, stairs and common roofs become a drawing that you see before you use it.
+- The check of the drawing warns about a stair that goes through a wall above, and small models have a readable file size.
 
 ## 1.0.5
 

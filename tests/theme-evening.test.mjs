@@ -108,7 +108,7 @@ test('an automation shows a theme for a while and nothing is kept; the choice co
   T.showTheme('neon'); T.setScreen('terracotta', ALWAYS('focus')); T.showTheme('neon'); T.setScreen('terracotta', ALWAYS('sketch')); assert.equal(a.a['data-look'], 'sketch', 'also when it is only the evening');
 });
 test('the action has the themes that there are', () => {
-  const py = readFileSync(new URL('../custom_components/windowlit/screens.py', import.meta.url), 'utf8'); assert.deepEqual([.../^THEMES = \((.*?)\)/m.exec(py)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]), Object.keys(T.THEMES));
+  const py = readFileSync(new URL('../custom_components/windowlit/screens.py', import.meta.url), 'utf8'); assert.deepEqual([.../^THEMES = \((.*?)\)/m.exec(py)[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1]), Object.keys(T.THEMES));
 });
 test('the screen hears the action by its name, and one without a name shows nothing', async () => {
   const S = await import(F + 'screen-actions.js'), subs = [], conn = { subscribeMessage: (cb) => { subs.push(cb); return Promise.resolve(() => {}); } }; ha = { hass: { ...home(null), connection: conn, callWS: async () => null } }; globalThis.location ??= { search: '' };

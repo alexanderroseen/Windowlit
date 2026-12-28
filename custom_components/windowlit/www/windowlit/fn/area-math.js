@@ -1,0 +1,58 @@
+// The arithmetic of the map around the home. The world is a square from 0 to 1 (Web Mercator, the same as the map tiles): x to the east, y to the south.
+const R = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const AROUND = 40075.017;   // km round the equator
+export const EXTENT = 4096;        // steps across one tile
+export const SCALE = { least: 2048, most: 128 * 1400, home: 0.33 };   // pixels across the world, and how many km one pixel is when the map opens
+
+export const worldOf = (lat, lon) => ({ x: (lon + 180) / 360, y: (1 - Math.asinh(Math.tan(clamp(lat, -85, 85) * R)) / Math.PI) / 2 });
+export const placeOf = ({ x, y }) => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / R, lon: x * 360 - 180 });
+/** km of one world width at this height: a degree is shorter in the north. */
+export const kmAcross = (y) => AROUND * Math.cos(placeOf({ x: 0, y }).lat * R);
+
+export function kmBetween(a, b) {
+  const p = placeOf(a), q = placeOf(b), s = Math.sin((q.lat - p.lat) * R / 2) ** 2 + Math.cos(p.lat * R) * Math.cos(q.lat * R) * Math.sin((q.lon - p.lon) * R / 2) ** 2;
+  return AROUND / Math.PI * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+export const LONG = { km: 1, mi: 1.609344 };   // km
+/** The longest round number that fits in `px` pixels, and how long it is drawn. */
+export function scaleBar(view, px = 90, unit = "km") {
+  const per = kmAcross(view.y) / view.s / LONG[unit], most = per * px, ten = 10 ** Math.floor(Math.log10(most)), n = [5, 2, 1].find((x) => x * ten <= most * 1.0001) * ten;
+  return { n, px: n / per };
+}
+/** How far in the map may go: the tiles say where it ends. */
+export function boundsOf(tiles) {
+  const low = Math.min(...tiles.map((t) => t.z)), wide = tiles.filter((t) => t.z === low), n = 2 ** low;
+  return { x0: Math.min(...wide.map((t) => t.x)) / n, x1: (Math.max(...wide.map((t) => t.x)) + 1) / n, y0: Math.min(...wide.map((t) => t.y)) / n, y1: (Math.max(...wide.map((t) => t.y)) + 1) / n };
+}
+/** The world is round: a tile on the other side of the date line is moved to the side where the home is. */
+export const beside = (tile, homeX) => ({ ...tile, x: tile.x + 2 ** tile.z * Math.round(homeX - (tile.x + 0.5) / 2 ** tile.z) });
+
+/** Keeps the view inside the map. Where the map is smaller than the window it stands in the middle. */
+export function hold(view, b, w, h) {
+  const s = clamp(view.s, Math.max(SCALE.least, Math.min(w / (b.x1 - b.x0), h / (b.y1 - b.y0))), SCALE.most), at = (v, a, z, half) => (z - a < 2 * half ? (a + z) / 2 : clamp(v, a + half, z - half));
+  return { s, x: at(view.x, b.x0, b.x1, w / 2 / s), y: at(view.y, b.y0, b.y1, h / 2 / s) };
+}
+/** Zooms so that what lies under the point (px from the middle) stays there. */
+export function zoomAt(view, f, px = 0, py = 0) {
+  const s = clamp(view.s * f, SCALE.least, SCALE.most); return { s, x: view.x + px / view.s - px / s, y: view.y + py / view.s - py / s };
+}
+export const FINE = 250;   // a tile narrower than this on the screen is left out: the level below it is enough
+/** The tiles that are seen, the coarse ones first, so that the finer ones are drawn over them. */
+export function tilesIn(tiles, view, w, h) {
+  const low = Math.min(...tiles.map((t) => t.z)), l = view.x - w / 2 / view.s, r = view.x + w / 2 / view.s, t = view.y - h / 2 / view.s, b = view.y + h / 2 / view.s;
+  return tiles.filter(({ z, x, y }) => { const n = 2 ** z; return (z === low || view.s / n >= FINE) && (x + 1) / n > l && x / n < r && (y + 1) / n > t && y / n < b; }).sort((p, q) => p.z - q.z);
+}
+
+const SLACK = Math.log(1.25), FULL = Math.log(2.2);
+/** The way through the clouds, held by the fingers: 0 is the house, 1 the map. The first bit does nothing, so that nobody gets there by mistake. */
+export class Gate {
+  constructor() { this.sum = 0; }
+  /** f > 1: further out. Returns how far through the clouds that is. */
+  push(f) { this.sum = clamp(this.sum + Math.log(f), 0, SLACK + FULL); return this.part; }
+  get part() { return clamp((this.sum - SLACK) / FULL, 0, 1); }
+  get held() { return this.sum > 0; }
+  letGo() { const p = this.part; this.sum = 0; return p >= 0.35; }
+}
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** How the clouds look on the way: how much they hide, how large they have grown, and whether the map is what lies under them. */
+export const cloudsAt = (p) => ({ veil: smooth(0.12, 0.44, p) * (1 - smooth(0.56, 0.94, p)), puffs: smooth(0, 0.3, p) * (1 - smooth(0.62, 1, p)), size: 1 + 1.5 * p, map: p >= 0.5 });

@@ -6,7 +6,7 @@ const { El, body } = await import('./dashboard-page.mjs');
 const F = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url).href;
 const S = await import(F + 'speakers.js'), { openRooms, openFrom, T, CSS } = await import(F + 'play-rooms.js'), H = await import(F + 'dashboard-home.js');
 Object.assign(T, { answer: 60, call: 80, music: 60, send: 5, hold: 40, after: 20 });
-const GROUPING = 524288, SOUND = 1 | 4 | 512 | 16384, wait = (ms = 0) => new Promise((r) => setTimeout(r, ms)), P = 'media_player.';
+const GROUPING = 524288, SOUND = 1 | 4 | 512 | 16384, wait = (ms = 0) => new Promise((r) => setTimeout(r, ms)), until = async (ready) => { for (let i = 0; i < 1000 && !ready(); i++) await wait(5); }, P = 'media_player.';
 
 /** speakers: { id: { platform, state, group, lead, volume, area, device, model, type, queue, title, content, tv, silent (never answers), no (says no) } } */
 function home(speakers) {
@@ -68,8 +68,8 @@ test('Squeezebox puts its leader last', async () => {
 });
 test('Music Assistant: joined there, and with an older version the music that stopped is told', async () => {
   const ma = { platform: 'music_assistant', type: 'player', queue: 'q' }, two = { kitchen: { ...ma, state: 'playing' }, living: ma }, v = await sheet(two, 'kitchen'); await v.press('Living'); assert.deepEqual(v.on(), ['Everywhere', 'Kitchen', 'Living']); assert.match(v.row('Kitchen')[2], /older than 2\.10/);
-  await v.press('Kitchen'); await wait(30); assert.deepEqual(v.playing(), ['living']); assert.ok(!/stopped/.test(v.said()));
-  const o = await sheet(two, 'kitchen'); o.h.old = true; await o.press('Living'); await o.press('Kitchen'); await wait(30); assert.match(o.said(), /The music stopped in the others/);
+  await v.press('Kitchen'); await until(() => (v.update(), v.playing().join() === 'living')); assert.deepEqual(v.playing(), ['living']); assert.ok(!/stopped/.test(v.said()));
+  const o = await sheet(two, 'kitchen'); o.h.old = true; await o.press('Living'); await until(() => (o.update(), o.on().includes('Living'))); await o.press('Kitchen'); await until(() => (o.update(), /stopped/.test(o.said()))); assert.match(o.said(), /The music stopped in the others/);
   const f = await sheet({ kitchen: { ...ma, queue: null, state: 'playing' }, living: ma }, 'kitchen'); assert.match(f.top(), /does not come from Music Assistant/);
 });
 test('Snapcast has no leader', async () => { const g = ['kitchen', 'living'], x = { platform: 'snapcast', state: 'playing', group: g }, v = await sheet({ kitchen: x, living: x }, 'kitchen'); assert.ok(!/Leads/.test(v.row('Kitchen')[2] + v.row('Living')[2])); });

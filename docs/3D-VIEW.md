@@ -14,8 +14,18 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
 | **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture. On a phone a number on the button says how many layers you have turned on yourself |
+| **Map** | Through the clouds to a map of the area. Zooming out past the street does the same. Move it with a finger or the mouse, and zoom out to the country and the continent. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
+
+### Rain, thunder and northern lights
+
+The map shows **rain radar** once an administrator has said yes to the map. The sentence over the times says how long it stays dry, or when the rain ends. Drag along the times to see the rain move. They are always about your home, also when you have moved the map. The bars after half an hour are only outlined, because nobody knows that far ahead for certain. Stripes on the map show where no radar sees.
+
+- **When rain is on its way**, the same sentence stands on Home and in **Check**, so you do not have to open the map. Thunder within 30 km is said there too. Home has one row for the sky, with the most important first. Press it to read the rest and to turn off the lamps outside.
+- **Source** on the map says where the rain comes from. An administrator can change it or turn it off. **RainViewer** covers most of the world, but only for private use, and it is told roughly where you live.
+- **Lightning** shows as small yellow bolts that pale over half an hour. It comes from the Blitzortung integration if you have it, otherwise from DMI in the Nordic countries. **Aircraft** show if you have a sensor that lists them, such as Flightradar24.
+- **Northern lights possible** needs Home Assistant's own Aurora integration. It is said when it is dark and the sky is not covered. **Turn off outside for 30 min** turns off the lamps outside, and Home Assistant lights them again by itself.
 
 A house with several floors has a button for each floor, one for **All floors apart** and one for the **Whole house**. On a phone they are a slim column with figures. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**. In a house with a basement, indoors starts on the ground floor, and with all floors apart the basement stands on the lawn with the other floors above it.
 
@@ -27,7 +37,7 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 
 ### On a phone
 
-The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **Plan** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
+The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **Plan**, **Map of the area** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
 
 The panel starts folded away under its tabs. Tap **Control** or pull the tabs up to open it, and tap **Control** again to fold it away. The phone remembers what you chose. An alarm, and how many things need you, are shown all the same.
 
@@ -59,7 +69,7 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 
 ## See that all is well
 
-**Check** says in plain words what needs you: open, unlocked, cold, low batteries, or not responding. Tap a line to see where it is.
+**Check** says in plain words what needs you: open, unlocked, cold, low batteries, or not responding. Tap a line to see where it is. What is not set up, such as a bus or people, is not shown there. An administrator sees links to add it at the end.
 
 ![Check: the terrace door is open and the front door unlocked, and both are marked in the house](../images/check.webp)
 
@@ -172,7 +182,7 @@ A room stays when an automation, a dashboard or your drawing uses it, and you ar
 
 ## Choose what is shown
 
-**Layers** starts with three base views: **Only the house**, **With the garden** and **With the neighbourhood**. The neighbourhood is there when it has been [fetched](PLOT.md#the-houses-around-you), and in the two example houses. The trees and bushes are in the last two. Below the base views you turn on what you want to see, for example:
+**Layers** starts with three base views: **House and plot**, **With the garden** and **With the neighbourhood**. The neighbourhood is there when it has been [fetched](PLOT.md#the-houses-around-you), and in the two example houses. **House and plot** shows your plot as you have drawn it, without the forest. The trees and bushes in their full shape are in the last two. Without the neighbourhood, a plot with a drawn boundary is shown as a piece cut out of the ground, with soil down the sides. The ground goes on as usual when streets are shown for a bus stop, or when a room or a surface on the ground lies more than a metre outside the boundary. A flat stands in a calm studio, light by day and dark at night, and not in the open sky. Below the base views you turn on what you want to see, for example:
 
 **Layers → What turned on the light** is off until an administrator chooses it. When an automation turns on a light, a trail of light runs once from the motion sensor, the door or the button that started it to the light. Tap the light and its box says the same in words, for example *Motion in the hall 15:33*. With reduced motion it is a still line with an arrow, and with low picture quality there are only the words. Nothing is guessed: a light that a clock or a hand on the switch turned on gets no trail, and neither does a sensor or a light that has no place in the house. A trail shows where somebody moves, so guests, children and babysitters never see it.
 

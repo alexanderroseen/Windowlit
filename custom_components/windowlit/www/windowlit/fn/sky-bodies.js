@@ -3,6 +3,7 @@
 // weather layer (fn/weather-layer.js) and the screensaver (fn/idle-info.js), so the sun stays when precipitation is off.
 import { theMoon, moonImage, sunImage, place } from "./astro.js";
 import { THREE, release } from "../overview.js";
+import { inStudio } from "./studio.js";
 
 const SKY_R = 290;   // just inside the camera's far limit (320)
 export function skyDirection(k, elev, az) {
@@ -31,10 +32,10 @@ const hide = (k, name) => { const s = k._skyBodies && k._skyBodies[name]; if (s)
 export function update(k) {
   if (!k._scen || !k._cam) return { moon: false };
   const h = k._hassLive || k._hass, sun = h && h.states["sun.sun"], a = (sun && sun.attributes) || {}, cloud = Math.max(0, Math.min(1, k._cloud || 0));
-  const so = 1 - Math.min(1, cloud / 0.85);
+  const so = inStudio(k) ? 0 : 1 - Math.min(1, cloud / 0.85);
   if (sun && sun.state === "above_horizon" && so > 0.05 && Number.isFinite(+a.azimuth) && Number.isFinite(+a.elevation)) put(k, "vader_sol", sunImage(+a.elevation), 13.7, +a.elevation, +a.azimuth, so);
   else hide(k, "vader_sol");
-  const m = theMoon(...place(h)), mo = Math.min(1, Math.max(0, ((k._night || 0) - 0.35) * 3)) * Math.max(0, 1 - cloud / 0.7), moon = mo > 0.05 && m.height > -0.5;
+  const m = theMoon(...place(h)), mo = Math.min(1, Math.max(0, ((k._night || 0) - 0.35) * 3)) * Math.max(0, 1 - cloud / 0.7), moon = !inStudio(k) && mo > 0.05 && m.height > -0.5;
   if (moon) put(k, "vader_mane", moonImage(m), 3.4, m.height, m.az, mo); else hide(k, "vader_mane");
   return { moon };
 }

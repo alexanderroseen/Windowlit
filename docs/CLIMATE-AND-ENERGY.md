@@ -14,7 +14,7 @@ Windowlit reads the sensors and meters you already have in Home Assistant.
 
 A room below its limit is listed under **Check**. Change the limits with **Limits…**. A garage or a cellar that should be cool can have [its own limit](../DASHBOARD.md#your-own-start-view-shortcuts-and-cameras).
 
-On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), **Rooms** has **The air in the rooms** for rooms that measure humidity or carbon dioxide. When more than three are good they share one line, **Good air**, which opens with a tap. Tap a room to see its day.
+On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), **Rooms** has **The air in the rooms** for rooms that measure humidity or carbon dioxide. When more than three are good they share one line, **Good air**, which opens with a tap. Tap a room to see its day. When a room is damp and the air outside is drier, a line there says which window to open. It compares the water in the air, not only the percentage, and names the sensors it used. It says nothing in rain, in strong wind towards the window, or when a value is more than 30 minutes old.
 
 ### Warmth and air between the rooms
 

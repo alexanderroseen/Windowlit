@@ -8,6 +8,7 @@ import { viewRoom } from "./room-at.js";
 import { pictureMoon } from "./astro.js";
 import { startView } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
+import { RoomPick, givePick, pickStyles } from "./room-pick.js";
 
 /* Some of the steps that three.js has and that nothing here uses are given a new content. A look has to have one of its own: programs are kept by which step they have.
    There are only six, so two looks share one with another look (step and surface): their name is written on everything that is drawn, and on the last picture, and tells which of the two it is. */
@@ -20,20 +21,28 @@ const GOLD = `( vec3( 1.0, 0.60, 0.17 ) * pow( max( hi, 0.0 ), 0.9 ) + vec3( 0.0
 const NOT_MOON = `( 1.0 - 0.6 * smoothstep( 0.0, 0.1, min( o.g - o.r, o.b - o.g ) / max( hi, 0.001 ) ) )`;
 /** Daylight: the colours of the home as they are, only tinted. sun: how high it stands in degrees and how far to the side of the camera in radians, the same at every hour. sky: the colour behind the home. */
 const DAYLIGHT = { low: "0.0,0.0,0.0", high: "0.0,0.0,0.0", keep: "0.0", laid: "o * 0.7" };
+const KEEP = `max( max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) ), ${BLEACHED} )`;
+/** The chosen room in Focus green has less than no red (room-pick.js), which nothing else in the scene has: that is how it is told from grass and from the light round the house. */
+const GREEN = "smoothstep( 0.1, 0.3, - color.r / max( color.g, 0.001 ) )";
 export const LOOKS = {
-  focus: { step: "CustomToneMapping", low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", surface: "LOOK_FOCUS", line: "#dfe9e6", strength: 0.42, spill: { wide: 1.8, much: 0.7, high: 1.3, around: 0.6 } },
+  focus: { step: "CustomToneMapping", pick: true, low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", surface: "LOOK_FOCUS", line: "#dfe9e6", strength: 0.42, spill: { wide: 1.8, much: 0.7, high: 1.3, around: 0.6 } },
+  "focus-green": { step: "CustomToneMapping", shared: true, pick: true, low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", from: "vec3( color.g > 0.0 ? max( color.r, - 0.5 * color.r ) : 0.0, max( color.gb, vec2( 0.0 ) ) )", keep: `max( ${KEEP}, ${GREEN} )`, surface: "LOOK_FOCUSGREEN", line: "#dfe9e6", strength: 0.42, spill: { wide: 1.8, much: 0.7, high: 1.3, around: 0.6 } },
   neon: { step: "CineonToneMapping", low: "0.0018,0.0018,0.0044", high: "0.075,0.062,0.235", line: "#56e1ff", strength: 0.8, spill: { wide: 1.4, much: 1, high: 1.3, around: 0.6 }, core: "#ecfcff", things: "#b48cff" },
   sketch: { step: "ReinhardToneMapping", theme: "sketch", mode: "light", low: "0.50,0.46,0.38", high: "0.913,0.871,0.753", ink: "0.030,0.028,0.024", strength: 0.7, pencil: 0.3 },
   "sketch-dark": { step: "ACESFilmicToneMapping", theme: "sketch", mode: "dark", low: "0.0052,0.0170,0.0390", high: "0.034,0.082,0.150", ink: "0.50,0.68,0.84", glaze: "0.34,0.16,0.068", strength: 0.6, pencil: 0 },
   aurora: { step: "AgXToneMapping", low: "0.0016,0.0036,0.0085", high: "0.10,0.17,0.27", keep: `max( ${["smoothstep( 0.12, 0.5, ( hi - lo ) / max( hi, 0.001 ) )", "smoothstep( 0.004, 0.05, hi )", NOT_MOON].join(" * ")}, ${BLEACHED} )`, surface: "LOOK_AURORA", line: "#8fd8e6", strength: 0.3, spill: { wide: 1.2, much: 0.5, high: 1 } },
   gold: { step: "LinearToneMapping", low: "0.0018,0.0015,0.0012", high: "0.03,0.022,0.012", keep: "smoothstep( 0.62, 0.8, ( hi - lo ) / max( hi, 0.001 ) ) * ( 1.0 - smoothstep( 0.0, 0.35, ( o.g - o.b ) / max( hi, 0.001 ) ) * step( o.g, o.r ) ) * smoothstep( 0.05, 0.2, hi )",
-    tone: [GOLD, "smoothstep( 0.0, 0.05, l )", "0.95"].join(" * "), laid: `${GOLD} * 0.5`, surface: "LOOK_GOLD", line: "#e8b954", strength: 0.9, roof: true, floors: true, rain: 0.35, spill: { wide: 1.2, much: 0.5, high: 1, around: 0.6, colour: "#e8b954" } },
+    tone: [GOLD, "smoothstep( 0.0, 0.05, l )", "0.95"].join(" * "), laid: `${GOLD} * 0.5`, signs: true, surface: "LOOK_GOLD", line: "#e8b954", strength: 0.9, roof: true, floors: true, rain: 0.35, spill: { wide: 1.2, much: 0.5, high: 1, around: 0.6, colour: "#e8b954" } },
   watercolour: { step: "ReinhardToneMapping", shared: true, mode: "light", body: "watercolour", paper: "0.922,0.878,0.787", ink: "0.12,0.10,0.09", surface: "LOOK_WATERCOLOUR", strength: 0.7, pencil: 0, thin: 0.1, measures: false },
-  cardmodel: { step: "ACESFilmicToneMapping", shared: true, low: "0.0,0.0,0.0", high: "0.0,0.0,0.0", keep: "smoothstep( 0.2, 0.5, ( hi - lo ) / max( hi, 0.001 ) )", tone: "vec3( min( l * 1.3, 0.92 ) )", surface: "LOOK_CARDMODEL", line: "#2b2c30", strength: 0.45, roof: true, rain: 0.5, spill: { wide: 1.2, much: 0.4, high: 1 } },
+  cardmodel: { step: "ACESFilmicToneMapping", shared: true, low: "0.0,0.0,0.0", high: "0.0,0.0,0.0", keep: "smoothstep( 0.2, 0.5, ( hi - lo ) / max( hi, 0.001 ) )", tone: "vec3( min( l * 1.3, 0.92 ) )", signs: true, surface: "LOOK_CARDMODEL", line: "#2b2c30", strength: 0.45, roof: true, rain: 0.5, spill: { wide: 1.2, much: 0.4, high: 1 } },
   terracotta: { step: "AgXToneMapping", shared: true, mode: "light", ...DAYLIGHT, tone: "mix( vec3( l ), o, 0.9 ) * vec3( 1.02, 0.96, 0.92 ) + vec3( 0.085, 0.034, 0.036 ) * ( 1.0 - smoothstep( 0.0, 0.25, l ) )", surface: "LOOK_TERRACOTTA", line: "#7a3324", strength: 0.35, roof: true, sun: { height: 17, side: 1.15 }, sky: "#f0bfae" },
   "terracotta-dark": { step: "LinearToneMapping", shared: true, theme: "terracotta", low: "0.0085,0.0030,0.0018", high: "0.330,0.125,0.070", surface: "LOOK_CLAY", line: "#f0a684", strength: 0.4, roof: true, spill: { wide: 1.6, much: 0.6, high: 1.2, around: 0.45, colour: "#ff8a4c" } },
   birch: { step: "CustomToneMapping", shared: true, mode: "light", ...DAYLIGHT, tone: "mix( vec3( l ), o, 0.8 ) + vec3( 0.070, 0.092, 0.094 ) * ( 1.0 - smoothstep( 0.0, 0.3, l ) )", surface: "LOOK_BIRCH", line: "#4d5c59", strength: 0.28, roof: true, sun: { height: 34, side: 0.8 }, sky: "#d5e3ea" },
   "birch-dark": { step: "CineonToneMapping", shared: true, theme: "birch", low: "0.0014,0.0048,0.0042", high: "0.090,0.205,0.170", surface: "LOOK_DUSK", line: "#a9d8cf", strength: 0.35, roof: true, spill: { wide: 1.4, much: 0.5, high: 1, around: 0.4 } },
+  glass: { step: "CineonToneMapping", shared: true, low: "0.0020,0.0070,0.0115", high: "0.055,0.150,0.205", surface: "LOOK_GLASS", line: "#8beaff", strength: 0.75, roof: true, things: "#8beaff", spill: { wide: 1.4, much: 0.6, high: 1.2, around: 0.4 } },
+  cartoon: { step: "ReinhardToneMapping", shared: true, mode: "light", body: "cartoon", ink: "0.010,0.012,0.020", laid: "o * vec3( 1.0, 0.72, 0.20 )", surface: "LOOK_CARTOON", strength: 0.95, pencil: 0, thin: 0.12, measures: false, sun: { height: 42, side: 0.9 }, sky: "#bfe3f7" },
+  "cartoon-dark": { step: "CustomToneMapping", shared: true, theme: "cartoon", body: "cartoon", ink: "0.0,0.0,0.004", laid: "o * vec3( 1.0, 0.72, 0.26 )", surface: "LOOK_CARTOONNIGHT", strength: 0.95, pencil: 0, thin: 0.12, measures: false },
+  bridge: { step: "AgXToneMapping", shared: true, body: "bridge", ink: "0.896,0.737,0.434", low: "0.0,0.0,0.0", high: "0.0,0.0,0.0", surface: "LOOK_BRIDGE", line: "#f3dfb0", strength: 0.75, roof: true, things: "#a9c8ff", spill: { wide: 0.6, much: 0.5, high: 0.5 } },
 };
 const colours = (look) => THEMES[LOOKS[look].theme || look][LOOKS[look].mode || "dark"];
 const three = (f) => `vec3( ${f} )`;
@@ -43,12 +52,11 @@ const WARM = "vec3( o.rg, o.r > o.g ? min( o.b, mix( o.g - 0.5 * ( o.r - o.g ), 
     and orange on a blue wall would be pink. It comes softly, and what is warm brings no blue. On paper there is nothing to add to: a lit wall is coloured in by its own light. */
 export const LAYER = "LIGHT_LAYER";
 const laid = (L) => `\n#ifdef ${LAYER}\n  return ${L.laid || (L.mode === "light" ? "vec3( 0.0 )" : "vec3( o.rg * 0.8, o.b * ( 0.8 - 0.7 * smoothstep( 0.0, 0.4, ( o.r - o.b ) / max( hi, 0.001 ) ) ) )")};\n#endif\n`;
-const KEEP = `max( max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) ), ${BLEACHED} )`;
 /** From light to colour: o is what Graphite shows. keep: how much of its own colour it has. tone: snow in the sun is not much lighter than a wall at night, but what is quite white can still be read. */
-export const gradeOf = (L) => (L.body ? paintedOf(L) : L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( vec3 color ) { vec3 o = NeutralToneMapping( color ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
+export const gradeOf = (L) => (L.body ? paintedOf(L) : L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( vec3 color ) { float word = clamp( max( color.r, max( color.g, color.b ) ) / -4.0, 0.0, 1.0 ); vec3 o = NeutralToneMapping( ${L.from || "max( color, vec3( 0.0 ) )"} ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
   float keep = ${L.keep || KEEP};
   vec3 tone = ${three(L.low)} + ${three(L.high)} * ( 0.9 * pow( max( l, 0.0 ), 1.1 ) / ( l + 0.22 ) ) + ${L.tone || "vec3( 0.6 * pow( clamp( l, 0.0, 1.0 ), 24.0 ) )"};
-  return mix( tone, ${WARM} * 0.95, keep ); }`);
+  return mix( mix( tone, ${WARM} * 0.95, keep ), vec3( 0.90 ), word ); }`);
 /** A painting: the surfaces, the lines and the signs have mixed their colours already (styles). */
 const paintedOf = (L) => `vec3 ${L.step}( vec3 color ) { vec3 o = max( color, vec3( 0.0 ) );${laid(L)}  return o; }`;
 /** A drawing: from the shade of the pencil to the bare paper, with strokes the same way in every shadow, more the darker it is. What is lit is coloured in, as with a crayon that leaves grains of the paper: on paper it takes light away, on blue it shines.
@@ -67,7 +75,7 @@ const drawnOf = (L) => `vec3 ${L.step}( vec3 color ) { float ink = clamp( max( c
 /** The text of three.js with our steps in it. A text without the places leaves everything as it is. */
 export function withSteps(chunk) {
   let s = chunk; for (const L of Object.values(LOOKS)) { if (L.shared) continue; const at = new RegExp(`vec3 ${L.step}\\( vec3 color \\) \\{[^}]*\\}`); if (!at.test(s) || !/vec3 NeutralToneMapping\(/.test(s)) return null; s = s.replace(at, ""); }
-  return s + "\n" + Object.values(LOOKS).filter((L) => !L.shared).map((L) => { const other = Object.values(LOOKS).find((M) => M.shared && M.step === L.step); return other ? [["#ifdef", other.surface].join(" "), gradeOf(other), "#else", gradeOf(L), "#endif"].join("\n") : gradeOf(L); }).join("\n");
+  return s + "\n" + Object.values(LOOKS).filter((L) => !L.shared).map((L) => { return Object.values(LOOKS).filter((M) => M.shared && M.step === L.step).reverse().reduce((own, M) => [["#ifdef", M.surface].join(" "), gradeOf(M), "#else", own, "#endif"].join("\n"), gradeOf(L)); }).join("\n");
 }
 /** A nearly black floor gives nearly nothing back, so the last step cannot see that a lamp shines on it. The surface itself knows how much light it gets, and of which colour:
     under a warm lamp it gives back as much as PAPER does. What only the moon or a white light reaches is not changed. */
@@ -86,7 +94,7 @@ export const warmOnDark = `#ifdef ${GLAZED}
     Terracotta and Birch: the sun of these looks is strong, and grass in it would be sand or mint. What is green on the ground gives back less of it; snow and stone are as they are.
     Architect model: white card in a cold light on a black table. A lamp gives warm white, only one that is coloured by choice gives its colour. */
 export const styles = `#ifndef NOT_LIT
-#if defined( LOOK_FOCUS ) && defined( ON_DECK )
+#if ( defined( LOOK_FOCUS ) || defined( LOOK_FOCUSGREEN ) ) && defined( ON_DECK )
 { float up = clamp( ( transpose( mat3( viewMatrix ) ) * normal ).y, 0.0, 1.0 ); outgoingLight += vec3( ( 0.02 + 0.4 * up ) * sqrt( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ); }
 #endif
 #ifdef LOOK_AURORA
@@ -159,15 +167,58 @@ export const styles = `#ifndef NOT_LIT
   float paint = smoothstep( 0.015, 0.25, max( warm, glow ) + 0.08 * ( pool - 0.5 ) ), rim = smoothstep( 0.0, 0.25, paint ) * ( 1.0 - smoothstep( 0.25, 0.7, paint ) );
   outgoingLight = mix( wash, white * pow( hue, vec3( 0.55, 0.62, 0.72 ) ), paint * ( 0.6 + 0.3 * pool ) ) * ( 1.0 - 0.16 * rim ) * ( 0.96 + 0.05 * grain ); }
 #endif
+#ifdef LOOK_GLASS
+{ vec3 got = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.004 ) ); float most = max( got.r, max( got.g, got.b ) ), much = ( most - min( got.r, min( got.g, got.b ) ) ) / max( most, 0.001 ), l = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float warm = smoothstep( 0.1, 0.4, much ) * step( got.b, got.r ), edge = pow( 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 2.0 );
+  #if defined( ON_WALL ) || defined( ON_ROOF )
+    vec2 dot4 = mod( floor( gl_FragCoord.xy ), 2.0 ); if ( dot4.x + dot4.y > 0.5 ) discard;   // one point in four is glass, and the rest is what stands behind it
+    outgoingLight = vec3( 0.06, 0.20, 0.27 ) * ( 0.5 + 0.5 * most / ( most + 0.4 ) ) + vec3( 0.08, 0.42, 0.52 ) * edge + got * warm * 0.18 + totalEmissiveRadiance;
+  #elif defined( ON_GROUND )
+    outgoingLight = outgoingLight * ( 0.12 + 0.88 * warm );
+  #else
+    outgoingLight += vec3( 0.02, 0.11, 0.15 ) * edge;
+  #endif
+}
+#endif
+#if defined( LOOK_CARTOON ) || defined( LOOK_CARTOONNIGHT )
+{ vec3 got = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.004 ) ); float most = max( got.r, max( got.g, got.b ) ), much = ( most - min( got.r, min( got.g, got.b ) ) ) / max( most, 0.001 ), l = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float full = 1.7, lit = step( got.b, got.r ) * smoothstep( 0.30, 0.34, much ) * smoothstep( 0.10, 0.13, most );
+  #ifdef ON_GROUND
+    full = 0.85;   // the ground and the neighbours are calm, so that the home and what is lit are seen first
+  #endif
+  vec3 own = pow( clamp( mix( vec3( l ), diffuseColor.rgb, full ), 0.0, 1.0 ), vec3( 0.72 ) ); float glow = max( totalEmissiveRadiance.r, max( totalEmissiveRadiance.g, totalEmissiveRadiance.b ) );
+  #ifdef LOOK_CARTOON
+    float shade = 0.50 + 0.25 * smoothstep( 0.20, 0.23, most ) + 0.25 * smoothstep( 0.62, 0.66, most );
+    outgoingLight = mix( own * shade, vec3( 1.0, 0.72, 0.16 ) * ( 0.62 + 0.38 * sqrt( l ) ), 0.66 * lit );
+  #else
+    float shade = 0.55 + 0.45 * smoothstep( 0.10, 0.13, most );
+    outgoingLight = mix( mix( vec3( dot( own, vec3( 0.333 ) ) ), own, 0.5 ) * vec3( 0.13, 0.17, 0.36 ) * shade, own * vec3( 1.0, 0.74, 0.34 ) * ( 0.45 + 0.4 * smoothstep( 0.4, 0.45, most ) ), lit );
+  #endif
+  outgoingLight = mix( outgoingLight, totalEmissiveRadiance / max( glow, 0.001 ) * vec3( 1.0, 0.86, 0.42 ), smoothstep( 0.12, 0.16, glow ) ); }
+#endif
+#ifdef LOOK_BRIDGE
+{ vec3 got = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.004 ) ); float most = max( got.r, max( got.g, got.b ) ), much = ( most - min( got.r, min( got.g, got.b ) ) ) / max( most, 0.001 ), l = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float lit = ( got.r >= got.b ? smoothstep( 0.12, 0.2, much ) : smoothstep( 0.6, 0.7, much ) ) * smoothstep( 0.05, 0.09, most ); vec3 field = vec3( 0.020, 0.013, 0.036 ) * ( 0.6 + 1.6 * sqrt( l ) );
+  #ifdef ON_ROOF
+    field = vec3( 0.085, 0.125, 0.270 );
+  #elif defined( ON_WALL )
+    field = vec3( 0.170, 0.070, 0.125 );
+  #elif defined( ON_GROUND )
+    field = vec3( 0.0075, 0.0050, 0.0135 ) * ( 0.7 + 1.2 * sqrt( l ) );
+  #endif
+  outgoingLight = mix( field * ( 0.75 + 0.25 * smoothstep( 0.10, 0.13, most ) ), got / max( most, 0.001 ) * ( 0.26 + 0.24 * smoothstep( 0.35, 0.42, most ) ) * ( 0.6 + 0.6 * sqrt( l ) ), lit ) + min( totalEmissiveRadiance, vec3( 0.9 ) ); }
+#endif
 #elif defined( LOOK_WATERCOLOUR ) && defined( A_SIGN )
   outgoingLight = mix( ${three(LOOKS.watercolour.paper)}, ${three(LOOKS.watercolour.ink)}, smoothstep( 0.05, 0.6, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) ) );
 #endif
 `;
-const STYLED = new WeakMap(), STYLES = Object.values(LOOKS).map((L) => L.surface).filter(Boolean), OPEN = new WeakMap(), HOUSE = ["LOOK_TERRACOTTA", "LOOK_BIRCH"], ROOF = /^(tak|roof)_/, DECK = /^(dack|deck|altan|terrass)(_|$)/, WALL = /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/, UNDER_SKY = /^(ground_|mark_|scen_mjuk|granne|hedge|skog_|trad|tak|roof|vagg|samling_v|samlat_(vagg|wall)|shell|extension)/, GROUND = /^(ground_|mark_|scen_|gata|vag_|road|terrain|tomt|gras|lawn|granne|neighbour|omgiv|vatten)/;
+const CALM = /^(hedge|vaxt_hack|house_next_door)/;   // in Cartoon the hedges and the houses of the neighbours are as calm as the ground
+const FACADE = /^(fasad|samling_v\|fasad|samlat_fasad|panel)/, PANELS = ["LOOK_GLASS", "LOOK_BRIDGE"];   // the boards on a facade are its wall too
+const STYLED = new WeakMap(), STYLES = Object.values(LOOKS).map((L) => L.surface).filter(Boolean), OPEN = new WeakMap(), HOUSE = ["LOOK_TERRACOTTA", "LOOK_BIRCH", "LOOK_GLASS", "LOOK_CARTOON", "LOOK_CARTOONNIGHT", "LOOK_BRIDGE"], ROOF = /^(tak|roof)_/, DECK = /^(dack|deck|altan|terrass)(_|$)/, WALL = /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/, UNDER_SKY = /^(ground_|mark_|scen_mjuk|granne|hedge|skog_|trad|tak|roof|vagg|samling_v|samlat_(vagg|wall)|shell|extension)/, GROUND = /^(ground_|mark_|scen_|gata|vag_|road|terrain|tomt|gras|lawn|granne|neighbour|omgiv|vatten)/;
 /** Asked by every surface as it is drawn. userData.ground: grass, stone and asphalt in one mesh (merged-meshes.js). A material that several things share is as the first of them, so that it is not made again for each. */
 export function styleSurface(scene, m, o, lit = true, sign = false) {
   const want = STYLED.get(scene) || "", have = (m.defines && STYLES.find((n) => n in m.defines)) || ""; if (want === have) return;
-  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n)) && "ON_GROUND", (o?.userData?.deck || DECK.test(n)) && "ON_DECK", ...(ground || !HOUSE.includes(want) ? [] : [ROOF.test(n) && "ON_ROOF", WALL.test(n) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_DECK; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
+  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n) || want.startsWith("LOOK_CARTOON") && CALM.test(n)) && "ON_GROUND", (o?.userData?.deck || DECK.test(n)) && "ON_DECK", ...(ground || !HOUSE.includes(want) ? [] : [ROOF.test(n) && "ON_ROOF", (WALL.test(n) || PANELS.includes(want) && FACADE.test(n)) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_DECK; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
 }
 const DARK = new WeakSet(), LIT = ["MeshStandardMaterial", "MeshPhysicalMaterial", "MeshLambertMaterial", "MeshPhongMaterial"];
 /** Asked by every surface as it is drawn, for surfaces come and go. It is made again only when the look is changed. */
@@ -187,8 +238,8 @@ export function colourFloor(k, m) {
   const now = [e.r * i, e.g * i, e.b * i], want = [lamp.r, lamp.g, lamp.b].map((v, j) => Math.max(v * much, now[j])); if (want.some((v, j) => v > now[j] + 1e-6)) { e.setRGB(...want); m.emissiveIntensity = 1; }
 }
 let surfaces = false, asking = false;
-const askSurfaces = () => { if (asking) return; asking = true; for (const n of LIT) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { glazeSurface(scene, this); styleSurface(scene, this, o); const k = PAPERS.get(scene); if (k) colourFloor(k, this); }; };
-const warmSurfaces = () => { askSurfaces(); if (!surfaces) { surfaces = true; THREE.ShaderChunk.opaque_fragment = warmOnDark + styles + THREE.ShaderChunk.opaque_fragment; } };
+const askSurfaces = () => { if (asking) return; asking = true; for (const n of LIT) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { glazeSurface(scene, this); styleSurface(scene, this, o); givePick(scene); const k = PAPERS.get(scene); if (k) colourFloor(k, this); }; };
+const warmSurfaces = () => { askSurfaces(); if (!surfaces) { surfaces = true; THREE.ShaderChunk.opaque_fragment = warmOnDark + styles + pickStyles + THREE.ShaderChunk.opaque_fragment; } };
 let ready = null;
 const prepare = () => { if (ready === null) { const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment); ready = !!s; if (s) THREE.ShaderChunk.tonemapping_pars_fragment = s; } return ready; };
 
@@ -207,18 +258,21 @@ export function byHand(edges, least = 0, times = 2) {
 }
 
 /* The signs in the scene are white words on a dark plate, and the last step would make both of them paper. In a drawing the words are ink. Asked by every sign as it is drawn, for signs come and go. */
+/** In the dark themes the last step would make the white words of a sign as dark as a wall. They are told apart in the same way as ink, by less than no light, and stay white. */
+const LIFTED = new WeakSet();
+const PALE = new WeakSet();   // on light paper thin letters need more ink
 const DRAWINGS = new WeakSet(), SIGNS = new WeakMap(); let asked = false;
 const isSign = (m) => !m.depthTest && m.blending === THREE.NormalBlending;   // not the glow of a lamp, the sun and the moon
 export function inkSign(r, scene, m) {
   if (!isSign(m)) return;
-  const was = SIGNS.get(m), on = DRAWINGS.has(scene) && (m.toneMapped || !!r.getRenderTarget());   // drawn straight on the screen without the last step it can be read as it is
-  if (on && !was) { SIGNS.set(m, m.color.clone()); m.color.setScalar(INK); } else if (!on && was) { m.color.copy(was); SIGNS.delete(m); }
+  const was = SIGNS.get(m), on = (DRAWINGS.has(scene) || LIFTED.has(scene)) && (m.toneMapped || !!r.getRenderTarget());   // drawn straight on the screen without the last step it can be read as it is
+  if (on && !was) { SIGNS.set(m, m.color.clone()); m.color.setScalar(PALE.has(scene) ? 2.5 * INK : INK); } else if (!on && was) { m.color.copy(was); SIGNS.delete(m); }
 }
 const askSigns = () => { if (!asked) { asked = true; THREE.SpriteMaterial.prototype.onBeforeRender = function (r, scene, camera, geometry, o) { inkSign(r, scene, this); styleSurface(scene, this, o, false, isSign(this)); }; } };
 
 /* Two looks share a step, so everything that is drawn has to know which of them it is, also what is not lit. */
 let named = false;
-const askAll = () => { if (named) return; named = true; askSigns(); for (const n of ["MeshBasicMaterial", "LineBasicMaterial", "PointsMaterial"]) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { styleSurface(scene, this, o, false); }; };
+const askAll = () => { if (named) return; named = true; askSigns(); for (const n of ["MeshBasicMaterial", "LineBasicMaterial", "PointsMaterial"]) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { styleSurface(scene, this, o, false); givePick(scene); }; };
 /** The last picture is drawn with a shader of its own, which forgets its defines when the step changes: there the name stands in the text. */
 export function nameOutput(pass, name) { const m = pass?.material; if (!m || typeof m.fragmentShader !== "string") return; const s = m.fragmentShader.replace(/^#define LOOK_[A-Z]+\n/, ""), want = name ? [["#define", name].join(" "), s].join("\n") : s; if (want !== m.fragmentShader) { m.fragmentShader = want; m.needsUpdate = true; } }
 
@@ -296,9 +350,10 @@ export function spill(poly, y, wide, cell = 0.2) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, q = [a, a + 1, a + nx + 2, a + nx + 1]; if (q.some((n) => at[n][0]) && q.some((n) => at[n][1] > 0)) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(colour, 4)); g.setIndex(idx); return g;
 }
+const OFF_WALL = 0.093;   // metres from the middle of the wall: the face of a wall of 15 cm is drawn at 0.08, and a light in that very place flickers
 /** The same light up along the walls: strongest at the floor and gone at high metres. Seen from inside the room only. */
 export function wash(poly, y, high, rows = 5) {
-  const P = clean(poly); if (P.length < 3) return null; const Q = inset(P, 0.08), pos = [], colour = [], idx = [], n = Q.length;
+  const P = clean(poly); if (P.length < 3) return null; const Q = inset(P, OFF_WALL), pos = [], colour = [], idx = [], n = Q.length;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) { const [x, z] = Q[i % n], s = 1 - j / rows; pos.push(x, y + high * j / rows, z); colour.push(1, 1, 1, s * s); }
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(colour, 4)); g.setIndex(idx); return g;
@@ -369,7 +424,7 @@ export class SceneLook {
     const L = LOOKS[look], r = k._renderer, scen = k._scen; this.paper = L.pencil != null && L.mode === "light"; this.was = [r.toneMapping, scen.background]; this.rain = L.rain ?? 1;   // weather.js
     if (k._data && !k._pictureMoon) k._pictureMoon = this.moon = { ...pictureMoon(startView(k._data)), strength: 0.28 };   // the same soft light on the front at noon as at night: the real moon is often down by day, and the house would be black
     if (L.sun && k._data) { const v = startView(k._data); this.sky = [L.sun.height, azimuth(v, L.sun.side)]; }
-    r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(L.sky || colours(look).bg); const drawn = L.pencil != null; this.ink = drawn && !L.body && k._composer ? INK : null; if (drawn) { askSigns(); if (!L.body) DRAWINGS.add(scen); this.scen = scen; } if (L.surface) { warmSurfaces(); STYLED.set(scen, L.surface); this.styled = scen; } if (L.shared) { askAll(); this.named = L.surface; nameOutput((this.output = k._outputPass), L.surface); } if (L.glaze) { this.glazes = true; warmSurfaces(); DARK.add(scen); } if (this.paper || L.floors) { askSurfaces(); PAPERS.set(scen, k); this.floors = scen; }
+    r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(L.sky || colours(look).bg); const drawn = L.pencil != null; this.ink = drawn && !L.body && k._composer ? INK : null; if (drawn) { askSigns(); if (!L.body) DRAWINGS.add(scen); if (this.paper) PALE.add(scen); this.scen = scen; } else if (!L.body && !L.signs) { askSigns(); LIFTED.add(scen); this.lifted = scen; } if (L.surface) { warmSurfaces(); STYLED.set(scen, L.surface); this.styled = scen; } if (L.pick) { askAll(); this.pick = new RoomPick(k, colours(look).main); } if (L.shared) { askAll(); this.named = L.surface; nameOutput((this.output = k._outputPass), L.surface); } if (L.glaze) { this.glazes = true; warmSurfaces(); DARK.add(scen); } if (this.paper || L.floors) { askSurfaces(); PAPERS.set(scen, k); this.floors = scen; }
     this.mat = new Map(); let walls = []; const twice = drawn ? drawnTwice(k) : new Set(); scen.traverse((o) => { if (twice.has(o)) return; if (isWall(o) || drawn && isDrawn(o) || L.roof && isRoof(o)) walls.push(o); });
     if (weak) walls = few(walls);
     for (const o of walls) {
@@ -383,15 +438,17 @@ export class SceneLook {
   }
   /** The room somebody has gone close to: its floor gets an outline in the colour of what is chosen, with a glow in Focus and Neon, and its furniture fine edges. The whole home has neither, that would only be noise. Asked every picture, worked out when the room changes. */
   near() {
-    if (!this.k._apartFocus) this.nearApart();
+    if (!this.was) return; const rests = !!this.k._rest?.idling; if (this.k._glass && rests !== !!this.rests) { this.rests = rests; import("./glass-backdrop.js").then((m) => m.sync(this.k)).catch(() => {}); }   // the camera is off in the screensaver
+    this.pick?.frame(); if (!this.k._apartFocus) this.nearApart();
   }
   nearApart() {
     const k = this.k; if (!this.was) return; this.join(); if (this.named && this.output !== k._outputPass) nameOutput((this.output = k._outputPass), this.named); /* the effects were built anew */ const c = k._controls, close = !!c && !k._rest && !k._gaOn && k._lookPause == null && k._cam.position.distanceTo(c.target) < (this.room ? NEAR + 2 : NEAR), r = close ? (k._apartFocus ? k._apartFocus() : viewRoom(k)) : null;
-    if (r === this.room) return; this.room = r; this.unmark(); if (!r) return;
+    const bare = !!this.pick && !!k._selected && !!r;   // the chosen room has a line of its own (room-pick.js): only its furniture is drawn finer
+    if (r === this.room && bare === this.bare) return; this.room = r; this.bare = bare; this.unmark(); if (!r || bare && !k._groupData?.(k._selected)?.room?.includes(r.id)) return;
     const y = (r.y || 0) + 0.07, P = r.poly && r.poly.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]], main = colours(this.look).main;
     const L = LOOKS[this.look], flat = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide };   // two layers: a sharp line, and its light that runs out over the floor
-    this.mark = [[band(P, y), new THREE.MeshBasicMaterial({ ...flat, color: L.core || main, opacity: L.core ? 1 : 0.85 })], [this.weak ? null : furnitureEdges(k, r), new THREE.LineBasicMaterial({ color: L.things || main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })],
-      ...(L.spill && !this.weak ? [spill(P, y - 0.01, L.spill.wide), wash(P, y, L.spill.high)] : []).map((g) => [g, new THREE.MeshBasicMaterial({ ...flat, color: L.spill.colour || main, opacity: L.spill.much, vertexColors: true })])]
+    this.mark = [[bare ? null : band(P, y), new THREE.MeshBasicMaterial({ ...flat, color: L.core || main, opacity: L.core ? 1 : 0.85 })], [this.weak ? null : furnitureEdges(k, r), new THREE.LineBasicMaterial({ color: L.things || main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })],
+      ...(L.spill && !this.weak && !bare ? [spill(P, y - 0.01, L.spill.wide), wash(P, y, L.spill.high)] : []).map((g) => [g, new THREE.MeshBasicMaterial({ ...flat, color: L.spill.colour || main, opacity: L.spill.much, vertexColors: true })])]
       .filter(([g]) => g).map(([g, m]) => { const o = g.isLines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.name = "look_room"; o.raycast = () => {}; o.renderOrder = 4; k._scen.add(o); return o; });
   }
   /** The measures of a drawing, over the picture that was just drawn. Their file is fetched the first time they are wanted. */
@@ -403,8 +460,8 @@ export class SceneLook {
   join() { if (this.k._pSam?.off) { this.joined?.off(); this.joined = null; } else if (this.joined) this.joined.frame(); else this.joined = new JoinedLines(this.lines.filter((l) => l.name === "look_edge")); }
   unmark() { for (const o of this.mark || []) { o.parent?.remove(o); o.geometry.dispose(); o.material.dispose(); } this.mark = []; }
   off() {
-    this.unmark(); this.room = null; this.sizes?.off(); this.sizes = null; this.joined?.off(); this.joined = null;
+    this.unmark(); this.room = null; this.pick?.off(); this.pick = null; this.sizes?.off(); this.sizes = null; this.joined?.off(); this.joined = null;
     for (const l of this.lines) { l.parent?.remove(l); l.geometry.dispose(); } this.lines = []; for (const m of this.mat?.values() || []) m.dispose();
-    const { k, was } = this; this.ink = null; if (this.styled) { STYLED.delete(this.styled); this.styled = null; } if (this.scen) { DRAWINGS.delete(this.scen); DARK.delete(this.scen); } if (this.floors) { if (PAPERS.delete(this.floors) && k._scen === this.floors) k._floorColor?.(); this.floors = null; } if (this.named) { nameOutput(this.output, ""); this.named = this.output = null; } if (!was) return; this.was = null; if (this.moon && k._pictureMoon === this.moon) k._pictureMoon = null; if (k._renderer) k._renderer.toneMapping = was[0]; if (k._scen && k._scen.background === this.ground) k._scen.background = was[1];
+    const { k, was } = this; this.ink = null; if (this.lifted) { LIFTED.delete(this.lifted); this.lifted = null; } if (this.styled) { STYLED.delete(this.styled); this.styled = null; } if (this.scen) { DRAWINGS.delete(this.scen); PALE.delete(this.scen); DARK.delete(this.scen); } if (this.floors) { if (PAPERS.delete(this.floors) && k._scen === this.floors) k._floorColor?.(); this.floors = null; } if (this.named) { nameOutput(this.output, ""); this.named = this.output = null; } if (!was) return; this.was = null; if (this.moon && k._pictureMoon === this.moon) k._pictureMoon = null; if (k._renderer) k._renderer.toneMapping = was[0]; if (k._scen && k._scen.background === this.ground) k._scen.background = was[1];
   }
 }

@@ -26,7 +26,7 @@ test('the tools of the plot are put where the tools of the house are', async () 
 test('everything that is used now and then is a folded row with a name', () => {
   const start = text.slice(text.indexOf('const start = `'), text.indexOf('p.innerHTML = `<div class="rtrita"')), group = start + text.slice(text.indexOf('<div class="rtgrupp">'), text.indexOf('<div class="rtfot">', text.indexOf('<div class="rtgrupp">')));
   const folds = [...group.matchAll(/<details class="rtlv[^"]*"\$\{this\.fold\("(\w+)"([^)]*)/g)].map((m) => m[1]);
-  assert.deepEqual(folds, ['start', 'hela', 'vad', 'hus', 'van', 'byggnader', 'mat', 'listor', 'andra', 'fil', 'hjalp']);
+  assert.deepEqual(folds, ['start', 'hela', 'vad', 'hus', 'van', 'grannskap', 'byggnader', 'mat', 'listor', 'andra', 'fil', 'hjalp']);
   for (const x of ['rekt', 'clear', 'vankopia', 'vanny', 'vanbort', 'export', 'import']) assert.match(group, new RegExp(`data-rt="${x}"`));
   for (const x of ['rtul', 'rtvf', 'rtdk', 'rtvi', 'rtkropp', 'rtmg-f', 'rthus-f', 'rtlistor']) assert.match(group, new RegExp(`class="${x}"`));
 });

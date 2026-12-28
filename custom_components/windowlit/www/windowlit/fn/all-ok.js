@@ -4,7 +4,7 @@ import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, 
 import { items, itemsIcon } from "./item-names.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
-import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf } from "./entity-names.js";
+import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
 import { robotState } from "./home-state.js";
 import { doubled, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
@@ -229,10 +229,10 @@ export default {
     return out;
   },
   draw() {
-    const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length;
+    const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length, need = p.filter(needsYou).length, wait = n - need;
 
     const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
-    const sam = modeKey === "fynd" ? `<b>${T(n === 1 ? "{n} item to review" : "{n} items to review", { n })}</b>${keyItems ? ` <span class="ovs">${T(keyItems === 1 ? "({n} important item)" : "({n} important items)", { n: keyItems })}</span>` : ""}` :
+    const sam = modeKey === "fynd" ? `<b>${need ? T(need === 1 ? "1 thing needs you" : "{n} things need you", { n: need }) : T("{n} can wait", { n: wait })}</b>${need && wait ? ` <span class="ovs">· ${T("{n} can wait", { n: wait })}</span>` : ""}` :
       modeKey === "lost" ? `<b>${T("Connection lost. Reconnect to Home Assistant to use the controls.")}</b>` :
       modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :
       modeKey === "silent" ? `<b>${T("No sensor is responding")}</b> <span class="ovs">· ${T("Sensors without a position: {n} – check the connection in Home Assistant", { n: G0.tot })}</span>` :
@@ -260,7 +260,7 @@ export default {
     const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="House check"><p tabindex="-1"><b>${T("{n} of {m}:", { n: this.timesI + 1, m: G.length })}</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
       <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Previous</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Next" : "Done"}</button><button type="button" data-act="gangS">Finish</button></div>` : "";
     const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· ${tr(HS, "checked {k}", { k: hhmm(HS, clock()) })}</span>`;
-    const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">${T("Is everything OK?")} ${sam}${checked}${hiddenOnesTxt}</span>` +
+    const html = (need ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">${T("Is everything OK?")} ${sam}${checked}${hiddenOnesTxt}</span>` +
       (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Go through</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show all in 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
 
     if (html === this.html) return;

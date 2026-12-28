@@ -11,6 +11,7 @@ import { t as T } from "../lang.js";
 import { tempHome } from "../home-units.js";
 import { Announcer, levelKey, plain } from "../announce.js";
 import { alarmList } from "../alarm.js";
+import { needsYou } from "../entity-names.js";
 import { button, section, row } from "./ui.js";
 import { icon } from "../icons.js";
 import { KOL_CSS } from "./tema-kol.js";
@@ -119,7 +120,7 @@ export class ControlPanel {
     const ok = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("everythingOk");
     this.follow(ok);
     const told = ok && Array.isArray(ok.poster) ? [...ok.poster].sort((a, b) => (a.order ?? 9) - (b.order ?? 9)) : null, poster = this.hand ? this.hand.keep(told) : told;
-    const rest = this.resting(poster), allNeed = poster ? poster.filter((p) => p.important || (p.order != null && p.order <= 3) || p.turnOff) : [];
+    const rest = this.resting(poster), allNeed = poster ? poster.filter(needsYou) : [];
     const need = allNeed.filter((p) => p.order === 0 || !rest.has(p.keyName)), idling = allNeed.filter((p) => !need.includes(p));
     const gn = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("goodnight");
     const lit = isLit.reduce((s, x) => s + x.p.length, 0), h = H = k._hass;
@@ -185,7 +186,7 @@ export class ControlPanel {
         action: button(T(H, "Turn off"), { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) }) });
     }).join("");
     const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
-    const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, L.out ? "Off indoors" : "All off") : L.waits || L.outside ? "" : T(H, "No lights connected"), L.out ? T(H, "{n} outdoors", { n: L.out }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
+    const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? L.out ? T(H, "{n} indoors", { n: L.lit }) : T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, L.out ? "Off indoors" : "All off") : L.waits || L.outside ? "" : T(H, "No lights connected"), L.out ? T(H, "{n} outdoors", { n: L.out }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
     const g = [];
     if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));

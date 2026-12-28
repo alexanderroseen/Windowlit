@@ -91,7 +91,7 @@ const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throug
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
-  { id: "huset", text: "The house alone: no trees and no neighbourhood.", nameLabel: "Only the house", icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", layer: { surroundings: false, tree: false } },
+  { id: "huset", text: "The house and your plot as you have drawn it. No forest and no neighbourhood.", nameLabel: "House and plot", icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", layer: { surroundings: false, tree: false } },
   { id: "tomten", text: "The house with the garden's trees, shrubs and ground. No neighbours.", nameLabel: "With the garden", icon: "M12 2 6 11h3l-4 6h6v5h2v-5h6l-4-6h3z", layer: { surroundings: false, tree: true } },
   { id: "neighbourhood", text: "As With the garden, plus neighbouring houses and surroundings.", nameLabel: "With the neighbourhood", icon: "M1 21V11l5-4 5 4v10zm12 0V8l5-4 5 4v13zM4 15h4v4H4zm12-4h4v4h-4z", layer: { surroundings: true, tree: true } },
 ];

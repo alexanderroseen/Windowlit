@@ -8,6 +8,7 @@ import { LM_TYPES, LAMP_FIELD, validGround, validOnesLampField, lampParts, shape
 import { outdoorTemplates } from "./outdoor-templates.js";
 import { validSeason } from "./seasonal-objects.js";
 import { validSecond } from "./two-places.js";
+import { insetPools } from "./deck-pools.js";
 
 export const FM_KEY = "sg_foremal", CAT_KEY = "sg_katalog";
 export const FM_ID = /^fm_[a-z0-9]{4,24}$/, CAT_ID = /^kat_[a-z0-9]{4,24}$/;
@@ -633,5 +634,7 @@ export function layerOn(house, layer, season) {
   const object = remaining.concat(freshOnes), out = Object.assign({}, d, { object, material, lamps }, tv.length ? { tv: (d.tv || []).concat(tv) } : {}, outdoorLamps ? { outdoorLamps } : {}, patios ? { patios } : {}, d.planItems && (turned.size || hiddenOnes.size) ? { planItems: planItemsNow(d.planItems, turned, hiddenOnes) } : {},
     Object.keys(conn).length ? { hooks: Object.assign({}, d.hooks, { lampObject: Object.assign({}, d.hooks && d.hooks.lampObject, conn) }) } : {});
   if (org.size) Object.defineProperty(out, "_fmOrg", { value: org, enumerable: false });
+  const items = { ...out.planItems, ...Object.fromEntries(poster.filter(([, f]) => f.type)) };
+  if (Object.values(items).some(f => f?.type === "pool")) insetPools(object, new Map(), items, (out.mark?.level || 0) * 100);
   return { d: out, nameLabel, hiddenOnes, count: freshOnes.length, relocated };
 }

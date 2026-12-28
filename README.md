@@ -56,7 +56,7 @@ Draw walls, doors and windows, furnish the rooms and link things to your own dev
 
 ![The drawing tool with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
-Choose between ten colour themes. Four of them follow light and dark, one is always light and the others are always dark.
+Choose between fourteen colour themes, or make one from a colour of your own. Five of the fourteen follow light and dark, one is always light and the others are always dark.
 
 ![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](images/colours.webp)
 
@@ -197,6 +197,8 @@ This is left in your Home Assistant configuration folder:
 | `/config/.storage/windowlit` | The drawing, furniture, object links and choices for all screens |
 | `/config/.storage/windowlit.changes` | The latest changes, with **Save only what changed**. It belongs together with `windowlit` |
 | `/config/.storage/windowlit.before_changes` | Your home as it was when that setting was first used |
+| `/config/.storage/windowlit.lights_rest` | The lamps outside that are off for a while and come back by themselves. Empty most of the time |
+| `/config/.storage/windowlit.area_map` | The map of the area, if you have fetched it. It can be fetched again |
 | `/config/.storage/windowlit.settings` | The settings from Devices & services |
 | `/config/windowlit/data` | Your own house files and pictures |
 | `/config/windowlit/files` | Uploaded 3D models |
@@ -210,6 +212,8 @@ To delete your home for good, make a backup, follow the steps above, restart Hom
 
 - The 3D view needs browser graphics support. If it feels slow, try **Plan** or the quick card.
 - Only administrators can change the drawing, objects and shared settings.
+- **Map** over the house shows the area around it. An administrator is asked first, then Home Assistant fetches the map once from OpenFreeMap and keeps it. The map server is told roughly where the home is, within about 150 km. The screens never ask it themselves.
+- **Rain radar** and lightning on the map are fetched by Home Assistant after the same yes, and only while somebody looks. SMHI, EUMETNET OPERA, NOAA and DMI are asked for a whole country or continent and not told where the home is. MET Norway is told it to about a kilometre, in the Nordic countries only. RainViewer is asked only if an administrator chooses it.
 - **Fetch the neighbourhood** in the drawing tool is optional. It sends a rounded map area around your Home Assistant location to an external OpenStreetMap service. Nothing is sent until an administrator confirms.
 - Everything in `www` can be read without signing in. Keep personal files in `/config/windowlit/data` instead.
 - Files in that folder have a secret address that every signed-in user can get. Anyone with the address can read the files without signing in, so keep it out of logs and screenshots. To change the address, delete `/config/windowlit/.data_key` and restart Home Assistant.

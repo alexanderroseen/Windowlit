@@ -26,7 +26,7 @@ Drawing, moving and shared settings need an administrator account. If you are on
 ## The 3D view is slow
 
 1. Set **Settings → Appearance → Picture quality** to **Auto** or **Low**.
-2. Under **Layers**, choose **Only the house** and turn off **Weather**.
+2. Under **Layers**, choose **House and plot** and turn off **Weather**.
 3. On a phone or an old tablet, use the [quick card](../README.md#the-quick-card) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
 
 **A tablet that cannot manage 3D** can show pictures of the house instead, with lights and doors to tap: **Settings → Appearance**, **Show as images**. The button is only there when such pictures lie in `/config/windowlit/data/bild` with an `index.json`, and Windowlit has no tool that makes them yet. **Show 3D** goes back.

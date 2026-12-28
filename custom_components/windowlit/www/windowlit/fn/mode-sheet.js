@@ -34,6 +34,9 @@ const CSS = `
   .sglan-knappar{display:flex;flex-wrap:wrap;gap:6px}
   .sglan-tom,.sglan-m{margin:0;color:var(--sg-text-2)}
   .sglan-tom[hidden]{display:none}
+  .check-setup:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
+  .check-setup a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--sg-text);text-decoration:underline;overflow-wrap:anywhere}
+  .check-setup a:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sgkoll-tomt{margin:0;color:var(--sg-text-2)}
   .sgkoll-tomt[hidden]{display:none}
   .sgkoll-tomt b{color:var(--sg-text)}
@@ -210,7 +213,7 @@ export class ModeSheet {
     for (const l of this.lan.reverse()) {
       if (l.el._away) { l.el.remove(); continue; }
       if (l.moved && l.parentEl) l.parentEl.insertBefore(l.el, l.next && l.next.parentNode === l.parentEl ? l.next : null);
-      if (l.el !== this.k._panel) l.el.hidden = l.hidden;
+      if (l.el !== this.k._panel && !["atHome", "bus"].includes(l.el.dataset.fn)) l.el.hidden = l.hidden;
     }
     this.lan = [];
     const ov = this.k.shadowRoot.querySelector(".oversikt"); if (ov && ov.children.length && ov.hidden) ov.hidden = false;
@@ -289,6 +292,34 @@ export class CheckSheet extends ModeSheet {
     thing.appendChild(document.createElement("summary"));
     for (const p of inner.querySelectorAll(".sgkoll-tomt:not([data-kvar])")) thing.appendChild(p);
     inner.append(thing, this.adapt(finns));
+    const links = document.createElement("div");
+    links.className = "check-setup";
+    links.hidden = true;
+    inner.appendChild(links);
+  }
+
+  setup(inner) {
+    const links = inner.querySelector(".check-setup");
+    if (!links) return;
+    const k = this.k, h = k._hass;
+    const people = inner.querySelector('.ovrad[data-fn="atHome"]');
+    const bus = inner.querySelector('.ovrad[data-fn="bus"]');
+    const choices = [];
+    if (k.isAdmin() && !k._fn.limited?.()) {
+      if (people?.dataset.people === "false" || (!people && !k._fn.finns?.("atHome") && !Object.keys(h?.states || {}).some(e => e.startsWith("person.")))) choices.push(["/config/person", tr(h, "Add people")]);
+      if (bus?.hidden || (!bus && !k._fn.finns?.("bus") && !k._config.bus && !k._data?.surroundings?.bus?.sensor)) choices.push(["/config/integrations", tr(h, "Add a bus")]);
+    }
+    const key = JSON.stringify(choices);
+    if (links.dataset.key === key) return;
+    links.dataset.key = key;
+    links.hidden = !choices.length;
+    links.replaceChildren();
+    for (const [url, label] of choices) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.textContent = label;
+      links.appendChild(a);
+    }
   }
 
   emptyState(id) {
@@ -340,8 +371,9 @@ export class CheckSheet extends ModeSheet {
   empty() {
     const inner = this.inner; if (!inner || !inner.isConnected) return;
     const isVisible = (c) => !c.hidden && getComputedStyle(c).display !== "none";
+    this.setup(inner);
     for (const p of inner.querySelectorAll(".sgkoll-tomt")) {
-      const r = inner.querySelector(`.ovrad[data-fn="${p.dataset.for}"]`), shown = !(r && isVisible(r));
+      const r = inner.querySelector(`.ovrad[data-fn="${p.dataset.for}"]`), shown = !(r && (isVisible(r) || ["atHome", "bus"].includes(p.dataset.for) && !p.dataset.kvar));
       if (p.hidden === shown) p.hidden = !shown;
     }
     const thing = inner.querySelector(":scope>.sgkoll-saknas");
@@ -352,7 +384,7 @@ export class CheckSheet extends ModeSheet {
     }
     super.empty();
     const p = inner.querySelector(":scope>.sglan-tom"), none = ![...inner.querySelectorAll(":scope>section")].some((s) => !s.hidden);
-    if (p) { const txt = tr(this.k._hass, "All cards are hidden. Show them again under Customise Check."); if (p.textContent !== txt) p.textContent = txt; if (p.hidden !== !none) p.hidden = !none; }
+    if (p) { const txt = tr(this.k._hass, inner.querySelector(".check-setup:not([hidden])") ? "Nothing to show right now." : "All cards are hidden. Show them again under Customise Check."); if (p.textContent !== txt) p.textContent = txt; if (p.hidden !== !none) p.hidden = !none; }
   }
 }
 

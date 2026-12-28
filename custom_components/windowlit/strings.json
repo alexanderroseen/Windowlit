@@ -97,6 +97,7 @@
       "options": {
         "graphite": "Graphite",
         "focus": "Focus (always dark)",
+        "focus-green": "Focus green (always dark)",
         "neon": "Neon (always dark)",
         "birch": "Birch",
         "terracotta": "Terracotta",
@@ -105,6 +106,10 @@
         "gold": "Gold thread (always dark)",
         "watercolour": "Watercolour (always light)",
         "cardmodel": "Architect model (always dark)",
+        "glass": "Glass (always dark)",
+        "cartoon": "Cartoon",
+        "bridge": "Bridge (always dark)",
+        "own": "Own colour",
         "chosen": "The chosen theme"
       }
     }

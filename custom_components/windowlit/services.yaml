@@ -54,6 +54,8 @@ set_theme:
               label: Graphite
             - value: focus
               label: Focus (always dark)
+            - value: focus-green
+              label: Focus green (always dark)
             - value: neon
               label: Neon (always dark)
             - value: birch
@@ -70,6 +72,14 @@ set_theme:
               label: Watercolour (always light)
             - value: cardmodel
               label: Architect model (always dark)
+            - value: glass
+              label: Glass (always dark)
+            - value: cartoon
+              label: Cartoon
+            - value: bridge
+              label: Bridge (always dark)
+            - value: own
+              label: Own colour
             - value: chosen
               label: The chosen theme
     duration:

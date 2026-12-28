@@ -1038,6 +1038,11 @@ export default {
     const rgN = !this.rg ? null : u && u.type === "modelRef" ? (u.copyOf ? (u.fresh ? null : u.id) : u.modelRef) : u && u.type ? (u.fresh ? null : u.id) : !u && this.base;
     if (rgN) h += this.rg.html(rgN, haze);
     p.innerHTML = h;
+    if (!this.furnish.drag && this.k._plan?.wallList) {
+      const current = this.clearanceRequest = {};
+      import("./drawer-clearance.js").then(m => {
+        if (this.clearanceRequest === current && p.isConnected) m.furnishing(this, TYPES);
+      }).catch(e => this.k._error("clearance", e)); }
     if (u && !u.type && !u.lampItem) this.whatReady();
     this.lampEntConnect();
     if (u && !u.type && u.lampItem) { this.lampSearchConnect(); if (focus) { p.querySelector("[data-lsok]").focus({ preventScroll: true }); this.toPanel(); return; } }

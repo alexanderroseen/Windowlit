@@ -1,6 +1,9 @@
 import { placeRoads } from "./road-place.js";
+import { tallest } from "./street-level.js";
 const WIDTH = { primary: 8, secondary: 7.5, tertiary: 7, residential: 6, unclassified: 5.5, living_street: 5, service: 3.5, cycleway: 2.5, footway: 2 };
 const M_LAT = 111320;
+const HOUSE = /^(house|detached|semidetached_house|terrace|bungalow|farm|cabin|garage|garages|shed|church|chapel)$/;
+const STOREY = 3, TALL = 7;   // metres: a storey on the map, and from where a house is a block with a flat roof
 
 export function toXZ(lat, lon, ref) {
   const n = (lat - ref.lat) * M_LAT, e = (lon - ref.lon) * M_LAT * Math.cos(ref.lat * Math.PI / 180);
@@ -29,17 +32,33 @@ export function roadsOf(osm, ref) {
   return ((osm && osm.roads) || []).map((v) => ({ nameLabel: v.name || "", type: v.type, width: WIDTH[v.type] || 4, p: (v.p || []).map(([la, lo]) => toXZ(la, lo, ref)) })).filter((v) => v.p.length > 1);
 }
 
+/** The highest a block near a house is drawn, in metres: half as high as it is far away, or it would stand between the eye and the house. */
+function clear(d, p) {
+  const b = (d.room || []).map((r) => r.box).filter(Boolean); if (!b.length) return Infinity;
+  const x0 = Math.min(...b.map((q) => q[0])), z0 = Math.min(...b.map((q) => q[1])), x1 = Math.max(...b.map((q) => q[2])), z1 = Math.max(...b.map((q) => q[3]));
+  let far = Infinity;
+  for (let i = 1; i < p.length; i++) for (let j = 0; j <= 8; j++) {
+    const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * j / 8, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * j / 8;
+    far = Math.min(far, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)));
+  }
+  return Math.round(far * 5) / 10;
+}
+
 /** ref: { lat, lon, north, places } – places are the distances set in the house planner (the drawing's plot.roads). */
 export function buildNeighbour(d, osm, ref) {
   if (!osm || osm.v !== 1) return;
   const about = d.surroundings = d.surroundings || {};
   about.neighbours = []; about.roads = [];
+  const flat = d.type === "apartment", low = d.building?.tr || 0, ringOf = (b) => (b.p || []).map(([la, lo]) => toXZ(la, lo, ref)).slice(0, -1);
+  if (flat && osm.own) { const p = ringOf(osm.own); if (p.length > 2) about.own = [p, ...(about.own || [])]; }
   for (const b of osm.buildings || []) {
     const p = (b.p || []).map(([la, lo]) => toXZ(la, lo, ref));
     if (p.length < 4) continue;
     const r = rectangleShape(p.slice(0, -1));
     if (r[2] < 1.5 || r[3] < 1.5) continue;
-    about.neighbours.push({ id: String(b.id), nameLabel: "Neighbouring house", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
+    const map = b.h || (b.levels ? b.levels * STOREY : b.type === "apartments" ? (flat ? low + 1 : 3) * STOREY : 0);
+    const high = flat ? map : HOUSE.test(b.type) ? 0 : Math.min(map, clear(d, p));
+    about.neighbours.push({ ...(high > TALL && { ring: p.slice(0, -1), high: flat ? Math.min(high, tallest(d)) : high }), id: String(b.id), nameLabel: "Neighbouring house", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
   }
   for (const { nameLabel, width, p } of placeRoads(roadsOf(osm, ref), d.plotBoundary, ref.places, ref.north).roads) about.roads.push({ nameLabel, width, p });
   const rnd = random(Math.round(Math.abs(ref.lat * 1e4 + ref.lon * 1e4))), tree = d.tree = d.tree || [];

@@ -3,8 +3,9 @@ import { esc } from "./text.js";
 import { say } from "./lang.js";
 import { foldRow } from "./fold-row.js";
 import { ONLY, isNo, lockedRows, mark } from "./who-may.js";
-import { LOOK_KEY, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, onlyMode, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt } from "./themes.js";
+import { LOOK_KEY, OWN, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, onlyMode, pictureOf, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt, usesOwn } from "./themes.js";
 import { keepSlowLook, slowLook } from "./weak-screen.js";
+import { KINDS, choose, forgetPhoto, hasCamera, hasPhoto, kind, problem, takePhoto } from "./glass-backdrop.js";
 
 export const THEME_CSS = `
   .temaval{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:6px 0}
@@ -17,6 +18,8 @@ export const THEME_CSS = `
   .temaval small{font-size:var(--sg-fs-s);color:var(--sg-text-3)}
   .fnval input[type=time]{min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:transparent;color:inherit;font:inherit}
   .fnval input[type=time]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
+  .fnval input[type=color]{width:64px;height:44px;box-sizing:border-box;padding:4px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:transparent;cursor:pointer}
+  .fnval input[type=color]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .temabild{display:block;width:100%;height:auto;border-radius:var(--sg-r-data,6px)}
 `;
 const picture = (c) => `<svg class="temabild" viewBox="0 0 96 54" aria-hidden="true"><rect width="96" height="54" fill="${c.bg}"/><rect x="6" y="6" width="50" height="42" rx="5" fill="${c.card}"/><rect x="11" y="12" width="26" height="4" rx="2" fill="${c.text}"/><rect x="11" y="20" width="34" height="3" rx="1.5" fill="${c.dim}"/><rect x="11" y="31" width="24" height="11" rx="5.5" fill="${c.main}"/><rect x="61" y="6" width="29" height="19" rx="5" fill="${c.inset}"/><circle cx="75.5" cy="15.5" r="5" fill="${c.lit}"/><rect x="61" y="29" width="29" height="19" rx="5" fill="${c.chosen}"/></svg>`;
@@ -39,8 +42,16 @@ function eveningHtml(e, { sun = "up", far, now, undrawn }) {
     ${now ? `<p class="fnom">${esc(say("It is evening now: {a} is shown.", { a: named(e.look) }))}</p>` : ""}` : ""}`;
 }
 
+/** Own colour: the colour that the others are made from. */
+const ownHtml = (colour) => `<div class="fnval"><label for="tema-egen">${esc(say("Your colour:"))}</label><input type="color" id="tema-egen" value="${colour}"></div><p class="fnom">${esc(say("The other colours are made from it. It is shown lighter or darker where it would be hard to see."))}</p>`;
+
+/** Glass: what is seen behind it, on this screen. */
+const glassHtml = () => { const now = kind(); return `<div class="fnval"><label for="tema-glas">${esc(say("Behind the glass, on this screen:"))}</label><select id="tema-glas">${options(KINDS.filter(([v]) => v !== "camera" || hasCamera() || now === v), now)}</select></div>
+    ${now === "photo" || hasPhoto() ? `<div class="fnval"><button type="button" data-glas-foto>${esc(say(hasPhoto() ? "Choose another photo …" : "Choose a photo …"))}</button>${hasPhoto() ? `<button type="button" data-glas-bort>${esc(say("Remove the photo"))}</button>` : ""}</div>` : ""}<input type="file" accept="image/*" data-glas-fil hidden>
+    <p class="fnom">${esc(say(now === "camera" ? "What the camera sees is only shown here. Nothing is saved or sent, and it is off when the screen rests. It suits a tablet in the hand: on a wall it only sees the wall." : now === "photo" ? "The photo stays in this browser. A picture of the wall behind the screen makes it look like glass." : "A photo or the camera can be seen behind the house."))}</p>`; };
+
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. look: the theme of the day. evening: the one for the evening, as it holds here. shown: a theme from an automation. */
-export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, shown = "", isOpen, ...at }) {
+export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, colour, homeColour, screenColour, shown = "", isOpen, ...at }) {
   const one = ([id, t]) => { const only = onlyMode(t); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : id === slow ? "Only the menus here: this screen is too slow" : "The house and the menus"))}</small>${only ? `<small>${esc(say(only))}</small>` : ""}</label>`; };
   const now = evening && !locked ? say("{a}, {b} in the evening", { a: named(look), b: named(evening.look) }) : named(look);
   return foldRow(isOpen, "colours", `<span>${esc(say("Colours"))}</span>`, esc(now), `<div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
@@ -48,8 +59,10 @@ export function themeHtml({ look, mode, admin, all, locked, screen, home, measur
     ${shown ? `<p class="fnom">${esc(say("An automation shows {a} here now.", { a: named(shown) }))}</p><button type="button" data-tema-valt>${esc(say("Show the chosen theme"))}</button>` : ""}
     ${locked ? `<p class="fnom">${esc(say("The colours are locked in the card settings (YAML)."))}</p>` : admin ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-alla${all ? " checked" : ""}><span><span class="fnn">${esc(say("For every screen in the home"))}</span> ${mark()}</span></label>` : ""}
     ${locked ? "" : eveningHtml(evening, { ...at, now: at.now && !shown })}
+    ${!locked && usesOwn({ look, evening }) ? ownHtml(colour) : ""}
+    ${look === "glass" ? glassHtml() : ""}
     ${look === "sketch" ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-matt${measures ? " checked" : ""}><span><span class="fnn">${esc(say("Measurements on the house, on this screen"))}</span></span></label>` : ""}
-    ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : !locked && screenEvening !== undefined ? `<p class="fnom">${esc(say("Only this screen has this choice for the evening."))}</p><button type="button" data-tema-folj>${esc(say("As the rest of the home"))}</button>` : ""}`) + `${locked || admin ? "" : lockedRows("For every screen in the home", [["Colours", say(THEMES[home].name)], ...(homeEvening ? [["Another theme in the evening", inWords(homeEvening)]] : [])])}`;
+    ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : !locked && (screenEvening !== undefined || screenColour) ? `<p class="fnom">${esc(say(screenColour && screenEvening === undefined ? "Only this screen has this colour." : "Only this screen has this choice for the evening."))}</p><button type="button" data-tema-folj>${esc(say("As the rest of the home"))}</button>` : ""}`) + `${locked || admin ? "" : lockedRows("For every screen in the home", [["Colours", say(THEMES[home].name)], ...(homeEvening ? [["Another theme in the evening", inWords(homeEvening)]] : [])])}`;
 }
 
 const FAR_NORTH = 65;   // degrees: beyond them the sun can stay up or down for a whole day
@@ -57,13 +70,13 @@ const FAR_NORTH = 65;   // degrees: beyond them the sun can stay up or down for 
 async function undrawnIn(look, h) {
   if (!SCENE_LOOKS.includes(look) || !h?.callWS) return false;
   const [{ read }, { setKey }] = await Promise.all([import("./ha-storage.js"), import("./quick-files.js")]), sets = (await Promise.all(["hus", "tomt"].map((s) => read(h, setKey(s, "landscape")).catch(() => null)))).filter((v) => v?.format === 1 && v.room);
-  return sets.some((v) => !v.room.looks?.includes(look));
+  return sets.some((v) => !v.room.looks?.includes(pictureOf(look)));
 }
 
 /** setting: k (the card) and status(text). */
 export function mount(setting, el) {
   const k = setting.k, admin = !!k.isAdmin?.(), locked = !!THEMES[k._config?.look], said = (s) => setting.status(say(s)); let all = admin && !chosen().screen && chosen().screenEvening === undefined, turn = 0, undrawn = "", asked = "";
-  const plan = () => ({ look: chosen().screen || chosen().home, evening: chosen().evening });
+  const plan = () => ({ look: chosen().screen || chosen().home, evening: chosen().evening, colour: chosen().colour });
   const draw = (focus) => {
     const c = chosen(), h = homeNow(), e = c.evening, dark = k.getAttribute("data-tema") !== "bright";
     el.innerHTML = `<style>${THEME_CSS}</style>` + themeHtml({ look: dayFor(k._config), mode: dark ? "dark" : "light", admin, all, locked, slow: k.getAttribute("data-kvalitet") === "low" ? slowLook().replace("-dark", "") : "", measures: measuresOn(), ...c,
@@ -71,15 +84,15 @@ export function mount(setting, el) {
     if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
     if (!locked && e && asked !== e.look) { asked = e.look; undrawnIn(e.look, h).then((yes) => { if (yes && asked === e.look) { undrawn = e.look; const at = el.querySelector("[data-ritas]"); if (at) at.innerHTML = undrawnHtml(e.look); } }).catch(() => {}); }
   };
-  const inside = () => { const a = el.getRootNode?.().activeElement; return !!a && el.contains(a); }, quietly = () => { if (!inside()) draw(); };   // nothing is drawn anew under somebody's hands
+  let mixing = false; const inside = () => { const a = el.getRootNode?.().activeElement; return !!a && el.contains(a); }, quietly = () => { if (!inside() && !mixing) draw(); };   // nothing is drawn anew under somebody's hands
   const forHome = async (p, focus, done) => {
-    const mine = ++turn, before = chosen(); setScreen(""); setHome(p.look, p.evening); showTheme(""); if (focus) draw(focus);
-    try { await k._others(LOOK_KEY, (v) => { v.look = p.look; if (p.evening) v.evening = p.evening; else delete v.evening; }); if (mine === turn) setting.status(done || say("Saved for every screen.")); }
-    catch (e) { if (mine !== turn) return; setHome(before.home, before.homeEvening); setScreen(before.screen, before.screenEvening); draw(focus && `[value="${dayFor(k._config)}"]`); setting.status(isNo(e) ? say(ONLY) : say("Could not save. Try again.")); }
+    const mine = ++turn, before = chosen(); setScreen(""); setHome(p.look, p.evening, p.colour); showTheme(""); if (focus) draw(focus);
+    try { await k._others(LOOK_KEY, (v) => { v.look = p.look; if (usesOwn(p)) v.colour = p.colour; if (p.evening) v.evening = p.evening; else delete v.evening; }); if (mine === turn) setting.status(done || say("Saved for every screen.")); }
+    catch (e) { if (mine !== turn) return; setHome(before.home, before.homeEvening, before.homeColour); setScreen(before.screen, before.screenEvening, before.screenColour); draw(focus && `[value="${dayFor(k._config)}"]`); setting.status(isNo(e) ? say(ONLY) : say("Could not save. Try again.")); }
   };
   /** The same as the home has: then it follows the home. A theme of its own without an evening is kept as before there were evenings. */
-  const forScreen = (p, focus, done) => {
-    const c = chosen(), look = p.look === c.home ? "" : p.look, as = look ? null : c.homeEvening, kept = setScreen(look, sameEvening(p.evening, as) ? undefined : p.evening);
+  const forScreen = async (p, focus, done) => {
+    const c = chosen(), other = usesOwn(p) && p.colour !== c.homeColour, look = p.look === c.home && !(other && p.look === OWN) ? "" : p.look, as = look ? null : c.homeEvening, kept = setScreen(look, sameEvening(p.evening, as) && !(other && !look) ? undefined : p.evening, other ? p.colour : "");
     if (focus) draw(focus); setting.status(kept ? done || say("Saved on this screen.") : say("Cannot be saved in this browser."));
   };
   const keep = (p, focus, done = "") => (all && admin ? forHome : forScreen)(p, focus, done);
@@ -87,6 +100,11 @@ export function mount(setting, el) {
   const evening = (o, focus) => keep({ ...plan(), evening: o && eveningOf({ ...plan().evening, ...o }) }, focus);
   el.addEventListener("change", (e) => {
     const t = e.target; e.stopPropagation();
+    if (t.id === "tema-glas") { const v = t.value; if (v === "photo" && !hasPhoto()) { draw("#tema-glas"); el.querySelector("[data-glas-fil]").click(); return; } choose(v).then((kept) => { draw("#tema-glas"); setting.status(problem() ? say(problem()) : kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }); return; }
+    if (t.matches("[data-glas-fil]")) { const f = t.files?.[0]; if (f) takePhoto(f).then((kept) => { draw("[data-glas-foto]"); setting.status(kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }).catch(() => setting.status(say("The picture could not be opened."))); return; }
+    if (t.id === "tema-egen") {   // not drawn anew: that would close the colours in some browsers, and some do not say that the field is in use
+      mixing = true; const saved = keep({ ...plan(), colour: t.value }, ""); mixing = false; saved.then(() => { const v = el.querySelector(`[value="${OWN}"]`)?.parentNode.querySelector("svg"), row = THEMES[OWN]; if (v) v.outerHTML = picture(row[modeOf(OWN, k.getAttribute("data-tema") !== "bright" ? "dark" : "light")]); }); return;
+    }
     if (t.matches("[data-tema-matt]")) { const kept = setMeasures(t.checked); setting.status(!kept ? say("Cannot be saved in this browser.") : t.checked ? say("Measurements are shown.") : say("Measurements are hidden.")); }
     else if (t.matches("[data-tema-alla]")) { all = t.checked; day(plan().look, "[data-tema-alla]"); }
     else if (t.matches("[data-tema-kvall]")) evening(t.checked ? { look: plan().look === "focus" ? "graphite" : "focus" } : null, "[data-tema-kvall]");
@@ -97,8 +115,10 @@ export function mount(setting, el) {
     } else if (t.name === "tema") { keepSlowLook(""); day(t.value); }   // chosen again it is tried again
   });
   el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-glas-foto]")) { e.stopPropagation(); el.querySelector("[data-glas-fil]").click(); return; }
+    if (e.target.closest("[data-glas-bort]")) { e.stopPropagation(); forgetPhoto().then(() => { draw("#tema-glas"); setting.status(say("The photo is removed.")); }); return; }
     if (e.target.closest("[data-tema-valt]")) { showTheme(""); draw(`[value="${dayFor(k._config)}"]`); setting.status(say("{a} on this screen.", { a: named(lookFor(k._config)) })); }
-    else if (e.target.closest("[data-tema-folj]")) { all = admin; const c = chosen(); forScreen({ look: c.home, evening: c.homeEvening }, `[value="${c.home}"]`, say("{a} on this screen.", { a: named(c.home) })); }
+    else if (e.target.closest("[data-tema-folj]")) { all = admin; const c = chosen(); forScreen({ look: c.home, evening: c.homeEvening, colour: c.homeColour }, `[value="${c.home}"]`, say("{a} on this screen.", { a: named(c.home) })); }
   });
   el._lookChanged = quietly; hear(el); draw();
 }
