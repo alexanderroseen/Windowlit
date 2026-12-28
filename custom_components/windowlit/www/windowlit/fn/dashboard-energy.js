@@ -1,3 +1,4 @@
+import { DASHBOARD_ROWS, INSET, nextArrow } from "./row-layout.js";
 // Electricity as a view of its own: the day hour by hour with the price for the same hours, the month against last month, and what uses the most now.
 // Below it water and gas in the same way, when the Energy dashboard has them (system/meters.js, fetched with the page).
 // The numbers come from electricityNow() in system/day.js. The 3D card's Energy shows the same markup (EnergyCurves), so the two never say different things.
@@ -49,9 +50,9 @@ export const CSS = `
   @container (max-width:19rem){.eln .hrs span:nth-child(even){display:none}.eln .cmp{grid-template-columns:minmax(0,1fr) max-content}.eln .cmp .br{grid-column:1/-1;grid-row:auto;order:0}.eln .cmp div{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;margin-bottom:6px}}
   @media (forced-colors:active){.eln .cols b,.eln .cmp .br i,.eln .key .a{background:CanvasText;forced-color-adjust:none}}
 `;
-export const PAGE_CSS = `
+export const PAGE_CSS = DASHBOARD_ROWS + `
   .mer .all[hidden],.mer .elv[hidden]{display:none}.mer .elv .top{align-items:center;gap:4px 12px;margin-bottom:12px}.mer .elv .top h1{flex:1;min-width:min-content}.mer .elv .top p{flex:1 0 100%;margin-left:4px}.mer .elv .top p:empty{display:none}
-  .mer .elv .cols2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}.mer .elv .side{display:grid;gap:16px}.mer .elv .card{padding:16px 18px}.mer .elv h2{margin:0;color:var(--d-dim)}.mer .elv ul.use{padding:0;margin-top:4px}
+  .mer .elv .cols2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}.mer .elv .side{display:grid;gap:16px}.mer .elv .card{padding:16px ${INSET}}.mer .elv h2{margin:0;color:var(--d-dim)}.mer .elv ul.use{padding:0;margin-top:4px}
   .narrow .mer .elv .cols2{grid-template-columns:minmax(0,1fr)}.mer .elv .own{margin-top:12px;padding-top:12px;border-top:1px solid var(--d-line)}.mer .elv .btn{margin-top:12px}
 `;
 
@@ -337,7 +338,7 @@ const total = (h, b, power) => { const v = b && readEnergy(h, b), w = v ? v.hous
 export function usesHtml(h, b, power, lost = 0) {
   const all = usesNow(h, b, { total: power }), on = all.filter(isUsing), house = total(h, b, power), share = (x) => (house.w > 0 && !house.gridOnly && x.w <= house.w ? t(h, "{n} % of the house", { n: Math.round((x.w / house.w) * 100) }) : "");
   const say = !all.length ? t(h, "No appliance measures its power.") : !on.length ? t(h, "No measured appliance uses more than 5 W.") : "";
-  return `<h2>${esc(t(h, "Uses the most right now"))}</h2>${house.w != null ? `<p class="sum"><b>${esc(powerText(Math.abs(house.w)))}</b><span class="dim">${esc(t(h, house.w < 0 ? "sold to the grid" : house.gridOnly ? "bought from the grid" : "in the whole home"))}</span></p>` : ""}${energyRows(h, readEnergy(h, b), { power: powerText, number: (v, d) => num(h, v, d) }).filter((x) => /^(sun|battery)$/.test(x.key) || (x.key === "grid" && !house.gridOnly)).map((x) => `<p class="dim">${esc(x.text)}</p>`).join("")}${say ? `<p class="dim">${esc(say)}</p>` : `<ul class="use">${on.slice(0, MOST).map((x) => `<li><button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="n">${esc(x.nameLabel)}</span> <span class="v">${esc([powerText(x.w), share(x)].filter(Boolean).join(", "))}</span>${icon("pil-h", { cls: "go" })}</button></li>`).join("")}</ul>`}`;
+  return `<h2>${esc(t(h, "Uses the most right now"))}</h2>${house.w != null ? `<p class="sum"><b>${esc(powerText(Math.abs(house.w)))}</b><span class="dim">${esc(t(h, house.w < 0 ? "sold to the grid" : house.gridOnly ? "bought from the grid" : "in the whole home"))}</span></p>` : ""}${energyRows(h, readEnergy(h, b), { power: powerText, number: (v, d) => num(h, v, d) }).filter((x) => /^(sun|battery)$/.test(x.key) || (x.key === "grid" && !house.gridOnly)).map((x) => `<p class="dim">${esc(x.text)}</p>`).join("")}${say ? `<p class="dim">${esc(say)}</p>` : `<ul class="use">${on.slice(0, MOST).map((x) => `<li><button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="n">${esc(x.nameLabel)}</span> <span class="v">${esc([powerText(x.w), share(x)].filter(Boolean).join(", "))}</span>${nextArrow()}</button></li>`).join("")}</ul>`}`;
 }
 /** The home's own sensor for the month's cost, when the settings name one: it may count fees that the price does not have. */
 function ownCost(h, e) {
@@ -370,7 +371,7 @@ export class EnergyPage {
   hotHtml(h, lost) {
     const b = hotWater(h, this.saved); if (!b) return ""; if (!this.heatLib) { this.heatLoad ||= import("./system/heat-view.js").then((m) => { this.heatLib = m; if (this.open) this.card.redraw(); }, () => { this.heatLoad = null; }); return ""; }
     const v = this.heatLib.readHeating(h, b), rows = this.heatLib.heatingRows(h, v, { power: powerText, number: (x, d) => num(h, x, d) }).filter((x) => x.key === "hotWater"); if (!rows.length) return "";
-    return `<section class="card eln"><h2>${esc(t(h, "Hot water"))}</h2><ul class="use">${rows.map((x) => { const i = x.text.indexOf(": "), there = okS(h.states[x.id]); return `<li>${there ? `<button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}>` : '<div class="r">'}<span class="n">${esc(x.text.slice(0, i))}</span> <span class="v">${esc(x.text.slice(i + 2))}</span>${there ? icon("pil-h", { cls: "go" }) + "</button>" : "</div>"}</li>`; }).join("")}</ul></section>`;
+    return `<section class="card eln"><h2>${esc(t(h, "Hot water"))}</h2><ul class="use">${rows.map((x) => { const i = x.text.indexOf(": "), there = okS(h.states[x.id]); return `<li>${there ? `<button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}>` : '<div class="r">'}<span class="n">${esc(x.text.slice(0, i))}</span> <span class="v">${esc(x.text.slice(i + 2))}</span>${there ? nextArrow() + "</button>" : "</div>"}</li>`; }).join("")}</ul></section>`;
   }
   again() { this.metersAt = 0; this.savedAt = 0; this.curves.asked = 0; this.curves.x = null; if (this.cost) this.cost.again(); this.card.redraw(); }
   // What an administrator has confirmed in the 3D view. Without an answer the Energy dashboard is asked.

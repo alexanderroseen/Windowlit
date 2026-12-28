@@ -260,12 +260,12 @@ const sphere = (x, y, z, r, c = "a") => ({ f: "sphere", x, y, z, r, c });
 function draw(network, part, T) {
   if (part.f === "mesh") {
     const o = network.p.length / 3;
-    for (let k = 0; k < part.p.length; k += 3) network.v(...T(part.p[k], part.p[k + 1], part.p[k + 2]));
+    for (let k = 0; k < part.p.length; k += 3) T(network, part.p[k], part.p[k + 1], part.p[k + 2]);
     for (const q of part.i) network.i.push(q + o);
   } else if (part.f === "drawer") {
     const { x, y, z } = part, hb = part.b / 2, hd = part.d / 2;
     const v = [];
-    for (const [dx, dy, dz] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) v.push(network.v(...T(x + dx * hb, y + dy * part.h, z + dz * hd)));
+    for (const [dx, dy, dz] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) v.push(T(network, x + dx * hb, y + dy * part.h, z + dz * hd));
     network.quad(v[0], v[1], v[2], v[3]); network.quad(v[4], v[7], v[6], v[5]);
     network.quad(v[3], v[2], v[6], v[7]); network.quad(v[1], v[0], v[4], v[5]);
     network.quad(v[2], v[1], v[5], v[6]); network.quad(v[0], v[3], v[7], v[4]);
@@ -273,10 +273,10 @@ function draw(network, part, T) {
     const n = part.n, downward = [], up = [];
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-      downward.push(network.v(...T(part.x + c * part.r1, part.y, part.z + s * part.r1)));
-      up.push(network.v(...T(part.x + c * part.r2, part.y + part.h, part.z + s * part.r2)));
+      downward.push(T(network, part.x + c * part.r1, part.y, part.z + s * part.r1));
+      up.push(T(network, part.x + c * part.r2, part.y + part.h, part.z + s * part.r2));
     }
-    const mn = network.v(...T(part.x, part.y, part.z)), mu = network.v(...T(part.x, part.y + part.h, part.z));
+    const mn = T(network, part.x, part.y, part.z), mu = T(network, part.x, part.y + part.h, part.z);
     for (let k = 0; k < n; k++) {
       const j = (k + 1) % n;
       network.quad(downward[j], downward[k], up[k], up[j]);
@@ -286,7 +286,7 @@ function draw(network, part, T) {
     const LA = 7, LO = 12, rad = [];
     for (let i = 0; i <= LA; i++) {
       const t = (i / LA) * Math.PI, y = -Math.cos(t), rr = Math.sin(t), r = [];
-      for (let k = 0; k < LO; k++) { const a = (k / LO) * Math.PI * 2; r.push(network.v(...T(part.x + Math.cos(a) * rr * part.r, part.y + part.r + y * part.r, part.z + Math.sin(a) * rr * part.r))); }
+      for (let k = 0; k < LO; k++) { const a = (k / LO) * Math.PI * 2; r.push(T(network, part.x + Math.cos(a) * rr * part.r, part.y + part.r + y * part.r, part.z + Math.sin(a) * rr * part.r)); }
       rad.push(r);
     }
     for (let i = 0; i < LA; i++) for (let k = 0; k < LO; k++) { const j = (k + 1) % LO; network.quad(rad[i][j], rad[i][k], rad[i + 1][k], rad[i + 1][j]); }
@@ -444,7 +444,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pot = f.pot === true && POTTED.has(f.type), colours = pot ? { ...t.pal, ...POT } : t.pal, pal = Object.keys(colours || {}), tint = f.type === "sortingBin" ? binLabels(f.nameLabel, t.pal) : colours;
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
-  const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
+  const T = (net, lx, ly, lz) => net.v(Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10);
   const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type, f.ent)), quiet = !!f.ent && !givesLight(f.type, f.ent), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
@@ -452,8 +452,11 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : f.by?.t)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
     const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
-  for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && tint[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
-    const { p, i, open } = net; if (!i.length) continue;
+  for (const nets of [network, sky]) for (const key of Object.keys(nets)) {
+    const { p, i } = nets[key], open = nets === sky;
+    if (!i.length) continue;
+    const [k, where] = (key + "|").split("|", 2);
+    const hex = { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && tint[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa;
     if (k === "glass" || k === "glassb") {
       const own = k === "glass" ? fa : fb, m = "glass_" + matName(own);
       material[m] = { c: own, o: .28 };

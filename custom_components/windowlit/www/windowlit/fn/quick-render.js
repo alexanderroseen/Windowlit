@@ -38,7 +38,7 @@ const GRADE = {
   natt: { sky: ["#02040e", "#0c1634"], hemi: ["#3a4a8c", "#10142a", 0.22], sun: ["#000000", 0], moon: 0.55, fog: ["#0a1230", 0.00006] },
   "dag-sno": { sky: ["#7f93ad", "#b4c3d6"], hemi: ["#ffffff", "#f4f8ff", 0.9], sun: ["#f6f8ff", 0.45], fog: ["#c4d0de", 0.00004], snow: 1, snowColor: "#ffffff" },
   "skymning-sno": { sky: ["#3c4a78", "#d89a8c"], hemi: ["#e8dcee", "#d0d4ea", 0.75], sun: ["#ff9a60", 0.55], fog: ["#b8a0b0", 0.00006], snow: 1, snowColor: "#f4f0ff" },
-  "natt-sno": { sky: ["#060a1c", "#1a2448"], hemi: ["#4a5a96", "#56607e", 0.28], sun: ["#000000", 0], moon: 0.55, fog: ["#0a1230", 0.00006], snow: 1, snowColor: "#c8d2ee" } };
+  "natt-sno": { sky: ["#060a1c", "#1a2448"], hemi: ["#4a5a96", "#56607e", 0.28], sun: ["#000000", 0], moon: 0.55, fog: ["#0a1230", 0.00006], snow: 1, snowColor: "#c8d2ee", nightSnow: 0.3 } };   // nightSnow: how far the snow sinks into the blue of the night. In 3D 0.62, but here the picture has to be told from the night without snow
 // Is there snow in this picture? Never because it happens to lie there today: the pictures are kept all year. The day is green and has a picture of its own
 // with snow. In the dark a pale ground keeps the house easy to read, where grass turns brown; not in a home where it never snows.
 export const groundSnow = (grade, day, geo) => !!(grade && grade.snow) || (!day && !!geo && Math.abs(geo.lat) >= SNOW_LAT);
@@ -371,6 +371,8 @@ const carNames = (k) => looseThings(k).map(({ id, thing, own, item: { ent, secon
 /** Were the saved pictures drawn with other cars than those of today? Then a car stands in them also when it is away, or is missing. */
 export async function carsChanged(k) { const v = await k._readOut(setKey("house", "landscape")).catch(() => null); return !!(v && v.room) && carNames(k).join() !== (v.room.tracked || []).join(); }
 
+// the weather of the hour the pictures are drawn: drifts, snow on the walls, rain and falling snow. A picture is kept all year, and the drifts came and went between two pictures of the same home
+export const HOUR = /^(vader_(drivor|yr|sno|regn)|weather_wall_snow)$/;
 let SN_OFF = () => {};
 // a group can have the name of now for a room that has the old one
 const roomsKnown = (k) => ready([k._modelRefData, k._data].flatMap((d) => ((d && d.room) || []).map((r) => r.id)));
@@ -397,7 +399,7 @@ export async function render(k, set = "house", o = {}) {
   let i = 0, unlit = null, within = null;
   // the glow of a lamp is a sprite like the signs, but on the plan a lit lamp in the garden has to shine as it does when the 3D card draws the plan live
   const hideSigns = () => { const own = new Set(flat ? (k._glowL || []).map((g) => g.halo) : []); k._scen.traverse((x) => { const nm = x.name || ""; if (own.has(x)) return;
-      if (x.visible && (x.isSprite || nm === "thing_sign" || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
+      if (x.visible && (x.isSprite || nm === "thing_sign" || HOUR.test(nm) || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
   const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");

@@ -434,7 +434,7 @@ export class SceneLook {
       const l = new THREE.LineSegments(g, m); l.name = "look_edge"; l.raycast = () => {}; l.renderOrder = 3; o.add(l); this.lines.push(l);
     }
     const g = L.spill?.around && !weak && k._data?.room ? around(k._data.room, (x, z) => groundAt(k._data, x, z)) : null;
-    if (g) { const m = new THREE.MeshBasicMaterial({ color: L.spill.colour || colours(look).main, transparent: true, opacity: L.spill.around, vertexColors: true, depthWrite: false, toneMapped: false }), o = new THREE.Mesh(g, m); m.side = THREE.DoubleSide; o.name = "look_around"; o.raycast = () => {}; o.renderOrder = 2; scen.add(o); this.lines.push(o); this.mat.set(o, m); }
+    if (g) { const m = new THREE.MeshBasicMaterial({ color: L.spill.colour || colours(look).main, transparent: true, opacity: L.spill.around, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), o = new THREE.Mesh(g, m); m.side = THREE.DoubleSide; o.name = "look_around"; o.raycast = () => {}; o.renderOrder = 2; scen.add(o); this.lines.push(o); this.mat.set(o, m); }
   }
   /** The room somebody has gone close to: its floor gets an outline in the colour of what is chosen, with a glow in Focus and Neon, and its furniture fine edges. The whole home has neither, that would only be noise. Asked every picture, worked out when the room changes. */
   near() {

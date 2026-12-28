@@ -16,7 +16,7 @@ import { frame as extent } from "./house-frame.js";
 import { flatStreet } from "./street-level.js";
 /** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
  *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
-export function wallEnds(w, plan) {
+export function wallEnds(w, plan, holes) {
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], h = w.t / 2;
   const past = (p, way) => {   // how far past its corner the wall goes; way: 1 at b, -1 at a
     let far = h;
@@ -26,7 +26,7 @@ export function wallEnds(w, plan) {
       const across = way * (u[1] * q[0] - u[0] * q[1]), rate = Math.abs(across); if (rate < 0.7) continue;   // side by side, or nearly
       const left = -Math.sign(across) * (dz * q[0] - dx * q[1]), along = dx * q[0] + dz * q[1];   // left: how much there is to the middle of the other wall, less than 0 beyond it
       if (left < -v.t / 2 - 0.02 || left - h * rate >= v.t / 2 || left > v.t / 2 + h) continue;
-      if (plan.openings.some((o) => o.wall === v.id && Math.min(o.pos + o.width / 2, along + h) - Math.max(o.pos - o.width / 2, along - h) > 0.005)) far = Math.min(far, (left - v.t / 2) / rate);
+      if ((holes ? holes.get(v.id) || [] : plan.openings).some((o) => o.wall === v.id && Math.min(o.pos + o.width / 2, along + h) - Math.max(o.pos - o.width / 2, along - h) > 0.005)) far = Math.min(far, (left - v.t / 2) / rate);
     }
     return Math.max(far, -L / 2 + 0.01);
   };
@@ -233,7 +233,7 @@ export function surface(pp) { let s = 0; for (let i = 0; i < pp.length; i++) { c
 export function inside(p, pp) {
   let in_ = false;
   for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) {
-    const [xi, zi] = pp[i], [xj, zj] = pp[j];
+    const xi = pp[i][0], zi = pp[i][1], xj = pp[j][0], zj = pp[j][1];
     if ((zi > p[1]) !== (zj > p[1]) && p[0] < (xj - xi) * (p[1] - zi) / (zj - zi) + xi) in_ = !in_;
   }
   return in_;
@@ -368,7 +368,7 @@ export const houseId = (source) => (source && typeof source.house === "string" ?
 export async function buildHouseEverything(planIn, opt = {}) {
   if (hasSurfaces(planIn)) opt = { ...opt, surf: await import("./surface-build.js") };
   const plan = normPlan(planIn), looks = hasLooks(plan) ? await import("./door-build.js") : null, tall = plan.openings.some(o => wantsUp(plan, o, plan.wallList.find(w => w.id === o.wall))) ? await import("./tall-build.js") : null, opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
-  const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, styles = plan.trim || plan.openings.some(o => o.trim) ? await import("./opening-styles.js") : null, d = buildHouse(planIn, { ...opt, opening, mat, styles, looks, tall });
+  const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, styles = plan.trim || plan.openings.some(o => o.trim) ? await import("./opening-styles.js") : null, d = buildNormalized(plan, { ...opt, opening, mat, styles, looks, tall });
   const part = planParts(plan), rails = part.joist || lofts(plan).length > 0, extra = part.roof || rails ? await import("./planbuild-roof.js") : null;
   if (part.roof && !plan.shell) extra.buildAllRoof(d, plan);
   if (rails) extra.buildRailings(d, plan);
@@ -381,7 +381,14 @@ export async function buildHouseEverything(planIn, opt = {}) {
 }
 
 export function buildHouse(planIn, opt = {}) {
-  const plan = normPlan(planIn);
+  return buildNormalized(normPlan(planIn), opt);
+}
+function buildNormalized(plan, opt) {
+  const holes = new Map();
+  for (const o of plan.openings) {
+    if (!holes.has(o.wall)) holes.set(o.wall, []);
+    holes.get(o.wall).push(o);
+  }
   const lgh = isApartment(plan), several = plan.bodyList.length > 1;
   const joist = r => r.type === "balcony", extraMat = {}, level = groundLevel(plan), low = round(level * 100);
   const { bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
@@ -405,10 +412,11 @@ export function buildHouse(planIn, opt = {}) {
   // An outer wall upstairs reaches down over the edge of its floor, to the top of the wall below. In cm; under 50, or the wall counts as one of the storey below (floors.js).
   const skirt = (w, k, low) => {
     const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), out = w.t / 2 + 0.15, nx = -(bz - az) / L * out, nz = (bx_ - ax) / L * out;
+    if (!w.storey || k.open) return 0;
     const near = (storey, d) => plan.room.filter(r => r.storey === storey && r.type !== "balcony" && bodyOf(plan, r) === k && [0.2, 0.5, 0.8].some(s => inside([ax + (bx_ - ax) * s + nx * d, az + (bz - az) * s + nz * d], r.p)));
     // beside a loft there is no room on either side up here: then the room below says which walls are outer walls
     const s = near(w.storey, 1).length || near(w.storey, -1).length ? w.storey : w.storey - 1;
-    if (!w.storey || k.open || !near(s, 1).length === !near(s, -1).length) return 0;
+    if (!near(s, 1).length === !near(s, -1).length) return 0;
     const C = ceilingOf(k, w.storey - 1), under = [1, -1].flatMap(d => near(w.storey - 1, d)), top = under.length ? max(...under.map(r => (r.floor || 0) + (r.ceilHeight || C))) : C;
     return max(0, min(45, round((C + SLAB + low - top) * 100)));
   };
@@ -432,10 +440,10 @@ export function buildHouse(planIn, opt = {}) {
     const [ax, az] = m(w.a), [bx_, bz] = m(w.b), L = hypot(bx_ - ax, bz - az), ux = (bx_ - ax) / L, uz = (bz - az) / L, h = w.t / 2;
     const { k, up } = measure(w), { low, H } = wallMeasure(w, k), Y = round((k.floor + low + up) * 100), drawer = (q, y0, y1) => drawerY(q, y0 + Y, y1 + Y);
 
-    const beacon = beaconOf(w), below = passing.get(w.id) || [], down = skirt(w, k, low), up_ = opt.tall ? opt.tall.cuts(k, w.storey) : [], tall = new Set(opt.tall ? plan.openings.filter(o => o.wall === w.id && opt.tall.wantsUp(plan, o, w)) : []);
+    const beacon = beaconOf(w), below = passing.get(w.id) || [], down = skirt(w, k, low), up_ = opt.tall ? opt.tall.cuts(k, w.storey) : [], tall = new Set(opt.tall ? (holes.get(w.id) || []).filter(o => opt.tall.wantsUp(plan, o, w)) : []);
 
-    const hole = plan.openings.filter(o => o.wall === w.id && !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
-    const [start, end] = wallEnds(w, plan), parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
+    const hole = (holes.get(w.id) || []).filter(o => !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
+    const [start, end] = wallEnds(w, plan, holes), parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
     const entrances = [];
     const gw = w.glass && opt.looks && !k.open ? opt.looks.glassWall(plan, w, hole, H, stands) : null;
     for (const o of below.length ? [...hole, ...below.map(x => ({ pos: (x.s0 + x.s1) / 2, x }))].sort((a, b) => a.pos - b.pos) : hole) {
@@ -508,12 +516,12 @@ export function buildHouse(planIn, opt = {}) {
     }
     if (down) { let s = start; for (const x of below) { if (x.s0 > s + 0.001) parts.push(drawer(beacon(s, x.s0, w.t), -down, 0)); s = max(s, x.s1); } if (end > s + 0.001) parts.push(drawer(beacon(s, end, w.t), -down, 0)); }
     if (k.open) parts.splice(0, parts.length, drawer(beacon(-0.06, 0.06, 0.12), 0, H), drawer(beacon(L - 0.06, L + 0.06, 0.12), 0, H));
-    const sides = w.inside && opt.surf && !gw && !k.open && opt.surf.insideOf(w, parts, plan, { m, a: [ax, az], u: [ux, uz], base: r => (bodyOf(plan, r).floor + (r.floor || 0) + measure(r).up) * 100, extraMat });
+    const sides = w.inside && opt.surf && !gw && !k.open && opt.surf.insideOf(w, parts, plan, { ends: [start, end], m, a: [ax, az], u: [ux, uz], base: r => (bodyOf(plan, r).floor + (r.floor || 0) + measure(r).up) * 100, extraMat });
     if (sides) { object.push(sides); (w.storey ? groups.roof : groups.wall).push(sides.n); }
     const n = "vagg_" + w.id;
     const vm = w.side === "neighbour" ? "neighbour" : w.facade && opt.mat ? opt.mat.facade(w, extraMat) : "wall";
     if (vm === "neighbour") extraMat.neighbour = { c: "#c9c2b6" };
-    const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, r.p.map(m))), extraMat) : [];
+    const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, outline.get(r))), extraMat) : [];
     const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L) : parts.map(d => ({ m: vm, ...d }));
     // core: the wall without its facade. The skin stops short in the corners, and what looks for something in the way (rays.js) must meet the same wall whatever it is dressed in.
     object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])], ...(w.facade && vm !== "neighbour" && opt.mat && !gw ? { core: parts.map(d => ({ m: "wall", ...d })) } : {}) });

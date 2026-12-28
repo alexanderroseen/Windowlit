@@ -1,5 +1,14 @@
 # Windowlit changelog
 
+## 1.0.9
+
+- **A pale disc on the lawn** beside a lamp outside, cut off at the edge of the drive, is gone. The light on the ground is only drawn once, which is less to draw too.
+- **Focus**: the glow along the foot of the house stays where it is when you turn the view, also on a phone.
+- **The dark pictures** of the home no longer get pale fields on the ground. They were the snow drifts that lay outside at that moment, and they came and went from one picture to the next. Drifts, rain, falling snow and frost are never part of a saved picture. Make new pictures to get rid of the old fields.
+- **Snow at night** is seen in the pictures of the home. The ground was almost as dark as without it.
+- **Large homes** with a lot of furniture are built faster when the page opens.
+- **Control, Check, Home** and the other sheets have their rows and arrows in line, and the tiles on a tablet are as high as what they show.
+
 ## 1.0.8
 
 - **The light before a garage door** lies on the drive. It used to climb to the floor of the garage, or to the underside of a parked car, and looked like a high slab under the door.

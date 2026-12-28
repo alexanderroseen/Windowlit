@@ -1,3 +1,4 @@
+import { INSET, PANEL_ROWS } from "../row-layout.js";
 
 
 
@@ -24,7 +25,7 @@ const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn";
 const represent = (h, ids) => { const st = (e) => (h && h.states && h.states[e]) || {}, br = (e) => Number((st(e).attributes || {}).brightness) || 0, t = (e) => Date.parse(st(e).last_changed) || 0; return ids.map((e, i) => [e, i]).sort((a, b) => br(b[0]) - br(a[0]) || t(b[0]) - t(a[0]) || a[1] - b[1]).map((x) => x[0]); };
 const CSS = `
   .sgber{display:none}
-  :host([data-design="2"]) .kort[data-lage=styr] .sgber:not([hidden]){display:block;padding:12px 14px 4px;background:var(--sg-bakgrund)}
+  :host([data-design="2"]) .kort[data-lage=styr] .sgber:not([hidden]){display:block;padding:12px ${INSET} 4px;background:var(--sg-bakgrund)}
   :host([data-design="2"]) .kort[data-lage=styr].sgmedark:not(.sgdator):not(.sgsida) :is(.sgber,.chips.rum,.sgvan){display:none!important}   
   :host([data-design="2"]) .kort[data-lage=styr] .sgvan .hela{display:none}   
   .sgber .mening{margin:0;font-family:var(--sg-typ-text);font-size:var(--sg-fs-xl);font-weight:var(--sg-vikt-fet);line-height:1.2;color:var(--sg-text);letter-spacing:-.01em}
@@ -35,7 +36,7 @@ const CSS = `
   .sgber .mening:is([data-niva=alarm],[data-niva=isOpen],[data-niva=battery]) em{color:var(--sg-varning)}   
   .sgber .under{margin:4px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sgber .mening[data-niva=lugnt] em{color:inherit}
-  .sgber ul{list-style:none;margin:6px 0 0;padding:0 12px;border-radius:16px;background:var(--sg-yta-2)}
+  .sgber ul{list-style:none;margin:6px 0 0;padding:0 ${INSET};border-radius:16px;background:var(--sg-yta-2)}
   .sgber li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);column-gap:12px;border-top:1px solid var(--sg-harlinje)}
   .sgber li:first-child{border-top:0}
   .sgber .bilder{display:grid;place-items:center;height:3.5rem;color:var(--sg-text-2);--sg-ikon-storlek:1.5rem}
@@ -49,16 +50,16 @@ const CSS = `
   .sgber li{position:relative}.sgber li button.txt::after{content:"";position:absolute;inset:0}.sgber li .knappar{position:relative;z-index:1}
   .sgber li button.txt:hover>span:first-child{text-decoration:underline;text-underline-offset:.2em}
   .sgber li .txt small{font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-2)}
-  .sgber li .txt .chev{--sg-ikon-storlek:.875rem;margin-left:4px;vertical-align:-.1em;color:var(--sg-text-3)}
+  .sgber li .txt .chev{margin-inline-start:4px;vertical-align:-.1em;color:var(--sg-text-3)}
   .sgber li .lage{font-weight:var(--sg-vikt-fet)}
   .sgber li .lage.viktig{color:var(--sg-varning)}
   .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-fet)}
-  .sgber .lank{display:flex;flex-wrap:wrap;margin-left:calc(1.75rem - 2px)}
+  .sgber .lank{display:flex;flex-wrap:wrap;gap:4px 8px;margin-inline-start:0}
   .sgber .fler{margin:2px 0 0;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .sgber .genv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin-top:8px}
   .sgber .genv .sg-knapp{justify-content:flex-start;text-align:left}
   .sgber .rumrubrik{margin-bottom:0}
-  :host([data-design="2"]) .chips.rum{gap:0 16px;margin:6px 14px 14px;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
+  :host([data-design="2"]) .chips.rum{gap:0 16px;margin:6px ${INSET} 14px;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
   :host([data-design="2"]) .chips.rum .chip{min-height:3.5rem}
   :host([data-design="2"]) .kort .chips.rum .chip.chip.chip{flex:1 1 9.5em;min-width:min-content;max-width:22em;overflow-wrap:break-word;padding:6px 0;gap:10px;justify-content:flex-start;text-align:left;white-space:normal;background:none;border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;position:relative;top:-1px;color:var(--sg-text);line-height:1.3}
   :host([data-design="2"]) .chips.rum .chip:hover .nm{text-decoration:underline;text-underline-offset:.2em}
@@ -77,6 +78,7 @@ const CSS = `
   button.sgsc:hover{background:var(--sg-kontroll)}
   .kort.smal .sgber .mening{font-size:var(--sg-fs-xl)}   
 ${KOL_CSS}
+  ${PANEL_ROWS}
 `;
 let H;
 const turnOnTxt = (n) => T(H, "{n} on", { n });

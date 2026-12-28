@@ -23,10 +23,15 @@ export async function buildItems(d, planIn) {
   for (const [id, x] of Object.entries(raw).slice(0, MAX)) { const f = B.understood(x); if (B.FM_ID.test(id) && B.validItems(id, f) === true) layer[id] = f; }
   const r = B.layerOn(d, layer);
   Object.assign(d, r.d); d.planItems = B.normLayer(layer);
+  let byName;
   for (const [object,entity] of Object.entries(d.hooks.lampObject)) {
     const f=d.planItems[object];
     if(!f || !entity.startsWith("light.")) continue;
-    const [x,y,z]=lightOf(d.object.find(o=>o.n===object)) || [f.x,f.y+f.m[2]/200,f.z];
+    if (!byName) {
+      byName = new Map();
+      for (const o of d.object) if (!byName.has(o.n)) byName.set(o.n, o);
+    }
+    const [x,y,z]=lightOf(byName.get(object)) || [f.x,f.y+f.m[2]/200,f.z];
     d.lamps.push({object,entity,x,y,z});
   }
   return r.count;

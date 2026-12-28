@@ -11,20 +11,31 @@ const turned = (p) => (area(p) < 0 ? [...p].reverse() : p), real = (l) => l.filt
 const clean = (p) => p.filter((q, i) => { const r = p[(i + 1) % p.length]; return hypot(q[0] - r[0], q[1] - r[1]) > 0.01; });
 const convex = (p) => { const t = triangles(p), out = []; for (let i = 0; i < t.length; i += 3) out.push(turned([p[t[i]], p[t[i + 1]], p[t[i + 2]]])); return real(out); };
 
-/** The part of a convex polygon to the left (way 1) or to the right (way -1) of the line from a to b. */
-function half(p, a, b, way) {
-  const L = hypot(b[0] - a[0], b[1] - a[1]), d = (q) => (((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / L) * way, out = [];
-  p.forEach((q, i) => {
-    const r = p[(i + 1) % p.length], e = d(q), f = d(r); if (e >= -EPS) out.push(q);
-    if ((e > EPS && f < -EPS) || (e < -EPS && f > EPS)) { const t = e / (e - f); out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]); }
-  });
-  return out;
+// Split once. Keep the same vertex order and tolerance on both sides.
+function splitFace(p, a, b, left) {
+  const x = b[0] - a[0], y = b[1] - a[1], length = hypot(x, y);
+  const distance = q => (x * (q[1] - a[1]) - y * (q[0] - a[0])) / length;
+  const outside = [], inside = [], first = distance(p[0]);
+  let e = first;
+  for (let i = 0; i < p.length; i++) {
+    const q = p[i], r = p[(i + 1) % p.length], f = i + 1 === p.length ? first : distance(r);
+    if (e <= EPS) outside.push(q);
+    if (e >= -EPS) inside.push(q);
+    if ((e > EPS && f < -EPS) || (e < -EPS && f > EPS)) {
+      const t = e / (e - f), cross = [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t];
+      outside.push(cross);
+      inside.push(cross);
+    }
+    e = f;
+  }
+  left.push(outside);
+  return inside;
 }
 /** Cuts a list of polygons with a convex one: what is in it, and what is left outside. */
 function cut(list, by) {
   const inn = [], left = [];
   for (let p of list) {
-    for (let i = 0; i < by.length && p.length > 2; i++) { const a = by[i], b = by[(i + 1) % by.length]; left.push(half(p, a, b, -1)); p = half(p, a, b, 1); }
+    for (let i = 0; i < by.length && p.length > 2; i++) { const a = by[i], b = by[(i + 1) % by.length]; p = splitFace(p, a, b, left); }
     inn.push(p);
   }
   return { inn: real(inn), left: real(left) };
@@ -34,19 +45,27 @@ function take(list, bys) { const got = []; let left = list; for (const by of bys
 
 /** Corners of the neighbours that lie on an edge become corners of the polygon too, or the light would shine through hair-thin gaps between them. */
 function knit(polys) {
-  const all = polys.flat();
-  return polys.map((p) => p.flatMap((a, i) => {
-    const b = p[(i + 1) % p.length], L = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], on = [];
-    for (const q of all) { const s = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1]; if (s > 0.01 && s < L - 0.01 && abs((q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0]) < 0.01 && !on.some((x) => abs(x - s) < 0.01)) on.push(s); }
-    return [a, ...on.sort((x, y) => x - y).map((s) => [a[0] + u[0] * s, a[1] + u[1] * s])];
-  }));
+  const all = [];
+  for (const p of polys) all.push(...p);
+  return polys.map((p) => {
+    const result = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i];
+      const b = p[(i + 1) % p.length], L = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], on = [];
+      for (const q of all) { const s = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1]; if (s > 0.01 && s < L - 0.01 && abs((q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0]) < 0.01 && !on.some((x) => abs(x - s) < 0.01)) on.push(s); }
+      result.push(a);
+      for (const s of on.sort((x, y) => x - y)) result.push([a[0] + u[0] * s, a[1] + u[1] * s]);
+    }
+    return result;
+  });
 }
 /** Polygons with a material each become the parts of an object. place(q, front) puts a flat point in the house. The sides are only where the face ends. */
 function solid(faces, place, back) {
   const polys = knit(faces.map((f) => f.p)), keyName = (q) => round(q[0] * 50) + "," + round(q[1] * 50), edges = new Set(), out = new Map(), r3 = (v) => round(v * 1000) / 1000 + 0;
-  for (const p of polys) p.forEach((a, i) => edges.add(keyName(a) + ">" + keyName(p[(i + 1) % p.length])));
+  const keys = polys.map(p => p.map(keyName));
+  for (const names of keys) for (let i = 0; i < names.length; i++) edges.add(names[i] + ">" + names[(i + 1) % names.length]);
   polys.forEach((p, k) => {
-    const m = faces[k].m, d = out.get(m) || out.set(m, { m, p: [], i: [] }).get(m), add = (q, front) => { d.p.push(...place(q, front).map(r3)); return d.p.length / 3 - 1; };
+    const m = faces[k].m, d = out.get(m) || out.set(m, { m, p: [], i: [] }).get(m), add = (q, front) => { const v = place(q, front); d.p.push(r3(v[0]), r3(v[1]), r3(v[2])); return d.p.length / 3 - 1; };
     const layer = (front) => {
       const c = p.length > faces[k].p.length ? add([p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length], front) : -1, v = p.map((q) => add(q, front));
       const tri = (a, b, e) => (front ? d.i.push(a, e, b) : d.i.push(a, b, e));
@@ -55,7 +74,7 @@ function solid(faces, place, back) {
     };
     const f = layer(true), b = back ? layer(false) : null;
     p.forEach((a, i) => {
-      const j = (i + 1) % p.length; if (edges.has(keyName(p[j]) + ">" + keyName(a))) return;
+      const j = (i + 1) % p.length; if (edges.has(keys[k][j] + ">" + keys[k][i])) return;
       const q = b || [], x = q[i] ?? add(a, false), y = q[j] ?? add(p[j], false); d.i.push(f[i], f[j], y, f[i], y, x);
     });
   });
@@ -142,8 +161,8 @@ function reaches(w, room, plan, { m, a, u, side, ends }) {
 }
 
 /** The sides of a wall towards the rooms: a thin layer on the pieces the wall is built of, so that doors and windows stay open. base(room): its floor in cm. */
-export function insideOf(w, parts, plan, { m, a, u, base, extraMat }) {
-  const res = [], ends = wallEnds(w, plan);
+export function insideOf(w, parts, plan, { m, a, u, base, extraMat, ends = wallEnds(w, plan) }) {
+  const res = [];
   for (const side of [1, -1]) {
     const n = [-u[1] * side, u[0] * side], h = w.t * 50, A = [a[0] * 100, a[1] * 100], seen = [];
     for (const d of parts) {

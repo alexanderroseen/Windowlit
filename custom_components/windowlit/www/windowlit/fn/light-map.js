@@ -300,7 +300,7 @@ export class LightMap {
       if (fresh) this._height(m, k.y, k);
       m.visible = true;
     }
-    this._tone();
+    this.k._showPools?.(); this._tone();
     this.k.setAttribute && this.k.setAttribute("data-ljuskarta", "klar");
     if (this.k._drawNow) this.k._drawNow();
   }
@@ -332,6 +332,6 @@ export class LightMap {
   }
   _away(m) { m.removeFromParent(); m.userData.boards?.dispose(); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
   /** Also drops what is on its way: an answer that came after this lit the ground again. */
-  hide() { clearTimeout(this.time); if (this.k.getAttribute?.("data-ljuskarta") === "raknar") this.k.setAttribute("data-ljuskarta", "klar"); this.nr++; for (const m of Object.values(this.mesh)) m.visible = false; this.keyName = ""; }
+  hide() { clearTimeout(this.time); if (this.k.getAttribute?.("data-ljuskarta") === "raknar") this.k.setAttribute("data-ljuskarta", "klar"); this.nr++; for (const m of Object.values(this.mesh)) m.visible = false; this.keyName = ""; this.k._showPools?.(); }
   close() { for (const m of Object.values(this.mesh)) this._away(m); this.mesh = {}; if (this.w) this.w.terminate(); }
 }

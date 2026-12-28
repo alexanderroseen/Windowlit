@@ -122,6 +122,7 @@ class Layer {
     const m = test ? TEST_MEMORY[test] || { snowH: 0, b: Number(a.wind_bearing) || 0, v: wind } : this.memoryData;
     this.frost(Number.isFinite(temp) ? temp : null);
     this.moon();
+    if (k._lookPause != null) { this.text(m, test); return; }   // pictures are drawn: their snow is not that of the home, and what lies here is put back after them
     if (!asks) { this.drifts(m, s); this.wallSnow(m, temp); }
     this.yrsno(k._snow_on && !k._withoutMotion() && Math.max(wind, Number.isFinite(by) ? by * 0.8 : 0) >= 8);
     this.text(m, test); this.lightning.after();

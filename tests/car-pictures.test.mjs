@@ -143,3 +143,10 @@ test('the glow of a lamp is in the picture of the plan, as when the 3D card draw
   const p = await pictures(W, THREE, k, [['halo', halo], ['sign', sign]].map(([name, s]) => ({ name, colour: [200, 200, 200], meshes: () => [s] })), ['plan', 'house']);
   assert.ok(p.plan.shown.length && p.plan.shown.every((x) => x === 'halo'), p.plan.shown.join('|')); assert.ok(p.house.shown.every((x) => !x)); assert.ok(sign.visible && halo.visible, 'back as it was');
 });
+test('the weather of the hour is in no saved picture, and lies where it lay afterwards', async () => {
+  const e = await example('villa-1-storey'), { k } = await home(e.d, {}), box = () => new THREE.BoxGeometry(4, 1, 4);
+  const there = ['vader_drivor', 'vader_yr', 'vader_sno', 'vader_regn', 'weather_wall_snow', 'ground_plot'].map((name) => { const m = new THREE.Mesh(box(), new THREE.MeshLambertMaterial()); m.name = name; k._scen.add(m); return m; }), melted = new THREE.Mesh(box()); melted.name = 'vader_drivor'; melted.visible = false; k._scen.add(melted);
+  const p = await pictures(W, THREE, k, there.map((m) => ({ name: m.name, colour: [200, 200, 220], meshes: () => [m] })), ['house', 'plan', 'plot']);
+  for (const set of ['house', 'plan', 'plot']) { assert.ok(p[set].shown.length > 2); assert.deepEqual([...new Set(p[set].shown)], ['ground_plot'], set); }
+  assert.ok(there.every((m) => m.visible)); assert.equal(melted.visible, false);
+});

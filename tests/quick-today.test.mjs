@@ -17,3 +17,8 @@ test('the day is green whatever lies outside now, the snow picture is white, and
 test('the car is not part of a saved picture, only of the one that is its own', () => {
   const r = read('fn/quick-render.js'); assert.ok(r.indexOf('for (const c of [k._carU, k._carG]) if (c) c.visible = c === car') < r.indexOf('const cv = capture(k, R)')); assert.match(r, /modeKey = async \(turnedOn, t, text, car = null\)/); assert.match(r, /modeKey\(\[\], TIME\[set\], "day picture"\)/); assert.match(r, /modeKey\(\[\], TIME\.evening, "evening picture without lights"\)/);
 });
+test('snow is seen at night: paler ground than the night without it, and no dark ring round a lit lamp', () => {
+  const r = read('fn/quick-render.js'), c = read('windowlit-card.js'), q = read('fn/quick-card.js'), white = [0xf4, 0xf8, 0xfd], night = [0x34, 0x40, 0x6a], own = Number(/"natt-sno": \{.*nightSnow: ([\d.]+)/.exec(r)[1]), other = Number(/_dygnGrad\?\.nightSnow \?\? ([\d.]+)\) \* this\._night/.exec(c)[1]);
+  const light = (t) => white.reduce((a, v, i) => a + v + (night[i] - v) * t, 0); assert.ok(light(own) > light(other) * 1.2, `${own} and ${other}`); assert.equal(r.match(/nightSnow: [\d.]/g).length, 1, 'only the night');
+  assert.match(q, /f\.endsWith\("-natt-sno"\) \? ";mix-blend-mode:lighten"/);
+});

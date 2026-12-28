@@ -47,3 +47,9 @@ test('a polytunnel and a party tent give a drift like a greenhouse, on the side 
     assert.ok(Math.sign(north.z) === Math.sign(glass.z) && Math.sign(south.z) === -Math.sign(north.z), `${type} ${north.z} ${south.z}`); assert.ok(north.top > glass.top * 0.7 && north.top < 0.45, `${type} ${north.top}, a greenhouse ${glass.top}`);
   }
 });
+
+test('while pictures are drawn the snow at home is left as it is, whatever snow the picture has', () => {
+  const { k, l, wind } = home({ items: HEDGE }), drive = wind(0), s = { state: 'snowy', attributes: { wind_bearing: 0 } }; k._withoutMotion = () => true; k._apply = () => {}; k._hass = { states: {} }; l.asksTo = 0; l.text = () => {}; l.moon = () => {};
+  k._lookPause = ''; k._snow_on = false; l.update(null, null, s); assert.equal(l.drive, drive); assert.equal(drive.visible, true, 'a green picture does not take the drifts away');
+  k._lookPause = null; l.update(null, null, s); assert.equal(l.drive.visible, false, 'at home they go when the snow does');
+});

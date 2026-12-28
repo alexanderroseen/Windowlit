@@ -1,3 +1,4 @@
+import { INSET, nextArrow } from "./row-layout.js";
 // The Rooms view: the same house as on Home, and beside it every room, the lit ones first. On a narrow card only the list is seen.
 // Below the rooms: the air in those that measure humidity or carbon dioxide, and behind each its day (dashboard-air.js, fetched only when a room has such a sensor).
 // A press on a room, in the list or in the house, opens the same room sheet: the one that belongs to the picture of the house (quick-room-sheet.js).
@@ -24,13 +25,13 @@ export const SETTLE_MS = 3e3, UNDO_MS = 12e3, ANSWER_MS = 8e3, ASK_MS = 20e3, LO
 const PIC_W = 60, PIC_H = 46;
 
 export const CSS = HOME_CSS + `
-  .home.rooms{position:relative}.rooms .rooms-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 0 0 16px}
-  .rooms .rooms-h{flex:none;display:flex;align-items:center;gap:12px;padding-right:16px}.rooms .rooms-h>div{flex:1;min-width:0}.rooms h1{margin:0;font-size:1.75rem;font-weight:600;line-height:1.15}.rooms .rooms-h p{margin:0;font-size:.9375rem;color:var(--d-dim)}
-  .rooms .rooms-l{container-type:inline-size;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 8px 0;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
+  .home.rooms{position:relative}.rooms .rooms-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 0 0 ${INSET}}
+  .rooms .rooms-h{flex:none;display:flex;align-items:center;gap:12px;padding-right:${INSET}}.rooms .rooms-h>div{flex:1;min-width:0}.rooms h1{margin:0;font-size:1.75rem;font-weight:600;line-height:1.15}.rooms .rooms-h p{margin:0;font-size:.9375rem;color:var(--d-dim)}
+  .rooms .rooms-l{container-type:inline-size;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 ${INSET} 8px 0;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
   .rooms h2{margin:16px 0 2px;font-size:.9375rem;font-weight:600;color:var(--d-dim)}.rooms ul{margin:0;padding:0;list-style:none}
   .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}
   .rooms .rm{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
-  .rooms .rm>span:last-child{flex:1;min-width:0}.rooms .rm b{display:block;font-weight:500;overflow-wrap:anywhere}.rooms .rm small{display:block;font-size:.9375rem;color:var(--d-dim)}
+  .rooms .rm>span.room-label{flex:1;min-width:0}.rooms .rm b{display:block;font-weight:500;overflow-wrap:anywhere}.rooms .rm small{display:block;font-size:.9375rem;color:var(--d-dim)}
   .rooms .pic{flex:none;position:relative;width:${PIC_W}px;height:${PIC_H}px;border-radius:10px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.rooms .pic img{position:absolute;max-width:none;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .rooms .sw{flex:none;width:52px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center}
   .rooms .sw i{position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:15px;border:2px solid var(--d-edge)}.rooms .sw i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--d-edge)}
@@ -38,7 +39,7 @@ export const CSS = HOME_CSS + `
   .lost .rooms .sw{opacity:.5}@media (prefers-reduced-motion:no-preference){.rooms .sw i::after{transition:left .15s ease-out}}
   .big .rooms .pic{display:none}
   .rooms .rooms-l .none{display:none}.narrow .rooms .rooms-l .none{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px 0}.narrow .rooms .rooms-l .none+.wait{display:none}   /* on a phone the frame of the house is not seen: the list says it */
-  .low .rooms .rooms-c{padding:8px 0 0 12px}
+  .low .rooms .rooms-c{padding:8px 0 0 ${INSET}}
   .narrow .home.rooms .right{display:block}.narrow .rooms .rooms-c{display:block;padding:0;background:none;border-radius:0}.narrow .rooms .rooms-h{padding:0}.narrow .rooms .rooms-l{overflow:visible;padding:0}
   .narrow .home.rooms .left{display:block;position:absolute;left:0;top:0;width:100%;height:300px;overflow:hidden;visibility:hidden;pointer-events:none}.narrow .home.rooms .house{height:max(480px,calc(var(--d-w,390px)*1.2));min-height:0;max-height:none}.narrow .rooms .left>:not(.house){display:none}
 `;
@@ -161,7 +162,7 @@ export function headHtml(h, S, lost = 0) {
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));
   const row = (id) => { const l = by.get(id), on = S.shown(l), busy = S.pending.has(id);
-    return `<li><button type="button" class="rm" data-room="${esc(id)}" aria-haspopup="dialog">${thumb(l, pic)}<span><b>${esc(l.name)}</b><small>${phrases(lineText(h, l))}</small></span></button>${l.usable.length ? `<button type="button" class="sw" role="switch" data-sw="${esc(id)}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${busy ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</li>`; };
+    return `<li><button type="button" class="rm" data-room="${esc(id)}" aria-haspopup="dialog">${thumb(l, pic)}<span class="room-label"><b>${esc(l.name)}</b><small>${phrases(lineText(h, l))}</small></span>${nextArrow()}</button>${l.usable.length ? `<button type="button" class="sw" role="switch" data-sw="${esc(id)}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${busy ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</li>`; };
   return GROUPS.filter(([g]) => S.order[g].length).map(([g, name]) => `<h2>${esc(t(h, name))}</h2><ul>${S.order[g].map(row).join("")}</ul>`).join("");
 }
 

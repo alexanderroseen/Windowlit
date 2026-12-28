@@ -1256,10 +1256,13 @@ class SgHouse3d extends HTMLElement {
     }
   }
 
+  // The round pools under the lamps outside are the light of a screen without a counted one (light-map.js). With both, each lamp also was a pale disc on the lawn, cut off where the drive lies higher.
+  _showPools() { const counted = !!this._ljk?.mesh.outdoor?.visible; for (const u of this._outdoor || []) if (u.pole) u.pole.visible = !counted && u.pm.opacity > 0.01; }
   _poleVision() {
 
     for (const u of this._outdoor || []) if (u.vm) u.vm.opacity = u.br * 0.4 * (this._night || 0) * (1 - Math.min(1, this._e * 2));
-    for (const u of this._outdoor || []) if (u.pole) { u.pm.opacity = u.br * 0.5 * (this._night || 0) * (1 - Math.min(1, this._e * 2)); u.pole.visible = u.pm.opacity > 0.01; }
+    for (const u of this._outdoor || []) if (u.pole) u.pm.opacity = u.br * 0.5 * (this._night || 0) * (1 - Math.min(1, this._e * 2));
+    this._showPools();
     for (const p of this._polar || []) {
       const s = p.room.strength || 0;
       p.m.opacity = s * 0.55 * (this._night || 0) * (1 - Math.min(1, this._e * 2));
@@ -1587,11 +1590,11 @@ class SgHouse3d extends HTMLElement {
     for (const r of lit) { const k = r.light.join(); if (!sett.has(k)) { sett.add(k); unique.push(r); } }
     this._lampLight(st, unique);
 
-    const nightSnow = 0.62 * this._night;
+    const nightSnow = (this._dygnGrad?.nightSnow ?? 0.62) * this._night;
     const bare = this._snow_on && clearing() ? clearedOnes(this, this._snow.map((s) => s.n).filter(Boolean)) : null;   // a driveway that is cleared keeps its own colour
     for (const s of this._snow) {
       if (this._snow_on && !bare?.has(s.n)) s.m.color.copy(s.snow).lerp(NIGHT_SNOW, nightSnow);
-      else { s.m.color.copy(s.m.userData.baseColor); if (this._frostF) s.m.color.lerp(FROST, this._frostF).lerp(NIGHT_SNOW, nightSnow * this._frostF); }
+      else { s.m.color.copy(s.m.userData.baseColor); if (this._frostF && this._lookPause == null) s.m.color.lerp(FROST, this._frostF).lerp(NIGHT_SNOW, nightSnow * this._frostF); }
       if (s.gray && !this._snow_on) s.m.color.offsetHSL(0, -1, 0);
     }
     if (this._snow_on && this._scen5 && this._scen5.groundSync) this._scen5.groundSync();
