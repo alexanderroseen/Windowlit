@@ -10,7 +10,7 @@ const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel
 const NOT_WITH = {
   sg_vaxter: "The plant registry (names, varieties, care) – owned by the plant list and the garden map. The plants' positions are in lagring.sg_vaxt_pos.",
   sg_hus_skarmar: "Feature choices per screen – they belong to the screens, not the house.",
-  settings: "The household's and screens' choices (Is everything OK, functions and profiles per screen, drafts in Plan) – remain in the source.",
+  settings: "The household's and screens' choices (Is everything OK, functions and profiles per screen, drafts in Design) – remain in the source.",
   condition: "Live state (on/off, temperatures, locked/unlocked) and control – requires a data source (HA).",
   geometry: "The 3D model itself – found in the .glb file (hus.glb).",
 };

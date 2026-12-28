@@ -33,7 +33,7 @@ A house with several floors has a button for each floor, one for **All floors ap
 
 **Outside** is seen from low down, with the sky above the roof. The sky follows the weather: rain and clouds make it grey, and in fog the street disappears. In a thunderstorm it lights up softly now and then, never with reduced motion. The first time you open an example home on a screen, its lights come on room by room. Touch the picture to skip it.
 
-Beside the picture, or below it on a phone, are the tabs **Control**, **Check**, **Explore** and **Plan**. The gear is **Settings**. **Hide the panel** gives the house the whole space.
+Beside the picture, or below it on a phone, are the tabs **Control**, **Check**, **Explore** and **Design**. The gear is **Settings**. **Hide the panel** gives the house the whole space.
 
 ### On a phone
 
@@ -250,7 +250,7 @@ With reduced motion the line is still and has an arrow. With low picture quality
 
 ## Change the home
 
-The tools are under **Plan** and need an administrator.
+The tools are under **Design** and need an administrator.
 
 | Tool | Read more |
 |---|---|

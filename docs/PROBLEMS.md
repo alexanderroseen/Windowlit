@@ -14,10 +14,10 @@ First of all: after an update, restart Home Assistant and reload the page.
 
 1. Does it work in Home Assistant itself?
 2. Does it have an area? **Explore → Things without a room** [lists what has none](3D-VIEW.md#things-without-a-room). Windowlit uses the area of the entity first, then the area of its device.
-3. Is that area linked to a room? Look under **Plan → Draw the house → Rooms**.
+3. Is that area linked to a room? Look under **Design → Draw the house → Rooms**.
 4. Reload the page.
 
-A light that is there but in the wrong place is moved with **Plan → Move**. Is it in the wrong room? Tap it and choose **Change room …**.
+A light that is there but in the wrong place is moved with **Design → Move**. Is it in the wrong room? Tap it and choose **Change room …**.
 
 ## I cannot change anything
 
@@ -47,9 +47,9 @@ Windowlit chooses the weather, the lock, the car and other devices by itself. It
 
 ## I want to go back
 
-- **Before a large change:** save the drawing with **Save as file**, and the home with **Plan → File and export → Download the twin file (.json)**.
+- **Before a large change:** save the drawing with **Save as file**, and the home with **Design → File and export → Download the twin file (.json)**.
 - **After it:** load the file again in the same place. You see what will move before anything is changed.
-- **One change:** **Plan → File and export → Undo changes** lists the latest ones, from every screen.
+- **One change:** **Design → File and export → Undo changes** lists the latest ones, from every screen.
 - Everything is also part of a normal Home Assistant backup.
 - **An earlier version of Windowlit:** install it and restart Home Assistant from its own menu. If you use **Save only what changed**, that restart writes the latest changes into your home, so the earlier version has them too. After a power cut, let Home Assistant start once before you change the version.
 - **You put back `/config/.storage/windowlit` by hand:** stop Home Assistant first, and put back `windowlit.changes` from the same backup too. If the backup has none, delete the one that is there. Otherwise the latest changes can be made again on top of the file you put back.

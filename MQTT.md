@@ -89,7 +89,37 @@ mqtt:
 
 If Home Assistant is opened with `https://`, the browser blocks `ws://`. Use `wss://`: put TLS on the listener or a proxy in front of it.
 
-The row at the top of the card shows the connection. To place devices in rooms, an administrator opens **Plan → File and export** and chooses **Rooms for the devices…**.
+The row at the top of the card shows the connection. To place devices in rooms, an administrator opens **Design → File and export** and chooses **Rooms for the devices…**.
+
+### First check with one Zigbee2MQTT light
+
+Start with one light that you can switch at the wall. Keep the screen in view-only mode for this check.
+
+1. Open Zigbee2MQTT and find the light under **Devices**. Write down its friendly name. In the Zigbee2MQTT settings, enable Home Assistant discovery. Check the MQTT base topic and discovery prefix against the table above. Save and restart Zigbee2MQTT if prompted.
+2. Use a single name such as `desk_lamp`. A slash in `study/desk` makes two topic levels. Windowlit listens to `zigbee2mqtt/+`, where `+` matches one level, so it can miss the state even when discovery found the light. The control path also rejects `+`, `#` and the reserved name `bridge`. To rename a device, edit its friendly name in Zigbee2MQTT, save it and update any rules, bridge topics and permissions that use the old name.
+3. Switch the light on and off using its normal controls. If you have an MQTT topic viewer on the second broker, look for a discovery message under `homeassistant/light/` ending in `/config`. Its `state_topic` should match the topic carrying the light's state, for example `zigbee2mqtt/desk_lamp`. For a JSON light, look for `{"state":"ON"}` or `{"state":"OFF"}`. Reload the screen and compare.
+4. If the light only gets a state after you switch it, enable retained state messages for that device in Zigbee2MQTT (`retain: true`). Switch it again, reconnect the screen and check for the last reading before touching the light. A retained reading is the last value sent. It does not prove that the device is online. Never retain a command on a `/set` topic.
+
+### Many devices go missing at startup
+
+The card asks for discovery and states together. If the second broker logs dropped messages during this burst, check its queue limit. This setting belongs to Mosquitto. It cannot restore a state that was never published.
+
+1. On the machine running the **second broker**, open the configuration folder from section 1. Copy `windowlit.conf` to a backup outside that folder. Open the original in a plain text editor with permission to save it. If somebody else manages the broker, give them these steps.
+2. Search the main Mosquitto configuration and its included files for `max_queued_messages`. Change the existing line if present. Otherwise add this line above the first `listener` in `windowlit.conf`. Use a space between the name and number.
+
+   ```text
+   max_queued_messages 10000
+   ```
+
+3. Save, restart the second broker and check its log. If it cannot start, restore the original file and restart it. Reconnect one screen and repeat the light check. A larger queue can use more memory. The screen subscribes at QoS 0, so a queue limit alone cannot guarantee delivery. If readings still go missing, check the retained messages and permissions on the second broker.
+
+### Lights only available with Home Assistant
+
+In **Check**, this count compares the light IDs assigned to rooms with the IDs the MQTT card knows. Each missing ID counts once. A light with an ID but an unknown or unavailable state is already in the list and does not count as missing.
+
+1. Find the missing light in Home Assistant and note its entity ID, for example `light.desk_lamp`.
+2. Check whether Zigbee2MQTT publishes discovery for it and whether the second broker receives it. Compare the ID with the one used by the MQTT card. A different ID can also explain the count. Check saved room assignments before changing anything.
+3. For a light supplied only by another Home Assistant integration, use the normal Home Assistant card. Enabling MQTT control or increasing the queue will not add that light.
 
 ### In the sidebar
 

@@ -2150,7 +2150,7 @@
     "sensor"
    ],
    "modeKey": "floor",
-   "template": "front",
+   "template": "integrated",
    "search": [
     "diskmaskin"
    ],

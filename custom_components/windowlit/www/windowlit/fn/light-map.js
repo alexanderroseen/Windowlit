@@ -39,12 +39,15 @@ export function obstacleMap(data, k, floor) {
 // What the light outside falls on where it is not the ground: a deck, a stair, a patio. Height over the level of the ground in each square, 0 = no deck. On a slope a deck in a hollow is below 0.
 // Only what is flat and large enough to stand on counts. A table on the deck is an obstacle, not a floor.
 const FLAT_M2 = 3, STEP_M2 = 0.3, HIGHEST = 1.2;   // a step along a deck is narrow, but the lamps in the edge above shine on it
+const CAR = /^bilg?_/;   // the flat underside of a car is large enough, but the light under it lies on the drive
 const DECK = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i;
+/** Is the point in a room that the sheet outside leaves out? Its floor and foundation are no deck: lifted to them, the light before a garage door looked like a high slab. */
+const inRoom = (rooms, x, z) => !!rooms && rooms.some((m) => x > m[0] - 0.02 && x < m[2] + 0.02 && z > m[1] - 0.02 && z < m[3] + 0.02);
 export function deckMap(data, k, ground) {
   const top = new Float32Array(k.nx * k.nz), hill = slopes(data), [low, high] = hill ? span(data) : [0, 0], rise = hill && new Float32Array(k.nx * k.nz).fill(NaN); let any = false;
   const stands = (q, i, j, y) => { if (Number.isNaN(rise[q])) rise[q] = groundRise(data, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step); return y - rise[q] >= 0.04 && y - rise[q] <= HIGHEST; };
   for (const o of data.object || []) {
-    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
+    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || CAR.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       const P = part.p, I = part.i, flat = new Map();
       for (let t = 0; t < I.length; t += 3) {
@@ -54,12 +57,12 @@ export function deckMap(data, k, ground) {
         const key = Math.round(y * 20), f = flat.get(key) || flat.set(key, { m2: 0, tri: [] }).get(key); f.m2 += m2; f.tri.push([a, b, c, y]);
       }
       for (const f of flat.values()) {
-        if (f.m2 < (DECK.test(o.n || "") ? STEP_M2 : FLAT_M2)) continue; any = true;
+        if (f.m2 < (DECK.test(o.n || "") ? STEP_M2 : FLAT_M2)) continue;
         for (const [a, b, c, y] of f.tri) {
           const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2])), n = Math.min(200, Math.max(1, Math.ceil(l / (k.step * 0.7))));
           for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
-            const w = n - u - v, i = Math.floor(((a[0] * u + b[0] * v + c[0] * w) / n - k.x0) / k.step), j = Math.floor(((a[2] * u + b[2] * v + c[2] * w) / n - k.z0) / k.step);
-            if (i < 0 || j < 0 || i >= k.nx || j >= k.nz) continue;
+            const w = n - u - v, x = (a[0] * u + b[0] * v + c[0] * w) / n, z = (a[2] * u + b[2] * v + c[2] * w) / n, i = Math.floor((x - k.x0) / k.step), j = Math.floor((z - k.z0) / k.step);
+            if (i < 0 || j < 0 || i >= k.nx || j >= k.nz || inRoom(k.except, x, z)) continue; any = true;
             const q = j * k.nx + i; if ((!top[q] || y > top[q]) && (!hill || stands(q, i, j, y))) top[q] = y || 1e-6;
           }
         }
@@ -260,7 +263,7 @@ export class LightMap {
       }
       if (!this._deck || this._deck.d !== this.k._data || this._deck.keyName !== keyName) {
         const fine = deckSheet(out, outdoor); this._deck = { d: this.k._data, keyName, map: fine };
-        if (fine) { fine.top = deckMap(this.k._data, fine, fine.y); this._deck.occ = obstacleMap(this.k._data, fine, fine.y); }
+        if (fine) { fine.except = room; fine.top = deckMap(this.k._data, fine, fine.y); this._deck.occ = obstacleMap(this.k._data, fine, fine.y); }
       }
       if (this._deck.map) maps.push({ ...this._deck.map, except: room, ...(this.k._lightShadow !== false ? { occ: this._deck.occ } : {}) });
     }
@@ -322,12 +325,13 @@ export class LightMap {
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).setZ(0); m.localToWorld(v);
       const rise = hill ? groundRise(this.k._data, v.x, v.z) : 0; r.set(v.setY(y0 + rise + 1.55), n.set(0, -1, 0));
-      const h = rayHits(r, surfaces).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
+      const h = rayHits(r, surfaces).find((h) => h.face && !inRoom(k && k.except, h.point.x, h.point.z) && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
       P.setZ(i, Math.max(rise, h ? h.point.y - y0 : rise, k ? deckNear(k, v.x, v.z, m.scale.x / m.geometry.parameters.widthSegments, 0.6, hill && this.k._data) : rise));
     }
     P.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
   _away(m) { m.removeFromParent(); m.userData.boards?.dispose(); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
-  hide() { for (const m of Object.values(this.mesh)) m.visible = false; this.keyName = ""; }
+  /** Also drops what is on its way: an answer that came after this lit the ground again. */
+  hide() { clearTimeout(this.time); if (this.k.getAttribute?.("data-ljuskarta") === "raknar") this.k.setAttribute("data-ljuskarta", "klar"); this.nr++; for (const m of Object.values(this.mesh)) m.visible = false; this.keyName = ""; }
   close() { for (const m of Object.values(this.mesh)) this._away(m); this.mesh = {}; if (this.w) this.w.terminate(); }
 }

@@ -541,7 +541,7 @@ export default {
   stop() {
     if (this.cellOfGrp) { this.k._scen.remove(this.cellOfGrp); this.cellOfGrp = null; }
     clearTimeout(this.stm); if (!this.k) return;
-    if (this.spT) { clearTimeout(this.spT); if (this.admin && this.last && !this.readError) { const k = this.k; this.writeDraft(k).catch((e) => k._error("Plan (save)", e)); } }
+    if (this.spT) { clearTimeout(this.spT); if (this.admin && this.last && !this.readError) { const k = this.k; this.writeDraft(k).catch((e) => k._error("Design (save)", e)); } }
     this.drag = null; const c = this.k._canvas, L = this.listening || {};
     if (c) { c.removeEventListener("pointerdown", L.downward, { capture: true }); c.removeEventListener("pointermove", L.move, { capture: true }); c.removeEventListener("pointerup", L.up, { capture: true }); c.removeEventListener("pointercancel", L.up, { capture: true }); c.removeEventListener("keydown", L.tang, { capture: true }); }
     if (this.k._pressHook === this.hook) this.k._pressHook = null;

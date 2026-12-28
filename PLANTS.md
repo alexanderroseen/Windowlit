@@ -26,7 +26,7 @@ Plants live in two storage keys: the list (`sg_vaxter`) and the positions in met
 
 ## Plant string lights
 
-Open **Plan → Plant string lights** in the 3D card.
+Open **Design → Plant string lights** in the 3D card.
 ![A light string in the maple of the garden: the tree and the light are chosen under Plant string lights](images/plant-string-lights.webp)
 
 Pick a plant or tree, expand **Place or change a string**, choose a light entity

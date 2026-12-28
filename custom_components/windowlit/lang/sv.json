@@ -11291,5 +11291,18 @@
 "heavy rain": "mycket regn",
 "light snow": "lätt snö",
 "snow": "snö",
-"heavy snow": "mycket snö"
+"heavy snow": "mycket snö",
+"Design": "Planera",
+"The household's and screens' choices (Is everything OK, functions and profiles per screen, drafts in Design) – remain in the source.": "Hushållets och skärmarnas val (Är allt OK, funktioner och profiler per skärm, utkast i Planera) – ligger kvar i källan.",
+"Design (save)": "Planera (spara)",
+"Drafts in Design": "Utkast i Planera",
+"This is an example home with made-up lights. Choose Design → Draw the house to draw your own.": "Det här är ett exempelhem med påhittade lampor. Välj Planera → Rita huset för att rita ditt eget.",
+"No rooms yet. Open Design and choose Draw the house.": "Inga rum än. Öppna Planera och välj Rita huset.",
+"In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Design → Rethink.": "I 3D: rött med kryss = ingen sensor ser det, grönt med prick = en sensor ser det, cyan med ring = bara en planerad sensor ser det. Lägg till planerade sensorer under Planera → Tänk om.",
+"A lamp needs review. The surface it was on no longer exists ({a}). Choose Design → Move lights.": "En lampa behöver ses över. Ytan den satt på finns inte längre ({a}). Välj Flytta → Lampor.",
+"{n} lamps need review. The surface they were on no longer exists ({a}). Choose Design → Move lights.": "{n} lampor behöver ses över. Ytan de satt på finns inte längre ({a}). Välj Flytta → Lampor.",
+"Do you want to furnish it now? You can do it later too: Design → Add.": "Vill du inreda det nu? Du kan också göra det senare: Planera → Lägg till.",
+"Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Design → File and export.": "Spara huset som 3D-fil (.glb), ritning med mått eller tvillingfil (.json) under Planera → Fil och export.",
+"The editor could not be filled in with this version of Home Assistant. The YAML is under Design → Automation in the 3D view.": "Redigeraren gick inte att fylla i med den här versionen av Home Assistant. YAML-texten finns under Planera → Automation i 3D-vyn.",
+"Tap a motion sensor, a door or a button in the house and then a light: the automation editor of Home Assistant opens, filled in. Also with two lists. Nothing is saved until you save there. Found under Design → Automation.": "Tryck på en rörelsesensor, en dörr eller en knapp i huset och sedan på en lampa: Home Assistants automationsredigerare öppnas ifylld. Går också att välja i två listor. Inget sparas förrän du sparar där. Finns under Planera → Automation."
 }

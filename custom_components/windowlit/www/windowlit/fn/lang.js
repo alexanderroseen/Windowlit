@@ -104,7 +104,7 @@ const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are hom
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
 const LAMP = { "Unauthorized": "your Home Assistant account may not do this", "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe",
-  "Plan (view)": "Plan",   // the home from above. The page where something is planned has the same name in English
+  "Plan (view)": "Plan",   // the overhead view, separate from the Design tab and the apartment floor selector
   // Swedish has one word for a lamp and another for a freezer. English says Turn on and Turn off for both, as Home Assistant does.
   "Switched off": "Turned off",
   "Switch on": "Turn on",

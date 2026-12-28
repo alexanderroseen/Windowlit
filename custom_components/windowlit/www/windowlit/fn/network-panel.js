@@ -42,7 +42,7 @@ class NetworkPanel {
     if (p.hidden) return;
     if (!this.turnedOn()) { this.leave(); return; }
     if (this.home) return;
-    if (!k._sheet || p.closest(".sglan-inre")) return;   // Plan, Network has the panel in it: a sheet of its own would close Plan, and the network with it
+    if (!k._sheet || p.closest(".sglan-inre")) return;   // Design, Network has the panel in it: a sheet of its own would close Design, and the network with it
     const v = k._sheet.v;
     if (v && v.id === "layer") {
       p.hidden = true; this.waiting = true;

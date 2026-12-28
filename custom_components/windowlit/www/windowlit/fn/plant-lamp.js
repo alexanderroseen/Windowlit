@@ -89,7 +89,7 @@ export function kept(k, key, d, half = 0, at = null) {
   return standAt(P, v, no) || { x: r2(x), z: r2(z), aimDir: turn(v + 180) };
 }
 
-/* ---- a lamp that Home Assistant has, or that the house has outdoors: Plan → Move → Lamps ---- */
+/* ---- a lamp that Home Assistant has, or that the house has outdoors: Design → Move → Lamps ---- */
 const at = (L) => ({ x: L.c0.x + L.meshes[0].position.x, z: L.c0.z + L.meshes[0].position.z });
 /** "spot", "string" or null. A lamp on a pole, on a wall or in a ceiling lights no plant from below, and a row of ground lights is not wound round anything. */
 export function kindOf(k, id) {

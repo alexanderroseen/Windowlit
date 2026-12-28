@@ -341,7 +341,7 @@ class Lamps3d {
     this._lampDone = true; this._slingFollow(); this._lampTracking((m) => m.read(this));
     const n = this._lampSesOver.length;
     if (n && this.isAdmin()) {
-      this._message(say(n === 1 ? "A lamp needs review. The surface it was on no longer exists ({a}). Choose Plan → Move lights." : "{n} lamps need review. The surface they were on no longer exists ({a}). Choose Plan → Move lights.", { n, a: this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ") + (n > 3 ? " …" : "") }));
+      this._message(say(n === 1 ? "A lamp needs review. The surface it was on no longer exists ({a}). Choose Design → Move lights." : "{n} lamps need review. The surface they were on no longer exists ({a}). Choose Design → Move lights.", { n, a: this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ") + (n > 3 ? " …" : "") }));
       clearTimeout(this._lampSoT); this._lampSoT = setTimeout(() => this._message(""), 8000);
     }
     this._drawNow();

@@ -59,7 +59,8 @@ export default {
   },
   departures(h, id = this.k._config.bus || (this.o && this.o.sensor)) {
     const s = id && h && h.states && h.states[id];
-    if (!s || ["unavailable", "unknown"].includes(s.state)) return null;
+    if (!s || s.state === "unavailable") return null;
+    if (s.state === "unknown") return [];   // it answers, but nothing leaves within the time it looks ahead
     const a = s.attributes, itemList = Array.isArray(a.upcoming) && a.upcoming.length ? a.upcoming : [a];
     return itemList.map((x) => ({ line: x.line, against: x.direction || x.destination, plan: timeOf(x.scheduled_time), time: timeOf(x.expected_time || x.scheduled_time),
       realtime: !!x.real_time, later: Math.round(Number(x.delay_minutes != null ? x.delay_minutes : (x.delay || 0) / 60)) || 0, setting: !!x.canceled })).filter((x) => x.time);

@@ -50,13 +50,25 @@ test('under the 3D card there is no second compass, and no sign where the card h
   assert.match(render(h, [r], { W: 400, H: 400 }), /kompass/); const html = render(h, [r], { W: 400, H: 400, compass: false, taken: [[150, 150, 250, 250]] }); assert.doesNotMatch(html, /kompass/); assert.doesNotMatch(html, /<text x="200" y="20/);
   assert.match(layer.toString(), /compass/); assert.deepEqual(sizeOf(Math.min(844, 280 * 1.5), false), [4, 2.5], 'a phone lying down has the small dots');
 });
-test('the view is called Plan, and the page where something is planned keeps its own word', async () => {
+test('the view is called Plan, and the Design tab is still Planera in Swedish', async () => {
   const file = ['../custom_components/windowlit/lang/sv.json', '../../lang/sv.json'].map((f) => new URL(f, import.meta.url)).find((f) => existsSync(f)), sv = JSON.parse(readFileSync(file, 'utf8')), { t } = await import(F + 'lang.js'), { ROWS } = await import(F + 'phone-view.js');
-  assert.equal(sv['Plan (view)'], 'Plan'); assert.equal(sv.Plan, 'Planera'); assert.equal(t({ language: 'en' }, 'Plan (view)'), 'Plan');
+  assert.equal(sv['Plan (view)'], 'Plan'); assert.equal(sv.Design, 'Planera');
+  assert.match(read('fn/mode-bar.js'), /planera: "Design"/);
+  assert.match(read('fn/planning-sheet.js'), /super\(k, "planera", "Design"\)/);
+  assert.match(read('functions.js'), /id: "planera", nameLabel: "Design"/); assert.equal(t({ language: 'en' }, 'Plan (view)'), 'Plan');
   assert.match(read('windowlit-card.js'), /class="io v2d"[^>]*data-word="Plan \(view\)">Plan</); assert.equal(ROWS.find((r) => r[0] === '.v2d')[1], 'Plan (view)');
   for (const f of ['windowlit-card.js', 'fn/drawing2d.js', 'fn/phone-view.js']) assert.doesNotMatch(read(f), /[">]2D\b|2D plan"/);
 });
 test('the 3D card has the same two choices as the quick card, shown until they are turned off', async () => {
   const { house3dForm } = await import(F + 'editor.js'), form = house3dForm(), quick = read('fn/quick-editor.js');
   for (const n of ['lamp_dots', 'room_signs']) { const s = form.schema.find((x) => x.name === n); assert.deepEqual(s.selector, { boolean: {} }); assert.equal(s.default, true); assert.ok(quick.includes(`${n}: "${form.computeLabel(s)}"`)); }
+});
+
+test('both inert plan layers give the canvas full names even without a visible sign', () => {
+  const room = [{ nameLabel: 'A very long room name' }, { nameLabel: 'WC' }];
+  const layer = Object.assign(Object.create(P.PlanSigns.prototype), { el: { hidden: false }, file: { room },
+    k: { _plan2d: { floor: { card: { _L: { room } } } } } });
+  assert.deepEqual(layer.names, ['A very long room name', 'WC']);
+  layer.el.hidden = true;
+  assert.deepEqual(layer.names, ['A very long room name', 'WC']);
 });

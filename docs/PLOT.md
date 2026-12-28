@@ -1,6 +1,6 @@
 # The plot
 
-Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and trees. Open **Plan → Draw the house** and choose the step **The plot**. An apartment has no plot.
+Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and trees. Open **Design → Draw the house** and choose the step **The plot**. An apartment has no plot.
 
 ![The step The plot: the lawn, the drive, the deck and the trees round the house, and the list of everything on the plot](../images/plot.webp)
 
@@ -43,7 +43,7 @@ When snow lies on the ground, the driveway and the paths to the doors are shown 
 
 ## A deck
 
-A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Plan → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
+A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Design → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
 
 ## A kerb
 
@@ -74,14 +74,14 @@ If the ground outside looks empty, see **Layers → With the neighbourhood** in 
 
 A garden spotlight lights the tree or shrub it stands by. Place **Hue Lily outdoor spotlight** or another outdoor spotlight within three metres of it, and turn it towards the tree if there are several.
 
-Let go of a lamp over a plant to do it in one go. It works for a tree, a bush, a plant in a bed and one in a pot, both in **Plan → Move → Lights** and with a lamp from the catalogue.
+Let go of a lamp over a plant to do it in one go. It works for a tree, a bush, a plant in a bed and one in a pot, both in **Design → Move → Lights** and with a lamp from the catalogue.
 
 - A spotlight on the ground stands beside the plant, turned to the middle of it. How far away and how much upwards comes from the size of the plant. It never ends up in a wall, and it follows when the plant is moved. Drag it once more to move it a little.
 - A light string or a strip goes round the plant, as under [Plant string lights](../PLANTS.md#plant-string-lights). Drag its mark away to take it off again. One from the catalogue has to be connected to its lamp first.
 - One **Undo** takes it back. Hold the Alt key while you let go to put the lamp exactly where it is.
 - **Without dragging:** tap the lamp and choose **Follow a plant**, then **Put it beside the plant, turned to it**. For a lamp from the catalogue, choose the plant under **Light a plant** or **Wind it round a plant**.
 
-A string light or a light strip can follow what is there. Open **Plan → Move**, choose **Lights**, tap the lamp and choose **Change the shape**.
+A string light or a light strip can follow what is there. Open **Design → Move**, choose **Lights**, tap the lamp and choose **Change the shape**.
 
 - **Round the whole roof** lays it along the eaves of the nearest roof, a shed or a patio roof too. **Round the whole deck** and **Round the nearest door or window** do the same there. One **Undo** takes it back.
 - **Draw along an edge** shows every eaves, railing and edge of a deck as a line in the picture. Press on one of them and drag along it: the string goes round the corners by itself. You can also tap where it starts and then where it ends. Beside the lines you turn the picture as usual.

@@ -8,7 +8,7 @@ Have you, or an AI assistant, built the whole house in Blender or another progra
 - Name the rooms like the areas in Home Assistant, or put the names in the file (below). Save, and the house is on all screens.
 - **Use the drawn walls** takes the model away and leaves the rooms.
 
-Not included: animations, normal maps and compressed files (Draco, Meshopt, KTX2). A lamp with the custom property `ha_entity` (for example `light.kitchen`) gets its place from the model when you save, if it has none already. Other lamps are placed under **Plan → Move → Lights**. Snow is not drawn on the roof of the model.
+Not included: animations, normal maps and compressed files (Draco, Meshopt, KTX2). A lamp with the custom property `ha_entity` (for example `light.kitchen`) gets its place from the model when you save, if it has none already. Other lamps are placed under **Design → Move → Lights**. Snow is not drawn on the roof of the model.
 
 Doors, windows, garage doors and blinds follow Home Assistant when they are objects of their own with `ha_entity`, a `binary_sensor`, a `cover` or a `lock`:
 

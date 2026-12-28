@@ -127,11 +127,12 @@ export class ControlPanel {
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
     const outside = new Set(outsideLamps(k)), out = [...outside].filter((e) => k._on(e) && !isLit.some((x) => x.p.includes(e))).length;   // the same lamps as beside Control, each told once
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
-    const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, out, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
+    const input = { alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, out, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h };
+    const B = story(input), spoken = isLit.length ? story({ ...input, includeLights: true }) : B;
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
     if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
-    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
   rooms(L) {
@@ -158,10 +159,9 @@ export class ControlPanel {
     if (this.hk && this.hk.active()) return this.hk.html() + roomTitle;
     const says = (...type) => L.need.filter((p) => type.includes(p.type)).length;
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
-    const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0], busy = L.B.level === "isOpen" || L.B.level === "battery";
-    const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, L.out ? "Off indoors" : "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
-    const room = L.B.level === "lamps" && L.isLit.length === 1 && L.isLit[0].g;   // "The light is lit in the kitchen" leads there; with several rooms the rows below do
-    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${room ? `<button type="button" class="txt" data-b="room" data-g="${esc(room.id)}" data-key="m-room">${L.B.sentence}${icon("pil-h", { cls: "chev" })}</button>` : L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
+    const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0];
+    const under = [L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
+    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
       const n = esc(p.keyName);
       const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() }) : "";
@@ -231,7 +231,7 @@ export class ControlPanel {
     this.L = L; this.tellPhone();
     // Locks, alarm and other warnings matter even before any room is drawn.
     const hint = groups.length ? "" : `<p role="status">${esc(T(k._hass, k._hass.user?.is_admin
-      ? "No rooms yet. Open Plan and choose Draw the house." : "No rooms yet. Ask an administrator to draw the house."))}</p>`;
+      ? "No rooms yet. Open Design and choose Draw the house." : "No rooms yet. Ask an administrator to draw the house."))}</p>`;
     const html = hint + this.html(L); this.rooms(L); this.speak(L); if (html === this.html_) return;
     const a = k.shadowRoot.activeElement, keyName = a && this.el.contains(a) && a.dataset ? a.dataset.key : null;
     this.html_ = html; this.el.innerHTML = html;
@@ -244,7 +244,7 @@ export class ControlPanel {
   speak(L) {
     if (!this.teller) return;
     const step = this.hk && this.hk.active() && /<(div|p)[^>]* data-say>([\s\S]*?)<\/\1>/.exec(this.hk.html());
-    if (step) { const text = plain(step[2]); this.teller.tell(`check:${text}`, text, true); } else this.teller.tell(levelKey(L.B), plain(L.B.sentence));
+    if (step) { const text = plain(step[2]); this.teller.tell(`check:${text}`, text, true); } else { const message = L.spoken?.level === "lamps" ? L.spoken : L.B; this.teller.tell(levelKey(message), plain(message.sentence)); }
   }
 
   // Beside the picture the panel scrolls by itself; the step can lie above what is shown of it.

@@ -105,6 +105,8 @@ class RainViewer:
         d = json.loads(await get("https://api.rainviewer.com/public/weather-maps.json"))
         if not str(d["host"]).startswith("https://tilecache.rainviewer.com"):
             raise ValueError("the pictures have moved")
+        if not d["radar"]["past"]:
+            raise ValueError("no pictures")
         return [(int(f["time"]), d["host"] + f["path"]) for f in reversed(d["radar"]["past"][-4:])]
 
     async def picture(self, get, np, run, where, lat, lon, z):
@@ -133,7 +135,7 @@ def choose(choice, country, z):
 def chosen(data):
     """What the user has chosen on the map: a source, "off" or "auto"."""
     value = data.get("radar") if isinstance(data, dict) else None
-    return value if value == "off" or value in SOURCES else "auto"
+    return value if isinstance(value, str) and (value == "off" or value in SOURCES) else "auto"
 
 
 class AreaWeather:
@@ -146,6 +148,7 @@ class AreaWeather:
     def _moved(self):
         here = self.place()
         if here != self.here:       # another place or another source: nothing that is kept is about it
+            self.flashes = []
             self.frames, self.tried, self.failed, self.home_kept, self.here = {}, {}, {}, None, here
         return here
 
@@ -155,7 +158,10 @@ class AreaWeather:
         source = choose(choice, country, z)
         if not source:
             return None, []
+        requests = self.tried
         async with self.locks.setdefault(source.key, asyncio.Lock()):
+            if requests is not self.tried:
+                return None, []
             now, have = self.clock(), self.frames.setdefault((source.key, z), {})
             newest = max(have, default=0)
             wait = AGAIN_SECONDS if self.failed.get(source.key) or now - newest > source.every * 2 else source.every
@@ -163,8 +169,12 @@ class AreaWeather:
                 self.tried[source.key, z] = now
                 try:
                     await self._fetch(source, z, have, most, lat, lon)
+                    if requests is not self.tried:
+                        return None, []
                     self.failed.pop(source.key, None)
                 except Exception as e:  # the card says that the radar does not answer, and shows how old the picture is
+                    if requests is not self.tried:
+                        return None, []
                     self.failed.setdefault(source.key, now)
                     _LOGGER.debug("The radar %s did not answer: %s", source.name, e or type(e).__name__)
             for t in [t for t in have if now - t > KEEP_SECONDS and t != max(have)]:
@@ -173,6 +183,7 @@ class AreaWeather:
 
     async def _fetch(self, source, z, have, most, lat, lon):
         import numpy as np
+        frames, tried, here = self.frames, self.tried, self.here
         times = await source.times(self.get, self.clock())
         wanted = times[:most]
         if not source.light:        # several MB each: the newest and the one half an hour before it tell which way it goes
@@ -193,9 +204,9 @@ class AreaWeather:
             have[t] = await self.run(draw, picture, z)
             if source.key in ("opera", "mrms"):     # the whole continent is here already: the other levels cost nothing more to fetch
                 for other in (NEAR, COUNTRY, CONTINENT):
-                    if other != z and choose(self.here[3], self.here[2], other) is source:
-                        self.frames.setdefault((source.key, other), {})[t] = await self.run(draw, picture, other)
-                        self.tried[source.key, other] = self.clock()
+                    if other != z and choose(here[3], here[2], other) is source:
+                        frames.setdefault((source.key, other), {})[t] = await self.run(draw, picture, other)
+                        tried[source.key, other] = self.clock()
 
     async def pictures(self, z):
         source, frames = await self.level(z)
@@ -219,16 +230,24 @@ class AreaWeather:
         lat, lon, country, choice = self._moved()
         if country not in NORDIC or choice == "off":
             return {"source": None, "flashes": []}
+        # A change resets the request cache, even when the previous place is selected again.
+        requests = self.tried
         async with self.locks.setdefault("lightning", asyncio.Lock()):
+            if requests is not self.tried:
+                return {"source": None, "flashes": []}
             now = self.clock()
             if now - self.tried.get("lightning", 0) >= 120:
                 self.tried["lightning"] = now
                 try:
                     found = json.loads(await self.get(FLASHES % _at(now - FLASH_SECONDS, "%Y-%m-%dT%H:%M:%SZ")))["features"]
+                    if requests is not self.tried:
+                        return {"source": None, "flashes": []}
                     self.flashes = sorted(([_stamp(f["properties"]["observed"][:19], "%Y-%m-%dT%H:%M:%S"), round(f["geometry"]["coordinates"][1], 3),
                                             round(f["geometry"]["coordinates"][0], 3)] for f in found), reverse=True)[:FLASH_MOST]
                     self.failed.pop("lightning", None)
                 except Exception as e:
+                    if requests is not self.tried:
+                        return {"source": None, "flashes": []}
                     self.failed.setdefault("lightning", now)
                     _LOGGER.debug("The lightning did not answer: %s", e or type(e).__name__)
             return {"source": "dmi", "credit": "DMI", "failed_since": self.failed.get("lightning"), "flashes": [f for f in self.flashes if now - f[0] <= FLASH_SECONDS]}
@@ -264,6 +283,7 @@ class AreaWeather:
 
     async def _home(self):
         lat, lon, country, choice = self._moved()
+        requests = self.tried
         source, frames = await self.level(NEAR)
         now = self.clock()
         if not source or not frames:
@@ -293,6 +313,8 @@ class AreaWeather:
                 "covered": past[-1][1] is not None, "nearest": list(seen) if seen else None, "lightning": await self._storm(np, cells, spot, km, lat, lon),
                 "from": round(math.degrees(math.atan2(-move[0], move[1])) % 360) if move and math.hypot(*move[:2]) * km * 60 > 5 else None,
                 "kmh": round(math.hypot(*move[:2]) * km * 60) if move else None}
+        if requests is not self.tried:
+            return {"source": None, "rain": []}
         self.home_kept = (latest, now, said)
         return said
 

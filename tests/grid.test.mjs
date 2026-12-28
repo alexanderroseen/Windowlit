@@ -1,4 +1,4 @@
-/* The grid under Plan: squares of a metre on the ground around what is looked at, and on the floors, which are higher than the ground. */
+/* The grid under Design: squares of a metre on the ground around what is looked at, and on the floors, which are higher than the ground. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.self ??= globalThis; globalThis.location ??= { search: '' };

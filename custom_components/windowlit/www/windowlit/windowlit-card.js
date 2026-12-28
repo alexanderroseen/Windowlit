@@ -693,7 +693,7 @@ class SgHouse3d extends HTMLElement {
     this._buildChips();
     if (this._data.shell) { const scen = this._scen; this._shellWait = import(new URL("./fn/glb-shell.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { if (this._scen === scen) return (this._shell = new m.Shell(this, WALL_INDOOR)).ready; }).catch((e) => console.error("windowlit: the 3D model of the house", e)); }
     this._modelRefData = this._data;
-    const start = this._data.exampleHouse ? (this.isAdmin() ? "This is an example home with made-up lights. Choose Plan → Draw the house to draw your own." : "This is an example home with made-up lights. Ask an administrator to draw your home.") : "";
+    const start = this._data.exampleHouse ? (this.isAdmin() ? "This is an example home with made-up lights. Choose Design → Draw the house to draw your own." : "This is an example home with made-up lights. Ask an administrator to draw your home.") : "";
     this._message(start); if (start) import("./fn/start-box.js").then((m) => m.promises(this, start)).catch((e) => console.warn("windowlit: the start box", e));
     this._sig = null;
     if (this._hass) { this._sig = this._signatur(); }
@@ -1685,6 +1685,8 @@ class SgHouse3d extends HTMLElement {
     }
     const t = [], u = (s, v) => t.push(tr(this._hass, s, v));
     u("The house in 3D.");
+    const rooms = this._view2d && this._plan2d?.signs?.names;
+    if (rooms?.length) t.push(tr(this._hass, "Rooms in the house") + ": " + rooms.join(", ") + ".");
     u(nameLabel.length ? "Rooms with lights on: {a}." : "No rooms have lights on.", { a: nameLabel.join(", ") });
     u(this._elev != null && this._elev < -2 ? "It is night." : this._elev != null && this._elev < 6 ? "It is dusk or dawn." : "It is day.");
     if (this._snow_on) u(this._isLgh() ? "Snow outside." : "Snow on the ground.");

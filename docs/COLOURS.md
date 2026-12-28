@@ -49,6 +49,6 @@ Both are shown dark, so that what is written on them can be read.
 
 ## Your own materials
 
-To change the floors, walls, facade, roof or furniture, use **Plan → Custom surfaces**. The colour of a room's floor, a painted wall and the facade can also be part of [the drawing](WALLS-AND-ROOF.md). Making a colour theme of your own is not possible yet.
+To change the floors, walls, facade, roof or furniture, use **Design → Custom surfaces**. The colour of a room's floor, a painted wall and the facade can also be part of [the drawing](WALLS-AND-ROOF.md). Making a colour theme of your own is not possible yet.
 
 ![Custom surfaces: the facade has become red panelling, and the materials to choose from are in a row](../images/custom-surfaces.webp)

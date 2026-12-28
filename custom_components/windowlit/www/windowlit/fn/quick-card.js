@@ -568,7 +568,7 @@ class SgQuickCard extends HTMLElement {
     const shrink = (q) => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length;
       return q.map(([x, z]) => { const d = Math.hypot(cx - x, cz - z) || 1; return `${x + ((cx - x) / d) * i * 1.4},${z + ((cz - z) / d) * i * 1.4}`; }).join(" "); };
     svg.innerHTML = L.room.flatMap((r) => ((r.pp || []).length ? r.pp.map(shrink) : (r.st || []).map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}${this._sheet && this._sheet.id === r.id ? " val" : ""}"${this._sheet && this._sheet.id === r.id ? ' aria-current="true"' : ""}${r.turnedOn ? ` style="fill-opacity:${(0.6 * strengthOf(r.level || 100)).toFixed(2)}"` : ""} points="${pts}" role="button" aria-haspopup="dialog" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
-    if (this._namesOn()) nameTag(b, L.room, 1, "", zoomedIn(this._z)); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    this._tags(b);
     back(svg, focus);
     this._overlay(L); this._layValues(b);
     const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "The picture is older than the model – showing the plan. Update it in the 3D card's Settings → Screen. ") : "") + t(H, "The plan is drawn from the house model. ") + t(H, LJ);
@@ -603,6 +603,9 @@ class SgQuickCard extends HTMLElement {
     const ak = b.querySelector(".aktiv"); if (ak) write(ak, L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join(""));
     const focus = fok(sr);
     const svg = b.querySelector("svg");
+    // Tiny rooms have no interactive polygon. Keep their full names on the group.
+    const small = L.room.filter((r) => !r.surface).map((r) => r.nameLabel);
+    svg.setAttribute("aria-label", [t(this._h, "Rooms in the house"), ...small].join(", "));
     shapes(svg, L.room.filter((r) => r.surface), (r) => `<polygon${this._valt(r)} points="${zone(r)}" role="button" aria-haspopup="dialog" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`);
     back(svg, focus);
     this._overlay(L);
@@ -685,17 +688,38 @@ class SgQuickCard extends HTMLElement {
   _namesOn() { return this._visa() === "name"; }
   // The signs on the rooms are measured against each other, which is slow: only when something they are made of, or lie beside, is different.
   // While a finger drags the zoomed picture they only follow it, and are measured once it rests: a tablet has no time for that in every step.
+  _drawingSigns(b, L, mode, temps) {
+    const svg = b.querySelector("svg"), B = b.getBoundingClientRect(), S = svg?.getBoundingClientRect();
+    if (!S?.width || !B.width || !B.height) return;
+    let overlay = b.querySelector(".drawn-signs");
+    if (!overlay) {
+      overlay = document.createElement("span"); overlay.className = "skpl drawn-signs";
+      overlay.setAttribute("aria-hidden", "true"); overlay.style.transform = "none"; b.append(overlay);
+    }
+    const room = L.room.map((r) => {
+      const n = r.st.reduce((best, q, i) => (q[2] - q[0]) * (q[3] - q[1]) > (r.st[best][2] - r.st[best][0]) * (r.st[best][3] - r.st[best][1]) ? i : best, 0);
+      const [x, y, a, d] = r.st[n], shape = r.pp?.[n] || [[x, y], [a, y], [a, d], [x, d]];
+      const poly = shape.map(([u, v]) => [(S.left - B.left + u * S.width) / B.width, (S.top - B.top + v * S.height) / B.height].join(",")).join(" ");
+      return { ...r, poly };
+    });
+    const html = mode === "none" ? "" : VY.layer(this._h, { room }, b, 1, null, "landscape", [], { temps, dots: false, compass: false });
+    if (overlay._h !== html) overlay.innerHTML = overlay._h = html;
+  }
   _tags(b, rest = false) {
     const L = this._L, md = this._visa(); if (!L || this._under) return; const near = zoomedIn(this._z) && !this._wantsNothing(), temps = !this._m.image.hide.includes("temperatures"), told = (l) => (temps ? l : l.map((r) => ({ ...r, temp: null })));
     const z = this._z || {}, key = JSON.stringify([md, this._long, Math.floor(Date.now() / 6e4), b.clientWidth, b.clientHeight, z.s, b.dataset.a, ...[".sk-ov.top", ".sk-ov.bot", ".skpl"].map((q) => (b.querySelector(q) || {})._h), md === "name" ? this._dayTag() : "", near, L.room.map((r) => [...(md === "temp" || near ? [r.temp, r.box] : []), ...(near ? [r.open, (r.tv || []).map((v) => v.on)] : []), ...(md === "name" ? [r.nameLabel, r.turnedOn, r.middle] : [])]), ...(this._m.image.also.length ? [this._chg.mark(this._vals), !!this._pj] : [])]);
     const at = b._tagsAt, moved = at && (at.x !== z.x || at.y !== z.y), shift = (x, y) => { b.style.setProperty("--tx", `${x}px`); b.style.setProperty("--ty", `${y}px`); };
     if (b._tagsOf === key && moved && !rest) { shift(z.x - at.x, z.y - at.y); clearTimeout(this._tagT); this._tagT = setTimeout(() => this._tags(b, true), REST_MS); return; }
     if (b._tagsOf === key && !moved && b.querySelector("img.grund")) return; b._tagsOf = key; b._tagsAt = { x: z.x, y: z.y }; if (moved) shift(0, 0);
-    if (!b.querySelector("img.grund")) { if (md !== "name") b.querySelectorAll(".nm").forEach((x) => x.remove()); else if (this._z) nameTag(b, L.room, 1, "", zoomedIn(this._z));
-      if (near) tempTags(b, told(L.room.map((r) => ({ ...r, box: r.sb ? [r.middle[0] - r.sb[0] / 2, r.middle[1] - r.sb[1] / 2, r.middle[0] + r.sb[0] / 2, r.middle[1] + r.sb[1] / 2] : null }))), this._h); else b.querySelectorAll(".tb").forEach((x) => x.remove()); this._layValues(b); return; }
-    if (md === "name" && !b.querySelector(".skpl .lbl")) nameTag(b, L.room, 0, this._dayTag(), zoomedIn(this._z)); else b.querySelectorAll(".nm").forEach((x) => x.remove());
-    const said = new Set([...b.querySelectorAll(".skpl .lbl[data-temp]")].map((x) => x.dataset.temp)), left = said.size ? L.room.map((r) => (said.has(r.id) ? { ...r, temp: null } : r)) : L.room;   // a sign of the plan has the temperature already
-    if (near) tempTags(b, told(left), this._h); else if (md === "temp" || said.size) tempTags(b, left); else b.querySelectorAll(".tb").forEach((x) => x.remove());
+    if (this._plan || (this._view === "plan" && this._plan2)) {
+      // No independent badges on a plan: a hidden sign must not turn into bare degrees.
+      b.querySelectorAll(".nm,.tb").forEach((x) => x.remove());
+      if (this._plan) this._drawingSigns(b, L, md, temps);
+      if (near) tempTags(b, L.room.map((r) => ({ ...r, temp: null, box: r.box || (r.sb && [r.middle[0] - r.sb[0] / 2, r.middle[1] - r.sb[1] / 2, r.middle[0] + r.sb[0] / 2, r.middle[1] + r.sb[1] / 2]) })), this._h);
+      this._layValues(b); return;
+    }
+    if (md === "name") nameTag(b, L.room, 0, this._dayTag(), zoomedIn(this._z)); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    if (near) tempTags(b, told(L.room), this._h); else if (md === "temp") tempTags(b, L.room); else b.querySelectorAll(".tb").forEach((x) => x.remove());
     this._layValues(b);
   }
   // Values where the things stand in the plan (quick-values.js), only for a card that has chosen them: nothing is fetched or read for the others.

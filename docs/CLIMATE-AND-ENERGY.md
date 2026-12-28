@@ -114,7 +114,7 @@ A blue line runs from the electricity meter to the charger and on to the car. Th
 
 **What you need:** a charger that measures its power in W or kW, and an electricity meter with an area in Home Assistant.
 
-1. Open **Plan → Add**, search for **Car charger with cable** and place it where yours is. Under **Connect to Home Assistant (optional)**, choose its power sensor.
+1. Open **Design → Add**, search for **Car charger with cable** and place it where yours is. Under **Connect to Home Assistant (optional)**, choose its power sensor.
 2. Add a car in the same way and connect it to its device tracker. The battery is found on the same device.
 3. Under **Check**, in the row with the electricity, turn on **Where the power goes**.
 

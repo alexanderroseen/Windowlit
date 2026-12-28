@@ -38,7 +38,9 @@ test('smoke, gas and water stand first', async () => {
 });
 test('the light in one room leads to the room; with several rooms each has its row', () => {
   const rooms = [light('Kitchen', 2), light('Hall', 1)], one = panel({ poster: [], rooms, on: ['light.kitchen_0'] }); one.p.update();
-  assert.match(one.html(), /<p class="mening" data-niva="lamps"><button type="button" class="txt" data-b="room" data-g="kitchen"[^>]*>[^<]*(<[^>]+>[^<]*)*in kitchen\./); one.p.click({ target: { closest: () => ({ dataset: { b: 'room', g: 'kitchen' } }) } }); assert.deepEqual(one.went, ['kitchen']);
+  assert.doesNotMatch(one.html(), /class="mening"[^>]*><button/);
+  assert.match(one.html(), /On now[\s\S]*data-b="room" data-g="kitchen"/);
+  one.p.click({ target: { closest: () => ({ dataset: { b: 'room', g: 'kitchen' } }) } }); assert.deepEqual(one.went, ['kitchen']);
   const two = panel({ poster: [], rooms, on: ['light.kitchen_0', 'light.hall_0'] }); two.p.update(); assert.doesNotMatch(two.html(), /class="mening"[^>]*><button/); for (const g of ['kitchen', 'hall']) assert.match(two.html(), new RegExp(`data-b="room" data-g="${g}"`)); for (const x of [one, two]) clearTimeout(x.p.wakeT);
 });
 test('one source: the panel reads no reminder and works out no time by itself', () => { const s = readFileSync(new URL(W + 'ui/styrpanel.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /readRemind|saveRemind|3600e3/); });

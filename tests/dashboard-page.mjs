@@ -37,7 +37,7 @@ export class El extends Node0 {
   showModal() { this.open = true; } close() { this.open = false; this.dispatchEvent({ type: "close", target: this }); }
 }
 const alive = (n, on) => { if (on) n.connectedCallback?.(); else n.disconnectedCallback?.(); (n.childNodes || []).forEach((c) => alive(c, on)); if (n.shadowRoot) alive(n.shadowRoot, on); };
-function one(e, s) { const re = /^([\w-]+)|\.([\w-]+)|#([\w-]+)|\[([\w-]+)(?:=["']?([^\]"']*)["']?)?\]/g; let m, end = 0; while ((m = re.exec(s))) { end = re.lastIndex; if (m[1] && m.index === 0 ? e.tag !== m[1] : m[2] ? !e.classList.contains(m[2]) : m[3] ? e.id !== m[3] : m[4] ? !e.at.has(m[4]) || (m[5] !== undefined && e.at.get(m[4]) !== m[5]) : false) return false; } if (end !== s.length) throw new Error("selector not known here: " + s); return true; }
+function one(e, s) { const not = /:not\(([^)]*)\)/.exec(s); if (not) return one(e, s.replace(not[0], "")) && !one(e, not[1]); const re = /^([\w-]+)|\.([\w-]+)|#([\w-]+)|\[([\w-]+)(?:=["']?([^\]"']*)["']?)?\]/g; let m, end = 0; while ((m = re.exec(s))) { end = re.lastIndex; if (m[1] && m.index === 0 ? e.tag !== m[1] : m[2] ? !e.classList.contains(m[2]) : m[3] ? e.id !== m[3] : m[4] ? !e.at.has(m[4]) || (m[5] !== undefined && e.at.get(m[4]) !== m[5]) : false) return false; } if (end !== s.length) throw new Error("selector not known here: " + s); return true; }
 function parse(html) {
   const root = { childNodes: [] }, open = [root], re = /<style>([\s\S]*?)<\/style>|<!--[\s\S]*?-->|<(\/?)([\w-]+)((?:\s+[\w:-]+(?:="[^"]*"|='[^']*')?)*)\s*(\/?)>|([^<]+)/g; let m, end = 0;
   const add = (n) => { const p = open.at(-1); if (p === root) root.childNodes.push(n); else { n.parentNode = p; p.childNodes.push(n); } };

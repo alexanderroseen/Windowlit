@@ -4,7 +4,7 @@ Furnish the rooms and the garden from a catalogue of more than 800 shapes, and c
 
 ## Add something
 
-1. Save the drawing and close the drawing tool. Open **Plan → Add**. The catalogue opens.
+1. Save the drawing and close the drawing tool. Open **Design → Add**. The catalogue opens.
 2. Choose a shape, or type in **Search objects**. The search also understands the language of Home Assistant, for example Spanish, German or Portuguese.
    You can also drag a shape straight into the picture. With a finger, hold it a moment first.
 3. Drag the object to its place, or use the buttons. What hangs on a wall follows the wall you point at, also up and down. A lamp or a vase from the catalogue goes to the table you point at. Enter **Width (cm)**, **Depth (cm)** and **Height (cm)**, and choose the colours.
@@ -39,9 +39,9 @@ Is something missing? You can [draw it for everyone](../CATALOGUE.md).
 
 ## Move, copy or remove it
 
-Open **Plan → Add** and choose **Cancel** below the catalogue. Now tap the thing in the 3D view. Drag it, turn it, or choose **To the nearest wall**, **Copy**, **Change shape** or **Remove**. Choose **Save**, and **Done with objects** when you are finished. After that, the same button says **Edit objects** and starts it again.
+Open **Design → Add** and choose **Cancel** below the catalogue. Now tap the thing in the 3D view. Drag it, turn it, or choose **To the nearest wall**, **Copy**, **Change shape** or **Remove**. Choose **Save**, and **Done with objects** when you are finished. After that, the same button says **Edit objects** and starts it again.
 
-**Plan → Move** also moves lights, plants and sensors. Choose what, then tap a ring and drag. **Rings in** changes the room.
+**Design → Move** also moves lights, plants and sensors. Choose what, then tap a ring and drag. **Rings in** changes the room.
 
 ![Move: everything with a ring in the living room can be moved, and the list beside it says what there is](../images/move.webp)
 
@@ -64,13 +64,13 @@ It keeps that height when you move it. **Set it down** puts it back where it wou
 
 ## Room to move
 
-**Room to move**, under **Plan → Add** and in the drawing tool, says when a door hits a piece of furniture, or when a way through is narrower than 80 cm. Press the advice to see where, with the measure. Choose **Hide this advice** if you want it like that: it comes back only when something there is moved.
+**Room to move**, under **Design → Add** and in the drawing tool, says when a door hits a piece of furniture, or when a way through is narrower than 80 cm. Press the advice to see where, with the measure. Choose **Hide this advice** if you want it like that: it comes back only when something there is moved.
 
 ## A strip of light along an edge
 
 A light strip or a light string can follow the edges of the room it is in, also round corners. Open its shape first:
 
-- **A strip from Home Assistant:** **Plan → Move**, choose **Lights**, tap the strip and choose **Change the shape**.
+- **A strip from Home Assistant:** **Design → Move**, choose **Lights**, tap the strip and choose **Change the shape**.
 - **A strip from the catalogue:** [tap it](#move-copy-or-remove-it) and choose **Change the shape**.
 
 Then choose where it goes. You only see the buttons for what is in the room.
@@ -146,11 +146,11 @@ A ground source heat pump can also show [where its heat comes from](CLIMATE-AND-
 
 ## Try before you buy
 
-Will it fit? **Plan → Measure**, then **Measure**, says how far it is between two points that you tap, and how high. **Grid** draws a square for each metre.
+Will it fit? **Design → Measure**, then **Measure**, says how far it is between two points that you tap, and how high. **Grid** draws a square for each metre.
 
 ![Measure: the distance between two points on the floor of the living room, in the house and in the list](../images/measure.webp)
 
-**Plan → Rethink** makes a draft: move, add and remove things without changing the home. What you have chosen is at the top, and the name of the draft and the buttons for it are in the closed row **Draft** at the bottom. With [several houses](../HOWTO-DRAWING.md#several-houses), each has its own drafts.
+**Design → Rethink** makes a draft: move, add and remove things without changing the home. What you have chosen is at the top, and the name of the draft and the buttons for it are in the closed row **Draft** at the bottom. With [several houses](../HOWTO-DRAWING.md#several-houses), each has its own drafts.
 
 ## Use a model of your own
 
@@ -161,4 +161,4 @@ Choose **Custom 3D model (.glb) …** when you add or edit an object. The file c
 - Put the worktop on the base cabinets and leave the space over the sink clear.
 - Keep all of a staircase under one room on the floor above. Check the opening from above and the landing from below.
 - Potted plants in this list are only decoration. Use the [plant map](../PLANTS.md) for plant care.
-- Moved the wrong thing? **Undo changes** under **Plan → File and export** lists the latest changes. Before you restore one, the house shows what moves.
+- Moved the wrong thing? **Undo changes** under **Design → File and export** lists the latest changes. Before you restore one, the house shows what moves.

@@ -333,7 +333,7 @@ export default {
     h += gr(T("2. Partly covered ({n})", { n: part.length }), part.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${T("{p} covered", { p: pct(x.share) })} · ${[...x.custom, ...x.neighbours].join(", ")}${plantext(x)}`)));
     h += gr(T("3. Covered ({n})", { n: whole.length }), whole.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, [...x.custom, ...x.neighbours].join(", "))));
     h += gr(T("Sensors"), r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${T(s.type)}, ${s.range} m${s.room ? "" : " · " + T(s.planned ? "outdoors – not counted (coverage applies indoors)" : "no room in HA – not counted")}${s.approx && !s.planned ? " · " + T("location approximate") : ""}`)));
-    return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Plan → Rethink.</p></details>`;
+    return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Design → Rethink.</p></details>`;
   },
   touchTakeAway() { if (this.touchGrp) { release(this.touchGrp); this.touchGrp = null; if (this.k) this.k._drawNow(); } },
   cctvTakeAway() { this.cctvPaint = null; if (this.cctvGrp) { release(this.cctvGrp); this.cctvGrp = null; if (this.k) this.k._drawNow(); } },

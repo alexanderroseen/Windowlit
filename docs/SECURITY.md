@@ -31,7 +31,7 @@ Cameras are found by themselves. Open **Check** and the row about the cameras:
 
 A camera that can turn and has saved positions also has **Look here**. Choose it and tap a spot in the house or the garden: the camera turns to the position that sees it best, and says which. The first time, you choose each position once so that its direction is known.
 
-Only administrators see camera pictures in the 3D view. **Plan → Sensor plan → Camera coverage** shows what no camera sees.
+Only administrators see camera pictures in the 3D view. **Design → Sensor plan → Camera coverage** shows what no camera sees.
 
 ## When water leaks
 
@@ -39,7 +39,7 @@ Place the main water shut-off from [the catalogue](FURNISH.md#add-something) whe
 
 ## Where a sensor is missing
 
-A washing machine without a leak sensor, a window that nobody watches, a bedroom without a thermometer: **Plan → Sensor plan** goes through your home and says what is missing. It is for administrators.
+A washing machine without a leak sensor, a window that nobody watches, a bedroom without a thermometer: **Design → Sensor plan** goes through your home and says what is missing. It is for administrators.
 
 ![The sensor plan: the list of what is missing, and the places marked in the house](../images/sensor-plan.webp)
 

@@ -408,3 +408,9 @@ test('a furnace, a pool pump and the others from other countries say how they ar
   assert.deepEqual([0, 40, 100].map((current_position) => itemState('rollerShutter', e('cover.x', 'open', { current_position })).v), [0, 0.4, 1]); assert.equal(fits('rollerShutter', 'cover.x', { device_class: 'shutter' }), true);
   for (const s of [0.4, 1, 1.6]) { const all = drawn('rollerShutter', s), own = all.filter((p) => p.move); assert.deepEqual([...new Set(own.map((p) => p.move))], ['up']); assert.ok(all.some((p) => !p.move)); }
 });
+test('a machine of LG says device_state_ before every word, and is read as any other', () => {
+  const at = (state, ago = 0) => workState('washerDryerStack', { entity_id: 'sensor.washer_state', state, attributes: {}, last_changed: new Date(Date.now() - ago).toISOString() }, Date.now());
+  const plain = (state) => { const { sign, word, known } = at(state); return [sign, word, known]; };
+  for (const w of ['running', 'rinsing', 'spinning', 'drying', 'pause', 'power_off', 'end']) assert.deepEqual(plain('device_state_' + w), plain(w), w);
+  assert.equal(at('device_state_running').sign, 'run');
+});

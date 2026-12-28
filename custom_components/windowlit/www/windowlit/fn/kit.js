@@ -18,7 +18,7 @@ export const URL_RE = /^https?:\/\/[^\s"<>]{1,290}$/i;
 
 const TEMPLATE_OF = { sofa: "sofa", armchair: "sofa", coffeeTable: "table", diningTable: "table", desk: "table", chair: "chair", bed: "bed", bookcase: "shelf", dresser: "drawers", tvBench: "bench", rug: "rug", roundRug: "roundRug", floorLamp: "lampItem", tableLamp: "lampItem", pendant: "pendant", ceilingLight: "ceilingLight", plantItem: "plantItem", tv: "tv", appliance: "doors", drawer: "drawer", deciduous: "deciduous", conifer: "conifer", shrub: "shrub", hedge: "hedge", flowerbed: "flowerbed", raisedBed: "raisedBed", tiles: "tiles", fence: "fence", picnic: "picnic", sunLounger: "sunLounger", trampoline: "trampoline", swing: "swing", playhouse: "playhouse", sandbox: "sandbox", woodshed: "woodshed", parasol: "parasol", kettleGrill: "kettleGrill" };
 
-const INDOOR = { ugn: "front", dishwasher: "front", mikro: "front", washer: "laundry", dryer: "laundry", ...Object.fromEntries("kitchenRow fridge stove washbasin toilet shower bathtub towelRail mirror wardrobe crib hallBench stairs stairPost fireplace curtain slidingPanel tvWall hotTub car wasteBin grill pool".split(" ").map((t) => [t, t])) };
+const INDOOR = { ugn: "front", dishwasher: "integrated", mikro: "front", washer: "laundry", dryer: "laundry", ...Object.fromEntries("kitchenRow fridge stove washbasin toilet shower bathtub towelRail mirror wardrobe crib hallBench stairs stairPost fireplace curtain slidingPanel tvWall hotTub car wasteBin grill pool".split(" ").map((t) => [t, t])) };
 INDOOR.outdoorkitchen = "kitchenRow";
 for (const type of "baseCabinet wallCabinet worktop sinkUnit kitchenIsland".split(" ")) INDOOR[type] = type;
 for (const type of "showerScreen laundryCounter".split(" ")) INDOOR[type] = type;

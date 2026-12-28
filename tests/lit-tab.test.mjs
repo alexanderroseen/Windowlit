@@ -21,7 +21,7 @@ function menu(mode) {
   return {k, P, row, button, lit: () => tabs.filter((b) => b.on === 'true').map((b) => b.dataset.lage).join(), reach: () => tabs.filter((b) => b.tabIndex === 0).length};
 }
 
-test('a page opened from Plan keeps Plan lit, and closing it goes back to Plan', async () => {
+test('a page opened from Design keeps Design lit, and closing it goes back to Design', async () => {
   const m = menu('planera'); await m.P.openUpOver(m.button, {id: 'extension', title: ''});
   assert.equal(m.lit(), 'planera'); assert.equal(m.reach(), 1);
   await m.P.close(); await tick();
@@ -47,7 +47,7 @@ test('a page opened from Control lights Control', async () => {
   assert.equal(m.lit(), 'styr'); await m.P.close(); await tick(); assert.deepEqual(m.k.swaps, []);
 });
 
-test('when the rights are taken away a page from Plan is left, and the question about unsaved changes comes once', async () => {
+test('when the rights are taken away a page from Design is left, and the question about unsaved changes comes once', async () => {
   const m = menu('planera'); await m.P.openUpOver(m.button, {id: 'extension', title: ''});
   Object.assign(m.k, {_card: {dataset: {}}, isAdmin: () => false}); m.row.active = true; m.row.lr.querySelector = () => ({hidden: false});
   let asked = 0; m.row.choose = (x) => { asked++; assert.equal(x, 'styr'); };

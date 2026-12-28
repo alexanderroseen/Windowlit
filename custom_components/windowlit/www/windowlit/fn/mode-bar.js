@@ -13,7 +13,7 @@ import { curveRoom } from "./ui/kurva.js";
 import { Adjust, ADJUST_CSS } from "./adjust.js";
 import { frontLock, lockText } from "./outer-doors.js";
 
-const NAME = { styr: "Control", koll: "Check", utforska: "Explore", planera: "Plan" };
+const NAME = { styr: "Control", koll: "Check", utforska: "Explore", planera: "Design" };
 const EXPLORE = ["ga", "time", "photo", "season", "sun"];
 const LS_LATEST = "sg_rum_senast";
 const MORE_DOM = ["switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "humidifier", "light", "input_boolean", "button", "select", "number"];
@@ -162,7 +162,7 @@ export class StatusRow {
       this.modeModified(k._mode.condition);
     }
     if (active && !admin && k._mode.modeKey === "planera") this.choose("styr");
-    const P = k._sheet, fromPlan = !admin && !!P && !!P.v && P.v.before === "planera";   // the rights were taken away while a page from Plan is open: leave it, and ask about unsaved changes once
+    const P = k._sheet, fromPlan = !admin && !!P && !!P.v && P.v.before === "planera";   // the rights were taken away while a page from Design is open: leave it, and ask about unsaved changes once
     if (active && fromPlan && !this.leaving) this.choose("styr");
     this.leaving = fromPlan;
   }
@@ -181,7 +181,7 @@ export class StatusRow {
     k._mode.swap(modeKey).catch((e) => console.error("sg-hus-3d: mode switch", e));
   }
 
-  /** The lit tab: the mode, or the tab that a page on top was opened from ("Try an extension" belongs to Plan). */
+  /** The lit tab: the mode, or the tab that a page on top was opened from ("Try an extension" belongs to Design). */
   mark() {
     if (!this.lr) return; const m = this.k._mode.modeKey, v = this.k._sheet && this.k._sheet.v, lit = m === "styr" && v && v.before ? v.before : m;
     for (const b of this.lr.querySelectorAll("[role=tab]")) { const choice = b.dataset.lage === lit; b.setAttribute("aria-selected", String(choice)); b.tabIndex = choice ? 0 : -1; }

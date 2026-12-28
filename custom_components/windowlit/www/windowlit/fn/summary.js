@@ -65,9 +65,10 @@ const WORD = {
 };
 const ONE = { read: "is <em>unlocked</em>", door: "stands <em>open</em>", port: "stands <em>open</em>", windowPane: "stands <em>open</em>" };
 
+// Control lists lights separately under On now. Standalone announcements can include them.
 // out: how many lamps are lit outside. They are told beside the rooms, and nothing is said to be off while one of them is lit.
 // lampsAnswer: false when the home has no lights, or when one of them is silent. Then nothing is said to be off.
-export function story({ alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, out = 0, give = null, lampsAnswer = true, now = Date.now(), h }) {
+export function story({ includeLights = false, alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, out = 0, give = null, lampsAnswer = true, now = Date.now(), h }) {
   H = h;
   const koll = Array.isArray(poster);
   const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type && !p.other) : [];   // other: the lock of a car, the door of a freezer. Listed, but the sentence is about the house
@@ -76,24 +77,29 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
   const source = give && give.tot ? give.responding < give.tot ? tt("{n} sensors not responding", { n: give.tot - give.responding }) : tt("according to {a} of {b} sensors", { a: give.responding, b: give.tot }) : "";
   const under = (...a) => large(a.filter(Boolean).join(" · "));
 
+  // Clip only plain labels, before escaping, so an entity or a tag is never cut in half.
+  const label = (name, fixed) => {
+    const room = 60 - fixed.replace(/<[^>]*>/g, "").length;
+    if (name.length <= room) return name;
+    let short = "";
+    for (const ch of name) { if (short.length + ch.length >= room) break; short += ch; }
+    return short.trimEnd() + "…";
+  };
   if (alarm.length) {
-    const f = alarm[0];
-    const sentence = alarm.length === 1 ? `<em>${esc(f.type)}</em>: ${esc(f.nameLabel)}.` : tt("<em>{n} alarms</em>: {a}.", { n: alarm.length, a: esc(itemList(alarm.map((x) => x.type.toLowerCase()))) });
+    const f = alarm[0], type = label(f.type, " ".repeat(12));
+    const sentence = alarm.length === 1 ? `<em>${esc(type)}</em>: ${esc(label(f.nameLabel || "", type + " : ."))}.` : tt("<em>{n} alarms</em>: {a}.", { n: alarm.length, a: esc(itemList(alarm.map((x) => x.type.toLowerCase()))) });
     return { level: "alarm", sentence, under: under(sinceTxt(ms(alarm[alarm.length - 1].t), now, h), tt("see the box at the top")) };
   }
 
   const hasReadDoor = koll && give && (give.read || give.opened);
-  const safe = hasReadDoor && !openUpAll.length
+  const safe = hasReadDoor && give.tot > 0 && give.responding === give.tot && h?.connected !== false && !openUpAll.length
     ? tt(give.read && give.opened ? "Everything is locked and closed." : give.read ? "Everything is locked." : "Everything is closed.") : "";
   const safeSince = safe && give.latest ? tt(give.read && give.opened ? "locks and doors untouched {k}" : give.read ? "locks untouched {k}" : "doors untouched {k}", { k: sinceTxt(give.latest, now, h) }) : "";
 
   const idlingIsOpen = hasReadDoor && openUpAll.length ? tt("{n} open or unlocked hidden or snoozed", { n: openUpAll.length }) : "";
-  const outdoors = out ? tt("{n} outdoors", { n: out }) : "", dark = !lampsAnswer ? "" : tt(out ? "Off indoors" : "no lights on");
-  const turnedOff = !safe ? "" : !lampsAnswer || out ? esc(safe) : tt(give.read && give.opened ? "Everything is locked, closed and <em>off</em>." : give.read ? "Everything is locked and <em>off</em>." : "Everything is closed and <em>off</em>.");
-
   if (openUp.length) {
     let sentence;
-    if (openUp.length === 1) { const p = openUp[0]; sentence = `${esc(large(p.nameLabel || ""))} ${tt(ONE[p.type] || "stands <em>open</em>")}.`; }
+    if (openUp.length === 1) { const p = openUp[0], end = " " + tt(ONE[p.type] || "stands <em>open</em>") + "."; sentence = esc(label(large(p.nameLabel || ""), end)) + end; }
     else {
       const per = {}; for (const p of openUp) per[p.type] = (per[p.type] || 0) + 1;
       sentence = `<em>${esc(itemList(["read", "port", "door", "windowPane"].filter((t) => per[t]).map((t) => WORD[t](per[t]))))}</em>.`;
@@ -104,9 +110,18 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
   }
 
   if (batteryCell.length) {
-    const sentence = `${safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>replacing</em>." : "{n} batteries need <em>replacing</em>.", { n: batteryCell.length })}`;
+    const sentence = `${includeLights && safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>replacing</em>." : "{n} batteries need <em>replacing</em>.", { n: batteryCell.length })}`;
     return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batter[iy]\s+/, "").replace(/^(?:Lågt batteri|Low battery):\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), source) };
   }
+
+  if (!includeLights) {
+    const unknown = !hasReadDoor || h?.connected === false || !give.tot || give.responding !== give.tot;
+    return { level: "lugnt", sentence: esc(safe) || tt(unknown ? "The state is <em>unknown</em>." : "Nothing needs you right now."),
+      under: under(safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+  }
+
+  const outdoors = out ? tt("{n} outdoors", { n: out }) : "", dark = !lampsAnswer ? "" : tt(out ? "Off indoors" : "no lights on");
+  const turnedOff = !safe ? "" : !lampsAnswer || out ? esc(safe) : tt(give.read && give.opened ? "Everything is locked, closed and <em>off</em>." : give.read ? "Everything is locked and <em>off</em>." : "Everything is closed and <em>off</em>.");
 
   if (isLit.length) {
     const nameLabel = isLit.map((x) => esc(tt(x.nameLabel).toLowerCase()));

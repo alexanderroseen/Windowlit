@@ -108,7 +108,7 @@ const NEWS = {
     "A smart plug can be chosen too": ["A light string in a smart plug"],
     "Let go of a lamp over a plant": ["Let go of a garden spotlight over"],
   },
-  "docs/FURNISH.md": { "says when a door hits a piece of furniture": ["**Room to move**"], "in the closed row **Draft** at the bottom": ["**Rethink**: what you have chosen"], "**Plan → Rethink** makes a draft": ["**Rethink** has its own row"], "so they do with a trailer or anything else that has two places": ["A trailer, a kayak or anything else with two places"], "Two cars that drive at the same time wait for each other": ["Two cars that leave or come home at the same time"],
+  "docs/FURNISH.md": { "says when a door hits a piece of furniture": ["**Room to move**"], "in the closed row **Draft** at the bottom": ["**Rethink**: what you have chosen"], "**Design → Rethink** makes a draft": ["**Rethink** has its own row"], "so they do with a trailer or anything else that has two places": ["A trailer, a kayak or anything else with two places"], "Two cars that drive at the same time wait for each other": ["Two cars that leave or come home at the same time"],
     "only its door opens": ["With **Reacts to**, only the door of a fridge"],
     "**Round the whole ceiling**": ["A light strip can follow the edges"],
     "A tap on a car, a charger, a heat pump, a hot tub or an appliance shows a card": ["Tap a car, a charger, a heat pump"],
@@ -241,7 +241,7 @@ const NEWS = {
   "NETWORK.md": { "The example home has a made-up Wi-Fi": ["The example homes have a Wi-Fi and a Zigbee"], "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
 };
 const NO_GUIDE = {
-  "a fault that is gone: it is as the reader already expects": ["On a phone the view starts far enough away", "**A soft shadow** where a house meets", "**Lights** says where they are lit", "**Is everything OK?** and **Needs you** say the same", "**Rooms shown apart** no longer flicker", "A neighbouring house with a flat", "The light of a lamp stays inside the walls", "Every row that opens has the same arrow", "**Focus**: a deck is darker", "**Focus** follows the room", "**Northern lights**: the bands are weaker", "Lamps in the edge of a deck sit", "In drawn homes a garage door meets", "The check of the drawing warns about a stair", "The small signs in 3D", "Windowlit makes its folders for pictures", "The snow in the screensaver falls again", "**Are the lights right?** no longer asks", "A house opened as one `.glb` file keeps its upper", "**Emergency sheet**: the numbers under the drawing", "A thing you drag out of the catalogue with a finger stays", "After you have dragged a thing in the picture", "**More → Settings** on the dashboard: **Colours**", "Drawn live on High or Ultra", "Dim a lamp that is not the strongest", "A deck from the furniture catalogue counts", "The estimated light of a string", "A lamp that is drawn in a room but stands", "The light of the lamps outside goes out", "In the dark themes a surface close to a lamp", "**Drawing with measures**: the names", "Lamps outside light the ground", "A screen that had just drawn", "The pictures of the quick card light every room", "The pictures of the quick card are drawn with the ordinary white", "The compass on the plan of the quick card", "The small pictures in the list of rooms show", "The names in the closed row **Tools**", "**Quick card**: a room where a lamp is on faintly", "**Quick card**: a light strip, a string light or a long fitting", "Rain and snow in the screensaver are three moving layers", "The roof of a low part of the house ends", "With one boat or caravan connected", "When the tracker of a car goes silent", "**Walk around** goes where a car", "What is connected and hangs on a wall", "The advice about plants follows the units", "Search the furniture catalogue in Czech", "The handrail of a balcony has", "A house in the shape of an L with one gable", "The street and the ground round the plot turn white", "Lamps that are lit outdoors are counted", "Without a chosen sun entity", "When no lock, door or alarm sensor answers", "What is **Good to know** about a plant", "In **Sketch** the lines of the network maps", "**Save placement** under", "The performance meter no longer", "The sign of a room upstairs", "On a wall tablet the list on Home", "In the light **Sketch** theme a nearly black floor", "The buttons for the floors of the house are", "The screens for a child and a babysitter no longer", "A curtain, a door or a lid that is connected", "The sign **Open** at a door", "**Show full drawing** shows the whole plot", "The roof of the garage in the show home", "The list of rooms under **Search**", "The walls round the windows", "**Wi-Fi network** and **Zigbee network** under", "The advice about the Wi-Fi no longer", "A symbol, a sign or a glow near", "When the vacuum cleans **Living room**", "**Move** no longer shows two empty", "On a screen for a babysitter or a child", "**Custom surfaces** works again", "On a screen for a child or a babysitter, a house", "On a phone, **Outside** and **2D** no longer", "In the dark **Sketch** theme a room", "In **Sketch** and **Watercolour** the furniture is still drawn together", "Sketch comes up faster", "The dots of the rooms no longer", "An open window has a sash", "The light in a tree goes away", "The hours of sun in each room, and a season", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
+  "a fault that is gone: it is as the reader already expects": ["**Control** has a short heading", "The tab where you build and change the home is called **Design**", "**Room names on the plan** come first", "The weather on the map no longer shows an answer", "A washing machine or dryer from **LG**", "**A dishwasher** has a plain door", "**The bus**: late in the evening", "**A bath that heats** is said on Home", "**Two cars** never drive through", "**The foundation** reaches out", "**The light before a garage door** lies on the drive", "On a phone the view starts far enough away", "**A soft shadow** where a house meets", "**Lights** says where they are lit", "**Is everything OK?** and **Needs you** say the same", "**Rooms shown apart** no longer flicker", "A neighbouring house with a flat", "The light of a lamp stays inside the walls", "Every row that opens has the same arrow", "**Focus**: a deck is darker", "**Focus** follows the room", "**Northern lights**: the bands are weaker", "Lamps in the edge of a deck sit", "In drawn homes a garage door meets", "The check of the drawing warns about a stair", "The small signs in 3D", "Windowlit makes its folders for pictures", "The snow in the screensaver falls again", "**Are the lights right?** no longer asks", "A house opened as one `.glb` file keeps its upper", "**Emergency sheet**: the numbers under the drawing", "A thing you drag out of the catalogue with a finger stays", "After you have dragged a thing in the picture", "**More → Settings** on the dashboard: **Colours**", "Drawn live on High or Ultra", "Dim a lamp that is not the strongest", "A deck from the furniture catalogue counts", "The estimated light of a string", "A lamp that is drawn in a room but stands", "The light of the lamps outside goes out", "In the dark themes a surface close to a lamp", "**Drawing with measures**: the names", "Lamps outside light the ground", "A screen that had just drawn", "The pictures of the quick card light every room", "The pictures of the quick card are drawn with the ordinary white", "The compass on the plan of the quick card", "The small pictures in the list of rooms show", "The names in the closed row **Tools**", "**Quick card**: a room where a lamp is on faintly", "**Quick card**: a light strip, a string light or a long fitting", "Rain and snow in the screensaver are three moving layers", "The roof of a low part of the house ends", "With one boat or caravan connected", "When the tracker of a car goes silent", "**Walk around** goes where a car", "What is connected and hangs on a wall", "The advice about plants follows the units", "Search the furniture catalogue in Czech", "The handrail of a balcony has", "A house in the shape of an L with one gable", "The street and the ground round the plot turn white", "Lamps that are lit outdoors are counted", "Without a chosen sun entity", "When no lock, door or alarm sensor answers", "What is **Good to know** about a plant", "In **Sketch** the lines of the network maps", "**Save placement** under", "The performance meter no longer", "The sign of a room upstairs", "On a wall tablet the list on Home", "In the light **Sketch** theme a nearly black floor", "The buttons for the floors of the house are", "The screens for a child and a babysitter no longer", "A curtain, a door or a lid that is connected", "The sign **Open** at a door", "**Show full drawing** shows the whole plot", "The roof of the garage in the show home", "The list of rooms under **Search**", "The walls round the windows", "**Wi-Fi network** and **Zigbee network** under", "The advice about the Wi-Fi no longer", "A symbol, a sign or a glow near", "When the vacuum cleans **Living room**", "**Move** no longer shows two empty", "On a screen for a babysitter or a child", "**Custom surfaces** works again", "On a screen for a child or a babysitter, a house", "On a phone, **Outside** and **2D** no longer", "In the dark **Sketch** theme a room", "In **Sketch** and **Watercolour** the furniture is still drawn together", "Sketch comes up faster", "The dots of the rooms no longer", "An open window has a sash", "The light in a tree goes away", "The hours of sun in each room, and a season", "In the theme **Sketch**, string lights", "**Back**, which is there when", "The large text on a wall tablet", "**Grid** under **Plan → Measure**", "The colour themes can be chosen on every screen", "A garden spotlight that stands beside a spruce", "The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
     "When the weather source is silent", "The lock of the front door is found", "Restoring an earlier point can always", "A bus route drawn on another", "When Home Assistant is busy for a moment", "Security overview says when a camera", "The power of the house is right", "The dark screen wakes with Tab", "The next departure is right",
     "**On without motion** no longer warns", "On a phone you pull the menu", "A choice in the menus of the 3D view",
     "On a phone the plot goes on", "A tree lit by a spotlight", "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
@@ -293,9 +293,9 @@ const SAID = {
   show: "**Devices**", places: "shortcuts to your rooms", idle: "**Idle and doorbell**", vilavrid: "**Rotate the house when idle**", isOpen: "**Layers → Open**", goodnight: "**Good night** button", barnvakt: "**Babysitter**",
   time: "**Time travel**", pattern: "**Make automation**", "point-automation": "**Automation → Choose a sensor and a light**", weather: "**Weather**", climate: "**Indoor climate**", energy: "how much the house uses", cameras: "Cameras are found by themselves", plants: "**Plants – names and info**",
   plotBoundary: "**Plot boundary**", lawn: "**Layers → Mowing border**", zigbee: "**Layers → Zigbee devices**", rorligt: "Curtain, blind", relocateLamps: "**Move**", network: "**Wi-Fi network**", "lamp-trail": "**Layers → What turned on the light**", "motion-trail": "**Layers → The way through the house**", "air-trails": "**Layers → Warmth and air**", "music-trails": "**Layers → Music between the rooms**", aircraft: "**Layers → Aircraft**", sensors: "**Shopping list**",
-  planera: "**Plan → Rethink**", items: "**Add object**", designer: "drawing tool", export: "**File and export**", sun: "**Real sun**", season: "**Season**", tips: "**How to control the view**", roomName: "**Room names**",
+  planera: "**Design → Rethink**", items: "**Add object**", designer: "drawing tool", export: "**File and export**", sun: "**Real sun**", season: "**Season**", tips: "**How to control the view**", roomName: "**Room names**",
   visanar: "**Show only when**", compass: "The compass", throughWall: "**See through walls**", surroundings: "**The neighbourhood → Fetch the neighbourhood**", tree: "trees and bushes", photo: "**Photo mode**",
-  surfaces: "**Plan → Custom surfaces**", bildlage: "**Show as images**", prestanda: "**Performance meter**",
+  surfaces: "**Design → Custom surfaces**", bildlage: "**Show as images**", prestanda: "**Performance meter**",
 };
 /** What stands under a heading, to the next one that is as large or larger. null: there is no such heading. */
 function under(s, hash) {
@@ -320,7 +320,7 @@ test("every feature is described in a guide", async () => {
   const { FEATURES, LAYER_TEXT, BASE_VIEW } = await import(new URL("functions.js", WWW)), list = text.get(new URL("FEATURES.md", ROOT).href);
   assert.deepEqual(noGuide(FEATURES, list), []);
   assert.deepEqual(Object.keys(SAID).filter((id) => !FEATURES.some((f) => f.id === id)), [], "no such feature any more");
-  // The column Where says the way to it, and Plan and Explore are looked for in the test of the menus.
+  // The column Where says the way to it, and Design and Explore are looked for in the test of the menus.
   const layers = [...Object.values(LAYER_TEXT).map((x) => x[0]), ...BASE_VIEW.map((x) => x.nameLabel)];
   assert.deepEqual([...list.matchAll(/ \| Layers → ([^|]+?) \| /g)].map((m) => m[1]).filter((x) => !layers.includes(x)), []);
   // A made-up feature is found, in all the ways it can be without a guide.
@@ -389,43 +389,43 @@ const saidIn = (s) => [...s.matchAll(/^\| "([^"]+)"/gm)].map((m) => m[1]);
  * fewer than this is red. Was a place only taken away, and the guide is still right? Then write the new number. */
 const PLACES = {
   "docs/WALLS-AND-ROOF.md": {
-    "": { "Plan": 3, "Draw the house": 2, "Selected": 2, "3D side by side": 2, "Save the drawing": 2, "Roof": 3 },
+    "": { "Design": 2, "Draw the house": 2, "Selected": 2, "3D side by side": 2, "Save the drawing": 2, "Roof": 3 },
     "How a door looks": { "On the left": 2, "On the right": 2, "None": 5, "Standard": 3, "Own colour": 2, "Casing": 2 },
     "Facade": { "Measuring guide": 2 },
-    "The wall towards a room": { "Plan": 2 },
+    "The wall towards a room": { "Design": 2 },
     "Floors": { "Colour of the floor": 2, "The usual colour": 2 },
     "Roof": { "Roof": 2, "Outside": 2 },
   },
   "docs/PLOT.md": {
-    "": { "Plan": 3, "Draw the house": 2, "The plot": 3 },
+    "": { "Design": 2, "Draw the house": 2, "The plot": 3 },
     "What you can draw": { "Plot boundary": 3, "Flowerbed": 3 },
-    "A deck": { "Colour": 2, "Plan": 2 },
+    "A deck": { "Colour": 2, "Design": 2 },
     "The houses around you": { "The neighbourhood": 3 },
   },
   "docs/FURNISH.md": {
-    "Add something": { "Plan": 2, "Add": 3, "Search objects": 2, "Add object": 2 },
-    "Move, copy or remove it": { "Plan": 2, "Add": 3, "Cancel": 4, "Copy": 3, "Remove": 3, "Save": 2, "Edit objects": 2, "Move": 2, "Rings in": 1, "Replace …": 4, "Hide": 2 },
+    "Add something": { "Design": 2, "Add": 3, "Search objects": 2, "Add object": 2 },
+    "Move, copy or remove it": { "Design": 2, "Add": 3, "Cancel": 4, "Copy": 3, "Remove": 3, "Save": 2, "Edit objects": 2, "Move": 2, "Rings in": 1, "Replace …": 4, "Hide": 2 },
     "Connect it to a device": { "Remove the link": 2 },
     "At the height you choose": { "Height above the floor (cm)": 2, "Height above the ground (cm)": 2, "Height above the deck (cm)": 2 },
-    "Try before you buy": { "Plan": 2, "Measure": 2 },
+    "Try before you buy": { "Design": 2, "Measure": 2 },
     "Use a model of your own": { "Custom 3D model (.glb) …": 2 },
-    "Tips": { "Plan": 2 },
+    "Tips": { "Design": 2 },
   },
   "docs/3D-VIEW.md": {
     "The sun on a day": { "Explore": 2, "Play the day": 2 },
   },
   "docs/SECURITY.md": {
-    "Cameras": { "Live": 2, "Plan": 2, "Camera coverage": 2 },
-    "Where a sensor is missing": { "Plan": 2, "Camera coverage": 2, "Motion coverage": 2 },
+    "Cameras": { "Live": 2, "Design": 2, "Camera coverage": 2 },
+    "Where a sensor is missing": { "Design": 2, "Camera coverage": 2, "Motion coverage": 2 },
   },
   "NETWORK.md": {
-    "The Wi-Fi map": { "Plan": 2, "Network": 2, "Wi-Fi network": 2, "Move nodes": 2, "Coverage": 2 },
-    "The Zigbee map": { "Plan": 3, "Network": 2, "Zigbee network": 2, "Layers": 3, "Zigbee devices": 3 },
+    "The Wi-Fi map": { "Design": 2, "Network": 2, "Wi-Fi network": 2, "Move nodes": 2, "Coverage": 2 },
+    "The Zigbee map": { "Design": 3, "Network": 2, "Zigbee network": 2, "Layers": 3, "Zigbee devices": 3 },
   },
   "docs/CLIMATE-AND-ENERGY.md": {
     "The heat balance": { "Save": 2 },
     "Electricity, water and gas": { "More": 3, "Electricity": 3, "Settings": 5, "Today": 6 },
-    "The electric car": { "Plan": 2, "Electricity": 3, "kWh": 3, "Save": 2 },
+    "The electric car": { "Design": 2, "Electricity": 3, "kWh": 3, "Save": 2 },
   },
   "DASHBOARD.md": {
     "The 3D card": { "Start view": 2, "Colours of this card": 2, "Motion and transitions": 2, "Weather": 2, "Bus departures": 2, "Settings": 5 },
@@ -472,11 +472,12 @@ test("a button that gets a new name is found, and one that is only in a comment 
   assert.ok(!textsOf('/* "One" */ say("Two"); // "Three"\n`<b>Four</b>`').some((x) => /One|Three/.test(x)));
 });
 
-test("the ways through the menus are there: Plan, Explore and what stands in them", async () => {
+test("the ways through the menus are there: Design, Explore and what stands in them", async () => {
   const names = async (f, from) => { const s = await readFile(new URL("fn/" + f, WWW), "utf8"); return [...s.slice(s.indexOf(from)).matchAll(/\{ id: "\w+", ik: "[^"]+", g: "[^"]+", nameLabel: "([^"]+)"/g)].map((m) => m[1]); };
-  const menus = { Plan: await names("planning-sheet.js", "const TABS"), Explore: await names("mode-sheet.js", "const U_TABS") }, bad = []; let n = 0;
-  assert.ok(menus.Plan.length > 8 && menus.Explore.length > 5);
-  for (const [href, s] of text) for (const [, way] of href.endsWith("CHANGELOG.md") ? [] : plain(s).matchAll(/(?:\*\*|\| )((?:Plan|Explore) → [^*|,\n]+?)(?=\*\*| \||, )/g)) {
+  for (const [href, s] of text) if (!href.endsWith("CHANGELOG.md")) assert.doesNotMatch(plain(s), /\bPlan → /, href);
+  const menus = { Design: await names("planning-sheet.js", "const TABS"), Explore: await names("mode-sheet.js", "const U_TABS") }, bad = []; let n = 0;
+  assert.ok(menus.Design.length > 8 && menus.Explore.length > 5);
+  for (const [href, s] of text) for (const [, way] of href.endsWith("CHANGELOG.md") ? [] : plain(s).matchAll(/(?:\*\*|\| )((?:Design|Explore) → [^*|,\n]+?)(?=\*\*| \||, )/g)) {
     n++; const [menu, row] = way.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").split(/\s*→\s*/); if (!menus[menu].includes(row)) bad.push(`${href.slice(ROOT.href.length)}: ${way}`);
   }
   // A row with start opens its tool at once, so there is no button of the same name to press after it.

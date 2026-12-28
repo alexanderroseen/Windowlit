@@ -1,3 +1,4 @@
+import { roomSigns } from "./room-signs.js";
 
 
 
@@ -43,32 +44,31 @@ export function inscribed(r, W, H, N = 24) {
 }
 
 
-const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
-/** Does the whole box lie in the room? No corner of the room may stick into it either. */
-const boxIn = (P, [x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1]].every((q) => inPoly(P, ...q)) && !P.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1);
-const GRID = 14, kept = new Map();   // kept: the same signs again are not placed again, which a tablet would feel each time something in the home changes
+const kept = new Map();
+let context;
+function metrics(size) {
+  context ||= globalThis.document?.createElement?.("canvas")?.getContext?.("2d");
+  return (value, temp) => {
+    if (!context) return { width: Array.from(value).length * size * 0.6, height: size };
+    context.font = (temp ? "500 " : "600 ") + size + "px system-ui,sans-serif";
+    const m = context.measureText(value);
+    return { width: Math.max(m.width, (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) || 0), height: size };
+  };
+}
 
-/** Where the signs of the rooms go: the name, and the temperature (r.temp, a text) below it in the same sign. A sign stays inside its room and never lies on a lamp's dot, a button or another sign
- *  (taken, boxes on the screen): it moves as little as it has to from the middle. Without room for both there is only the temperature, and without room for that or without one, the name.
- *  `k` = the text size chosen on the device (1–2). A sign that does not fit its room at that size is tried smaller, never below 13 px. */
 export function layoutLabels(h, rooms, W, H, s, taken = [], k = 1) {
   const key = JSON.stringify([rooms.map((r) => r && [r.id, r.nameLabel, r.temp, r.yta, r.poly || r.box, (r.lights || (r.lamps || []).map((l) => l.entity)).some((e) => isOn(h.states[e]))]), W, H, s, taken, k]); if (kept.has(key)) return kept.get(key);
   const lit = (r) => (r.lights || (r.lamps || []).map((l) => l.entity)).some((e) => isOn(h.states[e]));
   const order = rooms.filter((r) => r && r.nameLabel).map((r) => ({ r, lit: lit(r), a: r.yta || 0 })).sort((p, q) => q.lit - p.lit || q.a - p.a);
-  const placed = taken.slice(), out = [], sizes = k > 1 ? [k, (1 + k) / 2, 1] : [1], clear = (b) => !placed.some((p) => b[0] < p[2] + 2 && p[0] < b[2] + 2 && b[1] < p[3] + 2 && p[1] < b[3] + 2);
-  for (const { r } of order) {
-    const c = inscribed(r, W, H); if (!c) continue;
-    const P = (r.poly && r.poly.length >= 3 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]]).map(([x, y]) => [x * W * s, y * H * s]), xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = c.x * s, cy = c.y * s, at = [];
-    for (let i = 0; i <= GRID; i++) for (let j = 0; j <= GRID; j++) at.push([x0 + ((x1 - x0) * i) / GRID, y0 + ((y1 - y0) * j) / GRID]);
-    at.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy)); at.unshift([cx, cy]);
-    for (const [f, text, temp] of [...(r.temp ? sizes.map((f) => [f, r.nameLabel, r.temp]) : []), ...(r.temp ? sizes.map((f) => [f, r.temp, ""]) : []), ...sizes.map((f) => [f, r.nameLabel, ""])]) {
-      const w = Math.max(text.length, temp.length) * 7.4 * f + 12, hh = FONT * f * (temp ? 2.25 : 1) + 8, box = ([x, y]) => [x - w / 2, y - hh / 2, x + w / 2, y + hh / 2];
-      if (w > x1 - x0 || hh > y1 - y0) continue;
-      const p = at.find((q) => { const b = box(q); return clear(b) && boxIn(P, b); }); if (!p) continue;
-      placed.push(box(p)); out.push({ id: r.id, text, temp, warm: !!r.temp && (!!temp || text === r.temp), x: p[0] / s, y: p[1] / s, w: w / s, h: hh / s, f }); break;
-    }
-  }
+  const projected = order.map(({ r }) => {
+    const c = inscribed(r, W, H);
+    if (!c) return { id: r.id };
+    const [l, t, right, bottom] = r.box || [];
+    const points = r.poly?.length >= 3 ? r.poly : [[l, t], [right, t], [right, bottom], [l, bottom]];
+    return { id: r.id, nameLabel: r.nameLabel, temp: r.temp, centre: [c.x * s, c.y * s], polygon: points.map(([x, y]) => [x * W * s, y * H * s]) };
+  });
+  const out = roomSigns(projected, metrics(FONT * k), taken).flatMap(({ id, sign }) => sign
+    ? [{ id, text: sign.text, temp: sign.temp, warm: !!sign.temp, x: sign.x / s, y: sign.y / s, w: sign.w / s, h: sign.h / s, f: k }] : []);
   if (kept.size >= 6) kept.delete(kept.keys().next().value); kept.set(key, out); return out;
 }
 
@@ -104,6 +104,10 @@ export function render(h, rooms, o) {
   const lamps = R.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && finite(l.xy)).map((l) => [r, l]));
   const size = sizeOf(Math.min(W, H * 1.5), detail), dots = lamps.slice().sort((p, q) => isOn(h.states[p[1].entity]) - isOn(h.states[q[1].entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail, size)).join("");
   const dotBoxes = o.dots === false ? [] : lamps.map(([, l]) => { const d = size[isOn(h.states[l.entity]) ? 0 : 1] + 1.5, x = l.xy[0] * W * s, y = l.xy[1] * H * s; return [x - d, y - d, x + d, y + d]; });
+  if (detail) for (const c of o.cams || []) if (c?.id && finite(c.xy)) {
+    const x = c.xy[0] * W * s, y = c.xy[1] * H * s;
+    dotBoxes.push([x - HIT / 2, y - HIT / 2, x + HIT / 2, y + HIT / 2]);
+  }
   const top = compassTop(W, s, o.taken), labels = o.signs === false ? [] : layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes, ...(o.compass === false ? [] : [[W * s - 34, top - 14, W * s - 6, top + 14]])], o.text || 1);
   const line = (a) => a.y - (a.temp ? FONT * a.f * u * 0.6 : 0) + 4.5 * a.f * u;
   const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"${a.warm ? ` data-temp="${esc(a.id)}"` : ""}><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(Math.min(a.h / 2, 9 * u))}"/><text x="${n1(a.x)}" y="${n1(line(a))}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.text)}</text>${a.temp ? `<text class="tp" x="${n1(a.x)}" y="${n1(line(a) + FONT * a.f * u * 1.2)}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.temp)}</text>` : ""}</g>`).join("");

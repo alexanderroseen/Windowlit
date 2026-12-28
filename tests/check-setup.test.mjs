@@ -30,8 +30,13 @@ test('Only administrators get the missing settings at the end of Check', () => {
   }
 });
 
+test('A timetable with nothing to say has no more departures, and is not silent', () => {
+  const { rad } = check(true, { bus: 'sensor.bus' }, null, 'unknown');
+  assert.match(rad.textContent, /no more departures/); assert.doesNotMatch(rad.textContent, /not responding/);
+});
+
 test('A silent bus remains visible for both accounts, even without a current state', () => {
-  for (const admin of [true, false]) for (const state of [undefined, 'unknown', 'unavailable']) {
+  for (const admin of [true, false]) for (const state of [undefined, 'unavailable']) {
     const { rad, links } = check(admin, { bus: 'sensor.bus' }, null, state);
     assert.equal(rad.hidden, false);
     assert.match(rad.textContent, /Bus is not responding/);

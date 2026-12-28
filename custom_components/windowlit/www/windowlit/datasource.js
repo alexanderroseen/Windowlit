@@ -20,7 +20,7 @@ export const KEYS = {
   sg_system: { cls: "house", nameLabel: "Systems in the home (energy, heating …) confirmed in the list" },
   sg_home_binder: { cls: "house", nameLabel: "Home binder (paint, filters, manuals, warranty and service)" },
   sg_hus_lista: { cls: "installning", nameLabel: "Houses (several houses, for example a summer cottage)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
-  sg_utkast: { cls: "installning", nameLabel: "Drafts in Plan" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
+  sg_utkast: { cls: "installning", nameLabel: "Drafts in Design" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
   sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" }, sg_skyltar: { cls: "installning", nameLabel: "Hidden signs (power, temperature)" },
   sg_aterstallning: { cls: "system", nameLabel: "Restore points and recycle bin" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
   sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
@@ -36,7 +36,7 @@ export const LOCAL = ["sg_nat_val", "sg_nat_visa", "sg_ak_vy", "sg_r3_bredvid", 
 export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house");
 
 export const isActiveHouse = () => { try { const id = localStorage.sg_hus_id || ""; return /^[a-z0-9]{1,12}$/.test(id) ? id : ""; } catch (e) { return ""; } };
-/** Every key that each house has one of: also the plant list, which the plant map owns, and the drafts in Plan. Those two have no restore points and are not in the twin file. */
+/** Every key that each house has one of: also the plant list, which the plant map owns, and the drafts in Design. Those two have no restore points and are not in the twin file. */
 export const PER_HOUSE = [...HOUSE_KEYS, "sg_vaxter", "sg_utkast"];
 const PROPOSALS = "sg_utkast__forslag";   // the proposals of all houses (fn/extension.js): never the drafts of a house with the id "forslag"
 export const houseKey = (k, id = isActiveHouse()) => { const own = id && PER_HOUSE.includes(k) ? k + "__" + id : k; return own === PROPOSALS && k !== own ? own + "__house" : own; };

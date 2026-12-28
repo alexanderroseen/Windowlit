@@ -2,7 +2,7 @@
 
 Make the drawing look like your home: glass walls, the right front door, the colour of each floor, boards on a wall and an edge round the roof.
 
-Everything here is in the drawing tool. Open it with **Plan → Draw the house**. Choose **Select and move**, tap a wall, a door, a window or a room, and change it under **Selected**. Turn on **3D side by side** to see the result. Nothing is kept until you choose **Save the drawing**.
+Everything here is in the drawing tool. Open it with **Design → Draw the house**. Choose **Select and move**, tap a wall, a door, a window or a room, and change it under **Selected**. Turn on **3D side by side** to see the result. Nothing is kept until you choose **Save the drawing**.
 
 | You want | Tap | Read |
 |---|---|---|
@@ -67,7 +67,7 @@ Each side of a wall can be different.
 
 **One more surface towards …** puts another one above or below, such as boards below and paint above.
 
-Try a colour or a photo of a wallpaper without drawing: **Plan → Custom surfaces**.
+Try a colour or a photo of a wallpaper without drawing: **Design → Custom surfaces**.
 
 ## Floors
 

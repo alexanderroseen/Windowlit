@@ -1106,8 +1106,8 @@ const designer = {
   },
   // The first house is drawn and shown. Furniture is next, and nobody should have to look for it.
   async onwards(k) {
-    if (!(await ask(k, { title: "Your house is shown", text: "Do you want to furnish it now? You can do it later too: Plan → Add.", ja: "Furnish", no: "Later" }))) return;
-    const S = k._schedule, open = S && S.open; if (S && !open) S.tab = "furnish";   // the same page as Plan → Add
+    if (!(await ask(k, { title: "Your house is shown", text: "Do you want to furnish it now? You can do it later too: Design → Add.", ja: "Furnish", no: "Later" }))) return;
+    const S = k._schedule, open = S && S.open; if (S && !open) S.tab = "furnish";   // the same page as Design → Add
     if (!k._mode || (await k._mode.swap("planera")) === false) return;
     if (open) k._sheet.chooseTab("furnish");
     const add = k.shadowRoot.querySelector('.ovrad[data-fn="items"] [data-fm="fresh"]'); if (add) add.click();

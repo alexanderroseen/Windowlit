@@ -292,9 +292,11 @@ function foundation(pp, cuts, bottom, top) {
   return rings.map(q => ({ m: "concrete", ...tile(q, bottom, top) }));
 }
 
+const DRIVE_GAP = 10;   // cm: a garage door that ends this close to the ground reaches the drive
 // The floor finish tapers to the structural level at the outer face.
 // The sloping foundation starts outside the door. Both are driveable.
-function approach(id, edge, h, foot, floor) {
+// back: a door that itself goes down to the drive has nothing outside it. The floor then ends behind the door, this far from the middle of the wall.
+function approach(id, edge, h, foot, floor, back = null) {
   function wedge(name, from, to, bottom, top) {
     const xyz = (i, v, y) => { const [x, z] = edge(i, v); return [x, y, z]; };
     const p = [xyz(0, from, bottom), xyz(1, from, bottom), xyz(1, to, bottom), xyz(0, to, bottom),
@@ -302,6 +304,8 @@ function approach(id, edge, h, foot, floor) {
     const i = [0, 1, 2, 0, 2, 3, 4, 3, 2, 4, 2, 5, 0, 4, 5, 0, 5, 1, 0, 3, 4, 1, 5, 2];
     return { n: name + id, d: [{ m: "concrete", p, i }] };
   }
+  if (back != null) return [...(back > 0 ? [wedge("golv_threshold_", 0, back, floor, floor + 4)] : []),
+    { n: "sockel_sill_" + id, d: [{ m: "concrete", ...drawerY([edge(0, -h), edge(1, -h), edge(1, back), edge(0, back)], foot, floor) }] }];
   const parts = [wedge("golv_threshold_", 0, h, floor, floor + 4)];
   if (floor > foot) {
     const ramp = wedge("sockel_ramp_", h, h + max(20, (floor - foot) * 3), foot, floor);
@@ -460,7 +464,8 @@ export function buildHouse(planIn, opt = {}) {
         for (const [r, ring] of outline) if (!r.storey && inside(centre, ring))
           gateCuts.set(r, [...(gateCuts.get(r) || []), cut]);
         entrances.push([s0, s1]);
-        object.push(...approach(o.id, (end, v) => point(end ? s1 : s0, v), depth, grade, Y));
+        object.push(...approach(o.id, (end, v) => point(end ? s1 : s0, v), depth, grade, Y,
+          Y > grade && o.down && o.down * 100 >= Y - grade - DRIVE_GAP ? (o.flush ? depth - 7 : -3) : null));
       }
       const door = doorLik(o.type), fresh = opt.opening && newType(o) && opt.opening.buildOpening(o, { s0, s1, y0, y1: high, Y, t: w.t, beacon, out: o.out, outside });
       const bn = fresh ? fresh.nameLabel : (door ? "dorr_" : "fonster_") + o.id;
@@ -484,7 +489,10 @@ export function buildHouse(planIn, opt = {}) {
         led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) },
         ...(o.type === "windowPane" || o.type === "free" ? { sash: { ...(o.frame_colour ? { c: o.frame_colour } : {}), ...(o.type === "free" ? { form: o.form.map(([u, v]) => [r3(u), r3((Y + min(high, v * 100)) / 100)]) } : {}) } } : {}) });   // it has no frame of its own: open-surface.js draws one while it is open
     }
-    if (entrances.length && Y > grade) {
+    // The room's own foundation ends at the inside of the wall, so an outer wall stands on one of its own out to the facade. Not under a garage door: the drive goes in there.
+    const stood = s => plan.room.some(r => !r.storey && !joist(r) && inside([ax + ux * L * s[0] - uz * (h + 0.15) * s[1], az + uz * L * s[0] + ux * (h + 0.15) * s[1]], outline.get(r)));
+    const outer = !w.storey && !lgh && !k.open && [0.1, 0.5, 0.9].some(s => stood([s, 1]) !== stood([s, -1]));
+    if ((entrances.length || outer) && Y > grade) {
       const supports = [];
       let at = start;
       for (const [from, to] of [...entrances, [end, end]]) {

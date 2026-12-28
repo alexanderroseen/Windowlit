@@ -1,3 +1,4 @@
+import { roomBounds } from "./room-signs.js";
 import { THREE } from "../overview.js";
 import { PLAN_CUT, half } from "./plan-camera.js";
 import { levelY } from "./floors.js";
@@ -33,7 +34,7 @@ export function fileOf(k, S, centres, proj, cut, states) {
   const d = k._modelRefData || k._data, rooms = d.room || [], given = allGroups(k._data), { loose, all: out } = S.lampsOutside(k, given, centres, states), every = S.withLoose(k._hass, given, loose, centres, rooms, states), listOf = new Map(given.map((g) => [g.id, g.light])), { seen } = splitGroups(every, rooms, cut), shown = seenRooms(rooms, cut), by = new Map(rooms.filter((r) => r.box && shown.has(r.id)).map((r) => [r.id, r]));
   const room = seen.flatMap((g) => {
     const own = (g.room || []).map((id) => by.get(id)).filter(Boolean), area = own.length ? outline(own.map((r) => r.box)).map(([x, z]) => proj(x, own[0].y || 0, z)).filter(Boolean) : []; if (area.length < 3) return [];
-    const X = area.map((q) => q[0]), Y = area.map((q) => q[1]), box = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+    const box = roomBounds(area);
     return [{ id: g.id, nameLabel: g.nameLabel, light: listOf.get(g.id) || [], area, poly: area, box, surface: (box[2] - box[0]) * (box[3] - box[1]), lamps: S.lampSpots(centres, g.light || [], proj, cut, states) }];
   });
   return { room, outside: S.outsideLamps({ outdoorLamps: out }, every, proj, states) };
@@ -51,10 +52,20 @@ export class PlanSigns {
     const s = this.moved.attachShadow({ mode: "open" }); s.innerHTML = `<style>${vy.CSS}.edge{position:absolute;inset:0}</style><div class="e"></div><div class="s"></div>`; [, this.edge, this.signs] = s.children;   // in a shadow of their own: a room called Plan keeps its name
     this.k._drawNow();
   }
+  // The visual overlay is inert. The canvas describes even rooms too small for a sign.
+  get names() {
+    const rooms = this.el.hidden ? this.k._plan2d?.floor?.card?._L?.room : this.file?.room;
+    return [...new Set((rooms || []).map((r) => r.nameLabel).filter(Boolean))];
+  }
   hide() { if (!this.el.hidden) { this.el.hidden = true; clearTimeout(this.wait); } this.at = null; }
   /** Every picture. on: the plan is live, and nobody is working in it. */
   frame(on) {
-    const { k, S } = this; if (this.gone || !S) return; if (!on || !k._hass) return this.hide();
+    const { k, S } = this; if (this.gone || !S) return; if (!on || !k._hass) {
+      this.hide();
+      const rooms = k._plan2d?.floor?.card?._L?.room;
+      if (rooms !== this.saved) { this.saved = rooms; k._label?.(); }
+      return;
+    }
     const e = k._frame_el, W = e.clientWidth, H = e.clientHeight; if (!W || !H) return this.hide(); k._cam.updateMatrixWorld();
     const t = k._controls.target, up = upOf(k._cam), high = 2 * (k._cam.position.distanceTo(t) + t.y) * half(k._cam.fov), cut = cutOf(k), a = this.at, now = performance.now();
     if (!a || a.W !== W || a.H !== H || a.cut !== cut || a.scene !== k._scen) return this.lay({ x: t.x, z: t.z, high, up, W, H, cut, scene: k._scen });
@@ -71,7 +82,7 @@ export class PlanSigns {
     this.at = at; this.sig = "0.0,0.0,1.0000"; Object.assign(this.moved.style, { transform: "none", visibility: "" }); if (this.el.hidden) { this.el.hidden = false; this.centres = null; }
     if (this.centresOf !== k._lamps || this.scene !== at.scene || !this.centres) { this.centresOf = k._lamps; this.scene = at.scene; this.centres = S.lampCentres(k); }
     const proj = (x, y, z) => { v.set(x, y, z).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2, (1 - v.y) / 2]; };
-    this.file = fileOf(k, S, this.centres, proj, at.cut, k._hass.states); this.draw();
+    this.file = fileOf(k, S, this.centres, proj, at.cut, k._hass.states); this.draw(); k._label?.();
   }
   draw() {
     const { k, S, at, file } = this, h = (this.hass = k._hass), c = k._config || {}, dots = c.lamp_dots !== false, signs = c.room_signs !== false; this.looked = performance.now();
@@ -79,5 +90,5 @@ export class PlanSigns {
     const html = S.layer(h, L, this.moved, 1, null, "landscape", S.outsideDots(file.outside), { temps: true, dots, signs, taken: takenOn(k), zoom: k._plan2d?.zoom?.(at.high) || 1, compass: false }), edge = S.litEdge(bare, dots ? [] : S.outsideSpots(h, file.outside)) || "";
     if (this.html !== html) this.signs.innerHTML = this.html = html; if (this.edgeHtml !== edge) this.edge.innerHTML = this.edgeHtml = edge;
   }
-  off() { this.gone = true; clearTimeout(this.wait); this.el.remove(); }
+  off() { this.k._label?.(); this.gone = true; clearTimeout(this.wait); this.el.remove(); }
 }

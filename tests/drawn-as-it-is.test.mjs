@@ -96,3 +96,28 @@ for (const drop of [0, 10, 40]) test('continuous garage approach and supported c
   for (const q of ramp.d) for (let i = 0; i < q.p.length; i += 3)
     if (q.p[i] === toe) assert.equal(q.p[i+1], drop ? -drop : 0);
 });
+
+for (const flush of [true, false]) test('a garage door that goes down to the drive has no ramp outside it, ' + (flush ? 'flush' : 'in the middle of the wall'), async () => {
+  const gate = down => file({ openings: [{ id: 'g', wall: 'w2', type: 'garage_door', pos: 3, width: 2.5, height: 2.1, flush, down }] });
+  const d = await buildHouseEverything({ ...planForm(gate(0.4)), groundLevel: -0.45 });
+  const wall = span(find(d, 'vagg_w2'), 0), leaf = { d: find(d, 'garageport_g').d.filter(p => p.m === 'garageDoor') }, sill = find(d, 'sockel_sill_g');
+  assert.ok(!find(d, 'sockel_ramp_g'));
+  for (const o of d.object.filter(o => /^(sockel|golv_threshold)_/.test(o.n) && o.n.endsWith('_g'))) assert.ok(span(o, 0)[1] <= span(leaf, 0)[0], o.n + ' stays behind the door');
+  assert.deepEqual(span(sill, 1), [-45, 0]);
+  assert.equal(span(find(d, 'sockel_wall_w2'), 0)[1], wall[1], 'the foundation beside the door is flush with the wall');
+  const short = await buildHouseEverything({ ...planForm(gate(0.2)), groundLevel: -0.45 });
+  assert.ok(find(short, 'sockel_ramp_g'), 'a door that ends above the drive still has its ramp');
+});
+
+test('every outer wall stands on a foundation out to its facade, and an inner wall on none', async () => {
+  const plan = planForm(file()), d = await buildHouseEverything({ ...plan, groundLevel: -0.45 });
+  let outer = 0;
+  for (const w of plan.wallList.filter(w => !w.storey)) {
+    const foot = find(d, 'sockel_wall_' + w.id), wall = find(d, 'vagg_' + w.id); if (!foot) continue;
+    outer++; for (const axis of [0, 2]) assert.deepEqual(span(foot, axis), span(wall, axis), w.id);
+    assert.deepEqual(span(foot, 1), [-45, 0]);
+  }
+  assert.ok(outer >= 4);
+  const flat = await buildHouseEverything({ ...plan, groundLevel: 0 });
+  assert.ok(!flat.object.some(o => o.n.startsWith('sockel_wall_')), 'none where the floor lies on the ground');
+});

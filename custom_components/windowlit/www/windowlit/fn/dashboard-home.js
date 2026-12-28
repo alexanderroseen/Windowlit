@@ -1,3 +1,4 @@
+import { BathRows } from "./bath-rows.js";
 // The Home view: the house as finished pictures (the quick card itself, no 3D), and beside it what the house has to say.
 import { send } from "./send.js";
 import { manyRooms } from "./speakers.js";
@@ -218,14 +219,28 @@ export class HomeView {
     if (this.house && !lost && (f.house || sheet || force)) this.house.hass = full;   // an open room shows more than the picture does: then it follows everything
     if (lost) this.cut = true; else if (this.cut) { this.cut = false; this.since0 = now; this.agenda.stale(); if (this.failed) this.load(); }
     if (!lost) { this.agenda.ask(full, now); this.askOwn(full); }
+    // Few omits water heaters. Watch the actual thermostats as well.
+    const source = this.card.eyes || full, showBaths = !lost && !this.card.hides && !this.card.mode;
+    if (showBaths && this.baths?.changed(source)) force = true;
     if (!force && !f.own && !f.house && minute === this.minute) return;
+    if (!showBaths) this.baths = null;
+    else if (!this.baths || force || minute !== this.minute) {
+      this.baths ||= new BathRows();
+      this.water = this.baths.rows(source, this.bathThings || [], now);
+      if (!this.bathRead && full.callWS && Object.keys(source.states).some(id => /^(climate|water_heater)\./.test(id))) {
+        this.bathRead = true;
+        import("./quick-values.js").then(m => m.readPlaces(full)).then(({ things }) => {
+          this.bathThings = things; this.baths = null; this.card.redraw();
+        }).catch(() => { this.bathRead = false; });
+      }
+    }
     const all = force || f.own || minute !== this.minute || !this.state || [...this.pending.values()].some((p) => p.met(h)); this.minute = minute;   // else a lamp: only the picture and what is said about the lamps
     this.$(".house").inert = !!lost;
     for (const [e, p] of this.pending) if (p.met(h)) this.settle(e);
     const s = this.state = !all ? this.state : homeNow(h, c, { start: f.start, indoor: this.card.indoor, last: this.last, pending: this.pending, now, moved: (e) => sinceWhen(h, e, this.known ||= () => this.card.redraw(), now) });
     if (all) this.askLast(h, s); this.el.dataset.tone = lost ? "lost" : s.tone;
     this.nothing(full); const sum = this.lamps(full, f.house || force || sheet), open = this.evening && this.evening.open, rings = !!s.urgent[0] && s.urgent[0].id === "alarm", kind = lost || rings ? "" : periodAt(c, now), k = kind || open ? checkNow(h, c, { s, list: sum && this.list, sum, indoor: this.card.indoor, all: full }) : null;
-    const own = this.uid && this.choice && this.own ? this.own : null, day = lost ? eveningRow(h, kind, k) : [...this.sky(full), eveningRow(h, kind, k)].filter(Boolean), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
+    const own = this.uid && this.choice && this.own ? this.own : null, day = lost ? eveningRow(h, kind, k) : [...this.sky(full), eveningRow(h, kind, k), ...(showBaths ? this.water : [])].filter(Boolean), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
     this.pickButton(full, lost); this.stay(this.$(".hides"), () => this.put(".hides", this.hidesHtml(full)));
     if (open) { if (rings) this.evening.dialog.close(); else { this.check = { h, k, o: { lost, now, failed: this.failed } }; this.evening.draw(); } } else this.check = k && { h, k, o: { lost, now, failed: this.failed } };
     if (!lost) { this.welcome(full, minute); if (this.back) this.back.take(rings); } if (this.back) this.stay(this.$(".back"), () => this.put(".back", this.back.html(h, rings)));

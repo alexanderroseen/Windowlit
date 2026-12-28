@@ -8,7 +8,7 @@ New here? First [draw one room and link a light](README.md#draw-your-first-room)
 
 ## The drawing tool
 
-Open **Plan → Draw the house**. The window **Drawing tool** has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
+Open **Design → Draw the house**. The window **Drawing tool** has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
 
 ![The drawing tool with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
@@ -116,11 +116,11 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 
 ## Add furniture
 
-Save the drawing and close the drawing tool. Open **Plan → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
+Save the drawing and close the drawing tool. Open **Design → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
 ## A drawing with measures, on paper
 
-For a joiner, an electrician or a furniture shop. Open **Plan → File and export** and choose **Drawing with measures…**.
+For a joiner, an electrician or a furniture shop. Open **Design → File and export** and choose **Drawing with measures…**.
 
 ![The ground floor of the show home on paper: walls, doors and windows, each room with its area and measures, the scale and north](images/drawing-with-measures.webp)
 
@@ -149,7 +149,7 @@ For a babysitter, or whoever looks after the home while you are away. Choose **E
 
 ## The home binder
 
-What is the paint in the hall called, and when does the filter need changing? Open **Plan → File and export** and choose **Home binder…**.
+What is the paint in the hall called, and when does the filter need changing? Open **Design → File and export** and choose **Home binder…**.
 
 1. Choose a room or a thing and press **Read and fill in**.
 2. Write what you know: paint code, filter, where the manual is kept, how long the warranty lasts, the latest service and how many months there are between services. Every field can be left empty.
@@ -172,7 +172,7 @@ Can an assistant such as Claude or ChatGPT read your floor plan? Let it write th
 3. Paste its answer into Windowlit, or open its file. You see the house, what Windowlit put right (centimetres, points written in another way) and what is not right yet, with the wall, the room or the piece of furniture.
 4. Choose **Copy what is wrong** and give it to the assistant. Repeat until nothing is left, then use the drawing and save it.
 
-Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Plan → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
+Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Design → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
 
 Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. **Compare with the original** lays the drawing over your picture of the floor plan: choose the picture, mark where one wall starts and ends, and drag **Drawing opacity**. The picture stays on your device. Windowlit has no AI of its own and sends nothing.
 

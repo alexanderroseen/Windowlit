@@ -11,6 +11,8 @@ export const indoorTemplates = ({ drawer, cyl }) => {
 
   const front = (b, d, h) => [drawer(0, 0, -0.01, b, h, d - 0.02), drawer(0, h * 0.82, d / 2 - 0.01, b - 0.03, h * 0.14, 0.02, "b"), ...[drawer(0, h * 0.12, d / 2 - 0.01, b - 0.08, h * 0.58, 0.016, "b"), drawer(0, h * 0.73, d / 2 - 0.005, b * 0.6, 0.014, 0.01, "b")].map((p) => ({ ...p, move: "down" }))];
 
+  // A built-in dishwasher: a plain door like those beside it, with a bar to pull. No window and no row of buttons, they are hidden in the edge of the door.
+  const integrated = (b, d, h) => [drawer(0, 0, -0.016, b, h, d - 0.032, "b"), ...[drawer(0, 0.003, d / 2 - 0.009, b - 0.006, h - 0.006, 0.016), drawer(0, h * 0.88, d / 2 + 0.008, b * 0.45, 0.014, 0.014, "b")].map((p) => ({ ...p, move: "down" }))];
   const laundry = (b, d, h) => {
     const r = Math.min(b, h) * 0.3, out = [drawer(0, 0, -0.012, b, h, d - 0.024), drawer(0, h * 0.83, d / 2 - 0.016, b - 0.03, h * 0.14, 0.008, "b")];
     for (let k = -3; k <= 3; k++) { const s = 2 * r * Math.sqrt(1 - (k / 3.5) ** 2); out.push(drawer(0, h * 0.42 + (k - 0.5) * (r / 3.5), d / 2 - 0.012, s, r / 3.5, 0.024, "b")); }
@@ -30,7 +32,7 @@ export const indoorTemplates = ({ drawer, cyl }) => {
       if (sharing) hatch(sharing + 0.006, h - 0.005);
       return out;
     },
-    front,
+    front, integrated,
     stove: (b, d, h) => [...front(b, d, h - 0.012), drawer(0, h - 0.012, 0, b, 0.012, d, "b")],
     washbasin(b, d, h) {
       const sk = 0.12, sock = h - sk;

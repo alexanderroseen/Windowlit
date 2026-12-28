@@ -1,12 +1,12 @@
 # Networks: Wi-Fi, Zigbee, Z-Wave and Matter
 
-See why the bedroom has bad Wi-Fi, and which device has lost its way. The networks are drawn in your house, from room to room. The view is under **Plan → Network** in the 3D card and is for administrators. It only reads; nothing in your networks is changed.
+See why the bedroom has bad Wi-Fi, and which device has lost its way. The networks are drawn in your house, from room to room. The view is under **Design → Network** in the 3D card and is for administrators. It only reads; nothing in your networks is changed.
 
 Want to look first? The example home has a made-up Wi-Fi and Zigbee network, and everything here works in it.
 
 ## The Wi-Fi map
 
-Choose **Plan → Network**, then **Wi-Fi network**. A line goes from each access point to the next, and to the devices that use it.
+Choose **Design → Network**, then **Wi-Fi network**. A line goes from each access point to the next, and to the devices that use it.
 
 ![The Wi-Fi map: the access points in the living room and the garage, a weak link between them, and the devices that use them](images/wifi-map.webp)
 
@@ -61,7 +61,7 @@ Client names come from the name you gave the device in Home Assistant, then the 
 
 ## The Zigbee map
 
-**Plan → Network → Zigbee network** shows how your Zigbee devices reach each other, and which links are weak. It needs Zigbee2MQTT and the MQTT integration in Home Assistant.
+**Design → Network → Zigbee network** shows how your Zigbee devices reach each other, and which links are weak. It needs Zigbee2MQTT and the MQTT integration in Home Assistant.
 
 ![The Zigbee map: how the devices reach the adapter, with one weak link in red](images/zigbee-map.webp)
 

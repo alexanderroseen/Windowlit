@@ -133,7 +133,7 @@ export const roofAt = (r, v) => r.height - Math.tan(r.slope * Math.PI / 180) * v
 // ---------- saved proposals ----------
 // { v: 1, list: [proposal], gone: [the last removed, newest first] }: the key and the format of the older card, so that what was saved there is here too.
 // house = "#" + the id of the home, since the place only fits that home ("#" keeps an id like "hem" from being read as an old Swedish field value).
-// The key is a part of sg_utkast, the drafts in Plan: never in the twin file of the home, and the drafts themselves are not touched.
+// The key is a part of sg_utkast, the drafts in Design: never in the twin file of the home, and the drafts themselves are not touched.
 export const STORE = "sg_utkast" + "__forslag";
 export const MAX = 20, NAME = 40, GONE = 5;
 export const houseOf = () => { try { const id = localStorage.sg_hus_id || ""; return "#" + (/^[a-z0-9]{1,12}$/.test(id) ? id : ""); } catch { return "#"; } };

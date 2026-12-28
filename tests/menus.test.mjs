@@ -49,7 +49,7 @@ function layers(on, {admin = true} = {}) {
   const FEATURES = [['show', 'hemmet'], ['names', 'hemmet'], ['weather', 'time'], ['season', 'time'], ['grid', 'planera']].map(([id, layerGroup]) => ({id, layerGroup, kind: 'layer', nameLabel: id}));
   const set = [], F = {admin, activeOnes: new Map(), finns: () => true, varde: (id) => on.has(id), last: () => '', active: () => false,
     assignSeveral: async (m) => { set.push(m); for (const [id, v] of Object.entries(m)) on[v ? 'add' : 'delete'](id); }};
-  const k = {_fn: F, _fnLib: {FEATURES, BASE_VIEW: [], LAYER_TEXT: {}, LAYER_GROUPS: [{id: 'hemmet', nameLabel: 'The home'}, {id: 'time', nameLabel: 'Time and weather'}, {id: 'planera', nameLabel: 'Plan', admin: true}]},
+  const k = {_fn: F, _fnLib: {FEATURES, BASE_VIEW: [], LAYER_TEXT: {}, LAYER_GROUPS: [{id: 'hemmet', nameLabel: 'The home'}, {id: 'time', nameLabel: 'Time and weather'}, {id: 'planera', nameLabel: 'Design', admin: true}]},
     shadowRoot: {activeElement: null, querySelector: () => null}, getAttribute: () => '1'};
   const el = {innerHTML: '', on: {}, contains: () => true, querySelector: () => null, addEventListener(t, f) { this.on[t] = f; }};
   const p = new LayerPanel(k); p.draw(el); return {p, el, set, on};
@@ -104,7 +104,7 @@ test('a tool without a place of its own stands in the list under its own name, n
   const sheet = new ExploreSheet(k), got = sheet.tabs().filter((t) => t.id.startsWith('rest-'));
   assert.deepEqual(got.map((t) => [t.id, t.g, t.nameLabel]), [['rest-roomName', 'Other', 'Room names in the view'], ['rest-unknown', 'Other', 'More']]);
   const lent = []; sheet.borrowRow = (r) => lent.push(r.dataset.fn); sheet.fill({}, 'rest-roomName'); assert.deepEqual(lent, ['roomName']);
-  k.isAdmin = () => true; assert.deepEqual(sheet.tabs().filter((t) => t.id.startsWith('rest-')), [], 'an admin has them in Plan');
+  k.isAdmin = () => true; assert.deepEqual(sheet.tabs().filter((t) => t.id.startsWith('rest-')), [], 'an admin has them in Design');
 });
 
 test('the open tool stays while a saved thing is built into the house, and the list comes only when its row does not come back', async (t) => {

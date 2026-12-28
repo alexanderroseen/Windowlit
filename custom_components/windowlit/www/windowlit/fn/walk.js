@@ -482,7 +482,7 @@ export default {
     if (!this.settTips) this.showTips(true); else this.surface.focus();
     k._drawNow();
     // The walk goes on in Control and Check, where the room you stand in is what you want to see, but its help does not lie over the house there.
-    // Plan changes the house from above, so the walk ends there.
+    // Design changes the house from above, so the walk ends there.
     const part = () => { const c = k.shadowRoot && k.shadowRoot.querySelector(".kort"); return c && c.dataset.lage; }, first = part();
     if (k.addEventListener) k.addEventListener("sg-lage", this.partSwap = () => { if (part() === "planera") return this.of(true); if (part() !== first && this.tipsEl && !this.tipsEl.hidden) { this.tipsEl.hidden = true; this.helpButton.setAttribute("aria-expanded", "false"); } });
   },

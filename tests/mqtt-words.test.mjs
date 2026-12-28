@@ -63,3 +63,28 @@ test('what everybody in the home may save (fam_) is kept and read by the next sc
   assert.deepEqual(json(NEW + 'fam_adjusted_light').value, { t: '', v: { 'light.desk': 20 } }); assert.deepEqual(await card().readOut('fam_adjusted_light'), { t: '', v: { 'light.desk': 20 } });
   for (const key of ['other_x', 'fam/x', 'sg_demo_x']) await assert.rejects(s.writeTo(key, 1), /Invalid key/);
 });
+test('the guide: retained light, extra topic level, unsafe command names and HA-only count', async (t) => {
+  t.after(clean);
+  const { onlyWithHA } = await import('../custom_components/windowlit/www/windowlit/fn/home.js');
+  const names = ['desk_lamp','study/desk','study+desk','study#desk','bridge'];
+  names.forEach((name,i) => {
+    const topic = 'zigbee2mqtt/'+name;
+    put('homeassistant/light/lamp_'+i+'/config', JSON.stringify({
+      unique_id:'lamp_'+i, object_id:'lamp_'+i, schema:'json', state_topic:topic, command_topic:topic+'/set'
+    }));
+    if (i<2) put(topic,JSON.stringify({state:'ON'}));
+  });
+  const s=card();
+  await s.readOut('sg_x');
+  await until(()=>s.hass.states['light.lamp_0']?.state === 'on');
+  const h=s.hass;
+  assert.equal(h.states['light.lamp_0'].state,'on');
+  assert.equal(h.states['light.lamp_1'].state,'unknown');
+  const groups=[{light:['light.lamp_0','light.lamp_1','light.extra']},{light:['light.extra']}];
+  assert.equal(onlyWithHA(groups,h.states),1);
+  assert.equal(onlyWithHA(groups,{...h.states,'light.extra':{state:'unavailable'}}),0);
+  s.assignControl(true);
+  for (const i of [1,2,3,4]) await assert.rejects(h.callService('light','turn_on',{entity_id:'light.lamp_'+i}),/cannot be controlled from here/);
+  await h.callService('light','turn_off',{entity_id:'light.lamp_0'});
+  assert.deepEqual(sent.filter(([topic])=>topic.endsWith('/set')), [['zigbee2mqtt/desk_lamp/set','{"state":"OFF"}']]);
+});

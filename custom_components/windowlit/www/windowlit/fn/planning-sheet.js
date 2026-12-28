@@ -42,7 +42,7 @@ const CSS = `
 `;
 
 export class ScheduleSheet extends ModeSheet {
-  constructor(k) { super(k, "planera", "Plan"); this.itemList = true; }
+  constructor(k) { super(k, "planera", "Design"); this.itemList = true; }
 
   mount(rotation) {
     const st = styleEl(CSS); rotation.appendChild(st);

@@ -21,10 +21,10 @@ test('a room with an inner corner keeps its sign on its own floor', () => {
   const poly = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.3], [0.3, 0.3], [0.3, 0.9], [0.1, 0.9]], [a] = layoutLabels(h, [room({ poly, lamps: [] })], 400, 400, 1);
   assert.ok(a.y + a.h / 2 <= 120.01 || a.x + a.w / 2 <= 120.01);
 });
-test('a low room has only its temperature, or its name when there is none, a tiny one has no sign, and a large text shrinks before the temperature goes', () => {
+test('a low room keeps its name, a tiny one has no sign and large text stays large', () => {
   const low = (y) => ({ box: [0.1, 0.1, 0.6, y], poly: [[0.1, 0.1], [0.6, 0.1], [0.6, y], [0.1, y]], lamps: [] });
-  assert.equal(layoutLabels(h, [room(low(0.17))], 400, 400, 1)[0].text, '21,5°'); assert.equal(layoutLabels(h, [room({ ...low(0.17), temp: '' })], 400, 400, 1)[0].text, 'Kitchen'); assert.match(render(h, [room(low(0.17))], { W: 400, H: 400 }), /data-temp="k"/); assert.equal(layoutLabels(h, [room(low(0.12))], 400, 400, 1).length, 0);
-  const [a] = layoutLabels(h, [room(low(0.22))], 400, 400, 1, [], 2); assert.equal(a.temp, '21,5°'); assert.ok(a.f < 2);
+  assert.equal(layoutLabels(h, [room(low(0.17))], 400, 400, 1)[0].text, 'Kitchen'); assert.equal(layoutLabels(h, [room({ ...low(0.17), temp: '' })], 400, 400, 1)[0].text, 'Kitchen'); assert.doesNotMatch(render(h, [room(low(0.17))], { W: 400, H: 400 }), /data-temp="k"/); assert.equal(layoutLabels(h, [room(low(0.12))], 400, 400, 1).length, 0);
+  const [a] = layoutLabels(h, [room(low(0.22))], 400, 400, 1, [], 2); assert.equal(a.text, 'Kitchen'); assert.equal(a.temp, ''); assert.equal(a.f, 2);
 });
 test('hidden dots take no place from the signs', () => { const r = room({ lamps: [{ entity: 'light.a', xy: [0.35, 0.35] }] }); assert.match(render(h, [r], { W: 400, H: 400, dots: false }), /<text x="140"/); assert.doesNotMatch(render(h, [r], { W: 400, H: 400 }), /<text x="140" y="13/); });
 test('a line round the room is needed only where no lit lamp has a dot', () => {

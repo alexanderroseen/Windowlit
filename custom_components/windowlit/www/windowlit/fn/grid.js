@@ -1,4 +1,4 @@
-// The grid under Plan: one square is a metre, and every fifth line is stronger. It lies on the ground around what is looked at and on the floors of the ground floor, which stand higher than the ground.
+// The grid under Design: one square is a metre, and every fifth line is stronger. It lies on the ground around what is looked at and on the floors of the ground floor, which stand higher than the ground.
 import { THREE, release } from "../overview.js";
 import { groundStorey } from "./storey-name.js";
 const HALF = 30, BLUE = 0x2f7fd0;   // a blue between light and dark, past the last step of the themes: it is seen on snow, on paper and on grass at night

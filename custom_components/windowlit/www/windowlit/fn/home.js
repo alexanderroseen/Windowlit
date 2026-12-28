@@ -1,3 +1,4 @@
+import { BathRows } from "./bath-rows.js";
 
 
 import { GUESTS, guestOn, changedSince } from "./home-state.js";
@@ -91,9 +92,12 @@ export default {
     if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 light is only available with Home Assistant" : "{n} lights are only available with Home Assistant", { n: away }))}</span>`);
     // The sheet borrows atHome as one unit. Each source gets its own visible row.
     const people = parts.length ? parts[0] + (parts.length > 1 ? `<span class="ovfakta">${parts.slice(1).join(" · ")}</span>` : "") : "";
+    const card = this.k, limited = guestLooks(h, card._config) || card._fn?.limited?.();
+    const baths = limited ? [] : (this.baths ||= new BathRows()).check(h, card, Date.now());
     const html = line("people", ICON.home, people)
       + line("machines", icon("laundry"), machines.join(" · "))
-      + line("vehicles", icon("car"), cars.join(" · "));
+      + line("vehicles", icon("car"), cars.join(" · "))
+      + baths.map(r => line("bath", icon(r.icon), esc(r.name) + ": " + esc(r.value))).join("");
     if (this.rad.dataset) this.rad.dataset.people = pers.length ? "true" : "false";
     if (this.rad.hidden !== !html) this.rad.hidden = !html;
     if (this.rad.style) Object.assign(this.rad.style, { padding: "0", border: "0", background: "none" });

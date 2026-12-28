@@ -1,6 +1,6 @@
 // Tap a sensor in 3D and then a light: the automation editor of Home Assistant opens, filled in. The same can be chosen in two lists, with the keyboard.
 // Off until an administrator turns it on (functions.js). Windowlit saves nothing and controls nothing here: the automation exists when somebody presses Save in Home Assistant.
-//   default       the feature: a row of its own under Plan → Automation
+//   default       the feature: a row of its own under Design → Automation
 //   sensors(h), lights(h)   what can be chosen;   fill(h, sensor, light)   the automation
 import * as THREE from "../three.module.min.js";
 import * as P from "./patterns.js";
@@ -202,7 +202,7 @@ export default {
     let r = "error"; try { r = await this.opener(cfg); } catch (x) { console.error("windowlit: the automation editor", x); }
     if (r === "ok") kept = null; else if (kept && !this.halted) { this.code = kept; kept = null; this.draw(); }   // the card is still here
     this.toast?.(say(r === "ok" ? "The automation is in the editor. Check it and press Save." : copied ? "The editor could not be filled in with this version of Home Assistant. The YAML is copied: choose ⋮ → Edit in YAML and paste."
-      : "The editor could not be filled in with this version of Home Assistant. The YAML is under Plan → Automation in the 3D view."));
+      : "The editor could not be filled in with this version of Home Assistant. The YAML is under Design → Automation in the 3D view."));
   },
   async copy() {
     const t = this.$("textarea"); if (!t) return;

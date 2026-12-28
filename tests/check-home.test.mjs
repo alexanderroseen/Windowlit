@@ -47,3 +47,11 @@ test('Unavailable and missing selected sources stay visible without claiming any
   assert.equal(car.querySelector('[data-check="people"]'), null);
   assert.match(car.textContent, /The car: home/);
 });
+
+test('Check shows each bath with a thermostat on its own line', () => {
+  const bath = (name) => ({state:'heat', attributes:{friendly_name:name, hvac_action:'heating', current_temperature:37, temperature:39}});
+  const row = check({'climate.spa':bath('Hot tub'), 'water_heater.pool':bath('Pool'), 'lock.lid':state('locked','Spa lid')});
+  assert.equal(row.querySelectorAll('[data-check="bath"]').length,2);
+  assert.match(row.textContent,/Heating · 37 → 39 °C/);
+  assert.doesNotMatch(row.textContent,/Spa lid/);
+});

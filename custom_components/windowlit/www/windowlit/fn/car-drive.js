@@ -16,7 +16,7 @@ import { inSurface, shapeOf, surfaceKind } from "./yard-surfaces.js";
 // metres. STEP: between two places on the way. TURN: the radius of the tightest turn for the middle of the car. BESIDE: how far outside the driveway the middle of the car may be. VERGE, STREET: as in yard-surfaces.js.
 const CELL = 0.1, STEP = 0.4, TURN = 4.8, BESIDE = 0.6, OWN = 1.5, VERGE = 5, STREET = 3, ROOM = 10, LOW = 0.2, MOST = 60000;
 const FADE_MS = 900, SPEED = 2.6, SHORT_MS = 2200, LONG_MS = 7000, WAIT_MS = 9000, FADES_FROM = 0.62, HOUSE_CAR = "car_place";
-const FLAT = /^(mark_|ground_plot$|golv_|sockel_|sno|bilg?_)/, GATE = /^(gardenGate|doubleGate)$/, OPEN = new Set(["open", "opening", "on"]);
+const FLAT = /^(mark_|ground_plot$|golv_|sockel_|sno|bilg?_)/, GATE = /^(gardenGate|doubleGate)$/, OPEN = new Set(["open", "on"]);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const toLine = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1); return Math.hypot(ax + t * ex - x, az + t * ez - z); };
@@ -36,8 +36,8 @@ export function standing(meshes, f = null) {
 const seen = (o) => o.isMesh && [].concat(o.material).some((t) => t.visible !== false || t.userData.joined);
 
 function gateIsOpen(k, n) {
-  const links = (k._data.entityList || {}).garageDoor || {}, ent = Object.keys(links).find((e) => links[e] === n); if (!ent) return false;   // nobody knows: it is as it is drawn
-  const p = (k._gates || []).find((q) => q.ent === ent); return p ? p.goal === 1 && p.k >= 0.98 : OPEN.has((k._stat(ent) || {}).state);
+  const links = (k._data.entityList || {}).garageDoor || {}, ent = Object.keys(links).find((e) => links[e] === n); if (!ent || !OPEN.has(k._stat(ent)?.state)) return false;   // An open model may outlive its sensor.
+  const p = (k._gates || []).find((q) => q.ent === ent); return !p || (p.goal === 1 && p.k >= 0.98);
 }
 
 /** What stands in the way, seen from above: one cell for each decimetre. gates: those that are open, each with its own cells. */
@@ -196,7 +196,7 @@ export function drive(k, { id, meshes, f = null }, out, still = false) {
   };
   for (const c of parkedNow(k)) run.stood.add(c.key); of(k).set(id, run); place(out ? 0 : 1); scene.add(g); k._drawNow(); run.raf = requestAnimationFrame(step); return run;
 }
-const stillOpen = (k, n) => { const links = (k._data.entityList || {}).garageDoor || {}, ent = Object.keys(links).find((e) => links[e] === n), f = !ent && { ...k._data.planItems, ...k._fmStorage }[n], i = f && linked(f); return ent ? ((k._gates || []).find((q) => q.ent === ent) || { goal: +OPEN.has((k._stat(ent) || {}).state) }).goal === 1 : !!i && itemState(i.type, k._stat(i.ent)).v === 1; };
+const stillOpen = (k, n) => { const links = (k._data.entityList || {}).garageDoor || {}, ent = Object.keys(links).find((e) => links[e] === n), f = !ent && { ...k._data.planItems, ...k._fmStorage }[n], i = f && linked(f); return ent ? gateIsOpen(k, n) : !!i && itemState(i.type, k._stat(i.ent)).v === 1; };
 /** Not with reduced motion, not on Low, and not on a screen for a child or a babysitter, or in guest mode: there the car is only there or not, as before. */
 export function mayMove(k) {
   if (!k._config || k._q === "low" || (k._withoutMotion && k._withoutMotion()) || (k._fn && k._fn.limited && k._fn.limited())) return false;

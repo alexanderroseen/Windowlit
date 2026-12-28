@@ -1,5 +1,19 @@
 # Windowlit changelog
 
+## 1.0.8
+
+- **The light before a garage door** lies on the drive. It used to climb to the floor of the garage, or to the underside of a parked car, and looked like a high slab under the door.
+- **The foundation** reaches out to the outside of the walls. There was a gap under the wall in the corners and between two garage doors. A garage door that goes down to the drive no longer gets a ramp in front of it. A home you have already drawn gets this the next time you save the drawing.
+- **Control** has a short heading: it says what is locked and what needs you. The lights are under **On now**.
+- The tab where you build and change the home is called **Design**. **Plan** is still the home seen from above.
+- **Room names on the plan** come first, and the temperature is added when there is space. The same in 3D, on Home and on the quick card.
+- **A dishwasher** has a plain door with a bar, as a built-in one has, instead of the window of an oven.
+- A washing machine or dryer from **LG** shows its sign in 3D while it runs.
+- **A bath that heats** is said on Home and in Check too, such as 37 → 39°, and when it is ready if that can be worked out.
+- **Two cars** never drive through each other or a closed garage door, and Check says the same as the picture.
+- **The bus**: late in the evening Check says that there are no more departures, and no longer that the bus is not responding.
+- The weather on the map no longer shows an answer from a source you have just left, and says when the radar has no pictures.
+
 ## 1.0.7
 
 - **Map**: zoom out past the street and you go through the clouds to a map of the area. Move it with a finger, zoom out to the country and the continent, and pinch in on the home to come back. The Map button does the same. An administrator is asked the first time, and the map is then kept in Home Assistant.

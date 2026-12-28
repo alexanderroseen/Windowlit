@@ -152,6 +152,7 @@ const WORKS = { cycle: ["run", "Running"], heat: ["heat", "heating"], tank: ["he
 /* What Home Assistant and the makers call it. */
 const HEATS = ["heat", "heating"], COOLS = ["cool", "cooling"], DRIES = ["dry", "drying"], BLOWS = ["air", "on"], DEFROSTS = ["run", "defrosting"];
 const ACTION = new Map(Object.entries({ heating: HEATS, heat: HEATS, preheating: ["heat", "preheating"], cooling: COOLS, cool: COOLS, drying: DRIES, dry: DRIES, fan: BLOWS, fan_only: BLOWS, defrosting: DEFROSTS, defrost: DEFROSTS, humidifying: ["air", "humidifying"] }));
+const LG = /^device_state_/;   // how the machines of LG begin every word, as in time-left.js
 const RUNS = /^(on|run|running(_\w+)?|in_use|in_progress|active|(pre_?|main_?)?wash(ing)?|rins(e|ing)|spin(ning)?|dry(ing)?|soak(ing)?)$/, RESTS = /^(off|idle|ready|inactive|standby|stop|stopped|pause|paused|power_off|not_running)$/;
 
 const PLAYS = { playing: ["play", "Playing"], buffering: ["play", "Playing"], paused: ["", "Paused"], idle: ["", "idle"], on: ["", "on"], off: ["", "Switched off"], standby: ["", "Switched off"] };
@@ -240,6 +241,14 @@ function bath(a, s) {
   if (does === "cooling") return { ...more, sign: "cool", word: "cooling" };
   return { ...more, sign: from === null ? "" : "degrees", word: "on" };
 }
+// A thermostat is required. Keep the unrounded target for a trend, even at rest.
+export function bathStatus(type, entity) {
+  if (!entity?.entity_id || workOf(type, entity.entity_id) !== "bath") return null;
+  const state = String(entity.state ?? "").trim().toLowerCase(), a = entity.attributes || {};
+  if (NO_ANSWER.has(state)) return { known: false, sign: "", word: state && state !== "unavailable" ? "Unknown" : "Not responding" };
+  const status = bath(a, state);
+  return { ...status, goal: degrees(a.temperature) === null ? null : Number(a.temperature) };
+}
 /* A sauna is warm when it is at most this far from what it is set to: the heater goes on and off around that. */
 const NEARLY = 5;
 /* A sauna, from its thermostat. Huum does not say if it heats, but is only on while it does: then it is on its way as long as it is colder than it is set to. */
@@ -270,8 +279,9 @@ export function bubblesOf(h, id) {
     sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error, and for a bath warming (from and to, in degrees) or degrees (from). word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
     Only a state that says so makes a machine done: watts that go down can be a pause in the programme. */
 export function workState(type, entity, now = Date.now(), h = null) {
-  const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_"), id = entity?.entity_id, d = domain(id);
+  const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(LG, ""), id = entity?.entity_id, d = domain(id);
   const is = (sign, word) => ({ known: true, sign, word }), rest = { known: false, sign: "", word: s && s !== "unavailable" ? "Unknown" : "Not responding" };
+  if (kind === "bath") return bathStatus(type, entity) || rest;
   if (!kind || !id || !fitsWork(type, id, a)) return rest;
   const all = kind === "print" && brother(h, id, now); if (all) return { ...is(all[0], all[1]), ...(all[2] ? { also: all[2] } : {}) };
   if (NO_ANSWER.has(s)) return rest;
@@ -289,7 +299,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
   if (kind === "print") { const x = printer(entity, s, now); return x ? is(...x) : s === "offline" ? { ...rest, word: "Not responding" } : rest; }
   if (d === "climate" || d === "water_heater" || d === "humidifier") {
     if (/^(sauna|fish)$/.test(kind) && !/^(off|heat|cool|heat_cool|auto|dry|fan_only)$/.test(s)) return rest;
-    if (kind === "bath" || kind === "fish") return bath(a, s);
+    if (kind === "fish") return bath(a, s);
     if (kind === "sauna") return sauna(a, s);
     if (s === "off") return is("", "Switched off");
     const does = String(a.hvac_action ?? a.action ?? "").toLowerCase();
@@ -310,7 +320,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
 /* What done.js says about the machine, or "". */
 function doneWords(h, type, entity, now) {
   const key = type === "dishwasher" ? "dish" : type === "dryer" || type === "dryingCabinet" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
-  return doneText(h, { [key]: { state: entity.state, last_changed: entity.last_changed, attributes: {} } }, [key], now);
+  return doneText(h, { [key]: { state: String(entity.state).replace(LG, ""), last_changed: entity.last_changed, attributes: {} } }, [key], now);
 }
 /* What has a programme or a print with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */
 const OVENS = new Set(["ugn", "stove", "glassOven", "ovenBaseCabinet"]);
