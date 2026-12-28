@@ -75,3 +75,29 @@ test('what stands on the floor, a handle, Alt and a wall that is not in the pict
   const at = { to: [1, 0.9, 0] }; for (const [type, more, k] of [['sofa', {}], ['wallart', { hx: 1 }], ['wallart', { freely: true }], ['wallart', {}, { _storey: 1 }], ['wallart', {}, { _snapOf: true }]]) {
     const { u, f, d } = hang(type); Object.assign(f.k, k); assert.equal(f.alongWall({ ...d, ...more, e: at }), false, type + JSON.stringify([more, k])); assert.equal(u.x, 2); }
 });
+
+// ---------- the drag itself, once the thing is over the house ----------
+const { reach, within } = await load('furnish.js');
+function dragging(type = 'sofa', data = { mark: { plot: [-8, -5, 21, 20] } }) {
+  const did = [], el = Object.assign(listeners(), { style: {}, classList: { add() {}, remove() {} }, setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }) }), t = kit.TYPES[type];
+  const u = { id: 'fm_1', type, x: 2, z: 1, y: 0, height: 0, m: [...t.m], aimDir: 0 }, k = { _data: { ceilHeight: 2.4, ...data }, _canvas: el, _controls: null, _finShow() {}, _collisionText: () => '', _handAlign() {}, _snapOf: true, _pointAtHold() {} };
+  const m = { draft: u, k, hangBase: () => 0, land() {}, showRatio() {}, lampLong: () => false, draw: (focus) => did.push(['draw', !!focus]), notify: (s) => did.push(['said', s]), placeText: () => 'here', cancel() { did.push(['away']); this.draft = null; } };
+  const f = Object.assign(Object.create(Furnish.prototype), { m, k }); f.point = (e) => ({ x: e.clientX / 10, z: e.clientY / 10 }); f.hits = () => ({ y: 0 }); f.doneFly = () => false; f.threshold = () => 0.1;
+  const ev = (x, y, more = {}) => ({ pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, preventDefault() {}, stopImmediatePropagation() {}, ...more }); globalThis.requestAnimationFrame = (g) => { g(); return 0; }; globalThis.cancelAnimationFrame = () => {};
+  return { u, f, m, k, did, ev, el };
+}
+test('a thing from the catalogue stays where it is when the finger is taken away or gets company, and one that was there already goes back', () => {
+  let s = dragging(); s.f.takeIn(s.ev(50, 40)); D.fire('pointermove', s.ev(60, 50)); assert.deepEqual([s.u.x, s.u.z], [6, 5]); D.fire('pointercancel', s.ev(60, 50)); assert.deepEqual([s.u.x, s.u.z], [6, 5]); assert.deepEqual(s.did, [['draw', true], ['said', 'here']]); assert.equal(D.l.length, 0);
+  s = dragging(); s.f.takeIn(s.ev(50, 40)); let at; s.k._pointAtTwo = (a) => { at = a; return null; }; s.f.twoFingers(s.ev(90, 90, { pointerId: 8 })); assert.deepEqual([s.u.x, s.u.z], [5, 4]); assert.deepEqual(at, { id: 7, x: 50, y: 40 });
+  s = dragging(); s.f.beginPull(s.ev(20, 10), s.el, 0, 0); s.el.fire('pointermove', s.ev(60, 50)); assert.deepEqual([s.u.x, s.u.z], [6, 5]); s.el.fire('pointercancel', s.ev(60, 50)); assert.deepEqual([s.u.x, s.u.z], [2, 1]);
+});
+test('only a thing that is new takes the focus to its panel: one that is moved leaves it in the picture, where the arrow keys move it', () => {
+  const s = dragging(); s.f.beginPull(s.ev(20, 10), s.el, 0, 0); s.el.fire('pointermove', s.ev(60, 50)); s.el.fire('pointerup', s.ev(60, 50)); assert.deepEqual(s.did[0], ['draw', false]);
+});
+test('Escape while it is dragged in adds nothing, and says so in words', () => {
+  const s = dragging(); s.f.takeIn(s.ev(50, 40)); D.fire('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} }); assert.equal(s.m.draft, null); assert.deepEqual(s.did.at(-1), ['said', 'The move was cancelled.']);
+});
+test('near the horizon it stops a little beyond the plot, and what stood farther out can still be moved', () => {
+  const s = dragging(); s.f.takeIn(s.ev(50, 40)); D.fire('pointermove', s.ev(320, -440)); assert.deepEqual([s.u.x, s.u.z], [24, -8]); D.fire('pointerup', s.ev(320, -440));
+  assert.deepEqual(reach({ plotBoundary: [[0, 0], [10, 0], [10, 5]] }), [-3, -3, 13, 8]); assert.equal(reach({}), null); assert.deepEqual(within({ x: 99, z: 0 }, { x: 40, z: 0 }, [0, 0, 10, 10]), { x: 99, z: 0 }); assert.deepEqual(within({ x: 99, z: 0 }, { x: 4, z: 0 }, null), { x: 99, z: 0 });
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateIdleWeather, SHEETS, OVER } from '../custom_components/windowlit/www/windowlit/fn/idle-snow.js';
+import { updateIdleWeather, SHEETS, OVER, FLAKES } from '../custom_components/windowlit/www/windowlit/fn/idle-snow.js';
 import { skyDome, CSS } from '../custom_components/windowlit/www/windowlit/fn/idle-sky.js';
 
 const MOST = 3;   // sheets per kind of weather: every one is a layer over the whole screen
@@ -31,9 +31,9 @@ test('idle weather replaces scene precipitation once and restores visibility', (
   assert.equal(snow.visible, true); assert.equal(h.layers.size, 0);
 });
 
-test('rain, snow and both: at most three moving layers each, and a hundred updates make no more', () => {
+test('rain: at most three moving layers, and a hundred updates make no more', () => {
   assert.ok(SHEETS <= MOST);
-  for (const names of [['vader_regn'], ['vader_sno'], ['vader_regn', 'vader_sno']]) {
+  for (const names of [['vader_regn']]) {
     const h = home(...names); updateIdleWeather(h.board);
     const n = count(h.layers); assert.ok(n >= names.length && n <= MOST * names.length, `${names}: ${n} layers`);
     for (let i = 0; i < 100; i++) updateIdleWeather(h.board);
@@ -48,8 +48,19 @@ test('rain, snow and both: at most three moving layers each, and a hundred updat
   }
 });
 
-test('a sheet scrolls one whole picture, so the seam cannot be seen', () => {
+test('every snowflake is a small layer that falls by itself: large sheets stood still on an iPad', () => {
   const h = home('vader_regn', 'vader_sno'); updateIdleWeather(h.board);
+  for (let i = 0; i < 100; i++) updateIdleWeather(h.board);
+  assert.equal(h.layers.size, 2); assert.equal(h.made(), 2);
+  const html = [...h.layers][0].innerHTML, flakes = [...html.matchAll(/<i style="([^"]*)"><\/i>/g)].map(([, s]) => Object.fromEntries(s.split(';').map((x) => x.split(':'))));
+  assert.equal(flakes.length, FLAKES); assert.ok(FLAKES <= 56, 'no more layers than the tablet has shown before'); assert.doesNotMatch(html, /<svg/);
+  assert.match(html, /\.vilo-sno i\{[^}]*width:var\(--s\)[^}]*animation:vilo-sno var\(--t\) linear var\(--f\) infinite\}/);
+  assert.match(html, /@keyframes vilo-sno\{from\{transform:translate3d\(0,-100%,0\)\}to\{transform:translate3d\(var\(--d\),4%,0\)\}\}/); assert.match(html, /prefers-reduced-motion:reduce\)\{\.vilo-sno\{display:none\}\}/);
+  for (const f of flakes) { const s = parseFloat(f['--s']), T = parseFloat(f['--t']); assert.ok(s >= 1.6 && s <= 4 && T >= 9 && T <= 19 && parseFloat(f['--f']) <= 0 && parseFloat(f['--d']) >= 20); }
+});
+
+test('a sheet scrolls one whole picture, so the seam cannot be seen', () => {
+  const h = home('vader_regn'); updateIdleWeather(h.board);
   for (const l of h.layers) {
     const html = l.innerHTML;
     // the lower picture is half the sheet down and one drift to the right; the sheet moves exactly that far
@@ -65,9 +76,9 @@ test('a sheet scrolls one whole picture, so the seam cannot be seen', () => {
 });
 
 test('it looks as before: near is larger, faster and clearer, with the same density, slant and colours', () => {
-  const h = home('vader_regn', 'vader_sno'); updateIdleWeather(h.board);
-  // on the screen at once, when every drop was a layer of its own (90 and 56, spread over 108 % of the width; snow over 112 % with its drift)
-  for (const [l, colour, before, slant] of [[[...h.layers][1], '--sg-vila-regn,#b4c6e6', 80, 21], [[...h.layers][0], '--sg-vila-sno,#fff', 50, 55]]) {
+  const h = home('vader_regn'); updateIdleWeather(h.board);
+  // on the screen at once, when every drop was a layer of its own (90, spread over 108 % of the width)
+  for (const [l, colour, before, slant] of [[[...h.layers][0], '--sg-vila-regn,#b4c6e6', 80, 21]]) {
     assert.ok(l.innerHTML.includes(`var(${colour})`));
     const s = sheetsOf(l), px = s.map((x) => parseFloat(x.style['--d'])), mean = (f) => s.map((x) => x.drops.reduce((n, d) => n + f(d), 0) / x.drops.length);
     for (const row of [mean((d) => d.w), mean((d) => d.h), mean((d) => d.o), s.map((x) => -parseFloat(x.style['--t']))]) for (let i = 1; i < row.length; i++) assert.ok(row[i] > row[i - 1]);
@@ -78,7 +89,7 @@ test('it looks as before: near is larger, faster and clearer, with the same dens
 });
 
 test('the three sheets do not come back in step for five minutes', () => {
-  const h = home('vader_regn', 'vader_sno'); updateIdleWeather(h.board);
+  const h = home('vader_regn'); updateIdleWeather(h.board);
   for (const l of h.layers) {
     const [a, b, c] = sheetsOf(l).map((s) => parseFloat(s.style['--t'])), off = (t, p) => Math.abs(t / p - Math.round(t / p));
     for (let t = c; t < 300; t += c) assert.ok(Math.max(off(t, a), off(t, b)) > 0.03, `in step after ${t} s`);

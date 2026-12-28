@@ -22,6 +22,12 @@ test('only rooms with a sensor, one line each, in words', () => {
   const c = house({ 'climate.k': ['heat', { current_humidity: 40 }] }, { areas, entities: reg({ 'climate.k': 'kitchen' }) }); assert.deepEqual(A.airRooms(c, ROOMS), []);
 });
 
+test('the good rooms are one line when they are many: one that is damp, and one that does not respond, are always shown', () => {
+  const st = (n) => Object.fromEntries([...Array.from({ length: n }, (_, i) => [`sensor.g${i}`, damp(45)]), ['sensor.wet', damp(74)], ['sensor.dead', ['unavailable', damp(0)[1]]]]), l = (n) => [...Array.from({ length: n }, (_, i) => ({ id: 'g' + i, nameLabel: 'Good ' + i, co2: null, humidity: 'sensor.g' + i })), { id: 'w', nameLabel: 'Bathroom', co2: null, humidity: 'sensor.wet' }, { id: 'd', nameLabel: 'Cellar', co2: null, humidity: 'sensor.dead' }];
+  const h = house(st(4)), shut = A.rowsHtml(h, l(4)), open = A.rowsHtml(h, l(4), 0, true); assert.match(text(shut), /Bathroom Very damp air.*Cellar.*not responding.*Good air 4 rooms/); assert.doesNotMatch(shut, /Good 0/); assert.match(shut, /aria-expanded="false"/); assert.match(open, /aria-expanded="true"/); assert.match(open, /Good 0.*Good 3/s);
+  const few = A.rowsHtml(house(st(3)), l(3)); assert.match(few, /Good 0/); assert.doesNotMatch(few, /data-fold/);
+});
+
 test('good, stuffy and poor follow the limits, and a sensor that says nothing or 0 is not good air', () => {
   const say = (v) => A.nowWords(house({ 'sensor.c': co2(v) }), 'co2', 'sensor.c'); assert.match(say(1000), /^The air is good/); assert.match(say(1001), /^The air is stuffy/); assert.match(say(1401), /^The air is poor/); assert.equal(say('unavailable'), 'Carbon dioxide: not responding'); assert.equal(say(0), 'Carbon dioxide: not responding');
   const wet = (v) => A.nowWords(house({ 'sensor.c': damp(v) }), 'humidity', 'sensor.c'); assert.match(wet(29), /^Dry air/); assert.match(wet(61), /^Damp air/); assert.match(wet(71), /^Very damp air/);

@@ -15,6 +15,7 @@ import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
+import { foldHtml } from "./dashboard-names.js";
 import { t, hhmm, dateText, why, byNumber } from "./lang.js";
 export { Split, rows, outdoorLamps };
 
@@ -38,7 +39,6 @@ export const CSS = ROOMS_CSS + `
   .lights .dim.none i::after{display:none}
   .lights .dim input{position:absolute;inset:0;width:100%;height:44px;margin:0;opacity:0;cursor:pointer;touch-action:pan-y;-webkit-appearance:none;appearance:none}.lights .dim input::-webkit-slider-runnable-track{height:44px}.lights .dim input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px}.lights .dim input::-moz-range-thumb{width:44px;height:44px;border:0}
   .lights .dim:focus-within:has(input:focus-visible){outline:3px solid var(--d-main);outline-offset:-1px}.lights .dim input:disabled{cursor:default}.lost .lights .dim{opacity:.5}
-  .lights .fold{width:100%;min-height:52px;margin-top:8px;padding:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left}.lights .fold h2{flex:1;margin:0}.lights .fold span{font-size:.9375rem;color:var(--d-dim)}
   .lights dialog{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 48px));padding:16px;border:0;border-radius:20px;background:var(--d-card);color:var(--d-text);font:inherit;overflow:auto;overscroll-behavior:contain}.lights dialog::backdrop{background:rgba(0,0,0,.6)}
   .lights dialog .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}.lights dialog h2{flex:1;margin:0;font-size:1.375rem;color:inherit}.lights dialog .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5rem),1fr));gap:10px}.lights dialog .all .btn{min-height:56px;padding:6px 10px;overflow-wrap:break-word;line-height:1.2}
   .big .lights .scenes .btn,.big .lights .scenes .btn.main{padding:4px}
@@ -152,7 +152,7 @@ export function rowHtml(h, S, l, lost = 0) {
 }
 export function listHtml(h, S, { open = false, lost = 0 } = {}) {
   const by = new Map(S.list.map((l) => [l.id, l])), ul = (ids) => `<ul>${ids.map((id) => rowHtml(h, S, by.get(id), lost)).join("")}</ul>`, { lit, off, other } = S.order;
-  return (lit.length ? ul(lit) : "") + (off.length ? `<button type="button" class="fold" data-fold aria-expanded="${open}"><h2>${esc(t(h, "Off (light)"))}</h2><span>${esc(t(h, off.length === 1 ? "{n} room" : "{n} rooms", { n: off.length }))}</span>${icon(open ? "pil-upp" : "pil-ned")}</button>${open ? ul(off) : ""}` : "")
+  return (lit.length ? ul(lit) : "") + (off.length ? foldHtml(t(h, "Off (light)"), t(h, off.length === 1 ? "{n} room" : "{n} rooms", { n: off.length }), open) + (open ? ul(off) : "") : "")
     + (other.length ? `<h2>${esc(t(h, "Not responding"))}</h2>${ul(other)}` : "") + (S.yard.length ? `<h2>${esc(t(h, "Outdoor lighting"))}</h2>${ul(S.yard)}` : "");
 }
 

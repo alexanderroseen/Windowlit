@@ -7,18 +7,22 @@ export const INSTEAD = {
   dwg: "DWG cannot be read. Export the drawing as DXF or SVG in the drawing program",
   gltf: "it is a 3D model in several parts. Export it as one .glb file",
   mesh: "this kind of 3D model cannot be read. Open it in Blender (free) and export it as glTF Binary (.glb)",
-  ifc: "IFC cannot be read. Export the floor plan as DXF or SVG, or the whole house as .glb",
+  incompleteIfc: "The IFC file is incomplete or damaged. Export it again as an IFC STEP file (.ifc)",
+  ifczip: "Unzip the IFC archive and choose the .ifc file inside",
+  ifcxml: "IFC XML cannot be read. Export as IFC STEP (.ifc)",
   zip: "it is a zip file. Unpack it and choose the file inside",
 };
-const NOT = { pdf: "pdf", dwg: "dwg", gltf: "gltf", obj: "obj", stl: "mesh", fbx: "mesh", "3ds": "mesh", dae: "mesh", usdz: "mesh", usd: "mesh", skp: "mesh", blend: "mesh", ply: "mesh", sh3d: "sh3d", sh3x: "sh3d", ifc: "ifc", zip: "zip" };
+const NOT = { pdf: "pdf", dwg: "dwg", gltf: "gltf", obj: "obj", stl: "mesh", fbx: "mesh", "3ds": "mesh", dae: "mesh", usdz: "mesh", usd: "mesh", skp: "mesh", blend: "mesh", ply: "mesh", sh3d: "sh3d", sh3x: "sh3d", ifc: "incompleteIfc", ifczip: "ifczip", ifcxml: "ifcxml", zip: "zip" };
 
-/** The first bytes of the file as text, its name and its type → "picture", "lines", "model", "drawing", "pdf", "sh3d", "obj" (plan-import.js), a key of INSTEAD, or null. */
+/** The first bytes of the file as text, its name and its type → "picture", "lines", "model", "drawing", "pdf", "sh3d", "ifc", "obj" (plan-import.js), a key of INSTEAD, or null. */
 export function fileKind(name, type = "", head = "") {
   const ext = (/\.([a-z0-9]+)$/i.exec(name || "") || [])[1]?.toLowerCase() || "", t = head.replace(/^\ufeff/, "").trimStart();
   if (head.startsWith("glTF")) return "model";
   if (t.startsWith("%PDF")) return "pdf";
   if (/^AC10\d\d/.test(t)) return "dwg";
-  if (t.startsWith("ISO-10303")) return "ifc";
+  if (/^ISO-10303/i.test(t)) return "ifc";
+  if (ext === "ifc" && head.startsWith("PK")) return "ifczip";
+  if (ext === "ifc" && /^<(?:\?xml|ifcXML)/i.test(t)) return "ifcxml";
   if (head.startsWith("PK\u0003\u0004")) return NOT[ext] || "zip";
   if (/^(\u0089PNG|\u00ff\u00d8\u00ff|GIF8|RIFF[\s\S]{4}WEBP|[\s\S]{4}ftyp(heic|heix|mif1|avif))/.test(head)) return "picture";
   if (/<svg[\s>]/i.test(t) && t.startsWith("<")) return "lines";

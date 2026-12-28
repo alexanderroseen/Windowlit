@@ -36,7 +36,7 @@ export const heightMethods = {
     return all.map((h, i) => {
       const kind = kindOf(h), a = heightName(all, i), where = kind === "point" ? `${number(h.x, 1)}; ${number(h.z, 1)}` : kind === "area" ? `${number(Math.abs(surface(h.p)), 0)} m²` : `${number(h.p.slice(1).reduce((n, q, k) => n + lengthM(h.p[k], q), 0), 1)} m`;
       return `<div class="rtpost" role="group" aria-label="${esc(a)}"><label for="rtug-hh-${i}">${esc(say("{a} ({b}): metres above the house", { a, b: where }))}<input id="rtug-hh-${i}" data-ute="ghh:${i}" inputmode="decimal" value="${esc(number(h.h, 2))}" autocomplete="off"></label>
-        ${kind === "point" ? "" : `<details class="rthorn"${this.fold(`p-height${i}`)}><summary>${kind === "line" ? "Points" : "Corners"}</summary><textarea id="rtug-hp-${i}" aria-label="${esc(say("{a}: points", { a }))}" data-ute="ghp:${i}" rows="4">${esc(text(h.p))}</textarea></details>`}
+        ${kind === "point" ? "" : `<details class="rthorn"${this.fold(`p-height${i}`)}><summary>${kind === "line" ? "Points" : "Corners"}</summary><textarea id="rtug-hp-${i}" data-unit="points" aria-label="${esc(say("{a}: points", { a }))}" data-ute="ghp:${i}" rows="4">${esc(text(h.p))}</textarea></details>`}
         <button type="button" class="rtk" data-kr="outdoor:gbort:height.${i}">${esc(say("Remove {a}", { a: a.toLowerCase() }))}</button></div>`;
     }).join("");
   },

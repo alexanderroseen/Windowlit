@@ -11,6 +11,7 @@ import { arcPoint, linkLine, penOf } from "./network-visual.js";
 import { readPos } from "./placement.js";
 import { roomAt } from "./room-at.js";
 import { putAt } from "./sensor-places.js";
+import { isGroup, saidBy, speakerList } from "./speakers.js";
 import { groundStorey } from "./storey-name.js";
 import { EDGE, MOST, tipLines, TrailLayer, Trails } from "./trail-picture.js";
 
@@ -20,13 +21,7 @@ const SOUND = "#cdbcff";   // not yellow, which is lit, not coral, which needs y
 const POSITIONS = "sg_enheter_pos", DEAD = new Set(["unavailable", "unknown"]), NEAR = 0.3;
 
 // ---------- which speakers there are ----------
-const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : null);
-const deviceOf = (h, ent) => { const e = (h.entities || {})[ent]; return (e && e.device_id && (h.devices || {})[e.device_id]) || null; };
-/** An entity that is a whole group and no speaker of its own: a Google Cast group, a group helper in Home Assistant, or a group player that lists others and not itself. */
-export function isGroup(h, ent) {
-  const a = (h.states[ent] || {}).attributes || {}, of = list(a.group_members), own = (h.entities || {})[ent] || {};
-  return /cast group|dashboard display/i.test(String((deviceOf(h, ent) || {}).model || "")) || own.platform === "group" || !!list(a.entity_id) || !!(of && of.length && !of.includes(ent));
-}
+export { isGroup };
 /** The thing in the drawing that each entity is connected to: { entity: name in the model }. */
 function thingsOf(k) {
   const d = k._data, out = {}, put = (ent, id) => { if (typeof ent === "string" && id && !out[ent]) out[ent] = id; };
@@ -48,33 +43,11 @@ function placeOf(k, h, x, saved) {
   }
   return null;
 }
-/** Every speaker and TV this person may see, each one once: { id, ents: [the one in the drawing first], thing, group }. Two entities are one speaker when they are the same thing in the drawing, or when their devices have the same name, as in fn/devices3d.js: a speaker is often there both by itself and through Music Assistant. */
-export function speakersOf(k, h) {
-  const things = thingsOf(k), names = new Map(), out = new Map();
-  for (const ent of Object.keys(h.states)) {
-    if (!ent.startsWith("media_player.") || !h.states[ent]) continue; const e = (h.entities || {})[ent] || {};
-    if (e.hidden || e.entity_category || (k._isHidden && k._isHidden("ent", ent)) || (k.profileAllows && !k.profileAllows(ent))) continue;
-    const dev = deviceOf(h, ent), n = String((dev && (dev.name_by_user || dev.name)) || ent).trim().toLowerCase(); if (!names.has(n)) names.set(n, []); names.get(n).push(ent);
-  }
-  for (const [n, ents] of names) {
-    const own = [...new Set(ents.map((e) => things[e]).filter(Boolean))];   // two things in the drawing are two speakers, also when their devices have the same name
-    for (const ent of ents) {
-      const thing = things[ent] || (own.length === 1 ? own[0] : null), id = thing ? "thing|" + thing : own.length ? ent : "name|" + n;
-      if (!out.has(id)) out.set(id, { id, ents: [], thing }); out.get(id).ents.push(ent);
-    }
-  }
-  const order = Object.keys(things), rank = (e) => (things[e] ? order.indexOf(e) : 1e6) + (((h.entities || {})[e] || {}).platform === "music_assistant" ? 1e5 : 0);
-  for (const x of out.values()) { x.ents.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1)); x.group = x.ents.every((e) => isGroup(h, e)); if (!x.group) x.ents = x.ents.filter((e) => !isGroup(h, e)); }
-  return [...out.values()];
-}
+/** Every speaker and TV this person may see, each one once: speakerList() in speakers.js, with the things in the drawing. */
+export const drawnThings = (k) => ({ things: thingsOf(k), hidden: (ent) => !!(k._isHidden && k._isHidden("ent", ent)), allowed: (ent) => !k.profileAllows || k.profileAllows(ent) });
+export const speakersOf = (k, h) => speakerList(h, drawnThings(k));
 
 // ---------- who plays together ----------
-/** What a list says: which speakers, and which of them leads. In Home Assistant the first one leads: Sonos, HEOS, LinkPlay, MusicCast, Bluesound and Music Assistant put it there. Squeezebox puts it last, and in Snapcast the server leads and no speaker. Google Cast has no list. */
-function saidBy(h, ent, idOf) {
-  const l = list((h.states[ent].attributes || {}).group_members); if (!l) return null;
-  const ids = [...new Set(l.map((e) => idOf.get(e) || e))], by = ((h.entities || {})[ent] || {}).platform; if (ids.length < 2) return { set: "", ids: [], lead: null };
-  return { set: [...ids].sort().join("|"), ids, lead: by === "snapcast" ? null : by === "squeezebox" ? ids[ids.length - 1] : ids[0] };
-}
 /** { players: what plays and has a place, groups: those that play the same, trails: from the one that leads to each of the others, homeless: how many play without a place }. */
 export function musicNow(k, h, saved) {
   const d = k._data, all = speakersOf(k, h), idOf = new Map(all.flatMap((x) => x.ents.map((e) => [e, x.id]))), past = h.timeTravel != null, says = [], plays = [];   // back in time only the state is known, not the volume and not the group
@@ -89,7 +62,7 @@ export function musicNow(k, h, saved) {
   }
   const players = []; let homeless = 0;
   for (const x of plays.sort((a, b) => a.group - b.group)) {   // a group last: it is drawn only where none of its own speakers is
-    if (x.group) { const of = new Set(x.ents.flatMap((e) => { const a = h.states[e].attributes || {}; return [...(list(a.group_members) || []), ...(list(a.entity_id) || [])]; }).map((e) => idOf.get(e))); if (players.some((q) => of.has(q.id) || (x.cast && q.cast))) continue; }
+    if (x.group) { const of = new Set(x.ents.flatMap((e) => { const a = h.states[e].attributes || {}; return [...[].concat(a.group_members || []), ...[].concat(a.entity_id || [])]; }).map((e) => idOf.get(e))); if (players.some((q) => of.has(q.id) || (x.cast && q.cast))) continue; }
     const at = placeOf(k, h, x, saved); if (!at) { if (!x.group || !homeless) homeless++; continue; }
     const room = roomAt(d.room, at.x, at.z, { y: at.y }) || null; players.push({ ...x, at, room, storey: room ? room.storey || 0 : groundStorey(d) });
   }

@@ -22,10 +22,15 @@ export const CSS = `
 `;
 
 
+/** The area of Home Assistant that most lamps of each room are in, or null when two rooms share it. A lamp there that stands in no list belongs to the room. */
+export function areasOf(h, rooms) {
+  const l = rooms.map((o) => { const n = {}; let b = null; o.forEach((e) => { const a = areaOf(h, e); if (a && (n[a] = (n[a] || 0) + 1) > (n[b] || 0)) b = a; }); return b; });
+  return l.map((a) => (a && l.filter((x) => x === a).length === 1 ? a : null));
+}
 export function roomLights(h, rooms) {
   const ex = rooms.map((l) => { const o = [], s = new Set(), add = (e, d) => { if (s.has(e)) return; s.add(e); const m = h.states[e] && h.states[e].attributes.entity_id; if (Array.isArray(m) && d < 4 && m.some((x) => h.states[x])) m.forEach((x) => add(x, d + 1)); else o.push(e); }; l.forEach((e) => add(e, 0)); return o; });
-  const yearNo = ex.map((o) => { const n = {}; let b = null; o.forEach((e) => { const a = areaOf(h, e); if (a && (n[a] = (n[a] || 0) + 1) > (n[b] || 0)) b = a; }); return b; }), taken = new Set(ex.flat());
-  return ex.map((o, i) => (yearNo[i] && yearNo.filter((x) => x === yearNo[i]).length === 1 ? [...o, ...Object.keys(h.entities || {}).filter((e) => e.startsWith("light.") && !taken.has(e) && !partLight(h, e) && areaOf(h, e) === yearNo[i] && h.states[e] && h.states[e].state !== "unavailable" && !Array.isArray(h.states[e].attributes.entity_id))] : o));
+  const own = areasOf(h, ex), taken = new Set(ex.flat());
+  return ex.map((o, i) => (own[i] ? [...o, ...Object.keys(h.entities || {}).filter((e) => e.startsWith("light.") && !taken.has(e) && !partLight(h, e) && areaOf(h, e) === own[i] && h.states[e] && h.states[e].state !== "unavailable" && !Array.isArray(h.states[e].attributes.entity_id))] : o));
 }
 
 const VOWEL = /[aeiouyåäöæøéèü]/i, LETTER = /\p{L}/u;

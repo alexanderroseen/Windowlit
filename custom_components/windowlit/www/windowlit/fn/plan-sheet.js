@@ -65,6 +65,7 @@ function doorMark(q, M, k) {
 
 /** The sheet as an SVG text in millimetres. o: { h (Home Assistant: feet or metres), paper, date, floorName, name }. null when the floor has no rooms. */
 export function planSheet(data, storey, o = {}) {
+  const nameOf = o.nameOf || ((n) => n);   // on the screen a name follows the language by itself, on paper it has to be asked for
   const D = dimensionsOf(data, storey); if (!D.rooms.length) return null;
   const h = o.h, paper = PAPER[o.paper] || (inFeet(h) ? PAPER.letter : PAPER.a4), y = Math.min(...D.rooms.map((r) => r.y));
   // The drawing is turned so that the largest building lies straight on the paper.
@@ -98,15 +99,17 @@ export function planSheet(data, storey, o = {}) {
   ];
   const text = (x, z, t, z0 = 2.6, more = "") => `<text x="${r2(x)}" y="${r2(z)}" font-size="${r2(z0)}" ${more}>${esc(t)}</text>`;
   // The rooms: name, area and the measures between the walls, as large as there is room for, upright where the room is narrow.
+  const names = [];   // where they stand on the paper: [x, z, half the width, half the height]
   for (const r of D.rooms) {
-    const c = inmost(r.ring.map(M)), rows = o.guide ? [r.name] : [r.name, areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
+    const c = inmost(r.ring.map(M)), rows = o.guide ? [nameOf(r.name)] : [nameOf(r.name), areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
     let n = 0, z = 0, turn = false;
     for (n = rows.length; n > 0 && !z; n--) { z = fits(c.w, c.d, n); if (!z && (z = fits(c.d, c.w, n))) turn = true; if (z) break; }
     if (!z) { n = 1; z = 1.7; }   // a cupboard: the name may go over its walls, but it is there
     const hit = crossed(c.x, c.z, Math.max(...rows.slice(0, n).map((t) => width(t, z))), n * z * 1.35, turn ? -90 : 0);
+    const half = [Math.max(...rows.slice(0, n).map((t) => width(t, z))) / 2, n * z * 0.675]; names.push([c.x, c.z, ...(turn ? half.reverse() : half)]);
     s.push(`<g text-anchor="middle"${hit ? " " + HALO : ""}${turn ? ` transform="rotate(-90 ${r2(c.x)} ${r2(c.z)})"` : ""}>` + rows.slice(0, n).map((t, i) => text(c.x, c.z + (i - (n - 1) / 2) * z * 1.35 + z * 0.35, t, z, i ? 'fill="#444"' : 'font-weight="600"')).join("") + "</g>");
   }
-  if (o.guide) return o.guide({ page, M, text, drawing: s.join(""), foot: page[1] - MARGIN - FOOT });
+  if (o.guide) return o.guide({ page, M, text, names, drawing: s.join(""), foot: page[1] - MARGIN - FOOT });
   // The measures outside: over the whole building, and the rooms along that side nearest to the wall.
   const line = (a, b, n, t) => {   // a, b on the paper, n the way outwards
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 0.5) return ""; const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], q = (p) => `<path d="M${r2(p[0] - (u[0] + n[0]) * 0.9)} ${r2(p[1] - (u[1] + n[1]) * 0.9)}L${r2(p[0] + (u[0] + n[0]) * 0.9)} ${r2(p[1] + (u[1] + n[1]) * 0.9)}" stroke-width=".3"/>`;
@@ -125,7 +128,7 @@ export function planSheet(data, storey, o = {}) {
   }
   // The foot: what it is, the scale, a ruler that is right whatever size it is printed in, and north.
   const Y = page[1] - MARGIN - FOOT + 6, total = D.rooms.reduce((a, r) => a + r.area, 0), feet = inFeet(h), unit = feet ? 0.3048 : 1, steps = [1, 2, 5, 10, 20, 50].find((v) => v * unit * k >= 25) || 50, ruler = steps * unit * k, X = page[0] - MARGIN - 16 - ruler;
-  const heading = [o.name || data.nameLabel, o.floorName].filter(Boolean).join(" · "), g = data.surroundings?.geo?.north, north = T(Array.isArray(g) && g.every(Number.isFinite) ? g : [0, -1]), turn = Math.atan2(north[0], -north[1]) * 180 / Math.PI;
+  const heading = [nameOf(o.name || data.nameLabel || ""), o.floorName].filter(Boolean).join(" · "), g = data.surroundings?.geo?.north, north = T(Array.isArray(g) && g.every(Number.isFinite) ? g : [0, -1]), turn = Math.atan2(north[0], -north[1]) * 180 / Math.PI;
   s.push(`<path d="M${MARGIN} ${r2(Y - 5)}H${r2(page[0] - MARGIN)}" stroke="#111" stroke-width=".25"/>`, text(MARGIN, Y + 1, heading, Math.min(4.6, (X - MARGIN - 8) / width(heading, 1)), 'font-weight="600"'),
     text(MARGIN, Y + 6.5, [say("Scale 1:{n} on {paper}", { n: scale, paper: { a3: "A3", letter: "Letter" }[o.paper] || (feet && !o.paper ? "Letter" : "A4") }), say("{a} between the walls", { a: areaText(h, total) }), o.date].filter(Boolean).join(" · "), 2.8),
     text(MARGIN, Y + 11, say("Worked out from the model of the home. Measure on site before you order or build."), 2.3, 'fill="#555"'),

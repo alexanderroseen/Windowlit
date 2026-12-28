@@ -1,4 +1,4 @@
-/* What the drawing tool does with a file that another program made ("I already have …"): a home from Sweet Home 3D (plan-import-sh3d.js), a PDF (plan-import-pdf.js)
+/* What the drawing tool does with a file that another program made ("I already have …"): a home from IFC (plan-import-ifc.js) or Sweet Home 3D (plan-import-sh3d.js), a PDF (plan-import-pdf.js)
    or a house as .obj (plan-import-obj.js). Each reader is fetched when somebody chooses such a file. Nothing in the drawing changes before the person has seen what
    was read and said yes, and a file that cannot be read ends as an error with words that say what to do. */
 import { closeDialog, atClose } from "./style.js";
@@ -46,10 +46,10 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
     <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
 }
 
-const scan = file => /\.(glb|usdz)$/i.test(file.name);
+const format = file => /\.ifc(?:zip|xml)?$/i.test(file.name) ? "ifc" : /\.(glb|usdz)$/i.test(file.name) ? "scan" : "sh3d";
 /** A home or scan, checked like a drawing from an assistant. */
-export async function readHome(file, home = {}, kinds = null) {
-  const { read } = scan(file) ? await import("./plan-import-scan.js") : await import("./plan-import-sh3d.js");
+export async function readHome(file, home = {}, kinds = null, kind = format(file)) {
+  const { read } = kind === "ifc" ? await import("./plan-import-ifc.js") : kind === "scan" ? await import("./plan-import-scan.js") : await import("./plan-import-sh3d.js");
   const h = await read(file, { areas: home.areas, kinds }), r = check(h.drawing, { ...home, kinds });
   if (r.error) throw new Error(say(...r.error)); if (!r.count.walls && !r.count.rooms) throw new Error("the home has no walls and no rooms");
   for (const o of r.plan.openings) if (h.passages.includes(o.id)) o.passage = "wall";   // a door frame without a door
@@ -57,9 +57,9 @@ export async function readHome(file, home = {}, kinds = null) {
 }
 
 /** Sweet Home 3D: read, shown, and given back when the person says yes, else null. o: { root, home, replaces, own }. */
-export async function askHome(file, { root, home = {}, replaces = false, own = 0 }) {
-  const kinds = scan(file) ? null : await import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null), r = await readHome(file, home, kinds);
-  if (!kinds && !scan(file)) r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
+export async function askHome(file, { root, home = {}, replaces = false, own = 0, kind = format(file) }) {
+  const kinds = kind === "scan" ? null : await import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null), r = await readHome(file, home, kinds, kind);
+  if (!kinds && kind !== "scan") r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
   const said = await box(root, reviewHtml(r, { file: file.name, replaces, own }), (d, done) => {
     d.addEventListener("click", (e) => { const b = e.target.closest("button[data-pp]"); if (!b) return; const f = d.querySelector("[data-med]"); done(b.dataset.pp === "use" ? { furniture: !f || f.checked } : null); });
   });

@@ -37,6 +37,8 @@ const when = (p, d, r, o) => {
   if (underFloor(p, d, o.above)) return false;
   o.ray.set(p, d); return !isObscured(o.occ, o.ray, 0.05);
 };
+/** How high the light comes in from: the ceiling of the room, or the top of a window that goes up through the floor above it. */
+const ceilingIn = (k, r, usual) => Math.max(r.ceilHeight || usual, ...(r.windowPane || []).flatMap((n) => (k._meshPerName && k._meshPerName[n]) || []).map((m) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y + 0.05 - (r.y || 0); }));
 const underlay = (k) => ({ occ: obstacle(k), lgh: !!(k._isLgh && k._isLgh()), th: k._data.ceilHeight || 2.4, ray: new THREE.Ray() });
 const innerRoom = (k) => (k._room || []).filter((r) => r.box && !r.outdoor && r.type !== "balcony");
 const againstTheSun = (k, s) => { const [rx, rz] = direction(k, s.az), c = Math.cos(s.elev * Math.PI / 180); return new THREE.Vector3(rx * c, Math.sin(s.elev * Math.PI / 180), rz * c); };
@@ -52,7 +54,7 @@ export async function sunITheRooms(k, day, geo, waiting) {
   const res = [], u = underlay(k);
   let time = performance.now();
   for (const r of innerRoom(k)) {
-    const pts = points(r), sun = [], o = { ...u, above: aboveOf(k, r) };
+    const pts = points(r), sun = [], o = { ...u, th: u.lgh ? ceilingIn(k, r, u.th) : u.th, above: aboveOf(k, r) };
     for (const t of times) {
       if (pts.some((p) => when(p, t.d, r, o))) sun.push(t);
       if (performance.now() - time > 12) { if (!(await waiting())) return null; time = performance.now(); }
@@ -84,7 +86,7 @@ export async function sunOnTheFloor(k, t, geo, waiting) {
   let time = performance.now();
   for (const r of innerRoom(k)) {
     const [x0, z0, x1, z1] = r.box, nx = Math.max(1, Math.round((x1 - x0) / CELL)), nz = Math.max(1, Math.round((z1 - z0) / CELL)), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
-    const o = { ...u, above: aboveOf(k, r) }, cells = [];
+    const o = { ...u, th: u.lgh ? ceilingIn(k, r, u.th) : u.th, above: aboveOf(k, r) }, cells = [];
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       p.set(x0 + (i + 0.5) * dx, (r.y || 0) + 0.06, z0 + (j + 0.5) * dz);
       if (iRoom(p.x, p.z, r) && when(p, d, r, o)) cells.push([i, j]);

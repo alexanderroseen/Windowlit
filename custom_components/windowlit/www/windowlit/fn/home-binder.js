@@ -1,4 +1,6 @@
 // Shared home maintenance records, independent of the drawing and of HA entity names.
+// name: what the room or the thing was called when it was saved. It never decides which entry is shown, it only tells what an entry
+// is about when its room or thing is no longer in the drawing.
 // Load on demand only. The integration checks write permission and the revision on the server.
 import { type } from "./commands.js";
 
@@ -39,6 +41,11 @@ function clean(field, value) {
   }
   return date(value);
 }
+/** Can this be saved in the field? The same rules as when it is saved. */
+export function fits(field, value) {
+  try { clean(field, value); return true; } catch { return false; }
+}
+const plain = (value) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 160).trim();
 
 export function nextService(record) {
   if (!record?.lastService || record.serviceMonths == null) return null;
@@ -55,10 +62,11 @@ function parse(value) {
   if (value.schema !== 1 || !Array.isArray(value.records)) invalid();
   const seen = new Set();
   return { schema: 1, records: value.records.map(row => {
-    only(row, ["kind", "id", ...fields]);
+    only(row, ["kind", "id", "name", ...fields]);
     const entry = target(row.kind, row.id), key = entry.kind + ":" + entry.id;
-    if (seen.has(key) || Object.keys(row).length <= 2) invalid();
+    if (seen.has(key) || !fields.some(field => Object.hasOwn(row, field))) invalid();
     seen.add(key);
+    if (Object.hasOwn(row, "name")) entry.name = text(row.name, 160);
     for (const field of fields) if (Object.hasOwn(row, field)) entry[field] = clean(field, row[field]);
     nextService(entry);
     return Object.freeze(entry);
@@ -66,27 +74,27 @@ function parse(value) {
 }
 
 /** A null field clears just that field. Removing the last field removes the entry. */
-function change(value, kind, id, patch) {
+function change(value, kind, id, patch, name) {
   const identity = target(kind, id);
   only(patch, fields);
   const records = value.records.slice(), i = records.findIndex(r => r.kind === kind && r.id === id);
-  const entry = { ...identity, ...records[i] };
+  const entry = { ...identity, ...(plain(name) && { name: "" }), ...records[i], ...(plain(name) && { name: plain(name) }) };
   for (const [field, v] of Object.entries(patch)) {
     if (v === null) delete entry[field];
     else entry[field] = clean(field, v);
   }
   nextService(entry);
-  if (Object.keys(entry).length === 2) {
+  if (!fields.some(field => Object.hasOwn(entry, field))) {
     if (i !== -1) records.splice(i, 1);
   } else records[i < 0 ? records.length : i] = entry;
   return { schema: 1, records };
 }
 
 /** One read snapshot. Read again after saving. No unversioned fallback or automatic retry. */
-export async function readBinder(home) {
+export async function readBinder(home, key = BINDER_KEY) {
   if (!home?.user || home.demo || home.mqtt || typeof home.callWS !== "function") throw new Error("A connected Windowlit home is required");
   const user = home.user, connection = home.connection;
-  const response = await home.callWS({ type: type("read"), key: BINDER_KEY });
+  const response = await home.callWS({ type: type("read"), key });
   if (typeof response?.version !== "string" || !response.version || typeof response.exists !== "boolean") invalid();
   const value = response.exists ? parse(response.value) : { schema: 1, records: [] };
   return Object.freeze({
@@ -95,11 +103,11 @@ export async function readBinder(home) {
       target(kind, id);
       return value.records.find(r => r.kind === kind && r.id === id) ?? null;
     },
-    async save(kind, id, patch) {
+    async save(kind, id, patch, name) {
       if (!user.is_admin || home.user !== user || home.connection !== connection || home.demo || home.mqtt) throw new Error("A home administrator is required");
-      const next = change(value, kind, id, patch);
+      const next = change(value, kind, id, patch, name);
       if (JSON.stringify(value) === JSON.stringify(next)) return false;
-      await home.callWS({ type: type("write"), key: BINDER_KEY, version: response.version, value: next });
+      await home.callWS({ type: type("write"), key, version: response.version, value: next });
       return true;
     },
   });

@@ -76,6 +76,7 @@ The flag is drawn for the countries in the table and the United Kingdom. In othe
 An administrator opens **Settings → Screensaver** in the 3D card (the gear button). The choices are saved at once and apply to all wall panels in the home.
 
 - **Show the screensaver now** shows the result. Tap the picture to come back.
+- Each row, like **Weather and sky**, says how much of it is shown and opens with a tap.
 - **Where the information comes from** is where you choose a sensor, if the automatic choice is wrong.
 - **Screensaver angle** is the view of the house. Turn the house the way you want it and choose **Use current view**.
 - **The flag on flag days**: choose **Choose a place on the plot**, press the plot and save. **Automatic place** puts it beside the house again.
@@ -94,7 +95,7 @@ vila_wind: true
 
 ## For a normal card on a wall tablet
 
-These two features are for the normal card, without `modeKey: idle`. Find them under **Settings → Screensaver**.
+These two features are for the normal card, without `modeKey: idle`. Find them under **Settings → Screensaver → The 3D card on a wall tablet**.
 
 - **Idle and doorbell** (on from the start on tablets): after 2 minutes without input the card returns to the start view. Between 22:00 and 06:00 the screen is dark and the first tap only wakes it. When a doorbell with a camera rings, its picture is shown for 30 seconds.
 

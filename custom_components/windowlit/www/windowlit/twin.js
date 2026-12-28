@@ -359,6 +359,7 @@ async function readFil(card, fil, button) {
 /** The drawing with measures, floor by floor: the same box as the other exports. */
 export async function drawing(card, button) { return (await import(new URL("./fn/plan-sheet-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
 /** A box that writes to the home: over the example home it works with the real one. */
+export async function binder(card, button) { return (await import(new URL("./fn/home-binder-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
 function openReal(card, button, heading) { const d = openUpDialog(card, button, heading); card._example?.leave(); d.onClose(() => card._example?.enter()); return d; }
 export function openUpDialog(card, button, heading) {
   const rotation = card.shadowRoot, frame = rotation.querySelector(".ram"), esc = card._twinHelp().esc;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const { El, home, kinds, body } = await import('./dashboard-page.mjs');
 const F = '../custom_components/windowlit/www/windowlit/fn/', Q = await import(F + 'quick-lamp-sheet.js'), D = await import(F + 'quick-daylight.js'), O = await import(F + 'quick-outside.js'), R = await import(F + 'quick-room-state.js');
-delete kinds['windowlit-quick-card']; await import(F + 'quick-card.js'); const Card = kinds['windowlit-quick-card'];   // the page has a stand-in for the card
+const { press } = await import(F + 'gather.js'); delete kinds['windowlit-quick-card']; await import(F + 'quick-card.js'); const Card = kinds['windowlit-quick-card'];   // the page has a stand-in for the card
 test.after(() => body.replaceChildren());
 const PCT = [1, 5, 19, 100], LEAST = 0.3, bri = (p) => Math.max(1, Math.round(p * 2.55));
 const S = (o) => ({ states: Object.fromEntries(Object.entries(o).map(([e, p]) => ['light.' + e, typeof p === 'object' ? p : { state: p ? 'on' : 'off', attributes: p ? { brightness: bri(p) } : {} }])) });
@@ -102,6 +102,17 @@ for (const evening of [false, true]) test(`${evening ? 'evening' : 'day'}: a lam
 for (const evening of [false, true]) test(`${evening ? 'evening' : 'day'}: the room sheet shows a weak lamp as the picture of the house does`, () => run({ a: 100, b: 5 }, { evening }, (k) => {
   const s = k.sheet('kitchen'); assert.ok(s, 'there is light in the sheet'); const l = s.childNodes.map((c) => c.getAttribute('style')), m = l.find((x) => /k\.png/.test(x)); assert.ok(through(m.replace(/^.*?-webkit-mask/, '-webkit-mask'), [0.45, 0.6]) > LEAST); assert.deepEqual(pool(m), [15, 40]); assert.ok(l.some((x) => file(x).includes('non-scaling-stroke')));
 }));
+for (const evening of [false, true]) test(`${evening ? 'evening' : 'day'}: a lamp that is dimmed changes the picture at once, also when another lamp in the room is stronger`, () => run({ a: 5, b: 100 }, { evening }, (k) => {
+  const was = k.light().join(), h = k.hass || k._h, s = h.states['light.a'], dim = (p) => { press(); k.hass = { ...h, states: { ...k._h.states, 'light.a': { ...s, attributes: { ...s.attributes, brightness: bri(p) } } } }; return k.light().join(); };
+  const up = dim(60); assert.notEqual(up, was, 'from 5 to 60 %'); assert.notEqual(dim(20), up, 'and down to 20 %');
+}));
+test('the light goes out softly where the picture ends inside its frame, never over a room, and only in the evening', async () => {
+  const { edgeFade } = await import(F + 'quick-edge.js'), f = { ox: 0.1, oy: 0, w: 0.8, h: 1 };
+  assert.match(edgeFade(f, [0.2, 0.1, 0.98, 0.9]), /^-webkit-mask-image:linear-gradient\(90deg,transparent 0%,#000 6\.0%,#000 98\.0%,transparent 100%\);mask-image/, 'as far as the nearest room on the right');
+  assert.equal(edgeFade({ ox: 0, oy: 0, w: 1, h: 1 }, [0.2, 0.1, 0.9, 0.9]), '', 'the picture fills the frame'); assert.equal(edgeFade(f, [0, 0, 1, 1]), '', 'the rooms go all the way'); assert.equal(edgeFade(f, null), '');
+  assert.match(edgeFade({ ox: 0.1, oy: 0.1, w: 0.8, h: 0.8 }, [0.2, 0.2, 0.8, 0.8]), /180deg.*mask-composite:intersect/);
+  const own = (k) => k.shadowRoot.querySelector('.ljus').style.cssText; const size = [3000, 300]; await run({ a: 5 }, { evening: true, size }, (k) => assert.match(own(k), /^left:.*mask-image:linear-gradient/)); await run({ a: 5 }, { size }, (k) => assert.doesNotMatch(own(k), /mask/, 'the veil of the day covers the frame outside the picture too'));
+});
 test('a dark room has no light in its sheet', () => run({ h: 5 }, {}, (k) => assert.equal(k.sheet('kitchen'), null)));
 test('the line is no button and lies under the dots, which are the same as before', () => run({ a: 5, o: 5 }, { evening: true }, (k) => {
   const p = k.shadowRoot.querySelector('.bild'), c = p.childNodes.filter((x) => x.nodeType === 1).map((x) => x.className || x.tag), e = k.shadowRoot.querySelector('.edge'); assert.ok(c.indexOf('ljus') < c.indexOf('prick')); assert.equal(e.tag, 'i'); assert.equal(e.parentNode.getAttribute('aria-hidden'), 'true');

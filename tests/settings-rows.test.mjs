@@ -26,3 +26,10 @@ test('each system says how it stands, and one that waits for an answer stands ou
   assert.deepEqual(rows.map((r) => /class="sysny"/.test(r)), [false, false, true, false, false, false]);
   assert.deepEqual(rows.map((r) => /^[^>]* open>/.test(r)), [false, false, true, false, false, false]);
 });
+test('the screensaver comes first, and each of its rows says how much is shown', async () => {
+  const { panel } = await import(FN + 'idle-choice.js'), draw = async (saved) => { const el = { innerHTML: '', addEventListener() {}, querySelector: () => null }; await panel({ k: { isAdmin: () => true, _hass: { states: {} }, _config: {}, _readOut: async () => saved }, isOpen: new Set(), slopeDir(id, title, inner, now = '') { return foldRow(this.isOpen, id, title, now, inner); } }, el); return el.innerHTML; };
+  const row = (html, name) => summary(html.split('<details').find((x) => x.includes(`<span>${name}</span>`))), html = await draw({}), [, on, all] = /\|(\d+) of (\d+) shown\|/.exec(row(html, 'Clock and date'));
+  assert.equal(+all, 4); assert.equal(row(await draw({ vila_vecka: true, vila_flaggdag: false, vila_advent: false, vila_dygn: false }), 'Clock and date'), '|Clock and date|1 of 4 shown|'); assert.ok(+on <= 4);
+  assert.match(row(html, 'Where the information comes from'), /Automatic/); assert.ok(html.indexOf('The screensaver') < html.indexOf('Clock and date'));
+  const settings = await (await import('node:fs/promises')).readFile(new URL(FN + 'settings.js', import.meta.url), 'utf8'), idle = settings.slice(settings.indexOf('  idleTab() {')); assert.ok(idle.indexOf('invy') < idle.indexOf('displayChoice()'), 'what the 3D card does on a wall tablet comes after');
+});

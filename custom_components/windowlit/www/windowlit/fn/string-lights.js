@@ -13,6 +13,7 @@ import { FAMILIES } from "./lamp-models.js";
 import { surfaceUnder, modeStyle } from "./placement.js";
 import { groundAt } from "./ground-height.js";
 import { surfaceKind } from "./yard-surfaces.js";
+import { rowBody } from "./outdoor-body.js";
 import { FIXED, MAX_LAMPS, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, savedPoints, carried, writeForm } from "./string-shape.js";
 import { fixed, around, canGoRound, edgePaths } from "./string-edges.js";
 import { samples, nearestAlong, pick, follow, stretch } from "./string-along.js";
@@ -80,7 +81,7 @@ class LightString {
     if (M !== L) { this._lampM.set(id, M); if (L.mark) { this._lampSelection(); M.mark.visible = M.isVisible; } this._apply(); }
   }
   _slingSwap(L, p, id) {
-    const g = L.outdoor, n = this._outdoorBuild({ ent: g ? g.ent : [id], style: g ? g.style : "lightString", body: g ? g.form0 : undefined, p });
+    const g = L.outdoor, row = L.newL ? rowBody(L.newL.modelRef, L.form?.f) : g?.form0, n = this._outdoorBuild({ ent: g ? g.ent : [id], style: g ? g.style : row ? "point" : "lightString", body: row || undefined, p });   // ground lights stand one by one, without a cord between them
     if (g) {
       n.pts.visible = g.pts.visible; n.br = g.br;
       for (const k of ["pm", "vm"]) if (n[k] && g[k]) { n[k].color.copy(g[k].color); n[k].opacity = g[k].opacity; }

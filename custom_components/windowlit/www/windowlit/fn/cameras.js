@@ -1,6 +1,6 @@
 
 
-import { geom, button, esc, kl, notify, release, THREE, heedSign, ovStatus, ovIndoor, character, sprite, cloth } from "../overview.js";
+import { geom, button, esc, kl, notify, release, THREE, tagSign, ovStatus, ovIndoor, character, sprite, cloth } from "../overview.js";
 import { TYPE_NAME, TYPE_ORDER, camera, readCameras, saveCamera, customCameras, hiddenOnesCameras, hideCamera, ptzFor } from "./camera-data.js";
 import { CctvLive, canSe } from "./camera-live.js";
 import { t as tr } from "./lang.js";
@@ -155,7 +155,7 @@ export default {
     this.grp = new THREE.Group(); this.grp.name = "cameras"; const mh = this.ground = groundHeight(k);
     for (const c0 of this.custom || []) {
       const c = this.now(c0.id), o = cone(c, mh), sp = symbol();
-      sp.position.set(c.modeKey[0], c.height + 0.35, c.modeKey[1]); sp.name = "kamera_" + c.id; heedSign(sp);
+      sp.position.set(c.modeKey[0], c.height + 0.35, c.modeKey[1]); sp.name = "kamera_" + c.id; tagSign(sp, "cameras", c.id);
       const post = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.modeKey[0], mh(c.modeKey[0], c.modeKey[1]), c.modeKey[1]), new THREE.Vector3(c.modeKey[0], c.height, c.modeKey[1])]), new THREE.LineBasicMaterial({ color: COLOR, transparent: true, opacity: 0.6, toneMapped: false }));
       this.grp.add(o.grp, sp); if (!c.model) this.grp.add(post); else release(post);   // the model itself shows where it is mounted
       const gl = this.ko.get(c.id); o.active = gl ? gl.active : false; o.someone = gl ? gl.someone : false; o.dead = gl ? gl.dead : false;
@@ -319,7 +319,7 @@ export default {
     const k = this.k; if (!k._cam || !this.grp || this.moves || k._entMove || k._lampMove || k._plantMove || k._zbMove || (k._networkLayer && k._networkLayer.move) || (k._networkPanelModule && k._networkPanelModule.turnedOn())) return null;
     const r = k._canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = new THREE.Vector3(); let bestOf = null, spacing = Infinity;
     for (const sp of this.grp.children) {
-      if (!sp.isSprite || !sp.name.startsWith("kamera_")) continue;
+      if (!sp.isSprite || !sp.visible || !sp.name.startsWith("kamera_")) continue;   // a symbol that is hidden cannot be pressed
       v.copy(sp.position); const l = v.distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1) continue;
       const pxm = r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * l) * (k._cam.zoom || 1), half = Math.max(24, sp.scale.x / 2 * pxm);
       const dx = Math.abs((v.x + 1) / 2 * r.width - x), dy = Math.abs((1 - v.y) / 2 * r.height - y);

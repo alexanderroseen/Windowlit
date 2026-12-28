@@ -1,6 +1,7 @@
 /* A whole house as a finished .glb file, made in Blender or by an assistant (AI-HUS). The file gives the looks. What the rest of Windowlit needs, walls and rooms, is read
    out of its shape: the model is cut right below the ceiling, where the wall goes on over every door, so what is closed there is a room.
    What is stored is lighter than what came in: parts of the same material become one, corners are shared, pictures are made smaller. */
+import { steps } from "./glb-stairs.js";
 import { toWalls } from "./vector-import.js";
 
 export const LIMITS = { file: 32 * 1024 * 1024, heavy: 400000, most: 1500000, picture: 1024, doors: 100 };
@@ -107,7 +108,7 @@ function under(t, F, floor) {
 /** The storeys of the house: [{ floor, ceil, rooms, seg }], from below. Ground, terraces and table tops close no rooms, and are passed by. */
 export function storeys(t) {
   const F = flats(t, 0), most = Math.max(0, ...F.map((f) => f.area)), out = []; let above = -Infinity;
-  for (const f of F.filter((q) => q.area >= Math.max(4, most * 0.04))) {
+  for (const f of F.filter((q) => q.area >= Math.max(4, Math.min(12, most * 0.04)))) {   // never more than 12 m²: a large lawn would hide the floors of the house
     if (f.y < above + LEVEL_MIN || out.length >= 4) continue;
     let [cut, ceil] = under(t, F, f.y); if (!cut.rooms.length) continue;
     const floor = standing(t, cut.rooms, f.y - 0.05, cut.y - 1) ?? f.y;   // where one stands in the rooms, not the ground under them
@@ -246,7 +247,8 @@ export async function convert(buf, step = () => {}) {
   if (!r.triangles) throw new Error("the model has no shape"); if (r.triangles > LIMITS.most) throw new Error("the model has more than 1.5 million triangles. Make it simpler first (in Blender: the Decimate modifier)");
   step("rooms"); await new Promise((ok) => setTimeout(ok, 20));
   const all = new Float32Array(9 * r.triangles); let at = 0; for (const p of r.parts) { all.set(p.pos, at); at += p.pos.length; }
-  const plan = { ...planOf(all, r.marks), doors: r.doors.map((d) => ({ ent: d.ent, swings: !!(d.hinge || d.top) })) }; step("light"); await new Promise((ok) => setTimeout(ok, 20));
+  const stairs = steps(r.parts.map((p) => p.pos)), flat = stairs.size ? new Float32Array(9 * r.triangles) : all; if (stairs.size) { let k = 0; for (const p of r.parts) if (!stairs.has(p.pos)) { flat.set(p.pos, k); k += p.pos.length; } }   // a stair is no wall
+  const plan = { ...planOf(flat, r.marks), doors: r.doors.map((d) => ({ ent: d.ent, swings: !!(d.hinge || d.top) })) }; step("light"); await new Promise((ok) => setTimeout(ok, 20));
   const small = light(THREE, r.parts, plan.levels), { GLTFExporter } = await import("../GLTFExporter.js"), bytes = await new GLTFExporter().parseAsync(small, { binary: true });
   let top = 0; for (let i = 1; i < all.length; i += 3) if (all[i] > top) top = all[i];
   const info = { top, triangles: r.triangles, before: { parts: r.parts.length, bytes: buf.byteLength }, after: { parts: small.children.length, bytes: bytes.byteLength }, scale: r.scale };

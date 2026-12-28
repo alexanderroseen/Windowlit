@@ -1,6 +1,7 @@
 import asyncio
 import gzip
 import hmac
+import logging
 import os
 import re
 import secrets
@@ -8,9 +9,11 @@ import threading
 from email.utils import formatdate
 from pathlib import Path
 
+_LOGGER = logging.getLogger(__name__)
 DATA_URL = "/windowlit_data"
 PLANT_FILES = {"plants.json": "vaxter.json", "care.json": "skotsel.json", "shadow.json": "skugga.json"}
 FILES = (*PLANT_FILES, *PLANT_FILES.values(), "hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json", "robot-map.json")
+MEDIA_DIRS = ("sgbild", "sgytor")   # pictures, and surfaces with drawings, in the media folder of Home Assistant
 IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
 LANG_DIR = "lang"
 SHIPPED = Path(__file__).with_name("lang")   # the languages that come with Windowlit
@@ -189,12 +192,22 @@ def takes_gzip(headers):
     return False
 
 
+def media_folders(root):
+    """Older versions of Home Assistant refuse an upload to a folder that is not there. A media folder that cannot be written to stops nothing else."""
+    for name in MEDIA_DIRS if root else ():
+        try:
+            (Path(root) / name).mkdir(parents=True, exist_ok=True)
+        except OSError as err:
+            _LOGGER.warning("The folder %s could not be made in the media folder, so pictures cannot be saved: %s", name, err)
+
+
 async def prepare(hass):
     """The folder and its private key: what can fail, before anything is registered. Raises OSError."""
     from .const import DOMAIN
 
     def read():
         Path(hass.config.path("windowlit", "data")).mkdir(parents=True, exist_ok=True)
+        media_folders(hass.config.media_dirs.get("local"))
         return load_token(hass.config.path("windowlit", ".data_key"))
     running = hass.data[DOMAIN]
     key = await hass.async_add_executor_job(read)

@@ -5,6 +5,7 @@ import { buildLightString, iRegistry, bodyForm, modelRefOf } from "./string-body
 import { outdoorName } from "./lamp-variants.js";
 import { groundRise, groundUnder } from "./ground-height.js";
 import { deckEdge } from "./yard-surfaces.js";
+import { deckOut } from "./string-edges.js";
 
 const lathe = (P, n = 18) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const drawer = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
@@ -42,6 +43,12 @@ const COLOR = { black: { color: 0x1b1c1e, roughness: 0.6 }, steel: { color: 0xb9
 const notHit = () => {};
 const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), ONE = new THREE.Vector3(1, 1, 1);
 
+/** What stands in a row of ground lights or outdoor spotlights: the body of the chosen model, or the common one of its kind. Ground lights on the edge of a deck sit in it. Null for a string or a strip. */
+export function rowBody(m, on) {
+  if (!m || !/^(groundLamps|outdoorSpot)$/.test(m.fam)) return null;
+  const n = outdoorName(m.fam, m.body); return on === "deck" && m.fam === "groundLamps" ? "deck" : FORM[n] ? n : m.fam === "outdoorSpot" ? "spot" : "mark";
+}
+
 function formFor(card, u) {
   if (!u.pts.isPoints) return null;
   if (u.form0) return u.form0;
@@ -54,7 +61,7 @@ function formFor(card, u) {
 
 function outward(card, [x, , z]) {
   const B = ((card._data && card._data.patios) || []).filter((b) => /^altan/.test(b.id)).map((b) => b.box), i = (a, b) => B.some((q) => a > q[0] && a < q[2] && b > q[1] && b < q[3]);
-  return [[-1, 0], [0, -1], [1, 0], [0, 1]].find(([a, b]) => !i(x + a * 0.15, z + b * 0.15) && i(x - a * 0.15, z - b * 0.15)) || deckEdge(card, x, z);
+  return [[-1, 0], [0, -1], [1, 0], [0, 1]].find(([a, b]) => !i(x + a * 0.15, z + b * 0.15) && i(x - a * 0.15, z - b * 0.15)) || deckEdge(card, x, z) || deckOut(card._data, x, z);
 }
 
 function group(card, u, nameLabel, mat) {

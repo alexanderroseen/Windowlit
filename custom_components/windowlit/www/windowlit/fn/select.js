@@ -2,6 +2,7 @@
 
 import { FAMILIES } from "./lamp-models.js";
 import { esc } from "../overview.js";
+import { say } from "./lang.js";
 
 const TEXT_FIELD = /^(INPUT|TEXTAREA|SELECT)$/, PULL_PX = { mouse: 4, pen: 6, touch: 8 };
 const grad = (v) => ((Math.round(v) % 360) + 360) % 360;
@@ -12,7 +13,7 @@ class Choose {
     const iImage = (e) => e.target === this._canvas || this._panel.contains(e.target) || (this._fmActive && [this._fmActive.panel, this._fmActive.furnish && this._fmActive.furnish.bars].some((x) => x && x.contains(e.target)));
     s.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this._pointAtM) { this._pointAtClose(true); e.preventDefault(); e.stopImmediatePropagation(); return; }
-      if (e.key === "Escape" && this._plantDrag && !e.defaultPrevented) { this._chooseCancel(); this._redSaid("Dragningen avbruten."); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.key === "Escape" && this._plantDrag && !e.defaultPrevented) { this._chooseCancel(); this._redSaid(say("The move was cancelled.")); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === "Escape" && this._slingE && this._slingE.drag && !e.defaultPrevented) { this._slingEsc(); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || this._gaOn || this._fnOpen || TEXT_FIELD.test(e.target.tagName || "") || e.target.isContentEditable || (e.target.closest && e.target.closest("dialog"))) return;
       if (e.key === "Escape") {

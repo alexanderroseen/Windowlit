@@ -4,7 +4,7 @@ Windowlit has 51 features. This list shows what each one does, where you find it
 
 - **Layers** is the button on top of the 3D view. It changes what you see in the picture on this screen.
 - **Settings** is the gear button on top of the 3D view.
-- **Check**, **Explore** and **Plan** are the tabs beside the picture, and **Search** is the button on top of it. What is there is available on every screen, so the columns say "yes". You can hide a tool on one screen under **Settings → Advanced → Hide tools on this screen**.
+- **Check**, **Explore** and **Plan** are the tabs beside the picture, and **Search** is the button on top of it. What is there is available on every screen, so the columns say "yes". You can hide a tool on one screen under **Settings → Advanced → Tools on this screen**.
 - **Admin** means that only Home Assistant administrators get the feature.
 - "Cost" is the load on a slow device such as a wall tablet.
 
@@ -78,7 +78,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | [Measure and rethink](docs/FURNISH.md#try-before-you-buy) | Measure distance and height between two points in 3D. Administrators can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house. | Plan → Measure, Plan → Rethink | light | yes | yes | yes | `planera` |
 | [Objects](docs/FURNISH.md#add-something) | Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add lamp searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only administrators can change them (Add object, Edit objects). | Plan → Add | light | yes | yes | yes | `items` |
 | [House drawer (admin)](HOWTO-DRAWING.md#the-drawing-tool) | Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model. | Plan → Draw the house | light | yes | yes | yes | `designer` |
-| [File and export](docs/3D-VIEW.md#change-the-home) | Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export. | Plan → File and export | light | yes | yes | yes | `export` |
+| [File and export](docs/3D-VIEW.md#change-the-home) | Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export. The [home binder](HOWTO-DRAWING.md#the-home-binder) with paint, filters, manuals, warranty and service is there too. | Plan → File and export | light | yes | yes | yes | `export` |
 
 ## Appearance
 

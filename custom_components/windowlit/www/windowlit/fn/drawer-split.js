@@ -42,7 +42,7 @@ export const shareMethods = {
     const { axisLine: a, c, side } = L, v = this.krValues(k), fresh = (p) => (p[a] - c) * side > 0.05;
     this.before();
     const id = this.newItemId("k", pl.bodyList), parts = v.roof.parts || [];
-    const nyk = normBody({ type: "extension", storeys: v.storeys, ceilHeight: v.ceilHeight, floor: k.floor, roof: { ...v.roof, ridge: "auto", parts: parts.filter((d) => fresh([d.x, d.z])) } }, id);
+    const nyk = normBody({ type: "extension", storeys: v.storeys, ceilHeight: v.ceilHeight, ceilings: v.ceilings, floor: k.floor, roof: { ...v.roof, ridge: "auto", parts: parts.filter((d) => fresh([d.x, d.z])) } }, id);
     this.krAssignRoof(k, "ridge", "auto"); if (parts.length) this.krAssignRoof(k, "parts", parts.filter((d) => !fresh([d.x, d.z])));
     for (const w of this.krMin(k)) {
       if ((w.a[a] - c) * (w.b[a] - c) >= -0.0025) continue;

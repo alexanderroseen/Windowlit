@@ -24,6 +24,17 @@ test('two storeys, each with its rooms and walls', () => {
   const p = planOf(two); assert.equal(p.storeys, 2); assert.deepEqual(p.rooms.map((r) => r.storey).sort(), [0, 0, 1, 1]); assert.ok(Math.abs(p.levels[1].y - 2.8) < 0.03); assert.ok(Math.abs(p.ceiling - 2.5) < 0.06); assert.equal(new Set(p.rooms.map((r) => r.id)).size, 4);
 });
 
+test('a large plot under the house hides no storey', () => {
+  const plot = box([-40, -0.8, -40, 48, -0.7, 46]), S = storeys(new Float32Array([...plot, ...floor(0), ...floor(2.8), ...box([0, 5.3, 0, 8, 5.5, 6])])); assert.deepEqual(S.map((s) => [Math.round(s.floor * 10) / 10, s.rooms.length]), [[0, 2], [2.8, 2]]);
+});
+
+test('solid steps are a stair, as parts of their own or as one part; a shelf, a pile of boxes and a whole house are none', async () => {
+  const { steps } = await import(F + 'glb-stairs.js'), step = (i, turn = 0) => new Float32Array(turn ? box([5 - 0.25 * i, 0, 1, 5.25 - 0.25 * i, 0.19 * (i + 1), 2]) : box([4, 0, 1 + 0.25 * i, 4.9, 0.19 * (i + 1), 1.25 + 0.25 * i]));
+  const flight = Array.from({ length: 13 }, (_, i) => step(i)), room = new Float32Array(floor(0)), shelf = Array.from({ length: 8 }, (_, i) => new Float32Array(box([1, 0.2 * i, 1, 2, 0.2 * i + 0.02, 1.3]))), one = Float32Array.from(flight.flatMap((p) => [...p]));
+  assert.deepEqual(steps([room, ...flight, ...shelf]), new Set(flight)); assert.deepEqual(steps([room, one]), new Set([one])); assert.equal(steps(Array.from({ length: 13 }, (_, i) => step(i, 1))).size, 13);
+  assert.equal(steps(flight.slice(0, 4)).size, 0, 'a few steps up to a door'); assert.equal(steps([Float32Array.from([...room, ...one])]).size, 0, 'the house in one part keeps its walls'); assert.equal(steps([]).size, 0);
+});
+
 test('an attic under a sloping roof is no storey', () => {
   const A = [-0.4, 5.4, -0.4], B = [8.4, 5.4, -0.4], C = [8.4, 5.4, 6.4], D = [-0.4, 5.4, 6.4], E = [-0.4, 8, 3], G = [8.4, 8, 3], roof = [[A, B, G], [A, G, E], [C, D, E], [C, E, G], [D, A, E], [B, C, G]].flat(2);
   assert.equal(storeys(new Float32Array([...two, ...roof])).length, 2);

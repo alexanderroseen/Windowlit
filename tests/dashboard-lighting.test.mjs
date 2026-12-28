@@ -84,7 +84,7 @@ test('Undo gives the same light back, and is shared with the Rooms view', async 
 
 test('the order: lit rooms, the ones that are off folded away, those that do not answer, and outside last', () => {
   const o = screen(), shut = o.html(), open = o.html({ open: true }), at = (html, l) => l.map((x) => html.indexOf(x));
-  assert.ok(!shut.includes('Bathroom') && shut.includes('aria-expanded="false"') && shut.includes('1 room<')); const p = at(open, ['Living room', '>Off</h2>', 'Bathroom', 'Not responding', '<b>Garage', 'Outdoor lighting', '<b>Deck']); assert.ok(p.every((x, i) => x >= 0 && (!i || x > p[i - 1])), p.join());
+  assert.ok(!shut.includes('Bathroom') && shut.includes('aria-expanded="false"') && shut.includes('1 room<')); const p = at(open, ['Living room', '<b>Off</b>', 'Bathroom', 'Not responding', '<b>Garage', 'Outdoor lighting', '<b>Deck']); assert.ok(p.every((x, i) => x >= 0 && (!i || x > p[i - 1])), p.join());
   assert.ok(!open.includes('Pantry'), 'a room without lamps has nothing to do here'); assert.match(L.headHtml(o.h, o.S), /4 lights on, 2 outside/); assert.ok(!row(open, 'Garage').includes('role="switch"')); o.S.closed();
 });
 

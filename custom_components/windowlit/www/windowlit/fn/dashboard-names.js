@@ -2,6 +2,7 @@
 //   deviceLabel(h, entity)   the device's own name when that says enough: "Smoke alarm garage" and not "Smoke alarm garage Smoke"
 //   labels(h, list)          the same for things shown together: two that would get the same name keep their own
 //   pic(name, class)         an icon, also one of the three the shared icons do not have
+//   foldHtml(name, value, open, key)   a heading that opens and closes what is below it: the usual is folded, what needs someone is not. Needs FOLD in the page's style
 //   phrases(text)            HTML where a line breaks after a comma and not in the middle of "4 not responding"
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
@@ -37,6 +38,9 @@ export function labels(h, list) {
 /** Each part is kept together as long as it has room, and breaks inside only when the line is narrower than the part (large text). Needs PHRASE in the page's style. */
 export const phrases = (text) => { const l = String(text ?? "").split(", "); return l.length < 2 ? esc(text) : l.map((s, i) => `<span class="ph">${esc(s)}${i < l.length - 1 ? "," : ""}</span>`).join(" "); };
 export const PHRASE = ".ph{display:inline-block}";
+/** The button is in the heading, so that a screen reader finds both. It carries data-fold. */
+export const foldHtml = (name, value, open, key = "") => `<h2 class="fh"><button type="button" class="fold" data-fold="${esc(key)}" aria-expanded="${!!open}"><b>${esc(name)}</b><span>${esc(value)}</span>${icon(open ? "pil-upp" : "pil-ned")}</button></h2>`;
+export const FOLD = ".dash h2.fh{margin:8px 0 0}.fold{width:100%;min-height:52px;padding:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.fold b{flex:1;min-width:min-content;font-weight:600;overflow-wrap:break-word}.fold span{font-weight:400;font-size:.9375rem;color:var(--d-dim)}";
 
 // Three drawings the shared icons do not have.
 export const OWN = { care: "M14.6 6.4a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.6 5.6 0 0 1-7.4 7.4l-6.5 6.5a2 2 0 0 1-2.9-2.9l6.5-6.5a5.6 5.6 0 0 1 7.4-7.4z", music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", tree: "M12 21v-6M6 15h12L12 3z" };

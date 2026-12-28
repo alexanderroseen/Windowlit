@@ -38,6 +38,13 @@ export function placedThings(k, kinds) {
   return out;
 }
 
+/** Every visible thing that is furnished, and the named things of a ready-made model: { id, nameLabel, room }. room is null outdoors. */
+export function everyThing(k) {
+  const out = Object.entries(furnished(k)).filter(([, f]) => f && !f.hidden).map(([id, f]) => ({ id, nameLabel: f.nameLabel || k._itemsName(id) || "", room: roomOf(k, id, f) })), had = new Set(out.map((x) => x.id)), d = k._data || {};
+  for (const [id, nameLabel] of Object.entries(d.furnitureName || {})) if (nameLabel && !had.has(id)) out.push({ id, nameLabel, room: roomOf(k, d.furnishings?.[id]?.[0] || id, {}) });
+  return out;
+}
+
 /** Every thing with water: { id, level, nameLabel, room }. room is null outdoors. */
 export function waterThings(k) {
   return placedThings(k, WATER).map(({ id, type, nameLabel, room }) => ({ id, level: WATER[type], nameLabel, room }));

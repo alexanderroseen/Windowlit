@@ -3,8 +3,10 @@
    its ground floor on storey 1. In a house on a slope it is the floor at the level the house was drawn at; the floor above or below it may have doors to the ground too.
    A name is the one the floor has in Home Assistant, else Basement, Ground floor, Floor 2. Only reads, saves nothing. */
 import { say } from "./lang.js";
+import { bodyIn, floorOf } from "./storey-heights.js";
+export { SLAB } from "./storey-heights.js";
 
-export const LEVEL = -0.45, SLAB = 0.3;   // metres: the ground round a drawn house, and what lies between a ceiling and the floor above it (planbuild.js)
+export const LEVEL = -0.45;   // metres: the ground round a drawn house
 const STOREY = 2.7, storeyOf = (r) => r.storey || 0;
 
 /** Of floors at these heights, the number of the one nearest the ground. The lower one when two are as near. */
@@ -28,8 +30,8 @@ function levelsOf(d) {   // of a built model: [{ storey, y }] from below, y = wh
 export function groundStorey(d) {
   if (!d) return 0;
   if (isPlan(d)) {
-    if (isFlat(d)) return 0; const k = (d.bodyList || [])[0] || {}, high = (d.ceilHeight || k.ceilHeight || 2.4) + SLAB;
-    return nearestGround(Array.from({ length: Math.max(1, d.storeys || k.storeys || 1) }, (_, i) => (k.floor || 0) + i * high), planLevel(d));
+    if (isFlat(d)) return 0; const k = bodyIn(d);
+    return nearestGround(Array.from({ length: k.storeys }, (_, i) => floorOf(k, i)), planLevel(d));
   }
   const L = levelsOf(d); if (!L.length) return 0;
   return isFlat(d) ? L[0].storey : L[nearestGround(L.map((q) => q.y), d.mark?.level ?? LEVEL)].storey;

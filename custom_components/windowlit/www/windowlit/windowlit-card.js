@@ -74,7 +74,7 @@ import { roomAt, storeyNow } from "./fn/room-at.js";
 import { frontDoor, frontLock, lockText, LOCKS } from "./fn/outer-doors.js";
 import { listsOf } from "./fn/home-lists.js";
 import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
-import { mowRest, south } from "./fn/home-units.js";
+import { inMiles, mowRest, south } from "./fn/home-units.js";
 import { MONTHS_KEY, plantMonth } from "./fn/plant-climate.js";
 import { buildBody } from "./fn/outdoor-body.js";
 import { layerOn, templates, FM_KEY, furnitureOf, deviceNames } from "./fn/kit.js";
@@ -429,7 +429,8 @@ class SgHouse3d extends HTMLElement {
     const back = offline(this._hassLive) && !offline(h);
     this._hassLive = h;
     { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
-    if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
+    if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); this._spoken = followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
+    if (!this._feet && this.shadowRoot && inMiles(h)) { this._feet = true; Promise.resolve(this._spoken).then(() => import(new URL("./fn/feet.js" + new URL(import.meta.url).search, import.meta.url).href)).then((m) => m.watch(this.shadowRoot)).catch((e) => { this._feet = false; console.error("windowlit: feet", e); }); }   // after the language: what is said in feet is no longer a text that the pack knows
     if (this._timeFilter) h = this._timeFilter(h);
     if (this._control && !(h && h.timeTravel != null)) h = this._control.over(h);
     if (this._tryOut) h = this._tryOut.over(h);
@@ -967,7 +968,7 @@ class SgHouse3d extends HTMLElement {
       for (const part of o.d) {
         const arr = flat(part);
         if (!ownOne && slider(o.n) != null && isGlass(d.material, part)) { (bucket["pane|" + slider(o.n)] ||= { g, m: part.m, l: [], pane: windowPaneOf[o.n], nameLabel: "glas_" + slider(o.n) }).l.push(arr); continue; }
-        if (!ownOne && !part.snow) {
+        if (!ownOne && !part.snow && !part.over) {
           const k = (g === grp.wall ? "v|" : g === grp.high ? "w|" : car ? (car === grp.carG ? "g|" : "u|") : "h|") + part.m, h = (bucket[k] ||= { g, m: part.m, l: [], n: 0 });
           const mob = (g === grp.house || g === grp.high) && !car ? mobOf(o.n) : null;
           if (mob) (h.r ||= []).push([mob, h.n, arr.pos.length]);
@@ -1100,8 +1101,10 @@ class SgHouse3d extends HTMLElement {
       pivot.position.copy(hinge);
       const parentEl = meshes[0].parent;
       parentEl.add(pivot);
-      for (const m of meshes) { pivot.add(m); m.position.sub(hinge); }
-      this._opening.push({ ent: o.ent, pivot, axis, ang, home: hinge, k: 0, goal: 0 });
+      const up = parentEl !== this._roof && meshes.some((m) => m.userData.roof && m.parent === this._roof) ? new THREE.Group() : null;   // the upper part of a window through two storeys goes away with the roof (tall-build.js)
+      if (up) { up.position.copy(hinge); this._roof.add(up); }
+      for (const m of meshes) { (up && m.userData.roof && m.parent === this._roof ? up : pivot).add(m); m.position.sub(hinge); }
+      this._opening.push({ ent: o.ent, pivot, axis, ang, home: hinge, k: 0, goal: 0, ...(up ? { more: [up] } : {}) });
     }
 
     this._gates = [];
@@ -1114,8 +1117,7 @@ class SgHouse3d extends HTMLElement {
 
   _setOpening(o) {
     const k = o.k * (2 - o.k);
-    if (o.axis) o.pivot.quaternion.setFromAxisAngle(o.axis, o.ang * k);
-    else o.pivot.position.copy(o.home).addScaledVector(o.ang, k);
+    for (const p of [o.pivot, ...(o.more || [])]) if (o.axis) p.quaternion.setFromAxisAngle(o.axis, o.ang * k); else p.position.copy(o.home).addScaledVector(o.ang, k);
   }
 
   _setGate(p) {

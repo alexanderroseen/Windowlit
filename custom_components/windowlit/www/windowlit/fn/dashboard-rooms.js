@@ -174,7 +174,7 @@ export class RoomsView extends HomeView {
   }
   // The frame also says "show" when Back closes a dialog on this tab: then nothing is put in a new order.
   show() { if (this.seen) return; this.seen = true; this.S.opened(); }
-  hide() { this.seen = false; this.S.closed(); if (this.air) this.air.close(); }
+  hide() { this.seen = false; this.airAll = false; this.S.closed(); if (this.air) this.air.close(); if (this.many) this.many.close(); }
   /** The rooms that measure the air. The module is fetched the first time a home turns out to have such a sensor. */
   airList(h, rooms, minute) {
     if (this.airOf !== h.entities || this.airStates !== Object.keys(h.states).length) { this.airOf = h.entities; this.airStates = Object.keys(h.states).length; this.airKey = ""; this.hasAir = Object.values(h.states).some((s) => /^(humidity|carbon_dioxide)$/.test((s.attributes || {}).device_class || "")); }
@@ -205,7 +205,7 @@ export class RoomsView extends HomeView {
     if (k && k.sheetOpen) this.S.touch();   // someone is in a room: the list behind it waits
     const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
       this.S.list = []; this.S.order = null; this.put(".rooms-h", headHtml(h, this.S)); return this.put(".rooms-l", this.failed ? this.againHtml("The rooms could not be loaded") : `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`); }
-    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); const airs = this.airList(h, rooms, minute); this.list(listHtml(h, this.S, (id) => this.picture(id), lost) + (this.airLib ? this.airLib.rowsHtml(h, airs, lost) : ""));
+    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); const airs = this.airList(h, rooms, minute); this.list(listHtml(h, this.S, (id) => this.picture(id), lost) + (this.airLib ? this.airLib.rowsHtml(h, airs, lost, this.airAll) : ""));
     if (this.air && this.air.open) this.air.draw(h, airs, lost);
   }
   // The rows are reused in their new order, so the keyboard's place follows the room and not the row.
@@ -220,6 +220,7 @@ export class RoomsView extends HomeView {
     if (b.dataset.make !== undefined) return this.make();
     if (b.dataset.all !== undefined) return this.S.allOff();
     if (b.dataset.sw !== undefined) return this.S.toggle(b.dataset.sw);
+    if (b.dataset.fold !== undefined) { this.airAll = !this.airAll; this.S.touch(); return this.card.redraw(); }
     if (b.dataset.airBack !== undefined) return this.air.close(); if (b.dataset.airAgain !== undefined) return this.air.again();
     if (b.dataset.air !== undefined) return this.card.lost ? this.S.tell(t(this.card.hass, "No connection to Home Assistant")) : this.openAir(b.dataset.air);
     if (b.dataset.room === undefined) return;

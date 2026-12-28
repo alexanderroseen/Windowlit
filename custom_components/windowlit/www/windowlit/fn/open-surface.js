@@ -20,9 +20,9 @@ function slab(P, hole) {
 /** What a window that swings is made of, whichever way it hangs: { P: its outline [along the wall, up], place: where that is in its pivot, c: the colour of its sash or null when it has one
  *  of its own }. In metres. Null for doors: the red pane of a door marks the doorway. */
 export function windowOf(k, o) {
-  const row = ((k._data && k._data.openings) || []).find((q) => q.ent === o.ent && (q.object || []).includes(o.pivot.children[0]?.name)); if (!row || row.door || !row.hingeSide || row.hingeSide === "slide") return null;
+  const hung = [o.pivot, ...(o.more || [])].flatMap((p) => p.children), row = ((k._data && k._data.openings) || []).find((q) => q.ent === o.ent && (q.object || []).includes(o.pivot.children[0]?.name)); if (!row || row.door || !row.hingeSide || row.hingeSide === "slide") return null;
   const L = row.led, u = L ? new THREE.Vector3(L.u[0], 0, L.u[1]).normalize() : row.axisLine === "z" ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), n = u.clone().cross(UP);
-  const from = new THREE.Vector3(L ? L.p[0] : 0, 0, L ? L.p[1] : 0).sub(o.home), meshes = o.pivot.children.filter((m) => m.isMesh && m.name !== "window_sash"), panes = meshes.filter((m) => [].concat(m.material).some((t) => t.transparent)), v = new THREE.Vector3();
+  const from = new THREE.Vector3(L ? L.p[0] : 0, 0, L ? L.p[1] : 0).sub(o.home), meshes = hung.filter((m) => m.isMesh && m.name !== "window_sash"), panes = meshes.filter((m) => [].concat(m.material).some((t) => t.transparent)), v = new THREE.Vector3();
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const m of panes.length ? panes : meshes) { const p = m.geometry.attributes.position; m.updateMatrix(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix).sub(from); [v.dot(u), v.y, v.dot(n)].forEach((x, a) => { lo[a] = Math.min(lo[a], x); hi[a] = Math.max(hi[a], x); }); } }
   if (!(hi[0] - lo[0] > 0.05 && hi[1] - lo[1] > 0.05)) return null;

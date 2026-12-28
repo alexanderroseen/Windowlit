@@ -21,7 +21,7 @@ A light that is there but in the wrong place is moved with **Plan → Move**. Is
 
 ## I cannot change anything
 
-Drawing, moving and shared settings need an administrator account. If you are one, look at **Settings → Screen**: **View only** may be on, or another profile than **All features**. Tools can also be hidden under **Settings → Advanced**.
+Drawing, moving and shared settings need an administrator account. If you are one, look at **Settings → Screen**: **View only** may be on, or another profile than **All features**. Tools can also be hidden under **Settings → Advanced → Tools on this screen**.
 
 ## The 3D view is slow
 

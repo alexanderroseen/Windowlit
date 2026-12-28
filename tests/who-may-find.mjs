@@ -33,6 +33,7 @@ export function kept() {
   const out = { server: {}, browser: {} }, put = (kind, f, word) => { const k = textOf(f, word) || `${f}: ${word}`; (out[kind][k] ||= new Set()).add(f); };
   for (const f of files()) { const s = read(f);
     for (const [, w] of all(s, /(?:\b_others|\b_writeTo|\.writeTo)\(\s*([\w.]+|"[^"]*"|'[^']*')/g)) put('server', f, w);
+    if (/type\("write"\)/.test(s)) for (const [, w] of all(s, /export const \w+_KEY = ("sg_[^"]*")/g)) put('server', f, w);   // a file that asks the server itself, with its own key
     for (const m of all(s, /(?<!function )\breadAndWrite\(/g)) { const w = /^\s*([\w.]+|"[^"]*")/.exec(second(s, m.index + m[0].length)); if (w) put('server', f, w[1]); }
     for (const [, w] of all(s, /(?:localStorage\.setItem|\bls\.set)\(\s*([\w.]+(?:\(\))?|"[^"]*"|'[^']*'|`[^`]*`)/g)) put('browser', f, w);
   }

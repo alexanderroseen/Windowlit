@@ -69,6 +69,14 @@ test('two decks at the same height are one deck, and a step below them is anothe
   const { d, to } = await build({ decks: [{ id: 'a', p: [[0, 6.1], [4, 6.1], [4, 9], [0, 9]], h: 0.5, railing: 'none' }, { id: 'b', p: [[4, 6.1], [8, 6.1], [8, 12], [4, 12]], h: 0.5, railing: 'none' }, { id: 'c', p: [[0, 9], [4, 9], [4, 9.4], [0, 9.4]], h: 0.25, railing: 'none' }] });
   const [x, z] = to(2, 8), L = E.around(d, 'deck', [x, 0, z]); assert.equal(L.length, 1); near(long(L[0]), 2.9 + 4 + 3 + 4 + 5.9, 0.3); assert.equal(new Set(L[0].map((p) => p[1])).size, 1);
 });
+test('a deck from the catalogue that was put there in the picture is a deck like a drawn one', async () => {
+  const { d, to } = await build(), [x, z] = to(4, 12), item = { type: 'plankDeck', nameLabel: 'Patio', x, z, y: -0.45, aimDir: 0, m: [400, 300, 35], f: ['#b88c60', '#7d5d3c'] };
+  const { buildObject } = await import(F + 'kit.js'); assert.equal(E.canGoRound(d, 'deck'), false);
+  const g = { ...d, object: [...d.object, buildObject('fm_deck1', item, 2.4).o] };
+  assert.ok(E.canGoRound(g, 'deck')); near(long(E.around(g, 'deck', [x, 0, z])[0]), 14, 0.4);
+  const q = E.fixed(g, 'deck', [x, 1, z + 1.7]); near(q[2], z + 1.52, 0.02); near(q[1], -0.45 + 0.35 - 0.04, 0.03);
+  const way = (...p) => E.deckOut(g, ...p).map((v) => Math.round(v) + 0); assert.deepEqual(way(x, z + 1.52), [0, 1]); assert.deepEqual(way(x - 2.02, z), [-1, 0]); assert.equal(E.deckOut(g, x, z), null, 'in the middle of it'); assert.equal(E.deckOut(d, x, z), null);
+});
 test('a patio roof and a screen from the catalogue are followed as well', async () => {
   const { d, to } = await build(), [x, z] = to(4, 12), thing = (type, m, X, Z) => ({ type, nameLabel: type, x: X, z: Z, y: -0.45, aimDir: 0, m, f: ['#ffffff', '#ffffff'] });
   const plan = planForm({ v: 2, use: true, name: 'T', bodies: [body('k1', { shape: 'none' })], walls: wallsOf('w', 0, 0, 8, 6), rooms: [{ id: 'a', name: 'A', floor: 0, p: [[0, 0], [8, 0], [8, 6], [0, 6]] }], openings: [], items: { fm_roof1: thing('sheetPatioRoof', [400, 300, 260], x, z), fm_screen1: thing('lyingSlatScreen', [324, 7, 190], x + 8, z) } }), g = await P.buildHouseEverything(plan);

@@ -30,13 +30,13 @@ export function takenOn(k, pins = true) {
 
 /** The rooms and the lamps as a camera sees them, in the form of the room file of a saved picture. proj gives a point in the house as parts of the frame. */
 export function fileOf(k, S, centres, proj, cut, states) {
-  const d = k._modelRefData || k._data, rooms = d.room || [], every = allGroups(k._data), { seen } = splitGroups(every, rooms, cut), shown = seenRooms(rooms, cut), by = new Map(rooms.filter((r) => r.box && shown.has(r.id)).map((r) => [r.id, r]));
+  const d = k._modelRefData || k._data, rooms = d.room || [], given = allGroups(k._data), { loose, all: out } = S.lampsOutside(k, given, centres, states), every = S.withLoose(k._hass, given, loose, centres, rooms, states), listOf = new Map(given.map((g) => [g.id, g.light])), { seen } = splitGroups(every, rooms, cut), shown = seenRooms(rooms, cut), by = new Map(rooms.filter((r) => r.box && shown.has(r.id)).map((r) => [r.id, r]));
   const room = seen.flatMap((g) => {
     const own = (g.room || []).map((id) => by.get(id)).filter(Boolean), area = own.length ? outline(own.map((r) => r.box)).map(([x, z]) => proj(x, own[0].y || 0, z)).filter(Boolean) : []; if (area.length < 3) return [];
     const X = area.map((q) => q[0]), Y = area.map((q) => q[1]), box = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
-    return [{ id: g.id, nameLabel: g.nameLabel, light: g.light || [], area, poly: area, box, surface: (box[2] - box[0]) * (box[3] - box[1]), lamps: S.lampSpots(centres, g.light || [], proj, cut, states) }];
+    return [{ id: g.id, nameLabel: g.nameLabel, light: listOf.get(g.id) || [], area, poly: area, box, surface: (box[2] - box[0]) * (box[3] - box[1]), lamps: S.lampSpots(centres, g.light || [], proj, cut, states) }];
   });
-  return { room, outside: S.outsideLamps({ outdoorLamps: S.lampsOutside(k, every, centres, states).all }, every, proj, states) };
+  return { room, outside: S.outsideLamps({ outdoorLamps: out }, every, proj, states) };
 }
 
 export class PlanSigns {

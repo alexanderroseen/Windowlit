@@ -32,8 +32,6 @@ async function touchDerive(k) {
   k._touchControl = mapData; k._touchBy = by; await k._others(TOUCH_KEY, (v) => { v.mapData = mapData; v.by = by; }, (v) => (v && typeof v === "object" ? v : {}));
 }
 
-/** Is a lamp of the room, or one in its light group, lit by motion? Then the others in the room are lit for the mood, and nobody forgot them. */
-export const roomByMotion = (k, S, light) => light.some((e) => [e, ...((S[e] && S[e].attributes.entity_id) || [])].some((m) => (k._touchControl || {})[m]));
 export async function touchAlways(k, e, turnedOn) {
   const s = new Set(k._touchAlways || []); if (turnedOn) s.add(e); else s.delete(e);
   await k._others(TOUCH_KEY, (v) => { v.always = [...s].sort(); }, (v) => (v && typeof v === "object" ? v : {})); k._touchAlways = [...s].sort();

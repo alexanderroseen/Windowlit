@@ -52,7 +52,7 @@ export function hung(d, rooms, typeOf, moved = () => null, more = () => []) {
     const at = walls.filter((w) => AXES.every((j) => over(t, w, j) > -0.12) && w.b[1] > room.y + 0.3 && w.a[1] < top); t.wall = Math.min(top, at.length ? Math.max(...at.map((w) => w.b[1])) : top);
     // on a door or a window, or the sensor that tells of it: it goes where that goes. What covers most of it, like a blind, is lowered in the same way as the glass
     const told = (d.openings || []).find((o) => ent && o.ent === ent), on = openings.find((o) => told?.object?.includes(o.n)) || openings.find((o) => { const along = o.b[0] - o.a[0] > o.b[2] - o.a[2] ? 0 : 2; return AXES.every((j) => mid[j] > o.a[j] - (j === along ? 0.05 : 0.25) && mid[j] < o.b[j] + (j === along ? 0.05 : 0.25)) && mid[1] > o.a[1] && mid[1] < o.b[1] + 0.03; });
-    if (on) t.on = b[1] - a[1] > (on.b[1] - on.a[1]) * 0.6 ? "covers" : "sits";
+    if (on) t.on = b[1] - a[1] > (on.b[1] - on.a[1]) * 0.6 ? "covers" : "sits"; t.tall = on && on.b[1] > t.wall + 0.1;   // the window goes on up through the floor above: what is over the wall goes away with the roof
     // it never goes through the floor, nor through the cupboard it hangs over
     const wide = b[0] - a[0] > b[2] - a[2] ? 0 : 2, spots = [-0.35, 0, 0.35].map((f) => { const q = [mid[0], mid[2]]; q[wide / 2] += f * (b[wide] - a[wide]); return q; });
     const rest = Math.max(room.y, ...stands.filter((o) => o.a[1] < a[1] && o.b[1] > room.y + 0.05 && AXES.every((j) => over(t, o, j) > 0)).map(({ o }) => topUnder(o, spots, a[1] + GAP)));
@@ -69,7 +69,7 @@ export function lowered(list, { s, p }, base) {
     const out = new Map();
     for (const t of list) {
       const [y0, y1] = [t.a[1], t.b[1]], mid = (y0 + y1) / 2;
-      if (t.on) { out.set(t, t.on === "covers" ? { s, dy: p, cut: 0 } : { s: 1, dy: s * mid + p - mid, cut: 0 }); continue; }
+      if (t.on) { out.set(t, t.on === "covers" ? { s, dy: p, cut: t.tall ? Math.max(0, y1 - t.wall) : 0 } : { s: 1, dy: s * mid + p - mid, cut: 0 }); continue; }
       const edge = t.wall * s + p + Math.max(0, y1 - t.wall) * Math.max(0, s - LOWERED) / (1 - LOWERED), roof = Math.min(edge, ...t.above.map((q) => { const r = out.get(q); return r ? q.a[1] + r.dy - GAP : Infinity; }));
       if (decide) { t.stacked = roof < edge && roof - t.low >= Math.min(STACKED, y1 - y0); t.whole = edge - t.low < Math.min(SEEN, y1 - y0); }   // decided once, for the walls all the way down: nothing jumps on its way
       const limit = t.stacked ? roof : edge, dy = Math.min(0, Math.max(limit - y1, t.low - y0));

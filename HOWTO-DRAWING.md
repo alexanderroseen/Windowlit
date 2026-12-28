@@ -28,6 +28,8 @@ When walls enclose an area, the tool lists it under **Suggested rooms**. Choose 
 
 A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. A longer wall keeps its angle.
 
+Does Home Assistant measure in miles? Then the drawing is in feet and inches: the fields, the lengths on the walls and the grid, which has half a foot between its points. Write `12' 6"`, `12-6`, `12.5` or `6 1/2"`. A number alone is feet, or inches where the field says **(in)**. `3.8 m` and `80 cm` work too. The house itself is saved in metres, to the nearest centimetre, so a length can differ by up to a quarter of an inch from what you wrote.
+
 The length of each wall is written beside it when there is room. In a small room, the longest walls and the one you selected come first: zoom in to see the rest. With something selected, what is about the whole house is in the row **The whole house**.
 
 Somebody else may change the furniture on another screen while you draw. The tool stays open and your drawing is kept.
@@ -77,7 +79,7 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 3. Make each area a room. Give every room a name. If an area in Home Assistant has the same name, they are linked by themselves. Otherwise choose its **Area in HA**. An area called Garden or Outdoor is taken as the plot; choose another one under **The plot**.
 4. Add doors and windows.
 5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number.
-6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms.
+6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms. A floor with a higher or lower ceiling than the others gets it under **Floors**, **Ceiling height on each floor (m)**. Beside a loft, or in a room of double height, a window can go on up through both floors: write its whole height in **Height (m)**.
 7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**. Once the drawing is shown, that choice is under **File**.
 
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
@@ -142,6 +144,24 @@ The walls are counted without doors, windows and open passages, and under a slop
 
 For a babysitter, or whoever looks after the home while you are away. Choose **Emergency sheet** under **Show** in the same box. It has numbered places for the main shut-off, the electrical panel and the fire extinguishers, and one page for each floor that has any. The choice is there once you have placed one of them in a room, from [the catalogue](docs/FURNISH.md#add-something). There are no phone numbers on it, so write them by hand.
 
+![The emergency sheet: a drawing of the floor with numbered places for the main shut-off, the electrical panel and the fire extinguisher](images/emergency-sheet.webp)
+
+## The home binder
+
+What is the paint in the hall called, and when does the filter need changing? Open **Plan → File and export** and choose **Home binder…**.
+
+1. Choose a room or a thing and press **Read and fill in**.
+2. Write what you know: paint code, filter, where the manual is kept, how long the warranty lasts, the latest service and how many months there are between services. Every field can be left empty.
+3. Press **Save**. When a service is done, open the thing again and press **Serviced today**.
+
+**Coming up** shows a service that is due within 30 days or was missed, and a warranty that ends within 60 days. It is shown in the binder only: nothing is sent and no automation is made.
+
+What you write belongs to the room or the thing in the drawing, so it stays when the name is changed. If the thing is taken away, it is listed under **No longer in the drawing** until you empty its fields.
+
+![The home binder: what is coming up, and the paint, the filter and the warranty of the rooms and the things](images/home-binder.webp)
+
+The binder is kept in your Home Assistant, one for each house. Everyone who can log in there can read it, also a guest with an account, and only an administrator can change it. So do not write passwords or codes in it. It comes along in the twin file and in your backups. An example home and a home without the Windowlit integration have no binder.
+
 ## Let an AI assistant draw it
 
 Can an assistant such as Claude or ChatGPT read your floor plan? Let it write the drawing, and let Windowlit check it:
@@ -168,12 +188,13 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - openings: wall is the id of a wall, pos is the distance from a to the MIDDLE of the opening. sill is its height above the floor.
   type: door, window, sliding_door, garage_door, glazing. entity is the sensor on it, if I have one.
 - floor: 0 is the ground floor, 1 the one above, -1 a basement. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
+- bodies[0].ceiling is the ceiling height. When the floors are not equally high, ceilings lists them from the lowest floor and up, with null where the usual one counts: [2.1, 2.7, null].
 - groundLevel: only when I have told you how high the house stands. How far the ground is below the floor, in metres, from 0 to -1.5. Left out it is -0.45.
 - roof shape: flat, gable, hip, shed (one slope), gambrel (two slopes on two sides), mansard (two slopes on all four sides), half_hip (a gable with a small hip at the top), none.
   ridge: x or z (z is up and down the page). pitch in degrees.
   gambrel and mansard: pitch is the flat upper slope, lower_pitch the steep one below it, and break how many metres above the walls they meet. half_hip: hip_pitch is the slope at the ends, and break how high the gable goes. Leave out what you do not know.
   wall_height in a sloping roof is how high the walls of the top floor go before the roof begins, in metres, when that is lower than the ceiling (a house with one and a half floors).
-- a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself.
+- a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself. Where the room below is open, a window may go on up through both floors: give it its whole height.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.

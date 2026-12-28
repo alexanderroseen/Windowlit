@@ -11,6 +11,9 @@ import { groundAt } from "./ground-height.js";
 
 /* Some of the steps that three.js has and that nothing here uses are given a new content. A look has to have one of its own: programs are kept by which step they have.
    There are only six, so two looks share one with another look (step and surface): their name is written on everything that is drawn, and on the last picture, and tells which of the two it is. */
+/** Right under a lamp the light is so strong that the step of three.js bleaches it to white, and white has no colour to be told by: the roof of a car in a lit garage had a grey hole where it is lightest.
+    So what is that strong keeps its light too. */
+const BLEACHED = "smoothstep( 1.8, 4.5, toneMappingExposure * max( color.r, max( color.g, color.b ) ) )";
 /** The colour of gold leaf by how much light it has: deep where it is weak, nearly white where it is strong. */
 const GOLD = `( vec3( 1.0, 0.60, 0.17 ) * pow( max( hi, 0.0 ), 0.9 ) + vec3( 0.0, 0.30, 0.45 ) * pow( max( hi, 0.0 ), 4.0 ) )`;
 /** Takes back what has the colour of the moon: blue, with less green and least red. The violet of the northern lights has more red than green, and their green more green than blue. */
@@ -22,7 +25,7 @@ export const LOOKS = {
   neon: { step: "CineonToneMapping", low: "0.0018,0.0018,0.0044", high: "0.075,0.062,0.235", line: "#56e1ff", strength: 0.8, spill: { wide: 1.4, much: 1, high: 1.3, around: 0.6 }, core: "#ecfcff", things: "#b48cff" },
   sketch: { step: "ReinhardToneMapping", theme: "sketch", mode: "light", low: "0.50,0.46,0.38", high: "0.913,0.871,0.753", ink: "0.030,0.028,0.024", strength: 0.7, pencil: 0.3 },
   "sketch-dark": { step: "ACESFilmicToneMapping", theme: "sketch", mode: "dark", low: "0.0052,0.0170,0.0390", high: "0.034,0.082,0.150", ink: "0.50,0.68,0.84", glaze: "0.34,0.16,0.068", strength: 0.6, pencil: 0 },
-  aurora: { step: "AgXToneMapping", low: "0.0016,0.0036,0.0085", high: "0.10,0.17,0.27", keep: ["smoothstep( 0.12, 0.5, ( hi - lo ) / max( hi, 0.001 ) )", "smoothstep( 0.004, 0.05, hi )", NOT_MOON].join(" * "), surface: "LOOK_AURORA", line: "#8fd8e6", strength: 0.3, spill: { wide: 1.2, much: 0.5, high: 1 } },
+  aurora: { step: "AgXToneMapping", low: "0.0016,0.0036,0.0085", high: "0.10,0.17,0.27", keep: `max( ${["smoothstep( 0.12, 0.5, ( hi - lo ) / max( hi, 0.001 ) )", "smoothstep( 0.004, 0.05, hi )", NOT_MOON].join(" * ")}, ${BLEACHED} )`, surface: "LOOK_AURORA", line: "#8fd8e6", strength: 0.3, spill: { wide: 1.2, much: 0.5, high: 1 } },
   gold: { step: "LinearToneMapping", low: "0.0018,0.0015,0.0012", high: "0.03,0.022,0.012", keep: "smoothstep( 0.62, 0.8, ( hi - lo ) / max( hi, 0.001 ) ) * ( 1.0 - smoothstep( 0.0, 0.35, ( o.g - o.b ) / max( hi, 0.001 ) ) * step( o.g, o.r ) ) * smoothstep( 0.05, 0.2, hi )",
     tone: [GOLD, "smoothstep( 0.0, 0.05, l )", "0.95"].join(" * "), laid: `${GOLD} * 0.5`, surface: "LOOK_GOLD", line: "#e8b954", strength: 0.9, roof: true, floors: true, rain: 0.35, spill: { wide: 1.2, much: 0.5, high: 1, around: 0.6, colour: "#e8b954" } },
   watercolour: { step: "ReinhardToneMapping", shared: true, mode: "light", body: "watercolour", paper: "0.922,0.878,0.787", ink: "0.12,0.10,0.09", surface: "LOOK_WATERCOLOUR", strength: 0.7, pencil: 0, thin: 0.1, measures: false },
@@ -40,7 +43,7 @@ const WARM = "vec3( o.rg, o.r > o.g ? min( o.b, mix( o.g - 0.5 * ( o.r - o.g ), 
     and orange on a blue wall would be pink. It comes softly, and what is warm brings no blue. On paper there is nothing to add to: a lit wall is coloured in by its own light. */
 export const LAYER = "LIGHT_LAYER";
 const laid = (L) => `\n#ifdef ${LAYER}\n  return ${L.laid || (L.mode === "light" ? "vec3( 0.0 )" : "vec3( o.rg * 0.8, o.b * ( 0.8 - 0.7 * smoothstep( 0.0, 0.4, ( o.r - o.b ) / max( hi, 0.001 ) ) ) )")};\n#endif\n`;
-const KEEP = "max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) )";
+const KEEP = `max( max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) ), ${BLEACHED} )`;
 /** From light to colour: o is what Graphite shows. keep: how much of its own colour it has. tone: snow in the sun is not much lighter than a wall at night, but what is quite white can still be read. */
 export const gradeOf = (L) => (L.body ? paintedOf(L) : L.pencil != null ? drawnOf(L) : `vec3 ${L.step}( vec3 color ) { vec3 o = NeutralToneMapping( color ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
   float keep = ${L.keep || KEEP};
@@ -56,7 +59,7 @@ const glazed = (L) => `
   float dim = smoothstep( 0.25, 0.5, ( hi - lo ) / max( hi, 0.001 ) ) * smoothstep( 0.06, 0.2, hi ) * step( o.b, o.r );
   tone = mix( tone, mix( ${three(L.low)}, ${three(L.glaze)}, s ), dim );`;
 const drawnOf = (L) => `vec3 ${L.step}( vec3 color ) { float ink = clamp( max( color.r, max( color.g, color.b ) ) / ${INK.toFixed(1)}, 0.0, 1.0 ); vec3 o = NeutralToneMapping( max( color, vec3( 0.0 ) ) ); float hi = max( o.r, max( o.g, o.b ) ), lo = min( o.r, min( o.g, o.b ) ), l = dot( o, vec3( 0.2126, 0.7152, 0.0722 ) );${laid(L)}
-  float keep = max( max( smoothstep( 0.55, 0.65, hi - lo ), smoothstep( 0.3, 0.45, hi - lo ) * ( 1.0 - smoothstep( 0.02, 0.12, lo ) ) ), smoothstep( 0.06, 0.4, hi - lo ) * smoothstep( 0.0, 0.16, o.r - o.b + max( 0.0, o.g - o.b ) ) );
+  float keep = ${KEEP};
   float s = clamp( 1.12 * l / ( l + ${L.mode === "light" ? "0.028" : "0.045"} ), 0.0, 1.0 ), stroke = smoothstep( 0.28, 0.5, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) - 0.5 ) ), grain = fract( sin( dot( floor( gl_FragCoord.xy * 0.5 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
   vec3 tone = mix( ${three(L.low)}, ${three(L.high)}, s ) * ( 1.0 - ${L.pencil.toFixed(2)} * stroke * ( 1.0 - smoothstep( 0.10, 0.60, s ) ) );${L.glaze ? glazed(L) : ""}
   keep *= 0.70 + 0.30 * smoothstep( 0.1, 0.7, grain + 0.5 * stroke );

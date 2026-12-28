@@ -466,7 +466,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
     else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, over ? { over } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, quiet || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && ((!over && where) || k[1]) ? { r: over ? k : where || k } : {}));
   }
   if (f.ent && !quiet && parts.length && parts.every(p=>p.dark)) delete parts[0].dark;
-  return { o: { n: id, fm: true, ...(t.mount === "wall" && !f.ent ? { wall: true } : {}), ...(t.mount === "roof" ? { roof: true } : {}), ...(t.carries === "roof" ? { carries: true } : {}), d: parts }, material };
+  return { o: { n: id, fm: true, ...(t.mount === "wall" && !f.ent ? { wall: true } : {}), ...(t.mount === "roof" ? { roof: true } : {}), ...(t.carries === "roof" ? { carries: true } : {}), ...(f.type === "plankDeck" ? { deck: true } : {}), d: parts }, material };
 }
 
 function frame(os) {

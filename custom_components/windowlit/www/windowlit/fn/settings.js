@@ -17,6 +17,7 @@ const CLEAR_DAYS = 30;
 
 export const SETTINGS_CSS = `
   .sgin :is(fieldset,.fngrp){border:0;border-radius:16px;background:var(--sg-yta-2,var(--sg-yta));margin:14px 0 0;padding:4px 12px 10px;min-width:0}
+  .sgin fieldset .fngrp{margin:0;padding:0;border-radius:0;background:none;border-bottom:1px solid var(--sg-linje)}.sgin fieldset .fngrp[open]{padding-bottom:10px}
   .sgin legend{float:left;width:100%;box-sizing:border-box}.sgin legend+*{clear:both}
   .sgin legend{font-weight:600;padding:8px 0 4px;color:var(--sg-text-2)}
   .sgin [hidden]{display:none!important}
@@ -141,7 +142,7 @@ export class Settings {
   }
   fnList() { const F = this.k._fn; return this.k._fnLib.FEATURES.filter((f) => (!f.admin || F.admin) && F.fits(f)); }
   tabFn(tab) { const ids = TAB_FN[tab] || []; return this.fnList().filter((f) => ids.includes(f.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
-  slopeDir(id, heading, inner) { return foldRow(this.isOpen, id, heading, "", inner); }
+  slopeDir(id, heading, inner, now = "") { return foldRow(this.isOpen, id, heading, now, inner); }
   breakerField(legend, fs) { return fs.length ? `<fieldset><legend>${esc(legend)}</legend>${fs.map((f) => this.breaker(f)).join("")}</fieldset>` : ""; }
 
   displayHtml() {
@@ -202,7 +203,8 @@ export class Settings {
 
   idleTab() {
     const fs = this.tabFn("idle"), F = this.k._fn;
-    return this.displayChoice() + `<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>` + (this.breakerField("Idle", fs) || `<p class="fnom">Nothing to set here for this screen.</p>`) + `<div class="${F.admin ? "invy" : "inown"}"></div>` + (F.admin ? "" : lockedRows("For the whole home", [["Screensaver angle", say("Which way the house is seen on every wall tablet, and where the flag stands.")], ["Where the information comes from", say("Which sensors and calendars the screensaver reads.")]]));
+    // the screensaver first: what the card itself does on a wall tablet is another thing, and has its own "Applies to"
+    return `<div class="${F.admin ? "invy" : "inown"}"></div>` + foldRow(this.isOpen, "wallcard", "<span>The 3D card on a wall tablet</span>", esc(say("Off")), `${this.displayChoice()}<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>${fs.map((f) => this.breaker(f)).join("") || `<p class="fnom">Nothing to set here for this screen.</p>`}`, " data-on") + (F.admin ? "" : lockedRows("For the whole home", [["Screensaver angle", say("Which way the house is seen on every wall tablet, and where the flag stands.")], ["Where the information comes from", say("Which sensors and calendars the screensaver reads.")]]));
   }
   peopleTab() { return this.k._fn.admin ? `<div class="inpeople"></div>` : lockedRows("For the whole home", [["Pictures", say("Which picture each person and tracked device has, on every screen.")]]); }
   advancedTab() {
@@ -215,7 +217,7 @@ export class Settings {
         const yaml = F.last(f.id) === "yaml", isVisible = !yaml && !hide.includes(f.id), read = yaml ? say("Locked in the card settings (YAML)") : vl ? say(ONLY) : "";
         return vxl(`data-dolj="${f.id}"${isVisible ? " checked" : ""}${read ? " disabled" : ""}`, esc(f.nameLabel), isVisible ? "SHOWN" : "HIDDEN", esc((this.k._fnLib.TOOLS_TEXT || {})[f.id] || f.description) + (read ? ` · ${read}` : ""));
       };
-      h += `<fieldset><legend>Hide tools on this screen</legend><p class="fnom">Turn off a tool for a cleaner screen, for example a wall tablet. You can turn it on again here.</p>${vs.map(rad).join("")}</fieldset>`;
+      h += this.slopeDir("tools", "<span>Tools on this screen</span>", `<p class="fnom">Turn off a tool for a cleaner screen, for example a wall tablet. You can turn it on again here.</p>${vs.map(rad).join("")}`, esc(say("{n} of {m} shown", { n: vs.filter((f) => F.last(f.id) !== "yaml" && !hide.includes(f.id)).length, m: vs.length })));
     } else h += `<p class="fnom">Tools are hidden on the screen itself, under Advanced.</p>`;
     h += this.breakerField("Other", this.tabFn("advanced"));
     h += F.admin ? `<div class="inmeasure"></div>` : lockedRows("For the whole home", [...this.k._fnLib.FEATURES.filter((f) => f.admin && TAB_FN.advanced.includes(f.id)).map((f) => [f.nameLabel, say(f.description)]),
@@ -241,7 +243,7 @@ export class Settings {
 
   filHtml() {
     const F = this.k._fn;
-    if (!F.active("export")) return `<p class="fnom">${say(F.last("export") === "yaml" ? "Here you can save the house as a file. It is turned off on this screen in the card settings (YAML)." : "Here you can save the house as a file. It is turned off on this screen. Turn it on under Advanced → Hide tools on this screen.")}</p>`;
+    if (!F.active("export")) return `<p class="fnom">${say(F.last("export") === "yaml" ? "Here you can save the house as a file. It is turned off on this screen in the card settings (YAML)." : "Here you can save the house as a file. It is turned off on this screen. Turn it on under Advanced → Tools on this screen.")}</p>`;
     return `<dl><dt>3D model (.glb)</dt><dd>The house as it looks now, for example for Blender or Windows 3D Viewer.</dd>
       <dt>Twin file (.json)</dt><dd>${say(F.admin ? "Name, furniture, placements, cameras and heating. Good as a backup, and can be loaded again." : "Name, furniture, placements, cameras and heating. Good as a backup.")}</dd>${F.admin ? "<dt>Undo changes</dt><dd>The 20 latest changes to the house from all screens, and what was removed in the last 30 days.</dd>" : ""}</dl><div class="infil"></div>`;
   }
@@ -261,6 +263,7 @@ export class Settings {
       rad.querySelector(".fnpa").textContent = turnedOn ? "ON" : "OFF";
       rad.querySelector(".fnx").textContent = always ? ` ${say("· Always on in the profile {a}", { a: say(prof.nameLabel) })}` : saver ? ` ${say("· Blocked in the profile {a}", { a: say(prof.nameLabel) })}` : last === "yaml" ? ` ${say("· Locked in the card settings (YAML)")}` : last ? ` · ${say(ONLY)}` : error ? ` ${say(F.toFetch?.has(id) ? "· Could not be loaded – trying again by itself" : "· Could not be loaded – reload the page")}` : "";
     }
+    for (const g of this.inner.querySelectorAll("details[data-on]")) g.querySelector("summary small").textContent = [...g.querySelectorAll("input[data-id]")].filter((i) => i.checked).map((i) => i.closest(".fnrad").querySelector(".fnn").textContent).join(", ") || say("Off");
   }
 
   async others(e) {

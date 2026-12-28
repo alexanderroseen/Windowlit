@@ -18,7 +18,7 @@ import { isOn } from "./quick-lamp-sheet.js";
 import { morph } from "./quick-morph.js";
 import { ICONS, icon } from "./icons.js";
 import { cardWord, esc } from "./text.js";
-import { OWN, labels, phrases, pic } from "./dashboard-names.js";
+import { OWN, foldHtml, labels, phrases, pic } from "./dashboard-names.js";
 import { dateText, t, lang, lampWord } from "./lang.js";
 import { THEMES, lookFor } from "./themes.js";
 import { homeTime } from "./night-hours.js";
@@ -28,7 +28,7 @@ const PLAN_MS = 6e4, GOOD_AIR = 15;   // fine particles, µg/m³: the World Heal
 
 export const CSS = `
   .mer{box-sizing:border-box;padding:12px 24px}.mer .all{display:flex;flex-direction:column;gap:12px}.mer .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}.mer h1{margin:0;font-size:1.75rem;font-weight:600;line-height:1.15}.mer .top p{margin:0;color:var(--d-dim)}
-  .mer .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-items:start}.mer h2{margin:0 0 6px 4px;font-size:1rem;font-weight:600;line-height:1.3;color:var(--d-dim)}
+  .mer .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-items:start}.mer h2.fh{margin:0 0 0 4px}.mer h2{margin:0 0 6px 4px;font-size:1rem;font-weight:600;line-height:1.3;color:var(--d-dim)}
   .mer ul{container-type:inline-size;margin:0;padding:0 16px;list-style:none}.mer li+li{border-top:1px solid var(--d-line)}
   .mer .r{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}.mer .r>.sg-i{color:var(--d-dim)}.mer .r>.sg-i.lit{color:var(--d-lit)}.mer .r>.sg-i.go{width:18px;height:18px}
   .mer .r .n{flex:1 1 auto;min-width:min-content;font-weight:500;overflow-wrap:break-word}.mer .r .v{flex:0 1 auto;max-width:62%;min-width:min-content;font-size:.9375rem;color:var(--d-dim);text-align:right;overflow-wrap:break-word}.mer .r .v.alert{color:var(--d-alert)}
@@ -206,10 +206,13 @@ const shown = (h, r, now) => { const K = KINDS[r.kind] || {}, l = K.list ? K.lis
 /** The groups in the order they are shown: those with a row that needs someone first, else as they are written. */
 export const orderOf = (h, groups, now = Date.now()) => { const need = groups.map((g) => g.rows.some((r) => stateOf(h, r, now).alert)); return groups.map((g, i) => i).sort((a, b) => need[b] - need[a] || a - b); };
 /** order: from orderOf(), by title, so that it holds when a group comes or goes. */
-export function moreHtml(h, groups, lost = 0, now = Date.now(), order = groups.map((g) => g.title)) {
+/** A long group is one line that opens. A row in it that needs someone is shown all the same. */
+export const LONG = 8;
+export function moreHtml(h, groups, lost = 0, now = Date.now(), order = groups.map((g) => g.title), open = null) {
   const place = (i) => { const n = order.indexOf(groups[i].title); return n < 0 ? order.length : n; };
   const off = lost ? ' aria-disabled="true"' : "";
-  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => `<section>${g.title ? `<h2>${esc(g.title)}</h2>` : ""}<ul class="card">${g.rows.map((r, j) => line(`data-r="${i}.${j}"`, r.name, r.icon, stateOf(h, r, now), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true)).join("")}</ul></section>`).join("")}</div>`
+  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => { const fold = !!open && !!g.title && g.rows.length > LONG, out = !fold || open.has(g.title), rows = g.rows.map((r, j) => (out || stateOf(h, r, now).alert ? line(`data-r="${i}.${j}"`, r.name, r.icon, stateOf(h, r, now), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true) : "")).join("");
+    return `<section>${fold ? foldHtml(g.title, t(h, "{n} rows", { n: g.rows.length }), out, g.title) : g.title ? `<h2>${esc(g.title)}</h2>` : ""}${rows ? `<ul class="card">${rows}</ul>` : ""}</section>`; }).join("")}</div>`
     : `<p class="wait">${esc(t(h, "There is nothing to show here yet."))}</p>`}`;
 }
 export function listHtml(h, r, lost = 0, now = Date.now()) {
@@ -231,16 +234,16 @@ let left = null;
 export class MoreView {
   constructor(card) {
     this.card = card; this.el = document.createElement("div"); this.el.className = "mer-v"; this.el.innerHTML = '<div class="mer"><div class="all"></div><section class="care" aria-labelledby="mer-care" hidden></section><section class="elv" aria-labelledby="mer-power" hidden></section><section class="inst" aria-labelledby="mer-settings" hidden></section><section class="pages" aria-labelledby="mer-pages" hidden></section><dialog aria-labelledby="mer-list"></dialog></div>';
-    this.box = this.el.querySelector(".all"); this.list = this.el.querySelector("dialog"); this.at = -Infinity; this.x = {}; this.order = null;
+    this.box = this.el.querySelector(".all"); this.list = this.el.querySelector("dialog"); this.at = -Infinity; this.x = {}; this.order = null; this.out = new Set();
     this.care = new CarePage(card, this.el.querySelector(".care"), () => this.closed(this.care));
     for (const [k, c] of [["power", ".elv"], ["settings", ".inst"], ["pages", ".pages"]]) this[k] = { open: false, el: this.el.querySelector(c), close() {} };   // fetched when they are opened
     // The rows are reused, so one can become another while a finger is on it: such a press is not meant for what stands there now.
-    const key = (ev) => { const b = ev.target.closest("button"); return b ? [b.dataset.r, b.dataset.e, b.dataset.c].join() : ""; }; this.el.addEventListener("pointerdown", (ev) => { this.down = key(ev); });
+    const key = (ev) => { const b = ev.target.closest("button"); return b ? [b.dataset.r, b.dataset.e, b.dataset.c, b.dataset.fold].join() : ""; }; this.el.addEventListener("pointerdown", (ev) => { this.down = key(ev); });
     this.el.addEventListener("click", (ev) => { const d = this.down; this.down = null; if (d && ev.detail !== 0 && d !== key(ev)) return; this.click(ev); }); this.list.addEventListener("close", () => { this.open = null; });
   }
   /** What lies open above the rows: the card closes it with Back. */
   get dialog() { return this.care.open ? this.care : this.power.open ? this.power : this.settings.open ? this.settings : this.pages.open ? this.pages : this.list; }
-  show() { this.back = !!left && left.from === location.pathname; if (this.away !== false) { this.away = false; this.order = this.back ? left.order : null; } if (this.html) this.restore(); if (this.card.want === "power") { this.card.want = ""; this.openPower(null); } }   // a card put back on the page is not drawn again until something changes
+  show() { this.back = !!left && left.from === location.pathname; if (this.away !== false) { this.away = false; this.order = this.back ? left.order : null; this.out = new Set(this.back ? left.out : []); } if (this.html) this.restore(); if (this.card.want === "power") { this.card.want = ""; this.openPower(null); } }   // a card put back on the page is not drawn again until something changes
   hide() { if (this.dialog.open) { this.leaving = true; this.dialog.close(); this.leaving = false; } this.away = true; if (left && left.from === location.pathname) left = null; }
   plan(h, now) {
     const n = Object.keys(h.states).length, drawnNow = this.card.drawn, indoor = this.card.indoor;
@@ -266,7 +269,7 @@ export class MoreView {
     const now = Date.now(); if (this.same(h, lost, now) && !force) return; if (force) this.at = -Infinity; const groups = this.plan(h, now); if (!lost) this.care.ask(h, this.things(), now); this.order ||= orderOf(h, groups, now).map((i) => groups[i].title);
     if (this.care.open) { const x = this.care.html(h, this.things(), lost, now); if (x !== this.cared) { this.cared = x; morph(this.care.el, x); } }
     if (this.power.open) this.power.draw(h, lost, now); if (this.settings.open) this.settings.draw(h, lost, now);
-    const html = moreHtml(h, groups, lost, now, this.order); if (html !== this.html) { this.html = html; morph(this.box, html); }
+    const html = moreHtml(h, groups, lost, now, this.order, this.out); if (html !== this.html) { this.html = html; morph(this.box, html); }
     if (this.open) { const x = listHtml(h, this.open, lost, now); if (x !== this.listed) { this.listed = x; morph(this.list, x); } }
     this.restore();
   }
@@ -276,6 +279,7 @@ export class MoreView {
   click(ev) {
     if (ev.target === this.list) return this.list.close(); if (this.pages.open) return void (this.pages.top.contains(ev.target) && ev.target.closest("[data-back]") && this.pages.close());   // a press in a card is the card's own
     const b = ev.target.closest("button"), h = this.card.hass; if (!b) return; if (b.dataset.close !== undefined || b.dataset.back !== undefined) return this.dialog.close(); if (this.settings.open) return;   // its page hears its own
+    if (b.dataset.fold !== undefined) { if (!this.out.delete(b.dataset.fold)) this.out.add(b.dataset.fold); return this.card.redraw(); }
     if (b.dataset.long !== undefined) return this.care.fold(); if (b.dataset.again !== undefined) return this.power.again();
     if (this.card.lost) { if (this.list.open) this.list.close(); return this.card.say(t(h, "No connection to Home Assistant")); }
     if (b.dataset.c) return this.card.more(b.dataset.e); if (b.dataset.e) { this.list.close(); return this.card.more(b.dataset.e); }   // Home Assistant's own box would open behind this one
@@ -310,7 +314,7 @@ export class MoreView {
   }
   go(path, row) {
     const to = target(path); if (to.tab) return this.card.go(to.tab);
-    left = { from: location.pathname, row, order: this.order, top: this.el.parentElement ? this.el.parentElement.scrollTop : 0 };
+    left = { from: location.pathname, row, order: this.order, out: [...this.out], top: this.el.parentElement ? this.el.parentElement.scrollTop : 0 };
     // The address we leave ends in #more, so Back comes back here and not to Home.
     this.card.step(to.url); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }

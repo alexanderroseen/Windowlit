@@ -21,12 +21,15 @@ const CSS = `
 const LEVEL = { guess: "shape guessed", series: "likely shape" };
 
 
+/** A group of lamps in Home Assistant is no lamp and has no shape of its own to put right. */
+const isGroup = (h, ent) => h?.entities?.[ent]?.platform === "group" || Array.isArray(h?.states?.[ent]?.attributes?.entity_id);
+
 export function unsecuredLamps(k) {
   const out = [];
   if (!k || !k._lampM) return out;
   for (const [ent, L] of k._lampM) {
     const M = L && L.modelRef;
-    if (!L.fresh || !M || !LEVEL[M.level] || (k._isHidden && k._isHidden("lamp", ent))) continue;
+    if (!L.fresh || !M || !LEVEL[M.level] || isGroup(k._hass, ent) || (k._isHidden && k._isHidden("lamp", ent))) continue;
     const r = roomFor(k, ent);
     out.push({ ent, nameLabel: (k._name && k._name(ent)) || ent, room: r ? r.nameLabel : "", fam: M.fam, level: M.level });
   }

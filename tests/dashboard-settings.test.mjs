@@ -86,3 +86,7 @@ test('a browser that cannot save says so, and the choice lasts as long as the pa
 test('a choice made on another screen for the whole home reaches the page, but not under a finger', async () => {
   const k = await open(); T.setHome('birch'); await ticks(); assert.ok(k.el.querySelector('[value=birch]').hasAttribute('checked')); const tile = k.el.querySelector('[value=neon]'); tile.focus(); T.setHome('terracotta'); await ticks(); assert.equal(k.el.querySelector('[value=neon]'), tile); k.el.querySelector('[data-back]').focus(); k.redraw(); assert.ok(k.el.querySelector('[value=terracotta]').hasAttribute('checked'));
 });
+test('the row of the colours stays open while somebody chooses, and is closed the next time', async () => {
+  const k = await open(), row = () => k.el.querySelector('[data-grp=colours]'), look = k.v.settings.look; assert.ok(!row().hasAttribute('open'));
+  look.dispatchEvent({ type: 'toggle', target: { open: true, dataset: { grp: 'colours' } }, stopPropagation() {} }); await pick(k, 'neon'); assert.ok(row().hasAttribute('open')); k.v.settings.close(); k.v.settings.show(); assert.equal(k.v.settings.isOpen.size, 0);
+});

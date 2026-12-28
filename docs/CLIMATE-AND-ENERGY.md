@@ -14,11 +14,13 @@ Windowlit reads the sensors and meters you already have in Home Assistant.
 
 A room below its limit is listed under **Check**. Change the limits with **Limits…**. A garage or a cellar that should be cool can have [its own limit](../DASHBOARD.md#your-own-start-view-shortcuts-and-cameras).
 
-On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), **Rooms** has **The air in the rooms** for rooms that measure humidity or carbon dioxide. Tap a room to see its day.
+On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), **Rooms** has **The air in the rooms** for rooms that measure humidity or carbon dioxide. When more than three are good they share one line, **Good air**, which opens with a tap. Tap a room to see its day.
 
 ### Warmth and air between the rooms
 
 **Layers → Warmth and air** is off until somebody chooses it. An arrow then goes through the opening between two rooms, from the warmer to the cooler. It is wider the greater the difference is.
+
+![Arrows between the rooms show which way warm air goes, from the warmer room to the cooler](../images/warmth-and-air.webp)
 
 - **A whole arrow**: a sensor says that the door is open, or there is no door.
 - **A dashed arrow**: the door has no sensor, or the sensor does not answer, so nobody knows if it is open.

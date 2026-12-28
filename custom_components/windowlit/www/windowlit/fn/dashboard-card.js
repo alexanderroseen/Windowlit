@@ -4,7 +4,7 @@ import { loadTypeface } from "./design2.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { morph } from "./quick-morph.js";
-import { PHRASE } from "./dashboard-names.js";
+import { FOLD, PHRASE } from "./dashboard-names.js";
 import { Few, lookAgain, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
 import { DASH_THEMES, DEFAULT, THEMES, wear } from "./themes.js";
@@ -58,7 +58,7 @@ const CSS = `
   .far button{box-sizing:border-box;width:100%;height:100%;padding:4vh 5vw;border:0;background:none;color:inherit;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:.3em;font-size:var(--far,96px);line-height:1.08}.far button:focus-visible{outline:4px solid currentColor;outline-offset:-12px;border-radius:24px}
   .far b{font-weight:600;text-wrap:balance;overflow-wrap:break-word;max-width:100%}.far .l{font-size:var(--far-l,48px);line-height:1.2;color:var(--d-dim);max-width:100%;overflow-wrap:break-word}.far .l:empty{display:none}.far.alert{background:var(--d-alert);color:var(--d-card)}.far.alert .l{color:inherit}
   @media (prefers-reduced-motion:no-preference){dialog.far[open]{animation:far .6s ease-out}@keyframes far{from{opacity:0}}}
-  .wait{padding:24px 16px;color:var(--d-dim)}${PHRASE}
+  .wait{padding:24px 16px;color:var(--d-dim)}${PHRASE}${FOLD}
 `;
 
 /** Smaller letters until the text has room, and until its longest word has: broken in the middle it cannot be read from afar. smaller() is false when it is as small as it may be. */
@@ -235,7 +235,7 @@ class DashboardCard extends HTMLElement {
     const nav = TABS.filter(([id]) => !this.shut || id !== "more").map(([id, ik, name]) => `<button type="button" data-tab="${id}"${id === this.tab ? ' aria-current="page"' : ""}><span>${icon(ik)}${id === "home" ? count : ""}</span>${esc(menuWord(h, name))}${id === "home" ? told : ""}</button>`).join(""), n = sr.querySelector("nav");
     if (nav !== this._sig) { this._sig = nav; morph(n, nav); n.setAttribute("aria-label", t(h, "Main menu")); }
     const ham = sr.querySelector(".ham"), word = t(h, "Open Home Assistant's menu"); ham.hidden = this.tab !== (this.shut ? "home" : "more"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;
-    this._farDraw(); const v = this._views[this.tab]; if (v) v.draw(h, this.lost || 0, force);
+    this._farDraw(); const v = this._views[this.tab]; if (v) { v.followRooms?.(!!rings); v.draw(h, this.lost || 0, force); }
   }
   // What Home would say, known on every tab. Most changes in a home mean nothing here, and then the last answer is kept.
   _watch(h, force) {

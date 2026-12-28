@@ -82,6 +82,7 @@ A string light or a light strip can follow what is there. Open **Plan → Move**
 - **Round the whole roof** lays it along the eaves of the nearest roof, a shed or a patio roof too. **Round the whole deck** and **Round the nearest door or window** do the same there. One **Undo** takes it back.
 - **Draw along an edge** shows every eaves, railing and edge of a deck as a line in the picture. Press on one of them and drag along it: the string goes round the corners by itself. You can also tap where it starts and then where it ends. Beside the lines you turn the picture as usual.
 - Under **Attach to**, choose **Under roof**, **The eaves**, **Railing or screen**, **Edge of the deck** or **The wall**. Each corner moves to the nearest one within 1.5 metres.
+- A lamp with the shape **Ground lights** becomes a row that stands on the ground. On **Edge of the deck** the lights sit in the edge and shine outwards.
 
 Under **Area for the plot**, choose the area in Home Assistant that your outdoor lights belong to. You see it when the plot boundary is drawn. An area called Garden or Outdoor is found by itself.
 

@@ -12,7 +12,7 @@ if (THREE.ShaderLib && THREE.ShaderLib.sprite) THREE.ShaderLib.sprite.vertexShad
 
 
 /* The signs in the 3D picture. What is hidden is a list in this browser: a whole sort ("power") or one sign of it ("power:sensor.fridge"). What is not in the list is shown. */
-export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["pets", "Pets"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];
+export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["pets", "Pets"], ["cameras", "Cameras"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];
 export const signHidden = () => { try { const l = JSON.parse(localStorage.getItem("sg_skyltar")); return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; } catch (e) { return []; } };
 export const signOn = (sort, one, h = signHidden()) => !h.includes(sort) && !(one && h.includes(`${sort}:${one}`));
 /** key: a sort, or sort:one. False when this browser cannot save it. */

@@ -1,6 +1,7 @@
 // What the home measures: each room between its walls, each building over its outer walls, and outdoors the decks, the sides of the plot and the way from a building to its boundary. The only place that works it out; the measures in 3D and the drawing to save both ask here.
 // A room in the drawing goes to the middle of its walls, or to where two open rooms meet. Here its sides are moved to the face of the wall, so the numbers are those of a tape measure. Metres; nothing is saved.
 import { number } from "../overview.js";
+import { inMiles } from "./home-units.js";
 import { groundAt, within } from "./ground-height.js";
 import { groundStorey } from "./storey-name.js";
 
@@ -148,7 +149,7 @@ export function dimensionsOf(data, storey) {
 }
 
 /** A home that measures in miles has its rooms in feet and inches. */
-export const inFeet = (h) => h?.config?.unit_system?.length === "mi";
+export const inFeet = inMiles;
 /** rough: to a tenth of a metre, or half a foot. */
 export function lengthText(h, m, rough = false) { if (!inFeet(h)) return `${number(m, rough ? 1 : 2)} m`; const t = rough ? Math.round(m / 0.1524) * 6 : Math.round(m / 0.0254); return `${Math.floor(t / 12)}′ ${t % 12}″`; }
 export const areaText = (h, a) => (inFeet(h) ? `${number(a / 0.09290304, 0)} ft²` : `${number(a, 1)} m²`);

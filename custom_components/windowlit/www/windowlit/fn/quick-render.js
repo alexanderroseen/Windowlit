@@ -14,7 +14,7 @@ import { pictureMoon } from "./astro.js";
 import { inTurns, morePoints } from "./light-budget.js";
 import { lampsOf } from "./quick-lamp-group.js";
 import { outsideLamps } from "./quick-outside.js";
-import { lampAt, lampCentres, lampSpots, lampsOutside } from "./lamp-spots.js";
+import { lampAt, lampCentres, lampSpots, lampsOutside, withLoose } from "./lamp-spots.js";
 import { startView, viewFrom } from "./house-frame.js";
 import { say, why } from "./lang.js";
 import { roomAt } from "./room-at.js";
@@ -385,9 +385,10 @@ export async function render(k, set = "house", o = {}) {
   if (flat && !fit) throw new Error("The plan needs rooms");
   const step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit, o.width), d = k._data, scene = k._scen; if (flat) R.fov = PLAN_FOV;
   const sizes = [960, R.w];
-  const every = allGroups(d), saved = await Promise.resolve(k._readOut ? k._readOut(setKey(set, orient)) : null).catch(() => null), members = membersOf(every, k._hass && k._hass.states, ((saved && saved.room) || {}).room), ST = withMembers(k._hass && k._hass.states, members);
-  const { seen: groups, elsewhere } = calm ? splitGroups(every, model, CUT) : { seen: every, elsewhere: [] }, lit = groups.filter((g) => (g.light || []).length), { loose, all: allOut } = lampsOutside(k, every, lampCentres(k), ST), outdoor = set === "plot" ? allOut : [];
-  const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], lampsOut = allOut.flatMap((u) => u.ent), alla = [...new Set(lampsOf(every.flatMap((g) => g.light).concat(lampsOut), ST).concat(loose.all))], allSeen = elsewhere.length ? [...new Set(groups.flatMap((g) => g.light).concat(lampsOut))] : alla.filter((e) => !loose.all.includes(e) || lampsOut.includes(e));   // alla: every lamp there is, also those that must stay dark because their storey is cut away
+  const given = allGroups(d), saved = await Promise.resolve(k._readOut ? k._readOut(setKey(set, orient)) : null).catch(() => null), members = membersOf(given, k._hass && k._hass.states, ((saved && saved.room) || {}).room), ST = withMembers(k._hass && k._hass.states, members);
+  const middles = lampCentres(k), { loose, all: allOut } = lampsOutside(k, given, middles, ST), every = withLoose(k._hass, given, loose, middles, model, ST), listOf = new Map(given.map((g) => [g.id, g.light]));   // listOf: the room file keeps the list of the home
+  const { seen: groups, elsewhere } = calm ? splitGroups(every, model, CUT) : { seen: every, elsewhere: [] }, lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? allOut : [];
+  const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], lampsOut = allOut.flatMap((u) => u.ent), alla = [...new Set(lampsOf(every.flatMap((g) => g.light).concat(lampsOut), ST).concat(loose.all))], allSeen = elsewhere.length ? [...new Set(groups.flatMap((g) => g.light).concat(lampsOut))] : alla.filter((e) => !loose.all.includes(e) || lampsOut.includes(e) || lit.some((g) => g.light.includes(e)));   // alla: every lamp there is, also those that must stay dark because their storey is cut away
   const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length + 2 * SCENE_LOOKS.length;
   const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [], put = carsPutOut(k, set !== "plot"), standing = [k._carU, k._carG, ...put.map((c) => c.group)], tracked = carNames(k);
   const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? SCENE_LOOKS : []; SN_OFF = SN.snittAv;
@@ -460,7 +461,7 @@ export async function render(k, set = "house", o = {}) {
         const lamps = lampsIn(centres, lines, g, proj, cutOn ? CUT : 0, ST); if (m) openMask(m.canvas, lamps, lines, proj, cutOn ? CUT : 0);   // before the walls cut it: nothing of it reaches the next room
         walls.push(...pr.walls); if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
         if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps, ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: listOf.get(g.id) || g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps, ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well

@@ -1,5 +1,6 @@
 // The Home view: the house as finished pictures (the quick card itself, no 3D), and beside it what the house has to say.
 import { send } from "./send.js";
+import { manyRooms } from "./speakers.js";
 import { Few, homeNow, resident, people, temperatures, departures, player, number, clock, dead, entry, entries, nameOf } from "./dashboard-state.js";
 import { Split, rows, drawnOutside, lampsAll, lampSum, lampsFrom, lampWords } from "./dashboard-lamps.js";
 import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
@@ -94,8 +95,10 @@ export function tilesHtml(h, c, now, lost = 0, only = null) {
   const tile = (ik, name, a, b, act = "") => `<${act ? `button type="button" data-act="${act}"${lost ? OFF : ""}` : "div"} class="card tile"><span class="n">${icon(ik)}${esc(name)}${act ? icon("pil-h", { cls: "go" }) : ""}</span><b>${esc(a)}</b><small>${esc(b)}</small></${act ? "button" : "div"}>`, p = player(h, c);
   const btn = (a, ik, label, on, bg = "") => (on ? `<button type="button" class="round${bg}" data-act="${a}" data-e="${esc(p.ent)}" aria-label="${esc(label)}"${lost ? OFF : ""}>${icon(ik)}</button>` : "");
   const there = entries(c.media).filter((x) => h.states[x.entity]), silent = there.length > 0 && there.every((x) => dead(h, x.entity));
-  const play = !entries1(c.media) && !(p && p.playing) ? "" : p ? `<div class="card play"><span class="w"><small>${pic("music", p.playing ? "lit" : "")}${esc(p.room)}</small><b>${esc(p.title)}</b><small>${esc(p.artist)}</small></span>${btn("previous", "previous", t(h, "Previous track"), p.previous)}${btn("play", p.playing ? "pause" : "play", t(h, p.playing ? "Pause" : "Play"), p.pause, " fill")}${btn("next", "next", t(h, "Next track"), p.next)}</div>`
-    : `<div class="card play"><span class="w"><small>${esc(t(h, "Music"))}</small><b>${esc(t(h, silent ? "Not responding" : "Nothing is playing"))}</b></span></div>`;
+  // The button for more rooms is there also while nothing plays: then for the first speaker that answers.
+  const at = p ? p.ent : (there.find((x) => !dead(h, x.entity)) || {}).entity, many = at && manyRooms(h.liveHome || h, at) ? `<button type="button" class="round" data-act="rooms" data-e="${esc(at)}" aria-haspopup="dialog" aria-label="${esc(t(h, "Play in more rooms"))}" title="${esc(t(h, "Play in more rooms"))}"${lost ? OFF : ""}>${icon("rooms")}</button>` : "";
+  const play = !entries1(c.media) && !(p && p.playing) ? "" : p ? `<div class="card play"><span class="w"><small>${pic("music", p.playing ? "lit" : "")}${esc(p.room)}</small><b>${esc(p.title)}</b><small>${esc(p.artist)}</small></span>${btn("previous", "previous", t(h, "Previous track"), p.previous)}${btn("play", p.playing ? "pause" : "play", t(h, p.playing ? "Pause" : "Play"), p.pause, " fill")}${btn("next", "next", t(h, "Next track"), p.next)}${many}</div>`
+    : `<div class="card play"><span class="w"><small>${esc(t(h, "Music"))}</small><b>${esc(t(h, silent ? "Not responding" : "Nothing is playing"))}</b></span>${many}</div>`;
   const b = c.bus && departures(h, c.bus, now), e = c.energy || {}, power = entry(e.power), cost = entry(e.cost);
   return play + (b ? tile("bus", c.bus.name || t(h, "Bus"), b.now, b.then) : "") + (power ? tile("lightning", t(h, "Power now"), dead(h, power.entity) ? t(h, "Not responding") : number(h, power.entity), cost && !dead(h, cost.entity) ? t(h, "{v} in {m}", { v: number(h, cost.entity), m: dateText(h, now, { month: "short" }).replace(".", "") }) : "", c.hides ? "" : "electricity") : "");
 }
@@ -181,7 +184,7 @@ export class HomeView {
     return `<b>${esc(title)}</b><p>${esc(t(h, all ? "Everything is still shown here, because you live here." : k === "sitter" ? "Cameras, calendars, people and history are not shown, and the locks cannot be changed here. This hides them but does not protect them: Home Assistant can still be opened on this screen." : "Locks, cameras, calendars, people and history are not shown. This hides them but does not protect them: Home Assistant can still be opened on this screen."))}</p>${this.card.mine ? `<button type="button" class="btn" data-hides="${all ? "" : "1"}">${esc(t(h, all ? "Hide it here too" : "Show everything here"))}</button>` : ""}`;
   }
   show() { if (this.card.wantFocus) { this.card.wantFocus = ""; this.$("[data-act=electricity]")?.focus(); } this.woken = Date.now(); this.late = 0; this.snap(); clearInterval(this.camT); this.camT = setInterval(() => this.beat(), CAMERA_MS); }
-  hide() { clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); }
+  hide() { clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); if (this.many) this.many.close(); }
   /** What has happened while you were away (dashboard-away.js): fetched only when the account is a person's. A wall tablet does not know who is looking. */
   welcome(h, minute) {
     if (this.back || this.backing || this.card.config.away === false || this.card.preview || this.nobody === minute) return; this.nobody = minute; if (!resident(h)) return;
@@ -238,6 +241,13 @@ export class HomeView {
   noneHtml(h) {
     const boss = !!(h.user || {}).is_admin; return `<div class="none">${icon("home")}<h2>${esc(t(h, "There is no picture of your home yet"))}</h2><p>${esc(t(h, boss ? "Draw the home or bring in a model in the 3D view. Then the rooms and their lamps can be seen and pressed here." : "An administrator can make it in the 3D view. Then the rooms and their lamps can be seen and pressed here."))}</p>${boss ? `<button type="button" class="btn" data-make>${esc(t(h, "Open the 3D view"))}</button>` : ""}</div>`;
   }
+  /** "Play in more rooms", the same sheet as in the 3D view. Back closes it, and then what was open before is what Back closes. */
+  async openRooms(ent) {
+    let m; try { m = await import("./play-rooms.js"); } catch (e) { console.error("windowlit dashboard:", e); return this.say(t(this.card.hass, "The view could not be loaded")); } if (this.many) return;
+    const was = this.dialog; await m.openFrom(this.el, ent, { swipes: true, hass: () => this.card.hass, rules: () => ({ hides: this.card.hides }), lost: () => !!this.card.lost, no: (text) => this.say(text), opened: (s) => { this.many = s; this.dialog = s.d; }, closed: () => { this.many = null; this.dialog = was; } });
+  }
+  /** With every change in the home, whatever Home itself shows. An alarm goes first. */
+  followRooms(rings) { if (this.many) { if (rings) this.many.close(); else this.many.update(); } }
   /** The sheet for the evening or the morning. */
   openEvening(kind) {
     if (!this.check) return; const view = this;
@@ -283,7 +293,7 @@ export class HomeView {
     const see = b.dataset.act === "code" ? b.dataset.e : b.dataset.more;
     if (see) { if (this.evening && this.evening.open) this.evening.dialog.close(); return this.card.more(see); }   // Home Assistant's own dialog would open behind the sheet
     const h = this.card.hass, e = b.dataset.e, a = b.dataset.act; if (!a) return;
-    if (a === "play") return this.play(e); if (a === "alloff") return this.evening.allOff();
+    if (a === "rooms") return this.openRooms(e); if (a === "play") return this.play(e); if (a === "alloff") return this.evening.allOff();
     const media = { previous: "media_previous_track", next: "media_next_track" }[a];
     if (media) return this.call("media_player", media, e);
     const name = (this.state.urgent.find((r) => r.ent === e) || {}).name || e, is = (v) => (x) => (x.states[e] || {}).state === v;

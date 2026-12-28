@@ -85,18 +85,18 @@ export async function panel(I, el) {
 
   const draw = (focus) => {
     const held = focus && I.panel && I.panel.hold && I.panel.hold();
-    el.innerHTML = `${A ? `<fieldset><legend>${esc(say("When nobody is near"))}</legend>${A.control(k._hassLive || k._hass)}</fieldset><fieldset><legend>${esc(say("Shown by automations"))}</legend>${N.control(k._hassLive || k._hass)}</fieldset>` : ""}<fieldset><legend><span>The screensaver</span>${all ? ` ${mark()}` : ""}</legend>
+    el.innerHTML = `${A ? `<fieldset><legend>${esc(say("When nobody is near"))}</legend>${A.control(k._hassLive || k._hass)}</fieldset>` : ""}<fieldset><legend><span>The screensaver</span>${all ? ` ${mark()}` : ""}</legend>
       ${admin && may ? `<div class="fnval"><label for="sk-scope">Applies to:</label><select id="sk-scope" data-scope="1"><option value="home"${all ? " selected" : ""}>${esc(say("All wall tablets in the home"))}</option><option value="screen"${all ? "" : " selected"}>${esc(say("Only this screen"))}</option></select></div>` : ""}
       <p class="fnom">${all ? "This is what you see on the wall tablet when nobody is touching it. The choices apply to all wall tablets in the house and are saved immediately." : "This is what you see on this screen when nobody is touching it. What you choose is saved in this browser. The rest is as the home has it."}</p>
       ${all && Object.keys(own).length ? `<p class="fnom">${esc(say("This screen has choices of its own, and they go first here."))}</p>` : ""}
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
       <p class="fnom">Tap the picture to come back.</p>
       ${only() ? `<p class="fnom">Only function is on for this screen, under Appearance. Rain and snow, the sky, northern lights and frost are left out here, whatever is chosen below.</p>` : ""}
-      ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
-      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he)) + (differs(key) && `<p class="fnom">${differs(key)}</p>`)).join(""))}
-      ${!all ? "" : I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
+      ${GROUPS.map(([g, ids]) => { const l = ids.filter((id) => parts[id]), on = l.filter((id) => partOn(c(), id, k._hassLive || k._hass)); return I.slopeDir("sk-" + g, `<span>${esc(g)}</span>`, l.map(breaker).join(""), esc(say("{n} of {m} shown", { n: on.length, m: l.length }))); }).join("")}
+      ${I.slopeDir("sk-bild", "<span>Text, picture and camera</span>", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he)) + (differs(key) && `<p class="fnom">${differs(key)}</p>`)).join(""))}
+      ${!all ? "" : I.slopeDir("sk-kallor", "<span>Where the information comes from</span>", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`, ent.some(([key]) => [].concat(c()[key] || []).length) ? "" : esc(say("Automatic")))}
       ${Object.keys(own).length ? `<div class="fnval"><button type="button" data-sk="follow">${esc(say("Use what the home has here too"))}</button></div>` : ""}
-      ${all && Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
+      ${all && Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>${N ? I.slopeDir("sk-name", `<span>${esc(say("Shown by automations"))}</span>`, N.control(k._hassLive || k._hass), esc(N.name() || say("Off"))) : ""}`;
     const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
     if (held) held();
   };
@@ -113,7 +113,7 @@ export async function panel(I, el) {
   el.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset; e.stopPropagation();
     if (A && t.id === A.ID) { const kept = A.choose(t.value); draw("#" + A.ID); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }
-    else if (N && t.id === N.ID) { const kept = N.choose(t.value); t.value = N.name(); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }
+    else if (N && t.id === N.ID) { const kept = N.choose(t.value), now = t.closest("details")?.querySelector("summary small"); t.value = N.name(); if (now) now.textContent = N.name() || say("Off"); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }
     else if (d.scope) { all = t.value === "home"; draw("#sk-scope"); }
     else if (d.del) assign("vila_" + d.del, t.checked, `[data-del="${d.del}"]`);
     else if (d.lagg && t.value) assign(d.lagg, [...[].concat(c()[d.lagg] || []), t.value], "#" + t.id);

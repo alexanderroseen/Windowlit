@@ -7,6 +7,7 @@ import { planForm, S_PLAN } from "./planbuild-format.js";
 import { takeFurniture, checkFurniture } from "./plan-furniture.js";
 import { leftOut } from "./plan-kept.js";
 import { BREAK, HIP, LOWER, WALL } from "./roof-form.js";
+import { ceilingOf } from "./storey-heights.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -98,7 +99,7 @@ function shared(p, q) {
  * Gives { plan, lights, count, fixed, wrong } or { error }, and furniture when there is some in it (plan-furniture.js). The notes are [text, values]: told() makes sentences of them.
  */
 export function check(raw, home = {}) {
-  const fixed = [], wrong = [], seen = new Set();
+  const fixed = [], wrong = [], highOnes = [], seen = new Set();
   const once = (to) => (s, v) => { const id = s + JSON.stringify(v || {}); if (!seen.has(id)) { seen.add(id); to.push([s, v || {}]); } }, fix = once(fixed), bad = once(wrong);
   const got = typeof raw === "string" ? read(raw, fix) : obj(raw) ? { data: raw } : { error: ["The drawing has to be one object with walls and rooms."] };
   if (got.error) return { error: got.error, fixed: [], wrong: [] };
@@ -199,7 +200,7 @@ export function check(raw, home = {}) {
   for (const x of levelled) { if (x.floor == null || x.floor === "") { x.floor = 0; continue; } const n = Number(x.floor); x.floor = Number.isFinite(n) ? n : GROUND[word(x.floor)] ?? (bad("{a}: the floor {b} is not a number. The ground floor is 0.", { a: String(x.name || x.id || x.entity), b: String(x.floor) }), 0); }
   const lowest = levelled.length ? min(...levelled.map((x) => x.floor)) : 0;
   if (lowest !== 0) { for (const x of levelled) x.floor -= lowest; fix("The floors were counted from {n}. The lowest floor is now 0.", { n: lowest }); }
-  if (lowest === -1 && body && body.base == null) { const c = Number(body.ceiling) || 2.4; body.base = -min(3, c); fix("Floor −1 was drawn as a basement, {n} m below the ground floor.", { n: round((c + 0.3) * 10) / 10 }); }   // counted from the ground: what is under 0 is under the ground
+  if (lowest === -1 && body && body.base == null) { const c = Number(list(body.ceilings)[0]) || Number(body.ceiling) || 2.4; body.base = -min(3, c); fix("Floor −1 was drawn as a basement, {n} m below the ground floor.", { n: round((c + 0.3) * 10) / 10 }); }   // counted from the ground: what is under 0 is under the ground
   const several = d.bodies.length > 1;
   for (const b of d.bodies) if (obj(b)) {
     const mine = levelled.filter((x) => !several || (b === body ? !x.body || x.body === b.id || x.body === "k1" : x.body === b.id)), need = max(0, ...mine.map((x) => round(x.floor))) + 1, has = Number(b.floors) || 1;
@@ -231,7 +232,8 @@ export function check(raw, home = {}) {
     if (!s) { delete x[field]; bad("{a}: {b} is {c}. It has to be between {d} and {e} m.", { a: where, b: field, c: String(Number.isFinite(v) ? m2(v) : v), d: lo, e: hi }); return; }
     x[field] = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: field, b: NAME[s] });
   };
-  for (const b of d.bodies) if (obj(b)) { size(b, "ceiling", 2, 5, label("bodies", b)); size(b, "base", -3, 3, label("bodies", b)); }
+  for (const b of d.bodies) if (obj(b)) { size(b, "ceiling", 2, 5, label("bodies", b)); size(b, "base", -3, 3, label("bodies", b));
+    if ("ceilings" in b) b.ceilings = list(b.ceilings).slice(0, LIMIT.storeys).map((v) => { const x = { ceiling: v }; if (v != null) size(x, "ceiling", 2, 5, label("bodies", b)); return x.ceiling ?? null; }); }
   { const v = d.groundLevel, n = typeof v === "number" ? v : Number.NaN; if (v != null && v !== "" && n > 0 && n <= 1.5) { d.groundLevel = -n; fix("groundLevel is how far down the ground is, so {a} became {b}.", { a: m2(n), b: m2(-n) }); } else if (v != null && v !== "" && !(n >= -1.5 && n <= 0)) { delete d.groundLevel; bad("groundLevel is {a}. It has to be between {b} and 0 m.", { a: String(v), b: -1.5 }); } }
   for (const b of d.bodies) if (obj(b) && obj(b.roof)) {   // only the roofs with a break have these, and they are told when they cannot be right
     const r = b.roof, where = label("bodies", b), broken = { gambrel: "gambrel", mansard: "mansard", half_hip: "halfHip" }[r.shape];
@@ -240,7 +242,7 @@ export function check(raw, home = {}) {
     if (broken) { angle("pitch", [5, 50]); angle("lower_pitch", LOWER); angle("hip_pitch", HIP); size(r, "break", ...BREAK, where); }
     else for (const f of ["lower_pitch", "hip_pitch", "break"]) if (r[f] != null) { delete r[f]; bad("{a}: {b} is only for a roof with the shape {c}.", { a: where, b: f, c: f === "hip_pitch" ? "half_hip" : f === "break" ? "gambrel, mansard, half_hip" : "gambrel, mansard" }); }
   }
-  const ceil = (x) => (d.bodies.find((b) => obj(b) && x.body && b.id === x.body) || body).ceiling || 2.4;
+  const ceil = (x) => { const b = d.bodies.find((q) => obj(q) && x.body && q.id === x.body) || body; return ceilingOf({ ceilings: b.ceilings, ceilHeight: b.ceiling || 2.4 }, round(x.floor || 0)); };
   for (const w of d.walls) size(w, "t", 0.05, 1, label("walls", w));
   for (const r of d.rooms) { size(r, "ceiling", 2, 5, label("rooms", r)); size(r, "base", -1.5, 1.5, label("rooms", r)); }
 
@@ -269,7 +271,7 @@ export function check(raw, home = {}) {
       }
     }
     const sill = doorlike ? 0 : o.sill ?? std.sill;
-    if (o.height && sill + o.height > top - 0.05 + 1e-9) bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) });
+    if (o.height && sill + o.height > top - 0.05 + 1e-9) highOnes.push([o, a, top, sill]);   // a window may go up into the floor above: the finished drawing knows
     if (o.entity != null) { const e = String(o.entity); if (!/^[a-z_]+\.\w+$/.test(e) || (states && !states[e])) { bad("{a}: there is no {b} in Home Assistant.", { a, b: e }); delete o.entity; } }
     return true;
   });
@@ -305,6 +307,7 @@ export function check(raw, home = {}) {
 
   for (const x of [...list(d.trees), ...list(d.heights)]) if (obj(x) && !("z" in x) && "y" in x) { x.z = x.y; delete x.y; }
   const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
+  for (const [o, a, top, sill] of highOnes) { const q = plan.openings.find((x) => x.id === o.id); if (!q || q.sill + q.height < sill + o.height - 0.01) bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) }); }
   // Whatever was left out without a word above
   for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: [part] }); }
   for (const note of leftOut({ ...d, walls: [], rooms: [], openings: [], bodies: [] }, plan)) bad("{a} could not be used.", { a: note });

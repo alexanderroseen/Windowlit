@@ -17,6 +17,13 @@ import { ceilingY } from "./room-at.js";
 import { deckSide } from "./yard-surfaces.js";
 
 
+/** How far out a thing can be dragged: over the plot and a little beyond it. Near the horizon a few pixels are a hundred metres. Null where no plot is known. */
+export function reach(d, beyond = 3) {
+  const p = d?.plotBoundary, t = p?.length > 2 ? [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] : d?.mark?.plot;
+  return t?.length === 4 ? [t[0] - beyond, t[1] - beyond, t[2] + beyond, t[3] + beyond] : null;
+}
+/** Keeps the point inside, unless the thing stood outside when the drag began. */
+export function within(p, from, r) { if (r && from.x >= r[0] && from.x <= r[2] && from.z >= r[1] && from.z <= r[3]) { p.x = clamp(p.x, r[0], r[2]); p.z = clamp(p.z, r[1], r[3]); } return p; }
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };
 const HALF = 44;
 const EDGE_MIN = 132;
@@ -182,7 +189,7 @@ export class Furnish {
 
   twoFingers(e) {
     const d = this.drag, k = this.k; if (!d || e.pointerType !== "touch" || e.pointerId === d.id) return;
-    const a = { id: d.id, x: d.nx, y: d.fresh }; this.end(null, true);
+    const a = { id: d.id, x: d.nowX, y: d.nowY }; this.end(null, true);
     this.pinch = k._pointAtTwo(a, { id: e.pointerId, x: e.clientX, y: e.clientY }, this.m.draft.y || 0, () => { this.pinch = null; });
   }
 
@@ -218,7 +225,7 @@ export class Furnish {
     const { ax, az } = axes(q.aimDir), gx = fresh ? 0 : q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = fresh ? 0 : q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
     const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !fresh && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
     const ac = new AbortController(), o = { signal: ac.signal, capture: true };
-    this.drag = { fresh, onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge || hangs(TYPES[u.type]) ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
+    this.drag = { fresh, onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nowX: e.clientX, nowY: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge || hangs(TYPES[u.type]) ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
     if (!hx && !hz && !fresh && hangs(TYPES[u.type]) && !u.corner) this.drag.grip = this.grip(e);
     if (fresh && TYPES[u.type]?.modeKey === "surface") this.drag.onTop = true;
     const on = fresh ? document : el;   // a finger belongs to the button in the list where it was put down, and says there what it does
@@ -227,7 +234,7 @@ export class Furnish {
     if (el === this.k._canvas && !fresh) { const d = this.drag; this.k._pointAtHold(e, () => this.drag === d && !d.running, () => this.end(null, true)); }
     on.addEventListener("pointermove", (ev) => {
       const d = this.drag; if (!d) return; ev.stopImmediatePropagation(); if (ev.pointerId !== d.id) return;
-      d.nx = ev.clientX; d.fresh = ev.clientY;
+      d.nowX = ev.clientX; d.nowY = ev.clientY;
       if (!d.running && Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < (PULL_PX[ev.pointerType] || 4)) return;
       d.running = true; d.e = { clientX: ev.clientX, clientY: ev.clientY }; d.freely = ev.altKey;
       if (el === this.k._canvas) el.style.cursor = "grabbing";
@@ -236,7 +243,7 @@ export class Furnish {
     on.addEventListener("pointerup", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(ev); } }, o);
     on.addEventListener("pointercancel", (ev) => { if (this.drag && ev.pointerId === this.drag.id) { ev.stopImmediatePropagation(); this.end(null, true); } }, o);
     el.addEventListener("lostpointercapture", (ev) => { if (this.drag && ev.pointerId === this.drag.id) this.end(null, true); }, o);
-    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopImmediatePropagation(); ev.preventDefault(); this.end(null, true); this.m.notify("Dragningen avbruten."); } }, o);
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopImmediatePropagation(); ev.preventDefault(); const { fresh } = this.drag || {}; this.end(null, true); if (fresh) this.m.cancel(); this.m.notify(say("The move was cancelled.")); } }, o);
   }
   heightField() { const f = this.m.panel.querySelector("[data-f=height]"); if (f) f.value = this.m.draft.height; }
   threshold(q) {
@@ -248,6 +255,7 @@ export class Furnish {
     this.onAWall = false; if (this.alongWall(d)) { this.snapped = null; this.inEdge = false; d.e = null; this.heightField(); this.m.showRatio(); this.k._finShow("fm", u.id); return; }
     const top = d.onTop && this.k._pickUp(d.e)?.point;   // a lamp or a vase goes to the table that is pointed at, not to the floor behind it
     const roof = d.onRoof && !d.hx && !d.hz && this.m.roofRay(this.theRay(d.e).ray), p = roof || top || this.point(d.e, d.was && !d.hx && !d.hz ? this.m.hangBase(u) : d.y); d.e = null;
+    if (p && !roof && !top && !d.hx && !d.hz) within(p, d.q, reach(this.k._data));
     if (!p || Math.hypot(p.x - d.q.x, p.z - d.q.z) > 60) return;
     const px = p.x + (roof ? d.rx : d.gx), pz = p.z + (roof ? d.rz : d.gz), surfaces = this.snap && !d.freely && !roof ? wallSurfaces(this.k._data) : [], { ax, az } = axes(d.q.aimDir);
     this.snapped = null; this.inEdge = false;
@@ -279,6 +287,7 @@ export class Furnish {
     }
     this.m.showRatio(); this.k._finShow("fm", u.id);
   }
+  /** cancel: a second finger, Escape, or the system took the pointer. Then a thing goes back to where it was; one that comes from the catalogue has been nowhere else, and stays where it is. */
   end(ev, cancel) {
     const d = this.drag; if (!d) return;
     if (ev && d.running) { d.e = { clientX: ev.clientX, clientY: ev.clientY }; this.perform(); }
@@ -287,10 +296,10 @@ export class Furnish {
     d.el.classList.remove("tar"); if (d.el === this.k._canvas) d.el.style.cursor = "";
     const u = this.m.draft, against = this.inEdge ? " " + say("In the edge of the deck.") : this.snapped || this.onAWall ? " " + say("Against the wall.") : ""; this.snapped = null; this.inEdge = this.onAWall = false;
     if (!u || !d.running) return;
-    if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(d.fresh); return; }
+    if (cancel && !d.fresh) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(d.fresh); return; }
     this.m.showRatio(); this.m.draw(d.fresh);
     this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? say("Width {a} cm, depth {b} cm.", { a: u.m[0], b: u.m[1] }) : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
-    if (!d.hx && !d.hz && !d.freely && this.snap) this.m.plantDrop?.({ clientX: d.nx, clientY: d.fresh });
+    if (!d.hx && !d.hz && !d.freely && this.snap) this.m.plantDrop?.({ clientX: d.nowX, clientY: d.nowY });
   }
   /** A lamp made for the edge of a deck goes into the nearest edge, with its glass outwards and in the middle of the boards. False when it is another thing or no edge is that near. */
   toEdge(x, z, near) {

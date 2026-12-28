@@ -23,6 +23,15 @@ export function edgeBackground(s, f, lift = "") {
   const l = [...open.map((q) => [q, melt(q)]), ...open.filter((q) => !lies(q)).map((q) => [q, run(q)]), ...open.filter(lies).map((q) => [q, run(q)])];
   return { image: l.map((x) => x[1]).join(","), size: l.map(([q]) => (lies(q) ? `${pc(gap[q] + 0.002)} 100%` : `100% ${pc(gap[q] + 0.002)}`)).join(","), at: l.map(([q]) => at[q]).join(",") };
 }
+const FADE = 0.06, open = (f) => ({ left: f.ox >= 0.002, right: 1 - f.ox - f.w >= 0.002, top: f.oy >= 0.002, bottom: 1 - f.oy - f.h >= 0.002 });
+/** The light of a lamp near the edge of the picture ends there, and what goes on beside it is dark: a straight line through the glow. On a side with something beside the picture the light goes out softly instead,
+ *  never over a room. box: what the rooms take up of the picture, [x0, y0, x1, y1]. Gives CSS for the layer of the light, or "". */
+export function edgeFade(f, box) {
+  if (!f || !box) return ""; const o = open(f), room = { left: box[0], right: 1 - box[2], top: box[1], bottom: 1 - box[3] }, wide = (q) => (o[q] ? Math.max(0, Math.min(FADE, room[q])) : 0);
+  const run = (deg, a, b) => (a || b ? [`linear-gradient(${deg}deg,${a ? `transparent 0%,#000 ${pc(a)}` : "#000 0%"},${b ? `#000 ${pc(1 - b)},transparent 100%` : "#000 100%"})`] : []);
+  const l = [...run(90, wide("left"), wide("right")), ...run(180, wide("top"), wide("bottom"))]; if (!l.length) return "";
+  return `-webkit-mask-image:${l.join(",")};mask-image:${l.join(",")};${l.length > 1 ? "-webkit-mask-composite:source-in;mask-composite:intersect;" : ""}`;
+}
 function read(img) {
   const src = img.currentSrc || img.src, old = seen.get(img); if (old && old.src === src) return old.side;
   let side = null;

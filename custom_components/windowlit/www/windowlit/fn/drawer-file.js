@@ -31,12 +31,12 @@ export const filMethods = {
       let kind = found; if (INSTEAD[kind]) throw new Error(INSTEAD[kind]);
       if (this.krMode === "plot" && kind !== "picture" && kind !== "pdf") throw new Error("only a picture can be put under the plot. Close the plot first");
       const fold = this.dlg.querySelector(".rtbf"); if (fold) fold.open = true;   // what comes next is shown there
-      if (kind === "pdf" || kind === "sh3d" || kind === "scan" || kind === "obj") {   // made by another program (plan-import.js)
+      if (kind === "pdf" || kind === "sh3d" || kind === "ifc" || kind === "scan" || kind === "obj") {   // made by another program (plan-import.js)
         const b = this.dlg.querySelector(one.back), I = await import("./plan-import.js"), said = { root: this.dlg, home: this.k._hassLive || this.k._hass || {} }; if (b) block(b, true, true); this.notify("Reading the file. A large one takes up to a minute …");
         try {
           if (kind === "pdf") { const page = await I.askPage(fil, said); if (!this.plan) return; if (!page) return this.notify("Nothing was changed."); one.files = [page]; kind = "picture"; }
           else if (kind === "obj") { const o = await (await import("./plan-import-obj.js")).toGlb(fil); if (!this.plan) return; Object.assign(one, { files: [o.file], said: "An .obj has no colours in it. Export the house as .glb to bring them along." }); kind = "model"; }
-          else return await filMethods.importHome.call(this, fil, I, said);
+          else return await filMethods.importHome.call(this, fil, I, { ...said, kind });
         } finally { const q = this.dlg && this.dlg.querySelector(one.back); if (q) { block(q, false); q.focus(); } }
       }
       if (kind === "picture") {
@@ -46,13 +46,13 @@ export const filMethods = {
       if (kind === "lines") { await this.viLoad(); return await this.viRead(one); }
       if (kind === "model") return await filMethods.importShell.call(this, one);
       if (kind === "drawing") return await this.importAll(one);
-      throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, .usdz, .glb, .obj or a drawing saved from Windowlit");
+      throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, IFC, .usdz, .glb, .obj or a drawing saved from Windowlit");
     } catch (e) {
       this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="have"]'); if (b) b.focus();
     }
   },
-  /** A home from Sweet Home 3D, seen and agreed to before it takes the place of the drawing. */
+  /** An imported home, seen and agreed to before it takes the place of the drawing. */
   async importHome(fil, I, said) {
     const own = Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length, r = await I.askHome(fil, { ...said, own, replaces: !!(this.plan.wallList.length || this.plan.room.length) });
     if (!this.plan) return; if (!r) return this.notify("Nothing was changed.");

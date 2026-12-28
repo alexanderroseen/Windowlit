@@ -15,15 +15,16 @@ const giversOf = (energy) => { const g = energy?.c && energy.meterPlace() && ene
 
 /** The sorts that this home has, each with its things: [{ sort, name, one: [{ id, name }] }]. The three oldest sorts are always there. */
 export function signsOf(k, hidden = signHidden()) {
-  const on = (id) => k._fn?.activeOnes?.get(id), energy = on("energy"), climate = on("climate"), robots = on("robots"), pets = on("pets");
+  const on = (id) => k._fn?.activeOnes?.get(id), energy = on("energy"), climate = on("climate"), robots = on("robots"), pets = on("pets"), cameras = on("cameras");
   const one = {
     power: [...(energy?.c && energy.meterPlace() ? [{ id: "meter", name: say("The electricity meter") }] : []), ...giversOf(energy), ...(energy?.appliances || []).filter((x) => energy.place(x.id)).map((x) => ({ id: x.id, name: x.nameLabel })).sort(byName)],
     indoor: (climate?.room || []).filter((r) => r.finns).map((r) => ({ id: r.gr.id, name: r.gr.nameLabel })).sort(byName),
     work: Object.entries({ ...k._data?.planItems, ...k._fmStorage }).map(([id, raw]) => [id, linked(raw)]).filter(([, f]) => f.ent && workOf(f.type, f.ent) && !NO_SIGN.test(workOf(f.type))).map(([id, f]) => ({ id, name: f.nameLabel || k._name(f.ent) })).sort(byName),
     pets: (pets?.pets || []).map((p) => ({ id: p.id, name: pets.name(p) })).sort(byName),
+    cameras: (cameras?.custom || []).map((c) => ({ id: c.id, name: c.nameLabel || k._name(c.id) })).sort(byName),
     robots: (robots?.itemList || []).map((r) => ({ id: r.id, name: r.nameLabel })).sort(byName),
   };
-  const has = { power: true, indoor: true, outdoor: true, work: one.work.length, robots: one.robots.length, pets: one.pets.length, bus: on("bus")?.o, sun: on("sun") };
+  const has = { power: true, indoor: true, outdoor: true, work: one.work.length, robots: one.robots.length, pets: one.pets.length, cameras: one.cameras.length, bus: on("bus")?.o, sun: on("sun") };
   return SIGNS.filter(([sort]) => has[sort] || hidden.some((x) => x === sort || x.startsWith(sort + ":"))).map(([sort, name]) => {
     const l = one[sort] || [], known = new Set(l.map((x) => x.id));
     // hidden, but its function is off or its sensor is away right now: it can still be shown again

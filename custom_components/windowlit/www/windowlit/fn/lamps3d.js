@@ -530,12 +530,17 @@ class Lamps3d {
     const h = L.c0.y - (L.floor || 0), U = (this._upDownward || []).find((u) => u.ent === ent || u.ent.replace(/_[12]$/, "") === ent);
     return lightType({ roof: !L.outdoor && h >= 1.9, small: !L.outdoor && h < 0.7, outdoor: !!L.outdoor, upDown: !!U, downward: !!(U && U.downward) });
   }
+  /** What a row of lamps outdoors is called: it has the light of one lamp, but it is no wall lantern. */
+  _lightKind(L, d) {
+    const u = L.outdoor; if (!u || !u.p || u.p.length < 3) return d.nameLabel;
+    const fam = (L.newL || L).modelRef?.fam; return FAMILIES[fam]?.line && fam !== "lightString" ? FAMILIES[fam].nameLabel : fam ? "Light string" : /list|strip/i.test(u.style) ? "LED strip" : u.style === "point" ? "Ground lights" : "Light string";
+  }
   _lightRowHtml(ent, L) {
     if (!(this.getAttribute && this.getAttribute("data-design") === "2")) return "";
     const d = lightData(ent, this._lightTypeFor(ent, L), this._lightOwn);
     return `<div class="vx lljus" role="group" aria-label="Light from the lamp"><dl><dt>Light</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
       <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Dimmer: lower lumen">Dimmer</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Brighter: higher lumen">Brighter</button></div>
-      ${d.estimated ? `<p class="ovs">${esc(say("Estimated for this kind of lamp: {a}. If the lumen is on the packaging you can step to it.", { a: say(d.nameLabel).toLowerCase() }))}</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
+      ${d.estimated ? `<p class="ovs">${esc(say("Estimated for this kind of lamp: {a}. If the lumen is on the packaging you can step to it.", { a: say(this._lightKind(L, d)).replace(/^\p{Lu}(?!\p{Lu})/u, (c) => c.toLowerCase()) }))}</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
   }
 
 

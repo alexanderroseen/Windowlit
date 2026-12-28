@@ -1,20 +1,16 @@
 
 
 import { say } from "./lang.js";
-import { cleanEnt } from "./control.js";
+import { cleanEnt, offline } from "./control.js";
+import { manyRooms } from "./speakers.js";
 import { esc, styleEl } from "../overview.js";
+import { icon as sign } from "./icons.js";
 
 const F = { PAUSE: 1, VOL_ASSIGN: 4, SILENT: 8, PREVIOUS: 16, NEXT: 32, ON: 128, OF: 256, VOL_STEP: 1024, STOP: 4096, PLAY: 16384 };
 const SEND_MS = 300, IDLE_MS = 2500;
 
 export const sourceOptions = (a) => ((a.supported_features || 0) & 2048 && Array.isArray(a.source_list) ? a.source_list.map(String).slice(0, 60) : []);
 
-export function groupOptions(states, ent) {
-  const can = (s) => !!s && !!((s.attributes || {}).supported_features & 524288) && s.state !== "unavailable";
-  if (!can(states && states[ent])) return [];
-  const mine = states[ent].attributes.group_members || [];
-  return Object.keys(states).filter((id) => id !== ent && id.startsWith("media_player.") && can(states[id])).sort().map((id) => ({ id, on: mine.includes(id) })).slice(0, 12);
-}
 const OF_MODES = ["off", "standby", "unavailable", "unknown"];
 const MODE = { playing: "Playing", paused: "Paused", idle: "Nothing playing", on: "On, nothing playing", off: "Off", standby: "Standby", buffering: "Loading …", unavailable: "Not responding", unknown: "Unknown state" };
 
@@ -53,6 +49,7 @@ const CSS = `
   .sgspel .sgs-vol input[type=range]{flex:1 1 auto;min-width:0;height:44px;margin:0;accent-color:var(--sg-aktiv);cursor:pointer}
   .sgspel label{display:flex;justify-content:space-between;gap:8px;font-weight:600;color:var(--sg-text-2)}
   .sgspel .sgs-mer{display:flex;justify-content:flex-start}
+  .sgspel .sgs-rum{display:flex;justify-content:center}.sgspel .sgs-rum button{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 16px;max-width:100%;text-align:left}.sgspel .sgs-rum button>span{min-width:0;overflow-wrap:anywhere}
   .sgspel .sgs-mer button{min-height:44px;padding:0 14px}
   @media (prefers-reduced-motion:no-preference){.sgspel .sgs-omslag img{transition:opacity .25s}}
 `;
@@ -73,9 +70,20 @@ export class PlayerPanel {
     const v = { id: "player", ent, title: k._name(ent), changes: room ? say("Room: {a}", { a: room.nameLabel }) : "Playing now",
       dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); },
-      close: () => { clearInterval(this.tickT); this.tickT = 0; clearTimeout(this.skT); clearTimeout(this.idleT); this.skT = 0; this.ent = null; } };
+      close: () => { clearInterval(this.tickT); this.tickT = 0; clearTimeout(this.skT); clearTimeout(this.idleT); this.skT = 0; this.ent = null; if (this.rooms) this.rooms.close(); } };
     await k._sheet.openUp(v);
     return S;
+  }
+
+  /** What this person may see, for the list of speakers. */
+  seen() { const k = this.k; return { hidden: (e) => !!(k._isHidden && k._isHidden("ent", e)), allowed: (e) => k.profileAllows(e) }; }
+  /** "Play in more rooms", the same sheet as from Home and the quick card. Two entities at the same thing in the drawing are one speaker here too. */
+  async openRooms(ent) {
+    const k = this.k, S = k._control, hass = () => k._hassLive || k._hass; if (S.blocked(ent) || (this.rooms && this.rooms.open)) return;
+    let m, drawn; try { [m, drawn] = await Promise.all([import("./play-rooms.js"), import("./music-trails.js").then((x) => x.drawnThings(k), () => this.seen())]); } catch (e) { console.error("sg-hus-3d: more rooms", e); return k._moreInfo(ent); }
+    if (this.ent !== ent || !this.active()) return;   // closed meanwhile
+    const call = async (d, s, e, data) => { let no = null; if (!(await S.service(d, s, e, data, { silent: true, refused: (x) => { no = x; } }))) throw no || new Error("this screen may not control it"); };
+    this.rooms = m.openRooms({ root: k.shadowRoot, hass, call, options: () => drawn, lost: () => offline(hass()), gone: () => S.timeTravel() || !!(k._fn && k._fn.only()) || !k.profileAllows(ent), closed: () => { this.rooms = null; this.update(); } }, ent);
   }
 
   image(a) {
@@ -107,6 +115,9 @@ export class PlayerPanel {
       if (hasKey(F.PAUSE) || hasKey(F.PLAY)) buttons.push(playing ? kn("pause", "pause", "Pause", { large: true, of: !hasKey(F.PAUSE) && !hasKey(F.STOP) }) : kn("play", "play", "Play", { large: true, of: !hasKey(F.PLAY) }));
       if (hasKey(F.NEXT)) buttons.push(kn("next", "next", "Next"));
       if (buttons.length) out.push(`<div class="sgs-kn" role="group" aria-label="Playback">${buttons.join("")}</div>`);
+    }
+    if (ok && manyRooms(k._hassLive || k._hass, e, this.seen())) out.push(`<div class="sgs-rum"><button type="button" data-m="rooms" data-key="s-rum" aria-haspopup="dialog">${sign("rooms")}<span>${esc(say("Play in more rooms"))}</span></button></div>`);
+    if (turnedOn) {
       if (hasKey(F.VOL_ASSIGN) || hasKey(F.VOL_STEP) || hasKey(F.SILENT)) {
         const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null, silent = !!a.is_volume_muted;
         const vt = silent ? say("Muted") : vol != null ? vol + " %" : "";
@@ -121,8 +132,6 @@ export class PlayerPanel {
     }
     const list = turnedOn ? sourceOptions(a) : [];
     if (list.length) out.push(`<p><label>Source <select id="sgs-kall" data-key="s-kall" style="min-height:44px">${a.source && list.includes(a.source) ? "" : `<option value="" selected>Choose a source …</option>`}${list.map((x) => `<option value="${esc(x)}"${x === a.source ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label></p>`);
-    const h = k._hassLive || k._hass, group = turnedOn && h ? groupOptions(h.states, e).filter((o) => k.profileAllows(o.id)) : [];
-    if (group.length) out.push(`<div class="sgs-kn" role="group" aria-label="Play together with">${group.map((o) => `<button type="button" class="sgs-b" style="padding:0 14px" data-g="${esc(o.id)}" data-key="g-${esc(o.id)}" aria-pressed="${o.on}">${o.on ? "✓ " : "+ "}${esc(k._name(o.id))}</button>`).join("")}</div>`);
     out.push(`<div class="sgs-mer">${`<button type="button" data-m="more" data-key="s-mer">More info</button>`}</div>`);
     return `<div class="sgspel">${out.join("")}</div>`;
   }
@@ -139,11 +148,6 @@ export class PlayerPanel {
         if (tv) S.tvToggle(tv); else S.assign([e], !S.turnedOn(e));
         return;
       }
-      if (b.dataset.g) {
-        if (b.getAttribute("aria-pressed") === "true") k._call("media_player", "unjoin", b.dataset.g);
-        else k._call("media_player", "join", e, { group_members: [b.dataset.g] });
-        return;
-      }
       const t = { previous: "media_previous_track", next: "media_next_track", play: "media_play", pause: (f & F.PAUSE) ? "media_pause" : "media_stop" }[b.dataset.m];
       if (t) { this.own = 0; k._call("media_player", t, e); return; }
       if (b.dataset.m === "downward" || b.dataset.m === "up") {
@@ -152,6 +156,7 @@ export class PlayerPanel {
         else k._call("media_player", up ? "volume_up" : "volume_down", e);
       } else if (b.dataset.m === "silent") k._call("media_player", "volume_mute", e, { is_volume_muted: !a.is_volume_muted });
       else if (b.dataset.m === "more") k._moreInfo(e);
+      else if (b.dataset.m === "rooms") this.openRooms(e);
     });
     clearInterval(this.tickT); this.tickT = 0;
     const fo = m.querySelector(".sgs-for");
@@ -179,6 +184,7 @@ export class PlayerPanel {
   idle() { clearTimeout(this.idleT); this.idleT = setTimeout(() => this.update(), IDLE_MS + 50); }
 
   update() {
+    if (this.rooms) this.rooms.update();
     if (!this.active() || !this.ent) return;
     const k = this.k, inner = k._sheet.surface && k._sheet.surface.querySelector(".sgark-inre"); if (!inner) return;
     if (k._control.timeTravel()) { k._sheet.close({ silent: true }); return; }

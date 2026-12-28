@@ -34,17 +34,18 @@ export function tableHtml(T) {
 
 export async function open(card, button, openUpDialog) {
   const data = card._data, h = card._hass, dlg = openUpDialog(card, button, say("Drawing with measures")), floors = data ? floorsOf(data) : [], date = new Date().toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" });
+  const nameOf = (n) => (n ? say(n) : n);   // paper is not followed by followLanguage: the names are written as they stand on the screen
   const choice = { view: "drawing", coats: 2, covers: 0, paper: inFeet(h) ? "letter" : "a4", floor: Math.max(0, floors.indexOf(card._storey ?? groundStorey(data))) }, names = storeyNames(data, h), floorName = (s) => (floors.length > 1 ? names(s) : "");
   const items = data ? equipment(card) : [], emergency = () => choice.view === "emergency";
   const marked = (s) => items.some((p) => p.storey === s);
   const title = () => emergency() ? say("Emergency sheet") : data.nameLabel;
   const sheet = (s) => {
-    const options = { h, paper: choice.paper, date, floorName: floorName(s) };
+    const options = { h, nameOf, paper: choice.paper, date, floorName: floorName(s) };
     return emergency() ? emergencySheet(data, s, items, options) : planSheet(data, s, options);
   };
   if (!floors.length) return dlg.content(`<p class="tvfel">${esc(say("There are no rooms to draw yet."))}</p>`, [["close", say("Close")]]);
   let url = "", A = null, rooms = [], closed = false; dlg.onClose(() => { closed = true; URL.revokeObjectURL(url); });   // A: room-amounts.js, fetched when somebody asks for the table
-  const table = () => choice.view === "table", words = () => ({ coats: choice.coats, covers: choice.covers, paper: choice.paper, date, name: data.nameLabel, floorName }), tables = () => A.amountSheets(h, rooms, words());
+  const table = () => choice.view === "table", words = () => ({ coats: choice.coats, covers: choice.covers, paper: choice.paper, date, name: nameOf(data.nameLabel), floorName }), tables = () => A.amountSheets(h, rooms, words());
   const only = (view) => (view ? ` data-ps-in="${view}"` : "");
   const pick = (name, label, list, view) => `<label class="psval"${only(view)}>${esc(label)} <select data-ps="${name}">${list.map(([v, t]) => `<option value="${v}"${v === choice[name] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const show = () => {
@@ -69,7 +70,7 @@ export async function open(card, button, openUpDialog) {
       const now = (q) => dlg.el.querySelector(q), tell = (t) => { const s = now(".psskala"); if (s) s.textContent = t; };
       try { A = await tryAgain("room-amounts", (tail) => import("./room-amounts.js" + tail), { say: () => tell(say("The list could not be loaded. Trying again by itself.")), alive: () => !closed && !A }); }
       catch { if (!closed && !A) { now("[data-ps=view]").value = "drawing"; tell(say("The table could not be loaded. Try again.")); } return; }
-      if (closed) return; rooms = A.amountsOf(card); choice.covers = A.COVERS(h)[0]; now("[data-ps=covers]").value = choice.covers; if (now("[data-ps=view]").value !== "table") return;   // somebody went back to the drawing while it was fetched
+      if (closed) return; rooms = A.amountsOf(card).map((r) => ({ ...r, name: nameOf(r.name) })); choice.covers = A.COVERS(h)[0]; now("[data-ps=covers]").value = choice.covers; if (now("[data-ps=view]").value !== "table") return;   // somebody went back to the drawing while it was fetched
     }
     if (n === "covers") { const [, least, most] = A.COVERS(h), v = parseFloat(t.value); if (v > 0) choice.covers = Math.min(most, Math.max(least, v)); t.value = choice.covers; }   // nothing, or no number: the last one holds
     else choice[n] = n === "floor" || n === "coats" ? Number(t.value) : t.value;

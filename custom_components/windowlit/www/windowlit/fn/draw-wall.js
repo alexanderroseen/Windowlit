@@ -3,6 +3,8 @@
 import { esc, number } from "../overview.js";
 import { say } from "./lang.js";
 import { touchOnly } from "./text.js";
+import { bodyIn, ceilingOf } from "./storey-heights.js";
+import { LINTEL, tallLimit, wantsUp } from "./tall-windows.js";
 
 const VB = 300, PAD = 22, m2 = (v) => number(v, 2), FIELD = { pos: "rtop", height: "rtoh", sill: "rtos" };
 
@@ -37,7 +39,7 @@ export const rvMethods = {
       <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Show the back</button></div>`;
   },
   rvSvg(w) {
-    const pl = this.plan, L = this.lengthM(w), th = pl.ceilHeight || 2.5, v = this.selected, rear = this.rvRear(w);
+    const pl = this.plan, L = this.lengthM(w), own = ceilingOf(bodyIn(pl, w), w.storey), th = Math.max(own, ...pl.openings.filter((o) => o.wall === w.id && wantsUp(pl, o, w)).map((o) => tallLimit(pl, o, w).top)), v = this.selected, rear = this.rvRear(w);
     const k = Math.min((VB - 2 * PAD) / Math.max(L, 0.1), 130 / th), x0 = PAD + (VB - 2 * PAD - L * k) / 2, gy = 30 + th * k, H = gy + 44;
     this.rvGeo = { k, rear };
     const X = (s) => x0 + (rear ? L - s : s) * k, Y = (h) => gy - h * k;
@@ -61,8 +63,8 @@ export const rvMethods = {
         const hand = (field, y, label, varde, max) => `<g data-rvh="${field}" id="rvh-${field}" tabindex="0" role="slider" aria-orientation="vertical"
           aria-label="${esc(`${label}, ${nameLabel}`)}" aria-valuemin="${field === "height" ? 0.3 : 0}" aria-valuemax="${m2(max).replace(",", ".")}" aria-valuenow="${varde}" aria-valuetext="${esc(`${m2(varde)} m`)}">
           <rect class="rvyta" x="${X(o.pos) - 28}" y="${y - 28}" width="56" height="56"/><rect class="rvgrep" x="${X(o.pos) - 12}" y="${y - 5}" width="24" height="10" rx="5"/></g>`;
-        grip += hand("height", Y(y1), "Height", o.height, th - 0.05 - (fo ? o.sill : 0));
-        if (fo) grip += hand("sill", Y(y0), "Sill", o.sill, th - 0.05 - o.height);
+        const most = tallLimit(pl, o, w).top - 0.05; grip += hand("height", Y(y1), "Height", o.height, most - (fo ? o.sill : 0));
+        if (fo) grip += hand("sill", Y(y0), "Sill", o.sill, Math.max(0, Math.min(most - o.height, wantsUp(pl, o, w) ? own - LINTEL : Infinity)));
       }
       chain.push(b0, b1);
     }

@@ -12,9 +12,9 @@ export function equipment(k) {
   }));
 }
 
-const name = (room) => room.nameLabel || room.id;
+const name = (room) => (room.nameLabel ? say(room.nameLabel) : room.id);   // inside a longer text and on paper nobody else turns it into the language of the screen
 export function legend(items) {
-  return [...new Set(items.map((p) => p.type))].map((type) => {
+  return [...new Set(items.map((p) => p.type))].sort((a, b) => Object.keys(kinds).indexOf(a) - Object.keys(kinds).indexOf(b)).map((type) => {
     const group = items.filter((p) => p.type === type), { number, title } = group[0];
     return { number, title, rooms: [...new Set(group.map((p) => name(p.room)))].join(", ") };
   });

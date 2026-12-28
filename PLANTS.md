@@ -2,6 +2,8 @@
 
 Windowlit draws your plants in 3D on the plot around the house. The layer **Plants – names and info** (see [FEATURES.md](FEATURES.md)) adds name tags, rings, info and moving. If you drew your home in Windowlit, the layer is only available when there is a `plants.json` in `/config/windowlit/data`. The plants themselves are drawn without it.
 
+![The garden of an example home in 3D: the plants have their names on them, and the apple tree is chosen](images/plants-3d.webp)
+
 ## Try it with the demo garden
 
 The package includes a fictional garden of 16 plants (fruit trees, berry bushes, perennials and a vegetable patch) shown on the garden map card. Add the card to a test dashboard:

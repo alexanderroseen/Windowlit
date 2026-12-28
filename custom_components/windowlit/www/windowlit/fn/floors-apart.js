@@ -5,7 +5,7 @@
    what is projected on to the screen (names, rings, taps on symbols), rays from the finger, and flights of the camera.
    In a house with a cellar the stack stands on the lawn, as if the house was dug up: what is outside the house keeps its place and is a layer of its own, number n. */
 import { THREE } from "../overview.js";
-import { reachOf } from "./floors.js";
+import { levelY, reachOf, storeyNr } from "./floors.js";
 
 export const FAR = 1e6, LOW = 0.02; const MS = 650;                         // LOW: the cut of a floor lies this far below the next one (StoreyClip)
 const PITCH = 0.6, WALL = 0.5, SLACK = 3;                      // the slant the view opens with; how much of the walls upstairs is left; what sticks out further than this is weather or ground
@@ -18,10 +18,13 @@ const cameras = new Map(), plain = V.prototype.project;
 function project(cam) { const lift = cameras.get(cam); if (lift) lift(this); return plain.call(this, cam); }
 function follow(cam, lift) { if (lift) cameras.set(cam, lift); else cameras.delete(cam); V.prototype.project = cameras.size ? project : plain; }
 
+/** From the floor of storey i to the next one. */
+const tall = (info, i) => (info.at ? info.at[i + 1] - info.at[i] : info.h);
 /** How far apart the floors must be for the front edge of one to clear the walls of the one below, seen from the slant the view opens with. */
 export function gapFor(info, b, azimuth) {
   const deep = Math.abs(Math.sin(azimuth)) * (b[2] - b[0]) + Math.abs(Math.cos(azimuth)) * (b[3] - b[1]);
-  return Math.min(12, Math.max(1.5, deep * Math.tan(PITCH) + info.h * (WALL - 1) + 0.2));
+  const h = Math.min(...Array.from({ length: info.n }, (_, i) => tall(info, i)));   // the lowest storey lifts the next one least
+  return Math.min(12, Math.max(1.5, deep * Math.tan(PITCH) + h * (WALL - 1) + 0.2));
 }
 
 const away = new V(), boxOf = new THREE.Box3(), mid = new V(), half = new V();
@@ -32,7 +35,7 @@ export const outsideOf = (info) => (info.ground ? info.n : 0);
 export function floorsOf(o, info, reach, own) {
   const m = o.matrixWorld.elements, whole = o.isSprite || [].concat(o.material).some((x) => x && x.isShaderMaterial && !x.clipping);
   if (own != null) return { bits: 1 << Math.min(info.n - 1, own), whole: false };
-  const { base = 0 } = info, out = 1 << outsideOf(info); let rx, ry, rz;
+  const out = 1 << outsideOf(info); let rx, ry, rz;
   if (o.isSprite) { mid.setFromMatrixPosition(o.matrixWorld); rx = ry = rz = 0; }
   else {
     const g = o.isInstancedMesh ? o : o.geometry; if (!g) return { bits: out, whole }; if (!g.boundingBox) g.computeBoundingBox();
@@ -40,7 +43,7 @@ export function floorsOf(o, info, reach, own) {
     boxOf.getCenter(mid).applyMatrix4(o.matrixWorld); boxOf.getSize(half).multiplyScalar(0.5);
     const r = (i) => Math.abs(m[i]) * half.x + Math.abs(m[i + 4]) * half.y + Math.abs(m[i + 8]) * half.z; rx = r(0); ry = r(1); rz = r(2);
   }
-  const [x0, z0, x1, z1] = reach, top = info.h - LOW, floor = (y) => Math.min(info.n - 1, Math.max(0, Math.floor((y - base + LOW) / info.h)));
+  const [x0, z0, x1, z1] = reach, top = tall(info, 0) - LOW, floor = (y) => storeyNr(info, y + LOW);
   if (!info.ground && mid.y + ry <= top + 0.01 || mid.x + rx < x0 || mid.x - rx > x1 || mid.z + rz < z0 || mid.z - rz > z1) return { bits: out, whole };
   if (mid.x - rx < x0 - SLACK || mid.x + rx > x1 + SLACK || mid.z - rz < z0 - SLACK || mid.z + rz > z1 + SLACK) return { bits: out, whole };
   if (whole) return { bits: 1 << floor(mid.y), whole };
@@ -62,7 +65,7 @@ export class Apart {
   }
 
   // ---- where things are ----
-  floorAt(x, y, z) { const [x0, z0, x1, z1] = this.reach; return !this.info.ground && y < this.info.h - LOW || x < x0 || x > x1 || z < z0 || z > z1 ? this.outside : Math.max(0, Math.min(this.info.n - 1, Math.floor((y - this.base + LOW) / this.info.h))); }
+  floorAt(x, y, z) { const [x0, z0, x1, z1] = this.reach; return !this.info.ground && y < tall(this.info, 0) - LOW || x < x0 || x > x1 || z < z0 || z > z1 ? this.outside : storeyNr(this.info, y + LOW); }
   raise(i) { return i === this.info.n ? 0 : i * this.gap - this.base; }
   liftOf(i) { return this.raise(i) * smooth(this.e); }
   lift(x, y, z) { return this.liftOf(this.floorAt(x, y, z)); }
@@ -79,7 +82,7 @@ export class Apart {
     own("_towards", (p, goal) => this.towards(p, goal)); own("_inPicture", (p, y = p.y) => { p.y = y; return this.put(p); });
     own("_restoreView", (silent) => this.look(silent));
     if (k._touchCam) { const t = k._touchCam; t.grab = (at) => { const h = k._pickUp({ clientX: at.x, clientY: at.y }); return t.ground(at, h ? this.put(h.point.clone()).y : k._plantG0 || 0); }; }
-    k._viewTop = (this.info.n * this.info.h) + (this.info.n - 1) * this.gap;
+    k._viewTop = levelY(this.info, this.info.n) - this.base + (this.info.n - 1) * this.gap;
     this.t0 = k._withoutMotion() ? null : performance.now(); this.from = 0; this.goal = 1; if (this.t0 == null) this.e = 1;
     this.look();
   }
@@ -149,7 +152,7 @@ export class Apart {
   where(o) { return floorsOf(o, this.info, this.reach, this.upstairs.get(o)); }
   /** The layer outside keeps everything around the house and is cut by the StoreyClip; the others are what lies within the house between two heights. */
   cut(i) {
-    const p = this.planes, { h } = this.info, [x0, z0, x1, z1] = this.reach, b = this.base, w = i !== this.outside ? [-(b + i * h - LOW), b + (i + 1) * h - LOW, -x0, x1, -z0, z1] : [FAR, FAR, FAR, FAR, FAR, FAR];
+    const p = this.planes, [x0, z0, x1, z1] = this.reach, w = i !== this.outside ? [-(levelY(this.info, i) - LOW), levelY(this.info, i + 1) - LOW, -x0, x1, -z0, z1] : [FAR, FAR, FAR, FAR, FAR, FAR];
     for (let j = 0; j < 6; j++) p[j].constant = w[j];
   }
   eye(cam, i) { const c = (this.eyes[i] ||= cam.clone()); c.copy(cam, false); c.position.sub(this.move(i)); c.updateMatrixWorld(); return c; }
@@ -178,9 +181,9 @@ export class Apart {
 
   // ---- the view ----
   ground(i) { return reachOf((this.k._room || []).filter((r) => (r.storey || 0) === i)) || this.reach; }
-  corners(i, y = 0, [x0, z0, x1, z1] = this.reach) { const b = i * (this.info.h + this.gap) + y; return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new V(x, b, z)); }
+  corners(i, y = 0, [x0, z0, x1, z1] = this.reach) { const b = levelY(this.info, i) - this.base + i * this.gap + y; return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new V(x, b, z)); }
   /** The corners of what is to be seen, where it is seen when everything is apart. */
-  outline() { return Array.from({ length: this.info.n }, (_, i) => [...this.corners(i, 0, this.ground(i)), ...this.corners(i, this.info.h * WALL, this.ground(i))]).flat(); }
+  outline() { return Array.from({ length: this.info.n }, (_, i) => [...this.corners(i, 0, this.ground(i)), ...this.corners(i, tall(this.info, i) * WALL, this.ground(i))]).flat(); }
   /** The whole stack, free from the buttons to the left, above and below. */
   look(silent) {
     const k = this.k, W = k._canvas.clientWidth || 1000, H = k._canvas.clientHeight || 700, cam = k._cam.clone(), tan = Math.tan((cam.fov * Math.PI) / 360);
@@ -205,7 +208,7 @@ export class Apart {
     for (const m of [k._needles, ...((k._fn && k._fn.activeOnes && k._fn.activeOnes.values()) || [])]) for (const q of (m && Array.isArray(m.poster) && m.poster) || []) {
       if (!q.g || !q.g.room || !q.pos || this.raised.has(q.pos)) continue;
       const r = rooms.find((s) => s.box && q.g.room.includes(s.id) && Math.abs((s.box[0] + s.box[2]) / 2 - q.pos.x) < 0.01 && Math.abs((s.box[1] + s.box[3]) / 2 - q.pos.z) < 0.01);
-      this.raised.set(q.pos, r && r.storey ? this.base + r.storey * this.info.h + 0.4 : q.pos.y); if (r && r.storey) q.pos.y = (r.y || 0) + 0.4;
+      this.raised.set(q.pos, r && r.storey ? levelY(this.info, r.storey) + 0.4 : q.pos.y); if (r && r.storey) q.pos.y = (r.y || 0) + 0.4;
     }
   }
   signs() {

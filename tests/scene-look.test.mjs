@@ -240,3 +240,19 @@ test('lines that are cut in different ways are not put in the same set', () => {
   const scen = new THREE.Scene(), cut = [new THREE.Plane()], line = (planes) => { const o = new THREE.Mesh(), l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)), new THREE.LineBasicMaterial({ clippingPlanes: planes })); o.add(l); scen.add(o); return l; };
   const j = new JoinedLines([line(null), line(null), line(cut), line(cut), line([])]); assert.deepEqual(j.sets.map((q) => q.it.length), [2, 2]); j.off();
 });
+
+// ---- the strongest light ----
+/** How much of its own colour a light keeps in a look: the line of the step, worked out. */
+async function kept(look, color, exposure = 1.43) {
+  const { gradeOf } = await import(W + 'fn/scene-look.js'), o = neutral(color, exposure), line = /float keep = ([^;]+);/.exec(gradeOf(LOOKS[look]))[1], v = ([r, g, b]) => ({ r, g, b });
+  const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return new Function('o', 'color', 'hi', 'lo', 'toneMappingExposure', 'smoothstep', 'step', 'max', 'min', `return ${line};`)(v(o), v(color), Math.max(...o), Math.min(...o), exposure, smoothstep, (e, x) => (x < e ? 0 : 1), Math.max, Math.min);
+}
+test('right under a lamp, where the light is bleached to white, it is still light in every dark theme', async () => {
+  for (const look of ['focus', 'neon', 'sketch-dark', 'aurora', 'terracotta-dark', 'birch-dark']) {
+    let last = 0; for (const n of [1, 2, 4, 8, 16, 32, 64]) { const k = await kept(look, [n, 0.75 * n, 0.55 * n]); assert.ok(k > last - 0.25, `${look}: ${n} times the light keeps ${k}, less than ${last}`); last = Math.max(last, k); }
+    assert.ok(last > 0.95 && await kept(look, [30, 22, 16]) > 0.95, look);
+    for (const grey of [0.05, 0.3, 1, 1.6]) assert.ok(await kept(look, [grey, grey, grey]) < 0.1, `${look}: a grey wall and snow take the colours of the theme (${grey})`);
+  }
+  for (const look of ['gold', 'terracotta', 'birch']) assert.ok(await kept(look, [30, 30, 30]) < 0.05, `${look} is light there already`);
+});

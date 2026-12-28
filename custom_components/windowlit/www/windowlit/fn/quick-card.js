@@ -20,7 +20,7 @@ import { carAt, carAsks, carLayers } from "./quick-car.js";
 import { OUTSIDE, outsideLayers, outsideDots, outsideSpots } from "./quick-outside.js";
 import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
-import { edgeColours } from "./quick-edge.js";
+import { edgeColours, edgeFade } from "./quick-edge.js";
 import { Changes, of, classed, any, structure, named, inArea } from "./quick-changes.js";
 import { Gather } from "./gather.js";
 import { quietOf } from "./quiet-sensors.js";
@@ -33,7 +33,7 @@ import * as RS from "./quick-room-sheet.js";
 import { roomLight, OwnRooms } from "./room-picture.js";
 import { readVacuumMaps } from "./room-facts.js";
 import { dayLayers, leastLight } from "./quick-daylight.js";
-import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, hasLitDot, litEdge, strengthOf, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
+import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, hasLitDot, litEdge, pctOf, strengthOf, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, dom, nameLabel, large, OPENING, ALARM } from "./home-status.js";
 export { fastStatus };
@@ -232,7 +232,8 @@ export function roomMode(h, room, width, a, mode, C) {
     const own = Array.isArray(r.area) && r.area.length > 2 ? r.area : r.poly, xs = own.map((p) => p[0]), ys = own.map((p) => p[1]), sp = (v) => Math.max(...v) - Math.min(...v);
     const fits = sp(xs) * width >= PRESS_PX && sp(ys) * width / a >= PRESS_PX;
     const lit = ml[ri].filter((e) => LAMP_ITEM_ON(h.states[e]));
-    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: ml[ri], active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), open: roomOpen(h, roomArea(h, r.light)), tv: (r.tv || []).map((v) => ({ line: v.line, top: v.top, on: tvOn(h, v.player) })), box: r.box || null, lamps: (r.lamps || []).map((l) => (l && asLight(h, l.entity) !== l.entity ? { ...l, entity: asLight(h, l.entity) } : l)), turnedOn: lit.length > 0, level: roomLevel(h, lit), e: lit[0] || r.light[0] || "", surface: fits || own !== r.poly ? r.surface : 0, tight: !fits,
+    // pct: the light is drawn lamp by lamp, so a weaker lamp that is dimmed makes the room another one too (the level is that of the strongest)
+    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: ml[ri], active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), open: roomOpen(h, roomArea(h, r.light)), tv: (r.tv || []).map((v) => ({ line: v.line, top: v.top, on: tvOn(h, v.player) })), box: r.box || null, lamps: (r.lamps || []).map((l) => (l && asLight(h, l.entity) !== l.entity ? { ...l, entity: asLight(h, l.entity) } : l)), turnedOn: lit.length > 0, level: roomLevel(h, lit), pct: ml[ri].map((e) => pctOf(h.states[e])).join(), e: lit[0] || r.light[0] || "", surface: fits || own !== r.poly ? r.surface : 0, tight: !fits,
       middle: r.middle || [xs, ys].map((v) => v.reduce((a, b) => a + b) / v.length), poly: ptsText(r.poly), area: own === r.poly ? "" : ptsText(own) };
   }); }), away = out.filter((r) => r.elsewhere);   // away: rooms the picture does not show
   return { evening, mode, room: out.filter((r) => !r.elsewhere).sort((a, b) => b.surface - a.surface), ...(away.length ? { elsewhere: away } : {}) };
@@ -259,6 +260,8 @@ const ARRANGE = ["", "column", "rows"], ASPECT = { "4:3": 4 / 3, "16:9": 16 / 9,
 const frame = (ai, ab, fit) => { const wide = ab > ai === (fit === "cover"), k = wide ? ab / ai : ai / ab; return wide ? { ox: 0, oy: (1 - k) / 2, w: 1, h: k } : { ox: (1 - k) / 2, oy: 0, w: k, h: 1 }; };
 // A picture with a margin round it is zoomed from the corner of the frame, as the rooms and the dots are, not from its own corner.
 const placed = (f) => `left:${f.ox * 100}%;top:${f.oy * 100}%;width:${f.w * 100}%;height:${f.h * 100}%;transform-origin:${-100 * f.ox / f.w}% ${-100 * f.oy / f.h}%;`;
+/** What the rooms take up of the picture. */
+const roomsBox = (L) => { const b = L.room.map((r) => inPicture(r).box).filter((q) => Array.isArray(q) && q.length === 4); return b.length ? [0, 1].map((i) => Math.min(...b.map((q) => q[i]))).concat([2, 3].map((i) => Math.max(...b.map((q) => q[i])))) : null; };
 const put = new WeakMap();   // room -> where it lies in the frame: the same as long as the room and the frame are
 function framed(L, ai, ab, fit, ins = [0, 0], best = null) {
   const [it, ib] = ins, kk = 1 - it - ib, fr = (fi) => { const f = frame(ai, ab / kk, fi); return { ...f, oy: it + f.oy * kk, h: f.h * kk }; };
@@ -345,7 +348,7 @@ class SgQuickCard extends HTMLElement {
   set hass(h) {
     if (!this._c && this._given) { this._held = h; return; }
     if (this._gathered.later(h)) return;
-    this._h = h;
+    this._h = h; if (this._many) this._many.update();
     if (statusProblem(h)) { this._draw(); return; }
     if (this._area === undefined && h && h.callWS) { this._area = null; areaInfo(h).then((i) => { if (i) { this._area = i; this._sig = ""; if (this._c) { this._build(); this._draw(); } } }); }
     const w = wanted(h); if (w !== this._want) { this._want = w; loadLanguage(h).then(() => { if (this._speak()) this._draw(); }); }
@@ -589,7 +592,7 @@ class SgQuickCard extends HTMLElement {
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     const lift = L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none"; if (this.style.getPropertyValue("--sg-lyft") !== lift) this.style.setProperty("--sg-lyft", lift);
     const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L, this._outsideIn(fr.f)); else if (pk && this._h && !mi.hide.includes("lamp_dots")) pieces(pk, dotList(this._h, [...L.room, ...this._outsideIn(fr.f)]));
-    b.classList.add("rum2"); this._zApply(); const lj = b.querySelector(".ljus"), at = (el) => { if (el._at !== rect) { el._at = rect; el.style.cssText = rect; } }; if (g) { at(g); edgeColours(b, g, fr.f, lift); } if (lj) at(lj); const cl = b.querySelector(".car"); if (cl) at(cl);
+    b.classList.add("rum2"); this._zApply(); const lj = b.querySelector(".ljus"), at = (el, more = "") => { if (el._at !== rect + more) { el._at = rect + more; el.style.cssText = rect + more; } }; if (g) { at(g); edgeColours(b, g, fr.f, lift); } if (lj) at(lj, L.evening ? edgeFade(fr.f, roomsBox(L)) : ""); const cl = b.querySelector(".car"); if (cl) at(cl);
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     const seen = L.room.map(inPicture), out = outsideLayers(this._h, this._outside, (m) => esc(base(m))), bare = mi.hide.includes("lamp_dots"), edge = litEdge(pl && !bare ? seen.filter((r) => !hasLitDot(this._h, r)) : seen, bare ? outsideSpots(this._h, this._outside) : []);   // in the plan the dot of the lamp says it, and a line only round a room without such a dot
     if (lj) pieces(lj, (!L.evening ? dayLayers(this._h, seen, this._fa, (which, css) => { const x = which === "lit" ? P + "-kvall-pa" : f; return `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="${css}">`; }, (r) => esc(base(r.mask)), f.endsWith("-sno"), out) : leastLight(seen, this._fa, true).concat(seen.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
@@ -820,7 +823,12 @@ class SgQuickCard extends HTMLElement {
   get rooms() { return this._every(); }
   /** Those of the picture and those it does not show. The same list as long as they are the same: the dashboard asks for it often. */
   _every(L = this._L) { if (!L) return null; if (!L.elsewhere) return L.room; const w = this._everyOf; return (w && w.of === L ? w : (this._everyOf = { of: L, list: [...L.room, ...L.elsewhere] })).list; }
-  get sheetOpen() { return !!this._sheet; }
+  get sheetOpen() { return !!this._sheet || !!this._many; }
+  /** "Play in more rooms", the same sheet as in the 3D view and on Home. The room sheet gives way to it. */
+  _manyRooms(ent) {
+    return import("./play-rooms.js").then((m) => { if (this._many) return; if (this._sheet) this._sheetAct("close"); return m.openFrom(this.shadowRoot, ent, { hass: () => this._h, rules: () => this._rules(), lost: () => !!this._h && this._h.connected === false, no: (text) => this._receipt(text, true), opened: (s) => { this._many = s; }, closed: () => { this._many = null; } }); })
+      .catch((err) => { console.error("windowlit quick card:", err); this._more(ent); });
+  }
   /** The home has neither pictures nor a drawing: there is nothing to show yet. */
   get empty() { return !!this._noPic && !this._L; }
   roomImage(lit) { const f = this._px + (lit ? "-kvall-pa" : "-kvall-av"); return this._room && this._fa && !this._noPic && hasPicture(this._sdNow, f) ? { fa: this._fa, src: this._base(f + "-960.webp") } : null; }
@@ -874,6 +882,7 @@ class SgQuickCard extends HTMLElement {
   }
   _sheetAct(a, d) {
     const h = this._h, r = this._L && this._every().find((x) => x.id === (this._sheet || {}).id);
+    if (a === "close" && this._many) return this._many.close(); if (a === "rooms") return this._manyRooms(d.e);
     if (a === "close") { this._sheet = null; this._lbBusy = false; this._sig = ""; this._draw(); return this._giveBack(); }
     if (this._sheet && this._sheet.q) { const q = this._sheet.q; this._sheet.q = null; this._sig = ""; if (a === "qyes" || a === "qno") { this._draw(); this._sheetFocus(q.sel); if (a === "qyes" && moved(this._h, q)) return this._receipt(t(this._h, "It has changed since the question was asked. Nothing was sent."), true); return a === "qyes" ? q.go() : undefined; } }
     if (a === "more") { if (this._roomNow()) this._sheetAct("close"); return this._more(d.e); }   // the new sheet lies above everything, also above the dialog

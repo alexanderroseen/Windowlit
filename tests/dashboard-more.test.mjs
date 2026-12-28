@@ -26,6 +26,12 @@ test('empty rows and empty groups are left out, and a broken setting does not br
   assert.deepEqual(M.groupsOf(h, {}), []); assert.match(M.moreHtml(h, [], 0, NOW), /nothing to show here yet/);
 });
 
+test('a long group is one line that opens, and a row in it that needs someone is shown all the same', () => {
+  const h = home({ 'lock.a': 'unavailable' }), many = Array.from({ length: M.LONG }, (_, i) => ({ name: 'Page ' + i, path: 'p' + i })), g = M.groupsOf(h, { groups: [{ title: 'Short', rows: many }, { title: 'Long', rows: [...many.map((r) => ({ ...r, name: 'Old ' + r.name })), { name: 'Lock', path: 'l', state: 'security', entity: 'lock.a' }] }] });
+  const shut = M.moreHtml(h, g, 0, NOW, undefined, new Set()), open = M.moreHtml(h, g, 0, NOW, undefined, new Set(['Long'])); assert.match(shut, />Page 7</); assert.doesNotMatch(shut, /Old Page/); assert.match(shut, new RegExp(`data-fold="Long" aria-expanded="false"><b>Long</b><span>${M.LONG + 1} rows`)); assert.match(shut, /data-r="1\.8"/, 'the lock does not answer');
+  assert.match(open, /Old Page 0/); assert.match(open, /aria-expanded="true"/); assert.doesNotMatch(M.moreHtml(h, g, 0, NOW), /data-fold/);
+});
+
 test('without the setting the rows come from the home, grouped, and only those it has', () => {
   const h = home({ 'lock.a': 'locked', 'binary_sensor.d': door('off'), 'camera.a': 'idle', 'camera.b': 'streaming', 'vacuum.v': 'docked', 'plant.p': 'ok', 'todo.home': '2', 'todo.shop': '14', 'media_player.k': S('playing', { friendly_name: 'Kitchen' }), 'light.y': 'on', 'lawn_mower.m': 'docked', 'event.bell': S(AT, { device_class: 'doorbell' }), 'camera.hid': 'idle', 'sensor.cpu': '4' },
     { entities: { 'camera.hid': { hidden: true }, 'todo.shop': { platform: 'shopping_list' }, 'light.y': { area_id: 'yard' } }, areas: { yard: { area_id: 'yard', name: 'Garden' } } });

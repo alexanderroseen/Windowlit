@@ -38,7 +38,7 @@ export class Inside {
     const k = this.k;
     if (!turnedOn) { if (this.roof) { k._scen.remove(this.roof); this.roof.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.roofMat.dispose(); this.roof = null; } return; }
     if (this.roof) return;
-    const h = (k._data.ceilHeight || 2.4) - 0.005;
+    const over = (r) => (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.4) - 0.005;
     this.roofMat = new THREE.MeshLambertMaterial({ color: 0xf2f0ea, side: THREE.DoubleSide });
     this.roof = new THREE.Group(); this.roof.name = "ga_innertak";
     for (const r of k._room || []) {
@@ -51,7 +51,7 @@ export class Inside {
         continue;
       }
       const [x1, z1, x2, z2] = r.box, m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), this.roofMat);
-      m.rotation.x = Math.PI / 2; m.position.set((x1 + x2) / 2, h, (z1 + z2) / 2); m.receiveShadow = false; m.castShadow = false; m.userData = { room: r };
+      m.rotation.x = Math.PI / 2; m.position.set((x1 + x2) / 2, over(r), (z1 + z2) / 2); m.receiveShadow = false; m.castShadow = false; m.userData = { room: r };
       this.roof.add(m);
     }
     k._scen.add(this.roof);

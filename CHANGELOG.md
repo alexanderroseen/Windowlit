@@ -1,5 +1,36 @@
 # Windowlit changelog
 
+## 1.0.5
+
+- A house opened as one `.glb` file keeps its upper floors when the file has a large plot of land in it too. Before, they could be missing. The steps of a stair in it are no longer drawn as walls.
+- **Play in more rooms** in the player, on Home and in the quick card shows every room with a tick and a volume of its own, and a volume for all that keeps the difference between them. Google Cast speakers play together in the groups you have made in the Google Home app, and the sheet shows how one is made.
+- Dim a lamp that is not the strongest one lit in its room, and the picture in the quick card follows at once. Before, it could keep the old light until something else changed.
+- A lamp that is drawn in a room but stands in no list, like the light behind a television, has its own place in the pictures. Before, it lit the whole room when it was on. Draw the pictures again to see it.
+- The light of the lamps outside goes out softly where the picture of the home ends. Before, it could stop at a straight line.
+- **Drawing with measures**: the names of the rooms are in your language on paper too, as on the screen.
+- In the dark themes a surface close to a lamp is light where the light is strongest. Before, it could have a grey spot there, like the roof of a car in a lit garage. Draw the pictures again to see it.
+- **Ground lights** and **Outdoor spotlights** that are given a shape of their own stand one by one. Before, they turned into bulbs on a cord. Attached to the edge of a deck, ground lights sit in the edge and shine outwards.
+- A deck from the furniture catalogue counts as a deck for lamps: a string can be attached to its edge, drawn along it and go round it. Before, only a deck from the drawing did, unless it came with the house file.
+- The estimated light of a string, a strip or a row of ground lights says what kind of lamp it is, and no longer "wall lantern".
+- **Rooms** on the dashboard is shorter: under **The air in the rooms** those that need fresh air, or whose sensor does not respond, are shown, and the good ones are one line that opens.
+- A group of more than eight rows under **More** on the dashboard is one line that opens. A row in it that needs you is always shown.
+- **Settings → Screensaver** begins with the screensaver itself, and its rows say how much is shown. What the 3D card does on a wall tablet and the name used by automations are rows of their own below it.
+- **Settings → Advanced** has the tools you can hide in one row that says how many are shown.
+- A thing you drag out of the catalogue with a finger stays where it is when a second finger touches the screen. Before, it jumped back to the middle of the home. It also stops a little beyond the plot, and no longer far away at the horizon.
+- After you have dragged a thing in the picture, the arrow keys move it at once. Before, the panel took the keyboard.
+- **More → Settings** on the dashboard: **Colours** looks like a row that opens and stays open while you choose, and the name of the screen has a field that is easy to press.
+- New: the **Home binder** under **Plan → File and export**. Write down the paint of a room, the filter of a heat pump, where a manual is kept, how long a warranty lasts and when a service is due, and see what is coming up. It is kept in your Home Assistant.
+- **Emergency sheet**: the numbers under the drawing stand in order, the rooms have their names in your language, also in the alert about a water leak, and a number no longer covers the name of a room or stands in the room beside its own when there is a place for it.
+- The symbols of the cameras can be hidden under **Settings → Appearance → 3D labels**, all of them or one at a time.
+- The example homes follow the clock, the season and the place: it is dark in the evening and cold in January, and the weather, the thermometer outside, the forecast and the solar panels say the same. Before, the sun stood high at midnight in December.
+- In a home that measures in miles, the drawing tool, the furniture catalogue, the lamps and the measures in the 3D card are in feet and inches. Write 12' 6", 12.5 or 3.8 m, as you like. The grid of the drawing goes in half feet there.
+- Each floor can have its own ceiling height: **Ceiling height on each floor (m)** under **Floors** in the drawing tool. The floors above, the stairs, the roof and what you have furnished go with it.
+- In a room that is open to the floor above, a window can go on up to the ceiling there.
+- **On without motion** no longer warns about a room where no motion lights the lamps, in a home where motion does so in other rooms.
+- **Are the lights right?** no longer asks for the shape of a group of lamps, like one made for a dimmer.
+- The snow in the screensaver falls again. Since 1.0.3 it could stand still on a tablet.
+- Windowlit makes its folders for pictures in the media folder of Home Assistant by itself. Before, a new home on an older version of Home Assistant could not save the pictures of the quick card, of a person or of a drawing.
+
 ## 1.0.4
 
 - The plan in the quick card and the dashboard has a dot for every lamp: filled when it is on, a ring when it is off or not responding. The line round lit rooms is gone where the dots say it. The name and the temperature of a room are one sign, which never lies on a dot. **Lamps as dots** and **Signs on the rooms** turn them off, in the settings of the card and of the dashboard.

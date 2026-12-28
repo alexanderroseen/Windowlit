@@ -24,6 +24,8 @@ demo:
 | `villa-1-storey` | Single-storey house with a deck, a garden, a garage and a shed |
 | `show-home` | The house in the pictures of these guides: two storeys, with a garage, a deck and a garden, furnished in every room and with the most devices |
 
+A demo home follows the clock, the season and the place of your Home Assistant: it is dark in the evening and winter in January, or in July south of the equator. The weather, the thermometer outside and the solar panels say the same. The weather is made up, and not the forecast where you live.
+
 The things in a demo home have names in your language. `villa-1-storey` and `show-home` stand in a street with neighbours: choose **Layers → With the neighbourhood**.
 
 You can also show a demo home in the sidebar: **Settings → Devices & services → Windowlit → Configure**, step **Sidebar**, **Home or data source**. Choose **Automatic** to go back.

@@ -92,3 +92,22 @@ test('a failed write does not change the snapshot or attempt another storage pat
   assert.equal(attempts, 1);
   assert.deepEqual(r.records, []);
 });
+
+test('the name is only a note: it follows a save, never decides the entry, and does not keep an empty one', async () => {
+  const h = home();
+  await (await readBinder(h)).save('room', 'r1', { filter: 'F7' }, ' Old\nkitchen ');
+  assert.deepEqual((await readBinder(h)).get('room', 'r1'), { kind: 'room', id: 'r1', name: 'Old kitchen', filter: 'F7' });
+  await (await readBinder(h)).save('room', 'r1', { manual: 'Shelf' }, 'Kitchen');
+  assert.equal((await readBinder(h)).get('room', 'r1').name, 'Kitchen');
+  await (await readBinder(h)).save('room', 'r1', { manual: null, filter: null }, 'Kitchen');
+  assert.deepEqual((await readBinder(h)).records, []);
+  await assert.rejects(readBinder(home({ schema: 1, records: [{ kind: 'room', id: 'a', name: 'Only a name' }] })), TypeError);
+});
+
+test('each house has a binder of its own under the key it is given', async () => {
+  const asked = [], h = { user: { is_admin: true }, connection: {}, async callWS(m) { asked.push([m.type, m.key]); return { version: '1', exists: false }; } };
+  await (await readBinder(h, 'sg_home_binder__cottage')).save('room', 'a', { filter: 'F7' });
+  assert.deepEqual(asked, [['windowlit/read', 'sg_home_binder__cottage'], ['windowlit/write', 'sg_home_binder__cottage']]);
+  const { houseKey } = await import('../custom_components/windowlit/www/windowlit/datasource.js');
+  assert.equal(houseKey(BINDER_KEY, 'cottage'), 'sg_home_binder__cottage'); assert.equal(houseKey(BINDER_KEY, ''), BINDER_KEY);
+});

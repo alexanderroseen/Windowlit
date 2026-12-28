@@ -26,7 +26,7 @@ export const bedMethods = {
       return `<div class="rtpost" role="group" aria-label="${nameLabel}"><p class="rthj">${nameLabel}, ${number(Math.abs(surface(b.p)), 1)} m²</p>
         ${f(`rtbd-nl-${i}`, esc(say("{a}: name", { a: nameLabel })), `bednl:${i}`, b.nameLabel)}
         ${plants}${b.plants.length < BED_MAX.plants ? `<button type="button" class="rtk" data-kr="outdoor:bedplus:${i}">${esc(say("Add plant in {a}", { a: nameLabel.toLowerCase() }))}</button>` : ""}
-        <details class="rthorn"${this.fold(`p-${b.id}`)}><summary>Corners</summary><textarea id="rtbd-p-${i}" aria-label="${esc(say("{a}: corners", { a: nameLabel }))}" data-ute="bedp:${i}" rows="3">${esc(cornerText(b.p))}</textarea></details>
+        <details class="rthorn"${this.fold(`p-${b.id}`)}><summary>Corners</summary><textarea id="rtbd-p-${i}" data-unit="points" aria-label="${esc(say("{a}: corners", { a: nameLabel }))}" data-ute="bedp:${i}" rows="3">${esc(cornerText(b.p))}</textarea></details>
         <button type="button" class="rtk" data-kr="outdoor:bedaway:${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
   },

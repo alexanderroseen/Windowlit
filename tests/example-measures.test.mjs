@@ -21,7 +21,7 @@ const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why || ''} $
 
 test('in the United States every temperature, wind and pressure is counted, not only its sign', async () => {
   for (const n of HOMES) {
-    const { h } = await at(LANDS.US, n), { h: was } = await at(null, n); let temps = 0; assert.equal(U.tempUnit(h), '°F'); assert.equal(U.windUnit(h), 'mph');
+    const { h } = await at(LANDS.US, n), { h: was } = await at({ ...LANDS.US, unit_system: metric }, n); let temps = 0; assert.equal(U.tempUnit(h), '°F'); assert.equal(U.windUnit(h), 'mph');
     for (const [id, s] of Object.entries(h.states)) {
       const a = s.attributes, b = was.states[id].attributes; assert.ok(!/°C|km\/h|hPa/.test(JSON.stringify(a)), `${n} ${id} ${JSON.stringify(a)}`);
       if (b.unit_of_measurement === '°C') { temps++; assert.equal(a.unit_of_measurement, '°F'); near(Number(s.state), Number(was.states[id].state) * 1.8 + 32, 0.051, id); }
@@ -29,14 +29,15 @@ test('in the United States every temperature, wind and pressure is counted, not 
     }
     assert.ok(temps >= 3, n);
   }
-  const w = (await at(LANDS.US)).h.states['weather.demo_home'].attributes; assert.deepEqual([w.temperature, w.temperature_unit, w.wind_speed, w.wind_speed_unit, w.pressure, w.pressure_unit], [63, '°F', 6.8, 'mph', 30, 'inHg']);
+  const w = (await at(LANDS.US)).h.states['weather.demo_home'].attributes, c = (await at({ ...LANDS.US, unit_system: metric })).h.states['weather.demo_home'].attributes; assert.deepEqual([c.temperature_unit, c.wind_speed_unit, c.pressure_unit, w.temperature_unit, w.wind_speed_unit, w.pressure_unit], ['°C', 'km/h', 'hPa', '°F', 'mph', 'inHg']);
+  assert.equal(w.temperature, Math.round(c.temperature * 1.8 + 32)); near(w.wind_speed, c.wind_speed / 1.609, 0.06); near(w.pressure, c.pressure * 0.02953, 0.006); assert.deepEqual([w.humidity, w.wind_bearing, w.cloud_coverage], [c.humidity, c.wind_bearing, c.cloud_coverage]);
 });
 
 test('a thermostat is turned in the unit of the home, and the weather of yesterday is told in it', async () => {
   const { s, h } = await at(LANDS.US), id = 'climate.demo_living_room_heat_pump'; assert.equal(h.states[id].attributes.temperature, 72);
   await h.callService('climate', 'set_temperature', { entity_id: id, temperature: 68 }); assert.equal(s.hass.states[id].attributes.temperature, 68); assert.equal(s.hass.states[id].attributes.hvac_action, 'idle');
   const log = async (home) => { const { h } = await at(home); return (await h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 864e5).toISOString(), entity_ids: ['weather.demo_home'], no_attributes: false }))['weather.demo_home'].map((x) => [x.s, x.a.temperature, x.a.wind_speed]); };
-  const us = await log(LANDS.US), se = await log(LANDS.SE); assert.deepEqual(us.map((x) => x[0]), se.map((x) => x[0]), 'no snow for being told in °F'); assert.ok(us.every((x) => x[1] === 63 && x[2] === 7.5)); assert.ok(se.every((x) => x[1] === 17 && x[2] === 12));
+  const us = await log(LANDS.US), c = await log({ ...LANDS.US, unit_system: metric }); assert.ok(us.length >= 24); assert.deepEqual(us.map((x) => x[0]), c.map((x) => x[0]), 'no snow for being told in °F'); us.forEach((x, i) => { assert.equal(x[1], Math.round(c[i][1] * 1.8 + 32)); near(x[2], c[i][2] / 1.609, 0.06); });
 });
 
 test('electricity costs what it does in the money of the home, in every hour and in the history, and EUR in money nobody has a price for', async () => {
@@ -52,13 +53,17 @@ test('electricity costs what it does in the money of the home, in every hour and
   for (const [m, r] of Object.entries(rate)) { assert.equal(D.moneyOf({ currency: m }), m); const eur = D.priceIn(m, 0.18) / r; assert.ok(eur > 0.06 && eur < 0.36, `${m} ${eur}`); }
 });
 
-test('Sweden is as it was: the same numbers and units in every example home, but for kronor and the sun over the roof', async () => {
+test('Sweden is as it was: the same numbers and units in every example home, but for kronor, the sun over the roof and the weather 80 km away', async () => {
   for (const n of HOMES) for (const language of ['sv', 'en']) {
     const { h } = await at(LANDS.SE, n, NOON, language), { h: was } = await at(null, n, NOON, language), sun = Object.keys(was.states).filter((e) => /solar_power|battery_level|battery_power|grid_power/.test(e));
     assert.deepEqual(Object.keys(h.states), Object.keys(was.states));
     for (const id of Object.keys(was.states)) {
       const strip = (s) => ({ ...s, last_changed: 0, last_updated: 0, attributes: { ...s.attributes } }), a = strip(h.states[id]), b = strip(was.states[id]); if (id === 'sensor.demo_electricity_price') continue;
-      if (sun.includes(id)) { near(Number(a.state), Number(b.state), 150, id); assert.deepEqual(a.attributes, b.attributes); } else assert.deepEqual(a, b, id);
+      if (sun.includes(id)) { near(Number(a.state), Number(b.state), 150, id); assert.deepEqual(a.attributes, b.attributes); }
+      else if (id === 'sun.sun') { assert.equal(a.state, b.state); near(a.attributes.elevation, b.attributes.elevation, 1.5); near(a.attributes.azimuth, b.attributes.azimuth, 8); }
+      else if (id === 'sensor.demo_outdoor_temperature') { near(Number(a.state), Number(b.state), 0.8); assert.deepEqual(a.attributes, b.attributes); }
+      else if (id === 'weather.demo_home') { near(a.attributes.temperature, b.attributes.temperature, 0.8); near(a.attributes.humidity, b.attributes.humidity, 2); assert.deepEqual({ ...a, attributes: { ...a.attributes, temperature: 0, humidity: 0 } }, { ...b, attributes: { ...b.attributes, temperature: 0, humidity: 0 } }); }
+      else assert.deepEqual(a, b, id);
     }
     assert.equal(U.tempUnit(h), '°C'); assert.equal(U.windUnit(h), 'm/s'); assert.equal(U.south(h), false); assert.equal(h.config.country, 'SE');
   }
@@ -66,20 +71,21 @@ test('Sweden is as it was: the same numbers and units in every example home, but
 
 test('Great Britain reads °C and pounds, as Home Assistant gives them there', async () => {
   const { h } = await at(LANDS.GB); assert.equal(U.tempUnit(h), '°C'); assert.equal(h.states['sensor.demo_kitchen_temperature'].state, '22.0'); assert.equal(h.states['weather.demo_home'].attributes.wind_speed_unit, 'km/h'); assert.equal(h.config.currency, 'GBP');
-  const mph = (await at({ ...LANDS.GB, unit_system: { ...metric, wind_speed: 'mph' } })).h.states['weather.demo_home'].attributes; assert.deepEqual([mph.wind_speed, mph.wind_speed_unit, mph.temperature], [6.8, 'mph', 17]);
+  const kmh = h.states['weather.demo_home'].attributes, mph = (await at({ ...LANDS.GB, unit_system: { ...metric, wind_speed: 'mph' } })).h.states['weather.demo_home'].attributes; assert.deepEqual([mph.wind_speed_unit, mph.temperature, mph.temperature_unit], ['mph', kmh.temperature, '°C']); near(mph.wind_speed, kmh.wind_speed / 1.609, 0.06);
 });
 
 const house = async (s) => { const c = s.hass.config || {}; return buildHouseEverything(await s.readOut('sg_planritning'), { lat: c.latitude, lon: c.longitude, neighbourhood: await s.readOut('sg_grannskap') }); };
 test('July in Melbourne is winter: a low sun in the north, short days, winter for the lawn, and little from the solar panels', async () => {
+  const noon = (land, month) => Date.UTC(2026, month, 15, 12) - LANDS[land].longitude / 15 * 36e5;   // the middle of the day there
   const seen = {}; for (const land of ['AU', 'SE', 'US']) {
-    const { s, h } = await at(LANDS[land]), data = await house(s), g = sunGeo(data, h); near(g.lat, LANDS[land].latitude, 0.051); near(g.lon, LANDS[land].longitude, 0.051);
+    const { s, h } = await at(LANDS[land], 'show-home', noon(land, 6)), data = await house(s), g = sunGeo(data, h); near(g.lat, LANDS[land].latitude, 0.051); near(g.lon, LANDS[land].longitude, 0.051);
     let top = { elev: -90 }; for (let m = 0; m < 1440; m += 5) { const p = sunMode(new Date(Date.UTC(2026, 6, 15, 0, m)), g.lat, g.lon); if (p.elev > top.elev) top = p; }
     const light = [...Array(288).keys()].filter((i) => sunMode(new Date(Date.UTC(2026, 6, 15, 0, i * 5)), g.lat, g.lon).elev > -0.833).length / 12;
     seen[land] = { top, light, south: U.south(h, data), month: U.northMonth(h, data, 7), watts: Number(h.states['sensor.demo_solar_power'].state), rest: U.mowRest(h, null, data, new Date(2026, 6, 15)) };
   }
   const { AU, SE, US } = seen; near(AU.top.elev, 90 - 37.8 - 21.5, 1); assert.ok(AU.top.az < 10 || AU.top.az > 350, 'in the north'); near(SE.top.az, 180, 3); near(US.top.az, 180, 3); assert.ok(AU.light < 10.2 && SE.light > 17);
   assert.deepEqual([AU.south, AU.month, AU.rest], [true, 1, true]); assert.deepEqual([SE.south, SE.month, SE.rest], [false, 7, false]); assert.ok(AU.watts > 500 && AU.watts < SE.watts * 0.7, `${AU.watts} ${SE.watts}`);
-  const { h } = await at(LANDS.AU, 'show-home', new Date(2026, 0, 15, 12, 20).getTime()), { h: se } = await at(LANDS.SE, 'show-home', new Date(2026, 0, 15, 12, 20).getTime()); assert.ok(Number(h.states['sensor.demo_solar_power'].state) > 4 * Number(se.states['sensor.demo_solar_power'].state), 'and January is summer');
+  const { h } = await at(LANDS.AU, 'show-home', noon('AU', 0)), { h: se } = await at(LANDS.SE, 'show-home', noon('SE', 0)); assert.ok(Number(h.states['sensor.demo_solar_power'].state) > 4 * Number(se.states['sensor.demo_solar_power'].state), 'and January is summer');
   const flat = await at(LANDS.AU, 'flat-2-rooms'); assert.equal(U.south(flat.h, await house(flat.s)), true, 'a flat without a street as well'); assert.ok(sunFullDay(new Date(NOON), -37.8, 145).max < 35);
 });
 

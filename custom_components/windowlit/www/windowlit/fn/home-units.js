@@ -63,6 +63,10 @@ export const windHome = (h, ms) => { const u = windUnit(h); return u === "km/h" 
 /** A text that says m/s, for this home. */
 export const windWords = (h, text) => { const u = windUnit(h); return u === "m/s" ? text : String(text).replaceAll("m/s", u); };
 
+// ---------- lengths ----------
+/** A home that measures in miles has its rooms in feet and inches. The code counts in metres everywhere: feet.js turns what is shown and written, dimensions.js what is on paper. */
+export const inMiles = (h) => h?.config?.unit_system?.length === "mi";
+
 // ---------- the seasons ----------
 /** Is the home south of the equator? The place in the drawing goes before the one in Home Assistant, as for the sun. Without a place: no. */
 export function south(h, data) { const g = data?.surroundings?.geo, own = Number.isFinite(g?.lat) && Number.isFinite(g?.lon); return (own ? g.lat : NUM(h?.config?.latitude)) < 0; }

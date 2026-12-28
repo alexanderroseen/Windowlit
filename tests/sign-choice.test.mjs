@@ -62,7 +62,14 @@ test('a tap saves, changes the picture and says so; without room to save nothing
 });
 test('every sign of a function has a sort, and one that belongs to a thing says which', async () => {
   const src = (n) => readFile(new URL(W + 'fn/' + n, import.meta.url), 'utf8');
-  for (const [file, end] of [['energy.js', '"power", x.id)'], ['energy-lines.js', '"power", "meter")'], ['climate.js', '"indoor", id)'], ['heat.js', '"indoor", x.gr.id)'], ['weather.js', '"outdoor")'], ['robots.js', '"robots", id)'], ['bus.js', '"bus")'], ['sun.js', '"sun")'], ['thing-signs.js', '"work", id)']]) assert.ok((await src(file)).includes(end), file);
+  for (const [file, end] of [['energy.js', '"power", x.id)'], ['energy-lines.js', '"power", "meter")'], ['climate.js', '"indoor", id)'], ['heat.js', '"indoor", x.gr.id)'], ['weather.js', '"outdoor")'], ['robots.js', '"robots", id)'], ['bus.js', '"bus")'], ['sun.js', '"sun")'], ['thing-signs.js', '"work", id)'], ['cameras.js', '"cameras", c.id)']]) assert.ok((await src(file)).includes(end), file);
   for (const file of ['energy.js', 'climate.js', 'weather.js', 'robots.js', 'bus.js', 'sun.js']) for (const line of (await src(file)).split('\n')) assert.ok(!/(?<!tagSign\()\btextSign\(\[/.test(line) && !/(?<!tagSign\()\btextSign\((rows|this)/.test(line), `${file}: ${line.trim().slice(0, 90)}`);
   assert.equal((await src('settings.js')).includes('sg_skyltar'), false, 'the choice is made in one place');
+});
+test('the symbol of a camera is hidden like any other sign, one by one or all of them, and cannot be pressed then', async () => {
+  const k = home(); k._fn.activeOnes.set('cameras', { custom: [{ id: 'camera.yard', nameLabel: 'Yard' }, { id: 'camera.door', nameLabel: 'Door' }] });
+  set(null); assert.deepEqual(signsOf(k).at(-1), { sort: 'cameras', name: 'Cameras', one: [{ id: 'camera.door', name: 'Door' }, { id: 'camera.yard', name: 'Yard' }] });
+  const a = sign('cameras', 'camera.yard'), b = sign('cameras', 'camera.door'); k._scen.add(a, b);
+  const el = element(); mount({ k, isOpen: new Set(['skylt-cameras']), status() {} }, el); el.tap('cameras:camera.yard', false); assert.deepEqual([a.visible, b.visible], [false, true]); el.tap('cameras', false); assert.equal(b.visible, false);
+  assert.match(await readFile(new URL(W + 'fn/cameras.js', import.meta.url), 'utf8'), /pickUp\(e\)[\s\S]*?!sp\.visible/); set(null);
 });

@@ -55,8 +55,8 @@ export class SignRoom {
       if (away || w < 2 || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
       if (k._view2d && h < READ && (o.userData.sort === "robots" || o.userData.sort === "pets")) { o.material.visible = false; key += `|-${o.id}`; continue; }   // the whole home as a plan: the robot itself is seen, and what it does is told when it is pressed
       key += `|${o.id},${Math.round(x)},${Math.round(y)},${Math.round(w)}`;
-      if (o.isSprite && o.userData.sort) list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: !!o.userData.stays || STAYS.has(o.userData.sort), spot: o.userData.spot });
-      else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a machine at work, a leak, a mark for something wrong: these stay where they are
+      if (o.isSprite && o.userData.sort && o.userData.sort !== "cameras") list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: !!o.userData.stays || STAYS.has(o.userData.sort), spot: o.userData.spot });
+      else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a camera, a machine at work, a leak, a mark for something wrong: these stay where they are
     }
     if (key === this.key) return; this.key = key;
     for (const s of makeRoom(list, fixed)) {

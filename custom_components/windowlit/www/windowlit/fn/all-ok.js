@@ -7,7 +7,7 @@ import { OPENING, doorType, doorRead } from "./door-type.js";
 import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf } from "./entity-names.js";
 import { robotState } from "./home-state.js";
 import { doubled, notHouse, summed } from "./house-openings.js";
-import { touchRead, touchLit, roomByMotion, touchAlways } from "./motion-control.js";
+import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName, zoneOf } from "./lang.js";
 import { dateHere } from "./home-date.js";
 import { sameDay } from "./night-hours.js";
@@ -167,8 +167,10 @@ export default {
     touchRead(k);
     for (const { l, t } of touchLit(k, S, g.minutes, clock()))
       add({ keyName: "tant:" + l, turnOff: [l], nameLabel: nm(l), ent: l, text: `${T("On without motion")}: ${nm(l)}`, heading: nm(l), modeKey: T("On without motion"), cat: [T("no motion for {d}", { d: since(new Date(t).toISOString()) }), k._touchBy && k._touchBy[l] ? T("controlled by {a}", { a: k._touchBy[l].join(", ") }) : ""].filter(Boolean).join(" · "), order: 3, roomG: (k._entRoom(l) && k._roomGroup && (k._roomGroup[k._entRoom(l)] || {}).id) || undefined });
-    for (const gr of d.roomGroups) {
-      const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn || roomByMotion(k, S, gr.light)) continue;
+    // in a home where motion lights some lamps, the others are on because somebody wants them to be: only a home without that is told about a whole room
+    const byMotion = Object.keys(k._touchControl || {}).length > 0;
+    for (const gr of byMotion ? [] : d.roomGroups) {
+      const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn) continue;
       const lit = gr.light.filter((e) => S[e] && S[e].state === "on" && !A.has(e)); if (!lit.length) continue;
       const min = Math.round((clock() - r.latest) / 60000);
       if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("On without motion")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("On without motion"), cat: T("no motion for {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} light" : "{n} lights", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });

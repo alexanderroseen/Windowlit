@@ -3,6 +3,7 @@ import { esc, number } from "../overview.js";
 import { DRAWING_COLOR as RF } from "./style.js";
 import { bodyOf, surface, ROOF_COLOUR } from "./planbuild.js";
 import { say } from "./lang.js";
+import { topCeiling } from "./storey-heights.js";
 import { edgeHtml } from "./drawer-edges.js";
 import { FLAT_UP } from "./edge-fields.js";
 import { BREAK, HIP, LOWER, brokenRoof, isBroken, isSloping, measures } from "./roof-form.js";
@@ -14,7 +15,7 @@ const COVERS = [["tiles", "Roof tiles"], ["sheet", "Sheet metal with seams"], ["
 const DELTYP = { chimney: "Chimney", skylight: "Roof window", dormer: "Dormer" };
 export const roofMethods = {
   krRoofPanel(el) {
-    const pl = this.plan, k = this.krActive(), t = this.krValues(k).roof, own = t.panels, tilt = !own && isSloping(t.form);
+    const pl = this.plan, k = this.krActive(), t = this.krValues(k).roof, own = t.panels, tilt = !own && isSloping(t.form), CH = topCeiling(this.krValues(k), pl.wallList.filter((w) => bodyOf(pl, w) === k));
     const room = pl.room.filter((r) => bodyOf(pl, r) === k), box = this.krDrawer(k), peak = Math.max(0, ...room.map((r) => r.storey));
     const floorArea = room.filter((r) => r.storey === peak).reduce((s, r) => s + Math.abs(surface(r.p)), 0);
     const M = tilt && isBroken(t.form) && box ? measures(t, box) : null, slider = (id, field, text, v, [lo, hi]) => `<label for="${id}">${esc(say(text, { n: v }))}<input type="range" id="${id}" data-krf="${field}" min="${lo}" max="${hi}" step="1" value="${v}" aria-valuetext="${esc(say("{n} degrees", { n: v }))}"></label>`;
@@ -35,8 +36,8 @@ export const roofMethods = {
       ${t.form === "flat" && !own ? `<label for="rtkup">Top of the roof above the ceiling (cm)<input id="rtkup" data-krf="up" inputmode="numeric" value="${Math.round((t.up || FLAT_UP) * 100)}" autocomplete="off"></label>` : ""}
       ${t.form !== "none" ? row("roofcover", "Covering and colour", say((COVERS.find(([v]) => v === (t.cover || "tiles")) || COVERS[0])[1]), `<label for="rtkcover">Covering<select id="rtkcover" data-krf="cover">${COVERS.map(([v, n]) => `<option value="${v}"${(t.cover || "tiles") === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label for="rtkcol">Roof colour<input type="color" style="min-height:44px" id="rtkcol" data-krf="colour" value="${esc(t.colour || ROOF_COLOUR)}"></label>`) : ""}
-      ${tilt ? row("roofknee", "Walls under the roof", t.knee == null ? "" : `${Math.round(Math.min(t.knee, this.krValues(k).ceilHeight) * 100)} cm`, `<label for="rtkw">${esc(say("Walls under the roof (cm)"))}<input id="rtkw" data-krf="knee" inputmode="numeric" value="${Math.round(Math.min(t.knee ?? 9, this.krValues(k).ceilHeight) * 100)}" aria-describedby="rtkwh" autocomplete="off"></label>
-      <p class="rthj" id="rtkwh">${esc(say("Lower than the ceiling ({n} cm) gives sloping ceilings on the top floor, as in a house with one and a half floors.", { n: Math.round(this.krValues(k).ceilHeight * 100) }))}</p>`) : ""}
+      ${tilt ? row("roofknee", "Walls under the roof", t.knee == null ? "" : `${Math.round(Math.min(t.knee, CH) * 100)} cm`, `<label for="rtkw">${esc(say("Walls under the roof (cm)"))}<input id="rtkw" data-krf="knee" inputmode="numeric" value="${Math.round(Math.min(t.knee ?? 9, CH) * 100)}" aria-describedby="rtkwh" autocomplete="off"></label>
+      <p class="rthj" id="rtkwh">${esc(say("Lower than the ceiling ({n} cm) gives sloping ceilings on the top floor, as in a house with one and a half floors.", { n: Math.round(CH * 100) }))}</p>`) : ""}
       ${t.form !== "none" ? row("roofedge", "Edge round the roof", t.edge ? `${Math.round(t.edge.h * 100)} cm` : "", edgeHtml(t)) : ""}
       ${this.krRow(k) || (uneven ? `<p class="rthj">The building is not rectangular, so the roof is laid over the whole outer rectangle. The roof works best if it is split into two buildings.</p>` : "")}
       ${(tilt || (t.form === "flat" && !own)) && box ? `<div><span id="rtkmer">More on the roof</span><div class="rtrad" role="group" aria-labelledby="rtkmer">${Object.entries(DELTYP).filter(([x]) => tilt || x !== "dormer").map(([x, n]) => `<button type="button" class="rtk" data-kr="part:${x}" aria-pressed="${this.krPart === x}">+ ${esc(say(n))}</button>`).join("")}</div>

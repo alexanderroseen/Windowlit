@@ -110,3 +110,23 @@ test("the drawing menu skips empty floors and saves the chosen emergency sheet w
     dlg.close();
   } finally { globalThis.document = old; }
 });
+
+test("the key is in number order, and a marker covers neither another one nor the name of a room", async () => {
+  const { dimensionsOf } = await at("fn/dimensions.js"), hall = WHERE.hall, near = (dx, dz) => [hall[0] + dx, hall[1], hall[2] + dz];
+  const ring = house.room.find((r) => r.id === "hall"), mid = [(ring.box[0] + ring.box[2]) / 2, 1, (ring.box[1] + ring.box[3]) / 2];
+  const { alt, svg } = emergencySheet(house, 0, equipment(card({ extinguisher: thing("fireExtinguisher", mid), panel: thing("breakerPanel", near(-0.1, 0)), tap: thing("waterMeterShutoff", near(-0.2, 0.1)) })), {});
+  assert.ok(alt.indexOf("1. ") < alt.indexOf("2. ") && alt.indexOf("2. ") < alt.indexOf("3. "), alt);
+  const marks = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="4"/g)].map((m) => [+m[1], +m[2]]).slice(0, 3); assert.equal(new Set(marks.map(String)).size, 3);
+  for (const [i, a] of marks.entries()) for (const b of marks.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) >= 8, String([a, b]));
+  const names = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)" font-weight="600">([^<]+)</g)].map((m) => [+m[1], +m[2] - m[3] * 0.35, m[4]]); assert.ok(names.length >= dimensionsOf(house, 0).rooms.length - 1);
+  for (const m of marks) for (const n of names) assert.ok(Math.hypot(m[0] - n[0], m[1] - n[1]) > 4, `${n[2]} is under a marker`);
+});
+
+test("the rooms in the key and in the leak alert have the language of the screen", async () => {
+  const L = await at("fn/lang.js"), old = globalThis.fetch, h = { language: "sv", states: {}, connection: {}, callWS: async (m) => (/data_info/.test(m.type) ? { url: "/d/", files: { "lang/sv.json": 1 } } : { language: "sv" }) };
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ Hall: "Farstu", Landing: "Trapphall" }) });
+  try {
+    await L.options(h); await L.loadLanguage(h); assert.equal(L.say("Hall"), "Farstu");
+    assert.match(emergencySheet(house, 0, equipment(card({ tap })), {}).svg, />Farstu</); assert.match((await leakDirections(card({ tap }), [leak]))[0], /Trapphall.*Farstu/);
+  } finally { globalThis.fetch = old; }
+});

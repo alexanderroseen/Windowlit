@@ -22,7 +22,11 @@ export const CSS = `
   .mer .inst .fnom{margin:8px 0 0;font-size:.9375rem;line-height:1.4;color:var(--d-dim);overflow-wrap:break-word}
   .mer .inst .fnval{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mer .inst .fnval label{font-weight:500}
   .mer .inst select{flex:1 1 12ch;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--d-edge);border-radius:12px;background:var(--d-inset);color:var(--d-text);font:inherit}
-  .mer .inst select:disabled{opacity:1;color:var(--d-dim);border-style:dashed;cursor:not-allowed}.mer .inst :is(select,input[type=checkbox]):focus-visible{outline:3px solid var(--d-main);outline-offset:2px}
+  .mer .inst input[type=text]{flex:1 1 12ch;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--d-edge);border-radius:12px;background:var(--d-inset);color:var(--d-text);font:inherit}
+  .mer .inst .fngrp{margin:0 0 16px;border-radius:20px;background:var(--d-card)}.mer .inst .fngrp>:not(summary){margin-inline:18px}.mer .inst .fngrp[open]{padding-bottom:16px}
+  .mer .inst .fngrp>summary{display:flex;align-items:center;gap:12px;min-height:52px;box-sizing:border-box;padding:6px 18px;border-radius:20px;cursor:pointer;list-style:none;font-weight:600}.mer .inst .fngrp>summary::-webkit-details-marker{display:none}.mer .inst .fngrp>summary>span{flex:1;min-width:min-content}
+  .mer .inst .fngrp>summary>small{font-weight:400;font-size:.9375rem;color:var(--d-dim);text-align:right}.mer .inst .fngrp>summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 4px 0 0;border:solid var(--d-dim);border-width:0 2px 2px 0;transform:rotate(45deg)}.mer .inst .fngrp[open]>summary::after{margin-top:5px;transform:rotate(225deg)}
+  .mer .inst select:disabled{opacity:1;color:var(--d-dim);border-style:dashed;cursor:not-allowed}.mer .inst :is(select,input,summary):focus-visible{outline:3px solid var(--d-main);outline-offset:2px}
   .mer .inst .fnrad{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0 0;cursor:pointer}.mer .inst .fnrad>span{min-width:0}.mer .inst .fnn{font-weight:500}
   .mer .inst .fnrad input{appearance:none;-webkit-appearance:none;order:2;flex:none;position:relative;box-sizing:border-box;width:46px;height:26px;margin:0 0 0 auto;border:2px solid var(--d-edge);border-radius:13px;background:var(--d-inset);cursor:pointer}
   .mer .inst .fnrad input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--d-edge)}
@@ -52,9 +56,10 @@ export class SettingsPage {
     [this.top, this.look, this.side] = [".top", ".look", ".rest"].map((s) => el.querySelector(s));
     this.side.addEventListener("change", (ev) => this.change(ev.target)); this.side.addEventListener("click", (ev) => { if (ev.target.closest("[data-rest]")) this.card.rest(); });
     // While somebody chooses a colour that part draws itself.
+    this.isOpen = new Set(); this.look.addEventListener("toggle", (ev) => { const g = ev.target.dataset.grp; if (g) this.isOpen[ev.target.open ? "add" : "delete"](g); }, true);   // each choice draws the part again
     for (const n of ["change", "click"]) this.look.addEventListener(n, () => { this.busy = true; setTimeout(() => { this.busy = false; }); }, true);
   }
-  show() { this.open = true; this.key = ""; }
+  show() { this.open = true; this.key = ""; this.isOpen.clear(); }
   close() { if (!this.open) return; this.open = false; this.done(); }
   draw(h) {
     const c = this.card, top = `<button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-settings">${esc(t(h, "Settings"))}</h1><p>${esc(t(h, "What you choose is for this screen and is kept in this browser."))}</p>`, side = restHtml(h, c);
@@ -66,7 +71,7 @@ export class SettingsPage {
   /** The choice of colours as in the 3D card. There an administrator starts with the whole home; here everybody starts with the own screen. */
   colours() {
     const card = this.card, el = document.createElement("div"); let ready = false;
-    mount({ status: (s) => { if (ready) card.say(s); }, k: {
+    mount({ isOpen: this.isOpen, status: (s) => { if (ready) card.say(s); }, k: {
       get _config() { return card.config; }, isAdmin: () => !!card.hass?.user?.is_admin,
       getAttribute: (n) => (n === "data-tema" ? (card.dataset.theme === "light" ? "bright" : "isDark") : n === "data-kvalitet" ? quality() : null),
       _others: async (key, others) => { const D = await import("../datasource.js"); return D.readAndWrite(D.haSource(() => card.hass, undefined, false), key, others); },

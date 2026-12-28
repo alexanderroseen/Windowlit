@@ -192,13 +192,25 @@ A room stays when an automation, a dashboard or your drawing uses it, and you ar
 - **Real sun**, **Season** and **Weather**. In the row **Real sun**, **Choose a day** opens [the sun of another day](#the-sun-on-a-day).
 - **Pets**: a dog or a cat, in the room or on the plot where its sensors say it is. It needs a flap, a room sensor or GPS. An administrator adds the pet and its sensors in the **Pets** row under **Check**.
 
-Signs with values are chosen in another place: **Settings → Appearance → 3D labels**. Hide a whole sort, or open it and hide one thing. A leak or a fault is always shown.
+Signs with values are chosen in another place: **Settings → Appearance → 3D labels**. Hide a whole sort, or open it and hide one thing. The symbols of the cameras are there too. A leak or a fault is always shown.
 
 **Start mode** at the bottom sets many layers at once: **Simple**, **Standard** or **Everything**. Every feature is listed in [Features](../FEATURES.md).
 
 ### Music between the rooms
 
+**Play in more rooms** in the player shows one row for each room. Tick a room, and it plays the same as the one that plays now. The button is also beside the music on Home and in the room sheet of the quick card.
+
+![Play in more rooms: one row for each room with a tick and a volume, and one volume for all](../images/play-in-more-rooms.webp)
+
+- **Everywhere:** ticks all rooms that can play along. The slider below it changes the volume in all of them and keeps the difference between them.
+- **Grey rooms:** cannot play along, and the row says why. Speakers of different makes cannot be joined with each other.
+- **The room that leads:** its row says what happens to the music in the others before you take it out.
+- **Google Cast:** speakers play in time only in a group made in the Google Home app. Such a group is shown at the top as soon as Home Assistant knows it. Tick rooms without a group, and the sheet shows how to make one.
+- **Music that starts over:** Music Assistant can move the music to a group. Without it the music starts from the beginning, or has to be sent there by the app that plays it.
+
 **Layers → Music between the rooms** is off until somebody chooses it. A speaker or a TV that plays then has soft waves round it, where it stands. They reach further and are clearer when the volume is higher. A player that does not say its volume has small, faint waves.
+
+![Soft waves round the speaker in the kitchen and the TV in the living room, and a trail between them because they play the same](../images/music-between-rooms.webp)
 
 - **No waves**: it is paused, off or muted, or its volume is zero.
 - **A trail between speakers**: they play the same in a group. It goes from the speaker that leads to each of the others.
@@ -210,6 +222,8 @@ Tap a speaker in the panel to open its player. The picture shows the waves when 
 ### The way through the house
 
 **Layers → The way through the house** shows in which order the motion sensors reacted, as a trail through the doors and the stairs. It helps you see whether the sensors sit in the right places, and what moved in the night. Choose the latest **5 min**, **15 min** or **60 min**. Older parts are paler and thinner, and the panel has the same list in words, with the time by the clock of the home.
+
+![A trail through the doors of the house shows in which order the motion sensors reacted](../images/way-through-the-house.webp)
 
 It shows how people move at home, so there are limits that cannot be changed:
 

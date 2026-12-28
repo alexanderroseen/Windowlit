@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // "On without motion": which lamps an automation lights by motion, also one made from a blueprint, and which room is then left alone.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
-const { touchRead, roomByMotion } = await import('../custom_components/windowlit/www/windowlit/fn/motion-control.js');
+const { touchRead } = await import('../custom_components/windowlit/www/windowlit/fn/motion-control.js');
 const { default: ok, STANDARD } = await import('../custom_components/windowlit/www/windowlit/fn/all-ok.js');
 const ago = (min) => new Date(Date.now() - min * 60e3).toISOString();
 const S = () => ({
@@ -24,11 +24,9 @@ test('a lamp in the variables of a blueprint is lit by motion, one that is passe
   const k = await read(filled); assert.deepEqual(k._touchControl, { 'light.ceiling': ['binary_sensor.hall'] }); assert.deepEqual(k._touchBy, { 'light.ceiling': ['Hall'] });
   assert.deepEqual((await read({ ...filled, triggers: [{ trigger: 'sun', event: 'sunset' }] }))._touchControl, {}, 'without a motion sensor nothing is');
 });
-test('a room is by motion through a lamp in its group', () => {
-  const k = { _touchControl: { 'light.ceiling': ['x'] } }; assert.equal(roomByMotion(k, S(), ['light.hall']), true); assert.equal(roomByMotion(k, S(), ['light.dresser']), false); assert.equal(roomByMotion({}, S(), ['light.hall', 'light.gone']), false);
-});
 test('the lamp for the mood gives no warning, a forgotten ceiling lamp does', async () => {
   let s = S(), k = await read(filled, s); assert.deepEqual(warned(k, s), []);
   s['light.ceiling'].state = 'on'; assert.deepEqual(warned(k, s), ['tant:light.ceiling']);
+  s = S(); k = await read(filled, s); k._touchControl = { 'light.kitchen': ['binary_sensor.kitchen'] }; assert.deepEqual(warned(k, s), [], 'motion lights lamps elsewhere in the home, so these are on because somebody wants them to be');
   s = S(); k = await read({ triggers: [], actions: [] }, s); assert.deepEqual(warned(k, s), ['tant:hall'], 'a room with a sensor and no automation: as before');
 });

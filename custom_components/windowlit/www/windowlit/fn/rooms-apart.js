@@ -3,6 +3,7 @@
    A room can be more than a rectangle. It is cut into pieces with four sides, and all pieces of a room go the same way. */
 import { THREE } from "../overview.js";
 import { Apart, FAR, LOW, smooth } from "./floors-apart.js";
+import { levelY } from "./floors.js";
 
 const EPS = 0.02, OUT = 0.4, NEXT = 0.6;       // metres: the same line; how much of an outer wall goes with the room; how thick a wall between two rooms can be
 const SLACK = 3, SLANT = 0.92, HALF = 1.3;     // what sticks out further than this is ground; the slant the view opens with; how high the walls are seen
@@ -82,11 +83,11 @@ export function glowOf(boxes, y) {
 const boxOf = new THREE.Box3(), away = new THREE.Vector3(), mid = new THREE.Vector3(), NONE = [];
 export class RoomsApart extends Apart {
   setup() {
-    const k = this.k, { h, n, base = 0 } = this.info, s = this.storey, rooms = roomsOf(k._data, s); this.slant = SLANT;
+    const k = this.k, { n, base = 0 } = this.info, s = this.storey, rooms = roomsOf(k._data, s); this.slant = SLANT;
     const own = rooms.map((l) => l.flatMap(piecesOf)), all = own.flat(), wide = this.reach ? Math.max(this.reach[2] - this.reach[0], this.reach[3] - this.reach[1]) : 10;
     this.gap = Math.min(2, Math.max(1.2, wide * 0.1)); const to = placesOf(own, this.gap), edge = edgesOf(all);
     this.pieces = own.flatMap((l, i) => l.map((q) => ({ ...q, to: to[i] }))); this.pieces.forEach((q, i) => { q.edge = edge[i]; const b = span(q); q.box = [b[0] - q.edge[0], b[1] - q.edge[2], b[2] + q.edge[1], b[3] + q.edge[3]]; });
-    this.floor = rooms.length ? Math.min(...rooms.flat().map((r) => r.y || 0)) : base; this.low = s > 0 ? base + s * h - LOW : -FAR; this.high = n > 1 ? base + (s + 1) * h - LOW : FAR;
+    this.floor = rooms.length ? Math.min(...rooms.flat().map((r) => r.y || 0)) : base; this.low = s > 0 ? levelY(this.info, s) - LOW : -FAR; this.high = n > 1 ? levelY(this.info, s + 1) - LOW : FAR;
     this.outside = this.pieces.length; this.layers = [this.outside, ...this.pieces.keys()];
   }
   /** What is drawn as one mesh can lie in several rooms and in the garden: meanwhile each thing is drawn by itself. */

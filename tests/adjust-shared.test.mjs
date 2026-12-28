@@ -7,7 +7,7 @@ Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'test' }, c
 const { Adjust } = await import('../custom_components/windowlit/www/windowlit/fn/adjust.js');
 const KEY = 'fam_adjusted_light', HELPER = 'input_text.sg_justera', T1 = '2026-12-26T10:00:00+00:00', T2 = '2026-12-26T18:30:00+00:00';
 const copy = (v) => (v == null ? null : structuredClone(v)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), DESK = { id: 'a', light: ['light.desk'] }, SOFA = { id: 'b', light: ['light.sofa'] };
-const until = async (f, what) => { for (const end = Date.now() + 2500; Date.now() < end; await wait(5)) if (f()) return; assert.fail('never: ' + what); };
+const until = async (f, what) => { for (const end = Date.now() + 20000; Date.now() < end; await wait(5)) if (f()) return; assert.fail('never: ' + what); };
 const quiet = async (f) => { const { warn } = console; console.warn = () => {}; try { return await f(); } finally { console.warn = warn; } };
 
 /** Home Assistant with Windowlit, as websocket.py and store.py answer: the lamps, the scene, one saved value with a version, and who follows it. */

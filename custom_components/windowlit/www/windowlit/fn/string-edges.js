@@ -194,7 +194,7 @@ export const railLines = (d) => cached(d, "_slingRail", () => {
 const deckSurfaces = (d) => cached(d, "_slingDeck", () => {
   const T = [];
   for (const o of d.object || []) {
-    const drawn = /^dack_/.test(o.n); if (!drawn && !(d.planItems?.[o.n]?.type === "plankDeck" || /^plankDeck/.test(o.type || ""))) continue;
+    const drawn = /^dack_/.test(o.n); if (!drawn && !o.deck && d.planItems?.[o.n]?.type !== "plankDeck") continue;   // one from the catalogue is a deck too, also when it was put there in the picture
     const P = pointsOf(o), s = drawn && shapeOf(o), H = (s && ringOf(s.lines.map(([a, b, c, e]) => [[a, b], [c, e]]))) || hull(P); if (H.length < 3) continue;
     const top = max(...P.map((q) => q[1])); T.push({ n: o.n, P: [], H: straight(H), h: () => top, c: middle(H), item: false, down: DECK_DOWN - AIR });
   }
@@ -203,6 +203,13 @@ const deckSurfaces = (d) => cached(d, "_slingDeck", () => {
 /* The side towards the house has a wall behind it, and is no edge. */
 const freeSide = (d, k, s) => { const y = k.h(), W = wallSurfaces(d).filter((w) => w.y2 > y + 0.5 && w.y1 < y + 2.6); return [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => W.some((w) => toSide(w.a, w.b, s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t) < 0.45)).length < 3; };
 const deckEdges = (d) => cached(d, "_slingDeckEdge", () => { const T = deckSurfaces(d); return T.flatMap((k) => sidesOf(k, T, (q) => q.h() >= k.h() - DECK_STEP).filter((s) => long(s) > 0.3 && freeSide(d, k, s)).map((s) => hungFrom(k, s, DECK_OUT))); });
+
+/** The way out from any deck, drawn or from the catalogue, at a point on its edge: [x, z], or null when the point is not at one. */
+export function deckOut(d, x, z, near = 0.15) {
+  let m = null; const T = deckSurfaces(d);
+  for (const k of T) for (const s of sidesOf(k, T, (q) => q.h() >= k.h() - DECK_STEP)) { const w = toSide(s.a, s.b, x, z); if (w <= near && (!m || w < m.w)) m = { w, n: s.n }; }
+  return m && m.n;
+}
 
 const KINDS = { edge: { of: roofSurfaces, step: ROOF_STEP, below: 0.3, out: EDGE_OUT }, deck: { of: deckSurfaces, step: DECK_STEP, below: DECK_STEP, out: DECK_OUT } };
 export const OPENING = /^(garageport|ytterdorr|altandorr|dorr|fonster)_/;

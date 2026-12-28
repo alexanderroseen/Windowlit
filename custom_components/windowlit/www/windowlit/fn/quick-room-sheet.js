@@ -16,6 +16,7 @@ import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
 import { goalText } from "./home-units.js";
+import { manyRooms } from "./speakers.js";
 
 export const TOUCH = 44, NEAR = 1.2;
 const dom = (e) => String(e).split(".")[0];
@@ -169,6 +170,7 @@ function thingRow(h, x, room) {
   if (ok && TOGGLES.has(d)) c = turn(e, S.state === "on", n);
   else if (ok && d === "cover" && !ENTRANCE.has(a.device_class)) c = /ing$/.test(S.state) ? (can & 8 ? button("stop_cover", t(h, "Stop")) : "") : S.state === "open" ? (can & 2 ? button("close_cover", t(h, "Close it")) : "") : can & 1 ? button("open_cover", t(h, "Open it")) : "";
   else if (ok && d === "media_player") c = S.state === "playing" && can & 1 ? button("media_pause", t(h, "Pause")) : S.state === "paused" && can & 16384 ? button("media_play", t(h, "Play")) : "";
+  if (ok && d === "media_player" && manyRooms(h, e)) c += `<button type="button" data-sheet="rooms" data-e="${esc(e)}" aria-haspopup="dialog" aria-label="${esc(`${t(h, "Play in more rooms")}: ${n}`)}">${icon("rooms")}${esc(t(h, "Play in more rooms"))}</button>`;
   return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(PICTURE[d] || "ask")}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button>${c}</div></li>`;
 }
 

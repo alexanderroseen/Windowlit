@@ -2,7 +2,8 @@
    In the drawing: { x, z, h } for a point, { h, p, line: true } for a line and { h, p } for a level area; h = metres above the house, p = [[x, z], ...].
    Here they get the common form that ground-height.js reads. */
 import { drawnHeights } from "./ground-height.js";
-import { groundStorey, planLevel, SLAB } from "./storey-name.js";
+import { groundStorey, planLevel } from "./storey-name.js";
+import { bodyIn, floorOf } from "./storey-heights.js";
 
 export const HEIGHT_MAX = 10, HEIGHT_CORNERS = 64;
 const point = (q) => Array.isArray(q) && [q[0], q[1]].every((v) => Number.isFinite(v) && Math.abs(v) <= 200);
@@ -32,7 +33,7 @@ export function groundMarks(heights, plan, m, house) {
     under.push([at(a, -o, -o), at(b, o, -o), at(b, o, o), at(a, -o, o)]);
   }
   const shapes = heights.filter((h) => h.p).map((h) => ({ h: h.h, line: h.line, p: h.p.map(m) })), areas = shapes.filter((h) => !h.line).sort((a, b) => size(a.p) - size(b.p));
-  const k = (plan.bodyList || [])[0] || {}, high = (plan.ceilHeight || k.ceilHeight || 2.4) + SLAB, others = Array.from({ length: plan.storeys || 1 }, (_, i) => (k.floor || 0) + i * high).filter((_, i) => i !== ground);
+  const k = bodyIn(plan), others = Array.from({ length: k.storeys }, (_, i) => floorOf(k, i)).filter((_, i) => i !== ground);
   const byDoor = areas.filter((h) => others.some((y) => Math.abs(y - (planLevel(plan) + h.h)) < 1)), house0 = under.length ? [{ h: 0, p: under }] : [];
   if (byDoor.length && inside.length) house0.unshift({ h: 0, p: inside }, ...byDoor.map((h) => ({ h: h.h, p: [h.p] })));
   return [...house0, ...areas.filter((h) => !(inside.length && byDoor.includes(h))).map((h) => ({ h: h.h, p: [h.p] })),

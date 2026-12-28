@@ -1,13 +1,13 @@
 // The air in the rooms, for the Rooms view: one line per room that measures humidity or carbon dioxide, and behind it the day hour by hour.
 // The numbers and the limits come from airDay() and LIMITS in system/day.js. Whether the air is good is always said in words; the drawing has no colours that mean anything.
 //   airRooms(h, rooms)     the rooms with a sensor: [{ id, nameLabel, co2, humidity }]. humidity is the same sensor as in the room's own sheet
-//   rowsHtml(h, list)      the lines below the rooms
+//   rowsHtml(h, list)      the lines below the rooms: those that are not good, and the good ones behind one line when they are many
 //   new AirPage(...)       the day of one room, closed with Back. The drawing is dashboard-energy.js, fetched when the first room is opened
 import { airDay, airNow, airSensors } from "./system/day.js";
 import { areaOfEntity, areaOfRoom, roomFacts } from "./room-facts.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
-import { phrases } from "./dashboard-names.js";
+import { foldHtml, phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
 import { hhmm, loc, t, byName } from "./lang.js";
 
@@ -50,9 +50,16 @@ export const levelWord = (h, kind, level) => t(h, WORD[kind][level]);
 const small = (s) => s.charAt(0).toLocaleLowerCase() + s.slice(1);
 /** "The air is stuffy, 1 120 ppm": what one sensor says now. */
 export function nowWords(h, kind, e) { const n = airNow(h, kind, e); return n.v == null ? t(h, "{a}: {b}", { a: t(h, NAME[kind]), b: t(h, "not responding") }) : `${levelWord(h, kind, n.level)}, ${value(h, kind, n.v)}`; }
-export function rowsHtml(h, list, lost = 0) {
-  if (!list.length) return "";
-  return `<h2>${esc(t(h, "The air in the rooms"))}</h2><ul>${list.map((r) => `<li><button type="button" class="rm" data-air="${esc(r.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="air">${icon("wind")}</span><span><b>${esc(r.nameLabel)}</b><small>${phrases(KINDS.filter((k) => r[k]).map((k, i) => (i ? small : String)(nowWords(h, k, r[k]))).join(", "))}</small></span></button></li>`).join("")}</ul>`;
+const FEW = 3;   // so many good ones are shown as they are
+/** Nothing it measures is out of the ordinary. A sensor that does not respond is not good: nobody knows. */
+export const airGood = (h, r) => KINDS.every((k) => { if (!r[k]) return true; const n = airNow(h, k, r[k]); return n.v != null && n.level === "good"; });
+export function rowsHtml(h, list, lost = 0, open = false) {
+  if (!list.length) return ""; const good = list.filter((r) => airGood(h, r)), fold = good.length > FEW, first = fold ? list.filter((r) => !good.includes(r)) : list;
+  const ul = (l) => (l.length ? `<ul>${l.map((r) => rowHtml(h, r, lost)).join("")}</ul>` : "");
+  return `<h2>${esc(t(h, "The air in the rooms"))}</h2>${ul(first)}${fold ? foldHtml(t(h, "Good air"), t(h, "{n} rooms", { n: good.length }), open, "air") + (open ? ul(good) : "") : ""}`;
+}
+function rowHtml(h, r, lost) {
+  return `<li><button type="button" class="rm" data-air="${esc(r.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="air">${icon("wind")}</span><span><b>${esc(r.nameLabel)}</b><small>${phrases(KINDS.filter((k) => r[k]).map((k, i) => (i ? small : String)(nowWords(h, k, r[k]))).join(", "))}</small></span></button></li>`;
 }
 
 // --- the drawing ---------------------------------------------------------------------------------------------------------

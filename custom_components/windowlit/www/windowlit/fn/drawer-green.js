@@ -59,17 +59,17 @@ export const greeneryMethods = {
     const pl = this.plan;
     const fresh = v === "thojd" && this.heightShape() ? this.heightFresh() : v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(LINE[this.greeneryLine()][0]).toLowerCase() }))}</button>`
       : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${esc(say(v === "ttrad" ? "New tree: place (x; y in metres)" : "New height point: place (x; y in metres)"))}<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(v === "ttrad" ? SPECIES[this.greenerySpecies()][0] : "Height point").toLowerCase() }))}</button>` : "";
-    const field = (id, label, outdoor, varde) => `<label for="${id}">${label}<input id="${id}" data-ute="${outdoor}" inputmode="decimal" value="${esc(varde)}" autocomplete="off"></label>`;
+    const field = (id, label, outdoor, varde, exact) => `<label for="${id}">${label}<input id="${id}" data-ute="${outdoor}"${exact ? ` data-exact="${exact}"` : ""} inputmode="decimal" value="${esc(varde)}" autocomplete="off"></label>`;
     const lines = (pl.lines || []).map((l, i) => {
       const nameLabel = `${say((LINE[l.sort] || LINE.fence)[0])} ${i + 1}`;
       return `<div class="rtpost" role="group" aria-label="${nameLabel}">${field(`rtug-lh-${i}`, esc(say("{a}: height (m)", { a: nameLabel })), `glh:${i}`, number(l.h || LINE[l.sort][1], 2))}
         ${l.sort === "lightString" ? `<label for="rtug-le-${i}">Lamp in HA<select id="rtug-le-${i}" data-ute="gle:${i}">${choice(this.greeneryHa("light", l.ent), l.ent || "")}</select></label>` : ""}
         ${l.sort === "kerb" ? kerbHtml(l, i, nameLabel) : ""}
-        <details class="rthorn"${this.fold(`p-${l.id}`)}><summary>Points</summary><textarea id="rtug-lp-${i}" aria-label="${esc(say("{a}: points", { a: nameLabel }))}" data-ute="glp:${i}" rows="3">${esc(text(l.p))}</textarea></details><button type="button" class="rtk" data-kr="outdoor:gbort:lines.${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
+        <details class="rthorn"${this.fold(`p-${l.id}`)}><summary>Points</summary><textarea id="rtug-lp-${i}" data-unit="points" aria-label="${esc(say("{a}: points", { a: nameLabel }))}" data-ute="glp:${i}" rows="3">${esc(text(l.p))}</textarea></details><button type="button" class="rtk" data-kr="outdoor:gbort:lines.${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
     const tree = (pl.tree || []).map((t, i) => {
       const nameLabel = `${say((SPECIES[t.species] || SPECIES.young)[0])} ${i + 1}`;
-      return `<div class="rtpost" role="group" aria-label="${nameLabel}"><div class="rtpar">${field(`rtug-th-${i}`, esc(say("{a}: height (m)", { a: nameLabel })), `gth:${i}`, number(t.h, 1))}${field(`rtug-tr-${i}`, "Crown width (m)", `gtr:${i}`, t.r ? number(t.r * 2, 1) : "")}</div>
+      return `<div class="rtpost" role="group" aria-label="${nameLabel}"><div class="rtpar">${field(`rtug-th-${i}`, esc(say("{a}: height (m)", { a: nameLabel })), `gth:${i}`, number(t.h, 1), t.h)}${field(`rtug-tr-${i}`, "Crown width (m)", `gtr:${i}`, t.r ? number(t.r * 2, 1) : "", t.r * 2)}</div>
         <label for="rtug-tn-${i}">Name (optional)<input id="rtug-tn-${i}" data-ute="gtn:${i}" maxlength="60" value="${esc(t.nameLabel || "")}" autocomplete="off"></label>
         ${this.treeLamps(t, i)}
         ${this.treePlant(t, i)}
