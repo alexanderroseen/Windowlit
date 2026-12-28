@@ -6,6 +6,7 @@
 //   pages                       the home's own pages with any cards (dashboard-pages.js): a card is chosen in a list, and its settings are written in Home Assistant's own YAML field
 //   ownGroups(h, c)             the rows of More as they are now, written so that they can be changed
 // A picker comes from Home Assistant (ha-form). The rest is drawn here, and a field is never replaced while someone is writing in it.
+import { FOLD_ARROW } from "./fold-arrow.js";
 import { watched, people, temperatures, entries, entry, nameOf } from "./dashboard-state.js";
 import { lightScenes } from "./dashboard-lighting.js";
 import { KINDS, groupsOf } from "./dashboard-more.js";
@@ -63,11 +64,11 @@ export function setDashOnly(c, on) {
 /** After a change by hand. The settings themselves when there is nothing to remember or forget. */
 export function keepDashOnly(before, c) { const was = onlyWas(c.only_function_before), w = onlyKept(four(before), onlyWas(before.only_function_before), four(c), was, PLAIN); return !w === !was ? c : put(c, "only_function_before", w); }
 
-const CSS = `
+const CSS = `${FOLD_ARROW}
   :host{display:block;color:var(--primary-text-color);font-size:1rem;line-height:1.4}*{box-sizing:border-box}
   p{margin:4px 0 10px;overflow-wrap:anywhere}.help{color:var(--secondary-text-color);font-size:.875rem}
   details{border:1px solid var(--divider-color);border-radius:12px;margin:8px 0;padding:0 12px}details[open]{padding-bottom:12px}
-  summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;overflow-wrap:anywhere}summary::before{content:"";flex:none;width:8px;height:8px;margin:0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}details[open]>summary::before{transform:rotate(45deg)}summary::-webkit-details-marker{display:none}summary small{margin-left:auto;font-weight:400;color:var(--secondary-text-color);text-align:right}
+  summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;overflow-wrap:anywhere}summary::-webkit-details-marker{display:none}summary small{margin-left:auto;font-weight:400;color:var(--secondary-text-color);text-align:right}
   h4{margin:14px 0 2px;font-size:1rem;font-weight:500}ha-form{display:block;margin:6px 0}
   label.f{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0}label.f>span{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
   input,select{flex:2 1 11rem;min-width:0;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--secondary-text-color);border-radius:8px;background:var(--card-background-color);color:inherit;font:inherit}

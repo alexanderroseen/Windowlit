@@ -62,6 +62,9 @@ const CSS = `
   .kort.smal>.ram>.sglager.many>.chip:not(.sum){display:none}
   .kort.smal>.ram>.sglager.many>.sum{display:inline-flex}
   .kort.smal>.ram>.sglager>.chip{max-width:100%;min-width:0}
+  .kort.smal>.ram:has(.lgk:not([hidden]))>.sglager{display:none}
+  .kort.smal .lgk[data-count]{position:relative}
+  .kort.smal .lgk[data-count]::after{content:attr(data-count);position:absolute;top:-5px;inset-inline-end:-5px;min-width:1.25rem;height:1.25rem;box-sizing:border-box;padding:0 .3rem;border-radius:1rem;background:var(--sg-aktiv);color:var(--sg-aktiv-text);font-size:.8125rem;line-height:1.25rem;font-weight:700;text-align:center}
   .sglager .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip>.x{--sg-ikon-storlek:16px;display:inline-flex;margin-inline-start:4px}
   .sglan-inre fieldset.whor{border:0;border-radius:16px;background:var(--sg-yta-2,var(--sg-yta-rad));margin:6px 0 0;padding:4px 12px 10px;min-width:0}.sglan-inre .whor legend{float:left;width:100%;font-weight:600;padding:8px 0 4px;color:var(--sg-text-gra)}.sglan-inre .whor legend+*{clear:both}
@@ -472,7 +475,7 @@ export class LayerChips {
     if (lent && lent.size) out.push({ id: "ent-move", nameLabel: tr(this.k._hass, "Sensors and devices") + tr(this.k._hass, " – shown for moving"), button: { click: () => this.k._entMoveMode(false) } });
     for (const b of s.querySelectorAll('.chips.lager .chip[aria-pressed="true"]')) if (!lent || !lent.has(b.dataset.k)) out.push({ id: "ent-" + b.dataset.k, nameLabel: (b.firstChild && b.firstChild.textContent || "").trim(), button: b });
     const F = this.k._fn, L = this.k._fnLib || {}, T = L.LAYER_TEXT || {};
-    if (F) for (const id of L.CHIP_LAYER || []) if (F.active(id)) out.push({ id, nameLabel: tr(this.k._hass, (T[id] || [id])[0]) + (this.k._moveTemp && this.k._moveTemp.has(id) ? tr(this.k._hass, " – shown for moving") : ""), button: { click: () => F.assignSeveral({ [id]: false }).then(() => { this.draw(); if (this.k._layerPanel) this.k._layerPanel.redraw(); }) } });
+    if (F) for (const id of L.CHIP_LAYER || []) if (F.active(id) && (!F.standardOn?.(id) || this.k._moveTemp?.has(id))) out.push({ id, nameLabel: tr(this.k._hass, (T[id] || [id])[0]) + (this.k._moveTemp && this.k._moveTemp.has(id) ? tr(this.k._hass, " – shown for moving") : ""), button: { click: () => F.assignSeveral({ [id]: false }).then(() => { this.draw(); if (this.k._layerPanel) this.k._layerPanel.redraw(); }) } });
     const kl = this.k._fn && this.k._fn.activeOnes.get("climate");
     if (kl && kl.mapData) out.push({ id: "varmekarta", nameLabel: "Heat map", button: { click: () => kl.assignMap(false) } });
     const ln = this.k._lightLevel; if (ln && ln.turnedOn) out.push({ id: "ljusniva", nameLabel: "Light level", button: { click: () => ln.of() } });
@@ -486,6 +489,8 @@ export class LayerChips {
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const html = itemList.length ? `<span class="lbl" aria-hidden="true">Shown:</span>` + itemList.map((l) => `<button type="button" class="chip" data-lager="${esc(l.id)}" data-sg="lager-${esc(l.id)}" aria-label="${esc(tr(this.k._hass, "Stop showing {a}", { a: tr(this.k._hass, l.nameLabel) }))}"><span class="n">${esc(tr(this.k._hass, l.nameLabel))}</span><span class="x" aria-hidden="true">${icon("x")}</span></button>`).join("") + (itemList.length > 1 ? `<button type="button" class="chip sum" aria-haspopup="dialog">${esc(tr(this.k._hass, "Layers"))} · ${itemList.length}</button>` : "") : "";   // a phone has room for one name beside the compass: from two on it says how many, and opens the list
     if (html === this.html) return;
+    const b = this.k.shadowRoot.querySelector(".lgk"), n = itemList.length;   // a phone has the number on the button of the layers instead of the row
+    if (b) { if (n) b.dataset.count = n; else delete b.dataset.count; b.setAttribute("aria-label", tr(this.k._hass, n ? "Layers, {n} shown" : "Layers", { n })); }
     this.html = html; el.innerHTML = html; el.classList.toggle("many", itemList.length > 1); el.hidden = !itemList.length;
   }
 }

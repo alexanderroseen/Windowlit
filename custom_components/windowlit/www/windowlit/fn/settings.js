@@ -25,10 +25,7 @@ export const SETTINGS_CSS = `
   .sgin .fnval>:is(select,input){flex:1 1 12ch;min-width:0}
   .sgin details{border-bottom:1px solid var(--sg-linje)}
   .sgin summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:600}
-  .sgin summary::-webkit-details-marker{display:none}
-  .sgin summary::before{content:"▸";width:1em;color:var(--sg-text-3)}
   .sgin summary>small{margin-inline-start:auto;font-weight:400;font-size:var(--sg-fs-s);color:var(--sg-text-2);text-align:end}
-  .sgin details[open]>summary::before{content:"▾"}
   .sgin summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
   .sgin .ovrad{margin:8px 0 0!important;flex-wrap:wrap}
   .sgin .verktyg{display:flex;flex-direction:column;align-items:stretch;padding:0;margin:12px 0 0;background:none}

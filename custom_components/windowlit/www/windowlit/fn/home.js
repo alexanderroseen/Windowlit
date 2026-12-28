@@ -61,7 +61,7 @@ export default {
     }
     const parts = [], lists = listsOf(h), guests = () => guestOn(h.states, this.k._config, lists.of(GUESTS));
 
-    if (!pers.length) parts.push(`<b>${say("No people connected")}</b> <span class="ovs">· ${say("add people in Home Assistant to see who is home")}</span>`);
+    if (!pers.length) parts.push(`<b>${say("No people connected")}</b>`, `${say("add people in Home Assistant to see who is home")}`);
     else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? say("Everyone is home") : say(atHome.length > 1 ? "{a} are home" : "{a} is home", { a: atHome.length > 1 ? atHome.slice(0, -1).join(", ") + say(" and ") + atHome[atHome.length - 1] : atHome[0] })}</b>`);
     else if (atHome.length) parts.push(`<b>${say("Home")}:</b> ${atHome.join(", ")}`);
     else if (!gone.length) parts.push(`<b>${say("Do not know who is home")}</b>`);
@@ -80,7 +80,7 @@ export default {
     if (carText !== 1) for (const c of drawn) parts.push(`${esc(c.name)}: ${where(c.state)}`);
     const away = h.mqtt ? onlyWithHA(this.k._data.roomGroups, h.states) : 0;
     if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 light is only available with Home Assistant" : "{n} lights are only available with Home Assistant", { n: away }))}</span>`);
-    const html = ICON.home + `<span class="ovt">${parts.join(" · ")}</span>`;
+    const html = ICON.home + `<span class="ovt">${parts[0]}${parts.length > 1 ? `<span class="ovfakta">${parts.slice(1).map((p, i, l) => `<span>${p}${i < l.length - 1 ? " · " : ""}</span>`).join("")}</span>` : ""}</span>`;
     if (html !== this.html) { this.rad.innerHTML = html; this.html = html; }
     const el = left && this.rad.querySelector("[data-left]"); if (el && el.textContent !== left) el.textContent = left;
     this.glow(h);

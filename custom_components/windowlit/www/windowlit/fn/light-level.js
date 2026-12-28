@@ -149,7 +149,7 @@ const CSS = `
 .sgln-tryck:empty{display:none}
 .sgln-bh{margin-top:6px}
 .sgln-bh[hidden]{display:none}
-.sgln-bh summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:600}
+.sgln-bh summary{font-weight:600}
 .sgln-bh summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .sgln-bh ul{margin:0;padding-left:18px;max-height:30vh;overflow:auto}
 .sgln-rv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}

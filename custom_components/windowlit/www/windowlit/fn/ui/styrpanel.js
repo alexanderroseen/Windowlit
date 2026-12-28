@@ -174,7 +174,7 @@ export class ControlPanel {
       rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="koll" data-key="not"' });
     }
     const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : !L.poster ? T(H, "Unknown") : L.give && !L.give.tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
-    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { type: "spok", small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
+    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
     const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
     out += section("sgber-behov", T(H, "Needs you"), (rows ? `<ul class="behov">${rows}</ul>` : "") + (multi || thing ? `<div class="lank">${multi}${thing}</div>` : ""), { note: needNote });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = L.isLit.length && en && en.h && en.perRoom ? en.perRoom() : null;

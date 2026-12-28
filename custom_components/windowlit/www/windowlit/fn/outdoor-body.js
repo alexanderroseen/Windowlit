@@ -5,7 +5,7 @@ import { buildLightString, iRegistry, bodyForm, modelRefOf } from "./string-body
 import { outdoorName } from "./lamp-variants.js";
 import { groundRise, groundUnder } from "./ground-height.js";
 import { deckEdge } from "./yard-surfaces.js";
-import { deckOut } from "./string-edges.js";
+import { deckFascia, deckOut } from "./string-edges.js";
 
 const lathe = (P, n = 18) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const drawer = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
@@ -78,12 +78,24 @@ function buildLamps(card, u, nameLabel) {
   const g = group(card, u, nameLabel, Object.values(M)), X = F.parts.map(([k, ge, tilts]) => ({ x: newItem(g, ge, M[k], n), tilts }));
   const m4 = new THREE.Matrix4(), l4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3();
   const stand = (i, x, z) => {
-    const p = u.p[i]; let tilt = 0;
-    if (deck) { const r = outward(card, p); if (r) { q.setFromAxisAngle(UP, Math.atan2(r[0], r[1])); x -= r[0] * 0.018; z -= r[1] * 0.018; } else q.setFromAxisAngle(RIGHT, -Math.PI / 2); }
+    const p = u.p[i]; let tilt = 0, y = p[1];
+    if (deck) {
+      const side = deckFascia(card, x, z), r = side?.out || outward(card, [x, y, z]);
+      if (r) {
+        q.setFromAxisAngle(UP, Math.atan2(r[0], r[1]));
+        if (side) {
+          x = side.x; z = side.z; y = side.top - side.thick / 2;
+          a.setXYZ(i, x + r[0] * .009, y, z + r[1] * .009);
+          a.needsUpdate = true;
+          u.pts.geometry.boundingSphere = null;
+        }
+        else { x -= r[0] * .018; z -= r[1] * .018; }
+      } else q.setFromAxisAngle(RIGHT, -Math.PI / 2);
+    }
     else {
       q.setFromAxisAngle(UP, u.d0 ? Math.atan2(u.d0[0] - p[0], u.d0[1] - p[2]) : 0); tilt = u.d0 || nameLabel !== "spot" ? F.tilt || 0 : 0;
     }
-    m4.compose(v.set(x, deck ? p[1] : puck ? p[1] - 0.02 + groundRise(card._data, x, z) - groundRise(card._data, p[0], p[2]) : groundUnder(card._data, x, z, 0.05), z), q, ONE);
+    m4.compose(v.set(x, deck ? y : puck ? p[1] - 0.02 + groundRise(card._data, x, z) - groundRise(card._data, p[0], p[2]) : groundUnder(card._data, x, z, 0.05), z), q, ONE);
     if (F.fixed) l4.makeRotationX(tilt).setPosition(0, F.fixed, 0).premultiply(m4);
     for (const d of X) { d.x.setMatrixAt(i, d.tilts ? l4 : m4); d.x.instanceMatrix.needsUpdate = true; }
   };

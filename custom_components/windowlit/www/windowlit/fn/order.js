@@ -10,9 +10,6 @@ export const ORDER_CSS = `
   .ovverk{min-width:0;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r-stor);background:var(--sg-yta-rad)}
   .ovverk[hidden]{display:none}
   .ovverk>summary{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:4px 10px;cursor:pointer;list-style:none;font-size:var(--sg-fs)}
-  .ovverk>summary::-webkit-details-marker{display:none}
-  .ovverk>summary::after{content:"▸";flex:none;margin-left:auto}
-  .ovverk[open]>summary::after{content:"▾"}
   .ovverk>summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;border-radius:var(--sg-r-stor)}
   .ovverk .ovvn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ovverk[open] .ovvn{visibility:hidden}

@@ -5,7 +5,6 @@ import { isApartment, normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
 import { goneText, keptText } from "./plan-kept.js";
 import { say, why } from "./lang.js";
-import { number } from "../overview.js";
 import { groundStorey } from "./storey-name.js";
 
 export const filMethods = {
@@ -61,13 +60,13 @@ export const filMethods = {
   },
   /** A finished 3D model of the whole house: shown as it is, and its walls and rooms become the drawing. */
   async importShell(inp) {
-    const fil = inp.files && inp.files[0]; if (!fil) return; const button = this.dlg.querySelector('[data-rt="have"]'), mb = (n) => number(n / 1048576, 1);
+    const fil = inp.files && inp.files[0]; if (!fil) return; const button = this.dlg.querySelector('[data-rt="have"]');
     try {
       const { convert, LIMITS } = await import("./glb-house.js"), { store } = await import("./glb-view.js"); if (fil.size > 4 * LIMITS.file) throw new Error("the file is larger than 128 MB");
       if (button) block(button, true, true); this.notify("Reading the 3D model. A large one takes up to a minute …");
       const r = await convert(await fil.arrayBuffer()), p = r.plan, own = this.plan.wallList.length || this.plan.room.length; let keep = false;
       if (!p.rooms.length && !this.plan.room.length) throw new Error("no rooms were found in it. The walls have to reach the floor and close the rooms. Draw the rooms first, then open the model again");
-      const facts = say("{a} walls and {b} rooms on {c} floors were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "") + (inp.said ? " " + say(inp.said) : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
+      const facts = this.modelFacts(r) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "") + (inp.said ? " " + say(inp.said) : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
       if (own) { if (!p.rooms.length) keep = true; else if (!(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: facts + " " + say("Your walls, rooms, doors and windows are replaced. You can undo until you close."), ja: "Replace the drawing", dangerous: true }))) return; }
       const file = await store(this.k, r.bytes, true), low = p.levels.length ? p.levels[0].y : 0;
       this.before();

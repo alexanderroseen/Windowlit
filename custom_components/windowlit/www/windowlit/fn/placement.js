@@ -143,7 +143,6 @@ export function modeStyle(rotation) {
     .lagen button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}.lagen button:focus-visible,.lhojd input:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
     .lhojd{display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin:6px 0}.lhojd label{display:flex;flex-direction:column;gap:4px}.lhojd input{min-height:44px;width:7em;font:inherit;padding:0 8px;border-radius:var(--sg-r);border:1px solid var(--sg-kant-yta);background:rgba(0,0,0,.25);color:inherit}
     .lhojd button{min-height:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant-yta);background:rgba(255,255,255,.06);color:inherit;font:inherit}
-    details.lage summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
-    details.lage summary::before{content:"▸";display:inline-block;width:1.1em;flex:none}details.lage[open]>summary::before{content:"▾"}.lmrub{margin:8px 0 0;font-weight:600}`;
+    .lmrub{margin:8px 0 0;font-weight:600}`;
   rotation.appendChild(s);
 }

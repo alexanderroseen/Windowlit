@@ -115,9 +115,9 @@ const CSS = `
   .rtlista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
   .rtlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sg-linje);padding:2px 0}
   .rtlista li[data-vald]{background:var(--sg-kontroll)}
-  .rtlv>summary{min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-weight:600;list-style:none}.rtlv>summary::-webkit-details-marker{display:none}
+  .rtlv>summary{min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-weight:600;list-style:none}
   .rtlv>summary small{margin-inline-start:auto;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-3);text-align:end}
-  .rtlv>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 0 auto;border:solid var(--sg-text-3);border-width:0 2px 2px 0;transform:rotate(-45deg)}.rtlv>summary:has(small)::after{margin-inline-start:4px}.rtlv[open]>summary::after{transform:rotate(45deg)}
+  
   .rtlv>summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;border-radius:16px}
   .rtfot label{min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
   .rtfot{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--sg-kant-svag);padding-top:8px;min-height:57px;box-sizing:border-box}
@@ -915,9 +915,15 @@ const designer = {
   },
 
   /** One way in for everybody who already has something: the file decides which tool opens (file-kind.js). */
+  modelFacts({ plan, triangles, after, before }) {
+    const size = n => n < 1024 ? n + " B" : n < 1048576 ? number(n / 1024, 1) + " kB" : number(n / 1048576, 1) + " MB";
+    return say("Found {a} walls and {b} rooms on {c} floors. The model has {d} triangles. The converted file is {e} and the original is {f}.", {
+      a: plan.walls.length, b: plan.rooms.length, c: plan.storeys, d: triangles.toLocaleString(), e: size(after.bytes), f: size(before.bytes)
+    });
+  },
   haveHtml() {
     return `<fieldset class="rthar"><legend>I already have …</legend>
-          <p class="rthj" id="rtharh">A picture or a PDF of the floor plan, a drawing file (SVG or DXF), a home from Sweet Home 3D (.sh3d), a room scan (Polycam .glb or RoomPlan .usdz), the whole house as a 3D model (.glb or .obj) or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A picture, a PDF and a drawing file go on the floor that is shown.</p>
+          <p class="rthj" id="rtharh">A picture or a PDF of the floor plan, a drawing file (SVG or DXF), a home from Sweet Home 3D (.sh3d), an IFC building (.ifc), a room scan (Polycam .glb or RoomPlan .usdz), the whole house as a 3D model (.glb or .obj) or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A picture, a PDF and a drawing file go on the floor that is shown.</p>
           <div class="rtrad"><button type="button" class="rtk" data-rt="have" aria-describedby="rtharh">Open what you have …</button><button type="button" class="rtk" data-rt="ulkort">Take a photo</button><input type="file" id="rthave" aria-label="Open what you have" hidden></div>
           <div class="rtshell">${this.shellHtml()}</div>
           <div class="rtsk"><p class="rthj">Can an AI assistant read your floor plan? Windowlit has instructions for it, and checks the drawing it writes.</p><div class="rtrad"><button type="button" class="rtk" data-rt="answer">A drawing from an assistant …</button></div></div></fieldset>`;

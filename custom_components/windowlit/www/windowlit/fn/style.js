@@ -1,4 +1,5 @@
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
+import { FOLD_ARROW } from "./fold-arrow.js";
 import { measuresOn, sceneLookOf, screenMode, setMode, wear } from "./themes.js";
 
 
@@ -103,7 +104,7 @@ export function showStatus(panel, txt) {
   return s;
 }
 
-export const CARD_CSS = `
+export const CARD_CSS = `${FOLD_ARROW}
     .kort{position:relative;border-radius:var(--ha-card-border-radius,12px);overflow:hidden;background:var(--sg-bakgrund);box-shadow:var(--ha-card-box-shadow,none);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--divider-color,transparent))}
   .ram{position:relative;width:100%;min-height:280px;max-height:min(88vh,calc(100vh - var(--header-height,56px) - 68px));background:var(--sg-bakgrund)}
   .kort.smal .ram{aspect-ratio:10/11!important;max-height:none}
@@ -178,8 +179,6 @@ export const CARD_CSS = `
   .sglg-fall{margin-top:16px}.sglg-rad .sglg-fall{margin:0;border-top:1px solid var(--sg-linje)}
   .sglg-fall>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px;cursor:pointer;list-style:none;font-weight:600;color:var(--sg-text-2)}
   .sglg-rad .sglg-fall>summary{padding:4px 0}
-  .sglg-fall>summary::-webkit-details-marker{display:none}
-  .sglg-fall>summary>svg{flex:none;width:18px;height:18px;transition:transform .15s}.sglg-fall[open]>summary>svg{transform:rotate(90deg)}
   .sglg-fall>summary>span{flex:1 1 auto;min-width:0;overflow-wrap:break-word}.sglg-fall>summary small{display:block;font-size:var(--sg-fs-s);font-weight:400}
   .sg-lagerrad-tung{font-weight:400;font-size:.85em;padding:0 6px;border:1px solid var(--sg-kant);border-radius:8px}
   :is(.sg-lagerrad,.sg-segval>button)[aria-disabled="true"]{opacity:.75;cursor:not-allowed}
@@ -249,7 +248,6 @@ export const CARD_CSS = `
   .entlista[hidden]{display:none}
   .entlista summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--sg-text-2);font-size:var(--sg-fs)}
   .entlista summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
-  .entlista>summary::before,.ovlista>summary::before{content:"▸";display:inline-block;width:1.1em;flex:none}.entlista[open]>summary::before,.ovlista[open]>summary::before{content:"▾"}   
   .entlista ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
   .entlista li button{width:100%;text-align:left;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:4px 12px;font-weight:600;line-height:1.3}
   .entlista li button.aktiv{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
@@ -290,11 +288,12 @@ export const CARD_CSS = `
   .ovrad.brattom{border-color:var(--sg-info);border-width:2px}
   .ovrad[hidden]{display:none}
   .ovrad [data-vikt][hidden]{display:none}
-  .ovvik{font-weight:600}
+  .ovvik{display:inline-flex;align-items:center;font-weight:600}
   .ovi{flex:0 0 auto;width:24px;height:24px;fill:currentColor}
   .ovt{flex:1 1 220px;min-width:0;font-size:var(--sg-fs);line-height:1.35;overflow-wrap:anywhere}
   .ovt b{font-weight:700}
   .ovs{color:var(--sg-text-3);font-size:var(--sg-fs-s)}
+  .ovfakta{display:block;color:var(--sg-text-2);font-size:var(--sg-fs-s)}.ovfakta>span{display:inline-block;white-space:pre-wrap}
   .ovk{display:flex;flex-wrap:wrap;gap:6px}
   .ovrad button,.ovlista button,.ovform button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}
   .ovrad button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}

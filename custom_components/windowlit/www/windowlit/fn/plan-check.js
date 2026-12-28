@@ -1,13 +1,15 @@
 /* A drawing that somebody else wrote, most often an AI assistant with a floor plan in front of it. What is only written in another way (centimetres,
    points as {x, y}, a rectangle, floors counted from 1) is put right and told. What cannot be used is told with the wall or the room it is about.
    Nothing disappears without a word: planbuild.js leaves out what it cannot read, and says nothing. */
-import { LIMIT, OPENING_STD, normPlan, surface, inside } from "./planbuild.js";
+import { LIMIT, OPENING_STD, normPlan, planMode, surface, inside } from "./planbuild.js";
 import { minWidth } from "./opening-type.js";
 import { planForm, S_PLAN } from "./planbuild-format.js";
 import { takeFurniture, checkFurniture } from "./plan-furniture.js";
 import { leftOut } from "./plan-kept.js";
 import { BREAK, HIP, LOWER, WALL } from "./roof-form.js";
-import { ceilingOf } from "./storey-heights.js";
+import { ceilingOf, floorOf, bodyIn } from "./storey-heights.js";
+import { axes } from "./wall-surfaces.js";
+import { lowerPart } from "./over-rooms.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -86,6 +88,56 @@ function crossing(p) {
   }
   return false;
 }
+// Check the opening cut by fitRoom in planbygge-stairs.js, in the local
+// axes of the stairs. An L-shaped stair leaves its inner corner intact.
+function checkStairs(plan, furniture, bad, who = x => x) {
+  const stair = f => ["stairs", "stairPost", "returnStairs"].includes(f?.type) && Array.isArray(f.m);
+  const items = Object.values(plan.items || {}).filter(stair), stairs = (furniture || []).filter(stair);
+  if (items.length) {
+    const { dx, dz } = planMode(plan);
+    for (const f of items) {
+      const x = f.x - dx, z = f.z - dz;
+      const room = plan.room.find(r => inside([x, z], r.p) && abs(floorOf(bodyIn(plan, r), r.storey) + (r.floor || 0) - f.y) < .12);
+      if (room) stairs.push({ ...f, x, z, storey: room.storey });
+    }
+  }
+  for (const f of stairs) {
+    const { ax, az } = axes(f.aimDir), w = f.m[0] / 100, d = f.m[1] / 100;
+    const size = min(.95, w * .48, d * .4);
+    const runs = f.type === "stairPost" ? [[0, size, 0, d], [size, w, 0, size]] : [[0, w, 0, d]];
+    for (const wall of plan.wallList) {
+      if (wall.storey !== f.storey + 1) continue;
+      const dx = wall.b[0] - wall.a[0], dz = wall.b[1] - wall.a[1], length = hypot(dx, dz);
+      if (!length) continue;
+      const local = (s, n) => {
+        const x = wall.a[0] + (s * dx - n * dz) / length - f.x, z = wall.a[1] + (s * dz + n * dx) / length - f.z;
+        return [w / 2 + x * ax[0] + z * ax[1], d / 2 + x * az[0] + z * az[1]];
+      };
+      const hits = (a, b) => {
+        if (b <= a) return false;
+        const h = wall.t / 2, face = [local(a, h), local(b, h), local(b, -h), local(a, -h)];
+        return runs.some(([left, right, back, front]) => {
+          let cut = face;
+          for (const edge of [p => left + .01 - p[0], p => p[0] - right + .01, p => back + .01 - p[1], p => p[1] - front + .01]) {
+            cut = lowerPart(cut, edge);
+            if (!cut) return false;
+          }
+          return true;
+        });
+      };
+      const doors = plan.openings.filter(o => o.wall === wall.id && /door/i.test(o.type)).sort((a,b) => a.pos - b.pos);
+      let start = 0;
+      for (const door of [...doors, { pos: length, width: 0 }]) {
+        if (hits(start, door.pos - door.width / 2)) {
+          bad("The stairs at ({x}, {z}) cross wall {a} on the floor above. Move the stairs or leave an opening in the wall.", { x: m2(f.x), z: m2(f.z), a: who(wall.id) });
+          break;
+        }
+        start = max(start, door.pos + door.width / 2);
+      }
+    }
+  }
+}
+
 /** How much of the smaller room lies in the other one, 0 to 1. */
 function shared(p, q) {
   const small = abs(surface(p)) <= abs(surface(q)) ? p : q, other = small === p ? q : p, xs = small.map((c) => c[0]), zs = small.map((c) => c[1]), x0 = min(...xs), z0 = min(...zs), w = max(...xs) - x0, h = max(...zs) - z0;
@@ -103,7 +155,7 @@ export function check(raw, home = {}) {
   const once = (to) => (s, v) => { const id = s + JSON.stringify(v || {}); if (!seen.has(id)) { seen.add(id); to.push([s, v || {}]); } }, fix = once(fixed), bad = once(wrong);
   const got = typeof raw === "string" ? read(raw, fix) : obj(raw) ? { data: raw } : { error: ["The drawing has to be one object with walls and rooms."] };
   if (got.error) return { error: got.error, fixed: [], wrong: [] };
-  if (Array.isArray(got.data.wallList)) { const plan = normPlan(got.data); return { plan, lights: [], count: counted(plan), fixed: [], wrong: [] }; }   // saved from Windowlit
+  if (Array.isArray(got.data.wallList)) { const plan = normPlan(got.data); checkStairs(plan, [], bad); return { plan, lights: [], count: counted(plan), fixed, wrong }; }   // saved from Windowlit
   const d = structuredClone(got.data);
   if (Number(d.v) > 2) bad("The drawing is of version {n}, which is newer than this Windowlit can read.", { n: Number(d.v) });
 
@@ -312,6 +364,7 @@ export function check(raw, home = {}) {
   for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: [part] }); }
   for (const note of leftOut({ ...d, walls: [], rooms: [], openings: [], bodies: [] }, plan)) bad("{a} could not be used.", { a: note });
   const furniture = things && checkFurniture(things, plan, { fix, bad, length, scale, shift, lowest, ground: GROUND, who, kinds: home.kinds });
+  checkStairs(plan, furniture, bad, who);
   return { plan, lights: lamps, count, fixed, wrong, ...(things ? { furniture } : {}) };
 }
 const counted = (p) => ({ walls: p.wallList.length, rooms: p.room.length, openings: p.openings.length });

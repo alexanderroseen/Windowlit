@@ -9,7 +9,7 @@ import { floorFields, insideFields, insideRooms, hasSurfaces } from "./surface-f
 import { FLAT_UP, hasEdges, roofEdge, roofUp, wallJoints } from "./edge-fields.js";
 import { keepOn, keptOf } from "./plan-kept.js";
 import { SLOPING, brokenFields, isBroken, usualSlope, wallUnder } from "./roof-form.js";
-import { lofts, openAbove } from "./over-rooms.js";
+import { convex, lofts, lowerPart, openAbove } from "./over-rooms.js";
 import { SLAB, ceilingOf, normCeilings, riseOf } from "./storey-heights.js";
 import { tallSize, wantsUp } from "./tall-windows.js";
 /** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
@@ -273,6 +273,42 @@ function tile(pp, y0, y1) {
   return { p, i };
 }
 
+// Remove the strip beneath a garage opening from a room's foundation.
+// Cutting convex pieces also works for a recessed or diagonal entrance.
+function foundation(pp, cuts, bottom, top) {
+  let rings = cuts?.length ? convex(pp) : [pp];
+  for (const cut of cuts || []) rings = rings.flatMap(ring => {
+    const left = [];
+    for (const f of cut) {
+      const outside = lowerPart(ring, p => -f(p));
+      if (outside) left.push(outside);
+      ring = lowerPart(ring, f);
+      if (!ring) break;
+    }
+    return left;
+  });
+  return rings.map(q => ({ m: "concrete", ...tile(q, bottom, top) }));
+}
+
+// The floor finish tapers to the structural level at the outer face.
+// The sloping foundation starts outside the door. Both are driveable.
+function approach(id, edge, h, foot, floor) {
+  function wedge(name, from, to, bottom, top) {
+    const xyz = (i, v, y) => { const [x, z] = edge(i, v); return [x, y, z]; };
+    const p = [xyz(0, from, bottom), xyz(1, from, bottom), xyz(1, to, bottom), xyz(0, to, bottom),
+      xyz(0, from, top), xyz(1, from, top)].flat();
+    const i = [0, 1, 2, 0, 2, 3, 4, 3, 2, 4, 2, 5, 0, 4, 5, 0, 5, 1, 0, 3, 4, 1, 5, 2];
+    return { n: name + id, d: [{ m: "concrete", p, i }] };
+  }
+  const parts = [wedge("golv_threshold_", 0, h, floor, floor + 4)];
+  if (floor > foot) {
+    const ramp = wedge("sockel_ramp_", h, h + max(20, (floor - foot) * 3), foot, floor);
+    ramp.d.push({ m: "concrete", ...drawerY([edge(0, 0), edge(1, 0), edge(1, h), edge(0, h)], foot, floor) });
+    parts.push(ramp);
+  }
+  return parts;
+}
+
 const LAWN_ROUND = { c: "#7ba45a" };   // a drawn lawn goes on outside the plot, a shade lighter: the pale ground made the horizon yellow
 const MATERIAL = {
   floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, glass: { c: "#9ccbea", o: 0.55 }, door: { c: "#999999" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
@@ -384,6 +420,7 @@ export function buildHouse(planIn, opt = {}) {
   const beaconOf = w => { const [ax, az] = m(w.a), [bx_, bz] = m(w.b), L = hypot(bx_ - ax, bz - az), ux = (bx_ - ax) / L, uz = (bz - az) / L;
     return (s0, s1, k) => { const ex = -uz * k / 2, ez = ux * k / 2, A = [ax + ux * s0, az + uz * s0], B = [ax + ux * s1, az + uz * s1];
       return [[A[0] + ex, A[1] + ez], [A[0] - ex, A[1] - ez], [B[0] - ex, B[1] - ez], [B[0] + ex, B[1] + ez]].map(v => v.map(x => round(x * 100))); }; };
+  const gateCuts = new Map(), grade = low || 0;
   const passing = opt.tall ? opt.tall.through(plan) : new Map();   // the windows of the floors below, in the walls they go up through
   for (const w of plan.wallList) {
     const [ax, az] = m(w.a), [bx_, bz] = m(w.b), L = hypot(bx_ - ax, bz - az), ux = (bx_ - ax) / L, uz = (bz - az) / L, h = w.t / 2;
@@ -393,6 +430,7 @@ export function buildHouse(planIn, opt = {}) {
 
     const hole = plan.openings.filter(o => o.wall === w.id && !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
     const [start, end] = wallEnds(w, plan), parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
+    const entrances = [];
     const gw = w.glass && opt.looks && !k.open ? opt.looks.glassWall(plan, w, hole, H, stands) : null;
     for (const o of below.length ? [...hole, ...below.map(x => ({ pos: (x.s0 + x.s1) / 2, x }))].sort((a, b) => a.pos - b.pos) : hole) {
       if (o.x) {   // a hole from below: nothing of the wall there, but what is over the window
@@ -410,6 +448,18 @@ export function buildHouse(planIn, opt = {}) {
 
       const past = max(0.3, h + 0.15), roomAt = s => plan.room.some(r => r.storey === w.storey && inside([ax + ux * o.pos - uz * past * s, az + uz * o.pos + ux * past * s], outline.get(r)));
       const outside = roomAt(1) === roomAt(-1) ? o.out : roomAt(1) ? -1 : 1;   // the side of the wall without a room
+      if (o.type === "garageDoor" && !w.storey && !lgh && !k.open && roomAt(1) !== roomAt(-1) && Y >= grade) {
+        const nx = -uz * outside, nz = ux * outside, depth = round(h * 100);
+        const point = (s, v) => [round((ax + ux * s) * 100 + nx * v), round((az + uz * s) * 100 + nz * v)];
+        const along = ([x, z]) => (x - ax * 100) * ux + (z - az * 100) * uz;
+        const across = ([x, z]) => (x - ax * 100) * nx + (z - az * 100) * nz;
+        const cut = [p => s0 * 100 - along(p), p => along(p) - s1 * 100, p => -depth - across(p), p => across(p) - depth];
+        const centre = point(o.pos, -depth - 15).map(v => v / 100);
+        for (const [r, ring] of outline) if (!r.storey && inside(centre, ring))
+          gateCuts.set(r, [...(gateCuts.get(r) || []), cut]);
+        entrances.push([s0, s1]);
+        object.push(...approach(o.id, (end, v) => point(end ? s1 : s0, v), depth, grade, Y));
+      }
       const door = doorLik(o.type), fresh = opt.opening && newType(o) && opt.opening.buildOpening(o, { s0, s1, y0, y1: high, Y, t: w.t, beacon, out: o.out, outside });
       const bn = fresh ? fresh.nameLabel : (door ? "dorr_" : "fonster_") + o.id;
       const g = fresh || { wallPieces: [], slide: 0, object: o.passage ? [] : [{ n: bn, d: [{ m: door ? "door" : "glass", ...drawer(beacon(s0 + 0.01, s1 - 0.01, door ? 0.04 : 0.02), y0 + (door ? 1 : 0), high - 1) }] }] };
@@ -431,6 +481,15 @@ export function buildHouse(planIn, opt = {}) {
       else if (o.ent) openings.push({ ent: o.ent, object: [bn], door, hingeSide: g.slide ? "slide" : door ? "side" : o.hingeSide, axisLine: abs(ux) >= abs(uz) ? "x" : "z", out: 1,
         led: { p: [r3(ax + ux * (turned ? s1 : s0)), r3(az + uz * (turned ? s1 : s0))], u: [r3(ux), r3(uz)].map(v => turned ? -v : v), n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) },
         ...(o.type === "windowPane" || o.type === "free" ? { sash: { ...(o.frame_colour ? { c: o.frame_colour } : {}), ...(o.type === "free" ? { form: o.form.map(([u, v]) => [r3(u), r3((Y + min(high, v * 100)) / 100)]) } : {}) } } : {}) });   // it has no frame of its own: open-surface.js draws one while it is open
+    }
+    if (entrances.length && Y > grade) {
+      const supports = [];
+      let at = start;
+      for (const [from, to] of [...entrances, [end, end]]) {
+        if (from > at + .001) supports.push({ m: "concrete", ...drawerY(beacon(at, from, w.t), grade, Y) });
+        at = to;
+      }
+      if (supports.length) object.push({ n: "sockel_wall_" + w.id, d: supports });
     }
     if (end > s + 0.001) parts.push(drawer(beacon(s, end, w.t), 0, H));
     if (gw) {
@@ -468,7 +527,7 @@ export function buildHouse(planIn, opt = {}) {
   plan.room.forEach((r, i) => {
     const { k, up: rise, H } = measure(r), lift = k.floor + (r.floor || 0);
     const pp = r.p.map(cm), nameLabel = r.nameLabel || say("Room {n}", { n: i + 1 }), floor = "golv_" + r.id, Y = round((lift + rise) * 100), mm = r.p.map(m);
-    if (!r.storey && !lgh && !joist(r) && round(lift * 100) > low) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, low, Y) }] });
+    if (!r.storey && !lgh && !joist(r) && round(lift * 100) > low) object.push({ n: "sockel_" + r.id, d: foundation(pp, gateCuts.get(r), low, Y) });
     if (joist(r)) object.push({ n: floor, d: [{ m: "concrete", ...tile(pp, Y - 18, Y + 2) }] });
     else {
       const y0 = r.storey || lgh ? Y - 26 : Y, whole = { m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, y0, Y + 4) };

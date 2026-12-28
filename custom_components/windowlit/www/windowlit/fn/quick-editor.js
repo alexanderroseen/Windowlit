@@ -1,5 +1,6 @@
 
 
+import { FOLD_ARROW } from "./fold-arrow.js";
 import { followLanguage, wanted, isSv, say } from "./lang.js";
 import { LOOKS } from "./themes.js";
 import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, IN_PLAN, TIMES, ONLY_NAMES, onlyHouse, quickOnly, setQuickOnly, keepQuickOnly } from "./quick-model.js";
@@ -13,7 +14,7 @@ const ASKN = { home: ["Home", "Home"], secure: ["Locks and doors", "Locks and do
 const THUMB = {
   auto: "M4 4h40v24H4z M12 12h12 M12 17h12", below: "M6 3h36v14H6z M8 22h32 M8 27h22", right: "M3 4h26v24H3z M33 9h12 M33 15h12 M33 21h12", left: "M19 4h26v24H19z M3 9h12 M3 15h12 M3 21h12",
   band: "M3 4h19v24H3z M26 9h8 M26 15h8 M26 21h8 M37 9h8 M37 15h8 M37 21h8", image_only: "M3 3h42v26H3z", status_only: "M8 7h32 M8 13h32 M8 19h24 M8 25h28" };
-const STYLE = `:host{display:block;color:var(--primary-text-color)}*{box-sizing:border-box}
+const STYLE = `${FOLD_ARROW}:host{display:block;color:var(--primary-text-color)}*{box-sizing:border-box}
   .lay{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:8px;margin:8px 0 12px}
   .lay button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px;border:1px solid var(--divider-color);border-radius:var(--sg-r,10px);background:transparent;color:inherit;font:inherit;font-size:0.875rem;overflow-wrap:anywhere;cursor:pointer}
   .lay button[aria-pressed=true]{border:2px solid var(--primary-color);background:var(--secondary-background-color)}

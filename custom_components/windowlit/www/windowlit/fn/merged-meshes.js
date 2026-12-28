@@ -81,7 +81,7 @@ export function collect(k) {
       parts.push({ m: l[j], mat: l[j].material, cs: l[j].castShadow, me, from: i, to: (i += g.attributes.position.array.length) }); g.dispose();
     });
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); if (col) geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    me.name = "samlat_" + (many ? "" : f.material.userData.nameLabel || ""); me.userData.ground = f.name.startsWith("mark_"); me.castShadow = f.castShadow; me.receiveShadow = f.receiveShadow; me.renderOrder = f.renderOrder; me.raycast = () => {};
+    me.name = "samlat_" + (many ? "" : f.material.userData.nameLabel || ""); me.userData.ground = f.name.startsWith("mark_"); me.userData.deck = l.every((m) => /^dack_/.test(m.name)); me.castShadow = f.castShadow; me.receiveShadow = f.receiveShadow; me.renderOrder = f.renderOrder; me.raycast = () => {};
     f.parent.add(me); S.groups.set(key, { key, me, it: parts }); built++;
     for (const it of parts) { it.look = look(it.m); it.mat.visible = false; it.mat.userData.joined = true; it.m.castShadow = false; }
   }

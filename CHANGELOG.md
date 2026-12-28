@@ -1,5 +1,16 @@
 # Windowlit changelog
 
+## 1.0.6
+
+- Every row that opens has the same arrow, large and to the right, on the card, the dashboard and in the editors. In **Check** all icons stand on one line, and who is home is a headline with the facts under it.
+- **Shown:** lists only the layers you have turned on yourself, not those a screen always has. On a phone the number is on the button for the layers instead.
+- **Focus**: a deck is darker than an unlit room but its floor, its edge and the furniture on it are seen. Before, they were as black as the plot. Draw the pictures again to see it on Home and in the quick card.
+- **Focus** follows the room in the middle of the picture, also when rooms or floors are shown apart.
+- **Northern lights**: the bands are weaker on roofs and walls, so that the shape of the house is seen.
+- Lamps in the edge of a deck sit in the middle of the side that is seen, and shine outwards.
+- In drawn homes a garage door meets the driveway with a ramp, and the plinth ends at the sides of the door.
+- The import help mentions IFC, the check of the drawing warns about a stair that goes through a wall above, and small models have a readable file size.
+
 ## 1.0.5
 
 - A house opened as one `.glb` file keeps its upper floors when the file has a large plot of land in it too. Before, they could be missing. The steps of a stair in it are no longer drawn as walls.

@@ -26,7 +26,7 @@ export const OUTDOOR_CSS = `
   @media (max-width:860px) and (orientation:portrait),(max-width:600px){.rtrita[data-lage="plot"] .rtverk{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.1rem),1fr))}}
   .rtute{display:grid;gap:10px}.rtute .rtgrupp>.rtlv>:not(summary){margin:0 12px 12px}.rtute .rtgrupp .rtlv>div{display:grid;gap:8px}
   .rtpost{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--sg-linje)}
-  .rthorn>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--sg-text-2)}.rthorn>summary::before{content:"▸"}.rthorn[open]>summary::before{content:"▾"}.rthorn>summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px}
+  .rthorn>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--sg-text-2)}.rthorn>summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px}
   .rtsorter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.25rem),1fr));gap:6px}
   .rtsorter button{display:grid;justify-items:center;gap:2px;padding:6px 4px;min-height:44px}
   .rtsorter i{width:28px;height:14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant)}

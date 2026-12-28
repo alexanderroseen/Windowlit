@@ -13,7 +13,7 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | **Outside** / **Inside** | Shows the house from outside, or without its roof so that you see the rooms |
 | **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
 | **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
-| **Layers** | What is shown in the picture |
+| **Layers** | What is shown in the picture. On a phone a number on the button says how many layers you have turned on yourself |
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
 

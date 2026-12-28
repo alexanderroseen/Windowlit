@@ -21,7 +21,7 @@ const NOT_MOON = `( 1.0 - 0.6 * smoothstep( 0.0, 0.1, min( o.g - o.r, o.b - o.g 
 /** Daylight: the colours of the home as they are, only tinted. sun: how high it stands in degrees and how far to the side of the camera in radians, the same at every hour. sky: the colour behind the home. */
 const DAYLIGHT = { low: "0.0,0.0,0.0", high: "0.0,0.0,0.0", keep: "0.0", laid: "o * 0.7" };
 export const LOOKS = {
-  focus: { step: "CustomToneMapping", low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", line: "#dfe9e6", strength: 0.42, spill: { wide: 1.8, much: 0.7, high: 1.3, around: 0.6 } },
+  focus: { step: "CustomToneMapping", low: "0.0018,0.0022,0.0022", high: "0.170,0.195,0.188", surface: "LOOK_FOCUS", line: "#dfe9e6", strength: 0.42, spill: { wide: 1.8, much: 0.7, high: 1.3, around: 0.6 } },
   neon: { step: "CineonToneMapping", low: "0.0018,0.0018,0.0044", high: "0.075,0.062,0.235", line: "#56e1ff", strength: 0.8, spill: { wide: 1.4, much: 1, high: 1.3, around: 0.6 }, core: "#ecfcff", things: "#b48cff" },
   sketch: { step: "ReinhardToneMapping", theme: "sketch", mode: "light", low: "0.50,0.46,0.38", high: "0.913,0.871,0.753", ink: "0.030,0.028,0.024", strength: 0.7, pencil: 0.3 },
   "sketch-dark": { step: "ACESFilmicToneMapping", theme: "sketch", mode: "dark", low: "0.0052,0.0170,0.0390", high: "0.034,0.082,0.150", ink: "0.50,0.68,0.84", glaze: "0.34,0.16,0.068", strength: 0.6, pencil: 0 },
@@ -80,19 +80,28 @@ export const warmOnDark = `#ifdef ${GLAZED}
 `;
 /** A look can also change the surfaces themselves, before the last step. Each has a name (LOOKS.surface), which is written on every surface in the scene, and OPEN_SKY on what stands under the sky.
     Gold: what a warm lamp shines on is leaf gold, a little uneven, and everything else is nearly black, whatever it is made of.
+    Focus: a deck is a room under the sky. Its boards are darker than the floor of an unlit room and lighter than the plot, so that its edge and what stands on it are seen.
     Aurora: bands of green and violet light from the sky, in the same place in every picture. Indoors there is only a breath of it, so that the lamps are what is seen.
     Watercolour: paper, thinner or thicker colour, and the light of a lamp as paint that has run, with an edge where it dried. The light words of a sign are ink, and its dark plate is paper.
     Terracotta and Birch: the sun of these looks is strong, and grass in it would be sand or mint. What is green on the ground gives back less of it; snow and stone are as they are.
     Architect model: white card in a cold light on a black table. A lamp gives warm white, only one that is coloured by choice gives its colour. */
 export const styles = `#ifndef NOT_LIT
+#if defined( LOOK_FOCUS ) && defined( ON_DECK )
+{ float up = clamp( ( transpose( mat3( viewMatrix ) ) * normal ).y, 0.0, 1.0 ); outgoingLight += vec3( ( 0.02 + 0.4 * up ) * sqrt( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ); }
+#endif
 #ifdef LOOK_AURORA
 { mat3 toWorld = transpose( mat3( viewMatrix ) ); vec3 at = cameraPosition - toWorld * vViewPosition; float up = clamp( ( toWorld * normal ).y, 0.0, 1.0 ), pale = sqrt( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
-  float a = 3.0 * ( at.x * 0.13 + at.z * 0.07 + 1.1 * sin( at.z * 0.11 + 0.6 * sin( at.x * 0.09 ) ) ), green = pow( 0.5 + 0.5 * sin( a ), 3.0 ), violet = pow( 0.5 + 0.5 * sin( a - 0.95 ), 4.0 );
+  float a = 3.0 * ( at.x * 0.13 + at.z * 0.07 + 1.1 * sin( at.z * 0.11 + 0.6 * sin( at.x * 0.09 ) ) ), green = 0.5 + 0.5 * sin( a ), violet = 0.5 + 0.5 * sin( a - 0.95 );
+  #if defined( OPEN_SKY ) && ! defined( ON_GROUND )
+    green = pow( green, 2.0 ) * 0.85; violet = pow( violet, 2.6 ) * 0.85;
+  #else
+    green = pow( green, 3.0 ); violet = pow( violet, 4.0 );
+  #endif
   #ifdef OPEN_SKY
     #ifdef ON_GROUND
       float sky = 0.6;
     #else
-      float sky = 0.35 + 0.65 * up;
+      float sky = 0.15 + 0.2 * up;
     #endif
   #else
     float sky = 0.05 + 0.05 * up;
@@ -154,11 +163,11 @@ export const styles = `#ifndef NOT_LIT
   outgoingLight = mix( ${three(LOOKS.watercolour.paper)}, ${three(LOOKS.watercolour.ink)}, smoothstep( 0.05, 0.6, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) ) );
 #endif
 `;
-const STYLED = new WeakMap(), STYLES = Object.values(LOOKS).map((L) => L.surface).filter(Boolean), OPEN = new WeakMap(), HOUSE = ["LOOK_TERRACOTTA", "LOOK_BIRCH"], ROOF = /^(tak|roof)_/, WALL = /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/, UNDER_SKY = /^(ground_|mark_|scen_mjuk|granne|hedge|skog_|trad|tak|roof|vagg|samling_v|samlat_(vagg|wall)|shell|extension)/, GROUND = /^(ground_|mark_|scen_|gata|vag_|road|terrain|tomt|gras|lawn|granne|neighbour|omgiv|vatten)/;
+const STYLED = new WeakMap(), STYLES = Object.values(LOOKS).map((L) => L.surface).filter(Boolean), OPEN = new WeakMap(), HOUSE = ["LOOK_TERRACOTTA", "LOOK_BIRCH"], ROOF = /^(tak|roof)_/, DECK = /^(dack|deck|altan|terrass)(_|$)/, WALL = /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/, UNDER_SKY = /^(ground_|mark_|scen_mjuk|granne|hedge|skog_|trad|tak|roof|vagg|samling_v|samlat_(vagg|wall)|shell|extension)/, GROUND = /^(ground_|mark_|scen_|gata|vag_|road|terrain|tomt|gras|lawn|granne|neighbour|omgiv|vatten)/;
 /** Asked by every surface as it is drawn. userData.ground: grass, stone and asphalt in one mesh (merged-meshes.js). A material that several things share is as the first of them, so that it is not made again for each. */
 export function styleSurface(scene, m, o, lit = true, sign = false) {
   const want = STYLED.get(scene) || "", have = (m.defines && STYLES.find((n) => n in m.defines)) || ""; if (want === have) return;
-  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n)) && "ON_GROUND", ...(ground || !HOUSE.includes(want) ? [] : [ROOF.test(n) && "ON_ROOF", WALL.test(n) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
+  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n)) && "ON_GROUND", (o?.userData?.deck || DECK.test(n)) && "ON_DECK", ...(ground || !HOUSE.includes(want) ? [] : [ROOF.test(n) && "ON_ROOF", WALL.test(n) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_DECK; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
 }
 const DARK = new WeakSet(), LIT = ["MeshStandardMaterial", "MeshPhysicalMaterial", "MeshLambertMaterial", "MeshPhongMaterial"];
 /** Asked by every surface as it is drawn, for surfaces come and go. It is made again only when the look is changed. */
@@ -374,7 +383,10 @@ export class SceneLook {
   }
   /** The room somebody has gone close to: its floor gets an outline in the colour of what is chosen, with a glow in Focus and Neon, and its furniture fine edges. The whole home has neither, that would only be noise. Asked every picture, worked out when the room changes. */
   near() {
-    const k = this.k; if (!this.was) return; this.join(); if (this.named && this.output !== k._outputPass) nameOutput((this.output = k._outputPass), this.named); /* the effects were built anew */ const c = k._controls, close = !!c && !k._rest && !k._gaOn && k._lookPause == null && k._cam.position.distanceTo(c.target) < (this.room ? NEAR + 2 : NEAR), r = close ? viewRoom(k) : null;
+    if (!this.k._apartFocus) this.nearApart();
+  }
+  nearApart() {
+    const k = this.k; if (!this.was) return; this.join(); if (this.named && this.output !== k._outputPass) nameOutput((this.output = k._outputPass), this.named); /* the effects were built anew */ const c = k._controls, close = !!c && !k._rest && !k._gaOn && k._lookPause == null && k._cam.position.distanceTo(c.target) < (this.room ? NEAR + 2 : NEAR), r = close ? (k._apartFocus ? k._apartFocus() : viewRoom(k)) : null;
     if (r === this.room) return; this.room = r; this.unmark(); if (!r) return;
     const y = (r.y || 0) + 0.07, P = r.poly && r.poly.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]], main = colours(this.look).main;
     const L = LOOKS[this.look], flat = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide };   // two layers: a sharp line, and its light that runs out over the floor

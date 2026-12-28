@@ -53,6 +53,15 @@ export function floorsOf(o, info, reach, own) {
   return { bits, whole };
 }
 
+function insideFloor(poly, x, z) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = poly[i], [c, d] = poly[j];
+    if ((b > z) !== (d > z) && x < a + (z - b) * (c - a) / (d - b)) inside = !inside;
+  }
+  return inside;
+}
+
 export class Apart {
   /** o: { card, info: { n, h }, clip: the StoreyClip, busy(): somebody works in the house, together(): put it together, names(i): what the sign of a floor says, upstairs: Map(part of an upper storey → its floor), edge(): where the buttons end } */
   constructor(o) {
@@ -73,11 +82,35 @@ export class Apart {
   move(i) { return away.set(0, this.liftOf(i), 0); }
   put(p) { return p.add(this.move(this.floorAt(p.x, p.y, p.z))); }
 
+  // The target can be between storeys. Intersect the current centre ray
+  // with the visible floors after this frame's displacement.
+  focusRoom() {
+    const cam = this.k._cam, p = cam.position, dir = cam.getWorldDirection(mid);
+    if (Math.abs(dir.y) < 1e-6) return null;
+    let room = null, best = cam.far;
+    for (const q of this.focusAreas()) {
+      const m = this.move(q.layer), t = (q.y + m.y - p.y) / dir.y;
+      if (t < cam.near || t >= best) continue;
+      const x = p.x + t * dir.x - m.x, z = p.z + t * dir.z - m.z;
+      if (q.contains(x, z)) { best = t; room = q.room; }
+    }
+    return room;
+  }
+  focusAreas() {
+    return this.areas ||= (this.k._data.room || []).filter(r => r.box).map(room => {
+      const layer = room.storey || 0, y = room.y ?? levelY(this.info, layer);
+      const [a, b, c, d] = room.box;
+      return { layer, y, room, contains: (x, z) => x >= a && x <= c && z >= b && z <= d &&
+        (!room.poly?.length || insideFloor(room.poly, x, z)) };
+    });
+  }
+
   // ---- on and off ----
   start() {
     const k = this.k, r = (this.r = k._renderer), own = (name, f) => { this.own[name] = Object.hasOwn(k, name) ? k[name] : null; k[name] = f; };
     this.render = r.render; r.render = (scene, cam) => this.draw(scene, cam);
     follow(k._cam, (p) => this.put(p));
+    own("_apartFocus", () => this.focusRoom());
     own("_pickUp", (e) => this.pickUp(e)); own("_beam", (e) => { this.pickUp(e); });
     own("_towards", (p, goal) => this.towards(p, goal)); own("_inPicture", (p, y = p.y) => { p.y = y; return this.put(p); });
     own("_restoreView", (silent) => this.look(silent));
@@ -116,6 +149,7 @@ export class Apart {
     if (this.busy()) { this.together(); return one(cam); }
     cam.updateMatrixWorld();   // the renderer does this for the camera it is given, and that is another one here
     this.step(); if (this.t0 == null && this.goal === 0) { const f = this.done; this.stop(true); f(); return one(cam); }
+    k._lookIs?.nearApart?.();
     const clip = this.clip.planes, top = clip && clip[0].constant, list = this.sort(scene), late = this.layers.filter((i) => list.some((q) => q.whole && this.on(q, i)));
     const was = { clear: r.autoClear, planes: r.clippingPlanes, back: scene.background, shadow: r.shadowMap.autoUpdate }, still = [];
     scene.traverseVisible((o) => { if (o.isLight && o.castShadow && o.shadow.autoUpdate === false && o.shadow.needsUpdate) still.push([o, this.floorAt(...mid.setFromMatrixPosition(o.matrixWorld).toArray())]); });

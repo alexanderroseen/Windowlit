@@ -35,9 +35,6 @@ const CSS = `
   .sgauto .akniva svg{flex:none;width:1.375rem;height:1.375rem}
   .sgauto [data-niva=broken] .akniva svg{color:var(--sg-varning)}
   .sgauto summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;cursor:pointer;list-style:none;color:var(--sg-text)}
-  .sgauto summary::-webkit-details-marker{display:none}
-  .sgauto summary>svg:last-child{flex:none;width:1.125rem;height:1.125rem;margin-inline-start:auto;color:var(--sg-text-gra)}
-  .sgauto details[open]>summary>svg:last-child{transform:rotate(180deg)}
   .sgauto summary>span{display:flex;flex-direction:column;min-width:0;line-height:1.35}
   .sgauto .aksteg{display:flex;flex-direction:column;gap:10px;padding:0 0 12px 1.6em}
   .sgauto .aksteg ul{padding-inline-start:1.1em}
@@ -267,7 +264,7 @@ export class AutomationView {
     if (!facts.length) return title ? `<div class="akdel" data-fynd><h3 tabindex="-1">${esc(title)}</h3><p>${this.E(this.graph.coverage.unread.length || this.graph.coverage.failed.length ? "Nothing looks broken in what could be read." : "Nothing looks broken.")}</p></div>` : "";
     return `<div class="akdel" data-fynd>${title ? `<h3 tabindex="-1">${esc(title)}</h3>` : ""}${Object.keys(LEVEL).map((lv) => {
       const l = facts.filter((f) => f.level === lv); if (!l.length) return "";
-      return `<div class="akdel" data-niva="${lv}"><h4 class="akniva">${icon(LEVEL[lv][0])}<span>${this.E(LEVEL[lv][1])} (${l.length})</span></h4><ul class="akfynd" data-nyckel="${lv}">${this.some(lv, l, few).map((f) => { const own = f.nodes.filter((id) => pageOf(this.graph.byId.get(id))); return `<li><p>${esc(this.w.fact(f))}</p><p class="akm">${this.E(SURE[f.sure])}</p><div class="akrad">${own.slice(0, 3).map((id) => this.link(id)).join("")}</div>${own.length > 3 ? `<details><summary><span>${this.E("{n} more", { n: own.length - 3 })}</span>${icon("pil-ned")}</summary><div class="akrad">${own.slice(3).map((id) => this.link(id)).join("")}</div></details>` : ""}</li>`; }).join("")}</ul>${this.more(lv, l, few)}</div>`;
+      return `<div class="akdel" data-niva="${lv}"><h4 class="akniva">${icon(LEVEL[lv][0])}<span>${this.E(LEVEL[lv][1])} (${l.length})</span></h4><ul class="akfynd" data-nyckel="${lv}">${this.some(lv, l, few).map((f) => { const own = f.nodes.filter((id) => pageOf(this.graph.byId.get(id))); return `<li><p>${esc(this.w.fact(f))}</p><p class="akm">${this.E(SURE[f.sure])}</p><div class="akrad">${own.slice(0, 3).map((id) => this.link(id)).join("")}</div>${own.length > 3 ? `<details><summary><span>${this.E("{n} more", { n: own.length - 3 })}</span></summary><div class="akrad">${own.slice(3).map((id) => this.link(id)).join("")}</div></details>` : ""}</li>`; }).join("")}</ul>${this.more(lv, l, few)}</div>`;
     }).join("")}</div>`;
   }
 
@@ -287,7 +284,7 @@ export class AutomationView {
       ${part("starts", at.area ? this.T("Started by something in the room") : this.T("It starts these"), r.starts)}
       ${part("reads", this.T("These look at it, but are not started by it"), r.reads)}
       ${r.hubs.length ? this.rows(r.hubs.map((x) => ({ id: x.id, ik: KIND[G.byId.get(x.id).kind][0], name: W.name(x.id), m: this.T("Tied to {n} things", { n: x.links }) })), this.T("Also tied to it, but to almost everything else too")) : ""}
-      ${none ? "" : `<details class="akvisa"><summary><span>${T("Show as a picture")}</span>${icon("pil-ned")}</summary><div data-bild></div></details>`}
+      ${none ? "" : `<details class="akvisa"><summary><span>${T("Show as a picture")}</span></summary><div data-bild></div></details>`}
       ${this.gaps()}${this.foot()}`;
   }
   card({ id, via }, open) {
@@ -300,7 +297,7 @@ export class AutomationView {
       if (x.does.length) steps.push(`<li><b>${T("Then it")}</b>${li(x.does.map((d) => W.does(d)))}</li>`);
       if (x.uses.length) steps.push(`<li><b>${T("Also mentions")}</b>${li(off(x.uses))}</li>`);
     }
-    return `<li><details${open ? " open" : ""}><summary>${icon(KIND[n.kind][0])}<span><span>${esc(W.name(id))}</span><span class="akm">${esc([word, n.on === false ? this.T("Turned off") : "", ran, via.length ? this.T("through {a}", { a: W.names(via) }) : ""].filter(Boolean).join(" · "))}</span></span>${icon("pil-ned")}</summary><ol class="aksteg">${steps.join("")}</ol>${this.link(id)}</details></li>`;
+    return `<li><details${open ? " open" : ""}><summary>${icon(KIND[n.kind][0])}<span><span>${esc(W.name(id))}</span><span class="akm">${esc([word, n.on === false ? this.T("Turned off") : "", ran, via.length ? this.T("through {a}", { a: W.names(via) }) : ""].filter(Boolean).join(" · "))}</span></span></summary><ol class="aksteg">${steps.join("")}</ol>${this.link(id)}</details></li>`;
   }
 
   /* ---------- the picture ---------- */

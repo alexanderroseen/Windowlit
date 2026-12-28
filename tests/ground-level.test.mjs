@@ -131,3 +131,17 @@ test('a chair that comes with a pasted drawing stands at the height it was put a
 test('a height that is typed just before Save is pressed is saved, with everything that follows', async () => {
   const x = HOUSE(), store = { sg_planritning: x, sg_foremal: { fm_mycar001: CAR(-0.45) } }, t = await opened(x, store); t.before(); t.grounding = new Promise((ok) => setTimeout(ok, 30)).then(() => t.groundTo({ value: '120' })); await t.save(BUTTON()); assert.equal(store.sg_planritning.groundLevel, -1.2); assert.equal(store.sg_foremal.fm_mycar001.y, -1.2);
 });
+
+test('every example garage has an approach at all three driveway levels', async () => {
+  let count = 0;
+  for (const name of HOMES) for (const level of [0, -.1, -.4]) {
+    const d = await P.buildHouseEverything(at(home(name).plan, level));
+    for (const gate of d.object.filter(o => o.n.startsWith('garageport_'))) {
+      count++;
+      const approach = d.object.find(o => o.n === (level ? 'sockel_ramp_' : 'golv_threshold_') + gate.n.slice('garageport_'.length));
+      assert.ok(approach, name);
+      assert.equal(Math.min(...approach.d.flatMap(q => q.p.filter((_, i) => i % 3 === 1))), Math.round(level * 100));
+    }
+  }
+  assert.ok(count >= 6);
+});

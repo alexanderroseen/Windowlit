@@ -194,15 +194,63 @@ export const railLines = (d) => cached(d, "_slingRail", () => {
 const deckSurfaces = (d) => cached(d, "_slingDeck", () => {
   const T = [];
   for (const o of d.object || []) {
-    const drawn = /^dack_/.test(o.n); if (!drawn && !o.deck && d.planItems?.[o.n]?.type !== "plankDeck") continue;   // one from the catalogue is a deck too, also when it was put there in the picture
+    const drawn = /^dack_/.test(o.n) && !/_mobel_/.test(o.n); if (!drawn && !o.deck && d.planItems?.[o.n]?.type !== "plankDeck") continue;   // one from the catalogue is a deck too, also when it was put there in the picture
     const P = pointsOf(o), s = drawn && shapeOf(o), H = (s && ringOf(s.lines.map(([a, b, c, e]) => [[a, b], [c, e]]))) || hull(P); if (H.length < 3) continue;
-    const top = max(...P.map((q) => q[1])); T.push({ n: o.n, P: [], H: straight(H), h: () => top, c: middle(H), item: false, down: DECK_DOWN - AIR });
+    const top = max(...P.map((q) => q[1])); T.push({ n: o.n, source: o, P: [], H: straight(H), h: () => top, c: middle(H), item: false, down: DECK_DOWN - AIR });
   }
   return T;
 });
 /* The side towards the house has a wall behind it, and is no edge. */
 const freeSide = (d, k, s) => { const y = k.h(), W = wallSurfaces(d).filter((w) => w.y2 > y + 0.5 && w.y1 < y + 2.6); return [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => W.some((w) => toSide(w.a, w.b, s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t) < 0.45)).length < 3; };
 const deckEdges = (d) => cached(d, "_slingDeckEdge", () => { const T = deckSurfaces(d); return T.flatMap((k) => sidesOf(k, T, (q) => q.h() >= k.h() - DECK_STEP).filter((s) => long(s) > 0.3 && freeSide(d, k, s)).map((s) => hungFrom(k, s, DECK_OUT))); });
+
+// Vertical faces on the rim, excluding the thin top planks and inset legs.
+function fasciaSides(d) {
+  const decks = deckSurfaces(d);
+  return cached(d, "_fasciaSides", () => {
+    const steps = (d.object || []).filter(o => /^trappa_/.test(o.n)).flatMap(o => o.d.map(part => {
+      const p = partPts(part.p);
+      return { H: hull(p), top: max(...p.map(v => v[1])) };
+    }));
+    return decks.flatMap(k => {
+      const faces = trianglesOf(k.source);
+      return sidesOf(k, decks, q => q.h() >= k.h() - .02).filter(s => freeSide(d, k, s)).flatMap(s => {
+        const { a, u, n } = s, length = long(s);
+        const bands = [];
+        for (const tri of faces) {
+          if (tri.some(([x, , z]) => abs((x - a[0]) * n[0] + (z - a[1]) * n[1]) > .002)) continue;
+          const along = tri.map(([x, , z]) => (x - a[0]) * u[0] + (z - a[1]) * u[1]);
+          const ys = tri.map(v => v[1]), top = max(...ys), bottom = min(...ys);
+          if (top - bottom >= .035 && max(...along) - min(...along) > .04)
+            bands.push({ start: min(...along), end: max(...along), top, bottom });
+        }
+        return bands.length ? [{ ...s, length, bands, steps }] : [];
+      });
+    });
+  });
+}
+
+// The first exposed riser, measured on the model. A narrow tread just
+// below it is a support for the lamp, not a second candidate in front.
+export function deckFascia(card, x, z, near = .15, free = 0) {
+  const d = card._data, decks = deckSurfaces(d), candidates = [];
+  for (const { a, u, n, length, k, bands, steps } of fasciaSides(d)) {
+    if (length < 2 * free) continue;
+    const t = max(free, min(length - free, (x - a[0]) * u[0] + (z - a[1]) * u[1]));
+    const px = a[0] + t * u[0], pz = a[1] + t * u[1], m = hypot(x - px, z - pz);
+    if (m > near || card._roomAt?.(px + n[0] * .4, pz + n[1] * .4, k.h())) continue;
+    const band = bands.filter(q => t >= q.start - .001 && t <= q.end + .001).sort((a, b) => b.top - a.top)[0];
+    if (!band) continue;
+    const below = q => within(q.H, px + n[0] * .02, pz + n[1] * .02);
+    const lower = decks.filter(q => q !== k && below(q));
+    const bottom = max(band.bottom, ...lower.map(q => q.h()), ...steps.filter(below).map(q => q.top));
+    if (band.top - bottom < .035) continue;
+    candidates.push({ x: px, z: pz, m, out: n, top: band.top, thick: band.top - bottom, k, lower });
+  }
+  candidates.sort((a, b) => a.m - b.m);
+  return candidates.find(c => !candidates.some(h => h.lower.includes(c.k) && h.m <= c.m + .36 &&
+    h.out[0] * c.out[0] + h.out[1] * c.out[1] > .99)) || null;
+}
 
 /** The way out from any deck, drawn or from the catalogue, at a point on its edge: [x, z], or null when the point is not at one. */
 export function deckOut(d, x, z, near = 0.15) {

@@ -65,3 +65,46 @@ test('the example homes have a row of lights in the deck: on the boards, inside 
     for (const s of home.lines.filter((l) => l.ent)) assert.equal(home.devices.find((d) => d[0] === s.ent)[5], 'on', 'with the strings of lights');
   }
 });
+
+const { buildBody } = await import(W + 'fn/outdoor-body.js');
+const nearFace = (value, expected) => assert.ok(Math.abs(value - expected) < .01, value + ' vs ' + expected);
+for (const kind of ['drawn', 'catalogue', 'model']) test(kind + ': reposition an existing light on the exposed upper fascia by drag and by button', async () => {
+  const shape = [[0, 6.2], [6, 6.2], [6, 9], [0, 9]];
+  const d = await drawn(plan(kind === 'catalogue' ? [] : [{ id: 'upper', p: shape, h: .5, railing: 'none',
+    ...(kind === 'drawn' ? { stairs: { edge: 2, pos: 2, width: 2 } } : {}) },
+    ...(kind === 'model' ? [{ id: 'step', p: [[0, 9], [6, 9], [6, 9.3], [0, 9.3]], h: .32, railing: 'none' }] : [])]));
+  const [ox, oz] = d.room[0].box, x = ox + 3, z = oz + 9, base = d.mark.level;
+  if (kind === 'model') {
+    delete d.drawn;
+    for (const o of d.object.filter(o => o.n.startsWith('dack_'))) {
+      o.n = 'dack_outside_' + o.n;
+      for (const { p } of o.d) for (let i = 1; i < p.length; i += 3) if (p[i] < (base + .36) * 100 && o.n.endsWith('upper')) p[i] = base * 100;
+    }
+  }
+  if (kind === 'catalogue') d.object.push(kit.buildObject('fm_board', { type: 'plankDeck', x, z: z - 1.5, y: base, m: [400, 300, 50], aimDir: 0 }).o);
+  const k = await lampHome(d); surfaces(k);
+  const centre = base + .5 - (kind === 'catalogue' ? .028 + .08 : kind === 'model' ? .09 : .075);
+  const u = { id: 'fm_old', type: 'deckEdgeLight', fresh: false, x, z, y: 1, height: 100, aimDir: 180, m: [6, 2, 6] };
+  const m = Object.assign(Object.create(place), { k, draft: u, assignUnderlay() {}, showRatio() {}, draw() {}, notify() {}, placeText: () => '' });
+  const tool = Object.assign(Object.create(Furnish.prototype), { k, m, active: () => true, iImage() {} });
+  for (const button of [false, true]) {
+    u.z = z + (button ? 1 : .12);
+    if (button) tool.againstWall(); else assert.ok(tool.toEdge(x, u.z, .35));
+    const lamp = kit.buildObject(u.id, { ...u, ent: 'light.outdoor' }).o;
+    const P = lamp.d.flatMap(q => q.p), axis = j => P.filter((_, i) => i % 3 === j).map(v => v / 100);
+    nearFace(Math.min(...axis(2)), z);
+    nearFace((Math.max(...axis(1)) + Math.min(...axis(1))) / 2, centre);
+    assert.equal(u.aimDir, 0);
+    assert.ok(lamp.d.filter(q => !q.dark).every(q => q.p.every((v, i) => i % 3 !== 2 || v / 100 > z + .01)));
+  }
+  const p = [[x, base + .56, z + .02]], pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)));
+  const body = buildBody(k, { form0: 'deck', ent: ['light.outdoor'], p, pts });
+  const mat = new THREE.Matrix4();
+  body.group.children[0].getMatrixAt(0, mat);
+  nearFace(mat.elements[14], z); nearFace(mat.elements[13], centre);
+  assert.ok(mat.elements[10] > .99);
+  nearFace(pts.geometry.attributes.position.getY(0), centre);
+  body.relocate(0, x + .2, z - .04);
+  nearFace(pts.geometry.attributes.position.getZ(0), z + .009);
+  body.away();
+});

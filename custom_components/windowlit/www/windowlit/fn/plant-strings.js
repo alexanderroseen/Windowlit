@@ -314,7 +314,7 @@ export class StringBatch {
 const css = `
 .plant-string { display:grid; gap:.7rem; min-width:0; margin:.8rem 0; padding:12px; color:var(--sg-text); background:var(--sg-yta-2,var(--sg-yta)); border-radius:16px; font:inherit; line-height:1.5; overflow-wrap:anywhere; text-align:start }
 .plant-string label { display:grid; gap:4px; font-weight:600 }
-.plant-string summary { display:list-item; min-height:44px; padding:10px 0; box-sizing:border-box; font-weight:600; cursor:pointer }
+.plant-string summary { padding:10px 0; font-weight:600 }
 .plant-string details[open] summary { margin-bottom:.25rem }
 .plant-string button:disabled { cursor:default; border-style:dashed }
 .plant-string :is(button,select,summary):focus-visible { outline:3px solid var(--sg-fokus); outline-offset:2px }

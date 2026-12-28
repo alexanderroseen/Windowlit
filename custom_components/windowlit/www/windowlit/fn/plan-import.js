@@ -10,7 +10,7 @@ import { storeyNames } from "./storey-name.js";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const OWN = `
-  .ppruta details{margin:0 0 8px}.ppruta summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600}.ppruta summary::before{content:"▸";flex:none;width:20px}.ppruta details[open]>summary::before{content:"▾"}
+  .ppruta details{margin:0 0 8px}.ppruta summary{font-weight:600}
   .ppruta summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ppruta .ppbild{margin:0 0 12px}
   .ppruta .ppsida{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:min(420px,50dvh);margin:0 auto 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:#fff}.ppruta .ppval{flex-wrap:nowrap;align-items:center;justify-content:center}.ppval output{min-width:5.5rem;text-align:center;font-variant-numeric:tabular-nums}
   .ppruta button[aria-disabled=true]{opacity:.55;cursor:default}`;

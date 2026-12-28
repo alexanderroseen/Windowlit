@@ -31,9 +31,7 @@ const CSS = `
   .sgomr .omkn[aria-busy=true]{opacity:.7}
   .sgomr .omfraga{display:flex;flex-direction:column;gap:8px;padding-inline-start:12px;border-inline-start:4px solid var(--sg-varning)}
   .sgomr summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none;font-weight:600}
-  .sgomr summary::-webkit-details-marker{display:none}
   .sgomr summary svg{flex:none;width:1.125rem;height:1.125rem;margin-inline-start:auto}
-  .sgomr details[open]>summary svg{transform:rotate(180deg)}
   .sgomr details>.omdel{padding-top:4px}
 `;
 const KEY = "sg_omraden";   // "Rooms for the devices": here only the things that need no room
@@ -110,12 +108,12 @@ export class AreaView {
     if (!this.areas().length) { b.innerHTML = `<p>${T("There are no areas in Home Assistant yet. Make them under Settings, Areas, and come back.")}</p>`; return; }
     if (this.at) { b.innerHTML = `<h3 tabindex="-1">${T("Which room is it in?")}</h3>${this.rows.length ? this.list(this.rows) : `<p>${T("Home Assistant has no entry for this, so it cannot get a room.")}</p>`}`; return; }
     const open = this.rows.filter((r) => !this.away[r.key]), hint = open.filter((r) => r.hint), own = open.filter((r) => !r.hint && r.control), tells = open.filter((r) => !r.hint && !r.control), away = this.rows.filter((r) => this.away[r.key]);
-    const fold = (id, head, l) => (l.length ? `<details data-fold="${id}"><summary><span>${T(head)} (${l.length})</span>${icon("pil-ned")}</summary><div class="omdel">${this.list(l)}</div></details>` : "");
+    const fold = (id, head, l) => (l.length ? `<details data-fold="${id}"><summary><span>${T(head)} (${l.length})</span></summary><div class="omdel">${this.list(l)}</div></details>` : "");
     b.innerHTML = `<div class="omdel"><h3 tabindex="-1" data-antal></h3><p class="omm">${T("A room here is an area in Home Assistant. When a thing has one, it shows in the right room in the house, in the menus and by voice.")}</p></div>
       ${hint.length ? `<div class="omdel"><h4>${T("With a suggestion")}</h4><div data-alla></div>${this.list(hint)}</div>` : ""}
       ${own.length ? `<div class="omdel"><h4>${T("What you control")}</h4>${this.list(own)}</div>` : ""}
       ${fold("tells", "Sensors and buttons", tells)}${fold("away", "Things that need no room", away)}
-      <details data-fold="join"><summary><span>${T("Make two rooms one")}</span>${icon("pil-ned")}</summary><div class="omdel" data-join></div></details>`;
+      <details data-fold="join"><summary><span>${T("Make two rooms one")}</span></summary><div class="omdel" data-join></div></details>`;
     this.joinDraw(); this.heads();
   }
   /** The count and the button for all of them: they follow every press without the lists moving. */

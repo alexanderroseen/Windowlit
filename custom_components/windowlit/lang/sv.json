@@ -242,6 +242,7 @@
 "Show less": "Visa mindre",
 "Show more": "Visa mer",
 "Layers": "Lager",
+"Layers, {n} shown": "Lager, {n} visas",
 "Settings": "Inställningar",
 "Reset view": "Återställ vy",
 "Hide the panel": "Dölj panelen",
@@ -11178,5 +11179,7 @@
 "No usable wall geometry. Export walls with axes or extruded profiles instead of triangles": "Väggarnas form kunde inte läsas. Exportera väggar med axlar eller extruderade profiler i stället för trianglar",
 "Only rooms were imported. Draw the walls or include them in the IFC export": "Bara rum importerades. Rita väggarna eller ta med dem i IFC-exporten",
 "A picture or a PDF of the floor plan, a drawing file (SVG or DXF), a home from Sweet Home 3D (.sh3d), an IFC building (.ifc), a room scan (Polycam .glb or RoomPlan .usdz), the whole house as a 3D model (.glb or .obj) or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A picture, a PDF and a drawing file go on the floor that is shown.": "En bild eller PDF av planritningen, en ritningsfil (SVG eller DXF), ett hem från Sweet Home 3D (.sh3d), en IFC-byggnad (.ifc), en rumsskanning (Polycam .glb eller RoomPlan .usdz), hela huset som 3D-modell (.glb eller .obj) eller en ritning sparad från Windowlit. Välj filen, eller släpp den på ritningen, så öppnas rätt verktyg. En bild, en PDF och en ritningsfil hamnar på våningen som visas.",
-"Windowlit does not know this kind of file. Choose a picture, SVG, DXF, .glb or a drawing saved from Windowlit": "Windowlit känner inte igen den här sortens fil. Välj en bild, SVG, DXF, .glb eller en ritning sparad från Windowlit"
+"Windowlit does not know this kind of file. Choose a picture, SVG, DXF, .glb or a drawing saved from Windowlit": "Windowlit känner inte igen den här sortens fil. Välj en bild, SVG, DXF, .glb eller en ritning sparad från Windowlit",
+"The stairs at ({x}, {z}) cross wall {a} on the floor above. Move the stairs or leave an opening in the wall.": "Trappan vid ({x}, {z}) går genom vägg {a} på våningen ovanför. Flytta trappan eller gör en öppning i väggen.",
+"Found {a} walls and {b} rooms on {c} floors. The model has {d} triangles. The converted file is {e} and the original is {f}.": "Vi hittade {a} väggar och {b} rum på {c} våningar. Modellen har {d} trianglar. Den konverterade filen är {e} och originalet är {f}."
 }

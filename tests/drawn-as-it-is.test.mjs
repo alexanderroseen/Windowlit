@@ -68,3 +68,31 @@ test('the two corner roofs are each other in a mirror, and the last post stands 
   const at = (type) => { const { o } = kit.buildObject('fm_t', { type, m: [434, 320, 269], x: 0, y: 0, z: 0 }), p = o.d.filter((q) => !q.over).flatMap((q) => q.p); return [...new Set(p.filter((_, i) => i % 3 === 0).map((v) => Math.round(v)))].sort((a, b) => a - b); };
   const left = at('cornerPatioRoofLeft'), right = at('cornerPatioRoofRight'); assert.deepEqual(left.map((v) => -v + 0).sort((a, b) => a - b), right); assert.equal(left[0], -217, 'at the wall'); assert.equal(right[0], -187, '30 cm in from the free end');
 });
+
+// In wall coordinates the gap is 2.5 m wide, centred at z=0.
+const covers = (part, x, z) => {
+  const values = j => part.p.filter((_, i) => i % 3 === j);
+  return [x, z].every((v, i) => Math.min(...values(i * 2)) <= v && Math.max(...values(i * 2)) >= v);
+};
+for (const drop of [0, 10, 40]) test('continuous garage approach and supported corners, drop ' + drop + ' cm', async () => {
+  const plan = planForm(file({ openings: [{ id: 'g', wall: 'w2', type: 'garage_door', pos: 3, width: 2.5, height: 2.1 }] }));
+  const d = await buildHouseEverything({ ...plan, groundLevel: -drop / 100 });
+  const door = find(d, 'garageport_g'), wall = find(d, 'vagg_w2'), x = span(wall, 0)[1], z = span(door, 2).reduce((a,b) => a+b) / 2;
+  const concrete = d.object.filter(o => o.n.startsWith('sockel_')).flatMap(o => o.d);
+  if (drop) {
+    for (const end of [1, -1]) for (const along of [126, 309])
+      assert.ok(concrete.some(q => covers(q, x - 1, z + end * along)), 'plinth ends at jamb and outside corner');
+    assert.ok(!concrete.some(q => covers(q, x - 11, z)), 'no plinth in the opening');
+  }
+  const lip = find(d, 'golv_threshold_g'), slope = find(d, 'sockel_ramp_g');
+  const ramp = lip && { d: [...lip.d, ...(slope?.d || [])] };
+  assert.ok(ramp, 'a solid approach to the garage floor');
+  assert.equal(span(ramp, 1)[0], drop ? -drop : 0);
+  assert.equal(span(ramp, 1)[1], span(find(d, 'golv_r1'), 1)[1]);
+  assert.ok(span(ramp, 0)[1] >= x + drop * 3);
+  assert.deepEqual(span(ramp, 2), [z - 125, z + 125]);
+  assert.ok(ramp.d.some(q => covers(q, x, z)));
+  const toe = span(ramp, 0)[1];
+  for (const q of ramp.d) for (let i = 0; i < q.p.length; i += 3)
+    if (q.p[i] === toe) assert.equal(q.p[i+1], drop ? -drop : 0);
+});

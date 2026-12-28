@@ -2940,7 +2940,7 @@ class SgHouse3d extends HTMLElement {
     const b = document.createElement("button"); b.type = "button"; b.className = "ovvik";
     inner.id = inner.id || "ovvik-" + rad.dataset.fn; inner.dataset.vikt = ""; b.setAttribute("aria-controls", inner.id);
     rad.insertBefore(b, inner);
-    const assign = (o) => { inner.hidden = !o; b.setAttribute("aria-expanded", String(o)); b.innerHTML = `${nameLabel}<span aria-hidden="true"> ${o ? "▾" : "▸"}</span>`; };
+    const assign = (o) => { inner.hidden = !o; b.setAttribute("aria-expanded", String(o)); b.textContent = nameLabel; };
     b.addEventListener("click", (e) => { e.stopPropagation(); assign(inner.hidden); });
     assign(false);
     return (o) => { if (o && inner.hidden) { assign(true); ovOpenUp(inner); } };

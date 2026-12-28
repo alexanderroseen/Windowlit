@@ -217,6 +217,9 @@ export class Features {
     return !!f.standard[TYPES.findIndex(([t]) => t === type)];
   }
 
+  /** Whether this kind of display has it on when nobody has chosen on the display itself. */
+  standardOn(id) { const type = this.type(), st = this.data.standard && this.data.standard[type]; return st && id in st ? !!st[id] : !!META[id]?.standard[TYPES.findIndex(([t]) => t === type)]; }
+
   type() { const s = this.data.displays && this.data.displays[this.display.id]; return (s && s.type) || this.display.type; }
 
   fits(f) {

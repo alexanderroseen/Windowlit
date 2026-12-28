@@ -4,7 +4,7 @@ import { styleEl } from "../overview.js";
 const LS = "sg_koll_oppna";
 const CSS = `
   .sgfall{display:none}
-  .kort[data-lage=koll] .ovrad .sgfall{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -10px 0 -8px;padding:0;border:0;background:transparent;font-size:var(--sg-fs);color:var(--sg-text-2);cursor:pointer}
+  .kort[data-lage=koll] .ovrad .sgfall{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -4px 0 0;padding:0;border:0;background:transparent;cursor:pointer}
   .kort[data-lage=koll] .ovrad.sgkan .sghuv{cursor:pointer}
   .kort[data-lage=koll] .ovrad.sgkan .sghuv>.ovt{flex:1 1 0;min-width:0}
   .kort[data-lage=koll] .ovrad.sgkan:not(.sgoppen) .sgdel{display:none!important}
@@ -25,7 +25,7 @@ export function collapse(rotation, text) {
     const o = !!desired(rad);
     if (o) lists(rad);
     if (b.getAttribute("aria-expanded") === String(o)) return;
-    rad.classList.toggle("sgoppen", o); b.setAttribute("aria-expanded", String(o)); b.textContent = o ? "▾" : "▸";
+    rad.classList.toggle("sgoppen", o); b.setAttribute("aria-expanded", String(o));
     const t = b.parentElement.querySelector(":scope>.ovt"), nameLabel = ((t.querySelector("b") || t).textContent || "").trim().slice(0, 60);
     b.setAttribute("aria-label", `${text(o ? "Show less" : "Show more")}: ${nameLabel}`);
   };
@@ -43,7 +43,7 @@ export function collapse(rotation, text) {
       rad.classList.toggle("sgkan", !!parts.length);
       if (!parts.length) { if (b) b.remove(); continue; }
       if (!H.classList.contains("sghuv")) H.classList.add("sghuv");
-      if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "sgfall"; H.prepend(b); }
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "sgfall"; t.after(b); }
       assign(rad, b);
       if (!H.dataset.sgfall) {
         H.dataset.sgfall = "1";

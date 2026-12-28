@@ -14,7 +14,7 @@ import { axes, wallRay, wallSurfaces } from "./wall-surfaces.js";
 import { fromCeiling } from "./roof-place.js";
 import { hangs } from "./wall-items.js";
 import { ceilingY } from "./room-at.js";
-import { deckSide } from "./yard-surfaces.js";
+import { deckFascia } from "./string-edges.js";
 
 
 /** How far out a thing can be dragged: over the plot and a little beyond it. Near the horizon a few pixels are a hundred metres. Null where no plot is known. */
@@ -205,7 +205,7 @@ export class Furnish {
   }
   /** What hangs on a wall follows the wall under the pointer, with its front into the room and its height. False when no wall is there: then it is moved over the floor. */
   alongWall(d) {
-    const m = this.m, u = m.draft, t = TYPES[u.type]; if (!hangs(t) || u.corner || d.hx || d.hz || d.freely || !this.snap) return false;
+    const m = this.m, u = m.draft, t = TYPES[u.type]; if (t?.edge === "deck" || !hangs(t) || u.corner || d.hx || d.hz || d.freely || !this.snap) return false;
     const w = this.onWall(d.e); if (!w) { if (u.height !== d.before.height) { u.height = d.before.height; this.heightField(); } return false; }   // off the wall it has the height it had
     const r = [w.n[1], -w.n[0]], g = d.grip && d.grip.n[0] * w.n[0] + d.grip.n[1] * w.n[1] > 0.99 ? d.grip : { s: 0, up: u.m[2] / 2 }, out = u.m[1] / 200 + 0.002;
     u.x = w.x + w.n[0] * out - r[0] * g.s; u.z = w.z + w.n[1] * out - r[1] * g.s; u.aimDir = d.q.aimDir = ((Math.round((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI) % 360) + 360) % 360;
@@ -304,7 +304,7 @@ export class Furnish {
   /** A lamp made for the edge of a deck goes into the nearest edge, with its glass outwards and in the middle of the boards. False when it is another thing or no edge is that near. */
   toEdge(x, z, near) {
     const u = this.m.draft, t = TYPES[u.type]; if (!t || t.edge !== "deck") return false;
-    const s = deckSide(this.k, x, z, near, u.m[0] / 200 + 0.02); if (!s) return false;
+    const s = deckFascia(this.k, x, z, near, u.m[0] / 200 + 0.02); if (!s) return false;
     const gap = Math.max(u.m[1] / 200, 0.01) + 0.002; u.x = s.x + s.out[0] * gap; u.z = s.z + s.out[1] * gap; u.aimDir = ((Math.round((Math.atan2(s.out[0], s.out[1]) * 180) / Math.PI) % 360) + 360) % 360;
     u.height = Math.max(0, Math.round((s.top - s.thick / 2 - u.m[2] / 200 - this.m.hangBase(u)) * 1000) / 10); this.m.land(true); return (this.inEdge = true);
   }

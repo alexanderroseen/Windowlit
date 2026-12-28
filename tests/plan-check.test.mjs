@@ -111,3 +111,45 @@ test('what a note is about is a text of its own, so that it can be translated', 
   const f = good(); f.walls[0].facade = 'gold'; f.openings[0].type = 'hatch'; const w = told(check(JSON.stringify(f), home).wrong, english).join('|');
   assert.match(w, /walls n: gold is not a word for facade/); assert.match(w, /openings: hatch is not a word for type|openings o1: hatch is not a word for type/);
 });
+
+test('stairs cannot pass through an upstairs wall, but can lead to an open doorway', async () => {
+  const K = await import(new URL('kit.js', base));
+  const types = await K.types(async p => JSON.parse(await readFile(new URL(p, base), 'utf8')));
+  for (const [type, facing, a, b] of [
+    ['stairs', 'down', [1, 3], [5, 3]],
+    ['stairs', 'right', [2, 1], [2, 7]],
+    ['returnStairs', 'down', [1, 5], [5, 5]],
+    ['stairPost', 'down', [1, 3], [5, 3]]
+  ]) {
+    const d = good(); d.bodies[0].floors = 2;
+    d.rooms.push({ id: 'upper', name: 'Upper', p: d.rooms[0].p, floor: 1 });
+    d.walls.push({ id: 'cross', a, b, t: .15, floor: 1 });
+    d.furniture = [{ type, facing, x: 3, y: 4, floor: 0 }];
+    const checkPlan = () => check(d, { kinds: { types, shelves: K.SHELVES } });
+    const blocked = checkPlan();
+    assert.equal(blocked.furniture[0].type, type);
+    assert.match(reply(blocked), /stairs.*wall cross.*floor above/i);
+    const { planMode } = await import(new URL('planbuild.js', base));
+    const { dx, dz } = planMode(blocked.plan), item = blocked.furniture[0];
+    const saved = check({ ...blocked.plan, items: { fm_step: { ...item, x: item.x + dx, z: item.z + dz, y: 0 } } });
+    assert.match(reply(saved), /stairs.*wall cross.*floor above/i);
+    if (type === 'stairs' && facing === 'down') {
+      d.openings.push({ id: 'exit', type: 'door', wall: 'cross', pos: 2, width: 1.4, height: 2.1 });
+      assert.doesNotMatch(reply(checkPlan()), /stairs.*wall cross/i);
+    }
+    d.walls.at(-1).a = [0, 7]; d.walls.at(-1).b = [6, 7];
+    assert.doesNotMatch(reply(checkPlan()), /stairs.*wall cross/i);
+  }
+});
+
+test('the import help names IFC', async () => {
+  const { default: drawer } = await import(new URL('drawer.js', base));
+  assert.match(drawer.haveHtml.call(Object.assign(Object.create(drawer), { plan: {} })), /IFC building \(\.ifc\)/);
+});
+
+test('small models show the converted and original sizes with units', async () => {
+  const { default: drawer } = await import(new URL('drawer.js', base));
+  const facts = (a,b) => drawer.modelFacts({ plan: { walls: [], rooms: [], storeys: 1 }, triangles: 4, after: { bytes: a }, before: { bytes: b } });
+  assert.match(facts(2048, 4194304), /2 kB.*4 MB/);
+  assert.match(facts(512, 49152), /512 B.*48 kB/);
+});

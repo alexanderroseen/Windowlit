@@ -67,15 +67,18 @@ export function roomsOf(data, storey) {
 }
 
 /** A soft light on the ground round a room that has come loose. boxes: the pieces of one room where it ends up, [x0, z0, x1, z1]. One flat sheet, and how light it is depends on how far it is to the nearest piece. */
+// Bias only overlays, by depth units rather than metres. A slope bias would
+// pull light through furniture at grazing angles.
+const overlay = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 };
 const GLOW = 1.1, MOST = 8, WARM = 0xffd08a;
 export function glowOf(boxes, y) {
   const l = boxes.slice(0, MOST), [x0, z0, x1, z1] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min(...l.map((b) => b[i])) - GLOW : Math.max(...l.map((b) => b[i])) + GLOW));
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { boxes: { value: Array.from({ length: MOST }, (_, i) => new THREE.Vector4(...(l[i] || l[0]))) }, colour: { value: new THREE.Color(WARM) }, light: { value: 0 } },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...overlay, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { boxes: { value: Array.from({ length: MOST }, (_, i) => new THREE.Vector4(...(l[i] || l[0]))) }, colour: { value: new THREE.Color(WARM) }, light: { value: 0 } },
     vertexShader: "varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `uniform vec4 boxes[${MOST}]; uniform vec3 colour; uniform float light; varying vec2 at;
       void main() { float d = 99.0; for (int i = 0; i < ${MOST}; i++) { vec2 o = max(max(boxes[i].xy - at, at - boxes[i].zw), 0.0); d = min(d, length(o)); }
-        float t = clamp(1.0 - d / ${GLOW.toFixed(2)}, 0.0, 1.0); gl_FragColor = vec4(colour, light * (0.75 * t * t + 0.25 * smoothstep(0.1, 0.04, d))); #include <colorspace_fragment>
+        float t = clamp(1.0 - d / ${GLOW.toFixed(2)}, 0.0, 1.0); gl_FragColor = vec4(colour, light * (0.75 * t * t + 0.25 * (1.0 - smoothstep(0.04, 0.1, d)))); #include <colorspace_fragment>
       }`.replace("; #include", ";\n#include") }));
   m.name = "ground_room_glow"; m.raycast = () => {}; m.renderOrder = 5; return m;
 }
@@ -84,7 +87,7 @@ const boxOf = new THREE.Box3(), away = new THREE.Vector3(), mid = new THREE.Vect
 export class RoomsApart extends Apart {
   setup() {
     const k = this.k, { n, base = 0 } = this.info, s = this.storey, rooms = roomsOf(k._data, s); this.slant = SLANT;
-    const own = rooms.map((l) => l.flatMap(piecesOf)), all = own.flat(), wide = this.reach ? Math.max(this.reach[2] - this.reach[0], this.reach[3] - this.reach[1]) : 10;
+    const own = rooms.map((l) => l.flatMap(room => piecesOf(room).map(q => ({ ...q, room })))), all = own.flat(), wide = this.reach ? Math.max(this.reach[2] - this.reach[0], this.reach[3] - this.reach[1]) : 10;
     this.gap = Math.min(2, Math.max(1.2, wide * 0.1)); const to = placesOf(own, this.gap), edge = edgesOf(all);
     this.pieces = own.flatMap((l, i) => l.map((q) => ({ ...q, to: to[i] }))); this.pieces.forEach((q, i) => { q.edge = edge[i]; const b = span(q); q.box = [b[0] - q.edge[0], b[1] - q.edge[2], b[2] + q.edge[1], b[3] + q.edge[3]]; });
     this.floor = rooms.length ? Math.min(...rooms.flat().map((r) => r.y || 0)) : base; this.low = s > 0 ? levelY(this.info, s) - LOW : -FAR; this.high = n > 1 ? levelY(this.info, s + 1) - LOW : FAR;
@@ -106,11 +109,21 @@ export class RoomsApart extends Apart {
     return best;
   }
   move(i) { const q = this.pieces[i], e = q && smooth(this.e); return q ? away.set(q.to[0] * e, 0, q.to[1] * e) : away.set(0, 0, 0); }
+  focusAreas() {
+    return this.areas ||= this.pieces.map((q, layer) => ({
+      room: q.room, layer, y: q.room.y ?? this.floor, contains: (x, z) => has(q, x, z)
+    }));
+  }
   on(q, i) { return q.at.includes(i); }
   /** Which pieces a thing is drawn in. Outside is what lies mostly outside the rooms, and it steps aside where a room comes to stand. */
   where(o) {
     const m = o.matrixWorld.elements, was = (this.known ||= new WeakMap()).get(o), g = o.geometry; if (was && !o.isInstancedMesh && was.g === g && was.m.every((v, i) => v === m[i])) return was.is;
-    const is = this.find(o); if (!o.isSprite) is.whole = false;   // a glow is in one room and cannot be cut: it goes with the others, for the rooms come one by one from the back
+    const is = this.find(o);
+    // SceneLook owns a separate material per mark. Leave vertical washes
+    // and furniture edges alone, even when only one wall is visible.
+    if (o.name === "look_room" && o.isMesh && g?.boundingBox && g.boundingBox.min.y === g.boundingBox.max.y)
+      Object.assign(o.material, overlay);
+    if (!o.isSprite) is.whole = false;   // a glow is in one room and cannot be cut: it goes with the others, for the rooms come one by one from the back
     this.known.set(o, { g, m: m.slice(), is }); return is;
   }
   find(o) {

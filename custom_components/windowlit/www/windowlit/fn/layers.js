@@ -77,7 +77,7 @@ export class LayerPanel {
       if (!r) continue;
       // Groups that are seldom used are folded; their heading says what is on in them.
       const isOn = FOLDED.includes(g.id) ? this.layer(g.id).filter((f) => F.varde(f.id)).map((f) => say((T[f.id] || [f.nameLabel])[0])).join(", ") : "";
-      h += FOLDED.includes(g.id) ? `<details class="sglg-fall" data-fall="${g.id}" data-grupp="${g.id}"${this.opened.has(g.id) ? " open" : ""}><summary>${icon("pil-h")}<span>${esc(g.nameLabel)}${isOn ? `<small>${esc(isOn)}</small>` : ""}</span></summary><div class="sglg-rader">${r}</div></details>`
+      h += FOLDED.includes(g.id) ? `<details class="sglg-fall" data-fall="${g.id}" data-grupp="${g.id}"${this.opened.has(g.id) ? " open" : ""}><summary><span>${esc(g.nameLabel)}${isOn ? `<small>${esc(isOn)}</small>` : ""}</span></summary><div class="sglg-rader">${r}</div></details>`
         : `<section data-grupp="${g.id}"><h3>${esc(g.nameLabel)}</h3><div class="sglg-rader">${r}</div></section>`;
     }
 
@@ -93,7 +93,7 @@ export class LayerPanel {
          if (x.matches(".chips.lager")) { // The filters of the devices: a list to open, not thirteen loose words.
            const d = document.createElement("details"); d.className = "sglg-fall sglg-filter"; d.dataset.fall = "filter"; d.open = this.opened.has("filter");
            const n = x.querySelectorAll('[aria-pressed="true"]').length;
-           d.innerHTML = `<summary>${icon("pil-h")}<span>Show on the map (choose several)</span>${n ? `<b>${n}</b>` : ""}</summary>`;
+           d.innerHTML = `<summary><span>Show on the map (choose several)</span>${n ? `<b>${n}</b>` : ""}</summary>`;
            after.after(d); d.append(x); after = d;
          } else { after.after(x); after = x; } }
     }

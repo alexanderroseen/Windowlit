@@ -1,5 +1,6 @@
 // The whole dashboard as one card: the menu (Home, Rooms, Lighting, More), one view at a time. Each view is fetched the first time it is opened.
 // The card is as high as the space below Home Assistant's own header, so nothing is cut off on a lower screen: the house shrinks first.
+import { FOLD_ARROW } from "./fold-arrow.js";
 import { loadTypeface } from "./design2.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
@@ -32,7 +33,7 @@ export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, "")
 // The colours of every tab: an icon is neutral; amber (lit) is on or worth seeing, coral (alert) has to be done, green (ok) is fine. A colour is never alone: the words say the same, what is fine has a tick.
 export const DARK = THEMES[DEFAULT].dark, LIGHT = THEMES[DEFAULT].light;
 
-const CSS = `
+const CSS = `${FOLD_ARROW}
   :host{display:block}${DASH_THEMES}
   /* The notch and the line at the bottom of a phone. Home Assistant has a name of its own for them, and its page often keeps clear of them already: only what is left is ours. */
   :host{--d-low:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--d-it:max(0px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - var(--d-top,0px)));--d-il:max(0px,calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) - var(--d-left,0px)));--d-ir:max(0px,calc(var(--safe-area-inset-right,env(safe-area-inset-right,0px)) - var(--d-right,0px)))}
