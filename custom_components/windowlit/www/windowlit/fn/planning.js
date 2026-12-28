@@ -72,6 +72,8 @@ export async function moveDraft(k, id, house) {
   return gone;
 }
 
+/** What has the keyboard, told apart from its neighbours: a heading by what it folds out. */
+const focusKey = (x) => (x.id || x.dataset.act || x.tagName) + "|" + (x.dataset.n || (x.parentElement && x.parentElement.dataset.d) || "");
 function geoOutOf(parts, cx, cz) {
   let n = 0; for (const d of parts) n += d.i.length;
   const pos = new Float32Array(n * 3); let o = 0;
@@ -443,12 +445,9 @@ export default {
     }
     if (L === "draft" && u) {
       h += `<p class="plskylt"><b>Draft – the house is unchanged.</b> ${say(this.readError ? "What you move, add and remove here is saved only in the draft (HA not responding – not saved now)." : "What you move, add and remove here is saved only in the draft (in HA, for all admin screens).")}</p>`;
-      h += `<div class="plgrp"><b>Draft</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}${this.mainHere && (this.strays || []).some((s) => s.draft.id === x.id) ? ` · ${say("unknown house")}` : ""}</option>`).join("")}</select>
-        <span class="ovform" style="margin:0;flex:1 1 200px"><label>Name<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
-        <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Download (JSON)</button></div>${this.strayList()}`;
-      h += `<div class="plgrp"><b>Add</b><label class="ovs" for="plkat">Item:</label><select id="plkat" data-act="cat">${CATALOG.map(([t, n]) => `<option value="${t}"${t === (this.catChoice || "outdoorKitchen") ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` +
-        ((this.catChoice || "outdoorKitchen") === "own" ? `<span class="ovform" style="margin:0;flex:1 1 100%"><label>Width (m)<input id="plb" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[0] : 1}"></label><label>Depth (m)<input id="pld" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[1] : 1}"></label><label>Height (m)<input id="plh" inputmode="decimal" min="0.05" max="10" step="0.05" value="${this.own ? this.own[2] : 1}"></label><label>Name<input id="pln" maxlength="30" value="${esc(this.own ? this.own[3] : "Box")}"></label></span>` : "") +
-        `<button type="button" data-act="add">Add in the middle of the view</button></div>`;
+      const many = this.U.draft.length > 1;   // what is chosen comes first, then what can be added, what has changed, and last the draft itself
+      if (many) h += `<div class="plgrp"><b>Draft</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}${this.mainHere && (this.strays || []).some((s) => s.draft.id === x.id) ? ` · ${say("unknown house")}` : ""}</option>`).join("")}</select></div>`;
+      h += this.strayList();
       if (s) {
         const e = s.e, away = !!e.away, niv = this.chooseLevels && s.type === "move" ? this.chooseLevels : null, ni = niv ? niv.findIndex((x) => x.s === s.trunk) : -1;
         h += `<div class="plgrp"><b>${say("Selected: {a}", { a: esc(say(s.text)) })}${s.type === "move" ? ` – ${away ? say("removed in the draft") : e.dx || e.dz ? say("moved {a} m", { a: number(Math.hypot(e.dx, e.dz), 2) }) : say("stays where it is in the house")}` : ""}${e.rotation ? `, ${say("rotated {a}°", { a: e.rotation })}` : ""}</b>` +
@@ -458,15 +457,20 @@ export default {
           `<button type="button" data-act="away">${s.type === "fresh" ? "Remove" : away ? "Undo removal" : "Remove in the draft"}</button>${s.type === "move" && (e.dx || e.dz || e.rotation || away) ? `<button type="button" data-act="restore">Reset as in the house</button>` : ""}<button type="button" data-act="avvalj">Done</button>
           <span class="ovs">Drag the thing in 3D, or use the arrows (Shift = 50 cm); R rotates, Delete removes, Esc lets go.</span></div>`;
       }
+      h += `<div class="plgrp"><b>Add</b><label class="ovs" for="plkat">Item:</label><select id="plkat" data-act="cat">${CATALOG.map(([t, n]) => `<option value="${t}"${t === (this.catChoice || "outdoorKitchen") ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` +
+        ((this.catChoice || "outdoorKitchen") === "own" ? `<span class="ovform" style="margin:0;flex:1 1 100%"><label>Width (m)<input id="plb" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[0] : 1}"></label><label>Depth (m)<input id="pld" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[1] : 1}"></label><label>Height (m)<input id="plh" inputmode="decimal" min="0.05" max="10" step="0.05" value="${this.own ? this.own[2] : 1}"></label><label>Name<input id="pln" maxlength="30" value="${esc(this.own ? this.own[3] : "Box")}"></label></span>` : "") +
+        `<button type="button" data-act="add">Add in the middle of the view</button></div>`;
       const move = Object.keys(u.move), rows = [...move.map((st) => ({ n: "f:" + st, s: this.thing("f:" + st) })), ...u.freshOnes.map((e) => ({ n: "n:" + e.id, s: this.thing("n:" + e.id) }))];
       h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>${say("Changes in the draft ({a})", { a: rows.length })}</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(say(x.text))}<span class="kat">${x.type === "fresh" ? say(x.e.trunk ? "copy" : "new") : x.e.away ? say("removed") : [x.e.dx || x.e.dz ? say("moved {a} m", { a: number(Math.hypot(x.e.dx, x.e.dz), 2) }) : "", x.e.rotation ? say("rotated {a}°", { a: x.e.rotation }) : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Nothing changed yet. Tap a piece of furniture or a thing in 3D, or add something.</p>`) +
         `<p class="ovs">Light = the draft's things (with names), dashed red box = where the thing is in the house, cross = removed. Measure works on the draft's things too.</p></details>`;
+      h += `<details class="ovlista"${this.draftOpen ? " open" : ""} data-d="draft"><summary>${say("Draft")}: ${esc(u.nameLabel)}</summary><div class="plgrp"><span class="ovform" style="margin:0;flex:1 1 200px"><label>Name<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
+        <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Download (JSON)</button></div></details>`;
     }
     if (h === this.html) return;
-    const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.id || current.dataset.act || current.tagName) + "|" + (current.dataset.n || "") : null;
+    const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? focusKey(current) : null;
     this.indoor.innerHTML = h; this.html = h;
-    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary,select,input")].find((x) => (x.id || x.dataset.act || x.tagName) + "|" + (x.dataset.n || "") === focus); if (el && !el.disabled) el.focus(); else { const f = this.indoor.querySelector("button"); if (f) f.focus(); } }
-    const d = this.indoor.querySelector('details[data-d="utk"]'); if (d) d.addEventListener("toggle", () => { this.listOpen = d.open; });
+    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary,select,input")].find((x) => focusKey(x) === focus); if (el && !el.disabled) el.focus(); else { const f = this.indoor.querySelector("button"); if (f) f.focus(); } }
+    for (const [d, open] of [["utk", "listOpen"], ["draft", "draftOpen"]]) { const el = this.indoor.querySelector(`details[data-d="${d}"]`); if (el) el.addEventListener("toggle", () => { this[open] = el.open; }); }
   },
   others(e) {
     const t = e.target;
@@ -489,7 +493,7 @@ export default {
     if (a === "matvisa") { const m = this.matList[Number(n)]; if (m) k._flyTo((m.a.x + m.b.x) / 2, (m.a.z + m.b.z) / 2, Math.max(6, m.a.distanceTo(m.b) * 1.6)); return; }
     if (!u) return;
     if (a === "dop") { const v = this.indoor.querySelector("#plnamn").value.trim(); if (!v) return this.notify("Enter a name first."); u.nameLabel = v.slice(0, 40); this.html = null; this.draw(); return this.save(say("Draft renamed to {a}.", { a: u.nameLabel })); }
-    if (a === "nytt") { const x = this.newItemDraft(); this.U.draft.push(x); this.U.active = x.id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(say("{a} created.", { a: x.nameLabel })); const f = this.indoor.querySelector("#plnamn"); if (f) { f.focus(); f.select(); } return; }
+    if (a === "nytt") { const x = this.newItemDraft(); this.draftOpen = true; this.U.draft.push(x); this.U.active = x.id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(say("{a} created.", { a: x.nameLabel })); const f = this.indoor.querySelector("#plnamn"); if (f) { f.focus(); f.select(); } return; }
     if (a === "taborturk") {
       ask(this.k, { title: say("Remove the draft {a}?", { a: u.nameLabel }), text: "This cannot be undone. The house is not affected.", ja: "Remove the draft", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
       return;

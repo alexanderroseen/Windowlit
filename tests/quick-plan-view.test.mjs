@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.self ??= globalThis;
+const { PLAN_FOV } = await import('../custom_components/windowlit/www/windowlit/fn/plan-camera.js');
 const { planView, cell, SETS } = await import('../custom_components/windowlit/www/windowlit/fn/quick-render.js');
 const { frame } = await import('../custom_components/windowlit/www/windowlit/fn/section-cut.js');
 const view = (boxes, o, north, a) => planView(boxes, frame(boxes.map((box, i) => ({ id: i ? 'room' + i : 'entrance', box })), o).az, north, a);
-const long = [[0, 0, 12, 1], [0, 1, 12, 6]], half = (v, a) => { const d = v.pos[1] * Math.tan(4 * Math.PI / 180); return [d * a, d]; };
+const long = [[0, 0, 12, 1], [0, 1, 12, 6]], half = (v, a) => { const d = v.pos[1] * Math.tan(PLAN_FOV * Math.PI / 360); return [d * a, d]; };
 
 test('plan: the entrance is downwards, and a long house stands up when the picture does', () => {
   const l = view(long, 'landscape', [0, -1], 4 / 3), p = view(long, 'portrait', [0, -1], 3 / 4);

@@ -74,7 +74,7 @@ export function home(over = {}, more = {}) {
 export const later = (h, over, more = {}) => { const n = home(over, more), states = { ...h.states }; for (const e of Object.keys(over)) if (over[e]) states[e] = n.states[e]; else delete states[e]; return { ...h, ...more, states }; };
 export const ticks = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 export const ROOMS = [{ id: "kitchen", nameLabel: "Kitchen", lights: ["light.k1", "light.k2"], raw: "0,0 .5,0 .5,.5 0,.5" }, { id: "bath", nameLabel: "Bathroom", lights: ["light.b1"], raw: ".5,0 1,0 1,.5 .5,.5" }];
-class House extends El { constructor() { super(); this._L = { room: ROOMS }; } setConfig(c) { this.config = c; } set hass(h) { this._h = h; } get hass() { return this._h; } get rooms() { return this._L.room; } get sheetOpen() { return false; } roomImage() { return null; } openRoom() {} _base(f) { return "x/" + f; } }
+class House extends El { constructor() { super(); this._L = { room: ROOMS }; } setConfig(c) { this.config = c; } set hass(h) { this._h = h; } get hass() { return this._h; } get rooms() { return this._L.room; } get sheetOpen() { return false; } roomImage() { return null; } roomPicture() { return null; } openRoom() {} _base(f) { return "x/" + f; } }
 kinds["windowlit-quick-card"] = House;
 /** The whole card on a page, opened on Home or on the tab in hash. */
 export async function page(h, config = {}, hash = "") {

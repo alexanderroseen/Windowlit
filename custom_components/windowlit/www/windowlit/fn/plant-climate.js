@@ -6,6 +6,7 @@
 // the maps are in Rötzer & Chmielewski 2001, Climate Research 18:249-257). Autumn is moved as many days the other way. That half is
 // our own reckoning: the rule is about spring. It was compared with NASA POWER temperatures 2001-2020, see tests/plant-climate.test.mjs.
 import { fromC, northMonth, south, tempUnit } from "./home-units.js";
+export { careUnits } from "./plant-care-units.js";
 
 /** Where the storage keeps what somebody who knows better has chosen: { earlier: -1 | 0 | 1 }. */
 export const MONTHS_KEY = "sg_plant_months";

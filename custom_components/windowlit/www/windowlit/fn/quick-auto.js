@@ -3,7 +3,7 @@
 import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
 import { seenRooms } from "./quick-areas.js";
-import { trackedCars } from "./movable.js";
+import { looseThings, trackedCars } from "./movable.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
 const LOOK = 5;                       // raise when the drawing rules change: every home gets new pictures once
@@ -38,12 +38,15 @@ function hash(s) {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (b >>> 0).toString(16).padStart(8, "0") + (a >>> 0).toString(16).padStart(8, "0");
 }
+// A thing with two places is drawn where it is now, but the pictures have it in both: the house is the same when it has moved.
+const unmoved = (d) => (d?.object?.some?.((o) => o && "at" in o) ? { ...d, object: d.object.map((o) => (o && "at" in o ? { ...o, d: o.first || o.d, at: undefined, first: undefined } : o)) } : d);
 // One word for everything the pictures show. A key that cannot be read throws: an unknown home must never look like a changed one.
 export async function signature(k) {
   const saved = await Promise.all(SEEN.map(async (n) => { const v = await k._readOut(n), x = v == null || !KEEP[n] ? v : KEEP[n](v); return x == null || (typeof x === "object" && !Object.keys(x).length) ? null : x; }));
   const rooms = (k._data || {}).room || [], cut = seenRooms(rooms).size < rooms.filter((r) => Array.isArray(r.box)).length ? "one storey " : "";   // drawn with every storey in one picture before: once more
   const lines = k._lampM || k._lampFm ? (await import("./quick-render.js")).hasLines(k) : false;   // saved before the pictures knew where a strip runs: once more, and only in a home that has one
-  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + (lines ? "lines" : "") + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : ""));
+  const { connectedOnWalls } = await import("./wall-items.js"), things = { ...(k._data || {}).planItems, ...k._fmStorage }, low = connectedOnWalls(k._data || {}, rooms, (n) => (things[n] || {}).type).length > 0;   // drawn before those were lowered with their walls: once more, and only in a home that has one
+  return hash(LOOK + cut + canonical(unmoved(k._data), HOUSE_NOT) + (lines ? "lines" : "") + (low ? "low" : "") + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : "") + (looseThings(k).some((c) => c.thing || !c.own) ? "things" : ""));
 }
 
 const job = (v) => { const o = obj(v); return { ...o, pending: o.pending || [], trash: o.trash || [], runs: o.runs || [] }; };

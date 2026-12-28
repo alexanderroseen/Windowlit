@@ -50,10 +50,20 @@ export class Alarm {
     let cleared = false; for (const id of Object.keys(this.sett)) if (!alla.some((x) => x.id === id)) { const s = h.states[id]; if (s && !["unavailable", "unknown"].includes(s.state)) { delete this.sett[id]; cleared = true; } }
     if (cleared) this.save();
     const now = (this.now = alla.filter((x) => this.sett[x.id] !== x.t)), sig = profile + now.map((x) => x.id + x.t).join("|");
-    if (sig === this.sig) return;
+    const leaks = profile === "alla" ? now.filter((x) => x.type === TYPE.moisture) : [];
+    if (sig === this.sig && (!leaks.length || (this.data === k._data && this.items === k._fmStorage))) return;
+    this.data = leaks.length ? k._data : null; this.items = leaks.length ? k._fmStorage : null;
+    const turn = this.turn = (this.turn || 0) + 1;
     this.sig = sig; this.el.hidden = !now.length; k._card.classList.toggle("sgharlarm", !!now.length);
     const ring = (k._config && k._config.ring) || (profile === "barn" ? say("an adult") : say("whoever lives here"));
-    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${say(x.type)}:</b> ${esc(k._name(x.id))} · ${say("since {k}", { k: kl(x.t) })}</p>`).join("") + (now.length && profile !== "alla" ? `<p>${say("Call {a}. In case of danger: get out and call 112.", { a: esc(ring) })}</p>` : "");
+    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${say(x.type)}:</b> ${esc(k._name(x.id))} · ${say("since {k}", { k: kl(x.t) })}${leaks.includes(x) ? '<span class="route"></span>' : ""}</p>`).join("") + (now.length && profile !== "alla" ? `<p>${say("Call {a}. In case of danger: get out and call 112.", { a: esc(ring) })}</p>` : "");
+    if (leaks.length && k._data?.room) {
+      import("./emergency.js").then(({ leakDirections }) => {
+        if (turn === this.turn) return leakDirections(k, leaks.map((x) => x.id));
+      }).then((lines) => {
+        if (lines && turn === this.turn) this.el.querySelectorAll(".route").forEach((el, i) => { el.textContent = " · " + lines[i]; });
+      }).catch(() => { /* Keep the original warning even if the plan cannot be read. */ });
+    }
     this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Show where</button> <button type="button" data-a="sett">I have seen it</button>` : "";
   }
 }

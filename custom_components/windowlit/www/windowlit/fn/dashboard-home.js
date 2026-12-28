@@ -5,6 +5,7 @@ import { Split, rows, drawnOutside, lampsAll, lampSum, lampsFrom, lampWords } fr
 import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
 import { Evening, periodAt, checkNow, eveningRow, CSS as EVENING_CSS } from "./dashboard-evening.js";
 import { morph } from "./quick-morph.js";
+import { ON_PICTURE } from "./quick-model.js";
 import { sinceWhen } from "./last-move.js";
 import { icon } from "./icons.js";
 import { phrases, pic } from "./dashboard-names.js";
@@ -102,8 +103,11 @@ const entries1 = (m) => !!(m && (Array.isArray(m) ? m.length : 1));
 
 export const peopleHtml = (h, c) => people(h, c).map((p) => `<div class="who${p.home ? "" : " away"}">${pictureHtml(h, p.id, { name: p.name, size: 44, beside: true, icon: p.car ? "car" : undefined })}<b>${esc(p.name)}</b><small>${esc(p.text)}</small></div>`).join("");
 
+/** What the settings of the dashboard show or hide on the picture of the house: house: { image: { lamp_dots: false } }. */
+export const ON_HOUSE = ["lamp_dots", "room_signs"];
 export function houseConfig(c) {
-  const own = c.house || {}, image = { aspect: "fill", fit: "contain", names: false, weather_chip: false, weather: false, effects: "off", room_sheet: "picture", hide: ["people", "climate", "warnings", "latest_event", "names_button", "zoom_buttons", "lamp_button", "lamp_dots"], ...own.image };
+  const own = c.house || {}, image = { aspect: "fill", fit: "contain", names: false, weather_chip: false, weather: false, effects: "off", room_sheet: "picture", hide: ["people", "climate", "warnings", "latest_event", "names_button", "zoom_buttons", "lamp_button"], ...own.image };
+  for (const k of ON_HOUSE) if (typeof image[k] === "boolean") { const l = (image.hide === "all" ? ON_PICTURE : [].concat(image.hide || [])).filter((x) => x !== k); image.hide = image[k] ? l : [...l, k]; delete image[k]; }   // chosen in the settings of the dashboard
   if (c.hides) image.hide = [...new Set([...[].concat(image.hide || []), "open_3d", "people", "latest_event", "warnings", "car"])];   // guest mode, whatever the settings say
   return { title: "", layout: "image_only", ...(/^(light|dark)$/.test(c.theme) ? { theme: c.theme } : {}), ...(c.look ? { look: c.look } : {}), ...own, image, ...(c.view3d ? { footer: { view3d: c.view3d } } : {}) };
 }

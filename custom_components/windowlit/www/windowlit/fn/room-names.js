@@ -83,7 +83,7 @@ export default {
     const k = this.k; if (!k._cam || !this.el.isConnected) return;
     if (d2(k)) { if (!this.el.hidden) this.el.hidden = true; return this.needles.putAt(this.occupied()); }
     if (!this.needles.el.hidden) this.needles.el.hidden = true;
-    const indoor = k._displayMode === 1, hide = this.occupied() || !!k._anim; if (this.el.hidden !== hide) this.el.hidden = hide; if (hide) return;
+    const indoor = k._displayMode === 1, hide = this.occupied() || !!k._anim || !!k._view2d; if (this.el.hidden !== hide) this.el.hidden = hide; if (hide) return;
     const W = k._frame_el.clientWidth, H = k._frame_el.clientHeight, taken = [];
 
     const R = k._frame_el.getBoundingClientRect();

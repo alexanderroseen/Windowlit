@@ -120,6 +120,10 @@ test('several cars are said by name, each once, and two with the same name by th
   assert.match(row([{ ent: T, nameLabel: 'Volvo' }, { ent: T2, nameLabel: 'Fiat' }], { [T]: 'home', [T2]: 'not_home' }), /Volvo: home · Fiat: away/); assert.match(row([{ ent: T, nameLabel: 'Car' }, { ent: T2, nameLabel: 'Car' }], { [T]: 'home', [T2]: 'home' }), /a: home · b: home/);
   const both = row([{ ent: T, nameLabel: 'Volvo' }, { ent: T2, nameLabel: 'Fiat' }], { [T]: 'home', [T2]: 'home' }, { house: { car_place: T } }); assert.match(both, /The car: home · Fiat: home/); assert.doesNotMatch(both, /Volvo/);
 });
+test('a boat, a caravan and a bicycle with a tracker are said by their names, also when there is only one', () => {
+  for (const [type, nameLabel] of [['boatOnTrailer', 'Buster'], ['caravan', 'Kabe'], ['electricBicycle', 'Bike'], ['motorhome', 'Camper']]) { const said = row([{ type, nameLabel, ent: T }], { [T]: 'not_home' }); assert.match(said, new RegExp(`${nameLabel}: away`)); assert.doesNotMatch(said, /The car/); }
+  assert.match(row([{ nameLabel: 'Volvo', ent: T }, { type: 'boatOnTrailer', nameLabel: 'Buster', ent: T2 }], { [T]: 'home', [T2]: 'not_home' }), /Volvo: home · Buster: away/); assert.doesNotMatch(row([{ type: 'boatOnTrailer', nameLabel: 'Buster', ent: T }], { [T]: 'home', 'input_boolean.guest_mode': 'on' }, { user: 'tablet' }), /Buster/);
+});
 test('a guest, a babysitter and a child see no more than before', () => {
   const cars = [{ ent: T, nameLabel: 'Volvo' }]; assert.doesNotMatch(row(cars, { [T]: 'home' }, { limited: true }), /car|Volvo/); for (const mode of ['input_boolean.guest_mode', 'input_boolean.babysitter']) assert.doesNotMatch(row(cars, { [T]: 'home', [mode]: 'on' }, { user: 'tablet' }), /The car|Volvo/, mode);
 });

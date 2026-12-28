@@ -13,6 +13,7 @@ Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.ope
 
 - **three.js** (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, `GLTFExporter.js`, `GLTFLoader.js`): MIT License, Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js
   `GLTFLoader.js` is three.js `examples/jsm/loaders/GLTFLoader.js` (with `BufferGeometryUtils`) bundled and minified; the only change is that it imports `./three.module.min.js`.
+- **three.js USD parsers** (`fn/usd/USDAParser.js`, `fn/usd/USDCParser.js`): three.js `examples/jsm/loaders/usd`, MIT License, Copyright © 2010-2026 three.js authors. The only change is a limit on how much memory a file may ask for.
 - **three.js post-processing** (`EffectComposer.js`, `RenderPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`, `CopyShader.js`, `LuminosityHighPassShader.js`, `UnrealBloomPass.js`, `OutputPass.js`, `OutputShader.js`): from three.js `examples/jsm`, MIT License, Copyright © 2010-2026 three.js authors (same license as above).
 
 - **Battery Notes library** (`fn/battery-types.json`): MIT License, Copyright © 2023-2026 Andrew Jackson. https://github.com/andrew-codechimp/HA-Battery-Notes

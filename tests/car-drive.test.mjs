@@ -79,6 +79,66 @@ test('two cars in the same lane, one in the garage and one on the driveway: the 
   for (const width of [5.4, 2.8]) for (const [first, then, apart] of [[HOME, AWAY, 0], [AWAY, HOME, 0], [AWAY, HOME, 1000], [HOME, AWAY, 1000], [['home', 'not_home'], ['not_home', 'home'], 0], [['not_home', 'home'], ['home', 'not_home'], 0], [HOME, ['not_home', 'home'], 0]])
     for (const pair of [LANE, [...LANE].reverse()]) assert.equal((await both(...pair, first, then, { width, apart })).hits, 0, `${width} m, ${first} to ${then}, ${apart} ms apart`);
 });
+/* Two cars and what can go wrong meanwhile. Each home has a gate that opens before the first car leaves. */
+const TWO = 'device_tracker.two', IDS = ['fm_car0001', 'fm_car0002'];
+async function pair(a, b, { width = 5.4, p = null, gates = [GATE], first = HOME } = {}) {
+  const pl = p || plan({ mark: [on('drive', 'asphalt', 11 - width / 2, 6.1, 11 + width / 2, 16)] }); if (!p) pl.openings[1].width = 5;
+  const h = await home(pl, { [IDS[0]]: a, [IDS[1]]: { ...b, entity: TWO } }, { roads: STREET }), at = IDS.map((i) => h.at(i)), port = gates.map((ent) => ({ ent, goal: 1, k: 1 })); h.k._gates = port; for (const g of gates) h.k._hass.states[g] = { state: 'open', attributes: {} }; await h.say({ [CAR]: first[0], [TWO]: first[1] });
+  const rect = (t, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn), l = t.long / 2 - 0.15, w = t.wide * 0.45 - 0.15; return { c, s, p: [[l, w], [l, -w], [-l, w], [-l, -w]].map(([i, j]) => [x + i * c - j * s, z + i * s + j * c]) }; };
+  const over = (q, r) => [[q.c, q.s], [-q.s, q.c], [r.c, r.s], [-r.s, r.c]].every(([x, z]) => { const [A, C] = [q, r].map((o) => o.p.map((v) => v[0] * x + v[1] * z)); return Math.max(...A) > Math.min(...C) && Math.max(...C) > Math.min(...A); });
+  /** What is seen of each car now: { i, sees, z, r }. A copy and a car that stands. */
+  const now = () => [...h.copy().map((g) => { const o = g.children[0].position, i = Math.hypot(at[0].x + o.x, at[0].z + o.z) < 0.01 ? 0 : 1; let sees = 1; g.traverse((m) => { if (m.isMesh) sees = Math.min(sees, [].concat(m.material)[0].opacity); }); return { i, sees, moves: true, x: g.position.x - h.o[0], z: g.position.z - h.o[1], r: rect(at[i], g.position.x, g.position.z, at[i].turn - g.rotation.y) }; }), ...[0, 1].filter((i) => h.seen(IDS[i])).map((i) => ({ i, sees: 1, moves: false, z: at[i].z - h.o[1], x: at[i].x - h.o[0], r: rect(at[i], at[i].x, at[i].z, at[i].turn) }))];
+  /** Lets time go. Gives how many pictures two cars were through each other in, where a car that drives does it. The half second in which one that has stopped fades is not counted. */
+  const go = (ms, each = () => {}) => { let hits = 0; run(ms, 100, () => { const l = now(); each(l); for (const a2 of l) for (const b2 of l) if (a2.i < b2.i && a2.sees > 0.3 && b2.sees > 0.3 && over(a2.r, b2.r)) hits++; assert.ok(l.filter((c) => c.i === 0).length < 2 && l.filter((c) => c.i === 1).length < 2, 'a car is seen once'); }); return hits; };
+  const still = (seen, text = '') => { assert.equal(h.copy().length, 0, text); assert.equal(frames.size, 0, `all is still ${text}`); assert.deepEqual(IDS.map((i) => h.seen(i)), seen, text); };
+  return { ...h, port, now, go, still };
+}
+test('a tracker goes silent in the middle: that car stands in its place at once, and the other one fades instead of driving through it', async () => {
+  for (const s of ['unavailable', 'unknown', null]) for (const width of [5.4, 2.8]) for (const wait of [0, 1500]) {
+    const text = `${s} after ${wait} ms, ${width} m`, h = await pair(...LANE, { width }); await h.say({ [CAR]: 'not_home', [TWO]: 'not_home' }); assert.equal(h.copy().length, 2); let hits = h.go(wait); await h.say({ [TWO]: s }); assert.ok(h.seen(IDS[1]), 'it stands where it was put'); const z = Math.max(...h.now().filter((c) => c.i === 0).map((c) => c.z)); let far = z;
+    hits += h.go(20000, (l) => { for (const c of l) if (c.i === 0 && c.sees > 0.3) far = Math.max(far, c.z); }); assert.equal(hits, 0, text); if (width === 2.8) assert.ok(far - z < 0.5, `${text}: it stopped, ${far - z}`); h.still([false, true], text);
+    await h.say({ [TWO]: 'not_home' }); assert.equal(h.copy().length, 0, 'after no answer it is only there or not'); h.still([false, false], text); await h.say({ [CAR]: 'home', [TWO]: 'home' }); assert.equal(h.copy().length, 2, 'then they drive again'); assert.equal(h.go(20000), 0); h.still([true, true], text);
+  }
+  const h = await pair(...GARAGE); await h.say({ [CAR]: 'not_home', [TWO]: 'not_home' }); h.go(500); await h.say({ [TWO]: 'unavailable' }); let far = 0; h.go(20000, (l) => { for (const c of l) if (c.i === 0) far = Math.max(far, c.z); }); assert.ok(far > 16, 'beside each other it is not in the way'); h.still([false, true]);
+  const back = await pair(...LANE, { width: 2.8, first: AWAY }); await back.say({ [CAR]: 'home', [TWO]: 'home' }); back.go(300); await back.say({ [TWO]: 'unavailable' }); assert.equal(back.go(20000), 0, 'one that comes home fades in where it stands'); back.still([true, true]);
+});
+/* Two hedges leave room for one car at a time. */
+const narrow = () => { const hedge = (id, a, b) => ({ id, sort: 'hedge', p: [a, b], h: 1.5 }), p = plan({ mark: [on('drive', 'asphalt', 8.3, 6.1, 13.7, 16)], lines: [hedge('h', [-8, 14.5], [9.3, 14.5]), hedge('h2', [12.7, 14.5], [22, 14.5])] }); p.openings[1].width = 5; return p; };
+test('out of a double garage through a gap for one car: both drive all the way, one waits for the other, whichever way they go', async () => {
+  for (const [first, then] of [[HOME, AWAY], [AWAY, HOME], [['home', 'not_home'], ['not_home', 'home']], [['not_home', 'home'], ['home', 'not_home']]]) for (const apart of [0, 400]) {
+    const h = await pair(...GARAGE, { p: narrow(), first }), far = [0, 0], starts = [0, 0], from = []; let t = 0; const each = (l) => { t += 100; for (const c of l) if (c.moves) { far[c.i] = Math.max(far[c.i], c.z); from[c.i] ??= c.z; if (!starts[c.i] && Math.abs(c.z - from[c.i]) > 0.05) starts[c.i] = t; } };
+    await h.say({ [CAR]: then[0] }); let hits = h.go(apart, each); await h.say({ [TWO]: then[1] }); hits += h.go(20000, each); assert.equal(hits, 0); assert.ok(far.every((z) => z > 15), `${first} to ${then}: ${far}`); assert.ok(starts[1] - starts[0] > 900, `the second waited: ${starts}`); h.still(then.map((s) => s === 'home'));
+  }
+});
+test('one gate for both that shuts after the first car: the one that waits fades where it stands, and is never left waiting', async () => {
+  const h = await pair(...GARAGE, { p: narrow() }); await h.say({ [CAR]: 'not_home', [TWO]: 'not_home' }); h.go(1000); const z = h.now().find((c) => c.i === 1).z, l = []; h.port[0].goal = 0; assert.equal(h.go(2000, (q) => { const c = q.find((x) => x.i === 1); if (c) l.push([c.z, c.sees]); }), 0);
+  assert.ok(l.length > 5 && l.length < 12 && l.every(([x]) => Math.abs(x - z) < 0.01), `it stays: ${JSON.stringify(l)}`); assert.ok(l.every(([, o], i) => !i || o <= l[i - 1][1]) && l.at(-1)[1] < 0.3, 'and fades'); h.still([false, false]);
+  const back = await pair(...GARAGE, { p: narrow(), first: AWAY }); await back.say({ [CAR]: 'home', [TWO]: 'home' }); back.go(1000); assert.ok(back.now().find((c) => c.i === 1).z > 16, 'it waits in the street'); back.port[0].goal = 0; back.go(300); const c = back.now().find((x) => x.i === 1); assert.ok(Math.abs(c.z - 3) < 0.2 && c.sees < 0.9, 'it fades in where it is to stand'); back.go(2000); back.still([true, true]);
+});
+/* A garage with a gate for each car. */
+const doubleGate = () => { const p = plan({ mark: [on('drive', 'asphalt', 8.3, 6.1, 13.7, 16)] }), [front, port] = p.openings; p.openings = [front, { ...port, id: 'port', pos: 1.6, width: 2.6 }, { ...port, id: 'port2', pos: 4.4, width: 2.6, ent: 'cover.gate2' }]; return p; };
+test('a gate each: both drive when both are open, and a gate that is shut holds only its own car', async () => {
+  const cars = [car(12.4, 3, { y: 0 }), car(9.6, 3, { y: 0 })], G2 = 'cover.gate2', far = async (open, first, then) => { const h = await pair(...cars, { p: doubleGate(), gates: [GATE, G2], first }), f = [0, 0]; assert.equal(Object.keys(h.d.entityList.garageDoor).length, 2); h.port.forEach((g, i) => { g.goal = g.k = +open[i]; }); await h.say({ [CAR]: then[0], [TWO]: then[1] }); assert.equal(h.copy().length, 2); assert.equal(h.go(20000, (l) => { for (const c of l) f[c.i] = Math.max(f[c.i], c.z); }), 0); h.still(then.map((s) => s === 'home')); return f.map((z) => z > 14); };
+  assert.deepEqual(await far([true, true], HOME, AWAY), [true, true]); assert.deepEqual(await far([true, true], AWAY, HOME), [true, true]);
+  for (const [f, t] of [[HOME, AWAY], [AWAY, HOME]]) { assert.deepEqual(await far([true, false], f, t), [true, false]); assert.deepEqual(await far([false, true], f, t), [false, true]); assert.deepEqual(await far([false, false], f, t), [false, false]); }
+});
+test('guests, a babysitter, a child and a restart, before and in the middle: nobody is told more than where the cars are, and nothing is left on its way', async () => {
+  const modes = [['input_boolean.guest_mode', 'on'], ['input_boolean.babysitter', 'on'], ['limited', 'on']];
+  for (const set of [GARAGE, LANE]) for (const [first, then] of [[HOME, AWAY], [AWAY, HOME]]) for (const [mode] of modes) for (const middle of [false, true]) {
+    const h = await pair(...set, { first }), turn = async () => { if (mode === 'limited') { h.k._fn = { limited: () => true }; await h.say({ 'light.x': 'on' }); } else await h.say({ [mode]: 'on' }); }, text = `${mode} ${then} ${middle ? 'in the middle' : 'before'}`;
+    if (!middle) await turn(); await h.say({ [CAR]: then[0], [TWO]: then[1] }); assert.equal(h.copy().length, middle ? 2 : 0, text); if (middle) { h.go(600); await turn(); } h.still(then.map((s) => s === 'home'), text);
+  }
+  for (const [first, then] of [[HOME, AWAY], [AWAY, HOME]]) {   // Home Assistant starts again while they drive: everything is gone, then unavailable, then as it was
+    const h = await pair(...LANE, { first }); await h.say({ [CAR]: then[0], [TWO]: then[1] }); assert.equal(h.go(800), 0); const all = h.k._hass.states; h.k._hass = { states: {} }; await h.say({}); h.still([true, true], 'nothing answers'); h.k._hass = { states: { ...all } }; await h.say({ [CAR]: 'unavailable', [TWO]: 'unavailable' }); h.still([true, true]);
+    await h.say({ [CAR]: then[0], [TWO]: then[1] }); h.still(then.map((s) => s === 'home'), 'only there or not'); await h.say({ [CAR]: first[0], [TWO]: first[1] }); assert.equal(h.copy().length, 2, 'afterwards they drive as before'); assert.equal(h.go(20000), 0); h.still(first.map((s) => s === 'home'));
+  }
+});
+test('the car of a ready-made house stands in the way as any other car, and gives way as one', async () => {
+  const h = await home(plan({ mark: [on('drive', 'asphalt', 9.6, 6.1, 12.4, 16)] }), { fm_car0001: car(11, 13.6, { entity: TWO }), fm_car0002: car(11, 8.6) }, { roads: STREET }), k = h.k, g = new THREE.Group(); for (const m of k._meshPerName.fm_car0001) { m.name = 'bil_kaross'; g.add(m); } k._scen.add(g); delete k._fmStorage.fm_car0001; delete k._meshPerName.fm_car0001; k._data.object.find((o) => o.n === 'fm_car0001').n = 'bil_kaross';
+  k._data.entityList = { ...k._data.entityList, car_place: TWO }; Object.assign(k, { _carU: g, _carG: new THREE.Group() }); const other = () => h.way('fm_car0002');
+  g.visible = true; assert.equal(other(), null, 'it stands there'); g.visible = false; assert.ok(other(), 'it is away'); const say = async (house, mine) => { g.visible = house === 'home' ; await h.say({ [TWO]: house, [CAR]: mine }); };
+  await say('home', 'home'); await say('not_home', 'not_home'); assert.equal(h.copy().length, 2); run(20000); assert.equal(h.copy().length, 0); assert.equal(frames.size, 0); assert.ok(!h.seen('fm_car0002'));
+});
 test('it leaves and comes while somebody looks: a copy drives, then the car is where it should be and nothing more is drawn', async () => {
   const h = await home(plan(), one(), { roads: STREET }); await h.say({ [CAR]: 'home' }); assert.equal(h.copy().length, 0, 'the first answer moves nothing'); assert.ok(h.seen());
   await h.say({ [CAR]: 'not_home' }); assert.equal(h.copy().length, 1); assert.ok(!h.seen()); const z = []; run(9000, 100, () => { const c = h.copy()[0]; if (c) z.push(c.position.z); }); assert.ok(z.at(-1) - z[0] > 7 && z.every((v, i) => !i || v >= z[i - 1] - 0.01), 'outwards all the way');

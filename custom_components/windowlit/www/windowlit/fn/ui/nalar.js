@@ -33,6 +33,8 @@ const CSS = `
   .sgnl .nl.under .et{left:50%;top:${SURFACE - 4}px;transform:translateX(calc(-50% + var(--dx,0px)))}   
   .sgnl .nl.etk .et,.sgnl .nl:hover .et,.sgnl .nl:focus-visible .et{display:block}
   .sgnl .nl:hover,.sgnl .nl:focus-visible{z-index:2}
+  /* The plan has a dot for every lamp and a sign for every room: there only what is wrong in a room has a pin. The keyboard still finds the others. */
+  .sgnl.plan .nl:not([data-s=warn]){pointer-events:none}.sgnl.plan .nl:not([data-s=warn],:focus-visible)>*{display:none}
   
   .sgnl .nl.ovan .et{left:50%;top:auto;bottom:${SURFACE / 2 + 6 + LL}px;transform:translateX(calc(-50% + var(--dx,0px)))}
   .sgnl .ll{display:none;position:absolute;left:50%;bottom:${SURFACE / 2 + 6}px;width:2px;height:${LL}px;margin-left:-1px;background:var(--sg-text);box-shadow:0 0 0 1px var(--sg-yta-panel)}
@@ -126,6 +128,7 @@ export class Needles {
     this.hidden = !!hide; const k = this.k; if (!k._cam || !this.el.isConnected) return;
     if (k._controlPanel && k._controlPanel.L !== this.L) this.update(true);
     if (this.el.hidden !== !!hide) this.el.hidden = !!hide; if (hide) return;
+    const plan = !!k._view2d; if (plan !== this.plan) { this.plan = plan; this.el.classList.toggle("plan", plan); for (const p of this.poster) p.w = 0; }
     const W = k._frame_el.clientWidth, H = k._frame_el.clientHeight, R = k._frame_el.getBoundingClientRect(), taken = [];
 
     const now = performance.now(); if (W !== this.mW || now - (this.fsT || 0) > 1000) {
@@ -158,7 +161,7 @@ export class Needles {
     for (const p of word.filter((p) => p.isVisible)) {
       const selected = p.selected, important = selected || p.s === "warn", [x, y] = p.xy;
 
-          let lbl = !!p.sig.split("|")[1] && (!narrow || important) || selected, side = "", dx = 0;
+          let lbl = plan ? p.s === "warn" : !!p.sig.split("|")[1] && (!narrow || important) || selected, side = "", dx = 0;
           if (lbl) {
             if (!p.w) { p.e.classList.add("etk"); p.lbl = true; p.w = p.e.lastChild.offsetWidth || 120; p.h = p.e.lastChild.offsetHeight || 24; }
             const h = p.h / 2, right = [x + SURFACE / 2, y - h, x + SURFACE / 2 - 6 + p.w, y + h], vans = [x - SURFACE / 2 + 6 - p.w, y - h, x - SURFACE / 2, y + h];

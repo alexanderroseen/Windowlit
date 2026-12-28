@@ -46,9 +46,11 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
     <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
 }
 
-/** A .sh3d file, read and looked through like a drawing from an assistant. home: { areas, states }, kinds: the catalogue or null. */
+const scan = file => /\.(glb|usdz)$/i.test(file.name);
+/** A home or scan, checked like a drawing from an assistant. */
 export async function readHome(file, home = {}, kinds = null) {
-  const { read } = await import("./plan-import-sh3d.js"), h = await read(file, { areas: home.areas, kinds }), r = check(h.drawing, { ...home, kinds });
+  const { read } = scan(file) ? await import("./plan-import-scan.js") : await import("./plan-import-sh3d.js");
+  const h = await read(file, { areas: home.areas, kinds }), r = check(h.drawing, { ...home, kinds });
   if (r.error) throw new Error(say(...r.error)); if (!r.count.walls && !r.count.rooms) throw new Error("the home has no walls and no rooms");
   for (const o of r.plan.openings) if (h.passages.includes(o.id)) o.passage = "wall";   // a door frame without a door
   return { ...r, notes: h.notes, left: h.left, unfit: h.unfit, names: h.names };
@@ -56,8 +58,8 @@ export async function readHome(file, home = {}, kinds = null) {
 
 /** Sweet Home 3D: read, shown, and given back when the person says yes, else null. o: { root, home, replaces, own }. */
 export async function askHome(file, { root, home = {}, replaces = false, own = 0 }) {
-  const kinds = await import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null), r = await readHome(file, home, kinds);
-  if (!kinds) r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
+  const kinds = scan(file) ? null : await import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null), r = await readHome(file, home, kinds);
+  if (!kinds && !scan(file)) r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
   const said = await box(root, reviewHtml(r, { file: file.name, replaces, own }), (d, done) => {
     d.addEventListener("click", (e) => { const b = e.target.closest("button[data-pp]"); if (!b) return; const f = d.querySelector("[data-med]"); done(b.dataset.pp === "use" ? { furniture: !f || f.checked } : null); });
   });

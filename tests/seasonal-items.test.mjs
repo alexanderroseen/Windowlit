@@ -23,6 +23,7 @@ test('placed plants change with the season; furniture is left alone', async () =
   const box = new THREE.Box3().setFromObject(card._meshPerName.fm_apple1[0]); assert.ok(box.max.y > 2.5 && box.max.y < 4 && box.min.x > 0.5 && box.max.x < 3.5, 'stays where it was placed');
   assert.equal(updateSeasonalItems(card, { month: 1, snow: true }, material), 0, 'nothing is drawn twice');
   assert.equal(updateSeasonalItems(card, { month: 9, snow: false }, material), 1); assert.ok(colours().includes('#4e7d3a'));
+  assert.ok(!Object.keys(card._data.material).includes('fm_eef3fb') && card._data.material.fm_eef3fb, 'the colour of the snow can be read, but the house is the same: its saved pictures still count');
 });
 
 test('a greenhouse gets snow on its roof, and its glass never gives a shadow', async () => {

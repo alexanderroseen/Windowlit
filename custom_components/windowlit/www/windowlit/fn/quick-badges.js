@@ -81,7 +81,7 @@ function nearTags(b, room, h, B, S) {
 // Each sign as near its place as the buttons, the names and the dots of the lamps let it; none at all when there is no room for it.
 // seen: the part of each room that is seen (left, right, top, bottom in the frame). Its sign stays there, or it would be read as the sign of the room beside it.
 // list, aside, beside, gone: for the values where things stand (quick-values.js): their own signs, how far to the side, what more to keep clear of, and what to do without room.
-export function place(b, B, steps, seen = null, { list = b.querySelectorAll(".tb"), aside = seen ? ASIDE : [0], beside = steps === FAR ? ",.prick i,.skpl circle" : "", gone = (x) => x.remove() } = {}) {
+export function place(b, B, steps, seen = null, { list = b.querySelectorAll(".tb"), aside = seen ? ASIDE : [0], beside = steps === FAR ? ",.prick i,.skpl circle" : ",.skpl circle", gone = (x) => x.remove() } = {}) {
   const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
   const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl,.skpl .lbl,.nm:not(.bort)" + beside)].map((x) => x.getBoundingClientRect());
   // the plan writes the room's name in the middle: the temperature then goes right below it, or above

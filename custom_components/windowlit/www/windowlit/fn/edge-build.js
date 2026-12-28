@@ -4,6 +4,8 @@ import { bodyOf, inside, planMode, surface, wallEnds } from "./planbuild.js";
 import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP, JOINT } from "./edge-fields.js";
 import { isBroken } from "./roof-form.js";
+import { riseOf } from "./storey-heights.js";
+import { through } from "./tall-windows.js";
 
 const { abs, max, min, hypot, ceil } = Math, LIFT = 0.005, FRONT = 0.012, IN = 0.02, NEAR = 0.05, BIG = 0.5, OVERHANG = 2;   // metres. FRONT: a joint before its wall, whose face is drawn in whole centimetres and can be half a one further out than it is
 const cm = (v) => Math.round(v * 1000) / 10, flat = (ring) => ring.map((q) => [q[0], q[2]]);
@@ -117,10 +119,11 @@ export function buildEdges(d, plan) {
   }
 
   const darker = (hex) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, "0")).join("");
+  const passing = outer.some((q) => q.w.joints) ? through(plan) : new Map();
   for (const q of outer) {
     const j = q.w.joints; if (!j || q.k.open || q.w.glass) continue;
-    const at = plan.room.find((r) => r.storey === q.w.storey && inside(q.at(q.L / 2, -q.w.t / 2 - 0.15), r.p.map(m))), base = q.k.floor + (at?.floor || 0) + q.w.storey * (q.k.ceilHeight + 0.3), up = raised.get(q.w.id), top = up ? up.to : q.top;
-    const wide = plan.trim?.sides ? plan.trim.casing || 0 : 0, holes = plan.openings.filter((o) => o.wall === q.w.id), mat = colour(j.colour || darker(d.material[q.w.facade ? facade(q.w, d.material) : "wall"].c)), along = ends(q).at, low = [], high = [];
+    const at = plan.room.find((r) => r.storey === q.w.storey && inside(q.at(q.L / 2, -q.w.t / 2 - 0.15), r.p.map(m))), base = q.k.floor + (at?.floor || 0) + riseOf(q.k, q.w.storey), up = raised.get(q.w.id), top = up ? up.to : q.top;
+    const wide = plan.trim?.sides ? plan.trim.casing || 0 : 0, holes = [...plan.openings.filter((o) => o.wall === q.w.id), ...(passing.get(q.w.id) || []).map((x) => ({ pos: (x.s0 + x.s1) / 2, width: x.s1 - x.s0, sill: x.y0, height: x.y1 - x.y0 }))], mat = colour(j.colour || darker(d.material[q.w.facade ? facade(q.w, d.material) : "wall"].c)), along = ends(q).at, low = [], high = [];
     for (let y = base + (j.from || j.step); y + JOINT <= top + 1e-6; y += j.step) {
       if (y < q.top && y + JOINT > q.top && !up) continue;
       let runs = [[along[0] - FRONT, along[1] + FRONT]]; if (y < q.top) for (const o of holes) { const a = o.pos - o.width / 2 - wide, b = o.pos + o.width / 2 + wide; if (y + JOINT > base + o.sill && y < base + o.sill + o.height + wide) runs = runs.flatMap(([s, t]) => [[s, min(t, a)], [max(s, b), t]]).filter(([s, t]) => t - s > 0.01); }

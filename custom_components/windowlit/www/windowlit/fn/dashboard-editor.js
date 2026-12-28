@@ -9,6 +9,7 @@
 import { watched, people, temperatures, entries, entry, nameOf } from "./dashboard-state.js";
 import { lightScenes } from "./dashboard-lighting.js";
 import { KINDS, groupsOf } from "./dashboard-more.js";
+import { houseConfig } from "./dashboard-home.js";
 import { cardTitle, check, choices } from "./dashboard-pages.js";
 import { OPENING } from "./home-status.js";
 import { guestNote } from "./home-state.js";
@@ -28,7 +29,7 @@ export const LISTS = {
   calendars: { title: "Calendars", none: "Empty = no calendar is shown, because guests can see a screen on the wall.", filter: [{ domain: "calendar" }] },
   scenes: { title: "Light scenes", none: "Empty = the two that are used the most, and the rest under More scenes. The first two chosen here get a button of their own.", filter: [{ domain: "scene" }], now: (h) => lightScenes(h, []).rest.map((x) => x.name) },
 };
-const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "look", "time", "far", "view3d"]]];
+const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "look", "time", "dots", "signs", "far", "view3d"]]];
 const ONES = {
   camera: { title: "Camera on Home", none: "Empty = no camera is shown, because guests can see a screen on the wall.", filter: [{ domain: "camera" }] },
   guest: { title: "Guest mode", none: "While it is on, locks, cameras, calendars, people and history are not shown. Alarms always are. It hides, it does not protect. Empty = the home's own switch for guests.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
@@ -117,7 +118,7 @@ export class DashboardEditor extends HTMLElement {
     const name = el("span", {}, typeof title === "string" ? this.T(title) : ""), d = el("details", { open: this.opened.has(id), class: row ? "row" : undefined, "data-more": more || undefined, ontoggle: () => { this.opened[d.open ? "add" : "delete"](id); } }, el("summary", { "data-k": id }, name), ...inside());
     this.values.push(() => { if (typeof title === "function") name.textContent = title(); if (d.open !== this.opened.has(id)) d.open = !d.open; }); return d;
   }
-  field(k) { return k === "groups" ? this.groups() : k === "pages" ? this.pages() : k === "theme" ? this.theme() : k === "look" ? this.look() : k === "only" ? this.only() : k === "time" ? this.time() : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
+  field(k) { return k === "groups" ? this.groups() : k === "pages" ? this.pages() : k === "theme" ? this.theme() : k === "look" ? this.look() : k === "only" ? this.only() : k === "time" ? this.time() : k === "dots" ? this.onHouse(k, "lamp_dots", "Lamps as dots", "A filled dot is a lamp that is on, a ring one that is off or not responding.") : k === "signs" ? this.onHouse(k, "room_signs", "Signs on the rooms", "The name and the temperature of each room, on the picture of the house.") : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
   /** Home Assistant's own picker. It is kept as long as it is asked for, so that it does not close in the middle of a choice. */
   form(key, label, selector, value, change) {
     const f = this.kept?.get(key) || el("ha-form"), schema = [{ name: "v", selector }]; this.forms.set(key, f);
@@ -164,6 +165,12 @@ export class DashboardEditor extends HTMLElement {
   }
   time() {
     return [this.select("time", this.T("Time of day"), TIMES.map(([v, s]) => [v, this.T(s)]), () => { const v = four(this.c).time_of_day; return TIMES.some(([x]) => x === v) ? v : "auto"; }, (v) => this.save(putPicture(this.c, { time_of_day: v === "auto" ? undefined : v }))), el("p", { class: "help" }, this.T("The picture of the house. The clock and the weather in words always say what it is now."))];
+  }
+  /** Something on the picture of the house that is shown until it is turned off here, or listed under house.image.hide. */
+  onHouse(k, key, name, help) {
+    const i = el("input", { type: "checkbox", "data-k": k, "aria-describedby": `${k}-help`, onchange: () => { const im = obj(obj(this.c.house).image), l = [].concat(im.hide || []); this.save(putPicture(this.c, { [key]: i.checked ? (l.includes(key) || im.hide === "all" ? true : undefined) : false })); } });
+    this.values.push(() => { const shown = houseConfig({ house: this.c.house }).image.hide; i.checked = shown !== "all" && !shown.includes(key); });
+    return [el("label", { class: "c" }, i, el("span", {}, this.T(name))), el("p", { class: "help", id: `${k}-help` }, this.T(help))];
   }
   far() { return [this.select("far", this.T("When nobody is near"), [["", this.T("Large text after a minute, on a touch screen")], ["yes", this.T("Large text after a minute, on every screen")], ["no", this.T("Nothing changes")]], () => (this.c.far === true ? "yes" : this.c.far === false ? "no" : ""), (v) => this.save(put(this.c, "far", v === "yes" ? true : v === "no" ? false : undefined))), el("p", { class: "help" }, this.T("The state of the home, to be read from three metres. A press shows everything again. Never on a phone."))]; }
   text3d() { return [this.input("view3d", this.T("Page for the 3D view"), () => this.c.view3d, (v) => this.save(put(this.c, "view3d", v)), "/windowlit"), el("p", { class: "help" }, this.T("Where Open in 3D leads. Empty = Windowlit in the sidebar."))]; }

@@ -6,9 +6,10 @@ import { say, t as tr } from "./lang.js";
 
 const TABS = [
   { id: "putAt", ik: "relocate", g: "Move and add", nameLabel: "Move", m: ["Furniture", "Lights", "Plants", "Sensors and devices"], parts: [".plval"], rows: ["items"], panel: true },
-  { id: "furnish", ik: "plus", g: "Move and add", nameLabel: "Add", m: "Furniture and things: add, replace and hide.", start: "[data-fm=fresh]", rows: ["items", "planera"] },
+  { id: "furnish", ik: "plus", g: "Move and add", nameLabel: "Add", m: "Furniture and things: add, replace and hide.", start: "[data-fm=fresh]", rows: ["items"] },
   { id: "strings", ik: "lightString", g: "Move and add", nameLabel: "Plant string lights", m: "Choose a plant and the light that hangs in it.", strings: true },
-  { id: "mat", ik: "ruler", g: "Measure and draw", nameLabel: "Measure", m: "Measure distances and make drafts with Rethink.", start: "[data-act=mat]", rows: ["planera"] },
+  { id: "mat", ik: "ruler", g: "Measure and draw", nameLabel: "Measure", m: "Measure distance and height between two points.", start: "[data-act=mat]", rows: ["planera"] },
+  { id: "rethink", ik: "relocate", g: "Measure and draw", nameLabel: "Rethink", m: "Try a new layout in a draft. The house is not changed.", start: "[data-act=draft]", rows: ["planera"] },
   { id: "appearance", ik: "layer", g: "Measure and draw", nameLabel: "Custom surfaces", m: ["Floor", "Walls", "Facade", "Roof"], start: "[data-yt=toggle]", rows: ["surfaces"] },
   { id: "draw", ik: "pencil", g: "Measure and draw", nameLabel: "Draw the house", m: ["Walls", "Rooms", "Doors and windows"], start: "[data-rt=draw]", rows: ["designer"] },
   { id: "extension", ik: "home", g: "Measure and draw", nameLabel: "Try an extension", m: "See a deck on the house with sizes and sun. The house is not changed.", start: "[data-act=extension]", rows: ["planera"] },
@@ -36,7 +37,7 @@ const CSS = `
   .sglan-inre>.panel[hidden]{display:none!important}
   .sglan-inre[data-flik=putAt] .ovrad[data-fn=items]:not(.sgfm-pa){display:none}
   .sglan-inre[data-flik=putAt] .ovrad[data-fn=items]>:is(svg,.ovt,.ovk){display:none}
-  .sglan-inre:is([data-flik=mat],[data-flik=furnish]) .ovrad[data-fn=planera] [data-act=extension],
+  .sglan-inre:is([data-flik=mat],[data-flik=rethink]) .ovrad[data-fn=planera] [data-act=extension],
   .sglan-inre[data-flik=extension] .ovrad[data-fn=planera] :is(svg,.ovt,.plgrp,[data-act=mat],[data-act=rutnat],[data-act=draft]){display:none}
 `;
 

@@ -99,13 +99,14 @@ export function planSheet(data, storey, o = {}) {
   const text = (x, z, t, z0 = 2.6, more = "") => `<text x="${r2(x)}" y="${r2(z)}" font-size="${r2(z0)}" ${more}>${esc(t)}</text>`;
   // The rooms: name, area and the measures between the walls, as large as there is room for, upright where the room is narrow.
   for (const r of D.rooms) {
-    const c = inmost(r.ring.map(M)), rows = [r.name, areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
+    const c = inmost(r.ring.map(M)), rows = o.guide ? [r.name] : [r.name, areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
     let n = 0, z = 0, turn = false;
-    for (n = 3; n > 0 && !z; n--) { z = fits(c.w, c.d, n); if (!z && (z = fits(c.d, c.w, n))) turn = true; if (z) break; }
+    for (n = rows.length; n > 0 && !z; n--) { z = fits(c.w, c.d, n); if (!z && (z = fits(c.d, c.w, n))) turn = true; if (z) break; }
     if (!z) { n = 1; z = 1.7; }   // a cupboard: the name may go over its walls, but it is there
     const hit = crossed(c.x, c.z, Math.max(...rows.slice(0, n).map((t) => width(t, z))), n * z * 1.35, turn ? -90 : 0);
     s.push(`<g text-anchor="middle"${hit ? " " + HALO : ""}${turn ? ` transform="rotate(-90 ${r2(c.x)} ${r2(c.z)})"` : ""}>` + rows.slice(0, n).map((t, i) => text(c.x, c.z + (i - (n - 1) / 2) * z * 1.35 + z * 0.35, t, z, i ? 'fill="#444"' : 'font-weight="600"')).join("") + "</g>");
   }
+  if (o.guide) return o.guide({ page, M, text, drawing: s.join(""), foot: page[1] - MARGIN - FOOT });
   // The measures outside: over the whole building, and the rooms along that side nearest to the wall.
   const line = (a, b, n, t) => {   // a, b on the paper, n the way outwards
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 0.5) return ""; const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], q = (p) => `<path d="M${r2(p[0] - (u[0] + n[0]) * 0.9)} ${r2(p[1] - (u[1] + n[1]) * 0.9)}L${r2(p[0] + (u[0] + n[0]) * 0.9)} ${r2(p[1] + (u[1] + n[1]) * 0.9)}" stroke-width=".3"/>`;
@@ -131,7 +132,11 @@ export function planSheet(data, storey, o = {}) {
     `<g stroke="#111" stroke-width=".2"><rect x="${r2(X)}" y="${r2(Y + 2)}" width="${r2(ruler / 2)}" height="1.6" fill="#111"/><rect x="${r2(X + ruler / 2)}" y="${r2(Y + 2)}" width="${r2(ruler / 2)}" height="1.6" fill="#fff"/></g>`,
     text(X, Y + 0.6, "0", 2.3, 'text-anchor="middle"'), text(X + ruler, Y + 0.6, `${steps} ${feet ? "ft" : "m"}`, 2.3, 'text-anchor="middle"'),
     `<g transform="translate(${r2(page[0] - MARGIN - 5)} ${r2(Y + 4)}) rotate(${r2(turn)})"><path d="M0 -5L2.2 4L0 2.6L-2.2 4Z" fill="#111"/>${text(0, -5.8, say("N"), 2.6, 'text-anchor="middle" font-weight="600"')}</g>`);
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${page[0]}mm" height="${page[1]}mm" viewBox="0 0 ${page[0]} ${page[1]}" font-family="Geist,Roboto,Helvetica,Arial,sans-serif" fill="#111"><title>${esc(heading)}</title><rect width="${page[0]}" height="${page[1]}" fill="#fff"/>${s.join("")}</svg>`, page, scale, area: total, rooms: D.rooms.length };
+  return { svg: sheetSvg(page, heading, s.join("")), page, scale, area: total, rooms: D.rooms.length };
+}
+
+export function sheetSvg(page, heading, content) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${page[0]}mm" height="${page[1]}mm" viewBox="0 0 ${page[0]} ${page[1]}" font-family="Geist,Roboto,Helvetica,Arial,sans-serif" fill="#111"><title>${esc(heading)}</title><rect width="${page[0]}" height="${page[1]}" fill="#fff"/>${content}</svg>`;
 }
 
 /** The place in an outline where a name has most room: the largest upright box around a point inside. */

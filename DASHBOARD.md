@@ -85,7 +85,7 @@ theme: dark                       # optional: light or dark; without it the card
 view3d: /windowlit                # optional: where "Open in 3D" leads
 ```
 
-The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. **Home** also helps with what needs a hand:
+The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. The dots and the signs on the rooms are turned off in the settings of the dashboard, under **Appearance**, with **Lamps as dots** and **Signs on the rooms**. **Home** also helps with what needs a hand:
 
 - **While you were away** gathers at most five things that happened since you left.
 - A row such as an unlocked door has its button beside it. **Remind me later** puts it off for an hour, until the evening or until tomorrow morning.
@@ -149,6 +149,8 @@ The card measures its own width, so `auto` picks `below` when the card is narrow
 
 A home on two floors shows signs for the rooms in the picture, and a button below it for each of the others.
 
+In **Plan** every lamp has a dot: filled when it is on, a ring when it is off or not responding. A room has one sign with its name and its temperature. In a small room there is only one of them.
+
 With **+**, or two fingers, you come closer to the rooms. Tap a room for its lights and what else is in it:
 
 ![The quick card zoomed in on the living room and the kitchen: every lamp has a dot to tap](images/quick-card-zoom.webp) ![A room on the quick card: the living room with its lights, each with a switch of its own](images/quick-card-room.webp)
@@ -162,7 +164,7 @@ image:
   names: false          # room names
   weather: false        # weather, sun and moon
   weather_chip: false   # weather text
-  hide: [open_3d, view_buttons, lamp_button, names_button, zoom_buttons, lamp_dots, motion_dots, temperatures, latest_event, people, climate, warnings]
+  hide: [open_3d, view_buttons, lamp_button, names_button, zoom_buttons, lamp_dots, room_signs, motion_dots, temperatures, latest_event, people, climate, warnings]
 ```
 
 The plan can also show values where the things stand. They are off until you choose them:

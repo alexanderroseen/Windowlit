@@ -1,19 +1,21 @@
 /* A car that leaves drives out along the driveway and fades away, and one that comes home drives in. fn/movable-thing.js says when: only while somebody looks.
    The way is looked for once, when the car moves: from where it stands, over the driveway, to the street, or to the edge of the plot where the streets are not known.
    It turns no sharper than a car can, and keeps clear of everything that is as high as its bumper: walls, hedges, fences, a gate that is shut, another car. No such way: it only fades where it stands.
-   Two that drive at the same time do not run into each other: the second one waits until the way is clear.
+   Two that drive at the same time do not run into each other: the second one waits until the way is clear. When a car suddenly stands in the way, because its tracker went silent, the one that drives fades where it is.
    What drives is a copy. The car itself is there or not as before, and is only out of sight until the copy has come home. Nothing is drawn when no car moves. */
 import { THREE } from "../overview.js";
 import { groundAt, within } from "./ground-height.js";
 import { guestOn, resident, sitterOn } from "./home-state.js";
 import { linked } from "./inred-ha.js";
 import { itemState } from "./item-state.js";
+import { looseCars } from "./movable.js";
 import { roomAt } from "./room-at.js";
+import { drawnIn } from "./two-places.js";
 import { inSurface, shapeOf, surfaceKind } from "./yard-surfaces.js";
 
 // metres. STEP: between two places on the way. TURN: the radius of the tightest turn for the middle of the car. BESIDE: how far outside the driveway the middle of the car may be. VERGE, STREET: as in yard-surfaces.js.
 const CELL = 0.1, STEP = 0.4, TURN = 4.8, BESIDE = 0.6, OWN = 1.5, VERGE = 5, STREET = 3, ROOM = 10, LOW = 0.2, MOST = 60000;
-const FADE_MS = 900, SPEED = 2.6, SHORT_MS = 2200, LONG_MS = 7000, WAIT_MS = 9000, FADES_FROM = 0.62;
+const FADE_MS = 900, SPEED = 2.6, SHORT_MS = 2200, LONG_MS = 7000, WAIT_MS = 9000, FADES_FROM = 0.62, HOUSE_CAR = "car_place";
 const FLAT = /^(mark_|ground_plot$|golv_|sockel_|sno|bilg?_)/, GATE = /^(gardenGate|doubleGate)$/, OPEN = new Set(["open", "opening", "on"]);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -54,8 +56,9 @@ function hinders(k, own, at, [x0, z0, x1, z1]) {
       for (let j = 0; j < P.length; j++) line(P[j], P[(j + 1) % P.length], put);
     }
   };
+  const parked = own === HOUSE_CAR ? null : { g: /^bilg_/, u: /^bil_/ }[houseCar(k)?.[0]];   // the car of the house file, where it stands
   for (const o of d.object || []) {
-    if (FLAT.test(o.n) || o.n === own) continue;
+    if ((FLAT.test(o.n) && !parked?.test(o.n)) || o.n === own) continue;
     const f = layer[o.n] && linked(layer[o.n]);
     if (f && ((k._meshPerName || {})[o.n] || []).every((m) => !m.visible) && of(k).get(o.n)?.out !== false) continue;   // another car that is away. One on its way home has its place already
     const open = /^garageport_/.test(o.n) ? gateIsOpen(k, o.n) : !!f && GATE.test(f.type) && !!f.ent && itemState(f.type, k._stat(f.ent)).v === 1;
@@ -121,12 +124,12 @@ export const moving = (k, id) => of(k).has(id);
 
 /** How far out a run is at a time, 0 to 1, and how clear its car is then. */
 const along = (r, now) => { const t = clamp((now - r.t0) / r.ms, 0, 1); return !r.found ? (r.out ? t : 1 - t) : r.out ? t ** 1.6 : (1 - t) ** 1.6; };   // it leaves slowly at first, and comes to rest slowly
-const clear = (r, u) => (r.found ? clamp((1 - u) / (1 - FADES_FROM), 0, 1) : 1 - u);
+const clear = (r, u) => (r.dim ?? 1) * (r.found ? clamp((1 - u) / (1 - FADES_FROM), 0, 1) : 1 - u);   // dim: how clear it was when it stopped on its way
 /** The outline of the car then, or null when there is nothing to run into. One that has come stands where it stands. */
 function outline(r, now) {
-  const u = along(r, now); if (clear(r, u) < 0.15) return null; const q = u * (r.way.length - 1), i = Math.floor(q), j = Math.min(r.way.length - 1, i + 1), [x, z, a] = r.way[i].map((v, n) => v + (r.way[j][n] - v) * (q - i));
-  return { x, z, c: Math.cos(a), s: Math.sin(a), l: r.at.long / 2 + 0.1, w: r.at.wide / 2 - 0.1 };   // a little air before and behind, and without the mirrors
+  const u = along(r, now); if (clear(r, u) < 0.15) return null; const q = u * (r.way.length - 1), i = Math.floor(q), j = Math.min(r.way.length - 1, i + 1); return shape(r.at, r.way[i].map((v, n) => v + (r.way[j][n] - v) * (q - i)));
 }
+const shape = (at, [x, z, a]) => ({ x, z, c: Math.cos(a), s: Math.sin(a), l: at.long / 2 + 0.1, w: at.wide / 2 - 0.1 });   // a little air before and behind, and without the mirrors
 const corners = (p) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [p.x + a * p.l * p.c - b * p.w * p.s, p.z + a * p.l * p.s + b * p.w * p.c]);
 const meet = (p, q) => [[p.c, p.s], [-p.s, p.c], [q.c, q.s], [-q.s, q.c]].every(([x, z]) => { const [A, B] = [p, q].map((r) => corners(r).map((v) => v[0] * x + v[1] * z)); return Math.max(...A) > Math.min(...B) && Math.max(...B) > Math.min(...A); });
 /** How long the car has to wait so that it does not meet another one that drives, in ms; null when waiting does not help. */
@@ -135,10 +138,30 @@ function patience(r, others, now) {
   return null;
 }
 
-/** Drives a car. car: { id, meshes, f }, meshes: its parts that are seen. out: it leaves; otherwise it comes. */
-export function drive(k, { id, meshes, f = null }, out) {
+/** The car of the house file where it is seen: ["g" in the garage or "u" outside, its parts]. */
+const houseCar = (k) => [["g", k._carG], ["u", k._carU]].find(([, x]) => x?.visible && x.children.length);
+/** The cars that stand in the home now, and do not drive: [{ key, meshes, f }]. key: which car, and in which of its places. */
+function parkedNow(k) {
+  const [at, g] = houseCar(k) || [], l = looseCars(k).map(({ id, f, meshes }) => ({ id, key: `${id} ${drawnIn(k, id)}`, f, meshes: meshes.filter((m) => m.visible) }));
+  return [...l, ...(g ? [{ id: HOUSE_CAR, key: `${HOUSE_CAR} ${at}`, f: null, meshes: g.children.filter((m) => m.visible) }] : [])].filter((c) => c.meshes.length && !moving(k, c.id));
+}
+/** Stands a car in the way now that did not when the way was looked for? Its tracker went silent, or the gate shut and it was put in its place. Then the one that drives gives way. */
+export function giveWay(k) {
+  const all = [...of(k).values()].filter((r) => r.found); if (!all.length) return; const cars = parkedNow(k).filter((c) => all.some((r) => !r.stood.has(c.key))), now = performance.now();
+  for (const c of cars) c.at = standing(c.meshes, c.f);
+  for (const r of all) {
+    const n = r.way.length - 1, i = Math.floor(along(r, now) * n), left = (r.out ? r.way.slice(i) : r.way.slice(0, i + 2)).filter((_, j) => clear(r, ((r.out ? i : 0) + j) / n) >= 0.15);
+    if (cars.some((c) => c.at && c.id !== r.id && !r.stood.has(c.key) && left.some((p) => meet(shape(r.at, p), shape(c.at, [c.at.x, c.at.z, c.at.turn]))))) r.yield();
+  }
+}
+/** All of them at once, such as when a guest is to look at the home. */
+export function stopAll(k) { for (const r of [...of(k).values()]) r.end(); }
+
+/** Drives a car. still: it only fades where it stands. car: { id, meshes, f }, meshes: its parts that are seen. out: it leaves; otherwise it comes. */
+export function drive(k, { id, meshes, f = null }, out, still = false) {
   stop(k, id); const scene = k._scen, at = scene && standing(meshes, f); if (!at) return null;
-  let found = wayOut(k, at, id); const now = performance.now(), others = [...of(k).values()].filter((r) => r.found), wait = found && others.length ? patience({ out, at, way: found.way, found: true, ms: clamp((found.way.length - 1) * STEP / SPEED * 1000, SHORT_MS, LONG_MS) }, others, now) : 0; if (wait === null) found = null;
+  let found = still ? null : wayOut(k, at, id); const now = performance.now(), others = [...of(k).values()], until = (way, ms) => (others.length ? patience({ out, at, way, found: !!found, ms }, others, now) : 0);
+  let wait = found ? until(found.way, clamp((found.way.length - 1) * STEP / SPEED * 1000, SHORT_MS, LONG_MS)) : null; if (wait === null) { found = null; wait = until([[at.x, at.z, at.turn]], FADE_MS); }
   const way = found ? found.way : [[at.x, at.z, at.turn]], high = heights(k, at, way), n = way.length - 1;
   const ms = found ? clamp(n * STEP / SPEED * 1000, SHORT_MS, LONG_MS) : FADE_MS, g = new THREE.Group(), inner = new THREE.Group(), copies = [], parts = [];
   g.name = "car_drive"; g.add(inner); inner.position.set(-at.x, -at.y, -at.z);
@@ -149,24 +172,29 @@ export function drive(k, { id, meshes, f = null }, out) {
   });
   const hidden = out ? [] : meshes.filter((m) => m.visible); for (const m of hidden) m.visible = false;
   const place = (u) => {   // u: how much of the way out it has gone, 0 to 1
-    const s = u * n, i = Math.min(n, Math.floor(s)), j = Math.min(n, i + 1), t = s - i, mix = (a, b) => a + (b - a) * t;
+    const { way, high } = run, n = way.length - 1, s = u * n, i = Math.min(n, Math.floor(s)), j = Math.min(n, i + 1), t = s - i, mix = (a, b) => a + (b - a) * t;
     g.position.set(mix(way[i][0], way[j][0]), mix(high[i], high[j]), mix(way[i][1], way[j][1])); g.rotation.y = at.turn - mix(way[i][2], way[j][2]);
     const o = clear(run, u); for (const [c, base, clear] of copies) { const was = c.transparent; c.opacity = base * o; c.transparent = clear || o < 1; if (was !== c.transparent) c.needsUpdate = true; }
     for (const q of inner.children) if (o < 0.5) q.castShadow = false;
     return s;
   };
-  const run = { id, out, at, way, ms, t0: now + (wait || 0), found: !!found, raf: 0, end() {
+  const run = { id, out, at, way, high, ms, t0: now + (wait || 0), found: !!found, stood: new Set(), raf: 0, yield() {   // out: it fades where it is. in: it fades in where it is to stand
+    if (!out) { run.end(); return drive(k, { id, meshes, f }, false, true); }
+    const at0 = performance.now(), u = along(run, at0), dim = clear(run, u); place(u); const p = g.position; Object.assign(run, { way: [[p.x, p.z, at.turn - g.rotation.y]], high: [p.y], dim, found: false, ms: FADE_MS, t0: at0 });
+  }, end() {
     if (of(k).get(id) !== run) return; of(k).delete(id); cancelAnimationFrame(run.raf);
     g.removeFromParent(); for (const [c] of copies) c.dispose(); for (const [o, was] of parts) if (o.geometry !== was) was.dispose(); for (const m of hidden) m.visible = true; if (k._scen) k._drawNow();
   } };
-  const shut = (s) => !!found && found.gates.some(([name, first, last]) => (out ? s <= last + 1 : s >= first - 1) && !stillOpen(k, name))   // one that has been passed may shut;
+  const shut = (s) => run.found && found.gates.some(([name, first, last]) => (out ? s <= last + 1 : s >= first - 1) && !stillOpen(k, name))   // one that has been passed may shut;
   const elsewhere = () => !out && parts.some(([o, was]) => o.geometry !== was);   // it was put in its other place (two-places-draw.js) while it came
+  const over = () => { run.end(); if (k._scen === scene) giveWay(k); };   // it can have been put in its place before it was there
   const step = () => {
-    const at0 = performance.now(), t = clamp((at0 - run.t0) / ms, 0, 1), s = place(along(run, at0));
-    if (t >= 1 || k._scen !== scene || k._timeFilter || k._visible === false || k._q === "low" || (k._withoutMotion && k._withoutMotion()) || shut(s) || elsewhere()) return run.end();
+    const at0 = performance.now(), t = clamp((at0 - run.t0) / run.ms, 0, 1), s = place(along(run, at0));
+    if (t >= 1 || k._scen !== scene || k._timeFilter || k._visible === false || k._q === "low" || (k._withoutMotion && k._withoutMotion()) || elsewhere()) return over();
+    if (shut(s)) { if (at0 >= run.t0) return over(); run.yield(); if (!out) return; }   // it still waited: the gate was shut after the first one
     if (t > 0) k._drawNow(); run.raf = requestAnimationFrame(step);   // while it waits nothing moves
   };
-  of(k).set(id, run); place(out ? 0 : 1); scene.add(g); k._drawNow(); run.raf = requestAnimationFrame(step); return run;
+  for (const c of parkedNow(k)) run.stood.add(c.key); of(k).set(id, run); place(out ? 0 : 1); scene.add(g); k._drawNow(); run.raf = requestAnimationFrame(step); return run;
 }
 const stillOpen = (k, n) => { const links = (k._data.entityList || {}).garageDoor || {}, ent = Object.keys(links).find((e) => links[e] === n), f = !ent && { ...k._data.planItems, ...k._fmStorage }[n], i = f && linked(f); return ent ? ((k._gates || []).find((q) => q.ent === ent) || { goal: +OPEN.has((k._stat(ent) || {}).state) }).goal === 1 : !!i && itemState(i.type, k._stat(i.ent)).v === 1; };
 /** Not with reduced motion, not on Low, and not on a screen for a child or a babysitter, or in guest mode: there the car is only there or not, as before. */

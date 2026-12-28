@@ -7,6 +7,8 @@ import { t } from "./lang.js";
 import { isOn, lampName } from "./quick-lamp-sheet.js";
 
 export const ZOOM_DETAIL = 2, HIT = 44, FONT = 13, LONG_MS = 500, MOVE_PX = 12, MAX_PILLS = 3;
+/** Half the width of a dot, [lit, not lit]. Before the zoom nobody can touch it, so on a small plan it is small too: a phone has some seventy lamps on the width of a hand, and lying down the house is no larger. */
+export const sizeOf = (W, detail) => (detail ? [6, 6.5] : W < 700 ? [4, 2.5] : [6, 3.5]);
 export const CSS = `
   .sk-plan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font:600 ${FONT}px system-ui,sans-serif}
   .sk-plan [data-e],.sk-plan [data-cam]{pointer-events:auto;cursor:pointer;touch-action:none}
@@ -17,6 +19,7 @@ export const CSS = `
   .sk-plan .pd-on{fill:var(--sg-tand);stroke:#14161a;stroke-width:1;vector-effect:non-scaling-stroke}
   .sk-plan .pd-off{fill:none;stroke:#e6e6e6;stroke-width:2;vector-effect:non-scaling-stroke}
   .sk-plan .pd-edge{fill:none;stroke:#14161a;stroke-width:4.5;vector-effect:non-scaling-stroke}
+  .sk-plan:not(.near) .pd-off{stroke-width:1.5}.sk-plan:not(.near) .pd-edge{stroke-width:3.5}.sk-plan .lbl .tp{font-weight:500}
   .sk-pill-rad{display:flex;gap:8px;flex-wrap:wrap}
   .sk-pill-rad .pl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--sg-p-grafit-500,#555);background:var(--sg-p-grafit-a92,#14161aeb);color:#fff;font:600 ${FONT / 16}rem system-ui,sans-serif}
   .sk-pill-rad .pl.act{border-color:var(--sg-bild-oppen)}
@@ -40,29 +43,39 @@ export function inscribed(r, W, H, N = 24) {
 }
 
 
-/** `k` = the text size chosen on the device (1–2). A label that does not fit its room at that size is tried smaller, never below 13 px. */
+const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+/** Does the whole box lie in the room? No corner of the room may stick into it either. */
+const boxIn = (P, [x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1]].every((q) => inPoly(P, ...q)) && !P.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1);
+const GRID = 14, kept = new Map();   // kept: the same signs again are not placed again, which a tablet would feel each time something in the home changes
+
+/** Where the signs of the rooms go: the name, and the temperature (r.temp, a text) below it in the same sign. A sign stays inside its room and never lies on a lamp's dot, a button or another sign
+ *  (taken, boxes on the screen): it moves as little as it has to from the middle. Without room for both there is only the temperature, and without room for that or without one, the name.
+ *  `k` = the text size chosen on the device (1–2). A sign that does not fit its room at that size is tried smaller, never below 13 px. */
 export function layoutLabels(h, rooms, W, H, s, taken = [], k = 1) {
+  const key = JSON.stringify([rooms.map((r) => r && [r.id, r.nameLabel, r.temp, r.yta, r.poly || r.box, (r.lights || (r.lamps || []).map((l) => l.entity)).some((e) => isOn(h.states[e]))]), W, H, s, taken, k]); if (kept.has(key)) return kept.get(key);
   const lit = (r) => (r.lights || (r.lamps || []).map((l) => l.entity)).some((e) => isOn(h.states[e]));
   const order = rooms.filter((r) => r && r.nameLabel).map((r) => ({ r, lit: lit(r), a: r.yta || 0 })).sort((p, q) => q.lit - p.lit || q.a - p.a);
-  const placed = taken.slice(), out = [];
+  const placed = taken.slice(), out = [], sizes = k > 1 ? [k, (1 + k) / 2, 1] : [1], clear = (b) => !placed.some((p) => b[0] < p[2] + 2 && p[0] < b[2] + 2 && b[1] < p[3] + 2 && p[1] < b[3] + 2);
   for (const { r } of order) {
     const c = inscribed(r, W, H); if (!c) continue;
-    const cx = c.x * s, cy = c.y * s;
-    for (const f of k > 1 ? [k, (1 + k) / 2, 1] : [1]) {
-      const w = r.nameLabel.length * 7.4 * f + 12, hh = FONT * f + 8;
-      if (w > 2 * c.r * s * 0.92) continue;
-      const b = [cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2];
-      if (placed.some((p) => b[0] < p[2] + 2 && p[0] < b[2] + 2 && b[1] < p[3] + 2 && p[1] < b[3] + 2)) continue;
-      placed.push(b); out.push({ id: r.id, text: r.nameLabel, x: c.x, y: c.y, w: w / s, h: hh / s, f }); break;
+    const P = (r.poly && r.poly.length >= 3 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]]).map(([x, y]) => [x * W * s, y * H * s]), xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = c.x * s, cy = c.y * s, at = [];
+    for (let i = 0; i <= GRID; i++) for (let j = 0; j <= GRID; j++) at.push([x0 + ((x1 - x0) * i) / GRID, y0 + ((y1 - y0) * j) / GRID]);
+    at.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy)); at.unshift([cx, cy]);
+    for (const [f, text, temp] of [...(r.temp ? sizes.map((f) => [f, r.nameLabel, r.temp]) : []), ...(r.temp ? sizes.map((f) => [f, r.temp, ""]) : []), ...sizes.map((f) => [f, r.nameLabel, ""])]) {
+      const w = Math.max(text.length, temp.length) * 7.4 * f + 12, hh = FONT * f * (temp ? 2.25 : 1) + 8, box = ([x, y]) => [x - w / 2, y - hh / 2, x + w / 2, y + hh / 2];
+      if (w > x1 - x0 || hh > y1 - y0) continue;
+      const p = at.find((q) => { const b = box(q); return clear(b) && boxIn(P, b); }); if (!p) continue;
+      placed.push(box(p)); out.push({ id: r.id, text, temp, warm: !!r.temp && (!!temp || text === r.temp), x: p[0] / s, y: p[1] / s, w: w / s, h: hh / s, f }); break;
     }
   }
-  return out;
+  if (kept.size >= 6) kept.delete(kept.keys().next().value); kept.set(key, out); return out;
 }
 
 
-function dot(h, r, l, W, H, s, on_) {
-  const S = h.states[l.entity], on = isOn(S), n = lampName(h, l.entity, r.nameLabel), x = l.xy[0] * W, y = l.xy[1] * H, u = 1 / s, d = (on ? 6 : 6.5) * u;
-  const lab = `${r.nameLabel}: ${n}, ${t(h, on ? "on (light)" : "off (light)")}`;
+function dot(h, r, l, W, H, s, on_, size) {
+  const S = h.states[l.entity], on = isOn(S), n = lampName(h, l.entity, r.nameLabel), x = l.xy[0] * W, y = l.xy[1] * H, u = 1 / s, d = size[on ? 0 : 1] * u;
+  const lab = `${r.nameLabel}: ${n}, ${t(h, on ? "on (light)" : S.state === "unavailable" ? "not responding" : "off (light)")}`;
   const tab = on_ ? 0 : -1;
   return `<g data-e="${esc(l.entity)}" data-r="${esc(r.id)}" role="button" aria-pressed="${on}" aria-label="${esc(lab)}" tabindex="${tab}"${on_ ? "" : ' aria-hidden="true"'}>`
     + `<rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>`
@@ -89,15 +102,16 @@ export function compass(W, s, north = 0, h, top = 20) {
 export function render(h, rooms, o) {
   const { W, H } = o, s = o.s || 1, u = 1 / s, z = o.zoom || 1, detail = z >= ZOOM_DETAIL, R = (rooms || []).filter((r) => r && r.id);
   const lamps = R.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && finite(l.xy)).map((l) => [r, l]));
-  const dots = lamps.filter(([, l]) => detail || isOn(h.states[l.entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail)).join("");
-  const dotBoxes = lamps.filter(([, l]) => detail || isOn(h.states[l.entity])).map(([, l]) => [l.xy[0] * W * s - 12, l.xy[1] * H * s - 12, l.xy[0] * W * s + 12, l.xy[1] * H * s + 12]);
-  const top = compassTop(W, s, o.taken), labels = layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes, [W * s - 34, top - 14, W * s - 6, top + 14]], o.text || 1);
-  const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(a.h / 2)}"/><text x="${n1(a.x)}" y="${n1(a.y + 4.5 * a.f * u)}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.text)}</text></g>`).join("");
+  const size = sizeOf(Math.min(W, H * 1.5), detail), dots = lamps.slice().sort((p, q) => isOn(h.states[p[1].entity]) - isOn(h.states[q[1].entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail, size)).join("");
+  const dotBoxes = o.dots === false ? [] : lamps.map(([, l]) => { const d = size[isOn(h.states[l.entity]) ? 0 : 1] + 1.5, x = l.xy[0] * W * s, y = l.xy[1] * H * s; return [x - d, y - d, x + d, y + d]; });
+  const top = compassTop(W, s, o.taken), labels = o.signs === false ? [] : layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes, ...(o.compass === false ? [] : [[W * s - 34, top - 14, W * s - 6, top + 14]])], o.text || 1);
+  const line = (a) => a.y - (a.temp ? FONT * a.f * u * 0.6 : 0) + 4.5 * a.f * u;
+  const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"${a.warm ? ` data-temp="${esc(a.id)}"` : ""}><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(Math.min(a.h / 2, 9 * u))}"/><text x="${n1(a.x)}" y="${n1(line(a))}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.text)}</text>${a.temp ? `<text class="tp" x="${n1(a.x)}" y="${n1(line(a) + FONT * a.f * u * 1.2)}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.temp)}</text>` : ""}</g>`).join("");
   const watts = detail ? labels.filter((a) => Number.isFinite((o.watts || {})[a.id])).map((a) => { const t = `${Math.round(o.watts[a.id])} W`, w = (t.length * 7.4 + 10) * u;
     return `<g class="wt" aria-hidden="true"><rect x="${n1(a.x - w / 2)}" y="${n1(a.y + a.h / 2 + 2 * u)}" width="${n1(w)}" height="${n1(18 * u)}" rx="${n1(9 * u)}"/><text x="${n1(a.x)}" y="${n1(a.y + a.h / 2 + 15 * u)}" font-size="${n1(12 * u)}" text-anchor="middle">${t}</text></g>`; }).join("") : "";
   const cams = detail ? (o.cams || []).filter((c) => c && c.id && finite(c.xy)).map((c) => { const x = c.xy[0] * W, y = c.xy[1] * H;
     return `<g data-cam="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(c.name || c.id)}"><rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>${camGlyph(x, y, u)}</g>`; }).join("") : "";
-  return `<svg class="sk-plan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" role="group" aria-label="${esc(t(h, "Lights in the house"))}">${lab}${watts}${cams}${dots}${compass(W, s, o.north || 0, h, top)}</svg>`;
+  return `<svg class="sk-plan${detail ? " near" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" role="group" aria-label="${esc(t(h, "Lights in the house"))}">${lab}${watts}${cams}${o.dots === false ? "" : dots}${o.compass === false ? "" : compass(W, s, o.north || 0, h, top)}</svg>`;
 }
 
 

@@ -31,7 +31,7 @@ export const CSS = HOME_CSS + `
   .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}
   .rooms .rm{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
   .rooms .rm>span:last-child{flex:1;min-width:0}.rooms .rm b{display:block;font-weight:500;overflow-wrap:anywhere}.rooms .rm small{display:block;font-size:.9375rem;color:var(--d-dim)}
-  .rooms .pic{flex:none;position:relative;width:${PIC_W}px;height:${PIC_H}px;border-radius:10px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.rooms .pic img{position:absolute;max-width:none;display:block}
+  .rooms .pic{flex:none;position:relative;width:${PIC_W}px;height:${PIC_H}px;border-radius:10px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.rooms .pic img{position:absolute;max-width:none;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .rooms .sw{flex:none;width:52px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center}
   .rooms .sw i{position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:15px;border:2px solid var(--d-edge)}.rooms .sw i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--d-edge)}
   .rooms .sw[aria-checked=true] i{background:var(--d-lit);border-color:var(--d-lit)}.rooms .sw[aria-checked=true] i::after{left:26px;background:var(--d-card)}
@@ -147,11 +147,12 @@ export class RoomList {
   }
 }
 
-/** pic(lit) -> { fa, src } or null when the home has no picture. */
+/** pic(id) -> { fa, src, lit } or null when the home has no picture: the house in the dark, and on top of it the light that is on in this room. */
 export function thumb(l, pic) {
-  const p = pic && pic(l.on > 0); if (!p) return `<span class="pic">${icon("rooms")}</span>`;
+  const p = pic && pic(l.id); if (!p) return `<span class="pic">${icon("rooms")}</span>`;
   const c = crop(l.raw, p.fa, PIC_W, PIC_H, 0);
-  return `<span class="pic"><img alt="" decoding="async" src="${esc(p.src)}" style="width:${(100 / c.w).toFixed(2)}%;left:${((-c.x / c.w) * 100).toFixed(2)}%;top:${((-c.y / c.h) * 100).toFixed(2)}%"></span>`;
+  const at = `width:${(100 / c.w).toFixed(2)}%;left:${((-c.x / c.w) * 100).toFixed(2)}%;top:${((-c.y / c.h) * 100).toFixed(2)}%`, img = (src, css = "") => `<img alt="" decoding="async" src="${esc(src)}" style="${at}${css && ";" + esc(css)}">`;
+  return `<span class="pic">${img(p.src)}${p.lit ? img(p.lit.src, p.lit.css) : ""}</span>`;
 }
 export function headHtml(h, S, lost = 0) {
   const lamps = S.list.filter((l) => l.total), lit = lamps.filter((l) => l.on).length;
@@ -191,7 +192,7 @@ export class RoomsView extends HomeView {
   openAir(id) { this.air.show(id); this.airShown(true); this.airTop = [this.main().scrollTop, this.$(".rooms-l").scrollTop]; this.main().scrollTop = 0; this.$(".rooms-a").scrollTop = 0; this.$("[data-air-back]")?.focus(); }
   airClosed(id) { this.airShown(false); if (!this.seen) return; [this.main().scrollTop, this.$(".rooms-l").scrollTop] = this.airTop || [0, 0]; [...this.el.querySelectorAll("[data-air]")].find((b) => b.dataset.air === id)?.focus({ preventScroll: true }); }
   main() { return this.el.parentNode || this.el; }
-  picture(lit) { const p = this.house && this.house.roomImage(lit); if (p) this.pics[lit] = p; return p || this.pics[lit] || null; }   // the last one stays while the house changes between section and plan
+  picture(id) { const p = this.house && this.house.roomPicture(id); if (p) this.pics[id] = p; return p || this.pics[id] || null; }   // the last one stays while the house changes between section and plan
 
   draw(h, lost, force = true) {
     const c = this.card.config, now = Date.now(), k = this.house, f = this.few.take(h, now), minute = Math.floor(now / 6e4), due = !this.S.list.length || (k && k.sheetOpen);
@@ -204,7 +205,7 @@ export class RoomsView extends HomeView {
     if (k && k.sheetOpen) this.S.touch();   // someone is in a room: the list behind it waits
     const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
       this.S.list = []; this.S.order = null; this.put(".rooms-h", headHtml(h, this.S)); return this.put(".rooms-l", this.failed ? this.againHtml("The rooms could not be loaded") : `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`); }
-    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); const airs = this.airList(h, rooms, minute); this.list(listHtml(h, this.S, (lit) => this.picture(lit), lost) + (this.airLib ? this.airLib.rowsHtml(h, airs, lost) : ""));
+    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); const airs = this.airList(h, rooms, minute); this.list(listHtml(h, this.S, (id) => this.picture(id), lost) + (this.airLib ? this.airLib.rowsHtml(h, airs, lost) : ""));
     if (this.air && this.air.open) this.air.draw(h, airs, lost);
   }
   // The rows are reused in their new order, so the keyboard's place follows the room and not the row.

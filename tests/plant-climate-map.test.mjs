@@ -40,3 +40,38 @@ test('an administrator can move the months one step each way, and gets them back
   await v._moveMonths(-1); assert.equal(v._earlier, 0); broken = true; await v._moveMonths(-1); assert.equal(v._earlier, 0); assert.match(said.at(-1), /could not be saved/); assert.ok(reads >= 4);
   v._hass.user.is_admin = false; await v._moveMonths(1); assert.equal(v._earlier, 0); assert.doesNotMatch(v._placeLine(), /<button/);
 });
+test('all care strings keep metric wording and convert each measurement independently', () => {
+  const home = (temperature, length) => ({ config: { unit_system: { temperature, length } } });
+  const metric = home('°C', 'km'), imperial = home('°F', 'mi');
+  const { _om, ...plants } = care;
+  let count = 0;
+  function check(value) {
+    if (value && typeof value === 'object') return Object.values(value).forEach(check);
+    if (typeof value !== 'string') return;
+    assert.equal(K.careUnits(metric, value), value);
+    const converted = K.careUnits(imperial, value);
+    const measures = [...value.matchAll(/\d\s*(cm|°C)\b/g)];
+    count += measures.length;
+    assert.doesNotMatch(converted, /\d\s*(cm|°C)\b/);
+    if (!measures.length) assert.equal(converted, value);
+    for (const [, unit] of measures) assert.ok(converted.includes(unit === 'cm' ? ' in' : '°F'), converted);
+  }
+  check(plants);
+  assert.ok(count >= 67);
+  assert.equal(K.careUnits(imperial, 'April 5, 5–10 °C, 10 cm, 1–2 cm'), 'April 5, 41–50 °F, 4 in, 0.4–0.8 in');
+  assert.equal(K.careUnits(home('°C', 'mi'), '5 °C, 10 cm'), '5 °C, 4 in');
+  assert.equal(K.careUnits(home('°F', 'km'), '−5 °C, 10 cm'), '23 °F, 10 cm');
+});
+
+test('both plant detail and monthly tasks convert after translation, including fallback advice', () => inMonth(5, () => {
+  const v = map('umea');
+  v._hass.config.unit_system = { temperature: '°F', length: 'mi' };
+  v._sk = { Apple: { ...care.Apple, vatten: 'Water at 5 cm', vinter: 'Above 5 °C', kalender: { 5: ['Plant 10 cm apart'] } } };
+  v._L = { lang: () => 'sv', t: (_, s) => s === 'Water at 5 cm' ? 'Vattna vid 5 cm' : s };
+  const detail = v._infoAnalys(v._data[0]);
+  assert.match(detail, /Vattna vid 2 in/);
+  assert.match(detail, /Above 41 °F/);
+  assert.match(detail, /Plant 4 in apart/);
+  v._vader();
+  assert.match(v._box.innerHTML, /Plant 4 in apart/);
+}));

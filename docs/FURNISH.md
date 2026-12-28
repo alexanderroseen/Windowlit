@@ -96,7 +96,7 @@ Under **What tells the place**, choose a tracker, a person, a door, a gate, a sw
 
 It stands in the first place when there is no answer, while no sensor is chosen, and for guests and a babysitter. Lights, plants, and what hangs on a wall or from the ceiling have one place. A copy gets the place you copied it from. A thing with two places is moved by itself, and not together with others.
 
-Is the car [connected to its tracker](#connect-it-to-a-device) as well, it drives out from the place where it stands when it leaves, and in to the place it has when it comes home. From one place to the other it is only moved. The pictures of the house in Home and on the quick card show it where it stands. They are drawn again after you have chosen what tells the place.
+Is the car [connected to its tracker](#connect-it-to-a-device) as well, it drives out from the place where it stands when it leaves, and in to the place it has when it comes home. From one place to the other it is only moved. The pictures of the house in Home and on the quick card show it where it stands, and so they do with a trailer or anything else that has two places. They are drawn again after you have chosen what tells the place. At most four things are shown that way, the cars first. Of the others, one that is always in one of its places stands in the first in the pictures, and a car that can be away is left out.
 
 A drawing from a file can have the same car twice, with the name of its place on each. It is read as one car with two places. Tap it and choose what tells the place.
 
@@ -146,7 +146,7 @@ Will it fit? **Plan → Measure**, then **Measure**, says how far it is between 
 
 ![Measure: the distance between two points on the floor of the living room, in the house and in the list](../images/measure.webp)
 
-**Rethink**, in the same place, makes a draft: move, add and remove things without changing the home. With [several houses](../HOWTO-DRAWING.md#several-houses), each has its own drafts.
+**Plan → Rethink** makes a draft: move, add and remove things without changing the home. What you have chosen is at the top, and the name of the draft and the buttons for it are in the closed row **Draft** at the bottom. With [several houses](../HOWTO-DRAWING.md#several-houses), each has its own drafts.
 
 ## Use a model of your own
 

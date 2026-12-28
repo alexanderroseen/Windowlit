@@ -19,7 +19,8 @@ export function updateSeasonalItems(card, season, material) {
     const old = card._meshPerName?.[id];
     if (!TYPES[item?.type]?.seasons || !old?.length) continue;
     const built = buildObject(id, item, card._data.ceilHeight || 2.5, null, season), group = old[0].parent, { visible, castShadow, receiveShadow } = old[0], gone = new Set(old);
-    for (const name in built.material) card._data.material[name] ||= built.material[name];
+    // not enumerable: the colours of a season are not part of the house, or drawing its pictures would make it a changed one (signature in quick-auto.js)
+    for (const name in built.material) if (!card._data.material[name]) Object.defineProperty(card._data.material, name, { value: built.material[name], writable: true, configurable: true });
     const fresh = built.o.d.map((part) => { const mesh = new THREE.Mesh(geometry(part), material(part.m)); mesh.name = id; Object.assign(mesh, { visible, castShadow: castShadow && !mesh.material.transparent, receiveShadow }); return mesh; });
     for (const mesh of old) { group.remove(mesh); release(mesh); }
     group.add(...fresh); card._meshPerName[id] = fresh;

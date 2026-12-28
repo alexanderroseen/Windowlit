@@ -1,5 +1,7 @@
 // The box where the drawing with measures, and the table of areas and paint, are looked at, saved and printed. The drawing itself: plan-sheet.js, the table: room-amounts.js.
 import { floorsOf, planSheet } from "./plan-sheet.js";
+import { equipment } from "./emergency.js";
+import { emergencySheet } from "./emergency-sheet.js";
 import { inFeet } from "./dimensions.js";
 import { loc, say } from "./lang.js";
 import { esc } from "../overview.js";
@@ -33,7 +35,13 @@ export function tableHtml(T) {
 export async function open(card, button, openUpDialog) {
   const data = card._data, h = card._hass, dlg = openUpDialog(card, button, say("Drawing with measures")), floors = data ? floorsOf(data) : [], date = new Date().toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" });
   const choice = { view: "drawing", coats: 2, covers: 0, paper: inFeet(h) ? "letter" : "a4", floor: Math.max(0, floors.indexOf(card._storey ?? groundStorey(data))) }, names = storeyNames(data, h), floorName = (s) => (floors.length > 1 ? names(s) : "");
-  const sheet = (s) => planSheet(data, s, { h, paper: choice.paper, date, floorName: floorName(s) });
+  const items = data ? equipment(card) : [], emergency = () => choice.view === "emergency";
+  const marked = (s) => items.some((p) => p.storey === s);
+  const title = () => emergency() ? say("Emergency sheet") : data.nameLabel;
+  const sheet = (s) => {
+    const options = { h, paper: choice.paper, date, floorName: floorName(s) };
+    return emergency() ? emergencySheet(data, s, items, options) : planSheet(data, s, options);
+  };
   if (!floors.length) return dlg.content(`<p class="tvfel">${esc(say("There are no rooms to draw yet."))}</p>`, [["close", say("Close")]]);
   let url = "", A = null, rooms = [], closed = false; dlg.onClose(() => { closed = true; URL.revokeObjectURL(url); });   // A: room-amounts.js, fetched when somebody asks for the table
   const table = () => choice.view === "table", words = () => ({ coats: choice.coats, covers: choice.covers, paper: choice.paper, date, name: data.nameLabel, floorName }), tables = () => A.amountSheets(h, rooms, words());
@@ -41,12 +49,19 @@ export async function open(card, button, openUpDialog) {
   const pick = (name, label, list, view) => `<label class="psval"${only(view)}>${esc(label)} <select data-ps="${name}">${list.map(([v, t]) => `<option value="${v}"${v === choice[name] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const show = () => {
     for (const e of dlg.el.querySelectorAll("[data-ps-in]")) e.hidden = (e.dataset.psIn === "table") !== table();
+    const levels = dlg.el.querySelector("[data-ps=floor]");
+    if (levels?.options) {
+      for (const o of levels.options) o.disabled = emergency() && !marked(floors[o.value]);
+      if (emergency() && !marked(floors[choice.floor])) choice.floor = floors.findIndex(marked);
+      levels.value = choice.floor;
+    }
+    const note = dlg.el.querySelector(".psnote"); if (note) note.hidden = choice.view !== "drawing";
     if (table()) { const T = A.amountsTable(h, rooms, words()); dlg.el.querySelector(".pstabell").innerHTML = tableHtml(T); dlg.el.querySelector(".psskala").textContent = `${T.sums[0].name}: ${T.sums[0].paint}`; return; }
     const s = sheet(floors[choice.floor]); URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([s.svg], { type: "image/svg+xml" }));
-    const img = dlg.el.querySelector(".psbild"); img.src = url; img.width = Math.round(s.page[0] * 3); img.height = Math.round(s.page[1] * 3); img.alt = say("The drawing in scale 1:{n}, with {r} rooms", { n: s.scale, r: s.rooms });
-    dlg.el.querySelector(".psskala").textContent = say("Scale 1:{n}", { n: s.scale });
+    const img = dlg.el.querySelector(".psbild"); img.src = url; img.width = Math.round(s.page[0] * 3); img.height = Math.round(s.page[1] * 3); img.alt = s.alt ? "" : say("The drawing in scale 1:{n}, with {r} rooms", { n: s.scale, r: s.rooms });
+    dlg.el.querySelector(".psskala").textContent = s.alt || say("Scale 1:{n}", { n: s.scale });
   };
-  const draw = () => dlg.content(`<style>.psrad{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px;margin:0 0 10px}.psval{flex:1 1 7em;min-width:0}.psval select,.psval input{width:100%;min-height:44px;font:inherit;box-sizing:border-box}.psskala{flex:1 0 100%}[data-ps-in][hidden]{display:none}.psbild{display:block;width:100%;height:auto;max-height:56vh;object-fit:contain;background:#fff;border-radius:8px}${TABLE}</style><div class="psrad">${pick("view", say("Show"), [["drawing", say("Drawing")], ["table", say("Areas and paint")]])}${floors.length > 1 ? pick("floor", say("Floor"), floors.map((s, i) => [i, floorName(s)]), "drawing") : ""}${pick("coats", say("Coats of paint"), [1, 2, 3, 4].map((n) => [n, String(n)]), "table")}<label class="psval"${only("table")}>${esc(say(inFeet(h) ? "One gallon covers (ft²)" : "One litre covers (m²)"))} <input type="number" inputmode="decimal" step="any" data-ps="covers" value="${choice.covers || ""}"></label>${pick("paper", say("Paper"), [["a4", "A4"], ["a3", "A3"], ["letter", "Letter"]])}<span class="psskala sam"></span></div><img class="psbild" alt="" data-ps-in="drawing"><div class="pstabell" data-ps-in="table" role="region" aria-live="off" tabindex="0" aria-label="${esc(say("Areas and paint"))}"></div>${app() ? `<p class="sam">${esc(say("To print, open Home Assistant in a browser."))}</p>` : `<p class="sam" data-ps-in="drawing">${esc(say("Print in full size (100 %) and the scale is right. Every floor gets a sheet of its own."))}</p>`}`,
+  const draw = () => dlg.content(`<style>.psrad{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px;margin:0 0 10px}.psval{flex:1 1 9.5em;min-width:0}.psval select,.psval input{width:100%;min-height:44px;font:inherit;box-sizing:border-box}.psval input{padding:0 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text)}.psskala{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}.psval select:focus-visible,.psval input:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}[data-ps-in][hidden]{display:none}.psbild{display:block;width:100%;height:auto;max-height:56vh;object-fit:contain;background:#fff;border-radius:8px}${TABLE}</style><div class="psrad">${pick("view", say("Show"), [["drawing", say("Drawing")], ["table", say("Areas and paint")], ...(items.length ? [["emergency", say("Emergency sheet")]] : [])])}${floors.length > 1 ? pick("floor", say("Floor"), floors.map((s, i) => [i, floorName(s)]), "drawing") : ""}${pick("coats", say("Coats of paint"), [1, 2, 3, 4].map((n) => [n, String(n)]), "table")}<label class="psval"${only("table")}>${esc(say(inFeet(h) ? "One gallon covers (ft²)" : "One litre covers (m²)"))} <input type="number" inputmode="decimal" step="any" data-ps="covers" value="${choice.covers || ""}"></label>${pick("paper", say("Paper"), [["a4", "A4"], ["a3", "A3"], ["letter", "Letter"]])}<span class="psskala sam" aria-live="polite"></span></div><img class="psbild" alt="" data-ps-in="drawing"><div class="pstabell" data-ps-in="table" role="region" aria-live="off" tabindex="0" aria-label="${esc(say("Areas and paint"))}"></div>${app() ? `<p class="sam">${esc(say("To print, open Home Assistant in a browser."))}</p>` : `<p class="sam psnote" data-ps-in="drawing">${esc(say("Print in full size (100 %) and the scale is right. Every floor gets a sheet of its own."))}</p>`}`,
     [["close", say("Close")], ["save", say("Save as a picture (SVG)")], ...(app() ? [] : [["read", say("Print or save as PDF")]])]);
   dlg.el.addEventListener("change", async (e) => {
     const t = e.target, n = t.dataset?.ps; if (!n) return;   // kept: inside the card the event has no target after an await
@@ -64,8 +79,8 @@ export async function open(card, button, openUpDialog) {
   for (let answer = draw(); ;) {
     show(); const chosen = await answer;
     if (chosen === "save" && table()) { const l = tables(); l.forEach((s, i) => save(s.svg, fileName(data.nameLabel, say("Areas and paint"), l.length > 1 && String(i + 1)))); }
-    else if (chosen === "save") save(sheet(floors[choice.floor]).svg, fileName(data.nameLabel, floorName(floors[choice.floor])));
-    if (chosen === "read") print(printPage(table() ? tables() : floors.map(sheet).filter(Boolean), data.nameLabel || say("Drawing with measures")));
+    else if (chosen === "save") save(sheet(floors[choice.floor]).svg, fileName(title(), floorName(floors[choice.floor])));
+    if (chosen === "read") print(printPage(table() ? tables() : floors.map(sheet).filter(Boolean), title() || say("Drawing with measures")));
     answer = draw(); dlg.el.querySelectorAll(".tvknappar button")[chosen === "save" ? 1 : 2]?.focus();
   }
 }

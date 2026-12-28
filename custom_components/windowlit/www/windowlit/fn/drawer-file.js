@@ -27,11 +27,11 @@ export const filMethods = {
   async openAny(inp) {
     const fil = inp.files && inp.files[0]; if (!fil || !this.plan) return;
     try {
-      const { kindOf, INSTEAD } = await import("./file-kind.js"), found = await kindOf(fil), one = { files: [fil], back: '[data-rt="have"]' };
+      const { kindOf, INSTEAD } = await import("./file-kind.js"), found = await kindOf(fil, true), one = { files: [fil], back: '[data-rt="have"]' };
       let kind = found; if (INSTEAD[kind]) throw new Error(INSTEAD[kind]);
       if (this.krMode === "plot" && kind !== "picture" && kind !== "pdf") throw new Error("only a picture can be put under the plot. Close the plot first");
       const fold = this.dlg.querySelector(".rtbf"); if (fold) fold.open = true;   // what comes next is shown there
-      if (kind === "pdf" || kind === "sh3d" || kind === "obj") {   // made by another program (plan-import.js)
+      if (kind === "pdf" || kind === "sh3d" || kind === "scan" || kind === "obj") {   // made by another program (plan-import.js)
         const b = this.dlg.querySelector(one.back), I = await import("./plan-import.js"), said = { root: this.dlg, home: this.k._hassLive || this.k._hass || {} }; if (b) block(b, true, true); this.notify("Reading the file. A large one takes up to a minute …");
         try {
           if (kind === "pdf") { const page = await I.askPage(fil, said); if (!this.plan) return; if (!page) return this.notify("Nothing was changed."); one.files = [page]; kind = "picture"; }
@@ -46,7 +46,7 @@ export const filMethods = {
       if (kind === "lines") { await this.viLoad(); return await this.viRead(one); }
       if (kind === "model") return await filMethods.importShell.call(this, one);
       if (kind === "drawing") return await this.importAll(one);
-      throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, .glb, .obj or a drawing saved from Windowlit");
+      throw new Error("Windowlit does not know this kind of file. Choose a picture, PDF, SVG, DXF, Sweet Home 3D, .usdz, .glb, .obj or a drawing saved from Windowlit");
     } catch (e) {
       this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="have"]'); if (b) b.focus();

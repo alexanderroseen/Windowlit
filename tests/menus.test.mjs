@@ -92,7 +92,10 @@ test('the lists of the house planner are in the side panel, never above the draw
 test('a thing has one place: the grid under Measure, light at night under Appearance', async () => {
   const settings = await source('fn/settings.js'), idle = settings.slice(settings.indexOf('  idleTab() {'), settings.indexOf('\n  }', settings.indexOf('  idleTab() {')));
   assert.doesNotMatch(idle, /inljus/); assert.equal(settings.split('class="inljus"').length - 1, 1);
-  assert.match(await source('fn/mode-sheet.js'), /\[data-flik=furnish\][^{]*\[data-act=rutnat\]\)\{display:none\}/);
+  assert.match(await source('fn/mode-sheet.js'), /\[data-flik=rethink\][^{]*\[data-act=rutnat\]\{display:none\}/);
+  // the row with Measure, Grid and Rethink is borrowed by those tools only: Add has none of them, and Rethink is hidden nowhere but under Measure
+  const list = await source('fn/planning-sheet.js'), rowsOf = (id) => list.match(new RegExp(`id: "${id}"[^\\n]*rows: (\\[[^\\]]*\\])`))[1];
+  assert.deepEqual(['mat', 'rethink', 'furnish'].map(rowsOf), ['["planera"]', '["planera"]', '["items"]']);
 });
 
 test('a tool without a place of its own stands in the list under its own name, never behind "More"', async () => {

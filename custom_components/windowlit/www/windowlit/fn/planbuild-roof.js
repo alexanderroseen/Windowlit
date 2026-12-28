@@ -5,6 +5,8 @@ import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP } from "./edge-fields.js";
 import { SLOPING, brokenRoof, isBroken } from "./roof-form.js";
 import { convex, lofts, openAbove, overEdge, lowerPart } from "./over-rooms.js";
+import { ceilingOf, riseOf } from "./storey-heights.js";
+import { wantsUp } from "./tall-windows.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -17,7 +19,7 @@ function body(upper, bottomSide) {
 const TJ = 0.18, IN_ROOF = 0.03;   // metres: how thick a roof is, and how far under its top the walls end
 
 /** What is left of a closed part under a plane: under(x, z) gives its height, in cm. A flat part gets no lid. */
-function cutPart(part, under) {
+export function cutPart(part, under) {
   const { p } = part, over = (q) => q[1] - under(q[0], q[2]), at = (i) => p.slice(i * 3, i * 3 + 3); let any = false;
   for (let i = 0; i < p.length / 3; i++) if (over(at(i)) > 0.01) any = true;
   if (!any) return part;
@@ -40,12 +42,12 @@ function cutPart(part, under) {
 }
 const SLOPE_DIR = { 0: [0, 1], 90: [-1, 0], 180: [0, -1], 270: [1, 0] };
 
-function buildRoof(d, plan, k, m, VH, several) {
+function buildRoof(d, plan, k, m, several) {
   const slopes = d.slopes || new Map();
   const alla = plan.wallList.filter(w => bodyOf(plan, w) === k);
   if (!alla.length) return;
-  const peak = max(...alla.map(w => w.storey)), VW = alla.filter(w => w.storey === peak), TC = k.floor + peak * VH + k.ceilHeight;
-  const low = SLOPING.includes(k.roof.form) && !k.roof.panels && k.roof.knee < k.ceilHeight, TH = low ? TC - k.ceilHeight + k.roof.knee : TC;   // TH: where the roof begins, TC: the ceiling, which the walls go up to before the roof cuts them
+  const peak = max(...alla.map(w => w.storey)), VW = alla.filter(w => w.storey === peak), CH = ceilingOf(k, peak), TC = k.floor + riseOf(k, peak) + CH;
+  const low = SLOPING.includes(k.roof.form) && !k.roof.panels && k.roof.knee < CH, TH = low ? TC - CH + k.roof.knee : TC;   // TH: where the roof begins, TC: the ceiling, which the walls go up to before the roof cuts them
   const hv = max(...VW.map(w => w.t)) / 2, P = VW.flatMap(w => [w.a, w.b]).map(m);
   const X0 = min(...P.map(q => q[0])) - hv, X1 = max(...P.map(q => q[0])) + hv, Z0 = min(...P.map(q => q[1])) - hv, Z1 = max(...P.map(q => q[1])) + hv;
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
@@ -70,7 +72,7 @@ function buildRoof(d, plan, k, m, VH, several) {
 
   // against a higher part of the house, along most of that side, the roof ends in its wall: the eaves do not go on into the rooms there. [x0, z0, x1, z1]
   const out = (axis, end, y) => { const at = (end ? [X1, Z1] : [X0, Z0])[axis] + (end ? 0.3 : -0.3), [c0, c1] = axis ? [X0, X1] : [Z0, Z1];
-    return [0.15, 0.5, 0.85].filter(s => { const c = c0 + (c1 - c0) * s, h = y(axis ? c : at, axis ? at : c); return plan.room.some(r => { const q = bodyOf(plan, r), y0 = q.floor + (r.floor || 0) + r.storey * (q.ceilHeight + 0.3); return q !== k && !q.open && r.type !== "balcony" && h > y0 - 0.3 && h < y0 + (r.ceilHeight || q.ceilHeight) && inside(axis ? [c, at] : [at, c], r.p.map(m)); }); }).length > 1 ? -0.02 : U; };
+    return [0.15, 0.5, 0.85].filter(s => { const c = c0 + (c1 - c0) * s, h = y(axis ? c : at, axis ? at : c); return plan.room.some(r => { const q = bodyOf(plan, r), y0 = q.floor + (r.floor || 0) + riseOf(q, r.storey); return q !== k && !q.open && r.type !== "balcony" && h > y0 - 0.3 && h < y0 + (r.ceilHeight || ceilingOf(q, r.storey)) && inside(axis ? [c, at] : [at, c], r.p.map(m)); }); }).length > 1 ? -0.02 : U; };
   const dropSurface = (n, pts) => add(n, mat, pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), true);
   const [A0, A1, B0, B1] = lx ? [X0, X1, Z0, Z1] : [Z0, Z1, X0, X1], Bm = (B0 + B1) / 2, yE = TH - U * tn, yR = TH + (Bm - B0) * tn;
   const C = (a, y, b) => (lx ? [a, y, b] : [b, y, a]);
@@ -141,7 +143,7 @@ function buildRoof(d, plan, k, m, VH, several) {
   for (const o of d.object) if (own.has(o.n) || gableName.test(o.n)) for (const h of planes) for (const e of o.core ? ["d", "core"] : ["d"]) o[e] = o[e].map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
   slopes.set(k.id, { low, planes }); d.slopes = slopes;
   if (low) {   // and so do the doors and windows in a wall that is lower now
-    const ids = new Set(plan.openings.filter(o => VW.some(w => w.id === o.wall)).map(o => o.id)), names = new Set(Object.entries(d.openingRooms || {}).filter(([, x]) => ids.has(x.id)).map(([n]) => n));
+    const ids = new Set(plan.openings.filter(o => VW.some(w => w.id === o.wall) || alla.some(w => w.id === o.wall && wantsUp(plan, o, w))).map(o => o.id)), names = new Set(Object.entries(d.openingRooms || {}).filter(([, x]) => ids.has(x.id)).map(([n]) => n));
     for (const o of d.object) if (names.has(o.n)) for (const h of planes) o.d = o.d.map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
     const gone = new Set(d.object.filter(o => gableName.test(o.n) && !o.d.length).map(o => o.n)); if (gone.size) { d.object = d.object.filter(o => !gone.has(o.n)); d.groups.roof = d.groups.roof.filter(n => !gone.has(n)); }
   }
@@ -200,7 +202,7 @@ export function buildAllRoof(d, plan) {
     const P = plan.wallList.filter(w => bodyOf(plan, w) === k).flatMap(w => [w.a, w.b]).map(m), x = P.map(q => q[0]), z = P.map(q => q[1]);
     return { id: k.id, nameLabel: k.nameLabel, type: k.type, box: P.length ? [min(...x), min(...z), max(...x), max(...z)].map(n => round(n * 100) / 100) : null };
   });
-  for (const k of plan.bodyList) if (k.roof.form !== "none" && (k.roof.form !== "flat" || k.roof.parts || k.roof.panels)) buildRoof(d, plan, k, m, k.ceilHeight + 0.3, several);
+  for (const k of plan.bodyList) if (k.roof.form !== "none" && (k.roof.form !== "flat" || k.roof.parts || k.roof.panels)) buildRoof(d, plan, k, m, several);
 }
 
 /** What somebody who walks in the house has over the head, in the rooms where that is not one level ceiling: under a roof with low walls, in a loft and beside it.
@@ -209,10 +211,10 @@ export function buildVaults(d, plan) {
   const { dx, dz } = planMode(plan), slopes = d.slopes || new Map(), high = new Set(lofts(plan)); delete d.slopes;
   for (const r of plan.room) {
     if (r.type === "balcony") continue;
-    const k = bodyOf(plan, r), roof = slopes.get(k.id), VH = k.ceilHeight + 0.3, base = k.floor + (r.floor || 0), covered = [], open = openAbove(plan, r, covered), peak = max(...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
+    const k = bodyOf(plan, r), roof = slopes.get(k.id), base = k.floor + (r.floor || 0), covered = [], open = openAbove(plan, r, covered), peak = max(...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
     if (!high.has(r) && !open.some(q => q.storey > r.storey) && !(roof?.low && r.storey === peak)) continue;
-    const level = y => [() => y - 0.005], ceil = (s) => (s === r.storey ? base + s * VH + (r.ceilHeight || k.ceilHeight) : k.floor + s * VH + k.ceilHeight), sloping = roof ? roof.planes.map(h => ([x, z]) => h(x + dx, z + dz) - TJ - 0.01) : [];
-    const pieces = covered.map(R => [R, level(base + r.storey * VH + k.ceilHeight)]);
+    const level = y => [() => y - 0.005], ceil = (s) => (s === r.storey ? base + riseOf(k, s) + (r.ceilHeight || ceilingOf(k, s)) : k.floor + riseOf(k, s) + ceilingOf(k, s)), sloping = roof ? roof.planes.map(h => ([x, z]) => h(x + dx, z + dz) - TJ - 0.01) : [];
+    const pieces = covered.map(R => [R, level(base + riseOf(k, r.storey) + ceilingOf(k, r.storey))]);
     for (const { storey, rings } of open) for (const R of rings.flatMap(convex)) pieces.push([R, storey === peak && sloping.length ? [...sloping, ...(storey > r.storey || high.has(r) ? [] : level(ceil(storey)))] : level(ceil(storey))]);
     const vault = []; for (const [R, H] of pieces) H.forEach((h, i) => { let q = R; for (let j = 0; q && j < H.length; j++) if (j !== i) q = lowerPart(q, p => h(p) - H[j](p)); if (q) vault.push({ ring: q.map(([x, z]) => [x + dx, z + dz]), y: q.map(h) }); });
     const mine = d.room.find(q => q.id === r.id); if (mine && vault.length) mine.vault = vault;
@@ -244,8 +246,8 @@ export function buildRailings(d, plan) {
   for (const r of plan.room) {
     if (r.type !== "balcony") continue;
     const k = bodyOf(plan, r);
-    railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + r.storey * (k.ceilHeight + 0.3)) * 100));
+    railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + riseOf(k, r.storey)) * 100));
   }
   const { dx, dz } = planMode(plan);
-  for (const r of lofts(plan)) { const k = bodyOf(plan, r); railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + r.storey * (k.ceilHeight + 0.3)) * 100), ([x, z]) => overEdge(plan, r, [x - dx, z - dz])); }
+  for (const r of lofts(plan)) { const k = bodyOf(plan, r); railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + riseOf(k, r.storey)) * 100), ([x, z]) => overEdge(plan, r, [x - dx, z - dz])); }
 }

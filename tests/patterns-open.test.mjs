@@ -50,3 +50,9 @@ test('no connection yet: it waits as long as the row is open, and a closed row a
   t.mock.timers.enable({ apis: ['setTimeout'] }); const c = card(recorder, { live: false }); c.fold(true); assert.match(c.said(), /Looking for habits/); t.mock.timers.tick(1000); c.fold(false); assert.match(c.said(), /looks for habits/); c.k._hass = c.h; t.mock.timers.tick(5000); await tick(); assert.equal(c.asked.length, 0);
   c.k._hass = null; c.fold(true); c.k._hass = c.h; t.mock.timers.tick(1000); await tick(); assert.equal(c.asked.length, 1); assert.deepEqual(c.found(), wanted(c.h, START));
 });
+test('many habits: the five surest first, the others with one button that hands the focus on, and never a button for a single one', async () => {
+  const c = card(); c.fold(true); await tick(); const one = c.p.itemList[0], many = (n) => { c.p.itemList = Array.from({ length: n }, (_, i) => ({ ...one, keyName: 'h' + i })); c.p.showAll = false; c.p.draw(); }, shown = () => c.row.querySelectorAll('[data-act=show]').length, more = () => c.row.querySelector('[data-act=more]');
+  many(6); assert.equal(shown(), 6); assert.equal(more(), null);
+  many(9); assert.equal(shown(), 5); assert.match(more().textContent, /Show 4 more/); assert.match(c.said(), /9 habits/, 'the row says how many there are');
+  await c.p.click({ target: more(), stopPropagation() {} }); assert.equal(shown(), 9); assert.equal(more(), null); assert.equal(c.k.shadowRoot.activeElement?.dataset?.n, 'h5');
+});

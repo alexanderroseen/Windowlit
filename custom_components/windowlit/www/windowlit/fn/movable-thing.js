@@ -73,7 +73,7 @@ function carsOf(k) {
 function carsThatMove(k) {
   const m = said.get(k) || { place: new Map(), shown: new Map(), lib: null, late: [] }; said.set(k, m); const late = m.late; m.late = [];
   if (k._timeFilter || k._control?.timeTravel?.() || k._visible === false || globalThis.document?.hidden) { m.place.clear(); m.shown.clear(); return []; }   // another time, a picture being drawn, or nobody looks
-  const cars = carsOf(k), moves = [];
+  const cars = carsOf(k), moves = []; if (cars.some((c) => m.lib?.moving(k, c.id)) && !m.lib.mayMove(k)) m.lib.stopAll(k);   // a guest came, or a babysitter
   for (const c of cars) {
     const x = k._stat(c.ent), key = c.id + " " + c.ent, was = m.place.get(key), stays = c.f?.second?.ent === c.ent && atSecond(k, c.f), now = stays && placeOf(x) ? "home" : placeOf(x), out = now === "away"; m.place.set(key, now);   // stays: away is a place in the picture too
     if (was !== undefined && was !== now) m.lib?.stop(k, c.id);   // one that is on its way is put where it should be first
@@ -97,6 +97,6 @@ export function update(k, glb) {
     if (f.ent && kindOf(f.type)) { if (follow(k, id, f, layer)) a = true; continue; }
     if (known(k, id, f)) a = true;
   }
-  rest.forEach(go);
+  rest.forEach(go); said.get(k).lib?.giveWay(k);
   updateThing(k); if (a) k._drawNow();
 }

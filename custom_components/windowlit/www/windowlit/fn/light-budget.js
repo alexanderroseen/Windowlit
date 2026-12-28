@@ -27,13 +27,24 @@ export function createPool(scen, q, design, maxOld) {
 
 /** A picture that is saved is drawn once and has time: every room gets a light of its own, and not only the six that a moving view can keep up with.
     Gives a function that takes the extra lights away again. */
-export const PICTURE_POINTS = 16;
+export const PICTURE_POINTS = 16;   // a home with more lamps than this is drawn in turns (inTurns), so no number is too small for it
 export function morePoints(k) {
   const scene = k._scen, caps = k._renderer && k._renderer.capabilities, room = caps && caps.maxFragmentUniforms >= 1024;
   if (!scene || !k._lightFord || !k._point || !room) return () => {};
   const own = k._point, extra = Array.from({ length: Math.max(0, PICTURE_POINTS - own.length) }, () => new THREE.PointLight(0xffc070, 0, 6, 2));
   scene.add(...extra); k._point = [...own, ...extra];
   return () => { for (const l of extra) { l.removeFromParent(); if (k._lightFord) k._lightFord.place.delete(l); l.dispose(); } if (k._scen === scene) k._point = own; };
+}
+
+/** The rooms that did not get all their light in the picture that was just drawn, put together in turns with a light for every lamp. rooms: the lamps of each room, a lamp outside is one by itself.
+ *  asked: the lamps that wanted a light, missed: those that got none. A room is drawn whole, or it would have its light from two pictures and be darker than the others. */
+export function inTurns(rooms, asked, missed, most = PICTURE_POINTS) {
+  const turns = [], ask = asked || new Set(), miss = missed || new Set();
+  for (const lamps of (rooms || []).filter((l) => l.some((e) => miss.has(e)))) {
+    const size = lamps.filter((e) => ask.has(e)).length, t = turns.find((q) => q.size + size <= most);
+    if (t) { t.size += size; t.lamps.push(...lamps); } else turns.push({ size, lamps: [...lamps] });
+  }
+  return turns.map((t) => [...new Set(t.lamps)]);
 }
 
 export function concentration(angle) {
@@ -96,6 +107,7 @@ export class LightDistribution {
     allot(spot, sp, over);
     allot(point, other.concat(over).sort((a, b) => weight(b) - weight(a)), null);
     if (!direct) card._drawNow && card._drawNow();
+    const ents = (l) => new Set(l.flatMap((k) => k.lit || k.ent || [])); this.asked = ents(known); this.missed = ents(known.filter((k) => !including.has(k)));
     return including;
   }
 

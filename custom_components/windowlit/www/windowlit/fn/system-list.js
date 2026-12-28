@@ -7,11 +7,12 @@ import { icon } from "./icons.js";
 import { stateWord } from "./text.js";
 import { t as tr, say } from "./lang.js";
 import { only } from "./who-may.js";
+import { foldRow } from "./fold-row.js";
 
 const CSS = `
   .syslista .sysm{display:grid;gap:6px}
-  .syslista legend{display:flex;align-items:center;gap:6px}
-  .syslista legend svg{width:20px;height:20px}
+  .syslista summary svg{width:20px;height:20px;flex:none}
+  .syslista summary .sysny{font-weight:600;color:var(--sg-text)}
   .syslista .syslage{margin:4px 0 0;font-weight:600}
   .syslista .sysdel{margin:6px 0 0}
   .syslista .sysdel>.fnn{display:block;font-weight:600}
@@ -28,6 +29,9 @@ const MODE_TEXT = {
   requiresHA: "Requires Home Assistant. MQTT mode shows your Zigbee devices; energy, heating and car require Home Assistant.",
   fresh: "Not connected yet.",
 };
+
+/** The row of a system in two or three words. found: there is something to say yes or no to. */
+const inShort = (modeKey, found, error) => (modeKey === "husfil" || modeKey === "ja" ? "Shown" : modeKey === "no" ? "Not here" : modeKey === "requiresHA" ? "Requires Home Assistant" : error ? "Not connected yet" : found ? "Found: check it" : "Nothing found");
 
 function varde(h, e) {
   const s = h.states[e]; if (!s) return "not available right now";
@@ -69,7 +73,7 @@ export class SystemList {
     const html = this.L.MODULES.map((M) => {
       const modeKey = this.L.modeKey(this.k, this.F.sys, M.id), f = this.findings[M.id] || { parts: [] };
       let indoor = `<p class="fnom">${esc(M.desc)}</p><p class="syslage">${esc(MODE_TEXT[modeKey])}</p>`;
-      if (modeKey === "husfil" || modeKey === "requiresHA") return this.field(M, indoor);
+      if (modeKey === "husfil" || modeKey === "requiresHA") return this.field(M, indoor, inShort(modeKey));
       const { parts, sources } = this.choices(M), nothing = !parts.length && !sources.some((s) => s.on || s.why);
       const nameOfRoom = (e) => { const g = (this.k._data.roomGroups || []).find((x) => x.temp === e); return g ? g.nameLabel : null; };
       const rad = (p, i) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-role="${esc(p.role)}" data-e="${esc(i.e)}"${i.on ? " checked" : ""}${admin ? "" : " disabled"}>
@@ -86,11 +90,14 @@ export class SystemList {
       const some = parts.length || sources.length;
       if (admin && modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
       else if (admin) indoor += `<div class="fnval">${some ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
-      return this.field(M, indoor);
+      return this.field(M, indoor, inShort(modeKey, !nothing && !f.empty, f.error));
     }).join("");
     this.el.innerHTML = `<p class="fnom">The card looks in Home Assistant for systems in your home and suggests what it found. Nothing is shown in the card until you have said it is right.</p>${html}`;
   }
-  field(M, indoor) { return `<fieldset class="sysm" data-modul="${M.id}"><legend>${icon(M.icon)}<span>${esc(M.nameLabel)}</span></legend>${indoor}</fieldset>`; }
+  field(M, indoor, now) {
+    const ask = now === "Found: check it";
+    return foldRow(this.o.isOpen, "sys-" + M.id, `${icon(M.icon)}<span>${esc(say(M.nameLabel))}</span>`, ask ? `<span class="sysny">${esc(say(now))}</span>` : esc(say(now)), `<div class="sysm">${indoor}</div>`, ` data-modul="${M.id}"`);
+  }
 
   async click(e) {
     const b = e.target.closest("button[data-sys]"); if (!b || b.disabled) return;
@@ -108,7 +115,7 @@ export class SystemList {
       this.F.sys = await (answer ? this.L.confirm(this.k, M.id, answer) : this.L.decline(this.k, M.id));
       await this.F.apply();
       this.draw();
-      const f = this.el.querySelector(`[data-modul="${M.id}"] button, [data-modul="${M.id}"] input`); if (f) f.focus({ preventScroll: true });
+      const f = this.el.querySelector(`[data-modul="${M.id}"] summary`); if (f) f.focus({ preventScroll: true });
       this.status(say(reply === "ja" ? "{a} is now shown in the card." : "{a} is not shown.", { a: say(M.nameLabel) }));
     } catch (err) {
       console.warn("sg-hus-3d: sg_system", err);

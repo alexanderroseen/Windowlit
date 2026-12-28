@@ -4,6 +4,8 @@ import { esc, number } from "../overview.js";
 import { OPENING_STD, GATE_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
 import { say } from "./lang.js";
 import { inside } from "./planbuild.js";
+import { bodyIn, ceilingOf } from "./storey-heights.js";
+import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
 import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
@@ -112,7 +114,7 @@ export const openingMethods = {
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
-        ${o.type === "free" ? this.shapeChoice(o, ow) : ""}
+        ${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
         ${o.passage ? "" : `<label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>${into ? esc(into[0]) : "Right of the wall"}</option><option value="-1"${o.out === -1 ? " selected" : ""}>${into ? esc(into[1]) : "Left of the wall"}</option></select></label>
         <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>`}
@@ -131,6 +133,10 @@ export const openingMethods = {
       if (!b.dataset.trhouse) return this.shapeChosen(o.id, b.dataset.shape);
       this.trimOne(o.id); const s = this.dlg.querySelector("#rtot-casing"); if (s) s.focus({ preventScroll: true });
     };
+  },
+  /** In a room that is open to the floor above a window can go on up: how far. */
+  reachText(o, w) {
+    const { top } = tallLimit(this.plan, o, w), usual = ceilingOf(bodyIn(this.plan, w), w.storey); return top > usual + 0.001 ? `<p class="rthj">${esc(say("The room is open above, so this window can reach {n} m above the floor.", { n: m2(top - 0.05) }))}</p>` : "";
   },
   // A shape that is not in the list is a choice of its own, and stays one after another shape was tried, until the drawing is closed.
   shapeChoice(o, w) {
@@ -167,9 +173,9 @@ export const openingMethods = {
       let n = this.normOpening(fresh, w);
       if (n && f === "type" && this.collision(n)) n = this.normOpening({ ...fresh, width: o.width, pos: o.pos }, w);   // the usual width of the new type has no room here: it keeps the one it has
       if (!n || this.collision(n)) { this.drawSide(); return this.notify(n ? "The opening would then run into another door or window on the same wall. The measurement is unchanged." : "The wall is too short for that size.", true); }
-      const just = ["width", "height", "sill", "pos"].includes(f) && Math.abs(n[f] - fresh[f]) > 0.005;
+      const just = ["width", "height", "sill", "pos"].includes(f) && Math.abs(n[f] - fresh[f]) > 0.005, why = whyLower(pl, fresh, n, w);
       this.before(); if (f === "type") clearLook(o); Object.assign(o, n); if (!n.passage) delete o.passage; this.after("");
-      this.notify(this.openingText(o) + "." + (just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
+      this.notify(this.openingText(o) + "." + (why ? " " + say(why) : just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
       return;
   },
   /** The casing beside the opening, and the sills, seen from above. */
@@ -177,7 +183,7 @@ export const openingMethods = {
     const pl = this.plan, w = pl.wallList.find((q) => q.id === o.wall); if (!w || !(pl.trim || o.trim)) return;
     const s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2, k = L / o.width, at = (s, d) => [A[0] + ux * (s - s0) * k - uy * d * k, A[1] + uy * (s - s0) * k + ux * d * k];
     x.strokeStyle = colour; x.lineWidth = 1.5;
-    for (const { kind, side, q, d0, d1 } of trimPieces(pl, w, o, pl.openings.filter((v) => v.wall === w.id), pl.ceilHeight)) {
+    for (const { kind, side, q, d0, d1 } of trimPieces(pl, w, o, pl.openings.filter((v) => v.wall === w.id), wantsUp(pl, o, w) ? o.sill + o.height + 0.3 : ceilingOf(bodyIn(pl, w), w.storey))) {
       const S = q.map((v) => v[0]), a = Math.min(...S), b = Math.max(...S); if (kind === "casing" && b > s0 + 0.001 && a < s1 - 0.001) continue;   // what is above or below the opening
       x.beginPath(); [[a, d0], [b, d0], [b, d1], [a, d1]].forEach(([s, d], i) => { const p = at(s, d * side); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); x.stroke();
     }

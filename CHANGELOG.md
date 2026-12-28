@@ -1,5 +1,32 @@
 # Windowlit changelog
 
+## 1.0.4
+
+- The plan in the quick card and the dashboard has a dot for every lamp: filled when it is on, a ring when it is off or not responding. The line round lit rooms is gone where the dots say it. The name and the temperature of a room are one sign, which never lies on a dot. **Lamps as dots** and **Signs on the rooms** turn them off, in the settings of the card and of the dashboard.
+- **2D** in the 3D card is now called **Plan**, as in the quick card. The house is laid beside the buttons, and the dots of the rooms are gone there: every lamp has its dot, and only a room where something is wrong has a pin. **Lamps as dots** and **Signs on the rooms** are in the settings of the 3D card too. What a robot does is told when you tap it.
+- **Plan** in the 3D card shows the saved picture of the plan, with the same light, dots and signs as the quick card and the layers of the 3D card on top. It is drawn live when there is no picture, when the home has changed since, and close up.
+- Drawn live on High or Ultra, the plan in the 3D card lights every lit lamp, also in a home with more lamps than the 3D view has lights for: a garage could look dark with its lamp on. The glow of a lamp is in the saved picture of the plan too.
+- Lamps outside light the ground in the saved picture of the plan as far out as they reach. Before, their light could end a short way from the house. Draw the pictures again to see it.
+- A screen that had just drawn the pictures of a home with plants from the catalogue could take the home for a changed one and not show them.
+- A water leak alert shows the way to the main shut-off you have placed in the drawing. **Drawing with measures** can print an **Emergency sheet** with shut-offs, electrical panels and fire extinguishers, one page for each floor.
+- Read a room scan of one floor into the drawing: a .glb from Polycam or a .usdz from RoomPlan. You check the walls, rooms and doors before your drawing is replaced.
+- The advice about plants follows the units of your home, in °F and inches too.
+- Search the furniture catalogue in Czech, Slovak, Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek.
+- **Rethink** has its own row under **Plan**. Before, it was hidden under **Add**.
+- **Automation** under **Plan** shows the five surest habits first, and the others when you ask for them.
+- The small pictures in the list of rooms show the light that is on in that room, as strong as it is. Before, the rooms beside it looked lit too.
+- **Settings** is shorter: each system under **Your home**, and the colours and the 3D labels under **Appearance**, is a row that says what is chosen and opens with a tap. A system that was found and waits for your answer says so.
+- **Rethink**: what you have chosen is at the top, and the name of the draft and the buttons for it are folded away at the bottom.
+- A trailer, a kayak or anything else with two places and a sensor is shown where it stands in the pictures of the home too, as a car and a boat on its trailer are. At most four things, the cars first.
+- With one boat or caravan connected, Home says its name and not **The car**.
+- **Plan** in the 3D card is seen like the plan of the quick card: from straight above, the same way up, with the walls cut at one metre and the garage doors just in sight. With several floors you can change floor and stay in the plan.
+- When the tracker of a car goes silent while another car drives, that one no longer goes through it: it fades where it is.
+- **Walk around** goes where a car that is away usually stands.
+- The pictures of the quick card light every room of a large home. Before, some rooms stayed dark in the picture with all lamps on. Draw the pictures again to see it.
+- The pictures of the quick card are drawn with the ordinary white of the lamps, not the colour they happen to have, and a light group without contact no longer leaves its room dark.
+- The compass on the plan of the quick card points north in homes with older pictures too.
+- What is connected and hangs on a wall, like a television, a heat pump or a charger, is lowered with the wall when you look indoors, and tapped where you see it. Before, it was left in the air.
+
 ## 1.0.3
 
 - A new colour theme, **Aurora**: a cold blue night with green and violet northern lights over the roofs and the ground, and warm light where a lamp is on. The light stands still. Always dark.

@@ -29,7 +29,19 @@ export function fileKind(name, type = "", head = "") {
   if (NOT[ext]) return NOT[ext];
   return EXT[ext] || (/svg/.test(type) ? "lines" : /^image\//.test(type) ? "picture" : null);
 }
-export async function kindOf(file) {
+export async function kindOf(file, scans = false) {
   const b = new Uint8Array(await file.slice(0, 600).arrayBuffer());
+  if (!scans) return fileKind(file.name, file.type, String.fromCharCode(...b));
+  if (/\.usdz$/i.test(file.name)) return "scan";
+  if (/\.glb$/i.test(file.name) && b.length >= 20 && String.fromCharCode(...b.subarray(0, 4)) === "glTF") {
+    if (/polycam/i.test(file.name)) return "scan";
+    const length = new DataView(b.buffer).getUint32(12, true);
+    if (length <= 4194304 && length <= file.size - 20) {
+      try {
+        const doc = JSON.parse(await file.slice(20, 20 + length).text());
+        if (/polycam/i.test(doc.asset?.generator)) return "scan";
+      } catch { /* Let the model reader explain a damaged GLB. */ }
+    }
+  }
   return fileKind(file.name, file.type, String.fromCharCode(...b));
 }

@@ -38,13 +38,24 @@ export function insideOut(geometry) {
   return v < 0;
 }
 
-export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, margin = 1.5 } = {}) {
+// the light of the lamps on the ground (light-map.js) is one sheet over the whole garden. It is no part of the house: cut round it, the lamps by the path had no light when some lamp was on as the picture was begun
+const onGround = (o) => /^ljuskarta_/.test(o.name || "");
+const isLit = (m) => m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial;
+const LINES = /^look_edges?$/;   // the lines of a theme (scene-look.js) end where their part ends
+
+// whole: parts that are never cut, such as a car.
+// around: [x0, z0, x1, z1], for a view somebody looks at and not for a picture. Only what stands there is cut, so that the trees of the garden are whole, signs and
+// layers are left alone, and the surfaces of the cut are drawn as one mesh a side: what stands still can be drawn as one again (merged-meshes.js).
+export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, around = null, whole = [], rooms = null, margin = 1.5 } = {}) {
   snittAv(k);
   k._pSam?.apart();   // the parts that are drawn as one are cut and capped one by one
   const sc = k._scen, plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), h), list = [], caps = [], box = new THREE.Box3(), sz = new THREE.Vector3();
   if (k._renderer) k._renderer.localClippingEnabled = true;
   sc.updateMatrixWorld(true);
-  sc.traverseVisible((o) => { if (o.isMesh && o.geometry && o.visible && !o.userData.snittKap) list.push(o); });
+  const kept = new Set(); for (const w of whole) w.traverse((o) => kept.add(o));
+  sc.traverseVisible((o) => { if (o.isMesh && !kept.has(o) && !onGround(o) && o.geometry && o.visible && !o.userData.snittKap && (!around || [].concat(o.material || []).some(isLit))) list.push(o); });
+  const joined = around && new JoinedCaps(), moving = around && new Set([...(k._opening || []).map((o) => o.pivot), ...(k._gates || []).flatMap((g) => g.meshes || [])]);
+  const moves = (o) => { for (let p = o; p; p = p.parent) if (moving.has(p)) return true; return false; };
 
   const previous = new Map();
   function applyCut(material, planes) {
@@ -52,45 +63,70 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
       clippingPlanes: material.clippingPlanes, clipIntersection: material.clipIntersection, clipShadows: material.clipShadows
     });
     material.clippingPlanes = planes;
-    material.clipIntersection = false;
+    material.clipIntersection = !!around;
     material.clipShadows = true;
     material.needsUpdate = true;
   }
   const sides = hus ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(hus[0] - margin)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), hus[2] + margin),
-    new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [], planes = [plane, ...sides];
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [];
+  const planes = around ? [plane, new THREE.Plane(new THREE.Vector3(-1, 0, 0), around[0]), new THREE.Plane(new THREE.Vector3(1, 0, 0), -around[2]),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), around[1]), new THREE.Plane(new THREE.Vector3(0, 0, 1), -around[3])] : [plane, ...sides];
+  const outside = (b) => around && (b.max.x < around[0] || b.min.x > around[2] || b.max.z < around[1] || b.min.z > around[3]);
   const night = Math.min(1, Math.max(0, k._night || 0)), fill = new THREE.Color(WALL_DAY).lerp(new THREE.Color(WALL_NIGHT), night);
   const capMats = new Map(), cr = new THREE.Color(crown);
   const capOf = (ms, wall, turned) => { const m0 = ms[0], key = (wall ? "wall" : m0.uuid) + (turned ? "-" : ""); let c = capMats.get(key);
-    if (!c) { c = new THREE.MeshBasicMaterial({ color: wall ? fill : m0.color ? m0.color.clone().multiplyScalar(0.3 - 0.14 * night) : cr, side: turned ? THREE.FrontSide : THREE.BackSide, clippingPlanes: planes, fog: false }); capMats.set(key, c); } return c; };
+    if (!c) { c = new THREE.MeshBasicMaterial({ color: wall ? fill : m0.color ? m0.color.clone().multiplyScalar(0.3 - 0.14 * night) : cr, side: turned ? THREE.FrontSide : THREE.BackSide, clippingPlanes: planes, clipIntersection: !!around, fog: false }); capMats.set(key, c); } return c; };
   const done = new Set(), walls = [];
   for (const o of list) {
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(sz);
-    if (Math.max(sz.x, sz.z) > SKIP_BIG) continue;
+    if (Math.max(sz.x, sz.z) > SKIP_BIG || outside(box)) continue;
     if (box.min.y >= h || box.max.y <= h) {
       if (sides.length && box.max.y > 0.12 && box.min.y < h) for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); applyCut(m, sides); }
       continue; }
     for (const m of [].concat(o.material || [])) { if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); } }
     const solid = [].concat(o.material || []).every((m) => !m.transparent && m.opacity >= 1 && !m.isMeshBasicMaterial);
     if (o.isInstancedMesh || o.isSkinnedMesh || !solid) continue;
-    const c = new THREE.Mesh(o.geometry, capOf([].concat(o.material), isWall(o), insideOut(o.geometry))); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder + 0.5;
+    const cap = capOf([].concat(o.material), isWall(o), insideOut(o.geometry));
+    if (joined && !moves(o)) { joined.add(o, cap); if (isWall(o)) outline(o, h, walls); continue; }
+    const c = new THREE.Mesh(o.geometry, cap); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder + 0.5;
     o.add(c); caps.push(c);
     if (isWall(o)) outline(o, h, walls);
   }
 
   for (const o of list) {
     box.copy(o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox)).applyMatrix4(o.matrixWorld);
-    if (box.min.y < h) continue;
+    if (box.min.y < h || outside(box)) continue;
     for (const m of [].concat(o.material || [])) if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); }
   }
+
+  if (around) sc.traverse((o) => { if (o.isLine && LINES.test(o.name) && !kept.has(o) && !done.has(o.material)) { done.add(o.material); applyCut(o.material, planes); } });
+  if (joined) for (const c of joined.meshes(planes)) { sc.add(c); caps.push(c); }
 
   const segs = contour(walls);
   if (segs.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
     const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: CONTOUR, transparent: true, opacity: 0.9, clippingPlanes: sides, fog: false, depthWrite: false }));
     ln.userData.snittKap = true; ln.frustumCulled = false; ln.renderOrder = 5; sc.add(ln); caps.push(ln); }
   const undo = [], ute = hus ? dampaUte(k, hus, h, undo) : 0;
-  k._snitt = { plane, caps, previous, capMats: [...capMats.values()], undo };
+  k._snitt = { plane, caps, joined: !!around, previous, capMats: [...capMats.values()], undo };
+  if (around) k._pSam?.together();
   return { klippta: done.size, kapor: caps.length, ute };
+}
+
+/** The cut surfaces of many parts in one mesh a side, with the colour of each part in its corners. */
+class JoinedCaps {
+  constructor() { this.sides = new Map(); }
+  add(o, cap) { (this.sides.get(cap.side) || this.sides.set(cap.side, []).get(cap.side)).push({ o, colour: cap.color, order: o.renderOrder }); }
+  meshes(planes) {
+    return [...this.sides].map(([side, l]) => {
+      const count = (g) => (g.index ? g.index.count : g.attributes.position.count), n = l.reduce((s, { o }) => s + count(o.geometry), 0), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), v = new THREE.Vector3(); let i = 0;
+      for (const { o, colour } of l) { const p = o.geometry.attributes.position, x = o.geometry.index, flip = o.matrixWorld.determinant() < 0;
+        for (let t = 0, e = count(o.geometry); t < e; t++, i += 3) { const at = flip ? t - t % 3 + [0, 2, 1][t % 3] : t; v.fromBufferAttribute(p, x ? x.getX(at) : at).applyMatrix4(o.matrixWorld).toArray(pos, i); colour.toArray(col, i); } }
+      const g = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(pos, 3)).setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const c = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side, clippingPlanes: planes, clipIntersection: true, fog: false }));
+      c.name = "cut_surfaces"; c.userData.snittKap = c.userData.own = true; c.castShadow = c.receiveShadow = false; c.renderOrder = 0.5; c.raycast = () => {}; return c;
+    });
+  }
 }
 
 function outline(o, h, out) {
@@ -110,11 +146,13 @@ function outline(o, h, out) {
 
 export function snittAv(k) {
   const s = k._snitt; if (!s) return;
-  for (const c of s.caps) { if (c.parent) c.parent.remove(c); if (c.isLineSegments) { c.geometry.dispose(); c.material.dispose(); } }
+  if (s.joined) k._pSam?.apart();   // the parts drawn as one have copies of the cut
+  for (const c of s.caps) { if (c.parent) c.parent.remove(c); if (c.isLineSegments || c.userData.own) { c.geometry.dispose(); c.material.dispose(); } }
   for (const [material, state] of s.previous) { Object.assign(material, state); material.needsUpdate = true; }
   for (const m of s.capMats) m.dispose();
   for (const f of s.undo.reverse()) f();
   k._snitt = null;
+  if (s.joined) k._storeyClip?.sweep();   // the floor may have been changed meanwhile
   k._pSam?.together();
 }
 
@@ -146,7 +184,7 @@ export function fitView(k, box, { pitch = 50, az = 0, margin = 0.04, hojd = 1.0,
 function dampaUte(k, box, h, undo) {
   const V = k._cam.position.constructor, b = new THREE.Box3(), hb = new THREE.Box3(new V(box[0] - 1, -5, box[1] - 1), new V(box[2] + 1, 50, box[3] + 1)); let n = 0;
   k._scen.traverse((o) => {
-    if (!o.isMesh || !o.visible || !o.geometry || o.userData.snittKap) return;
+    if (!o.isMesh || !o.visible || !o.geometry || o.userData.snittKap || onGround(o)) return;
     const ms = [].concat(o.material || []), m = ms[0]; if (!m || !(m.blending === THREE.AdditiveBlending || m.transparent) || m.isMeshBasicMaterial && /sky|dome/i.test(o.name)) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);

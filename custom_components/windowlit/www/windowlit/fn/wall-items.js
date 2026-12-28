@@ -39,17 +39,46 @@ export function highOnWalls(d, rooms) {
   return out;
 }
 function above(list, rooms, ceilHeight) {
+  const { a, b } = extent(list), room = a[1] < 0.05 ? null : roomBeside(a, b, rooms, ceilHeight); if (!room) return false;
+  // the walls of the lowest floor shrink towards the ground, the others towards their own floor
+  return a[1] + (b[1] - a[1]) * 0.75 > (room.storey ? room.y + room.h * LOWERED : (room.y + room.h) * LOWERED);
+}
+function extent(list) {
   const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
   for (const o of list) for (const { p } of o.d || []) for (let i = 0; i < p.length; i++) { const v = p[i] / 100, k = i % 3; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
-  if (a[1] < 0.05) return false;
+  return { a, b };
+}
+/* The room whose wall it hangs on, or null when it hangs on nothing of the house. */
+function roomBeside(a, b, rooms, ceilHeight) {
   let room = null;
   for (const r of rooms) {
     const [x1, z1, x2, z2] = r.box; if (a[0] > x2 + WALL || b[0] < x1 - WALL || a[2] > z2 + WALL || b[2] < z1 - WALL) continue;
-    const y = r.y || 0, under = (v) => v <= a[1] + 0.3; if (!room || (under(y) ? !under(room.y) || y > room.y : y < room.y)) room = { y, h: r.ceilHeight || ceilHeight, storey: r.storey };
+    const y = r.y || 0, under = (v) => v <= a[1] + 0.3; if (!room || (under(y) ? !under(room.y) || y > room.y : y < room.y)) room = { y, h: r.ceilHeight || ceilHeight, storey: r.storey || 0 };
   }
-  if (!room) return false;
-  // the walls of the lowest floor shrink towards the ground, the others towards their own floor
-  return a[1] + (b[1] - a[1]) * 0.75 > (room.storey ? room.y + room.h * LOWERED : (room.y + room.h) * LOWERED);
+  return room;
+}
+/* Further out from the wall than this it is a roof over a place, like an awning that is out: it stays over that place. */
+const REACH = 1;
+/* A thing of the model hangs on a wall when it is this close to one, and a lamp that ends this close to the ceiling hangs from the ceiling. */
+const BESIDE = 0.2, CEILING = 0.3;
+/** What hangs on a wall and is connected to Home Assistant: [{ names, ent, group, room: { y, h, storey } }]. It is lowered with its wall (fn/wall-follow.js), because people tap it.
+    A piece of furniture of the model is one thing with all its parts, and group is its name. typeOf(name): its kind in the catalogue. */
+export function connectedOnWalls(d, rooms, typeOf = (n) => (d.planItems || {})[n]?.type) {
+  const objects = (d.object || []).filter((o) => o.d && o.d.length), byName = new Map(objects.map((o) => [o.n, o])), boxes = (rooms || []).filter((r) => Array.isArray(r.box) && r.box.length >= 4), high = d.ceilHeight || 2.5;
+  const lamps = (d.hooks && d.hooks.lampObject) || {}, tap = d.clickable || {}, screens = (d.tv || []).flatMap((t) => t.obj || []), out = [], taken = new Set();
+  const not = new Set([...((d.groups && d.groups.wall) || []), ...(d.openings || []).flatMap((o) => o.object || []), ...Object.values((d.entityList && d.entityList.garageDoor) || {})]);
+  const walls = objects.filter((o) => /^vagg_/.test(o.n)).flatMap((o) => o.d.map((q) => extent([{ d: [q] }]))), family = new Map(Object.entries(d.furnishings || {}).flatMap(([g, l]) => (Array.isArray(l) ? l.map((n) => [n, g]) : [])));
+  const beside = (a, b) => walls.some((w) => [0, 2].every((j) => a[j] < w.b[j] + BESIDE && b[j] > w.a[j] - BESIDE) && w.b[1] > a[1] && w.a[1] < b[1]);
+  for (const n of [...screens, ...Object.keys(lamps), ...Object.keys(tap)]) {
+    if (!byName.has(n) || taken.has(n) || not.has(n) || /^(mark|ground|golv|vagg|tak|dorr|fonster|garageport|trad|bil|bilg)_/.test(n)) continue;
+    const type = TYPES[typeOf(n)]; if (type && type.mount !== "wall") continue;
+    const group = type ? undefined : family.get(n), names = (group ? d.furnishings[group] : [n]).filter((q) => byName.has(q) && !not.has(q)); for (const q of names) taken.add(q);
+    const { a, b } = extent(names.map((q) => byName.get(q))), room = roomBeside(a, b, boxes, high); if (!room || a[1] < room.y + 0.05 || Math.min(b[0] - a[0], b[2] - a[2]) > REACH) continue;
+    // the model does not say how its own things stand
+    if (!type && (a[1] < room.y + 0.3 || b[1] > room.y + room.h - (n in lamps ? CEILING : 0.05) || !beside(a, b))) continue;
+    out.push({ names, ent: lamps[n] || tap[n], group, room });
+  }
+  return out;
 }
 
 /** Does p hang on the wall, among what else is at that wall? Everything as { s1, s2, y1, y2, d } in metres. What stands on the floor or on another thing does not. name: of the model's own furniture. */

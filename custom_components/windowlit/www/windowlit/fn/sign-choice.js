@@ -4,6 +4,7 @@ import { SIGNS, esc, setSign, showSigns, signHidden, signOn } from "../overview.
 import { linked } from "./inred-ha.js";
 import { workOf } from "./item-state.js";
 import { say, byName as order } from "./lang.js";
+import { foldRow } from "./fold-row.js";
 
 const NO_SIGN = /^(show|gauge|leak)$/;   // a lamp of its own, a value in words, or a warning that is never hidden
 const TEXT = { work: "A leak or a fault is always shown.", sun: "Shown when the path of the sun is on." };
@@ -36,11 +37,11 @@ const row = (key, name, on, text = "") => `<label class="fnrad"><input type="che
 export function mount(setting, el) {
   const k = setting.k;
   const draw = (focus) => {
-    const h = signHidden();
-    el.innerHTML = `<fieldset><legend>3D labels</legend>${signsOf(k, h).map(({ sort, name, one }) => {
+    const h = signHidden(), sorts = signsOf(k, h), seen = sorts.filter((s) => signOn(s.sort, null, h)).length;
+    el.innerHTML = foldRow(setting.isOpen, "signs", "<span>3D labels</span>", esc(say("{n} of {m} shown", { n: seen, m: sorts.length })), `${sorts.map(({ sort, name, one }) => {
       const on = signOn(sort, null, h), shown = one.filter((x) => signOn(sort, x.id, h)).length, grp = "skylt-" + sort;
       return row(sort, esc(name), on, TEXT[sort] || "") + (on && (one.length > 1 || shown < one.length) ? `<details data-grp="${grp}"${setting.isOpen.has(grp) ? " open" : ""}><summary><span>${esc(say("Choose which: {n} of {m} shown", { n: shown, m: one.length }))}</span></summary><div role="group" style="padding-inline-start:20px" aria-label="${esc(say(name))}">${one.map((x) => row(`${sort}:${x.id}`, esc(x.name), signOn(sort, x.id, h))).join("")}</div></details>` : "");
-    }).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p></fieldset>`;
+    }).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p>`);
     if (focus) [...el.querySelectorAll("[data-skylt]")].find((i) => i.dataset.skylt === focus)?.focus({ preventScroll: true });
   };
   el.addEventListener("change", (e) => {

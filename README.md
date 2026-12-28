@@ -136,7 +136,7 @@ type: custom:windowlit-card
 
 | Card type | Use it to |
 |---|---|
-| `custom:windowlit-card` | Draw your home, explore it in 3D or switch to the 2D plan. |
+| `custom:windowlit-card` | Draw your home, explore it in 3D or switch to the plan from above. |
 | `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. See [below](#the-quick-card). |
 | `custom:windowlit-dashboard-card` | Home, rooms, lighting and everything else on one page. See [DASHBOARD.md](DASHBOARD.md#the-whole-dashboard-as-one-card). |
 | `custom:windowlit-adjust-card` | Fine-tune the brightness of lights. See [below](#adjust-a-light). |
@@ -208,7 +208,7 @@ To delete your home for good, make a backup, follow the steps above, restart Hom
 
 ## Limits, privacy and security
 
-- The 3D view needs browser graphics support. If it feels slow, try the 2D plan or the quick card.
+- The 3D view needs browser graphics support. If it feels slow, try **Plan** or the quick card.
 - Only administrators can change the drawing, objects and shared settings.
 - **Fetch the neighbourhood** in the drawing tool is optional. It sends a rounded map area around your Home Assistant location to an external OpenStreetMap service. Nothing is sent until an administrator confirms.
 - Everything in `www` can be read without signing in. Keep personal files in `/config/windowlit/data` instead.

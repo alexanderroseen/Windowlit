@@ -8,6 +8,14 @@ const kit = await load('kit.js'), types = await kit.types(json), shelves = kit.S
 const find = makeFinder(types, shelves), once = new Map(), rank = find.rank; find.rank = (s) => { let r = once.get(s); if (!r) once.set(s, r = rank(s)); return r; };
 const files = Object.fromEntries(await Promise.all(WORD_FILES.map(async (c) => [c, await json(`words/${c}.json`)]))), home = (c) => ({ language: c, locale: { language: c } });
 const THIRTY = {
+  cs: "pohovka|křeslo|postel|stůl|židle|šatní skříň|knihovna|psací stůl|zrcadlo|koberec|závěs|pračka|myčka|lednice|trouba|toaleta|sprcha|vana|televize|stropní svítidlo|stojací lampa|radiátor|tepelné čerpadlo|detektor kouře|kolo|auto|gril|skleník|trampolína|poštovní schránka",
+  sk: "pohovka|kreslo|posteľ|stôl|stolička|šatníková skriňa|knižnica|písací stôl|zrkadlo|koberec|záves|práčka|umývačka riadu|chladnička|rúra|toaleta|sprcha|vaňa|televízor|stropné svietidlo|stojaca lampa|radiátor|tepelné čerpadlo|detektor dymu|bicykel|auto|gril|skleník|trampolína|poštová schránka",
+  hu: "kanapé|fotel|ágy|asztal|szék|ruhásszekrény|könyvespolc|íróasztal|tükör|szőnyeg|függöny|mosógép|mosogatógép|hűtőszekrény|sütő|vécé|zuhany|fürdőkád|televízió|mennyezeti lámpa|állólámpa|radiátor|hőszivattyú|füstérzékelő|kerékpár|autó|grill|üvegház|trambulin|postaláda",
+  ro: "canapea|fotoliu|pat|masă|scaun|dulap|bibliotecă|birou|oglindă|covor|perdea|mașină de spălat|mașină de spălat vase|frigider|cuptor|toaletă|duș|cadă|televizor|plafonieră|lampadar|calorifer|pompă de căldură|detector de fum|bicicletă|mașină|grătar|seră|trambulină|cutie poștală",
+  tr: "kanepe|berjer|yatak|masa|sandalye|gardırop|kitaplık|çalışma masası|ayna|halı|perde|çamaşır makinesi|bulaşık makinesi|buzdolabı|fırın|tuvalet|duş|küvet|televizyon|tavan lambası|lambader|radyatör|ısı pompası|duman dedektörü|bisiklet|araba|mangal|sera|trambolin|posta kutusu",
+  ru: "диван|кресло|кровать|стол|стул|шкаф|книжный шкаф|письменный стол|зеркало|ковёр|штора|стиральная машина|посудомоечная машина|холодильник|духовка|унитаз|душ|ванна|телевизор|потолочный светильник|торшер|радиатор|тепловой насос|датчик дыма|велосипед|машина|гриль|теплица|батут|почтовый ящик",
+  uk: "диван|крісло|ліжко|стіл|стілець|шафа|книжкова шафа|письмовий стіл|дзеркало|килим|штора|пральна машина|посудомийна машина|холодильник|духовка|унітаз|душ|ванна|телевізор|стельовий світильник|торшер|радіатор|тепловий насос|датчик диму|велосипед|машина|гриль|теплиця|батут|поштова скринька",
+  el: "καναπές|πολυθρόνα|κρεβάτι|τραπέζι|καρέκλα|ντουλάπα|βιβλιοθήκη|γραφείο|καθρέφτης|χαλί|κουρτίνα|πλυντήριο ρούχων|πλυντήριο πιάτων|ψυγείο|φούρνος|λεκάνη|ντους|μπανιέρα|τηλεόραση|φωτιστικό οροφής|φωτιστικό δαπέδου|καλοριφέρ|αντλία θερμότητας|ανιχνευτής καπνού|ποδήλατο|αυτοκίνητο|ψησταριά|θερμοκήπιο|τραμπολίνο|γραμματοκιβώτιο",
   en: "sofa|armchair|bed|table|chair|wardrobe|bookshelf|desk|mirror|rug|curtain|washing machine|dishwasher|fridge|oven|toilet|shower|bathtub|television|ceiling lamp|floor lamp|radiator|heat pump|smoke detector|bicycle|car|grill|greenhouse|trampoline|mailbox",
   nl: "bank|fauteuil|bed|tafel|stoel|kledingkast|boekenkast|bureau|spiegel|vloerkleed|gordijn|wasmachine|vaatwasser|koelkast|oven|toilet|douche|badkuip|televisie|plafondlamp|vloerlamp|radiator|warmtepomp|rookmelder|fiets|auto|barbecue|kas|trampoline|brievenbus",
   fr: "canapé|fauteuil|lit|table|chaise|armoire|bibliothèque|bureau|miroir|tapis|rideau|lave-linge|lave-vaisselle|réfrigérateur|four|toilettes|douche|baignoire|télévision|plafonnier|lampadaire|radiateur|pompe à chaleur|détecteur de fumée|vélo|voiture|barbecue|serre|trampoline|boîte aux lettres",
@@ -20,6 +28,14 @@ const THIRTY = {
   de: "Sofa|Sessel|Bett|Tisch|Stuhl|Kleiderschrank|Bücherregal|Schreibtisch|Spiegel|Teppich|Vorhang|Waschmaschine|Geschirrspüler|Kühlschrank|Backofen|Toilette|Dusche|Badewanne|Fernseher|Deckenlampe|Stehlampe|Heizkörper|Wärmepumpe|Rauchmelder|Fahrrad|Auto|Grill|Gewächshaus|Trampolin|Briefkasten",
   pt: "sofá|poltrona|cama|mesa|cadeira|guarda-roupa|estante|escrivaninha|espelho|tapete|cortina|máquina de lavar|lava-louças|geladeira|forno|sanita|chuveiro|banheira|televisão|candeeiro de teto|candeeiro de pé|radiador|bomba de calor|detetor de fumo|bicicleta|carro|churrasqueira|estufa|trampolim|caixa de correio",
 }, OTHERS = {
+  cs: "konferenční stolek|televizní stolek|taburet|polštář|noční stolek|komoda|palanda|budík|barová židle|mikrovlnka|rychlovarná konvice|kávovar|topinkovač|digestoř|sušák na ručníky|záchodová štětka|osobní váha|sušička|žehlicí prkno|botník|dětská postýlka|houpačka|ventilátor|odvlhčovač|robotický vysavač|reproduktor|lehátko|slunečník|kolečko|ponk",
+  sk: "konferenčný stolík|televízny stolík|taburetka|vankúš|nočný stolík|komoda|poschodová posteľ|budík|barová stolička|mikrovlnka|rýchlovarná kanvica|kávovar|hriankovač|digestor|sušiak na uteráky|toaletná kefa|osobná váha|sušička|žehliaca doska|botník|detská postieľka|hojdačka|ventilátor|odvlhčovač|robotický vysávač|reproduktor|ležadlo|slnečník|fúrik|ponk",
+  hu: "dohányzóasztal|tévéállvány|puff|díszpárna|éjjeliszekrény|komód|emeletes ágy|ébresztőóra|bárszék|mikrohullámú sütő|vízforraló|kávéfőző|kenyérpirító|páraelszívó|törölközőszárító|vécékefe|személymérleg|szárítógép|vasalódeszka|cipőtartó|kiságy|hinta|ventilátor|páramentesítő|robotporszívó|hangszóró|napozóágy|napernyő|talicska|munkapad",
+  ro: "măsuță de cafea|comodă tv|taburet puf|pernă|noptieră|comodă|pat supraetajat|ceas deșteptător|scaun de bar|cuptor cu microunde|fierbător|cafetieră|prăjitor de pâine|hotă|calorifer portprosop|perie de toaletă|cântar|uscător de rufe|masă de călcat|pantofar|pătuț|leagăn|ventilator|dezumidificator|aspirator robot|boxă|șezlong|umbrelă de soare|roabă|banc de lucru",
+  tr: "orta sehpa|tv ünitesi|puf|kırlent|komodin|şifonyer|ranza|çalar saat|bar taburesi|mikrodalga|su ısıtıcısı|kahve makinesi|ekmek kızartma makinesi|davlumbaz|havlupan|tuvalet fırçası|baskül|kurutma makinesi|ütü masası|ayakkabılık|beşik|salıncak|vantilatör|nem alıcı|robot süpürge|hoparlör|şezlong|güneş şemsiyesi|el arabası|çalışma tezgahı",
+  ru: "журнальный столик|тумба под телевизор|пуф|подушка|тумбочка|комод|двухъярусная кровать|будильник|барный стул|микроволновка|чайник|кофеварка|тостер|вытяжка|полотенцесушитель|ёршик для унитаза|напольные весы|сушильная машина|гладильная доска|обувница|детская кроватка|качели|вентилятор|осушитель|робот-пылесос|колонка|шезлонг|зонт от солнца|тачка|верстак",
+  uk: "журнальний столик|тумба під телевізор|пуф|подушка|тумбочка|комод|двоярусне ліжко|будильник|барний стілець|мікрохвильовка|чайник|кавоварка|тостер|витяжка|рушникосушарка|йоржик для унітаза|підлогові ваги|сушильна машина|прасувальна дошка|взуттєва полиця|дитяче ліжечко|гойдалка|вентилятор|осушувач|робот-пилосос|колонка|шезлонг|парасоля|тачка|верстак",
+  el: "τραπεζάκι σαλονιού|έπιπλο τηλεόρασης|πουφ|μαξιλάρι|κομοδίνο|συρταριέρα|κουκέτα|ξυπνητήρι|σκαμπό μπαρ|φούρνος μικροκυμάτων|βραστήρας|καφετιέρα|φρυγανιέρα|απορροφητήρας|θερμαινόμενη πετσετοκρεμάστρα|πιγκάλ|ζυγαριά|στεγνωτήριο|σιδερώστρα|παπουτσοθήκη|κούνια μωρού|κούνια|ανεμιστήρας|αφυγραντήρας|ρομποτική σκούπα|ηχείο|ξαπλώστρα|ομπρέλα ήλιου|καρότσι κήπου|πάγκος εργασίας",
   en: "Coffee table|TV bench|Pouffe|Throw cushion|Bedside table|Chest of drawers|Bunk bed|Alarm clock|Bar stool|Microwave|Kettle|Coffee maker|Toaster|Cooker hood|Towel warmer|Toilet brush|Bathroom scale|Tumble dryer|Ironing board|Shoe rack|Cot|Swing set|Fan|Dehumidifier|Robot vacuum|Speaker|Sun lounger|Parasol|Wheelbarrow|Workbench",
   nl: "salontafel|tv-meubel|poef|sierkussen|nachtkastje|ladekast|stapelbed|wekker|barkruk|magnetron|waterkoker|koffiezetapparaat|broodrooster|afzuigkap|handdoekradiator|toiletborstel|weegschaal|wasdroger|strijkplank|schoenenrek|babybedje|schommel|ventilator|luchtontvochtiger|robotstofzuiger|speaker|ligbed|parasol|kruiwagen|werkbank",
   fr: "table basse|meuble tv|pouf|coussin|table de chevet|commode|lits superposés|réveil|tabouret de bar|micro-ondes|bouilloire|cafetière|grille-pain|hotte|sèche-serviettes|brosse wc|pèse-personne|sèche-linge|table à repasser|meuble à chaussures|lit bébé|balançoire|ventilateur|déshumidificateur|aspirateur robot|enceinte|transat|parasol|brouette|établi",
@@ -66,7 +82,7 @@ test('endings, sizes, colours, places and letters that were left out are no hind
 });
 test('which file a home needs: the language of Home Assistant, also where Windowlit has no texts, and none for Swedish and English', async () => {
   assert.deepEqual(['es-419', 'nn', 'no', 'pt-BR', 'sv', 'en-GB', '', undefined].map((c) => wordCodes(home(c))), [['es'], ['nb'], ['nb'], ['pt'], [], [], [], []]); assert.deepEqual(wordCodes(null), []);
-  asked = []; for (const c of ['sv', 'en', 'cs']) assert.equal(await loadWords(home(c)), false); assert.deepEqual(asked, []); assert.equal(withWords(find), find, 'the same finder, so the same answers');
+  asked = []; for (const c of ['sv', 'en', 'is']) assert.equal(await loadWords(home(c)), false); assert.deepEqual(asked, []); assert.equal(withWords(find), find, 'the same finder, so the same answers');
   gone = true; assert.equal(await loadWords(home('es')), false); gone = false; assert.equal(await loadWords(home('es')), true); assert.equal(await loadWords(home('es')), false); assert.deepEqual(asked, ['words/es.json', 'words/es.json'], 'asked for again when it did not come, and then kept');
   const slow = loadWords(home('it')), last = loadWords(home('sv')); assert.equal(await slow, false); assert.equal(await last, true); assert.deepEqual(wordsNow(), [], 'the language that was asked for last counts');
 });
@@ -93,4 +109,52 @@ test('a drawing from an assistant may name its furniture in the language of the 
     furniture: [{ type: 'divano', x: 3, y: 0.7, floor: 0, facing: 'down' }, { type: 'letto', x: 1.2, y: 4.5, floor: 0, facing: 'up' }, { type: 'table', x: 4.4, y: 4, floor: 0 }] });
   const of = async (c) => { const kinds = await readKinds(home(c)); return (check(drawing(), { kinds }).furniture || []).map((f) => f.type); };
   const it = await of('it'); assert.deepEqual(it.slice(0, 2), ['sofa', 'bed']); assert.equal(it.length, 3); assert.notDeepEqual((await of('en')).slice(0, 2), ['sofa', 'bed']);
+});
+
+test('emergency equipment is the first result in every catalogue language', () => {
+  const cases = {
+    en: 'main water shutoff|electrical panel|fire extinguisher', sv: 'huvudkran|elcentral|brandsläckare',
+  cs: "hlavní uzávěr vody|rozvaděč|hasicí přístroj",
+  sk: "hlavný uzáver vody|rozvádzač|hasiaci prístroj",
+  hu: "víz főelzáró|elosztótábla|tűzoltó készülék",
+  ro: "robinet principal de apă|tablou electric|stingător",
+  tr: "ana su vanası|elektrik panosu|yangın söndürücü",
+  ru: "главный кран воды|электрощит|огнетушитель",
+  uk: "головний кран води|електрощит|вогнегасник",
+  el: "γενικός διακόπτης νερού|ηλεκτρικός πίνακας|πυροσβεστήρας",
+    da: 'hovedhane|eltavle|ildslukker', de: 'Hauptwasserhahn|Sicherungskasten|Feuerlöscher',
+    es: 'llave de paso|cuadro eléctrico|extintor', fi: 'pääsulkuventtiili|sähkökeskus|sammutin',
+    fr: 'robinet d’arrêt général|tableau électrique|extincteur', it: 'rubinetto generale|quadro elettrico|estintore',
+    nb: 'hovedstoppekran|sikringsskap|brannslukker', nl: 'hoofdkraan|groepenkast|brandblusser',
+    pl: 'główny zawór wody|rozdzielnica|gaśnica', pt: 'registro geral|quadro elétrico|extintor',
+  };
+  const expected = ['waterMeterShutoff', 'breakerPanel', 'fireExtinguisher'], missed = [];
+  for (const code of ['en', 'sv', ...WORD_FILES]) {
+    const search = files[code] ? withWords(find, [files[code]]) : find;
+    cases[code].split('|').forEach((word, i) => {
+      const result = search(word);
+      if (result.near || result.hits[0] !== expected[i]) missed.push([code, word, result.hits[0]]);
+    });
+  }
+  assert.deepEqual(missed, []);
+});
+
+test('twenty everyday objects in each new language, fetching only that home’s file', async () => {
+  const en = THIRTY.en.split('|').slice(0,20);
+  for (const code of ['cs','sk','hu','ro','tr','ru','uk','el']) {
+    asked = [];
+    await loadWords(home(code));
+    assert.deepEqual(asked, ['words/' + code + '.json']);
+    const search = withWords(find);
+    const missed = THIRTY[code].split('|').slice(0,20).filter((word,i) => {
+      const result = search(word);
+      return result.near || !find.rank(en[i]).hits.slice(0,12).includes(result.hits[0]);
+    });
+    assert.ok(missed.length <= 2, code + ': ' + missed.join(', '));
+    console.log(code, 20 - missed.length);
+  }
+  for (const code of ['sv','en']) {
+    await loadWords(home(code));
+    assert.equal(withWords(find), find);
+  }
 });

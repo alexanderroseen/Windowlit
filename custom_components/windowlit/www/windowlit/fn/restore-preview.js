@@ -193,7 +193,7 @@ export function show(card, el, moves, end) {
       const quick = !card.isConnected || was.apart || card._view2d, moved = was.floor !== (storeys ? storeys.selected : -1) || !card._controls.target.equals(was.t) || !card._cam.position.equals(was.p) || !!card._cctv;
       if (storeys && !storeys.stopped && storeys.selected !== was.floor) { storeys.choose(was.floor); hush(); }
       if (was.plan && !card._view2d) {   // back to the plan, with the 3D view that waits behind it
-        card._assignDisplayMode(was.plan.shown, false); card._cctv = null; card.assignView(was.plan.p.toArray(), was.plan.t.toArray()); plan.drawing2d(card); card._cctv = null; card.assignView(was.p.toArray(), was.t.toArray());
+        card._assignDisplayMode(was.plan.shown, false); card._cctv = null; card.assignView(was.plan.p.toArray(), was.plan.t.toArray()); plan.drawing2d(card); card._cctv = null; card._plan2d?.settle(); card.assignView(was.p.toArray(), was.t.toArray());
       } else {
         if (card._displayMode !== was.mode) card._assignDisplayMode(was.mode, !quick && !still());
         if (quick) { card._cctv = null; card.assignView(was.p.toArray(), was.t.toArray()); } else if (moved) card._fly(was.t, was.p);

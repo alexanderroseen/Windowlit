@@ -8,7 +8,7 @@ const MIN = 60e3, FULL_DAY = 24 * 60 * MIN;
 const WINDOW_PANE = 20;
 const SHARE = 0.7;
 const LEAST = { alla: 5, weekday: 4, weekend: 3 };
-const MAX_SUGGESTION = 12;
+const MAX_SUGGESTION = 12, FIRST_ONES = 5;
 const HIDDEN_ONES = "sg_monster_dolda", LOOKING = "Looking for habits in history … (a few seconds)";
 
 const DOM = {
@@ -230,7 +230,8 @@ export default {
     this.el.t.innerHTML = this.status ? esc(this.status)
       : !this.asked ? `<b>${esc(say("Pattern:"))}</b> ${esc(say("looks for habits in the last two weeks when you open the suggestions"))}`
       : `<b>${esc(say("Pattern:"))}</b> ${L.length ? esc(say(L.length === 1 ? "one habit that could become an automation" : "{n} habits that could become automations", { n: L.length })) : esc(say("no clear habits in the last two weeks"))}${hiddenOnes ? ` <span class="ovs">${esc(say("({n} hidden)", { n: hiddenOnes }))}</span>` : ""}`;
-    const rows = L.map((f) => {
+    const shown = this.showAll || L.length <= FIRST_ONES + 1 ? L : L.slice(0, FIRST_ONES);   // the surest habits first, and never a button for a single one
+    const rows = shown.map((f) => {
       const auto = (f.auto || []).map((a) => nameOn(live, a));
       return `<li><button type="button" class="ovpost" data-act="show" data-n="${esc(f.keyName)}" aria-describedby="sgm-visa">${esc(text(f))}<span class="kat">${esc(detail(f) + which(f))}${auto.length ? ` · ${esc(say("already in: {a}", { a: auto.slice(0, 2).join(", ") + (auto.length > 2 ? " …" : "") }))}` : ""}</span></button>`
         + `<button type="button" data-act="gor" data-n="${esc(f.keyName)}" aria-label="${esc(say("Make automation: {a}", { a: text(f) }))}">${esc(say("Make automation"))}</button>`
@@ -238,6 +239,7 @@ export default {
     }).join("");
     const y = this.yamlFor && this.itemList.find((f) => f.keyName === this.yamlFor);
     this.el.itemList.innerHTML = (rows ? `<span id="sgm-visa" hidden>Showing the device in 3D</span><ul>${rows}</ul>` : "")
+      + (shown.length < L.length ? `<button type="button" class="tidfler" data-act="more">${esc(say("Show {n} more", { n: L.length - shown.length }))}</button>` : "")
       + (y ? `<div class="ovform" style="grid-template-columns:1fr"><label for="sgmyaml">${esc(say("YAML for “{a}”. Paste it in Home Assistant: Automations → Create → ⋮ → Edit in YAML", { a: text(y) }))}</label><textarea id="sgmyaml" readonly rows="12" style="font:12px monospace;width:100%;box-sizing:border-box;background:var(--sg-kontroll);color:var(--sg-text-2);border:1px solid var(--sg-kant);border-radius:var(--sg-r)">${esc(yaml(automation(y, live && live.config && live.config.version)))}</textarea><button type="button" data-act="copy">Copy YAML</button></div>` : "")
       + (hiddenOnes ? `<button type="button" class="tidfler" data-act="visadolda">${esc(say("Show hidden suggestions again ({n})", { n: hiddenOnes }))}</button>` : "")
       + `<p class="ovs" style="margin:6px 0 0">${esc(say("Calculated from {n} days of history: the same time (±{a} min) on at least {b} % of the days. Nothing is saved until you save in Home Assistant.", { n: HISTORY_LOG_FULL_DAY, a: WINDOW_PANE, b: Math.round(SHARE * 100) }))}</p>`;
@@ -255,6 +257,7 @@ export default {
       return;
     }
     if (b.dataset.act === "hide" && f) { this.hiddenOnes.add(f.keyName); saveHiddenOnes(this.hiddenOnes); if (this.yamlFor === f.keyName) this.yamlFor = null; this.draw(); this.focus('[data-act="seek"]'); return; }
+    if (b.dataset.act === "more") { this.showAll = true; this.draw(); this.rad.querySelectorAll('[data-act="show"]')[FIRST_ONES]?.focus(); return; }
     if (b.dataset.act === "visadolda") { this.hiddenOnes.clear(); saveHiddenOnes(this.hiddenOnes); this.draw(); this.focus('[data-act="show"]') || this.focus('[data-act="seek"]'); return; }
     if (b.dataset.act === "copy") { const t = this.el.itemList.querySelector("textarea"); try { await navigator.clipboard.writeText(t.value); b.textContent = "Copied ✓"; this.el.t.textContent = "YAML copied to the clipboard."; } catch (x) { t.focus(); t.select(); b.textContent = "Selected – press Ctrl+C"; this.el.t.textContent = "YAML is selected – press Ctrl+C to copy."; } return; }
     if (b.dataset.act === "gor" && f) {

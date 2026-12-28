@@ -12,6 +12,8 @@ import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
 import { openAbove } from "./over-rooms.js";
 import { say } from "./lang.js";
+import { bodyIn, ceilingOf, floorOf } from "./storey-heights.js";
+import { through, wantsUp } from "./tall-windows.js";
 import { joined, solid, trimPieces } from "./opening-styles.js";
 import { touchOnly } from "./text.js";
 
@@ -138,13 +140,14 @@ export const r3Methods = {
   r3Build() {
     const r = this.r3; if (!r) return;
     this.r3Empty();
-    const pl = this.plan, H = pl.ceilHeight, VH = H + 0.3, storey = this.storey || 0, v = this.selected || {}, g = r.group, m = r.mat;
+    const pl = this.plan, storey = this.storey || 0, v = this.selected || {}, g = r.group, m = r.mat;
+    const levels = new Map(), levelOf = (x) => { const s = x.storey || 0, key = (x.body || "") + "/" + s; if (!levels.has(key)) { const k = bodyIn(pl, x); levels.set(key, { Y: floorOf(k, s), H: ceilingOf(k, s) }); } return levels.get(key); };   // where the floor of a wall or a room lies, and its ceiling
     const wallList = pl.wallList.filter((w) => (w.storey || 0) <= storey), wid = new Set(wallList.map((w) => w.id));
     const opening = pl.openings.filter((o) => wid.has(o.wall)), room = pl.room.filter((x) => (x.storey || 0) <= storey);
-    const box = new THREE.Box3(), around = [];
+    const box = new THREE.Box3(), around = [], passing = through(pl);
     for (const w of wallList) {
       const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz); if (L < 0.01) continue;
-      const rotation = -Math.atan2(dz, dx), ux = dx / L, uz = dz / L, Y = (w.storey || 0) * VH;
+      const rotation = -Math.atan2(dz, dx), ux = dx / L, uz = dz / L, { Y, H } = levelOf(w);
       const selected = (v.type === "wall" && v.id === w.id), bottomSide = (w.storey || 0) < storey, glass = !!w.glass && w.side !== "neighbour" && !bottomSide;
       const mv = selected ? m.choice : bottomSide ? m.under : glass ? m.glass : w.side === "neighbour" ? m.neighbour : m.wall;
       const wv = bottomSide ? null : { type: "wall", id: w.id };
@@ -153,37 +156,41 @@ export const r3Methods = {
         const s = (s0 + s1) / 2, me = drawer(new THREE.BoxGeometry(s1 - s0, y1 - y0, tj), mt, w.a[0] + ux * s, Y + (y0 + y1) / 2, w.a[1] + uz * s, rotation);
         me.userData.v = tv; g.add(me); box.expandByObject(me);
       };
-      const hole = opening.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos);
+      const hole = opening.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos), below = passing.get(w.id) || [];
       let s = 0;
-      for (const o of hole) {
-        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = o.passage === "ceiling" ? H : Math.min(H, o.sill + o.height);
+      for (const o of below.length ? [...hole, ...below.map((x) => ({ pos: (x.s0 + x.s1) / 2, x }))].sort((a, b) => a.pos - b.pos) : hole) {
+        if (o.x) { const { s0, s1, y1 } = o.x; if (y1 > 0) { bit(s, s0, 0, H); bit(s0, s1, y1, H); s = Math.max(s, s1); } continue; }
+        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = o.passage === "ceiling" ? H : Math.min(H, o.sill + o.height), high = wantsUp(pl, o, w) ? o.sill + o.height : y1;
         bit(s, s0, 0, H);
         const ov = v.type === "opening" && v.id === o.id;
         bit(s0, s1, 0, y0); bit(s0, s1, y1, H);
-        if (ov) for (const [x0, x1, low, high, dark] of choiceFrame(s0, s1, y0, y1)) bit(x0, x1, low, high, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
-        if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, y1, m.glass, 0.03, { type: "opening", id: o.id });
+        if (ov) for (const [x0, x1, low, high, dark] of choiceFrame(s0, s1, y0, high)) bit(x0, x1, low, high, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
+        if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, high, m.glass, 0.03, { type: "opening", id: o.id });
         s = Math.max(s, s1);
       }
       bit(s, L, 0, H);
-      if (!bottomSide && (pl.trim || hole.some((o) => o.trim))) for (const o of hole) for (const x of trimPieces(pl, w, o, hole, H)) around.push({ m: x.m, c: x.c, ...solid(x, w.a, [ux, uz], Y) });
+      if (!bottomSide && (pl.trim || hole.some((o) => o.trim))) for (const o of hole) for (const x of trimPieces(pl, w, o, hole, wantsUp(pl, o, w) ? o.sill + o.height + 0.3 : H)) around.push({ m: x.m, c: x.c, ...solid(x, w.a, [ux, uz], Y) });
     }
     // casings and sills: one mesh of each colour, and a tap goes on to the wall or the window behind it
     for (const { c, p, i } of joined(around)) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(i.flatMap((k) => p.slice(k * 3, k * 3 + 3)), 3)); geo.computeVertexNormals();
       const me = new THREE.Mesh(geo, m["trim" + c] ||= new THREE.MeshLambertMaterial({ color: c })); me.userData.v = null; g.add(me);
     }
-    this._mat?.doors.preview(this, THREE, g, VH);
+    // the doors and the surfaces are drawn as if every floor lay at nought: one floor of one building at a time, and then up to where it lies
+    const lay = (x, more, put) => { const { Y, H } = levelOf(x), n = g.children.length; put(Object.create(this, { plan: { value: { ...pl, ceilHeight: H, ...more } } })); for (const c of g.children.slice(n)) c.position.y += Y; };
+    const parts = [...new Map([...wallList, ...room].map((x) => [(x.body || "") + "/" + (x.storey || 0), x])).values()], along = (x) => (q) => (q.body || "") === (x.body || "") && (q.storey || 0) === (x.storey || 0);
+    if (this._mat) for (const x of parts) if ((x.storey || 0) === storey) lay(x, { wallList: wallList.filter(along(x)) }, (rt) => this._mat.doors.preview(rt, THREE, g, 0));
     for (const x of room) {
       if (!x.p || x.p.length < 3) continue;
       const sh = new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), geo = new THREE.ShapeGeometry(sh);
       geo.rotateX(-Math.PI / 2);
       const mt = v.type === "room" && v.id === x.id && !(r.indoor && r.indoor.id === x.id) ? m.choice : x.type === "balcony" ? m.balcony : m.floor;
-      const me = new THREE.Mesh(geo, mt); me.position.y = (x.storey || 0) * VH + 0.01; me.userData.v = (x.storey || 0) === storey ? { type: "room", id: x.id } : null; g.add(me); box.expandByObject(me);
+      const me = new THREE.Mesh(geo, mt); me.position.y = levelOf(x).Y + 0.01; me.userData.v = (x.storey || 0) === storey ? { type: "room", id: x.id } : null; g.add(me); box.expandByObject(me);
     }
-    if (this._mat) this._mat.surf.preview(this, THREE, g, room, wallList, VH);
+    if (this._mat) for (const x of parts) lay(x, {}, (rt) => this._mat.surf.preview(rt, THREE, g, room.filter(along(x)), wallList.filter(along(x)), 0));
     const lgh = !!(pl.building && pl.building.type === "apartment"), tv = this.r3Option(), kn = r.cv.closest(".r3vy").querySelector(".r3knapp");
     if (kn) for (const b of kn.querySelectorAll("[data-r3=roof],[data-r3=plot]")) { b.hidden = lgh; b.setAttribute("aria-pressed", String(!!tv[b.dataset.r3])); }
-    const withRoof = !lgh && tv.roof && !box.isEmpty() && this.r3Roof(wallList, room, storey, VH, box);
+    const withRoof = !lgh && tv.roof && !box.isEmpty() && this.r3Roof(wallList, room, storey, box);
     const withPlot = !lgh && tv.plot && !box.isEmpty() && this.r3Plot(box);
     if (this._mat && !lgh && !box.isEmpty()) this._mat.edges.preview(this, THREE, g, withPlot ? null : box, withRoof && storey >= Math.max(...pl.wallList.map((w) => w.storey || 0)));
     const empty = box.isEmpty(), emptyEl = r.cv.parentElement.querySelector(".r3tom");
@@ -200,7 +207,7 @@ export const r3Methods = {
       : [say("3D preview of {a}. Walls: {b}, rooms: {c}, doors: {d}, windows: {e}.", { a: this.storeyName ? this.storeyName(storey) : say("the floor"), b: turnedOn(wallList), c: turnedOn(room), d: n("door"), e: n("windowPane") }), storey ? say("The floors below are shown too.") : "", withRoof ? say("The roof is shown.") : "", withPlot ? say("The plot is shown.") : ""].filter(Boolean).join(" "));
     if (r.indoor) {
       const x = room.find((q) => q.id === r.indoor.id && (q.storey || 0) === storey && q.p && q.p.length > 2);
-      if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, storey * VH + Math.min(EYE, H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || say("the room"); }
+      if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, levelOf(x).Y + Math.min(EYE, levelOf(x).H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || say("the room"); }
       else { r.indoor = null; this.notify("The room is no longer on this floor. 3D shows the overview."); }
     }
     this.r3Button();
@@ -225,9 +232,9 @@ export const r3Methods = {
     const me = drawer(new THREE.BoxGeometry(st.x + 2 * K, 0.1, st.z + 2 * K), this.r3.mat.mark, c.x, box.min.y - 0.06, c.z, 0);
     me.userData.v = null; this.r3.group.add(me); return true;
   },
-  r3Roof(wallList, room, storey, VH, box) {
+  r3Roof(wallList, room, storey, box) {
 
-    const pl = this.plan, H = pl.ceilHeight, g = this.r3.group, m = this.r3.mat, type = pl.roof, alla = pl.wallList;
+    const pl = this.plan, g = this.r3.group, m = this.r3.mat, type = pl.roof, alla = pl.wallList;
     const own = alla.length ? normPlan(pl) : null, byBody = !!own && planParts(own).roof;
     if (!alla.length || (type === "none" && !byBody)) return false;
     const peakV = Math.max(...alla.map((w) => w.storey || 0));
@@ -235,13 +242,13 @@ export const r3Methods = {
     const add = (geo, mt) => { const me = new THREE.Mesh(geo, mt); me.userData.v = null; g.add(me); box.expandByObject(me); n++; };
     for (const x of room) {
       if (!x.p || x.p.length < 3 || x.type === "balcony") continue;
-      const mine = own.room.find((q) => q.id === x.id); if (!mine) continue;
+      const mine = own.room.find((q) => q.id === x.id), k = bodyOf(own, x); if (!mine) continue;
       const form = byBody ? bodyOf(own, x).roof.form : type, up = byBody && form === "flat" && bodyOf(own, x).roof.up || 0.2;
       for (const { storey: xv, rings } of openAbove(own, mine)) {
         if (xv > storey || !(form === "flat" || xv < peakV)) continue;
         for (const R of rings) {
           const geo = new THREE.ExtrudeGeometry(new THREE.Shape(R.map(([px, pz]) => new THREE.Vector2(px, -pz))), { depth: up, bevelEnabled: false });
-          geo.rotateX(-Math.PI / 2); geo.translate(0, xv * VH + H, 0); add(geo, m.roof);
+          geo.rotateX(-Math.PI / 2); geo.translate(0, floorOf(k, xv) + ceilingOf(k, xv), 0); add(geo, m.roof);
         }
       }
     }
@@ -253,7 +260,7 @@ export const r3Methods = {
       }
     }
     if (!byBody && type === "gableRoof" && peakV <= storey) {
-      const VW = alla.filter((w) => (w.storey || 0) === peakV), TH = peakV * VH + H, hv = Math.max(...VW.map((w) => w.t)) / 2, P = VW.flatMap((w) => [w.a, w.b]);
+      const VW = alla.filter((w) => (w.storey || 0) === peakV), TH = floorOf(own.bodyList[0], peakV) + ceilingOf(own.bodyList[0], peakV), hv = Math.max(...VW.map((w) => w.t)) / 2, P = VW.flatMap((w) => [w.a, w.b]);
       const X0 = Math.min(...P.map((q) => q[0])) - hv, X1 = Math.max(...P.map((q) => q[0])) + hv, Z0 = Math.min(...P.map((q) => q[1])) - hv, Z1 = Math.max(...P.map((q) => q[1])) + hv;
       const lx = pl.ridge === "x" || (pl.ridge !== "z" && X1 - X0 >= Z1 - Z0);
       const [A0, A1, B0, B1] = lx ? [X0, X1, Z0, Z1] : [Z0, Z1, X0, X1], Bm = (B0 + B1) / 2, tn = Math.tan((pl.roofPitch || 27) * Math.PI / 180), U = 0.3, TJ = 0.18;

@@ -13,7 +13,7 @@ const FLOOR = { parquet: "parquet", tile: "tile", slate: "slate", slate_square: 
 /** The fields of the file: [name in the drawing, name in the file, its words or its own fields]. */
 export const S_PLAN = [["nameLabel", "name"], ["use", "use"], ["north", "north"],
   ["building", "building", [["type", "type", { villa: "house", apartment: "apartment" }], ["tr", "floor"]]],
-  ["bodyList", "bodies", [["nameLabel", "name"], ["type", "type", BODY_TYPE], ["storeys", "floors"], ["ceilHeight", "ceiling"], ["floor", "base"], ["roof", "roof", S_ROOF], ["open", "open"]]],
+  ["bodyList", "bodies", [["nameLabel", "name"], ["type", "type", BODY_TYPE], ["storeys", "floors"], ["ceilHeight", "ceiling"], ["ceilings", "ceilings"], ["floor", "base"], ["roof", "roof", S_ROOF], ["open", "open"]]],
   ["wallList", "walls", [["facade", "facade"], ["colour", "color"], ["inside", "inside", [["colour", "color"]]], ["glass", "glass", [["colour", "color"], ["header_colour", "header_color"]]], ["joints", "joints", [["colour", "color"]]], ["storey", "floor"], ["side", "side", { outdoor: "outside", neighbour: "neighbour", indoor: "inside" }], ["body", "body"]]],
   ["room", "rooms", [["group", "group"], ["floor_mat", "floor_material", FLOOR], ["floor_colour", "floor_color"], ["floors", "floors", [["mat", "material", FLOOR], ["colour", "color"], ["trim", "trim", [["b", "w"], ["colour", "color"]]]]], ["nameLabel", "name"], ["storey", "floor"], ["type", "type", { balcony: "balcony" }], ["body", "body"], ["ceilHeight", "ceiling"], ["floor", "base"]]],
   ["openings", "openings", [["wall", "wall"], ["type", "type", { door: "door", windowPane: "window", garageDoor: "garage_door", slidingDoor: "sliding_door", glazing: "glazing", free: "custom" }],

@@ -104,6 +104,7 @@ const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are hom
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
 const LAMP = { "Unauthorized": "your Home Assistant account may not do this", "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe",
+  "Plan (view)": "Plan",   // the home from above. The page where something is planned has the same name in English
   // Swedish has one word for a lamp and another for a freezer. English says Turn on and Turn off for both, as Home Assistant does.
   "Switched off": "Turned off",
   "Switch on": "Turn on",
@@ -158,7 +159,7 @@ function loadPack(h, c) {
   });
 }
 function use(d, c) { PACK = d; PACKCODE = c; ORDER = null; self.sgLoc = loc(LAST); self.sgD = (1.5).toLocaleString(self.sgLoc)[1]; }
-/** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. */
+/** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. data-word on the element: the key of a word that English has in two meanings. */
 export function followLanguage(h, root) {
   return loadLanguage(h).then((changed) => {
     const now = lang(LAST || h), before = root && root.__sgFollow;
@@ -167,7 +168,7 @@ export function followLanguage(h, root) {
     const attrs = ["aria-label", "title", "placeholder"], tr = (s) => (Object.hasOwn(PACK, s) && typeof PACK[s] === "string" ? PACK[s] : null);
     const done = new WeakMap(), own = (n, a, s) => done.get(n)?.[a] === s, keep = (n, a, s, was) => done.set(n, { ...done.get(n), [a]: s, ["<" + a]: was });   // what is written here is seen again: "Lid" is "Lock" in Swedish, which is not the English "Lock"
     const one = (n) => {
-      if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) return; const x = n.nodeValue.trim(), y = x && tr(x); if (y && y !== x) { const was = n.nodeValue; n.nodeValue = was.replace(x, y); keep(n, "", n.nodeValue, was); } return; }
+      if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) return; const x = n.nodeValue.trim(), y = x && tr(n.parentNode?.dataset?.word || x); if (y && y !== x) { const was = n.nodeValue; n.nodeValue = was.replace(x, y); keep(n, "", n.nodeValue, was); } return; }
       if (n.nodeType === 11) { for (const child of n.childNodes) one(child); return; }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
       for (const a of attrs) { const x = n.getAttribute(a), y = x && !own(n, a, x) && tr(x); if (y && y !== x) { keep(n, a, y, x); n.setAttribute(a, y); } }

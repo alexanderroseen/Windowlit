@@ -55,6 +55,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
+| A room scan of one floor: `.glb` from Polycam or `.usdz` from RoomPlan | Its walls, rooms, doors and windows become a drawing. In a `.glb`, a gap through a wall without a name becomes a passage or a window. Check them, and one measure you know, before you use it. Furniture does not come along. |
 | The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](docs/3D-MODEL.md), and its walls and rooms become the drawing. |
 | A drawing saved from Windowlit, `.json` | It is opened. |
 | The answer of an AI assistant | It is [checked and shown](#let-an-ai-assistant-draw-it) before you use it. |
@@ -136,6 +137,10 @@ Choose **Areas and paint** under **Show** in the same box. The table has the flo
 3. Save or print it, as with the drawing.
 
 The walls are counted without doors, windows and open passages, and under a sloping roof only as high as they are. The ceiling and the reveals of the windows are not in it. Bathrooms, laundries and saunas have a sum of their own, since they need tiles or paint made for wet rooms. Balconies and carports are left out. The paint is rounded up.
+
+### An emergency sheet
+
+For a babysitter, or whoever looks after the home while you are away. Choose **Emergency sheet** under **Show** in the same box. It has numbered places for the main shut-off, the electrical panel and the fire extinguishers, and one page for each floor that has any. The choice is there once you have placed one of them in a room, from [the catalogue](docs/FURNISH.md#add-something). There are no phone numbers on it, so write them by hand.
 
 ## Let an AI assistant draw it
 

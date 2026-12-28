@@ -62,7 +62,7 @@ test('a lamp the picture does not know is still counted when it stops answering'
 });
 
 test('the row: temperature, number of lit lamps, and a lit picture only for a lit room', () => {
-  const o = screen(), html = o.html((lit) => ({ fa: 1.5, src: lit ? 'lit.webp' : 'dark.webp' })); assert.ok(li(html, 'kitchen').includes('21.4°, 1 light on') && li(html, 'kitchen').includes('lit.webp')); assert.ok(li(html, 'bath').includes('dark.webp'));
+  const o = screen(), html = o.html((id) => ({ fa: 1.5, src: 'dark.webp', lit: id === 'kitchen' ? { src: 'lit.webp', css: 'opacity:1' } : null })); assert.ok(li(html, 'kitchen').includes('21.4°, 1 light on') && li(html, 'kitchen').includes('lit.webp')); assert.ok(li(html, 'bath').includes('dark.webp'));
   assert.ok(!o.html().includes('<img'), 'a home without a picture gets a drawn symbol');
   const evil = screen(); evil.S.read(evil.h, [{ ...ROOMS[2], nameLabel: '<img src=x>' }]); assert.ok(!R.listHtml(evil.h, evil.S).includes('<img src=x>'));
 });
@@ -105,12 +105,25 @@ test('the quick card lends its rooms, its pictures and its room sheet', () => {
   const tiny = '0.1,0.1 0.12,0.1 0.12,0.2'; assert.equal(RS.crop(tiny, 1.5, 60, 46).own, false); assert.equal(RS.crop(tiny, 1.5, 60, 46, 0).own, true);
 });
 
+test('the small picture of a room shows its own light, and never that of its neighbours', () => {
+  const Q = made['windowlit-quick-card'].prototype, room = (id, x, lights) => ({ id, raw: `${x},0.1 ${x + 0.2},0.1 ${x + 0.2},0.5 ${x},0.5`, poly: `${x},0.1 ${x + 0.2},0.1 ${x + 0.2},0.5 ${x},0.5`, box: [x, 0.1, x + 0.2, 0.5], mask: `m-${id}.png`, lights, lamps: lights.map((entity, i) => ({ entity, xy: [x + 0.05 + 0.1 * i, 0.3] })) });
+  const rooms = [room('hall', 0.1, ['light.h1', 'light.h2']), room('den', 0.4, ['light.d'])], states = { 'light.h1': light('on', { brightness: 255 }), 'light.h2': light('off'), 'light.d': light('off') };
+  const k = Object.create(Q); Object.assign(k, { _p: 'snabbkort-hus', _fa: 1.5, _room: [], _base: (f) => 'x/' + f, _L: { room: rooms }, _h: home(states) });
+  const hall = k.roomPicture('hall'), den = k.roomPicture('den');
+  assert.match(hall.src, /-kvall-av-/); assert.match(hall.lit.src, /-kvall-pa-/); assert.match(hall.lit.css, /x\/m-hall\.png/); assert.match(hall.lit.css, /radial-gradient/, 'one lamp of two: its own pool, not the whole room');
+  assert.match(den.src, /-kvall-av-/); assert.equal(den.lit, null, 'a dark room beside a lit one is dark');
+  const html = (id) => R.thumb({ id, raw: rooms.find((r) => r.id === id).raw }, (x) => k.roomPicture(x)); assert.equal(html('hall').match(/<img/g).length, 2); assert.equal(html('den').match(/<img/g).length, 1); assert.doesNotMatch(html('den'), /-kvall-pa-/);
+  const strong = Number(/opacity:([\d.]+)/.exec(hall.lit.css)[1]); k._h = home({ ...states, 'light.h1': light('on', { brightness: 20 }) }); assert.ok(Number(/opacity:([\d.]+)/.exec(k.roomPicture('hall').lit.css)[1]) < strong, 'a weak lamp is weak here too');
+  assert.match(R.CSS, /\.pic img\{[^}]*[^-]mask-size:100% 100%/, 'the mask lies over the whole picture of the house, as in the quick card');
+  k._noPic = true; assert.equal(k.roomPicture('hall'), null);
+});
+
 test('the view: what is drawn, what a press does, and Back from a dialog keeps the order', () => {
   const parts = {}, el = { className: '', dataset: {}, addEventListener() {}, set innerHTML(v) {}, querySelector: (q) => (parts[q] ||= { dataset: {}, addEventListener() {}, contains: () => true, set innerHTML(v) {} }), getRootNode: () => ({ activeElement: null }) };
   globalThis.document ??= {}; const before = document.createElement; document.createElement = () => el;
   const h = home(), said = [], card = { config: {}, hass: h, lost: 0, say: (x) => said.push(x), redraw() {}, go() {} }, v = R.open(card); document.createElement = before;
   const html = {}; v.put = (q, x) => { html[q] = x; v.html[q] = x; }; v.show(); v.draw(h, 0); assert.match(html['.rooms-l'], /Loading the rooms/);
-  const opened = [], house = v.house = { rooms: ROOMS, sheetOpen: false, roomImage: () => null, openRoom: (id, from) => opened.push([id, from]) }; v.draw(h, 0); assert.equal(house.hass, h); assert.ok(html['.rooms-l'].includes('Living room') && html['.rooms-h'].includes('Turn everything off'));
+  const opened = [], house = v.house = { rooms: ROOMS, sheetOpen: false, roomPicture: () => null, openRoom: (id, from) => opened.push([id, from]) }; v.draw(h, 0); assert.equal(house.hass, h); assert.ok(html['.rooms-l'].includes('Living room') && html['.rooms-h'].includes('Turn everything off'));
   const press = (dataset) => { const b = { dataset, getAttribute: () => null }; v.click({ target: { closest: () => b } }); return b; }; const b = press({ room: 'bath' }); assert.deepEqual(opened, [['bath', b]]);
   const order = v.S.order; v.show(); v.draw(h, 0); assert.deepEqual(v.S.order, order); card.lost = 1; press({ room: 'bath' }); press({ sw: 'bath' }); press({ all: '' }); assert.equal(opened.length, 1); assert.equal(said.length, 3); v.draw(h, Date.now()); assert.equal(parts['.house'].inert, true); assert.match(html['.rooms-h'], /No connection since/);
   v.hide();

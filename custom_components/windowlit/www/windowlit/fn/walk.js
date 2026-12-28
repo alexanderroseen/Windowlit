@@ -21,6 +21,7 @@ import { tempHome, tempUnit, tempWords } from "./home-units.js";
 import { cardWeather } from "./weather-state.js";
 import { inRing, ceilingY, OF_ROOF, roomAt } from "./room-at.js";
 import { roomUses } from "./room-use.js";
+import { carsAway, withoutAway } from "./movable.js";
 import { groundStorey, storeyFigure } from "./storey-name.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45, SILL = 7;
@@ -454,11 +455,11 @@ export default {
     const k = this.k, shown = k._storey ?? undefined; if (this.turnedOn || !k._scen || !k._controls || !k._data) return;
     if (k._gaOn) { occupied(this.rad); return; }
     if (k._photoFov) { k._message("Exit photo mode first."); setTimeout(() => k._message(""), 3000); return; }
-    const parked = k._carG && k._carG.visible ? "bilg_" : k._carU && k._carU.visible ? "bil_" : "";
-    if (!this.network || this.networkData !== k._data || this.parked !== parked || this.turn !== k._placesTurn) {
-      this.parked = parked; this.turn = k._placesTurn;
+    const parked = k._carG && k._carG.visible ? "bilg_" : k._carU && k._carU.visible ? "bil_" : "", away = carsAway(k).join();
+    if (!this.network || this.networkData !== k._data || this.parked !== parked || this.away !== away || this.turn !== k._placesTurn) {
+      this.parked = parked; this.away = away; this.turn = k._placesTurn;
       const t0 = performance.now();
-      const { N, main } = networkFor(k._data, limits(k._data), { ...k._data.planItems, ...k._fmStorage }, parked); this.network = N; this.networkData = k._data; this.main = main; this.wallL = Array.from({ length: this.network.levels }, (_, s) => mapWalls(this.network, k._data.room || [], s));
+      const { N, main } = networkFor(withoutAway(k), limits(k._data), { ...k._data.planItems, ...k._fmStorage }, parked); this.network = N; this.networkData = k._data; this.main = main; this.wallL = Array.from({ length: this.network.levels }, (_, s) => mapWalls(this.network, k._data.room || [], s));
       this.buildTime = Math.round(performance.now() - t0);
     }
     this.turnedOn = true; this.rowButton.hidden = true; this.ongoing.hidden = false;

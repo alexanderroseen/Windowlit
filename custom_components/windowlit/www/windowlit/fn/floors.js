@@ -40,6 +40,7 @@ const CSS = `
   .sgva span{position:absolute;left:0;top:0;visibility:hidden;padding:3px 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:max(13px,var(--sg-fs-s));font-weight:var(--sg-vikt-halv,600)}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
 
+const WINDOW = /^(fonster_|glas_karm_|vagg_foder_)/;   // the upper part of a window through two storeys goes away with the roof, but it is a part of the floor it reaches (tall-build.js)
 const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
 const HOUSE = `<svg class="hus" viewBox="0 0 48 36" aria-hidden="true"><path d="M6 18 24 3 42 18"/><path d="M11 15V33H37V15"/></svg>`;
 const ROOMS = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 2H19V14H3Z"/><path d="M27 2H45V14H27Z"/><path d="M3 22H25V34H3Z"/><path d="M33 22H45V34H33Z"/></svg>`;
@@ -61,18 +62,21 @@ export class Storeys {
     });
   }
 
-  /** n floors, h metres between them, base = the height of the lowest and ground = the number of the one at the ground. A house without a cellar: 0 and 0. */
+  /** n floors, h metres between them (at: where each of them lies, when they are not equally high), base = the height of the lowest and ground = the number of the one at the ground. A house without a cellar: 0 and 0. */
   info() {
     const d = this.k._data, R = (d && d.room) || [], n = Math.max(0, ...R.map((r) => r.storey || 0)) + 1; if (n < 2) return null;
     const ground = groundStorey(d), low = ground && R.find((r) => !r.storey && r.y < 0 && (!r.body || r.body === "k1")), base = low ? low.y : 0;
-    const r1 = R.find((r) => r.storey > 0 && r.y > base); return { n, h: r1 ? (r1.y - base) / r1.storey : 2.7, base, ground, level: d.mark?.level ?? LEVEL };
+    const r1 = R.find((r) => r.storey > 0 && r.y > base); const own = d.storeyLevels, info = { n, h: r1 ? (r1.y - base) / r1.storey : 2.7, base, ground, level: d.mark?.level ?? LEVEL };
+    if (own && own.length > n) { info.at = own.slice(0, n + 1); info.at[0] = base; }   // the storeys are not equally high (storey-heights.js)
+    return info;
   }
   name(i) { return storeyNames(this.k._data, this.k._hass)(i); }
 
   storeyOf(m) {
-    if (OF_ROOF.test(m.name) || m.userData.roof) return -1;
+    if (OF_ROOF.test(m.name) || m.userData.roof && !WINDOW.test(m.name)) return -1;
     const g = m.geometry; if (!g) return -1; if (!g.boundingBox) g.computeBoundingBox();
-    const v = this.info(); return Math.floor((g.boundingBox.min.y + m.position.y - v.base + 0.5) / v.h);
+    const v = this.info(), y = g.boundingBox.min.y + m.position.y + 0.5; if (!v.at) return Math.floor((y - v.base) / v.h);
+    let i = -1; while (i < v.n && y >= v.at[i + 1]) i++; return i;
   }
 
   events(h) {
@@ -98,7 +102,7 @@ export class Storeys {
   update(h) {
     const v = this.info();
     this.clip.update(v, this.selected, this.resting != null); this.above();
-    if (this.apart && ((v ? v.n : 1) !== this.apart.info.n || v && v.h !== this.apart.info.h || this.k._scen !== this.scene)) this.together();   // the drawing was changed
+    if (this.apart && ((v ? v.n : 1) !== this.apart.info.n || v && (v.h !== this.apart.info.h || String(v.at) !== String(this.apart.info.at)) || this.k._scen !== this.scene)) this.together();   // the drawing was changed
     if (!v) { if (this.selected >= 0) this.choose(-1); if (!(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors
     if (v && this.toGround(v)) return;
     const H = (this.open = this.events(h)), name = storeyNames(this.k._data, h || this.k._hass);
@@ -131,9 +135,9 @@ export class Storeys {
     this.returnTo();
     if (i > 0 && v) this.takeUp((storey) => storey <= i, (storey) => storey === i);
     const before = this.selected; this.selected = i;
-    k._storeyBelow = i > 0 && v ? v.base + i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null; if (k._shell) k._shell.step();
+    k._storeyBelow = i > 0 && v ? levelY(v, i) - 0.1 : null; k._storey = i >= 0 && v ? i : null; if (k._shell) k._shell.step();
     this.wallBase(v && i >= 0 && i < v.ground ? v.base : 0);
-    const at = (n) => (n < 0 ? (v && v.ground) || 0 : n); return (at(i) - at(before)) * ((v && v.h) || 2.7);
+    const at = (n) => (n < 0 ? (v && v.ground) || 0 : n); return v && v.at ? levelY(v, at(i)) - levelY(v, at(before)) : (at(i) - at(before)) * ((v && v.h) || 2.7);
   }
   /** The walls of a cellar are lowered towards its own floor. */
   wallBase(base) { const k = this.k; if ((k._wallBase || 0) !== base) { k._wallBase = base; if (k._applyE) k._applyE(); } }
@@ -151,18 +155,18 @@ export class Storeys {
     const dy = this.take(i);
     if (i >= 0 && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
 
-    if (dy && k._controls) k._fly(k._controls.target.clone().setY(k._controls.target.y + dy), k._cam.position.clone().setY(k._cam.position.y + dy));
+    if (dy && k._controls && !k._view2d) k._fly(k._controls.target.clone().setY(k._controls.target.y + dy), k._cam.position.clone().setY(k._cam.position.y + dy));
     k._message && k._message(i < 0 ? "The whole house is shown." : say("{a} is shown from inside.", { a: this.name(i) }));
     this.html_ = ""; this.update(k._hass); k._drawNow();
   }
 
   /** The floors above the first lie in the group that is lifted off with the roof. Those that are to be seen are taken out of it, with their walls lowered. */
   takeUp(wanted, low) {
-    const k = this.k, g = (this.grp ||= new THREE.Group()), h = this.info().h, own = new Set(), sk = 0.5; if (g.parent !== k._scen) k._scen.add(g);
+    const k = this.k, g = (this.grp ||= new THREE.Group()), v = this.info(), own = new Set(), sk = 0.5; if (g.parent !== k._scen) k._scen.add(g);
     for (const m of [...k._roof.children]) {
       const storey = this.storeyOf(m); if (storey <= 0 || !wanted(storey)) continue;
       this.relocated.push([m, k._roof, m.scale.y, m.position.y, storey]); g.add(m); for (const c of [].concat(m.material)) own.add(c);
-      if (low(storey) && /^(vagg|dorr|fonster)_/.test(m.name)) { m.scale.y = sk; m.position.y = (this.info().base + storey * h) * (1 - sk); }
+      if (low(storey) && /^(vagg|dorr|fonster)_/.test(m.name)) { m.scale.y = sk; m.position.y = levelY(v, storey) * (1 - sk); }
     }
     // The materials are the same ones: whoever lights a floor or opens a door has hold of them. They only stop fading with the roof.
     this.faded = [...own].map((c) => [c, c.opacity, c.transparent, c.depthWrite]); this.roofMat = k._roofMat; if (this.roofMat) k._roofMat = this.roofMat.filter((c) => !own.has(c)); this.restMat = k._roofMat;
@@ -229,6 +233,10 @@ export default Storeys;
 class StoreyPlane extends THREE.Plane {}
 const SLAB = 0.25;   // metres of the floor structure that stay with the floor above it
 const isStorey = (material) => material.clippingPlanes?.[0] instanceof StoreyPlane;
+/** Where the floor of storey i lies; i = n gives where the next one would lie. info: Storeys.info(), or { n, h } when all are as high. */
+export const levelY = (info, i) => (info.at ? info.at[Math.max(0, Math.min(info.n, i))] : (info.base || 0) + i * info.h);
+/** The storey that height y is on, from 0 to n - 1. */
+export const storeyNr = (info, y) => { if (!info.at) return Math.max(0, Math.min(info.n - 1, Math.floor((y - (info.base || 0)) / info.h))); let i = 0; while (i + 1 < info.n && y >= info.at[i + 1]) i++; return i; };
 /** The ground the rooms stand on with a margin for the outer walls: [x0, z0, x1, z1], or null. */
 export function reachOf(rooms, margin = 0.4) {
   const boxes = (rooms || []).map(room => room.box).filter(box => Array.isArray(box) && box.length >= 4 && box.slice(0, 4).every(Number.isFinite));
@@ -266,11 +274,11 @@ export class StoreyClip {
   /** alone: what lies below the floor is cut away too. For a home without ground, where nothing else stands around it. */
   update(info, selected, alone) {
     const k = this.card; if (this.dug) return;   // somebody walks in the house: dig() decides
-    const { base = 0, ground = 0 } = info || {}, i = selected < 0 ? ground : selected, over = info && base + (i + 1) * info.h;
+    const { base = 0, ground = 0 } = info || {}, i = selected < 0 ? ground : selected, over = info && levelY(info, i + 1);
     const top = info && k._displayMode === 1 ? (i < ground ? Math.min(over, info.level - TURF) : over) - 0.02 : null;   // over a cellar the ground is cut away too
     if (top == null || !k._scen || !k._renderer) return this.clear();
     const reach = reachOf(k._room); if (!reach) return this.clear();
-    const edges = alone && selected > 0 ? [top, SLAB - selected * info.h] : [top, reach[0], -reach[2], reach[1], -reach[3]];
+    const edges = alone && selected > 0 ? [top, SLAB - (levelY(info, selected) - base)] : [top, reach[0], -reach[2], reach[1], -reach[3]];
     if (this.scene === k._scen && this.planes.length === edges.length && this.planes.every((p, i) => p.constant === edges[i])) return;
     this.clear();
     const plane = (x,y,z,c) => new StoreyPlane(new THREE.Vector3(x,y,z), c);
@@ -282,7 +290,7 @@ export class StoreyClip {
     this.scene = k._scen;
     this.apply(this.scene);
     this.scene.addEventListener("childadded", this.added);
-    if (i < ground && k._data && (this.soil = pit(k._data, reach, base + i * info.h))) this.scene.add(this.soil);
+    if (i < ground && k._data && (this.soil = pit(k._data, reach, levelY(info, i)))) this.scene.add(this.soil);
     k._drawNow?.();
   }
   /** Somebody walks indoors in a house with a cellar: the ground is dug away where the cellar is, and nothing else is cut.

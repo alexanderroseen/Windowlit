@@ -1,6 +1,7 @@
 // Choosing the colour theme, and perhaps another one for the evening: a small picture of each, for the whole home (an administrator) or only for this screen. A part of Settings, Appearance.
 import { esc } from "./text.js";
 import { say } from "./lang.js";
+import { foldRow } from "./fold-row.js";
 import { ONLY, isNo, lockedRows, mark } from "./who-may.js";
 import { LOOK_KEY, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, onlyMode, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt } from "./themes.js";
 import { keepSlowLook, slowLook } from "./weak-screen.js";
@@ -39,15 +40,16 @@ function eveningHtml(e, { sun = "up", far, now, undrawn }) {
 }
 
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. look: the theme of the day. evening: the one for the evening, as it holds here. shown: a theme from an automation. */
-export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, shown = "", ...at }) {
+export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, shown = "", isOpen, ...at }) {
   const one = ([id, t]) => { const only = onlyMode(t); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : id === slow ? "Only the menus here: this screen is too slow" : "The house and the menus"))}</small>${only ? `<small>${esc(say(only))}</small>` : ""}</label>`; };
-  return `<fieldset><legend>${esc(say("Colours"))}</legend><div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
+  const now = evening && !locked ? say("{a}, {b} in the evening", { a: named(look), b: named(evening.look) }) : named(look);
+  return foldRow(isOpen, "colours", `<span>${esc(say("Colours"))}</span>`, esc(now), `<div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
     ${slow && slow === look ? `<p class="fnom">${esc(say("The house has its ordinary look: this screen is too slow for the theme."))}</p>` : ""}
     ${shown ? `<p class="fnom">${esc(say("An automation shows {a} here now.", { a: named(shown) }))}</p><button type="button" data-tema-valt>${esc(say("Show the chosen theme"))}</button>` : ""}
     ${locked ? `<p class="fnom">${esc(say("The colours are locked in the card settings (YAML)."))}</p>` : admin ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-alla${all ? " checked" : ""}><span><span class="fnn">${esc(say("For every screen in the home"))}</span> ${mark()}</span></label>` : ""}
     ${locked ? "" : eveningHtml(evening, { ...at, now: at.now && !shown })}
     ${look === "sketch" ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-matt${measures ? " checked" : ""}><span><span class="fnn">${esc(say("Measurements on the house, on this screen"))}</span></span></label>` : ""}
-    ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : !locked && screenEvening !== undefined ? `<p class="fnom">${esc(say("Only this screen has this choice for the evening."))}</p><button type="button" data-tema-folj>${esc(say("As the rest of the home"))}</button>` : ""}</fieldset>${locked || admin ? "" : lockedRows("For every screen in the home", [["Colours", say(THEMES[home].name)], ...(homeEvening ? [["Another theme in the evening", inWords(homeEvening)]] : [])])}`;
+    ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : !locked && screenEvening !== undefined ? `<p class="fnom">${esc(say("Only this screen has this choice for the evening."))}</p><button type="button" data-tema-folj>${esc(say("As the rest of the home"))}</button>` : ""}`) + `${locked || admin ? "" : lockedRows("For every screen in the home", [["Colours", say(THEMES[home].name)], ...(homeEvening ? [["Another theme in the evening", inWords(homeEvening)]] : [])])}`;
 }
 
 const FAR_NORTH = 65;   // degrees: beyond them the sun can stay up or down for a whole day
@@ -65,7 +67,7 @@ export function mount(setting, el) {
   const draw = (focus) => {
     const c = chosen(), h = homeNow(), e = c.evening, dark = k.getAttribute("data-tema") !== "bright";
     el.innerHTML = `<style>${THEME_CSS}</style>` + themeHtml({ look: dayFor(k._config), mode: dark ? "dark" : "light", admin, all, locked, slow: k.getAttribute("data-kvalitet") === "low" ? slowLook().replace("-dark", "") : "", measures: measuresOn(), ...c,
-      shown: shownNow(), sun: sunAt(h), far: Math.abs(h?.config?.latitude) > FAR_NORTH, now: isEvening(e, h), undrawn: !!e && undrawn === e.look });
+      isOpen: setting.isOpen, shown: shownNow(), sun: sunAt(h), far: Math.abs(h?.config?.latitude) > FAR_NORTH, now: isEvening(e, h), undrawn: !!e && undrawn === e.look });
     if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
     if (!locked && e && asked !== e.look) { asked = e.look; undrawnIn(e.look, h).then((yes) => { if (yes && asked === e.look) { undrawn = e.look; const at = el.querySelector("[data-ritas]"); if (at) at.innerHTML = undrawnHtml(e.look); } }).catch(() => {}); }
   };

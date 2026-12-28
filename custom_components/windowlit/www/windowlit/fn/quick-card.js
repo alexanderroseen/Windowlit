@@ -33,7 +33,7 @@ import * as RS from "./quick-room-sheet.js";
 import { roomLight, OwnRooms } from "./room-picture.js";
 import { readVacuumMaps } from "./room-facts.js";
 import { dayLayers, leastLight } from "./quick-daylight.js";
-import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, litEdge, strengthOf, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
+import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, hasLitDot, litEdge, strengthOf, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, dom, nameLabel, large, OPENING, ALARM } from "./home-status.js";
 export { fastStatus };
@@ -133,7 +133,7 @@ const CSS = `
   .bild .nm{font-size:.8em;padding:0 5px;opacity:.92}.bild .zk button[aria-pressed=true]{background:var(--sg-aktiv);border-color:var(--sg-aktiv);color:var(--sg-aktiv-text)}.bild .nm,.bild .tb{translate:var(--tx,0) var(--ty,0)}.nm.bort{opacity:0;visibility:hidden}@media (prefers-reduced-motion:no-preference){.bild .nm{transition:opacity .2s,visibility .2s}}.nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
   .bild .oppna{position:absolute;z-index:1;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;border:0;cursor:pointer;padding:0 14px;border-radius:var(--sg-r-pill);
     background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font:inherit;font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs-s)}
-  ${[["open_3d", ".bild:not(.utan) .oppna"], ["view_buttons", ".vy"], ["lamp_button", ".zk .lk"], ["names_button", ".zk [data-names]"], ["zoom_buttons", ".zk [data-zoom]"], ["lamp_dots", ".bild .prick"], ["lamp_dots", ".skpl .hit,.sk[data-off~=lamp_dots] .skpl [class^=pd-]"], ["motion_dots", ".bild .aktiv"], ["latest_event", ".sk-ov .pl.ev"], ["latest_event", ".sk-ov .pl.lf"], ["people", ".sk-ov .pl.hm"], ["climate", ".sk-ov .pl.kl"], ["warnings", ".avvrad.avvrad.pa"], ["car", ".bild .car"]].map(([k, s]) => `.sk[data-off~=${k}] ${s}{display:none!important}`).join("")}
+  ${[["open_3d", ".bild:not(.utan) .oppna"], ["view_buttons", ".vy"], ["lamp_button", ".zk .lk"], ["names_button", ".zk [data-names]"], ["zoom_buttons", ".zk [data-zoom]"], ["lamp_dots", ".bild .prick"], ["lamp_dots", ".skpl .hit,.sk[data-off~=lamp_dots] .skpl [class^=pd-]"], ["room_signs", ".zk [data-names]"], ["room_signs", ".bild .nm"], ["room_signs", ".bild .tb"], ["motion_dots", ".bild .aktiv"], ["latest_event", ".sk-ov .pl.ev"], ["latest_event", ".sk-ov .pl.lf"], ["people", ".sk-ov .pl.hm"], ["climate", ".sk-ov .pl.kl"], ["warnings", ".avvrad.avvrad.pa"], ["car", ".bild .car"]].map(([k, s]) => `.sk[data-off~=${k}] ${s}{display:none!important}`).join("")}
   .bild .oppna .sg-i{--sg-ikon-storlek:18px}
   @media (max-width:599px) and (orientation:portrait){.sk:not([data-l=image_only]) .bild .zk{flex-direction:row}.sk:not([data-l=image_only]) .bild .oppna{max-width:calc(100% - 226px);line-height:1.15;text-align:left}}
   .bild:not(.plan),.bild .vy{--sg-fokus:var(--sg-p-ben)}.bild .oppna:focus-visible,.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px;box-shadow:0 0 0 7px var(--sg-p-grafit-a92)}
@@ -223,7 +223,7 @@ const ptsText = (p) => p.map((q) => `${+q[0].toFixed(4)},${+q[1].toFixed(4)}`).j
 const inPicture = (r) => r.pic || r;   // a room as it lies in the picture, not in the frame round it: for everything that is laid on the picture itself
 const zone = (r) => r.area || r.poly;   // where a room is tapped: its floor when the picture knows it, else floor and walls
 // Each room is worked out for itself, and only when one of its lamps or something in its area has changed: the others are the same objects as last time.
-function roomMode(h, room, width, a, mode, C) {
+export function roomMode(h, room, width, a, mode, C) {
   const evening = mode ? mode !== "day" : isEvening(h);
   const ml = C.keep("lamps of the rooms", [room], structure, () => roomLights(h, room.map((r) => lampsOnce(h, r.light))));
   const facts = (r, ri) => { const lit = ml[ri].filter((e) => LAMP_ITEM_ON(h.states[e])), at = roomArea(h, r.light); return { id: r.id, nameLabel: r.nameLabel, lights: ml[ri], turnedOn: lit.length > 0, level: roomLevel(h, lit), temp: roomTemp(h, at), open: roomOpen(h, at), e: lit[0] || r.light[0] || "" }; };
@@ -418,7 +418,7 @@ class SgQuickCard extends HTMLElement {
     this.setAttribute("data-design", "2"); loadTypeface();
     this._chg = new Changes(); this._named = null; if (this._h && this._h.states) this._chg.take(this._h);
     this._long = lang(this._h);
-    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, pictureLooks(this)); this._looks = null;
+    const c = this._c, H = this._h, view = this._view = this._under ? "plan" : this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), key = view === "plan" ? "plan" : imageSet(c.plot), sd = this._sdNow = (this._sds || {})[key] || null, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || dir + f + IMAGE_V, dir = imageDir(c, this._area), roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot)), P1 = lookStem(P, (sd && sd.room || {}).looks, pictureLooks(this)); this._looks = null;
     // a phone standing up has a picture of its own: the lying one is not even shown on the way there, for it would be cut off and stretched
     const upright = this._wantPortrait(true), first = !upright ? P1 : sd ? (sd.alt ? lookStem(P + "-portrait", sd.alt.looks, pictureLooks(this)) : P1) : standing.has(P) ? (standing.get(P) ? lookStem(P + "-portrait", standing.get(P).looks, pictureLooks(this)) : P1) : "";
     const auto = typeof c.photo != "boolean", photo = !this._gone && (c.photo === true || (auto && this._photoOk));
@@ -591,10 +591,10 @@ class SgQuickCard extends HTMLElement {
     const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L, this._outsideIn(fr.f)); else if (pk && this._h && !mi.hide.includes("lamp_dots")) pieces(pk, dotList(this._h, [...L.room, ...this._outsideIn(fr.f)]));
     b.classList.add("rum2"); this._zApply(); const lj = b.querySelector(".ljus"), at = (el) => { if (el._at !== rect) { el._at = rect; el.style.cssText = rect; } }; if (g) { at(g); edgeColours(b, g, fr.f, lift); } if (lj) at(lj); const cl = b.querySelector(".car"); if (cl) at(cl);
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
-    const seen = L.room.map(inPicture), out = outsideLayers(this._h, this._outside, (m) => esc(base(m))), edge = litEdge(seen, mi.hide.includes("lamp_dots") ? outsideSpots(this._h, this._outside) : []);
+    const seen = L.room.map(inPicture), out = outsideLayers(this._h, this._outside, (m) => esc(base(m))), bare = mi.hide.includes("lamp_dots"), edge = litEdge(pl && !bare ? seen.filter((r) => !hasLitDot(this._h, r)) : seen, bare ? outsideSpots(this._h, this._outside) : []);   // in the plan the dot of the lamp says it, and a line only round a room without such a dot
     if (lj) pieces(lj, (!L.evening ? dayLayers(this._h, seen, this._fa, (which, css) => { const x = which === "lit" ? P + "-kvall-pa" : f; return `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="${css}">`; }, (r) => esc(base(r.mask)), f.endsWith("-sno"), out) : leastLight(seen, this._fa, true).concat(seen.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return [r.id, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${strengthOf(r.level || 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`]; }), out.map(([k, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]))).concat(edge ? [["edge", edge]] : []));
-    if (cl) pieces(cl, carLayers(this._h && !mi.hide.includes("car") ? carAt(this._h, this._cars, this._c) : null, P, L, (x) => hasPicture(this._sdNow, x)).map(([k, x, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]));
+    if (cl) pieces(cl, carLayers(this._h ? carAt(this._h, mi.hide.includes("car") ? (this._cars || []).filter((c) => c.thing) : this._cars, this._c) : null, P, L, (x) => hasPicture(this._sdNow, x)).map(([k, x, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]));
     this._tags(b);
     const tv = b.querySelector(".tvl"); if (tv) pieces(tv, tvLights(L.room));
     const ak = b.querySelector(".aktiv"); if (ak) write(ak, L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join(""));
@@ -608,7 +608,9 @@ class SgQuickCard extends HTMLElement {
   }
 
   _dayTag() { return this._L && !this._L.evening && this._h ? " · " + t(this._h, "on") : ""; }
-  _wantPortrait(soon = false) {   // soon: before the card has been drawn there is only the screen to go by
+  /** _under: the card lies under the 3D card as the floor of its plan (plan-floor.js), which says how the picture is held and where in the frame it lies. */
+  _wantPortrait(soon = false) {
+    if (this._under) return this._under.portrait;   // soon: before the card has been drawn there is only the screen to go by
     if (soon && !(this.shadowRoot && this.shadowRoot.querySelector(".sk"))) return matchMedia("(orientation: portrait)").matches && innerWidth < 600;
     const sk = this.shadowRoot.querySelector(".sk"), w = sk ? sk.clientWidth : 0, hh = sk ? sk.clientHeight : 0;
     return this._m.image.aspect === "fill" && hh > 0 ? hh > w : matchMedia("(orientation: portrait)").matches && w > 0 && w < 600;
@@ -617,7 +619,7 @@ class SgQuickCard extends HTMLElement {
   get _px() { return lookStem(this._p, this._looks, pictureLooks(this)); }
   _pickOrient() {
     if (!this._land) return;
-    if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait" }; this._about(); } }); }
+    if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait", north: q.compassDegrees }; this._about(); } }); }
     const s = this._alt && this._wantPortrait() ? this._alt : this._land;
     if (this._room !== s.room) { this._room = s.room; this._outside = s.outside; this._cars = s.cars; this._looks = s.looks; this._fa = s.fa; this._p = s.p; }
   }
@@ -625,12 +627,13 @@ class SgQuickCard extends HTMLElement {
   _skLayer(b, L, outside) {
     const el = b.querySelector(".skpl"); if (!el || !this._h) return;
     if (!el._bound) { el._bound = 1; el.style.pointerEvents = "none"; VY.bindPlan(el, { toggle: (e) => this._lampAct(e), room: (id) => id !== OUTSIDE && this._open({ id }), cam: () => {} }); }
-    const html = VY.layer(this._h, L, b, this._z ? this._z.s : 1, this._sdNow ? { images: { landscape: { compassDegrees: (this._land || {}).north }, portrait: { compassDegrees: (this._alt || {}).north } } } : this._pj, /portrait/.test(this._p) ? "portrait" : "landscape", outside); if (el._h !== html) { morph(el, html); el._h = html; }
+    const html = VY.layer(this._h, L, b, this._z ? this._z.s : 1, ...VY.northOf(this._land, this._alt, /portrait/.test(this._p), !this._sdNow && this._pj), outside, { ...this._under, temps: this._temps() && this._visa() !== "none", dots: !this._m.image.hide.includes("lamp_dots"), signs: !this._m.image.hide.includes("room_signs") }); if (el._h !== html) { morph(el, html); el._h = html; }
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
   _round(L) { return /-portrait/.test(this._p) && hasRound(indoors(L.room).map(polyOf)); }   // the lamps in the garden may leave the frame, the rooms may not
   _best(b, rooms, ai, L) {
+    if (this._under) return this._under.f;
     const W = b.clientWidth, H = b.clientHeight; if (!W || !H) return null;
     if (this._z && this._z.s > 1 && this._bestF) return this._bestF;   // zoomed: keep the placement the zoom started from
     const taken = () => { const B = b.getBoundingClientRect(); return [...b.querySelectorAll(".oppna,.vy,.zk,.sk-ov .pl:not(.tom)")].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top].map(Math.round)); };
@@ -667,6 +670,7 @@ class SgQuickCard extends HTMLElement {
 
   _visa() {
     const im = this._m && this._m.image, hide = im ? im.hide : [];
+    if (hide.includes("room_signs")) return "none";
     if (hide.includes("names_button")) return im.names || this._plan ? "name" : this._temps() ? "temp" : "none";   // nothing to switch with: the settings decide, and a plan of boxes without names says nothing
     try { const v = localStorage.getItem("sg_snabb_namn"); if (v === "name" || v === "temp" || v === "none") return v === "temp" && !this._temps() ? "name" : v; if (v === "1" || v === "0") return v === "1" ? "name" : "none"; } catch (e) {   }
     const sk = this.shadowRoot && this.shadowRoot.querySelector(".sk");
@@ -674,12 +678,12 @@ class SgQuickCard extends HTMLElement {
   }
   _temps() { return !(this._m && this._m.image.hide.includes("temperatures")) && !!(this._L && hasTemps(this._L.room)); }
   /** Somebody has pressed the eye until nothing is shown: then the zoomed picture stays empty too. */
-  _wantsNothing() { if (this._m.image.hide.includes("names_button")) return false; try { return ["none", "0"].includes(localStorage.getItem("sg_snabb_namn")); } catch (e) { return false; } }
+  _wantsNothing() { const hide = this._m.image.hide; if (hide.includes("room_signs")) return true; if (hide.includes("names_button")) return false; try { return ["none", "0"].includes(localStorage.getItem("sg_snabb_namn")); } catch (e) { return false; } }
   _namesOn() { return this._visa() === "name"; }
   // The signs on the rooms are measured against each other, which is slow: only when something they are made of, or lie beside, is different.
   // While a finger drags the zoomed picture they only follow it, and are measured once it rests: a tablet has no time for that in every step.
   _tags(b, rest = false) {
-    const L = this._L, md = this._visa(); if (!L) return; const near = zoomedIn(this._z) && !this._wantsNothing(), temps = !this._m.image.hide.includes("temperatures"), told = (l) => (temps ? l : l.map((r) => ({ ...r, temp: null })));
+    const L = this._L, md = this._visa(); if (!L || this._under) return; const near = zoomedIn(this._z) && !this._wantsNothing(), temps = !this._m.image.hide.includes("temperatures"), told = (l) => (temps ? l : l.map((r) => ({ ...r, temp: null })));
     const z = this._z || {}, key = JSON.stringify([md, this._long, Math.floor(Date.now() / 6e4), b.clientWidth, b.clientHeight, z.s, b.dataset.a, ...[".sk-ov.top", ".sk-ov.bot", ".skpl"].map((q) => (b.querySelector(q) || {})._h), md === "name" ? this._dayTag() : "", near, L.room.map((r) => [...(md === "temp" || near ? [r.temp, r.box] : []), ...(near ? [r.open, (r.tv || []).map((v) => v.on)] : []), ...(md === "name" ? [r.nameLabel, r.turnedOn, r.middle] : [])]), ...(this._m.image.also.length ? [this._chg.mark(this._vals), !!this._pj] : [])]);
     const at = b._tagsAt, moved = at && (at.x !== z.x || at.y !== z.y), shift = (x, y) => { b.style.setProperty("--tx", `${x}px`); b.style.setProperty("--ty", `${y}px`); };
     if (b._tagsOf === key && moved && !rest) { shift(z.x - at.x, z.y - at.y); clearTimeout(this._tagT); this._tagT = setTimeout(() => this._tags(b, true), REST_MS); return; }
@@ -687,7 +691,8 @@ class SgQuickCard extends HTMLElement {
     if (!b.querySelector("img.grund")) { if (md !== "name") b.querySelectorAll(".nm").forEach((x) => x.remove()); else if (this._z) nameTag(b, L.room, 1, "", zoomedIn(this._z));
       if (near) tempTags(b, told(L.room.map((r) => ({ ...r, box: r.sb ? [r.middle[0] - r.sb[0] / 2, r.middle[1] - r.sb[1] / 2, r.middle[0] + r.sb[0] / 2, r.middle[1] + r.sb[1] / 2] : null }))), this._h); else b.querySelectorAll(".tb").forEach((x) => x.remove()); this._layValues(b); return; }
     if (md === "name" && !b.querySelector(".skpl .lbl")) nameTag(b, L.room, 0, this._dayTag(), zoomedIn(this._z)); else b.querySelectorAll(".nm").forEach((x) => x.remove());
-    if (near) tempTags(b, told(L.room), this._h); else if (md === "temp") tempTags(b, L.room); else b.querySelectorAll(".tb").forEach((x) => x.remove());
+    const said = new Set([...b.querySelectorAll(".skpl .lbl[data-temp]")].map((x) => x.dataset.temp)), left = said.size ? L.room.map((r) => (said.has(r.id) ? { ...r, temp: null } : r)) : L.room;   // a sign of the plan has the temperature already
+    if (near) tempTags(b, told(left), this._h); else if (md === "temp" || said.size) tempTags(b, left); else b.querySelectorAll(".tb").forEach((x) => x.remove());
     this._layValues(b);
   }
   // Values where the things stand in the plan (quick-values.js), only for a card that has chosen them: nothing is fetched or read for the others.
@@ -743,7 +748,7 @@ class SgQuickCard extends HTMLElement {
 
   _click(ev) {
     if (ev.target.classList && ev.target.classList.contains("ark")) return this._sheetAct("close");
-    const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", nextMode(this._visa(), this._temps())); } catch (e) {   } return this._zApply(); }
+    const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", nextMode(this._visa(), this._temps())); } catch (e) {   } this._zApply(); this._sig = ""; return this._draw(); }
     const vb = ev.target.closest && ev.target.closest("[data-vy]"); if (vb) { VY.remember(vb.dataset.vy); this._noPlan = this._gone = false; this._view = vb.dataset.vy; this._sig = ""; this._plan2 = false; this._photoOk = null; this._land = this._alt = this._altP = null; this._z = { s: 1, x: 0, y: 0 }; this._build(); this._draw(); focusBack(this.shadowRoot.querySelector(`[data-vy="${vb.dataset.vy}"]`)); return; }
     const val = ev.target.closest && ev.target.closest("[data-value]"); if (val) { const x = this._vals && this._vals.list.find((q) => q.key === val.dataset.value); if (x) this._open({ value: { ...x.sheet, key: x.key } }); return; }
     const zb = ev.target.closest && ev.target.closest("[data-zoom]"); if (zb) { if (blocked(zb)) return; const b = this.shadowRoot.querySelector(".bild"); return this._zoomBy(zb.dataset.zoom === "1" ? 1.6 : 1 / 1.6, b.clientWidth / 2, b.clientHeight / 2); }
@@ -819,6 +824,13 @@ class SgQuickCard extends HTMLElement {
   /** The home has neither pictures nor a drawing: there is nothing to show yet. */
   get empty() { return !!this._noPic && !this._L; }
   roomImage(lit) { const f = this._px + (lit ? "-kvall-pa" : "-kvall-av"); return this._room && this._fa && !this._noPic && hasPicture(this._sdNow, f) ? { fa: this._fa, src: this._base(f + "-960.webp") } : null; }
+  /** One room as it is lit now, by the same rules as in the picture of the house: { fa, src, lit }. src: the house with every lamp off. lit: { src, css } of the light in this room, or null. */
+  roomPicture(id) {
+    const off = this.roomImage(false), on = this.roomImage(true), r = off && this.rooms.find((x) => x.id === id), h = this._h; if (!off || !r || !h) return off;
+    const lit = (r.lights || []).filter((e) => LAMP_ITEM_ON(h.states[e])); if (!lit.length || !on) return { ...off, lit: null };
+    if (!r.mask) return { ...on, lit: null };   // pictures from before the rooms had masks
+    return { ...off, lit: { src: on.src, css: `opacity:${strengthOf(roomLevel(h, lit) || 100).toFixed(2)};${maskCss(h, inPicture(r), this._fa, this._base(r.mask))}` } };
+  }
   /** from: the element that opened it, which gets focus back. */
   openRoom(id, from) { this._open({ id }); if (from && this._opener) this._opener.el = from; }
   _sheetFocus(sel) { const ark = this.shadowRoot.querySelector(".ark"); if (ark && !ark.hidden) focusBack(sel && ark.querySelector(sel), ark.querySelector("[data-first]"), ark.querySelector("button")); }

@@ -4,8 +4,9 @@ import { planMode, bodyOf, inside } from "./planbuild.js";
 import { writePos } from "./placement.js";
 import { UP } from "./glb-house.js";
 import { listCard, say } from "./lang.js";
+import { ceilingOf, riseOf } from "./storey-heights.js";
 
-const floorOf = (plan, r) => { const b = bodyOf(plan, r); return (b.floor || 0) + (r.floor || 0) + (r.storey || 0) * (b.ceilHeight + 0.3); };
+const floorOf = (plan, r) => { const b = bodyOf(plan, r); return (b.floor || 0) + (r.floor || 0) + riseOf(b, r.storey || 0); };
 const roomOf = (plan, q) => {
   const here = plan.room.filter((r) => inside([q.x, q.z], r.p)); if (q.storey != null) return here.find((r) => r.storey === q.storey);
   return here.filter((r) => q.y == null || q.y > floorOf(plan, r) - 0.3).sort((a, b) => floorOf(plan, b) - floorOf(plan, a))[0] || here[0];
@@ -19,7 +20,7 @@ export function places(plan, from) {
   const { dx, dz } = planMode(plan), out = {};
   for (const q of from.list) {
     const r = roomOf(plan, q); if (!r) continue;
-    const low = floorOf(plan, r), top = low + (r.ceilHeight || bodyOf(plan, r).ceilHeight), y = q.y;
+    const low = floorOf(plan, r), top = low + (r.ceilHeight || ceilingOf(bodyOf(plan, r), r.storey)), y = q.y;
     out[q.ent] = writePos({ x: q.x + dx, z: q.z + dz, ...(y == null ? {} : { modeKey: y > top - 0.35 ? "roof" : y < low + 0.15 ? "floor" : "own", h: Math.min(top, Math.max(low, y)) }) });
   }
   return out;

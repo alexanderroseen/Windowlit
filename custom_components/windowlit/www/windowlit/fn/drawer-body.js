@@ -10,6 +10,8 @@ import { edgeChange } from "./drawer-edges.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 import { say } from "./lang.js";
 import { BREAK, WALL, isSloping, measures, usualSlope } from "./roof-form.js";
+import { ceilingOf, floorOf, normCeilings, riseOf, topCeiling, withCeiling } from "./storey-heights.js";
+import { nearestGround, plainName, planLevel } from "./storey-name.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -47,6 +49,7 @@ export const KR_CSS = `
   .rtsida input[type=range]{width:100%;padding:0}
   .rtpilar{display:flex;gap:6px}
   .rtdela{display:grid;gap:6px}
+  .rtvanh{display:grid;gap:6px;border:0;margin:0;padding:0;min-width:0}
 ` + OUTDOOR_CSS;
 
 export const krMethods = {
@@ -75,6 +78,28 @@ export const krMethods = {
     if (was.slope === usualSlope(was.form) && usualSlope(form) !== was.slope) this.krAssignRoof(k, "slope", usualSlope(form));
     if (form === "monoPitch" && was.form !== form && !was.slopeDir && k.id !== "k1" && box) this.krAssignRoof(k, "slopeDir", fallAway(box, this.plan.wallList.filter((w) => bodyOf(this.plan, w) !== k)));
   },
+  /** The ceiling over the top storey that has walls: the roof lies on it. */
+  krTop(k) { return topCeiling(this.krValues(k), this.krMin(k)); },
+  /** One field for each storey of a building, for a ceiling that is higher or lower than in the rest of it. */
+  krCeilings(k) {
+    const x = this.krValues(k), n = x.storeys || 1; if (n < 2) return "";
+    const name = (s) => (k.id === "k1" ? this.storeyName(s) : plainName(s));
+    return `<legend>${esc(say("Ceiling height on each floor (m)"))}</legend><p class="rthj" id="rtvh-${esc(k.id)}">${esc(say("An empty field is {n} m, as in the rest of the building.", { n: number(x.ceilHeight, 2) }))}</p>
+      <div class="rtpar">${Array.from({ length: n }, (_, s) => `<label for="rtvh-${esc(k.id)}-${s}">${esc(name(s))}<input id="rtvh-${esc(k.id)}-${s}" data-krf="storeyceil" data-storey="${s}" data-body="${esc(k.id)}" inputmode="decimal" value="${Number.isFinite(k.ceilings?.[s]) ? esc(number(k.ceilings[s], 2)) : ""}" placeholder="${esc(number(x.ceilHeight, 2))}" aria-describedby="rtvh-${esc(k.id)}" autocomplete="off"></label>`).join("")}</div>`;
+  },
+  /** The same fields for the house itself, under Floors. */
+  krStoreys(side) {
+    const by = side.querySelector('[data-rt="vankopia"]')?.closest(".rtrad"), k = this.plan.bodyList[0]; if (!by) return;
+    const n = this.krValues(k).storeys; if (k.ceilings?.length > n) { const left = normCeilings(k.ceilings, n); if (left) k.ceilings = left; else delete k.ceilings; }   // the top floor was taken away
+    let el = side.querySelector(".rtvanh.rthus"); if (!el) { el = document.createElement("fieldset"); el.className = "rtvanh rthus"; by.after(el); }
+    const html = this.krCeilings(k); el.hidden = !html; if (el._html !== html) el.innerHTML = el._html = html;
+  },
+  /** Another ceiling on storey s, null for that of the building. The floor at the ground stays where it is, so a basement gets deeper. Gives false when that is too deep. */
+  krCeiling(k, s, v) {
+    const x = this.krValues(k), all = Array.from({ length: x.storeys || 1 }, (_, i) => i), ground = nearestGround(all.map((i) => floorOf(x, i)), planLevel(this.plan));
+    const ceilings = withCeiling(k, s, v), next = { ...x, ceilings }, floor = s < ground ? r2(floorOf(x, ground) - riseOf(next, ground)) : k.floor || 0; if (floor < -3) return false;
+    this.before(); if (ceilings) k.ceilings = ceilings; else delete k.ceilings; k.floor = floor; return true;
+  },
   krMin(k) { return this.plan.wallList.filter((w) => bodyOf(this.plan, w) === k); },
   krDrawer(k) {
     const alla = this.krMin(k); if (!alla.length) return null;
@@ -92,7 +117,7 @@ export const krMethods = {
     if (mark && this.krLast !== v.id) this.kr = bodyOf(pl, mark).id;
     this.krLast = v ? v.id : null;
     if (!pl.bodyList.some((k) => k.id === this.kr)) this.kr = "k1";
-    const fok = this.k.shadowRoot.activeElement, fokSel = fok && side.contains(fok) && fok.closest(".rtkropp,.rttak,.rtute") ? (fok.id ? "#" + fok.id : fok.dataset.kr ? `[data-kr="${fok.dataset.kr}"]` : null) : null;
+    const fok = this.k.shadowRoot.activeElement, fokSel = fok && side.contains(fok) && fok.closest(".rtkropp,.rttak,.rtute,.rtvanh") ? (fok.id ? "#" + fok.id : fok.dataset.kr ? `[data-kr="${fok.dataset.kr}"]` : null) : null;
     const bld = side.querySelector(".rtkropp"); let roof = side.querySelector(".rttak");
     if (!roof) {
       const outdoor = document.createElement("div"); outdoor.className = "rtute"; roof = document.createElement("fieldset"); roof.className = "rttak";
@@ -102,8 +127,8 @@ export const krMethods = {
     this.outdoorTools(); outdoor.hidden = !plotMode;
     side.querySelector(".rtkr").hidden = lgh; roof.hidden = !roofMode;
     side.dataset.lage = this.krMode || ""; side.parentElement.dataset.lage = side.dataset.lage;
-    this.updSteps();
-    if (lgh) return;
+    this.updSteps(); this.krStoreys(side);
+    if (lgh) { if (fokSel) side.querySelector(fokSel)?.focus({ preventScroll: true }); return; }
     this.krConnect();
     this.krBuildPanel(bld);
     if (roofMode) this.krRoofPanel(roof);
@@ -112,14 +137,14 @@ export const krMethods = {
   },
   krBuildPanel(el) {
     const pl = this.plan, k = this.krActive(), x = this.krValues(k), several = pl.bodyList.length > 1;
-    const vh = x.ceilHeight + 0.3, g = x.floor || 0, gv = !g ? "0" : Math.abs(g + x.ceilHeight) < 0.01 ? "kallare" : Math.abs(g + vh / 2) < 0.01 ? "half" : "eget";
+    const vh = riseOf(x, 1), g = x.floor || 0, gv = !g ? "0" : Math.abs(g + ceilingOf(x, 0)) < 0.01 ? "kallare" : Math.abs(g + vh / 2) < 0.01 ? "half" : "eget";
     const fresh = this.krNew;
     { const s = el.parentElement.querySelector("summary"), n = several ? "Buildings" : "More buildings"; if (s && s.dataset.n !== n) { s.dataset.n = n; s.textContent = n; } }
     el.innerHTML = `<legend>${several ? "Buildings" : "More buildings"}</legend>${this.krRow(k)}
       ${several ? `<label for="rtkr">Drawing in<select id="rtkr">${pl.bodyList.map((q) => `<option value="${esc(q.id)}"${q === k ? " selected" : ""}>${esc(this.krName(q))}</option>`).join("")}</select></label>` : ""}
       ${k.id !== "k1" ? `<label for="rtkn">Name<input id="rtkn" data-krf="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(k.nameLabel || "")}" placeholder="${esc(this.krName({ ...k, nameLabel: "" }))}" autocomplete="off"></label>
       <div class="rtpar"><label for="rtkv">Floors<select id="rtkv" data-krf="storeys">${[1, 2, 3, 4].map((n) => `<option${n === x.storeys ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>` : ""}
+      <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>${x.storeys > 1 ? `<fieldset class="rtvanh">${this.krCeilings(k)}</fieldset>` : ""}` : ""}
       <div class="rtpar"><label for="rtkg">The floor is<select id="rtkg" data-krf="golvval">${FLOOR.map(([v, t]) => `<option value="${v}"${v === gv ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <label for="rtkm">Floor above ground (m)<input id="rtkm" data-krf="floor" inputmode="decimal" value="${esc(number(g, 2))}" autocomplete="off"></label></div>
       ${k.id !== "k1" ? `<button type="button" class="rtk" data-kr="away">${esc(say("Remove {a}", { a: this.krName(k).toLowerCase() }))}</button>` : ""}
@@ -179,18 +204,25 @@ export const krMethods = {
     if (f === "nameLabel") { this.before(); k.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); }
     else if (f === "storeys") {
       const n = Number(t.value); if (this.krMin(k).some((w) => w.storey >= n) || this.plan.room.some((r) => bodyOf(this.plan, r) === k && r.storey >= n)) return error("Remove the walls and rooms on that floor first.", String(x.storeys));
-      this.before(); this.krAssign(k, "storeys", n); this.updStorey();
+      this.before(); this.krAssign(k, "storeys", n); if (k.ceilings) { const left = normCeilings(k.ceilings, n); if (left) k.ceilings = left; else delete k.ceilings; } this.updStorey();
     } else if (f === "ceilHeight") { const n = num(t.value); if (!(n >= 2 && n <= 5)) return error("The ceiling height must be between 2 and 5 metres.", number(x.ceilHeight, 2)); this.before(); this.krAssign(k, "ceilHeight", n); }
+    else if (f === "storeyceil") {
+      const b = this.plan.bodyList.find((q) => q.id === t.dataset.body), s = Number(t.dataset.storey); if (!b) return true;
+      const own = b.ceilings?.[s] ?? null, n = String(t.value).trim() ? num(t.value) : null, was = own == null ? "" : number(own, 2); if (n === own) return true;
+      if (n != null && !(n >= 2 && n <= 5)) return error("The ceiling height must be between 2 and 5 metres.", was);
+      if (!this.krCeiling(b, s, n == null ? null : r2(n))) return error("The basement would be more than 3 metres below the ground.", was);
+      this.after(say("What stands on the floors goes with them when you save.")); return true;
+    }
     else if (f === "golvval") {
       if (t.value === "eget") { const i = this.dlg.querySelector("#rtkm"); if (i) i.focus(); return true; }
-      this.before(); k.floor = t.value === "kallare" ? r2(-x.ceilHeight) : t.value === "half" ? r2(-(x.ceilHeight + 0.3) / 2) : 0;
+      this.before(); k.floor = t.value === "kallare" ? r2(-ceilingOf(x, 0)) : t.value === "half" ? r2(-riseOf(x, 1) / 2) : 0;
     } else if (f === "floor") { const n = num(t.value); if (!(n >= -3 && n <= 3)) return error("The floor must be between −3 and 3 metres from the ground.", number(k.floor || 0, 2)); this.before(); k.floor = r2(n); }
     else if (f === "slope" || f === "lower" || f === "hip") { this.before(); this.krAssignRoof(k, f, Number(t.value)); }
     else if (f === "breakAt") { const n = num(t.value), [lo, hi] = BREAK.map((v) => v * 100); if (!(n >= lo && n <= hi)) return error(say("The height must be between {a} and {b} cm.", { a: lo, b: hi }), String(Math.round(measures(x.roof, this.krDrawer(k)).breakAt * 100))); this.before(); this.krAssignRoof(k, "breakAt", r2(n / 100)); }
     else if (f === "ridge" || f === "cover" || f === "colour") { this.before(); this.krAssignRoof(k, f, t.value); }
     else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("The eaves must be between 0 and 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
     else if (f === "knee") {
-      const n = num(t.value), top = Math.round(x.ceilHeight * 100), lo = WALL[0] * 100; if (!(n >= lo && n <= top)) return error(say("The height must be between {a} and {b} cm.", { a: lo, b: top }), String(Math.round(Math.min(x.roof.knee ?? 9, x.ceilHeight) * 100)));
+      const n = num(t.value), CH = this.krTop(k), top = Math.round(CH * 100), lo = WALL[0] * 100; if (!(n >= lo && n <= top)) return error(say("The height must be between {a} and {b} cm.", { a: lo, b: top }), String(Math.round(Math.min(x.roof.knee ?? 9, CH) * 100)));
       const { knee, ...roof } = x.roof; this.before(); if (n < top) this.krAssignRoof(k, "knee", r2(n / 100)); else k.roof = roof;
     }
     else if (f === "up") { const n = num(t.value); if (!(n >= 10 && n <= 200)) return error("The top of the roof must be between 10 and 200 cm above the ceiling.", String(Math.round((x.roof.up || 0.2) * 100))); this.before(); this.krAssignRoof(k, "up", r2(n / 100)); }

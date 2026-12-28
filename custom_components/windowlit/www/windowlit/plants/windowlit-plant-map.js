@@ -716,8 +716,9 @@ class SgVaxterKarta extends HTMLElement {
   /** A text of the care in the language of the home, with its months moved like the calendar. */
   _months(text, sk, field) {
     const t = this._tr(text);
-    if (!t || !this._K || t === text && !this._english) return t;   // a text without a translation is left as it was written
-    return this._K.monthsHere(t, field ? sk : { ...sk, stays: (sk.stays || []).includes(text) ? [t] : [] }, this._climate(), this._english ? "en" : this._L.lang(this._hass), field);
+    if (!t || !this._K) return t;
+    const dated = t === text && !this._english ? t : this._K.monthsHere(t, field ? sk : { ...sk, stays: (sk.stays || []).includes(text) ? [t] : [] }, this._climate(), this._english ? "en" : this._L.lang(this._hass), field);
+    return this._K.careUnits(this._hass, dated);
   }
   /** Which place the months are worked out for, and the way to move them for somebody who knows better. */
   _placeLine() {
@@ -749,7 +750,7 @@ class SgVaxterKarta extends HTMLElement {
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
-      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", this._K ? this._K.hardinessHere(this._hass, sk, this._climate()) : sk.zon)}${rad("Survives down to", this._K && this._K.lowestHere(this._hass, sk))}${rad("Fertilising", this._months(sk.gods, sk, "gods"))}${rad("Pruning", this._months(sk.beskar, sk, "beskar"))}${rad("Winter", this._months(sk.vinter, sk, "vinter"))}</dl>
+      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", this._K ? this._K.careUnits(this._hass, this._tr(sk.vatten)) : sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", this._K ? this._K.hardinessHere(this._hass, sk, this._climate()) : sk.zon)}${rad("Survives down to", this._K && this._K.lowestHere(this._hass, sk))}${rad("Fertilising", this._months(sk.gods, sk, "gods"))}${rad("Pruning", this._months(sk.beskar, sk, "beskar"))}${rad("Winter", this._months(sk.vinter, sk, "vinter"))}</dl>
         <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._months(x, sk)).join(" · ")) : "nothing special."}</p>
         ${this._placeLine()}`;
     } else if (this._sk) ut += `<p class="dim">${esc(this.say("Care tasks are missing for {a}.", { a: this._tr(v.type) || v.nameLabel }))}</p>`;

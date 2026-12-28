@@ -1,8 +1,9 @@
 // The car in the pictures of the house. A saved picture is kept all year and never has the car in it: it would stand there also when it is away.
 // So the car is a picture of its own, cut out where it stands, and is laid on top while the car is at home. The rule for where it stands is that of the 3D view.
 // A car that somebody has put out and connected to a tracker is the same: each one has a picture of its own. One that is not connected is part of the house.
-// One with two places (two-places.js) has a picture for each of them, and the one it stands in is shown.
-//   placesOf(k, box, drawn)              where a car can stand in this home: [{ at, group, room, place, choice, value }]. drawn: [{ id, ent, group, two }], those that are put out. two: { place, ent, when }
+// One with two places (two-places.js) has a picture for each of them, and the one it stands in is shown. So has a trailer, or anything else that a sensor says the place of. At most four things have
+// pictures of their own (looseThings in movable.js). For the others: a car with a tracker is in no picture, and what always stands somewhere is in the picture of the house, in its first place.
+//   placesOf(k, box, drawn)              where a car can stand in this home: [{ at, group, room, place, choice, value }]. drawn: [{ id, ent, group, two, thing }], those that are put out. two: { place, ent, when }. thing: not a car
 //   outline(painted, without, area)      where the car is in the picture, or null when it is not seen
 //   cutOut(having, without, body)        the car alone, with the shadow it throws
 //   carAt(h, cars, config)               the saved car that is there now, { at, cars } when there are several, or null
@@ -14,7 +15,7 @@ import { secondNow } from "./two-places.js";
 export function placesOf(k, box, drawn = []) {
   const E = (k._data || {}).entityList || {}, rooms = ((k._modelRefData || k._data || {}).room || []);
   const roomOf = (group) => { const b = box(group), r = roomAt(rooms, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, { y: b.min.y + 0.1 }); return (r && r.id) || ""; };
-  const put = drawn.map(({ id, ent, group, two }) => ({ at: two && two.place ? id + "-second" : id, group, room: roomOf(group), place: ent, choice: "", value: "", drawn: true, ...(two ? { two } : {}) }));
+  const put = drawn.map(({ id, ent, group, two, thing }) => ({ at: two && two.place ? id + "-second" : id, group, room: roomOf(group), place: ent, choice: "", value: "", drawn: true, ...(two ? { two } : {}), ...(thing ? { thing: true } : {}) }));
   if (!E.car_place) return put;   // nothing says whether the car of the house is at home: then it is not claimed to be
   return [...[["garage", k._carG], ["out", k._carU]].filter(([at, g]) => g && g.children.length && (at === "out" || (E.car_choice && E.car_garage_value))).map(([at, group]) => ({ at, group, room: roomOf(group), place: E.car_place, choice: E.car_choice || "", value: E.car_garage_value || "" })), ...put];
 }

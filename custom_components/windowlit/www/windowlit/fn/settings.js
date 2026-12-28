@@ -26,6 +26,7 @@ export const SETTINGS_CSS = `
   .sgin summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:600}
   .sgin summary::-webkit-details-marker{display:none}
   .sgin summary::before{content:"▸";width:1em;color:var(--sg-text-3)}
+  .sgin summary>small{margin-inline-start:auto;font-weight:400;font-size:var(--sg-fs-s);color:var(--sg-text-2);text-align:end}
   .sgin details[open]>summary::before{content:"▾"}
   .sgin summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
   .sgin .ovrad{margin:8px 0 0!important;flex-wrap:wrap}
@@ -35,6 +36,7 @@ export const SETTINGS_CSS = `
   .sgin dl{margin:8px 0 0} .sgin dt{font-weight:600;margin-top:6px} .sgin dd{margin:0;color:var(--sg-text-2)}
 ${WHO_CSS}`;
 import { esc } from "../overview.js";
+import { foldRow } from "./fold-row.js";
 import { drawList, listMain } from "./tool-list.js";
 
 const vxl = (a, nameLabel, turnedOn, b) => `<label class="fnrad"><input type="checkbox" role="switch" ${a}><span><span class="fnn">${nameLabel}</span><span class="fnpa" aria-hidden="true">${turnedOn}</span><span class="fnb">${b}</span></span></label>`;
@@ -87,7 +89,7 @@ export class Settings {
     d.innerHTML = ({ appearance: () => this.appearanceTab(), idle: () => this.idleTab(), home: () => `<div class="inhem" aria-live="polite"><p class="fnom">Searching your home …</p></div>`, people: () => this.peopleTab(), advanced: () => this.advancedTab(), fil: () => this.filHtml() }[tab] || (() => this.displayHtml()))();
     el.replaceChildren(d);
     const home = this.q(".inhem");
-    if (home) tryAgain("system-list", (x) => (x ? import("./system-list.js" + x) : import("./system-list.js")), { forever: true, alive: () => home.isConnected, say: () => { home.innerHTML = `<p class="fnom">The list could not be loaded. Trying again by itself.</p>`; } }).then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true) }).mount(home))
+    if (home) tryAgain("system-list", (x) => (x ? import("./system-list.js" + x) : import("./system-list.js")), { forever: true, alive: () => home.isConnected, say: () => { home.innerHTML = `<p class="fnom">The list could not be loaded. Trying again by itself.</p>`; } }).then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true), isOpen: this.isOpen }).mount(home))
       .catch((e) => { if (home.isConnected) console.error("sg-hus-3d: system-list.js", e); });
     const sel = this.q("#fnmal"); if (sel) sel.value = this.goal;
     const bl = this.q(".inbild"); if (bl && !this.borrow(this.k.shadowRoot.querySelector('.ovrad[data-fn="bildlage"]'), bl)) bl.remove();
@@ -139,7 +141,7 @@ export class Settings {
   }
   fnList() { const F = this.k._fn; return this.k._fnLib.FEATURES.filter((f) => (!f.admin || F.admin) && F.fits(f)); }
   tabFn(tab) { const ids = TAB_FN[tab] || []; return this.fnList().filter((f) => ids.includes(f.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
-  slopeDir(id, heading, inner) { return `<details class="fngrp" data-grp="${id}"${this.isOpen.has(id) ? " open" : ""}><summary>${heading}</summary>${inner}</details>`; }
+  slopeDir(id, heading, inner) { return foldRow(this.isOpen, id, heading, "", inner); }
   breakerField(legend, fs) { return fs.length ? `<fieldset><legend>${esc(legend)}</legend>${fs.map((f) => this.breaker(f)).join("")}</fieldset>` : ""; }
 
   displayHtml() {

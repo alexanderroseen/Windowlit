@@ -28,7 +28,7 @@ test('the plan has the same dots outside as the section: no name, no floor to ta
   const b = { clientWidth: 800, clientHeight: 600, getBoundingClientRect: () => ({ left: 0, top: 0 }), querySelectorAll: () => [] }, h = { states: { 'light.a': { state: 'on', attributes: {} }, 'light.b': { state: 'off', attributes: {} } } };
   const out = outsideDots([{ light: ['light.a'], at: [0.1, 0.2] }, { light: ['light.b'], at: [0.9, 0.2] }]), L = { room: [] }, ent = (s) => [...s.matchAll(/data-e="([^"]+)"/g)].map((m) => m[1]);
   const far = VY.layer(h, L, b, 1, null, 'landscape', out), near = VY.layer(h, L, b, 2, null, 'landscape', out);
-  assert.deepEqual(ent(far), ['light.a'], 'only the lit ones before zoom'); assert.deepEqual(ent(near), ['light.a', 'light.b']); assert.deepEqual(ent(SK.dots(h, out)), ent(near), 'the same lamps in both views');
+  assert.deepEqual(ent(far).sort(), ['light.a', 'light.b'], 'every lamp has a dot, lit or not'); assert.deepEqual(ent(near).sort(), ['light.a', 'light.b']); assert.deepEqual(ent(SK.dots(h, out)).sort(), ent(near).sort(), 'the same lamps in both views');
   assert.ok(!/class="lbl"/.test(near) && !/<polygon/.test(near)); assert.match(near, /cx="80" cy="120"/); assert.deepEqual(ent(VY.layer(h, L, b, 2, null, 'landscape')), []);
 });
 

@@ -33,6 +33,10 @@ A camera that can turn and has saved positions also has **Look here**. Choose it
 
 Only administrators see camera pictures in the 3D view. **Plan → Sensor plan → Camera coverage** shows what no camera sees.
 
+## When water leaks
+
+Place the main water shut-off from [the catalogue](FURNISH.md#add-something) where it is in your home. A leak alert then says which way to go to it, room by room. Nothing is turned off for you.
+
 ## Where a sensor is missing
 
 A washing machine without a leak sensor, a window that nobody watches, a bedroom without a thermometer: **Plan → Sensor plan** goes through your home and says what is missing. It is for administrators.

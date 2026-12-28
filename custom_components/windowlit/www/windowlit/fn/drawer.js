@@ -907,7 +907,7 @@ const designer = {
   /** One way in for everybody who already has something: the file decides which tool opens (file-kind.js). */
   haveHtml() {
     return `<fieldset class="rthar"><legend>I already have …</legend>
-          <p class="rthj" id="rtharh">A picture or a PDF of the floor plan, a drawing file (SVG or DXF), a home from Sweet Home 3D (.sh3d), the whole house as a 3D model (.glb or .obj) or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A picture, a PDF and a drawing file go on the floor that is shown.</p>
+          <p class="rthj" id="rtharh">A picture or a PDF of the floor plan, a drawing file (SVG or DXF), a home from Sweet Home 3D (.sh3d), a room scan (Polycam .glb or RoomPlan .usdz), the whole house as a 3D model (.glb or .obj) or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A picture, a PDF and a drawing file go on the floor that is shown.</p>
           <div class="rtrad"><button type="button" class="rtk" data-rt="have" aria-describedby="rtharh">Open what you have …</button><button type="button" class="rtk" data-rt="ulkort">Take a photo</button><input type="file" id="rthave" aria-label="Open what you have" hidden></div>
           <div class="rtshell">${this.shellHtml()}</div>
           <div class="rtsk"><p class="rthj">Can an AI assistant read your floor plan? Windowlit has instructions for it, and checks the drawing it writes.</p><div class="rtrad"><button type="button" class="rtk" data-rt="answer">A drawing from an assistant …</button></div></div></fieldset>`;

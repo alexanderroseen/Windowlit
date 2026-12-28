@@ -496,7 +496,7 @@ class SgHouse3d extends HTMLElement {
         <canvas tabindex="0" role="application" aria-roledescription="3D view" aria-label="The house in 3D. Loading."></canvas>
         <div class="topp">
           <div class="rad" role="group" aria-label="View">
-            <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Outside</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as 2D plan">2D</button>
+            <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Outside</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as plan" data-word="Plan (view)">Plan</button>
           </div>
           <button type="button" class="vxk" data-sg="plants" aria-pressed="false" hidden>Plants</button>
           <button type="button" class="vxf" data-sg="flytta-vaxter" aria-pressed="false" hidden>Move plants</button>
@@ -1335,6 +1335,7 @@ class SgHouse3d extends HTMLElement {
     this._cam.aspect = w / h;
     this._cam.fov = this._card.dataset.bildh === undefined ? (w / h < 1.1 ? 40 : 30) : softAngle(w / h);
     if (this._phoneView?.on()) this._cam.fov = this._phoneView.angle(w / h, this._cam.fov);
+    if (this._plan2d) this._cam.fov = this._plan2d.lens(this._cam.fov);
     this._cam.updateProjectionMatrix();
     if (this._composer) {
       this._composer.setPixelRatio(pr);
@@ -1391,6 +1392,11 @@ class SgHouse3d extends HTMLElement {
     this._wall.scale.y = 1 - (1 - WALL_INDOOR) * ease; this._wall.position.y = (this._wallBase || 0) * (1 - this._wall.scale.y);
     this._highVision(); if (this._shell) this._shell.step();
     this._poleVision();
+  }
+  /** What is connected goes down with the wall it hangs on (wall-follow.js). Without the file it stays where it is. */
+  _onWalls() {
+    if (this._wallFollow || !(this._e > 0)) { this._wallFollow?.frame(); return; } this._wallFollow = { frame() {}, drop: () => 0, still: (n, f) => f() };
+    import(new URL("./fn/wall-follow.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { this._wallFollow = new m.WallFollow(this); this._drawNow(); }).catch(() => {});
   }
   /** What hangs higher than a lowered wall is put away until the wall is up again. */
   _highVision() { if (this._high) this._high.visible = this._e < 0.5 || !!this._highShown; }
@@ -1732,6 +1738,7 @@ class SgHouse3d extends HTMLElement {
     if (!choice.light && tr && (tr.object.parent === this._carU || tr.object.parent === this._carG) && d.entityList?.car_place) return d.entityList.car_place;   // the car of the house file: its parts have no names
     const r = this._canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
     const known = [], row2 = (choice.radius || 24) ** 2, max = choice.max || Infinity;
+    const lower = (L) => (L && this._wallFollow ? this._wallFollow.drop(L.nameLabel) : 0);   // it is tapped where it is seen
     const tryOut = (x, y, z, ent) => {
       if (choice.light && !String(ent).startsWith("light.")) return;
       const v = new THREE.Vector3(x, y, z); if (v.distanceTo(this._cam.position) > max) return;
@@ -1741,7 +1748,7 @@ class SgHouse3d extends HTMLElement {
       if (dd < row2) known.push({ dd, v, ent });
     };
     for (const u of this._outdoor || []) {
-      const o = u.pts.position;
+      const o = u.pts.position.clone(); o.y += lower(u.item);
       if (choice.notSling && (u.pts.isPoints ? u.pts.geometry.attributes.position.count : u.pts.children.length) > 3) continue;
       if (u.pts.isPoints) {
         const a = u.pts.geometry.attributes.position.array;
@@ -1751,10 +1758,10 @@ class SgHouse3d extends HTMLElement {
     this._lampInit();
     for (const [ent, L] of [...this._lampM, ...this._lampFm, ...(this._thingFm || [])]) {
       const m0 = L.meshes[0], arm = (L.arm || [])[0];
-      if (arm && arm.m.visible) tryOut(arm.c.x + arm.m.position.x - arm.x0, arm.c.y + arm.m.position.y - arm.y0, arm.c.z + arm.m.position.z - arm.z0, ent);   // the fixture itself, also when its light falls elsewhere
+      if (arm && arm.m.visible) tryOut(arm.c.x + arm.m.position.x - arm.x0, arm.c.y + arm.m.position.y - arm.y0 + lower(L), arm.c.z + arm.m.position.z - arm.z0, ent);   // the fixture itself, also when its light falls elsewhere
       if (choice.light && L.outdoor) continue;
       if (!m0 || !m0.visible || (m0.parent && m0.parent.visible === false)) continue;
-      tryOut(L.c0.x + m0.position.x, L.c0.y + m0.position.y, L.c0.z + m0.position.z, ent);
+      tryOut(L.c0.x + m0.position.x, L.c0.y + m0.position.y + lower(L), L.c0.z + m0.position.z, ent);
     }
 
     known.sort((x, y) => x.dd - y.dd);
@@ -2631,7 +2638,9 @@ class SgHouse3d extends HTMLElement {
     }
     return this._objB;
   }
-  _itemsBox(n) {
+  /** Where it is in the home, also while it is drawn lower with its wall. */
+  _itemsBox(n) { return this._wallFollow ? this._wallFollow.still(n, () => this._itemsBoxNow(n)) : this._itemsBoxNow(n); }
+  _itemsBoxNow(n) {
     const ms = this._meshPerName[n];
     if (ms && ms.length) { const b = new THREE.Box3(); for (const m of ms) b.union(new THREE.Box3().setFromObject(m)); if (!b.isEmpty()) return b; }
     const b = this._objBox().get(n); return b ? b.clone() : null;
@@ -3017,7 +3026,7 @@ class SgHouse3d extends HTMLElement {
     if (v && this._touch) { if (!v.drag) v.drag = now; else if (now - v.drag > 250) { v.time += now - this._latest; v.frames++; } } else if (v) v.drag = 0;
     const dt = Math.min(100, now - (this._latest || now));
     this._latest = now;
-    let continued = false;
+    let continued = false; this._onWalls();
     if (this._anim) {
       const a = this._anim, k = clamp((now - a.t0) / ANIM_MS, 0, 1);
       this._e = a.from + (a.to - a.from) * k;
@@ -3048,7 +3057,8 @@ class SgHouse3d extends HTMLElement {
     if (this._controls.update()) continued = true;
     if (this._touch) continued = true;
     if (this._entPuls && this._fnShow && this._entGroup && this._entGroup.visible) continued = true;
-    const nr = clamp(this._cam.position.distanceTo(this._controls.target) / 10, this._whenMin || 0.2, 2.5);
+    this._plan2d?.frame();
+    const far = this._cam.position.distanceTo(this._controls.target), nr = this._plan2d?.near(far) ?? clamp(far / 10, this._whenMin || 0.2, 2.5);
     if (Math.abs(nr - this._cam.near) > 0.04 * this._cam.near) { this._cam.near = nr; this._cam.updateProjectionMatrix(); }
     this._zbScale(); this._lampScale(); this._entScale(); if (this._networkLayer) this._networkLayer.scale(); if (this._networkPanelModule) this._networkPanelModule.frame(); this._handSync(); this._multiSync();
     this._hiddenOnesBefore(); this._signRoom.frame();
@@ -3056,7 +3066,7 @@ class SgHouse3d extends HTMLElement {
     this._plantStrings?.frame(now);
     if (t && this._calm?.prepare()) return;   // without a time it is asked for at once: the size has just changed
     if (this._turnSize?.frame(now, !!this._touch && !this._rest, continued, this._sharpPr)) this._size();
-    if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
+    if (this._plan2d?.flat()) this._plan2d.floor.draw(); else if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
     this._calm?.drawn(now);
     if (this._fn) this._fn.instant(now);
     this._meter?.frame(this, now, dt > 0);

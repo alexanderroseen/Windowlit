@@ -7,7 +7,7 @@ Windowlit reads the sensors and meters you already have in Home Assistant.
 ## Temperature and air
 
 1. Give each thermometer the area of its room in Home Assistant.
-2. Open **Settings → Your home → Heating and climate** in the 3D card. Tick what heats the home, and check that the right thermometer is chosen for each room.
+2. Open **Settings → Your home → Heating and climate** in the 3D card. The row of each system says how it stands, and **Found: check it** means that it waits for your answer. Tick what heats the home, and check that the right thermometer is chosen for each room.
 3. Turn on **Indoor climate** if it is off (see [Features](../FEATURES.md)). The **Heat map** colours the floors by temperature and writes the figure in each room.
 
 ![The heat map: the floor of each room is coloured by its temperature, and the choice is in Layers](../images/heat-map.webp)

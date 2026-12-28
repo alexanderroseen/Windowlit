@@ -22,19 +22,25 @@ function kindOf(k, all, f) {
   return from && from.type;
 }
 /** The room a thing stands in, on its own floor, where it is drawn now. */
-function roomOf(k, id, f) {
+function positionOf(k, id, f) {
   const b = k._objBox().get(id), [x, y, z] = b ? [(b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2] : [f.x, f.y || 0, f.z];
-  return (Number.isFinite(x) && Number.isFinite(z) && k._roomAt(x, z, y + 0.1)) || null;
+  return { x, y, z, room: (Number.isFinite(x) && Number.isFinite(z) && k._roomAt(x, z, y + 0.1)) || null };
+}
+const roomOf = (k, id, f) => positionOf(k, id, f).room;
+
+/** Visible things of the requested kinds, including copies and local changes to the drawing. */
+export function placedThings(k, kinds) {
+  const all = furnished(k), out = [];
+  for (const [id, f] of Object.entries(all)) {
+    const type = f && !f.hidden && kindOf(k, all, f);
+    if (type && Object.hasOwn(kinds, type)) out.push({ id, type, nameLabel: f.nameLabel || "", ...positionOf(k, id, f) });
+  }
+  return out;
 }
 
 /** Every thing with water: { id, level, nameLabel, room }. room is null outdoors. */
 export function waterThings(k) {
-  const all = furnished(k), out = [];
-  for (const [id, f] of Object.entries(all)) {
-    const type = f && !f.hidden && kindOf(k, all, f); if (!type || !Object.hasOwn(WATER, type)) continue;
-    out.push({ id, level: WATER[type], nameLabel: f.nameLabel || "", room: roomOf(k, id, f) });
-  }
-  return out;
+  return placedThings(k, WATER).map(({ id, type, nameLabel, room }) => ({ id, level: WATER[type], nameLabel, room }));
 }
 
 /** The rooms with water, where a sensor helps most first: { room, level, wet, things }, and in each the most urgent thing first. */

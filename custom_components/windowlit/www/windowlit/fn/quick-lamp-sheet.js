@@ -97,6 +97,9 @@ export function maskCss(h, r, fa, url) {
   return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}`;
 }
 
+/** Has a lit lamp of the room a dot in the picture? Then that says that the room is lit. */
+export const hasLitDot = (h, r) => r.lights.filter((e) => isOn(h.states[e])).some((e) => lampsAt(h, e, (r.lamps || []).filter((l) => l && isAt(l.xy))).length > 0);
+
 /** A line round the lit rooms, amber with a dark one outside it, so that a weak light is told from none without the colour and on any floor. One layer for the whole picture. Two lit rooms on one
  *  open floor get one line round both: what falls inside a lit room is taken away. spots: lit lamps that have no dot and no room, as points. All of it as it lies in the picture. */
 export function litEdge(rooms, spots = []) {

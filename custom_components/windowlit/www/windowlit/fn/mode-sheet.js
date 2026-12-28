@@ -44,8 +44,7 @@ const CSS = `
   .sgkoll-anpl li span{flex:1 1 8em}
   .sgkoll-anpl .chip,.sgkoll-anp>.chip{min-height:44px;min-width:44px}
   
-  .sglan-inre[data-flik=mat] .ovrad[data-fn=planera] [data-act=draft],
-  .sglan-inre[data-flik=furnish] .ovrad[data-fn=planera] :is([data-act=mat],[data-act=rutnat]){display:none}
+  .sglan-inre[data-flik=mat] .ovrad[data-fn=planera] [data-act=draft],.sglan-inre[data-flik=rethink] .ovrad[data-fn=planera] [data-act=rutnat]{display:none}
   /* what is shown in the picture is said in the picture, on every screen: between the compass and the camera buttons, never on a row of its own */
   .sglager{display:flex;flex-wrap:wrap;gap:6px}
   .kort:not(.sgdator)>.ram>.sglager{position:absolute;left:8px;right:64px;bottom:8px;z-index:1;pointer-events:none}

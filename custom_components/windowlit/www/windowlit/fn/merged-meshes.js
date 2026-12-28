@@ -11,10 +11,10 @@ const REST_MS = 500, PLAIN = new Set(["position", "normal", "uv"]), hookless = T
 const paints = (t) => !!t.isMeshLambertMaterial;
 
 // Everything that can change how a part looks. It is compared before every frame, for every part: numbers only, no strings and no colour conversion.
-const look = ({ visible, parent, geometry, position: p, rotation: q, scale: s, material: t }) => ({ visible, parent, geometry, t, px: p.x, py: p.y, pz: p.z, qx: q.x, qy: q.y, qz: q.z, sx: s.x, sy: s.y, sz: s.z,
+const look = ({ userData, visible, parent, geometry, position: p, rotation: q, scale: s, material: t }) => ({ low: userData.lowered, visible, parent, geometry, t, px: p.x, py: p.y, pz: p.z, qx: q.x, qy: q.y, qz: q.z, sx: s.x, sy: s.y, sz: s.z,
   r: t.color.r, g: t.color.g, b: t.color.b, er: t.emissive?.r, eg: t.emissive?.g, eb: t.emissive?.b, ei: t.emissiveIntensity, o: t.opacity, map: t.map, pf: t.polygonOffsetFactor, cp: t.clippingPlanes });
 const same = (m, l) => {
-  const t = m.material; if (t !== l.t || m.visible !== l.visible || m.parent !== l.parent || m.geometry !== l.geometry) return false;
+  const t = m.material; if (t !== l.t || m.visible !== l.visible || m.parent !== l.parent || m.geometry !== l.geometry || m.userData.lowered !== l.low) return false;   // lowered: wall-follow.js
   const p = m.position; if (p.x !== l.px || p.y !== l.py || p.z !== l.pz) return false;
   const q = m.rotation; if (q.x !== l.qx || q.y !== l.qy || q.z !== l.qz) return false;
   const s = m.scale; if (s.x !== l.sx || s.y !== l.sy || s.z !== l.sz) return false;
@@ -56,7 +56,7 @@ export function collect(k) {
   const grp = new Map();
   for (const m of k._pickGoal) {
     if (!fits(m, panes) || users.get(m.material) > 1) continue;   // a shared material cannot be hidden for one of them
-    const t = m.material, cs = shadow.get(m) ?? m.castShadow, key = [OFTEN.exec(m.name)?.[1], m.parent.uuid, paints(t) ? t.surfaceHook && textureName(t.userData.nameLabel || "") : t.userData.nameLabel + t.color.getHex(), t.emissive ? t.emissive.getHex() : 0, t.emissiveIntensity, t.opacity, t.side, t.polygonOffset, t.polygonOffsetFactor, t.polygonOffsetUnits, cs, m.receiveShadow, m.renderOrder, t.faded?.tag].join("|");
+    const t = m.material, cs = shadow.get(m) ?? m.castShadow, key = [OFTEN.exec(m.name)?.[1], m.parent.uuid, paints(t) ? t.surfaceHook && textureName(t.userData.nameLabel || "") : t.userData.nameLabel + t.color.getHex(), t.emissive ? t.emissive.getHex() : 0, t.emissiveIntensity, t.opacity, t.side, t.polygonOffset, t.polygonOffsetFactor, t.polygonOffsetUnits, cs, m.receiveShadow, m.renderOrder, t.faded?.tag, !!t.clippingPlanes].join("|");
     (grp.get(key) || grp.set(key, []).get(key)).push(m);
   }
   const whole = (g) => { const l = grp.get(g.key); return !!l && l.length === g.it.length && g.it.every((it, i) => it.m === l[i] && !S.resolve.has(it)); };

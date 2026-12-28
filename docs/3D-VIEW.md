@@ -11,7 +11,7 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | Button | What it does |
 |---|---|
 | **Outside** / **Inside** | Shows the house from outside, or without its roof so that you see the rooms |
-| **2D** | The same home as a plan from above |
+| **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
 | **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture |
 | **Reset view** | Back to the start |
@@ -27,7 +27,7 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 
 ### On a phone
 
-The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **2D plan** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
+The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **Plan** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
 
 The panel starts folded away under its tabs. Tap **Control** or pull the tabs up to open it, and tap **Control** again to fold it away. The phone remembers what you chose. An alarm, and how many things need you, are shown all the same.
 
@@ -235,10 +235,11 @@ The tools are under **Plan** and need an administrator.
 | **Custom surfaces** | Tap a floor, a wall or a piece of furniture and give it a material, or a photo you take |
 | **Plant string lights** | [Plants](../PLANTS.md#plant-string-lights) |
 | **Try an extension** | A deck on the house, with its sizes and sun. The house is not changed |
-| **Measure** | The distance between two points. **Rethink** tries a new layout without changing the home |
+| **Measure** | The distance between two points, and how high it is |
+| **Rethink** | Tries a new layout without changing the home |
 | **Network** | [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md) |
 | **Sensor plan** | [Where a sensor is missing](SECURITY.md#where-a-sensor-is-missing) |
-| **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
+| **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. The five surest come first, and a button shows the others. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
 | **Automation → Choose a sensor and a light** | Tap a motion sensor, a door or a button in the house and then a light, or choose both in the lists. The editor in Home Assistant opens with it filled in, and nothing is saved before you save it there. Locks, alarms and garage doors cannot be chosen. Off from the start: turn on **Sensor and light → automation** under **Settings → Advanced** |
 | **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves |
 

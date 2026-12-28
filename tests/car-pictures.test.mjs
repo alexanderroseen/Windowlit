@@ -83,3 +83,63 @@ test('a car with two places in the pictures is where it is in 3D, for every answ
     }
   }
 });
+
+/* ---- a boat, a trailer and other things with two places ---- */
+const { looseThings, carsAway, withoutAway } = await load('movable.js'), { moveThings } = await load('two-places-draw.js'), DOOR = 'binary_sensor.boathouse';
+/** A thing of the type on the driveway of the villa, 8 m in front of its other place in the garage. */
+const thingAt = (f, type, more = {}, { ent = LIST, when = 'is:Garage', dx = 0 } = {}) => ({ type, nameLabel: type, x: f.x + dx, z: f.z + 8, y: f.y || 0, aimDir: f.aimDir || 0, m: TYPES[type].m.slice(), f: TYPES[type].f.slice(), second: { x: f.x + dx, z: f.z, y: f.y || 0, aimDir: f.aimDir || 0, ent, when }, ...more });
+const middle = (k, id) => { const b = new THREE.Box3(); for (const m of k._meshPerName[id]) b.expandByObject(m); return (b.min.z + b.max.z) / 2; };
+/** The painter gives each thing a colour for each place. */
+const inColours = (k, ids) => ids.flatMap((id) => { const first = middle(k, id) - (k._data.object.find((o) => o.n === id).at ? -8 : 0); return [[220, 40, 40], [40, 200, 40]].map((colour, n) => ({ name: `${id} ${n}`, colour, meshes: () => (+(Math.abs(middle(k, id) - first) > 4) === n ? k._meshPerName[id] : []) })); });
+test('a boat, a caravan, a trailer and a kayak with two places have a picture for each of them, whichever they stand in while they are drawn', async () => {
+  const e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], id = 'fm_thing001';
+  for (const [type, tracker] of [['boatOnTrailer', 'device_tracker.boat'], ['boatOnTrailer', ''], ['caravan', ''], ['utilityTrailer', ''], ['kayak', '']]) for (const now of ['Garage', 'Driveway']) {
+    const { k } = await home(e.d, { [id]: thingAt(f, type, tracker ? { entity: tracker } : {}) }), cars = inColours(k, [id]); k._hass.states = h({ [LIST]: now, ...(tracker ? { [tracker]: 'home' } : {}) }).states; moveThings(k, k._fmStorage); const stood = middle(k, id), text = `${type} ${tracker} ${now}`;
+    const p = (await pictures(W, THREE, k, cars)).house, C = p.room.cars; assert.deepEqual(C.map((c) => c.at).sort(), [id, id + '-second'], text); assert.deepEqual([...new Set(C.map((c) => c.place))], [tracker], text); assert.ok(C.every((c) => c.two.ent === LIST && !!c.thing === /Trailer$|kayak/.test(type.replace('boatOnTrailer', ''))), text);
+    for (const [at, want] of [[id, 'red'], [id + '-second', 'green']]) for (const kind of ['dag', 'kvall-av', 'kvall-pa']) assert.equal(colour(Object.entries(p.files).find(([n]) => n.includes(`-car-${at}-${kind}-96.`))[1]), want, `${text} ${at} ${kind}`);
+    assert.deepEqual(uncar(p), ['', ''], `${text}: the house without it`); assert.deepEqual(p.room.tracked, [[id, tracker, LIST, 'is:Garage'].filter(Boolean).join(' ')]); assert.ok(Math.abs(middle(k, id) - stood) < 0.01 && k._meshPerName[id].every((m) => m.visible), `${text}: back`);
+    const at = (place, more = {}) => Q.carAt(h({ [LIST]: place, ...(tracker ? { [tracker]: 'home' } : {}), ...more }), C)?.at; assert.equal(at('Garage'), id + '-second'); assert.equal(at('Driveway'), id); assert.equal(at('unavailable'), id, 'no answer: the first place'); assert.equal(at(undefined), id); assert.equal(at('Garage', { [GUEST]: 'on' }), id, 'guests see the first');
+    if (tracker) assert.equal(at('Garage', { [tracker]: 'not_home' }), undefined, 'the boat is at sea');
+  }
+});
+test('a trailer in the pictures is where it is in 3D, for every answer, for guests and after a restart', async () => {
+  const { default: movable } = await load('movable.js'), wait = () => new Promise((ok) => setTimeout(ok)), e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], id = 'fm_thing001';
+  for (const [type, ent, when] of [['utilityTrailer', DOOR, 'open'], ['utilityTrailer', LIST, 'is:Garage'], ['boatOnTrailer', DOOR, 'closed'], ['kayak', A, 'away']]) {
+    const { k } = await home(e.d, { [id]: thingAt(f, type, {}, { ent, when }) }), M = Object.assign(Object.create(movable), { k }), first = middle(k, id), put = R.carsPutOut(k), C = Q.placesOf(k, (g) => new THREE.Box3().setFromObject(g), put).map(({ group, ...c }) => JSON.parse(JSON.stringify(c))); put.forEach((c) => c.back()); assert.equal(C.length, 2);
+    for (const answer of ['on', 'off', 'open', 'home', 'not_home', 'Garage', 'Driveway', 'unknown', 'unavailable', undefined, 'on', 'Garage', 'not_home']) for (const who of [{}, { [GUEST]: 'on' }, { 'input_boolean.babysitter': 'on' }]) { const now = h({ [ent]: answer, ...who }); k._hass = now; M.update(); for (let i = 0; i < 4; i++) await wait(); assert.ok(k._meshPerName[id].every((m) => m.visible)); assert.equal(Q.carAt(now, C)?.at, Math.abs(middle(k, id) - first) < 1 ? id : id + '-second', JSON.stringify([type, ent, answer, who])); }
+  }
+});
+test('at most four things have pictures of their own, the cars first. A car more is in no picture, and a trailer more stands in its first place', async () => {
+  const e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], { entity: _, second: __, ...bare } = f, one = (n) => ({ ...bare, z: f.z + 8, x: f.x - 6 + n * 2.4, entity: 'device_tracker.c' + n }), own = (k) => looseThings(k).filter((c) => c.own).map((c) => c.id);
+  const many = { fm_trailer1: thingAt(f, 'utilityTrailer'), fm_boat0001: thingAt(f, 'boatOnTrailer', { entity: 'device_tracker.boat' }, { dx: 3 }), fm_car00001: one(0), fm_car00002: one(1), fm_kayak001: thingAt(f, 'kayak', {}, { dx: -3 }) }, { k } = await home(e.d, many); assert.deepEqual(own(k), ['fm_car00001', 'fm_car00002', 'fm_boat0001', 'fm_trailer1']);
+  k._data.entityList = { ...k._data.entityList, car_place: 'device_tracker.own' }; assert.deepEqual(own(k), ['fm_car00001', 'fm_car00002', 'fm_boat0001'], 'the car of the house is one of them'); delete k._data.entityList.car_place;
+  k._hass.states = h({ [LIST]: 'Garage' }).states; moveThings(k, k._fmStorage); const whole = ['fm_car00001', 'fm_car00002'].map((id) => ({ name: id, colour: [220, 40, 40], meshes: () => k._meshPerName[id] })), p = (await pictures(W, THREE, k, [...whole, ...inColours(k, ['fm_boat0001', 'fm_trailer1', 'fm_kayak001'])])).house; assert.deepEqual([...new Set(p.room.cars.map((c) => c.at.replace('-second', '')))].sort(), own(k).sort()); assert.ok(p.shown.every((s) => s.split(',').includes('fm_kayak001 0') && s.split(',').length < 3), 'in its first place in every picture'); assert.equal(k._data.object.find((o) => o.n === 'fm_kayak001').at, 1, 'and back where it stands');
+  const five = await home(e.d, Object.fromEntries([0, 1, 2, 3, 4].map((n) => ['fm_car0000' + n, one(n)]))), last = [0, 1, 2, 3, 4].map((n) => ({ name: String(n), colour: [220, 40, 40], meshes: () => five.k._meshPerName['fm_car0000' + n] })), q = (await pictures(W, THREE, five.k, last)).house; assert.equal(q.room.cars.length, 4); assert.ok(q.shown.every((s) => !s.includes('4') && s.length < 2), 'nobody knows if it is there'); assert.ok(five.k._meshPerName.fm_car00004.every((m) => m.visible)); assert.ok(q.room.tracked.some((s) => /fm_car00004 .* in the house$/.test(s)));
+});
+test('the plot and the rooms: a trailer stands in its first place there, and a car that can be away is left out as before', async () => {
+  const e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], { k } = await home(e.d, { fm_trailer1: thingAt(f, 'utilityTrailer'), fm_boat0001: thingAt(f, 'boatOnTrailer', {}, { dx: 3 }) }); k._hass.states = h({ [LIST]: 'Garage' }).states; moveThings(k, k._fmStorage);
+  const p = await pictures(W, THREE, k, inColours(k, ['fm_trailer1', 'fm_boat0001']), ['plot']); assert.equal(p.plot.room.cars, undefined); assert.ok(p.plot.shown.every((s) => s === 'fm_trailer1 0'), JSON.stringify([...new Set(p.plot.shown)])); assert.ok(['fm_trailer1', 'fm_boat0001'].every((id) => k._data.object.find((o) => o.n === id).at === 1));
+  const seen = []; await R.renderRooms(k, { room: async () => { seen.push([k._data.object.find((o) => o.n === 'fm_trailer1').at, k._meshPerName.fm_boat0001.some((m) => m.visible)]); return null; } }); assert.ok(seen.length && seen.every(([at, boat]) => at === 0 && !boat)); assert.equal(k._data.object.find((o) => o.n === 'fm_trailer1').at, 1);
+});
+test('a part of a thing that is not seen stays so in its pictures, and is as it was afterwards', async () => {
+  const e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], id = 'fm_bin00001', { k } = await home(e.d, { [id]: thingAt(f, 'utilityTrailer') }), l = k._meshPerName[id]; l[0].visible = false; const put = R.carsPutOut(k); for (const c of put) { c.group.visible = true; assert.deepEqual(l.map((m) => m.visible), l.map((_, i) => i > 0)); c.group.visible = false; assert.ok(l.every((m) => !m.visible)); } put.forEach((c) => c.back()); assert.deepEqual(l.map((m) => m.visible), l.map((_, i) => i > 0));
+});
+test('the pictures are not drawn again because something has moved to its other place, and a home without such things is what it was', async () => {
+  const A2 = await load('quick-auto.js'), e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], read = (k) => { k._readOut = async () => null; return A2.signature(k); };
+  for (const items of [{ fm_trailer1: thingAt(f, 'utilityTrailer') }, { fm_car00001: { ...f, second: { x: f.x, z: f.z + 8, y: 0, aimDir: 0, ent: LIST, when: 'is:Garage' } } }]) { const { k } = await home(e.d, items), a = await read(k); for (const now of ['Garage', 'Driveway', 'Garage']) { k._hass.states = h({ [LIST]: now }).states; assert.ok(moveThings(k, k._fmStorage)); assert.equal(await read(k), a, now); } }
+  const bare = await home(e.d, {}); assert.deepEqual(looseThings(bare.k), []); assert.deepEqual(R.carsPutOut(bare.k), []); const p = (await pictures(W, THREE, bare.k, [])).house; assert.ok(!('cars' in p.room) && !('tracked' in p.room)); assert.ok(!names(p).length);
+  const sofa = await home(e.d, { fm_trailer1: (({ second, ...x }) => x)(thingAt(f, 'utilityTrailer')) }); assert.deepEqual(looseThings(sofa.k), [], 'one place: part of the house');
+});
+test('a walk goes where a car that is away usually stands, and round one that is at home', async () => {
+  const V = await load('walk.js'), e = await example('villa-1-storey'), [id, f] = Object.entries(e.items)[0], { k } = await home(e.d, { [id]: { ...f, z: f.z + 8, entity: A } }), blocked = () => { const { N } = V.networkFor(withoutAway(k), V.limits(k._data), k._fmStorage); let n = 0; for (let x = f.x - 1; x < f.x + 1; x += 0.1) for (let z = f.z + 5.8; z < f.z + 10.2; z += 0.1) n += N.interlock[N.iz(z) * N.W + N.ix(x)]; return n; };
+  k._hass = h({ [A]: 'home' }); assert.equal(withoutAway(k), k._data, 'the same home when nothing is away'); const there = blocked(); assert.ok(there > 50, String(there)); k._hass = h({ [A]: 'unavailable' }); assert.equal(blocked(), there, 'it stands there in 3D too'); k._hass = h({ [A]: 'not_home' }); assert.ok(blocked() < there / 10, `${blocked()} of ${there}`);
+});
+test('a car that is away is no longer in the way: which ones are, is the same answer as in the pictures', async () => {
+  const e = await example('villa-1-storey'), [id, f] = Object.entries(e.items)[0], { k } = await home(e.d, { [id]: { ...f, entity: A } }); for (const s of ['home', 'not_home', 'work', 'unavailable', undefined]) { k._hass = h({ [A]: s }); const away = !Q.carAt(k._hass, [{ at: id, place: A, drawn: true }]); assert.deepEqual(carsAway(k), away ? [id] : [], String(s)); }
+  const lent = await home(e.d, { [id]: { ...f, entity: A, second: { x: f.x, z: f.z + 8, y: 0, aimDir: 0, ent: A, when: 'away' } } }); lent.k._hass = h({ [A]: 'not_home' }); assert.deepEqual(carsAway(lent.k), [], 'away is a place in the picture too');
+});
+test('the glow of a lamp is in the picture of the plan, as when the 3D card draws it live, and a sign is not', async () => {
+  const e = await example('villa-1-storey'), { k } = await home(e.d, {}), sprite = () => { const s = new THREE.Sprite(); s.position.set(3, 1, 3); k._scen.add(s); return s; }, halo = sprite(), sign = sprite(); k._glowL = [{ halo }];
+  const p = await pictures(W, THREE, k, [['halo', halo], ['sign', sign]].map(([name, s]) => ({ name, colour: [200, 200, 200], meshes: () => [s] })), ['plan', 'house']);
+  assert.ok(p.plan.shown.length && p.plan.shown.every((x) => x === 'halo'), p.plan.shown.join('|')); assert.ok(p.house.shown.every((x) => !x)); assert.ok(sign.visible && halo.visible, 'back as it was');
+});

@@ -43,7 +43,7 @@ const CSS = `
 
 // What More holds: which button it presses, the text, the picture, and whether it is a switch. Reset view is not here: it comes over the picture when there is something to reset. A button that is hidden on this screen (a child's, a guest's) is not in More either.
 export const ROWS = [
-  [".sgk", "Search", "search"], [".lgk", "Layers", "layer"], [".fnk", "Settings", "settings"], [".v2d", "2D plan", "mapData", "aria-pressed"], [".sgtck", "Buttons that move the view", "relocate", "aria-expanded"],
+  [".sgk", "Search", "search"], [".lgk", "Layers", "layer"], [".fnk", "Settings", "settings"], [".v2d", "Plan (view)", "mapData", "aria-pressed"], [".sgtck", "Buttons that move the view", "relocate", "aria-expanded"],
   [".angk", "Undo", "undo"],
 ];
 
@@ -122,7 +122,7 @@ export class PhoneView {
     for (const [q, text, picture, state] of ROWS) {
       const real = s.querySelector(q); if (!real || real.hidden) continue;
       const li = document.createElement("li"), b = document.createElement("button"), on = state && real.getAttribute(state) === "true"; b.type = "button"; b.dataset.key = q.slice(1);
-      b.innerHTML = `${icon(picture)}<span>${say(text)}</span>${state ? `<i>${say(on ? "On" : "Off")}</i>` : ""}`; if (state) b.setAttribute("aria-pressed", String(!!on));
+      b.innerHTML = `${icon(picture)}<span data-word="${text}">${say(text)}</span>${state ? `<i>${say(on ? "On" : "Off")}</i>` : ""}`; if (state) b.setAttribute("aria-pressed", String(!!on));
       b.addEventListener("click", () => this.go(real, q)); li.append(b); list.append(li);
     }
     el.replaceChildren(list);

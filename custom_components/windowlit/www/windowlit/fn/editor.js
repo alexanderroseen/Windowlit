@@ -70,6 +70,8 @@ export const house3dForm = () => formEl([
     "Bildkvalitet", "Picture quality", "Automatic adapts to the screen and lowers one step if the picture stutters.", "Automatic adapts to the screen and steps down if the picture stutters."],
   ["aspect", { text: {} }, "Proportioner", "Proportions", "Width/height on a wide screen. Empty = 16/10.", "Width/height on a wide screen. Empty = 16/10."],
   ["chips", { boolean: {} }, "Rumsknappar under bilden", "Room buttons below the picture", "Default: on.", "Default: on.", true],
+  ["lamp_dots", { boolean: {} }, "Lamps as dots", "Lamps as dots", "In the plan. A filled dot is a lamp that is on, a ring one that is off or not responding.", "In the plan. A filled dot is a lamp that is on, a ring one that is off or not responding.", true],
+  ["room_signs", { boolean: {} }, "Signs on the rooms (name and temperature)", "Signs on the rooms (name and temperature)", "In the plan.", "In the plan.", true],
   ["animera", { boolean: {} }, "Motion and transitions", "Motion and transitions", "Default: on. Off does the same as reduced motion.", "Default: on. Off does the same as reduced motion.", true],
   ["weather", { entity: { domain: "weather" } }, "Weather", "Weather", "Empty = the first weather entity.", "Empty = the first weather entity."],
   ["bus", { entity: { domain: "sensor" } }, "Bus departures", "Bus departures", "Empty = no bus.", "Empty = no bus."],

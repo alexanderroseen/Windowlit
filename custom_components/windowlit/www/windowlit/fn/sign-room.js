@@ -3,7 +3,7 @@ import { THREE, NEAR_SIGN, signsMade } from "../overview.js";
 // The signs with a text in the 3D picture do not lie on top of each other. The one that matters most stands where it belongs, the others move up, down or
 // aside in the picture; a value that finds no room is hidden until there is some, for example nearer by. Only the picture moves: the place in the house, and
 // what somebody has chosen to show (sign.visible), are left alone. The signs of the networks have a rule of their own in network-signs.js.
-const GAP = 3, BACK = 6;
+const GAP = 3, BACK = 6, READ = 30;   // READ: px, the sign of a robot or a pet with its two lines can be read from there
 /* Lowest first. What has only one sign, or moves, is never hidden; nor is a sign with userData.stays, such as the meter and what gives power. */
 const RANK = { robots: 0, pets: 0, outdoor: 1, bus: 2, indoor: 3, power: 4, sun: 5 }, STAYS = new Set(["robots", "pets", "outdoor", "bus", "sun"]);
 export const rankOf = (sort) => RANK[sort] ?? 4;
@@ -53,6 +53,7 @@ export class SignRoom {
       const away = clip.w <= 0 || clip.z > clip.w, m = (P[5] * H) / 2 / clip.w, small = (NEAR_SIGN.on || o.userData.small) && cam.isPerspectiveCamera ? Math.min(1, (NEAR_SIGN.most * H) / (size.y * m || 1)) : 1;
       const x = ((clip.x / clip.w + 1) / 2) * W, y = ((1 - clip.y / clip.w) / 2) * H, w = size.x * m * small, h = size.y * m * small;
       if (away || w < 2 || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
+      if (k._view2d && h < READ && (o.userData.sort === "robots" || o.userData.sort === "pets")) { o.material.visible = false; key += `|-${o.id}`; continue; }   // the whole home as a plan: the robot itself is seen, and what it does is told when it is pressed
       key += `|${o.id},${Math.round(x)},${Math.round(y)},${Math.round(w)}`;
       if (o.isSprite && o.userData.sort) list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: !!o.userData.stays || STAYS.has(o.userData.sort), spot: o.userData.spot });
       else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a machine at work, a leak, a mark for something wrong: these stay where they are
