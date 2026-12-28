@@ -2,6 +2,7 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+process.env.TZ = 'Europe/Stockholm';   // an example home that says no place follows the clock of the screen: here it is the one in Sweden, wherever the test is run
 globalThis.self ??= globalThis; globalThis.location ??= new URL('http://ha.example:8123/'); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), from = (f) => import(new URL(f, W).href);
 const { demoSource } = await from('datasource/demo.js'), D = await from('datasource/demo-units.js'), U = await from('fn/home-units.js'), { asNew } = await from('fn/old-words.js');
