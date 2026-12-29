@@ -19,6 +19,7 @@ import { icon } from "./icons.js";
 import { TIMES, ONLY_NAMES, onlyWas, onlyState, onlyOn, onlyOff, onlyKept } from "./quick-model.js";
 import { LAYOUTS, homeLayout } from "./home-layout.js";
 import { t, lang, loadLanguage } from "./lang.js";
+import { needText } from "./feature-needs.js";
 import { LOOKS } from "./themes.js";
 
 const GATES = ["garage", "door", "gate", "window"], UNDO_MS = 12e3, CHECK_MS = 500, OWN = "Your own cards";
@@ -30,11 +31,13 @@ export const LISTS = {
   temperatures: { title: "Temperatures", none: "Empty = the weather outdoors.", most: 3, filter: [{ domain: "weather" }, { domain: "climate" }, { domain: "sensor", device_class: "temperature" }], now: (h) => temperatures(h, {}).map((x) => `${x.label} ${x.value}`) },
   media: { title: "Speakers", none: "Empty = the speaker that is playing, and nothing when it is quiet.", filter: [{ domain: "media_player" }] },
   calendars: { title: "Calendars", none: "Empty = no calendar is shown, because guests can see a screen on the wall.", filter: [{ domain: "calendar" }] },
+  bins: { title: "Bin collection", none: "Empty = the collection of waste is not shown. Home shows it from a week before.", needs: "binCalendar", filter: [{ domain: "calendar" }] },
   scenes: { title: "Light scenes", none: "Empty = the two that are used the most, and the rest under More scenes. The first two chosen here get a button of their own.", filter: [{ domain: "scene" }], now: (h) => lightScenes(h, []).rest.map((x) => x.name) },
 };
-const PARTS = [["The home", ["locks", "openings", "persons", "fuse"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "layout", "theme", "look", "time", "dots", "signs", "far", "view3d"]]];
+const PARTS = [["The home", ["locks", "openings", "persons", "fuse"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Bins and parcels", ["bins", "parcels"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "layout", "theme", "look", "time", "dots", "signs", "far", "view3d"]]];
 const ONES = {
   camera: { title: "Camera on Home", none: "Empty = no camera is shown, because guests can see a screen on the wall.", filter: [{ domain: "camera" }] },
+  parcels: { title: "Parcels", none: "Empty = parcels are not shown.", needs: "parcels", filter: [{ domain: "sensor" }] },
   guest: { title: "Guest mode", none: "While it is on, locks, cameras, calendars, people and history are not shown. Alarms always are. It hides, it does not protect. Empty = the home's own switch for guests.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
   childGuard_entity: { title: "Babysitter mode", none: "The same, but whether the doors are locked is seen. Empty = the switch the 3D view follows.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
   doorbell: { title: "Doorbell", none: "When someone rings the camera is shown for a minute. Empty = nothing happens.", filter: [{ domain: "event" }, { domain: "binary_sensor" }, { domain: ["button", "input_button"] }] },
@@ -138,9 +141,11 @@ export class DashboardEditor extends HTMLElement {
   }
   nowLine(l) { return l && l.length ? el("p", { class: "help" }, this.T("Shown now: {a}", { a: l.slice(0, 6).join(", ") + (l.length > 6 ? ` … (${l.length})` : "") })) : null; }
 
+  /** What has to be in Home Assistant for it, as in the settings of the 3D view. */
+  needs(X) { return X.needs ? el("p", { class: "help" }, needText(this.h, X.needs)) : null; }
   many(k) {
     const L = LISTS[k], l = entries(this.c[k]), set = (v) => this.save(put(this.c, k, v));
-    return [el("h4", {}, this.T(L.title)), el("p", { class: "help" }, this.T(L.none)), l.length || !L.now ? null : this.nowLine(L.now(this.h)),
+    return [el("h4", {}, this.T(L.title)), el("p", { class: "help" }, this.T(L.none)), this.needs(L), l.length || !L.now ? null : this.nowLine(L.now(this.h)),
       this.form(k, this.T("Chosen here"), { entity: { multiple: true, reorder: true, filter: L.filter } }, () => entries(this.c[k]).map((x) => x.entity), (v) => set(pick(this.c[k], v || []))),
       L.most && l.length > L.most ? el("p", { role: "status" }, this.T("Only the first {n} are shown.", { n: L.most })) : null, ...this.names(k, l, (id, name) => set(rename(this.c[k], id, name)), () => this.c[k])];
   }
@@ -150,7 +155,7 @@ export class DashboardEditor extends HTMLElement {
   }
   one(k) {
     const O = ONES[k], x = entry(this.c[k]), keep = (e) => (k === "childGuard_entity" || k === "guest" ? e : k === "doorbell" ? { ...entry(this.c[k]), entity: e } : pick(this.c[k], [e])[0]);
-    return [el("h4", {}, this.T(O.title)), el("p", { class: "help" }, this.T(O.none)), this.form(k, this.T("Chosen here"), { entity: { filter: O.filter } }, () => idOf(this.c[k]) || undefined, (e) => this.save(put(this.c, k, e ? keep(e) : undefined))),
+    return [el("h4", {}, this.T(O.title)), el("p", { class: "help" }, this.T(O.none)), this.needs(O), this.form(k, this.T("Chosen here"), { entity: { filter: O.filter } }, () => idOf(this.c[k]) || undefined, (e) => this.save(put(this.c, k, e ? keep(e) : undefined))),
       ...(k === "guest" ? [this.guestLine()] : []),
       ...(k === "camera" && x ? this.names(k, [x], (id, name) => this.save(put(this.c, k, named(this.c[k], name))), () => this.c[k]) : []),
       ...(k === "doorbell" && x ? [this.form("doorbell camera", this.T("Camera at the door"), { entity: { filter: ONES.camera.filter } }, () => idOf(entry(this.c.doorbell)?.camera) || undefined, (e) => this.save(put(this.c, k, put(entry(this.c.doorbell), "camera", e)))), el("p", { class: "help" }, this.T("Empty = the camera on Home."))] : [])];

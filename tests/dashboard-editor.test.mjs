@@ -14,6 +14,9 @@ test('a name of its own comes and goes without leaving anything behind', () => {
 test('nothing chosen takes the setting away, and the settings it was given are never changed', () => {
   const c = Object.freeze({ type: 'x', bins: 'calendar.b', locks: ['lock.a'] }); assert.deepEqual(E.put(c, 'locks', []), { type: 'x', bins: 'calendar.b' }); assert.deepEqual(E.put(c, 'theme', 'light'), { ...c, theme: 'light' }); assert.ok(!('theme' in E.put({ theme: 'x' }, 'theme', '')));
 });
+test('the bins and the parcels are chosen in the settings', () => {
+  assert.deepEqual(E.LISTS.bins.filter, [{ domain: 'calendar' }]); assert.deepEqual(E.put({}, 'bins', E.pick([], ['calendar.b'])), { bins: ['calendar.b'] });
+});
 test('every list has a picker and says what empty means', () => {
   for (const [k, L] of Object.entries(E.LISTS)) { assert.ok(L.filter.length && L.filter.every((f) => f.domain), k); assert.match(L.none, /^Empty = /, k); }
 });
@@ -33,6 +36,11 @@ test('a home without a picture says so, and leads an administrator to where it i
   await bare({ ...home(), user: { is_admin: true } }, async (k) => { assert.match(k.text('.home .none'), /There is no picture of your home yet/); assert.ok(k.$('.home .house').querySelector('[data-make]')); assert.match(k.text('.home .state'), /Front door/, 'the rest of Home is there'); k.$('[data-make]').click(); assert.equal(location.pathname, '/windowlit'); });
   await bare({ ...home(), user: { is_admin: true } }, async (k) => { k.$('[data-make]').click(); assert.equal(location.pathname, '/my/3d'); }, { view3d: '/my/3d' });
   await bare({ ...home(), user: { is_admin: false } }, async (k) => { assert.match(k.text('.home .none'), /An administrator can make it/); assert.equal(k.$('[data-make]'), null); });
+});
+test('rooms that are a guess out of the areas say so, and an administrator is led to where the home is drawn', async () => {
+  Object.defineProperty(House.prototype, 'guess', { configurable: true, get: () => true });
+  try { for (const is_admin of [true, false]) { const h = { ...home(), user: { is_admin } }, k = await page(h); await k.next({ ...h }); assert.match(k.text('.home .hint'), /from your areas, not to scale/); assert.equal(k.$('.home .none'), null); assert.equal(!!k.$('[data-make]'), is_admin); if (is_admin) { k.$('[data-make]').click(); assert.equal(location.pathname, '/windowlit'); } clean(); } } finally { delete House.prototype.guess; }
+  const k = await page(home()); assert.equal(k.$('.home .hint'), null); clean();
 });
 test('Rooms and Lighting say the same at once instead of loading for ever', async () => {
   for (const id of ['rooms', 'lighting']) await bare({ ...home(), user: { is_admin: true } }, async (k) => { k.go(id); await ticks(300); const el = k._views[id].el; await k.next({ ...k._h }); assert.match(el.querySelector('.rooms-l').textContent, /There is no picture of your home yet/, id); assert.doesNotMatch(el.textContent, /Loading/, id); el.querySelector('.rooms-l').querySelector('[data-make]').click(); assert.equal(location.pathname, '/windowlit', id); });

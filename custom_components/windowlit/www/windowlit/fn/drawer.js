@@ -1,4 +1,4 @@
-import { areasByName, chooseArea } from "./room-areas.js";
+import { areasBefore, chooseArea, isByName, linkedPlan, mergeRooms, settleAreas } from "./room-areas.js";
 import { freeSpot } from "./drawer-numbers.js";
 import { isSv, say, why, byName, shortDate, hhmm } from "./lang.js";
 import { icon } from "./icons.js";
@@ -35,6 +35,7 @@ const METRES = { cell: 0.1, step: 1, lines: [0.1, 1, 5], scale: [1, 5], round: 1
 let GRID = METRES;
 const inSteps = (s) => (GRID === FEET ? s.replace("10 cm", "6″").replace("(with Shift 1 m)", "(with Shift 1′)") : s);
 const HIST = 100;
+const STILL_ON = { door: ["Door is still on: the next tap on a wall adds one more.", "Done with doors"], windowPane: ["Window is still on: the next tap on a wall adds one more.", "Done with windows"] };
 const TOOL_HINT = { wall: "Wall: drag from where the wall starts to where it ends, or tap the two points. The next wall continues from there. Finish the wall is at the bottom.", room: "Room: drag from one corner to the opposite one, or tap the corners one at a time and then the first one again. Sides without a wall get one.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a wall and the rooms beside it follow. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." };
 const deg = (g) => number(g, 2).replace(/[.,]?0+$/, (z) => (/[.,]/.test(z) ? "" : z)).replace(/([.,]\d)0$/, "$1");   // 90 and 4.4, not 90.00 and 4.40
 const turn = (g) => ((Math.round(g * 100) / 100) % 360 + 360) % 360;   // whole turns away, two decimals kept: a wall and a plot are seldom exactly straight
@@ -89,6 +90,7 @@ const CSS = `
   .rtlage{margin:0;font-size:var(--sg-fs);color:var(--sg-text-2)}.rtstatus:not(:empty)~.rtlage,.rtin[data-steg=room] .rtlage{display:none}
   .rtverk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:6px}.rtdlg .rtverk .rtk{padding:4px 2px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;line-height:1.2}
   .rtverk [data-vk=choose]{grid-column:span 2}
+  .rtvh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.rtvh .rthj{flex:1 1 9rem;margin:0}.rtvh .rtk{flex:0 1 auto}
   .rtsida,.rtrulla,.rtin,.rthuv{position:relative}   /* what is only for screen readers stays inside its own scroll area */
   .rtsida{overflow:auto;min-height:0;display:grid;gap:10px;align-content:start;scrollbar-gutter:stable;padding-inline-end:6px}
   .rtsida fieldset{border:0;border-radius:16px;background:var(--sg-yta-2,var(--sg-yta));margin:0;padding:10px 12px 12px;display:grid;gap:8px}
@@ -309,6 +311,7 @@ const designer = {
   },
   notify(t, error) {
     if (!this.statusEl) return;
+    if (this.linkNews && !error) { t = [t && say(t), this.linkNews].filter(Boolean).join(" "); this.linkNews = ""; }
     clearTimeout(this.stm); this.statusEl.textContent = t || ""; this.statusEl.classList.toggle("rtfel", !!error);
     if (t && !error) this.stm = setTimeout(() => { if (this.statusEl) this.statusEl.textContent = ""; }, 10000);
   },
@@ -316,7 +319,16 @@ const designer = {
     const h = this.k._hassLive || this.k._hass, a = (h && h.areas) || {};
     return Object.values(a).map((x) => ({ id: x.area_id, nameLabel: x.name || x.area_id })).filter((x) => x.id).sort((x, y) => byName(x.nameLabel, y.nameLabel));
   },
-  areaFound(r) { const h = this.k._hassLive || this.k._hass; return areasByName(this.plan, h && h.areas)[r.id]; },
+  homeAreas() { const h = this.k?._hassLive || this.k?._hass; return (h && h.areas) || {}; },
+  /** The area a room has: { id, by }. by: found by its name, not chosen. */
+  roomArea(r) { const q = linkedPlan(this.plan, this.homeAreas()).room.find((x) => x.id === r.id) || r; return { id: q.area_id || "", by: isByName(q) }; },
+  /** The areas that are found by name are saved with every change, in the same step of undo (room-areas.js). */
+  saveLinks() { const b = this.linksWere; this.linksWere = null; if (b) this.linkNews = this.linksSaid(settleAreas(this.plan, this.homeAreas(), b)); },
+  linksSaid(news) {
+    const area = (x) => (this.homeAreas()[x.area] || {}).name || x.area, name = (r) => r.nameLabel || say("The room"), own = news.filter((x) => x.sort !== "saved"), few = own.length < 4 ? own : own.filter((x) => x.sort === "taken").slice(0, 1), n = news.filter((x) => x.sort !== "taken" && !few.includes(x)).length;
+    return [...few.map((x) => (x.sort === "taken" ? say("The area is already linked to {a}. Choose one area per room.", { a: name(x.other) }) : say(x.sort === "kept" ? "{a} keeps the lights in the area {b}." : "{a} gets the lights in the area {b}.", { a: name(x.room), b: area(x) }))),
+      n ? say("Rooms linked to the area with the same name: {n}. They keep it when the name is changed.", { n }) : ""].filter(Boolean).join(" ");
+  },
   zoneAreaSelect(id, picked, label, attr) {
     const o = this.regions(), finns = !picked || o.some((x) => x.id === picked);
     return `<label for="${id}"><span class="rtlab">${esc(label)}</span><select id="${id}" ${attr}><option value="">No area</option>
@@ -338,14 +350,14 @@ const designer = {
     p.innerHTML = `${this.roomHead()}<div class="rtrulla">${L.length ? `<p class="rtom">The rooms in your drawing. Choose the area each room has in Home Assistant, so that its lights end up in the right room.</p>
       <ul class="rtrum">${L.map((r, i) => `<li><label for="rtn${i}"><span><span class="rtlab">Name</span>${(this.plan.storeys || 1) > 1 && (r.storey || 0) !== groundStorey(this.plan) ? ` <span class="rtstd">(${esc(this.storeyName(r.storey || 0, true))})</span>` : ""}</span>
           <input id="rtn${i}" data-mine="nameLabel" data-id="${esc(r.id)}" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
-        ${this.zoneAreaSelect("rto" + i, r.area_id || this.areaFound(r) || "", "Area in HA", `data-mine="area" data-id="${esc(r.id)}"`)}</li>`).join("")}</ul>` : `<p class="rtom">Your drawing has no rooms yet. Draw them in the step House, with the tool Room.</p>`}</div>
+        ${this.zoneAreaSelect("rto" + i, this.roomArea(r).id, "Area in HA", `data-mine="area" data-id="${esc(r.id)}"`)}</li>`).join("")}</ul>` : `<p class="rtom">Your drawing has no rooms yet. Draw them in the step House, with the tool Room.</p>`}</div>
       <div class="rtfot"><label class="rtrad" for="rtanvr"><input type="checkbox" id="rtanvr" data-hus="use"${this.want ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>
       <button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
   },
   roomListUpd() {   // after a change or an undo: the same fields, so that whoever is on the way to the next one gets there
     const p = this.dlg.querySelector("#rtp-rum"), L = [...p.querySelectorAll("[data-mine]")], R = this.plan.room; if (!this.mine) return;
     if (L.length !== 2 * R.length || L.some((x) => !R.some((r) => r.id === x.dataset.id))) { const a = this.k.shadowRoot.activeElement, rt = a && p.contains(a) && a.dataset.rt; this.drawRoom(true); const b = rt && p.querySelector(`[data-rt="${rt}"]`); if (b) b.focus(); return; }
-    for (const x of L) { const r = R.find((q) => q.id === x.dataset.id); x.value = x.dataset.mine === "area" ? r.area_id || this.areaFound(r) || "" : r.nameLabel; }
+    for (const x of L) { const r = R.find((q) => q.id === x.dataset.id); x.value = x.dataset.mine === "area" ? this.roomArea(r).id : r.nameLabel; }
     this.updTools();
   },
   drawRoom(same) {
@@ -401,13 +413,14 @@ const designer = {
     try {
       if (d.drawn) {
         const assign = (r) => { if (r.id in nameLabel) r.nameLabel = nameLabel[r.id]; if (r.id in zoneArea) chooseArea(r, zoneArea[r.id].to); };
-        await theShape(); const first = await this.fromFile(null);
-        let v = await k._others(PLAN_KEY, (w) => { const start = first && !w.wallList.length; if (start) w = JSON.parse(JSON.stringify(first)); for (const r of w.room) { assign(r); if (r.id in zoneArea && r.area_id) for (const q of w.room) if (q !== r && q.area_id === r.area_id) q.area_id = null; } if (start) return { write: normPlan(w) }; }, planForm);
-        v = k._plan = planForm(v);
+        await theShape(); const first = await this.fromFile(null), areas = this.homeAreas(); let news = [];
+        let v = await k._others(PLAN_KEY, (w) => { const start = first && !w.wallList.length; if (start) w = JSON.parse(JSON.stringify(first)); const were = areasBefore(w, areas); for (const r of w.room) { assign(r); if (r.id in zoneArea && r.area_id) for (const q of w.room) if (q !== r && q.area_id === r.area_id) q.area_id = null; } news = settleAreas(w, areas, were); if (start) return { write: normPlan(w) }; }, planForm);
+        v = k._plan = planForm(v); this.linkNews = this.linksSaid(news);
+        const now = new Map(v.room.map((r) => [r.id, r])), link = (r) => { const q = now.get(r.id); if (q) for (const f of ["area_id", "noArea", "areaByName"]) if (f in q) r[f] = q[f]; else delete r[f]; };
 
-        if (this.plan) { for (const r of this.plan.room) assign(r); const sp = JSON.parse(this.saved); for (const r of sp.room || []) assign(r); this.saved = JSON.stringify(sp); }
+        if (this.plan) { for (const r of this.plan.room) { assign(r); link(r); } const sp = JSON.parse(this.saved); for (const r of sp.room || []) { assign(r); link(r); } this.saved = JSON.stringify(sp); }
         d.regions = {};
-        v.room.forEach((r, i) => {
+        linkedPlan(v, areas).room.forEach((r, i) => {
           const nm = r.nameLabel || say("Room {n}", { n: i + 1 }), g = d.roomGroups.find((q) => q.id === r.id), rr = d.room.find((q) => q.id === r.id);
           if (g) g.nameLabel = nm; if (rr) rr.nameLabel = nm; if (r.area_id) d.regions[r.area_id] = r.id;
         });
@@ -454,7 +467,7 @@ const designer = {
 
   /** A house that came as a ready-made file with its drawing is drawn from there until a drawing of its own is saved. */
   async fromFile(p) { const file = this.k._data; return file?.drawing && !this.example() ? (await import("./house-changes.js")).startFrom(p, file) : p; },
-  cannon(p) { const d = this.drawingPart(p); return JSON.stringify(Object.assign(d, { room: d.room.map((r) => Object.assign({}, r, { nameLabel: 0, area_id: 0, noArea: 0 })) })); },
+  cannon(p) { const d = this.drawingPart(p); return JSON.stringify(Object.assign(d, { room: d.room.map(({ noArea, areaByName, ...r }) => Object.assign(r, { nameLabel: 0, area_id: 0, noArea: 0 })) })); },
   collisionAway() { this.other = null; if (this.collisionEl) { this.collisionEl.hidden = true; this.collisionEl.innerHTML = ""; } },
   collisionShow(now) {
     this.other = now; this.notify(""); this.collisionEl.hidden = false;
@@ -467,6 +480,11 @@ const designer = {
     this.after("The other screen's drawing is shown. Undo restores yours."); this.dlg.querySelector("#rth").focus();
   },
   drawingPart(p) { return { nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, groundLevel: p.groundLevel ?? null, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 }, shell: p.shell || null, trim: p.trim || null, kept: p.kept || null }; },
+  /** The drawing with nothing drawn in it. What says which home it is stays: its name, north, house or apartment, whether it is shown, and the picture that lies under the ground floor. */
+  emptied() {
+    const { nameLabel, use, north, building, underlay } = this.plan;
+    return this.drawingPart(normPlan({ nameLabel, use, north, building, underlay: (underlay || []).filter((u) => u.storey < 1) }));
+  },
   // Whether the drawing is shown is asked at the foot until it is. After that it is under File, and the drawing has the room.
   useHtml() { return `<label class="rtrad" for="rtanv"><input type="checkbox" id="rtanv" data-hus="use"${this.want ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>`; },
   drawDraw() {
@@ -494,7 +512,7 @@ const designer = {
         <label class="rtvanl" for="rtvan">Floors<select id="rtvan"></select></label>
         <div class="rtverk" role="group" aria-label="Drawing tools">
           <button type="button" class="rtk" data-vk="wall">Wall</button><button type="button" class="rtk" data-vk="room">Room</button><button type="button" class="rtk" data-vk="door">Door</button><button type="button" class="rtk" data-vk="windowPane">Window</button><button type="button" class="rtk" data-vk="choose"><span class="rtlang">Select and move</span><span class="rtkor">Select</span></button></div>
-        <p class="rthj" id="rtverkh" role="status"></p>
+        <div class="rtvh"><p class="rthj" id="rtverkh" role="status"></p><button type="button" class="rtk" data-rt="toolchoose" hidden></button></div>
         <label class="rtnul" for="rtnul" hidden>Length of the last wall (m)<input id="rtnul" inputmode="decimal" autocomplete="off"></label>
         <fieldset class="rtforslag" hidden><legend>Suggested rooms</legend></fieldset>
         <fieldset hidden class="rtcompare"></fieldset>
@@ -586,11 +604,17 @@ const designer = {
   updTools() {
     this.keepDraft();
     for (const b of this.dlg.querySelectorAll("[data-vk]")) b.setAttribute("aria-pressed", String(b.dataset.vk === this.tools));
-    const h = this.dlg.querySelector("#rtverkh"), ht = TOOL_HINT[this.tools] || ""; if (h && h.dataset.t !== ht) { h.dataset.t = ht; h.textContent = ht; }
+    this.updHint();
     const a = this.dlg.querySelector('[data-rt="undo"]'), g = this.dlg.querySelector('[data-rt="gorom"]');
     block(a, !this.canUndo()); block(g, !this.forward.length);
     const u = this.dlg.querySelector('#rtp-rum [data-rt="undo"]'), r = this.dlg.querySelector('#rtp-rum [data-rt="gorom"]');
     if (u && r && this.activeTab === "room") { block(u, !this.canUndo()); block(r, !(this.mine ? this.forward : this.fieldAgain).length); }
+  },
+  /** What the tool does. When a door or a window is chosen and its tool is still on, the next tap sets another one: that is said, with the way out beside it. */
+  updHint() {
+    const h = this.dlg.querySelector("#rtverkh"), b = this.dlg.querySelector('[data-rt="toolchoose"]'), on = this.selected && this.selected.type === "opening" && STILL_ON[this.tools], ht = on ? say(on[0]) : TOOL_HINT[this.tools] || "";
+    if (h && h.dataset.t !== ht) { h.dataset.t = ht; h.textContent = ht; }
+    if (b) { b.hidden = !on; if (on) b.textContent = say(on[1]); }
   },
   fieldsOnly() { return this.activeTab === "room" && !this.mine; },
   canUndo() { return this.fieldsOnly() ? this.fieldBack.length > 0 : !!(this.hist.length || this.chain || this.roomP); },
@@ -600,8 +624,8 @@ const designer = {
     this.updTools(); this.notify(back ? "Undone." : "Redone.");
   },
 
-  before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; },
-  restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
+  before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; this.linksWere = areasBefore(this.plan, this.homeAreas()); },
+  restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); this.linksWere = null; this.linkNews = ""; this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
   undo() {
     if (this.fieldsOnly()) return this.fieldStep(this.fieldBack, this.fieldAgain, true);
     if (this.roomP) {   // half drawn: the last corner, not the room before it
@@ -625,7 +649,7 @@ const designer = {
     if (lower) return say("A window can no longer go up through the floor above and was made lower. Undo brings it back.");
     return n ? say(n === 1 ? "A door or window no longer fits in its wall and was removed. Undo brings it back." : "{n} doors and windows no longer fit in their wall and were removed. Undo brings them back.", { n }) : "";
   },
-  after(t) { const sh = this.dlg.querySelector(".rtshell"); if (sh && !sh.firstChild !== !this.plan.shell) sh.innerHTML = this.shellHtml(); const lost = this.openingsFit(); if (lost) t = [t, lost].filter(Boolean).map((s) => say(s)).join(" "); this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) { clearTimeout(this.modeT); this.modeEl.textContent = ""; this.notify(t); } if (this.activeTab === "room") this.roomListUpd(); },
+  after(t) { this.saveLinks(); const sh = this.dlg.querySelector(".rtshell"); if (sh && !sh.firstChild !== !this.plan.shell) sh.innerHTML = this.shellHtml(); const lost = this.openingsFit(); if (lost) t = [t, lost].filter(Boolean).map((s) => say(s)).join(" "); this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) { clearTimeout(this.modeT); this.modeEl.textContent = ""; this.notify(t); } if (this.activeTab === "room") this.roomListUpd(); if (this.linkNews) queueMicrotask(() => { if (this.linkNews) this.notify(""); }); },
 
   tallySuggestion() {
     const room = this.rm(), indoor = (f) => room.some((r) => inside(middle(f), r.p) && inside(middle(r.p), f)), nk = (f) => this.storey + ":" + ytKey(f);
@@ -692,8 +716,8 @@ const designer = {
   toSelected() { const s = this.dlg.querySelector(".rtsida"); if (s) s.scrollTop = 0; },
   /** Links the room to an area. A room that only has a number gets the name of the area too. */
   linkArea(r, t) {
-    const pl = this.plan, other = t.value && pl.room.find((q) => q !== r && q.area_id === t.value);
-    if (other) { t.value = r.area_id || this.areaFound(r) || ""; t.setAttribute("aria-invalid", "true"); return this.notify(say("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || say("another room") }), true); }
+    const pl = this.plan, other = t.value && linkedPlan(pl, this.homeAreas()).room.find((q) => q.id !== r.id && q.area_id === t.value);
+    if (other) { t.value = this.roomArea(r).id; t.setAttribute("aria-invalid", "true"); return this.notify(say("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || say("another room") }), true); }
     t.removeAttribute("aria-invalid"); this.before(); chooseArea(r, t.value);
     const a = this.regions().find((x) => x.id === t.value), name = a && a.nameLabel.slice(0, LIMIT.nameLabel);
     if (name && onlyNumber(r.nameLabel) && !pl.room.some((q) => q !== r && q.nameLabel === name)) r.nameLabel = name;
@@ -762,14 +786,14 @@ const designer = {
   takeAway() {
     const v = this.selected; if (!v) return this.notify("Nothing is selected. Select a wall, a room, a door or a window first.");
     this.before();
-    if (v.type === "opening") { const o = this.plan.openings.find((x) => x.id === v.id), t = o ? this.openingText(o).split(":")[0] : say("The opening"); this.plan.openings = this.plan.openings.filter((x) => x.id !== v.id); this.selected = null; this.after(say("{a} removed.", { a: t })); }
+    if (v.type === "opening") { const o = this.plan.openings.find((x) => x.id === v.id), t = o ? this.openingName(o) : say("The opening"); this.plan.openings = this.plan.openings.filter((x) => x.id !== v.id); this.selected = null; this.after(say("{a} removed.", { a: t })); }
     else if (v.type === "wall") { const i = this.plan.wallList.findIndex((w) => w.id === v.id), n = this.plan.openings.filter((o) => o.wall === v.id).length; this.plan.wallList.splice(i, 1); this.plan.openings = this.plan.openings.filter((o) => o.wall !== v.id); this.selected = null; this.after(say(n > 1 ? "Wall {a} removed with {n} doors and windows." : n ? "Wall {a} removed with its door or window." : "Wall {a} removed.", { a: i + 1, n })); }
     else { const r = this.plan.room.find((q) => q.id === v.id); this.plan.room = this.plan.room.filter((q) => q.id !== v.id); this.selected = null; this.after(say("{a} removed.", { a: r ? r.nameLabel : say("The room") })); }
     if (this.cv) this.cv.focus();
   },
 
   drawSide() {
-    const f = this.dlg.querySelector(".rtval"); if (!f) return;
+    const f = this.dlg.querySelector(".rtval"); if (!f) return; this.updHint();
     const fok = this.k.shadowRoot.activeElement, fokId = fok && this.dlg.contains(fok) && fok.id && !fok.closest(".rtyta") ? fok.id : null;
     try { this.drawSide_(f); this.checkClearance(); this.comparePicture(); this.rvConnect(f); import("./measure-guide.js").then((m) => m.draw(this)); import("./multi-house.js").then((m) => m.draw(this)); } finally { const n = fokId && this.dlg.querySelector("#" + fokId); if (n && n !== this.k.shadowRoot.activeElement) n.focus({ preventScroll: true }); }
   },
@@ -816,7 +840,7 @@ const designer = {
       f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: r.nameLabel || say("room") }))}</legend>
         <label for="rtrn">Name<input id="rtrn" data-rv="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
         ${this.insideHtml(r)}
-        ${this.zoneAreaSelect("rtro", r.area_id || this.areaFound(r) || "", !r.area_id && this.areaFound(r) ? "Area in HA (linked by its name)" : "Area in HA", 'data-rv="area"')}
+        ${this.zoneAreaSelect("rtro", this.roomArea(r).id, this.roomArea(r).by ? "Area in HA (linked by its name)" : "Area in HA", 'data-rv="area"')}
         ${this._mat.matRoom(r, pl.room, !!this.floorPart)}
         <details class="rtlv"${this.fold("roommore", r.ceilHeight != null || !!r.floor || r.type === "balcony")}><summary>${esc(say("More about the room"))}</summary><div class="rtfas">
         <label for="rtrt">Type<select id="rtrt" data-rv="type"><option value="room"${r.type === "balcony" ? "" : " selected"}>Room</option><option value="balcony"${r.type === "balcony" ? " selected" : ""}>Balcony (outside, railing where there is no wall)</option></select></label>
@@ -950,12 +974,13 @@ const designer = {
       return;
     }
     if (a === "clear") {
-      if (!this.plan.plot && !["wallList", "room", "openings", "mark", "deck", "lines", "tree", "height", "beds"].some((x) => (this.plan[x] || []).length)) return this.notify("The drawing is already empty.");
-      if (!(await ask(this.k, { title: "Clear the drawing?", text: "All walls, rooms, doors, windows and the plot will be removed. You can undo until you close.", ja: "Clear the drawing", dangerous: true }))) return;
-      this.before(); this.plan.wallList = []; this.plan.room = []; this.plan.openings = []; delete this.plan.plot; this.plan.mark = []; this.plan.deck = []; this.plan.lines = []; this.plan.tree = []; this.plan.height = []; this.plan.beds = []; this.groundWas = null; this.selected = null; this.chain = null; this.roomP = null;
+      const fresh = this.emptied(), text = (p) => JSON.stringify(this.drawingPart(p)); if (text({ ...this.plan, ...fresh }) === text(this.plan)) return this.notify("The drawing is already empty.");
+      if (!(await ask(this.k, { title: "Clear the drawing?", text: "Everything drawn will be removed: walls, rooms, doors, windows, floors, other buildings, roof and plot. The name, north and the picture under the ground floor stay. You can undo until you close.", ja: "Clear the drawing", dangerous: true }))) return;
+      this.before(); Object.assign(this.plan, fresh); this.storey = 0; this.ulCancel(); this.groundWas = null; this.selected = null; this.chain = null; this.roomP = null; this.krPart = null;
       this.after("The drawing is cleared. Save to remove it in HA too.");
       return;
     }
+    if (a === "toolchoose") { this.chooseTools("choose"); const c = this.dlg.querySelector("[data-vk=choose]"); if (c) c.focus({ preventScroll: true }); return; }
     if (a === "save") return this.save(b);
     if (a === "krockspara") return this.save(b, true);
     if (a === "krockhamta") return this.collisionRetrieve();
@@ -1135,12 +1160,7 @@ const designer = {
       const fresh = await k._others(PLAN_KEY, (v) => {
       const iHA = this.cannon(v); if (iHA !== this.base && !(tail && this.other && iHA === this.cannon(this.other))) throw new Collision(v);
       if (first && !v.wallList.length) v = JSON.parse(JSON.stringify(first));   // the first change of a ready-made house
-      const before = JSON.parse(this.saved), haRoom = Object.fromEntries(v.room.map((r) => [r.id, r])), beforeRoom = Object.fromEntries((before.room || []).map((r) => [r.id, r]));
-      const part = this.drawingPart(pl);
-      part.room = pl.room.map((r) => {
-        const h = haRoom[r.id], f = beforeRoom[r.id]; if (!h || !f) return r;
-        return Object.assign({}, r, { nameLabel: r.nameLabel === f.nameLabel ? h.nameLabel : r.nameLabel, area_id: r.area_id === f.area_id ? h.area_id : r.area_id, noArea: r.noArea === f.noArea ? h.noArea : r.noArea });
-      });
+      const part = this.drawingPart(pl); part.room = mergeRooms(pl.room, JSON.parse(this.saved).room, v.room);
       beforeUl = v.underlay; before3d = v.use ? JSON.parse(JSON.stringify(v)) : null;
       const go = G && G.shifter(planForm(v), Object.assign({}, planForm(v), part)); if (go && v.items) v.items = { ...v.items, ...G.shiftItems(v.items, go, I.TYPES) };
       Object.assign(v, part, { use: want });
@@ -1299,7 +1319,7 @@ const designer = {
     const p = this.toV(sx, sy), L = this.lengthM(w), s = ((p[0] - w.a[0]) * (w.b[0] - w.a[0]) + (p[1] - w.a[1]) * (w.b[1] - w.a[1])) / L;
     const n = this.normOpening(Object.assign({}, o, { pos: avr(Math.max(0, Math.min(L, s))) }), w);
     if (n && !this.collision(n) && Math.abs(n.pos - o.pos) > 0.001) o.pos = n.pos;
-    this.cv.style.cursor = "grabbing"; this.draw(); this.modeKey(say("{a}: {b} m from the start of the wall.", { a: this.openingText(o).split(":")[0], b: m2(o.pos) }));
+    this.cv.style.cursor = "grabbing"; this.draw(); this.modeKey(say("{a}: {b} m from the start of the wall.", { a: this.openingName(o), b: m2(o.pos) }));
   },
   openingSk(o, w) {
     const L = this.lengthM(w), ux = (w.b[0] - w.a[0]) / L, uz = (w.b[1] - w.a[1]) / L, s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2;
@@ -1405,7 +1425,7 @@ const designer = {
       if (var_.opening && var_.move) {
         const o = this.plan.openings.find((q) => q.id === var_.opening);
         if (!o || Math.abs(o.pos - var_.openingStart) < 0.005) { this.hist.pop(); this.updTools(); this.drawSide(); this.draw(); return; }
-        this.after(""); this.modeKey(say("{a} moved to {b} m from the start of the wall.", { a: this.openingText(o).split(":")[0], b: m2(o.pos) }), true); return;
+        this.after(""); this.modeKey(say("{a} moved to {b} m from the start of the wall.", { a: this.openingName(o), b: m2(o.pos) }), true); return;
       }
       if (var_.move || e.type === "pointercancel") return;
       const from = latestPkt(this);
@@ -1522,6 +1542,8 @@ const designer = {
     }
     (this.suggestion || []).forEach((f, i) => { const [cx, cy] = this.toSk(middle(f)); label(say("Area {n} – room?", { n: i + 1 }), cx, cy, RF.green); });
     for (const d of this.sharing || []) d.surfaces.forEach((f, i) => { const [cx, cy] = this.toSk(middle(f)); const t = say("Part {n} – split?", { n: i + 1 }), wide = x.measureText(t).width + 6, at = freeSpot(taken, [0, 20, -20, 38, -38, 56, -56].map((y) => [cx, cy + y]), wide, 16, true); label(t, at[0], at[1], RF.green); });
+    const mine = selected && selected.type === "opening" && pl.openings.find((o) => o.id === selected.id);
+    if (mine) this.openingMeasures(x, mine, RF.current, (t, spots) => { const at = freeSpot(taken, spots, x.measureText(t).width + 6, 16, true); label(t, at[0], at[1], RF.current); });
     const mineFirst = (w) => (selected && selected.id === w.id ? Infinity : this.lengthM(w));
     for (const w of [...VG].sort((a, b) => mineFirst(b) - mineFirst(a))) {
       if (!(selected && selected.id === w.id) && v.s < 30) continue;
@@ -1621,7 +1643,7 @@ const krStubble = {
     }).catch((e) => { krCharging = null; console.error("sg-hus-3d: the buildings could not be loaded", e); });
   },
   krClick() { return false; }, krOthers() { return false; }, krPoint() { return false; }, drawKrGround() {},
-  openingText() { return "The opening"; }, openingPanel() {}, openingOthers() {}, openingDraw() {}, trimPanel() { return ""; }, trimOthers() {}, trimOne() {},
+  openingText() { return "The opening"; }, openingName() { return "The opening"; }, openingMeasures() {}, openingPanel() {}, openingOthers() {}, openingDraw() {}, trimPanel() { return ""; }, trimOthers() {}, trimOne() {},
 };
 let r3Charging = null;
 const r3Stubble = {

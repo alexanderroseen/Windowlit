@@ -56,3 +56,14 @@ test("lamps: the area of the device counts, a group is not drawn on top of its l
 test("an area nobody uses and that says nothing is left out, but can be chosen", () => {
   const A = areaRows(home([["Kitchen"], ["Virtual", null, 0]])); assert.deepEqual(A.rows.map((r) => r.floor), [0, null]);
 });
+
+const { drawingOfAreas } = await import(at + "quick-plan.js");
+test("a home nobody has drawn shows the rooms of its areas in the 2D card, marked as a guess", async () => {
+  const h = home(HOUSE, { g: 0, u: 1 }), before = JSON.stringify(h), p = await drawingOfAreas(h); assert.equal(p.guess, true); assert.equal(JSON.stringify(h), before, "nothing is changed");
+  assert.deepEqual(p.groups.map((g) => g.nameLabel).sort(), ["Bathroom", "Garage", "Hall", "Kitchen", "Living room", "Office"]); assert.ok(p.elsewhere.some((g) => g.nameLabel === "Bedroom"), "upstairs is still a part of the home");
+  const L = p.groups.find((g) => g.area_id === "living_room"); assert.equal(L.light.length, 5); assert.ok(p.groups.every((g) => g.pp[0].length >= 3));
+});
+test("floors are not needed, but two rooms and a lamp are", async () => {
+  assert.equal((await drawingOfAreas(home([["Kitchen"], ["Bedroom"]]))).groups.length, 2);
+  for (const h of [home([]), home([["Kitchen"]]), home([["Kitchen", null, 0], ["Bedroom", null, 0]]), home([["Kitchen"], ["Garden", null, 3]]), {}]) assert.equal(await drawingOfAreas(h), null);
+});

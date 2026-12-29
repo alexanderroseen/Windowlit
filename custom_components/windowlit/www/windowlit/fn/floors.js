@@ -9,13 +9,20 @@ import { groundAt } from "./ground-height.js";
 import { groundStorey, LEVEL, storeyFigure, storeyNames } from "./storey-name.js";
 
 const CSS = `
-  .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+  .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;pointer-events:none}
   .sgvn[hidden]{display:none}
   .sgvn button{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:56px;padding:4px 6px;
     border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:max(12px,var(--sg-fs-s));cursor:pointer;box-shadow:var(--sg-skugga-1)}
   .sgvn button[aria-pressed=true]{border:2px solid var(--sg-aktiv);font-weight:var(--sg-vikt-halv,600)}
   .sgvn button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sgvn svg{width:48px;height:36px;display:block}
+  /* The floors stand on each other as a small house: the roof on top, a line for the ground, and a cellar under it. */
+  .kort .ram .sgvn button.vn{border-radius:0}.sgvn .vn+.vn{margin-top:-1px}
+  .sgvn .vn[aria-pressed=true],.sgvn .vn:focus-visible{z-index:1}
+  .sgvn .tk{pointer-events:none;width:0;min-width:calc(100% + 10px);height:18px;margin:0 -5px -1px}
+  .sgvn .tk path{fill:var(--sg-yta-panel);stroke:var(--sg-kant)}
+  .sgvn .mark{flex:none;height:4px;margin:0 -7px;border-radius:2px;background:var(--sg-text-2);box-shadow:0 0 0 1px var(--sg-yta-panel);z-index:2}
+  .sgvn .isar,.sgvn .alla{margin-top:6px}
   .sgvn svg path{fill:var(--sg-yta-2,transparent);stroke:var(--sg-text-2);stroke-width:1.5;vector-effect:non-scaling-stroke}
   .sgvn button[aria-pressed=true] svg path{stroke:var(--sg-aktiv)}
   .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning);border:2px solid var(--sg-yta-panel)}
@@ -26,21 +33,17 @@ const CSS = `
   .sgvn .isar span{max-width:72px;line-height:1.15}
   .sgvn .nr{display:none}
   /* A narrow card: one slim column of figures, so that the house and its lamps are seen beside it. The names are still read aloud. */
-  .kort.smal .sgvn{gap:0;border-radius:var(--sg-r-m,10px);box-shadow:var(--sg-skugga-1)}
-  .kort.smal .sgvn button{justify-content:center;min-width:44px;min-height:44px;padding:4px;border-radius:0;box-shadow:none}
-  .kort.smal .sgvn button+button{margin-top:-1px}
-  .kort.smal .sgvn button:first-child{border-top-left-radius:var(--sg-r-m,10px);border-top-right-radius:var(--sg-r-m,10px)}
-  .kort.smal .sgvn button:last-child{border-bottom-left-radius:var(--sg-r-m,10px);border-bottom-right-radius:var(--sg-r-m,10px)}
-  .kort.smal .sgvn button[aria-pressed=true],.kort.smal .sgvn button:focus-visible{z-index:1}
+  .kort.smal .sgvn button{justify-content:center;min-width:44px;min-height:44px;padding:4px}
   .kort.smal .sgvn button>span:not(.pr),.kort.smal .sgvn button[data-v]:not(.isar):not(.alla) svg{display:none}
   .kort.smal .sgvn .nr{display:block;font-size:max(17px,calc(var(--sg-fs-s) * 1.3));line-height:1}
-  .kort.smal .sgvn svg{width:26px;height:22px}
-  .kort.smal .sgvn .alla{margin-bottom:-43px}   /* comes and goes below the others: the button under the finger stays where it is */
+  .kort.smal .sgvn button svg{width:26px;height:22px}.kort.smal .sgvn .tk{height:14px}.kort.smal .sgvn{margin-top:-10px}.kort.smal .sgvn :is(.isar,.alla){margin-top:0}
+  .kort.smal .sgvn .alla{margin-bottom:-44px}   /* comes and goes below the others: the button under the finger stays where it is */
   .sgva{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .sgva span{position:absolute;left:0;top:0;visibility:hidden;padding:3px 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:max(13px,var(--sg-fs-s));font-weight:var(--sg-vikt-halv,600)}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
 
 const WINDOW = /^(fonster_|glas_karm_|vagg_foder_)/;   // the upper part of a window through two storeys goes away with the roof, but it is a part of the floor it reaches (tall-build.js)
+const GABLE = `<svg class="tk" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 19.5 50 1 99 19.5Z"/></svg>`, GROUND_LINE = `<i class="mark" aria-hidden="true"></i>`;
 const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
 const HOUSE = `<svg class="hus" viewBox="0 0 48 36" aria-hidden="true"><path d="M6 18 24 3 42 18"/><path d="M11 15V33H37V15"/></svg>`;
 const ROOMS = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 2H19V14H3Z"/><path d="M27 2H45V14H27Z"/><path d="M3 22H25V34H3Z"/><path d="M33 22H45V34H33Z"/></svg>`;
@@ -111,11 +114,12 @@ export class Storeys {
     if (!v) { if (this.selected >= 0) this.choose(-1); if (!(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors
     if (v && this.toGround(v)) return;
     const H = (this.open = this.events(h)), name = storeyNames(this.k._data, h || this.k._hass);
-    let s = "";
+    const house = v && !(this.k._isLgh && this.k._isLgh());   // a flat on two floors has neither roof nor ground of its own
+    let s = house ? GABLE : "";
     for (let i = v ? v.n - 1 : -1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = name(i);
-      s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
-        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
+      s += `<button type="button" class="vn" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
+        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
     }
     if (v) s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart && !this.apart.storeyOnly}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
     if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!this.apart?.storeyOnly}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;

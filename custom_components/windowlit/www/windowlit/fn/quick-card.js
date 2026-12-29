@@ -21,7 +21,7 @@ import { OUTSIDE, outsideLayers, outsideDots, outsideSpots } from "./quick-outsi
 import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
 import { edgeColours, edgeFade } from "./quick-edge.js";
-import { CSS as MODE_CSS, HOUSE_MODES, pressed, roomDim, showDim, dragRoom, holdRoom, markAria, modeAria, modeKey, modeSigns, clearSigns } from "./house-mode.js";
+import { CSS as MODE_CSS, HOUSE_MODES, pressed, roomDim, showDim, dragRoom, holdRoom, markAria, modeAria, modeKey, modeSigns, clearSigns, bulbSize } from "./house-mode.js";
 import { Changes, of, classed, any, structure, named, inArea } from "./quick-changes.js";
 import { Gather } from "./gather.js";
 import { quietOf } from "./quiet-sensors.js";
@@ -98,6 +98,9 @@ const CSS = `
   .wx-frost{left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--sg-wx-glans,rgba(255,255,255,.28)))}.wx-mane{width:26px;height:26px;top:10px;right:12px}
   .s-weather:empty{display:none}.wx-rad{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:var(--sg-vikt-halv)}.wx-rad .sg-i{color:var(--sg-text-3)}
   .ark{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,calc(.55*var(--veil,1)));cursor:pointer}@media (pointer:coarse){.ark .panel{position:relative}.ark .panel::before{content:"";position:absolute;z-index:3;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none}}${rise(".ark:not([hidden]) .panel")}.ark .panel{width:100%;max-height:100%;overflow:auto;box-sizing:border-box;padding:12px 16px 16px;cursor:auto;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4)}@media (prefers-reduced-motion:no-preference){.ark .panel{animation:sg-ark .18s ease-out}}@keyframes sg-ark{from{transform:translateY(24px);opacity:0}}.ark button{display:inline-flex;align-items:center;gap:8px}.ark button.prim{background:var(--sg-handling);color:var(--sg-handling-text);border-color:var(--sg-handling);font-weight:var(--sg-vikt-halv)}.ark .topp button.stang{margin-left:auto}.ark .lyft img{filter:var(--sg-lyft,none)}
+  /* While a finger drags the light of a lamp only its row is left, so that the light is seen in the house. The sheet with the room's own picture shows it there. */
+  .ark:not(.rs):has(li.drag),.ark:not(.rs):has(li.drag) .panel{background:none;border-color:transparent;box-shadow:none}.ark:not(.rs):has(li.drag) .panel *,.ark:not(.rs):has(li.drag) .panel::before{visibility:hidden}.ark:not(.rs) .panel li.drag,.ark:not(.rs):has(li.drag) .panel li.drag *{visibility:visible}
+  :host([data-guess]) .vy{display:none}
   .ark[hidden]{display:none}.ark h3{margin:0;font:var(--sg-vikt-fet,600) var(--sg-fs-l,1.25rem)/1.2 var(--sg-typ-text)}
   .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
   .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
@@ -411,7 +414,7 @@ class SgQuickCard extends HTMLElement {
   _drawing(base) {
     if (!this._h || !this._h.callWS) { this._drawingWait = base; return; }
     this._drawingWait = null;
-    (this._drawingP ||= import("./quick-plan.js").then((m) => m.readDrawingOfPlan(this._h)).catch(() => null)).then((p) => { if (this._base !== base) return; if (p) { this._plan = p; this._about(); } else this._withoutImage(); });
+    (this._drawingP ||= import("./quick-plan.js").then(async (m) => (await m.readDrawingOfPlan(this._h)) || m.drawingOfAreas(this._h)).catch(() => null)).then((p) => { if (this._base !== base) return; if (p) { this._plan = p; this._about(); } else this._withoutImage(); });
   }
   _withoutImage() { const b = this.shadowRoot.querySelector(".bild"); if (b) b.classList.add("utan"); this._noPic = true; this._about(); }
   getCardSize() { return 6; }
@@ -534,7 +537,7 @@ class SgQuickCard extends HTMLElement {
     if (stat.some((s) => s.people && s.people.length)) mount(sr, () => this._h);
     if (ul) morph(ul, (sum != null && stat.length ? `<li class="ok sum">${icon(...levelIcon({ level: "ok" }, h))}<span>${esc(sum)} ${picturesHtml(h, stat.flatMap((s) => s.people || []), { size: 28 })}</span></li>` : stat.map((s) => { const wb = warnable(s), tag = wb ? `button type="button" class="sb" data-warn="${esc(s.id)}"` : "span"; return `<li class="${s.level}${rank(s) < 2 ? " big" : ""}">${icon(...levelIcon(s, h))}
       <${tag}><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.people ? picturesHtml(h, s.people, { size: 28 }) : ""}${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</${wb ? "button" : "span"}></li>`; }).join(""))
-      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Create it in the 3D view")}</button>` : ""}</span></li>` : ""));
+      + (noPic || this.guess ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Create it in the 3D view")}</button>` : ""}</span></li>` : ""));
     const focus = fok(sr);
     const tiles = (list, ms, zone) => list.map((x, i) => {
       if (!vis([x]).length) return "";
@@ -574,7 +577,7 @@ class SgQuickCard extends HTMLElement {
     this._tags(b);
     back(svg, focus);
     this._overlay(L); this._layValues(b);
-    const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "The picture is older than the model – showing the plan. Update it in the 3D card's Settings → Screen. ") : "") + t(H, "The plan is drawn from the house model. ") + t(H, LJ);
+    const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "The picture is older than the model – showing the plan. Update it in the 3D card's Settings → Screen. ") : "") + t(H, this.guess ? "The rooms are drawn from your areas in Home Assistant, not to scale. " : "The plan is drawn from the house model. ") + t(H, LJ);
   }
 
   /** Is the picture there, and loaded? Not every home has one with snow, and the plan got its own later than the house: the one that is shown stays until the other is ready, and stays when there is none. */
@@ -585,6 +588,7 @@ class SgQuickCard extends HTMLElement {
   }
 
   _drawImage(L) {
+    this.toggleAttribute("data-guess", this.guess);
     if (this._plan) { this._L = L; return this._drawPlan(L); }
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => imageSources(base, f), g = b.querySelector("img.grund");
@@ -637,7 +641,7 @@ class SgQuickCard extends HTMLElement {
   _skLayer(b, L, outside) {
     const el = b.querySelector(".skpl"); if (!el || !this._h) return;
     if (!el._bound) { el._bound = 1; el.style.pointerEvents = "none"; VY.bindPlan(el, { toggle: (e) => this._lampAct(e), room: (id) => id !== OUTSIDE && this._open({ id }), cam: () => {} }); }
-    const html = VY.layer(this._h, L, b, this._z ? this._z.s : 1, ...VY.northOf(this._land, this._alt, /portrait/.test(this._p), !this._sdNow && this._pj), outside, { ...this._under, temps: this._temps() && !this._hm && this._visa() !== "none", dots: !this._noDots(), signs: !this._hm && !this._m.image.hide.includes("room_signs") }); if (el._h !== html) { morph(el, html); el._h = html; }
+    const html = VY.layer(this._h, L, b, this._z ? this._z.s : 1, ...VY.northOf(this._land, this._alt, /portrait/.test(this._p), !this._sdNow && this._pj), outside, { ...this._under, temps: this._temps() && !this._hm && this._visa() !== "none", dots: !this._noDots(), bulbs: this._hm === "lights" && zoomedIn(this._z) ? bulbSize(this._z.s) : 0, signs: !this._hm && !this._m.image.hide.includes("room_signs") }); if (el._h !== html) { morph(el, html); el._h = html; }
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
@@ -897,6 +901,8 @@ class SgQuickCard extends HTMLElement {
   }
   /** The home has neither pictures nor a drawing: there is nothing to show yet. */
   get empty() { return !!this._noPic && !this._L; }
+  /** Nobody has drawn the home: the rooms are a guess out of the areas in Home Assistant. */
+  get guess() { return !!(this._plan && this._plan.guess); }
   roomImage(lit) { const f = this._px + (lit ? "-kvall-pa" : "-kvall-av"); return this._room && this._fa && !this._noPic && hasPicture(this._sdNow, f) ? { fa: this._fa, src: this._base(f + "-960.webp") } : null; }
   /** One room as it is lit now, by the same rules as in the picture of the house: { fa, src, lit }. src: the house with every lamp off. lit: { src, css } of the light in this room, or null. */
   roomPicture(id) {

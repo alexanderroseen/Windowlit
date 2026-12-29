@@ -70,6 +70,6 @@ test('Home Assistant changes language while the card is open, there and back', a
 test('the weather is in the language of the home', async () => {
   for (const state of ['cloudy', 'clear-night', 'partlycloudy', 'snowy-rainy']) {
     const { card } = await page({ config: { weather: { show: true }, image: { chip: true } }, states: { 'weather.home': [state, { temperature: 1, friendly_name: 'Home' }] } });
-    await wait(60); const said = words(card).filter((s) => s.includes('°C ·')); assert.ok(said.length, state + ': the weather is shown'); for (const s of said) assert.match(s, /°C · «[^»]+»/, state);
+    const all = () => words(card).filter((s) => s.includes('°C ·')); await wait(60); for (let n = 0; n < 100 && !all().some((s) => /«/.test(s)); n++) await wait(20); const said = all(); assert.ok(said.length, state + ': the weather is shown'); for (const s of said) assert.match(s, /°C · «[^»]+»/, state);
   }
 });

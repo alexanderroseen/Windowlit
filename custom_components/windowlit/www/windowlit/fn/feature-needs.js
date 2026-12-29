@@ -1,16 +1,30 @@
 // What a feature needs from outside Windowlit, said where the feature is chosen, and whether this home has it.
 import { say } from "./lang.js";
 import { listIn } from "./aircraft-data.js";
+import { AUTO, AUTO_MORE } from "./bin-name.js";
 
+const from = (h, ...names) => names.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => names.includes(e?.platform));
 const some = (h, f) => Object.entries(h?.states || {}).some(([e, s]) => !!s && f(e, s)), loaded = (h, name) => (h?.config?.components || []).includes(name);
+const waste = (h, kinds) => some(h, (e) => { const [d, id] = e.split("."), as = "binary_sensor." + id; return kinds.test(d) && (AUTO.test(as) || AUTO_MORE.test(as)); });
+/** The integrations the network view reads (network.js, network-mesh.js). */
+export const NETS = ["tplink_deco", "tplink_omada", "unifi", "fritz", "asuswrt", "luci", "ubus", "openwrt", "zwave_js", "matter"];
 export const NEEDS = {
   aircraft: { what: "the integration Flightradar24 (from HACS), or a sensor with a list of aircraft", has: (h) => some(h, (e, s) => /^(sensor|switch)\./.test(e) && !!listIn(s)) },
   weather: { what: "a weather integration, such as Met.no", has: (h) => some(h, (e) => e.startsWith("weather.")) },
   energy: { what: "something that measures power, and for the price an integration such as Nord Pool or Tibber", has: (h) => some(h, (e, s) => e.startsWith("sensor.") && s.attributes?.device_class === "power") },
   zigbee: { what: "ZHA or Zigbee2MQTT", has: (h) => loaded(h, "zha") || Object.values(h?.devices || {}).some((d) => (d.identifiers || []).some((i) => String(i[1]).startsWith("zigbee2mqtt_"))) },
+  network: { what: "a router that Home Assistant can read (TP-Link Deco or Omada, UniFi, Fritz!Box, ASUS or OpenWrt), or a Zigbee, Z-Wave or Matter network", has: (h) => NETS.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => NETS.includes(e?.platform)) || NEEDS.zigbee.has(h) },
+  robots: { what: "a robot vacuum or a robot mower in Home Assistant", has: (h) => some(h, (e) => /^(vacuum|lawn_mower)\./.test(e)) },
+  lawn: { what: "a robot mower in Home Assistant", has: (h) => some(h, (e) => e.startsWith("lawn_mower.")) },
+  cameras: { what: "a camera in Home Assistant", has: (h) => some(h, (e) => e.startsWith("camera.")) },
+  bus: { what: "an integration for public transport, with a sensor for the departures from your stop", has: (h) => some(h, (e, s) => e.startsWith("sensor.") && !!(Array.isArray(s.attributes?.upcoming) || s.attributes?.scheduled_time || s.attributes?.expected_time)) },
   lightning: { what: "the integration Blitzortung outside the Nordic countries", has: (h) => loaded(h, "blitzortung") },
+  aurora: { what: "the integration Aurora", has: (h) => from(h, "aurora") || some(h, (e) => /^binary_sensor\..*(norrsken|aurora)/.test(e)) },
+  bins: { what: "a calendar or a sensor with the days for collection, such as from Waste Collection Schedule (HACS)", has: (h) => from(h, "waste_collection_schedule") || waste(h, /^(calendar|sensor|binary_sensor)$/), unsure: (h) => some(h, (e) => e.startsWith("calendar.")) },
+  binCalendar: { what: "a calendar with the days for collection, such as from Waste Collection Schedule (HACS)", has: (h) => waste(h, /^calendar$/), unsure: (h) => some(h, (e) => e.startsWith("calendar.")) },
+  parcels: { what: "a sensor with the number of parcels, such as from 17TRACK or Mail and Packages (HACS)", has: (h) => from(h, "seventeentrack", "mail_and_packages", "postnord") || some(h, (e) => /^sensor\..*(parcel|package|paket)/.test(e)) },
 };
-/** One sentence, or "" for a feature that needs nothing. */
-export function needText(h, id) { const n = NEEDS[id]; return n ? `${say("Needs {a}.", { a: say(n.what) })} ${say(n.has(h) ? "You have it." : "Your Home Assistant does not have it yet.")}` : ""; }
+/** What it needs and whether it is there, or "" for a feature that needs nothing. unsure: there is something that may be it, and only the owner knows. */
+export function needText(h, id) { const n = NEEDS[id]; if (!n) return ""; const has = n.has(h); return [say("Needs {a}.", { a: say(n.what) }), has ? say("You have it.") : n.unsure?.(h) ? "" : say("Your Home Assistant does not have it yet.")].filter(Boolean).join(" "); }
 /** Those that are not among the choices, because what they need is missing: [{ name, text }]. */
 export const missing = (h, features, shown) => features.filter((f) => NEEDS[f.id] && !shown.some((s) => s.id === f.id) && !NEEDS[f.id].has(h)).map((f) => ({ name: f.nameLabel, text: needText(h, f.id) }));

@@ -41,3 +41,11 @@ export function planOutOfDrawing(ra, h, drawn = new Set()) {
 export async function readDrawingOfPlan(h) {
   try { const ra = await read(h, PLAN_KEY), v = ra && (ra.walls || ra.bodies) ? await readPlan(ra) : ra; return planOutOfDrawing(v, h, await drawnSwitches(v && v.items).catch(() => new Set())); } catch (e) { return null; }
 }
+
+/** A home without a drawing: its rooms out of the areas in Home Assistant, as areas-start.js would draw them. A guess that is only shown, never saved. null when there are fewer than two rooms, or no lamp in them. */
+export async function drawingOfAreas(h) {
+  try {
+    const m = await import("./plan-from-areas.js"), A = m.areaRows(h), rooms = A.rows.filter((r) => r.floor != null); if (rooms.length < 2 || !rooms.some((r) => r.lamps.length)) return null;
+    const p = planOutOfDrawing({ ...(await readPlan(m.planOf(A.rows, { cellar: A.cellar }))), use: true }, h); return p && { ...p, guess: true };
+  } catch (e) { return null; }
+}

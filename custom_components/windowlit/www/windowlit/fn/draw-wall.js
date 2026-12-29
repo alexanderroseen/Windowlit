@@ -91,7 +91,7 @@ export const rvMethods = {
     Object.assign(o, n); return true;
   },
   rvText(o, field) {
-    const nameLabel = this.openingText(o).split(":")[0];
+    const nameLabel = this.openingName(o);
     return field === "pos" ? say("{a}: {b} m from the start of the wall.", { a: nameLabel, b: m2(o.pos) }) : field === "height" ? say("{a}: height {b} m.", { a: nameLabel, b: m2(o.height) }) : say("{a}: sill {b} m.", { a: nameLabel, b: m2(o.sill) });
   },
   rvField(f, o) { for (const [k, id] of Object.entries(FIELD)) { const p = f.querySelector("#" + id); if (p) p.value = m2(o[k]); } },
@@ -148,7 +148,7 @@ export const rvMethods = {
       e.preventDefault(); e.stopPropagation();
       const character = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 1, mirror = field === "pos" && this.rvGeo && this.rvGeo.rear ? -1 : 1;
       this.before();
-      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(say("{a} cannot be changed any further in that direction.", { a: this.openingText(o).split(":")[0] }), true); }
+      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(say("{a} cannot be changed any further in that direction.", { a: this.openingName(o) }), true); }
       this.after(""); this.modeKey(this.rvText(o, field), true);
     });
   },

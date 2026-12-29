@@ -1,5 +1,23 @@
 # Windowlit changelog
 
+## 1.0.13
+
+- **Home in a new home**: before anybody has drawn the house, the rooms are drawn out of your areas in Home Assistant, with their lamps to see and press. A line below says that it is not to scale, and an administrator gets a button to draw the home as it is.
+- **What a feature needs from outside** is now also said for cameras, robots, the lawn, the bus and the network. Under Layers those your home has nothing for are gathered in one row to open.
+- **Bins and parcels on Home** can be chosen in the settings of the dashboard. There and in the settings of the screensaver it is said what is needed for them, for northern lights, the bus and more, and whether your home has it.
+- **See the light while you drag it**: the list of lights on the quick card goes away while a finger drags the brightness of a lamp, and only that lamp is left. It comes back when you let go.
+- **Pictures are saved in Home Assistant**: the picture of a floor plan under the drawing, your own surfaces, the picture of a person and the pictures of the quick card. Before, the address was wrong and nothing was saved.
+- **A room keeps its area** in Home Assistant when it is renamed in the drawing tool, and when another room gets the same name. It is said which lights follow.
+- **A garden in 24 languages** is recognised by its name, and is no longer drawn as a room when the house is drawn from the areas.
+- **Clear the drawing** takes away everything that is drawn, also the floors, the roof with its chimney and other buildings. Before, a new floor in the empty drawing could end up in the air. The name, north and the picture under the ground floor stay.
+- **The measure from the corner comes first** when you select a door or a window, and both measures are shown in the drawing. It is called Door to Hall instead of Door 6 in wall 5.
+- **A tool that is still on says so**: when you have set a door or a window, Done with doors takes you back to Select in one press.
+- **The house as light switches follows the zoom**: with Lights under the picture of the house, a small room shows a bulb, a larger one also how many lamps are on, and then its name. Zoom in and each lamp is a button with a bulb, filled when it is lit.
+- **See through the roof**: a slider under Layers in the 3D view sets how much of the roof is seen, from gone to whole. The walls keep their height. Reset view brings the roof back.
+- **The floors as a small house**: the buttons for the floors in the 3D view stand on each other under a roof, with a line for the ground, so that the basement is under it.
+- **The pictures of the house at night** leave out the light of the street lamps on the road, which was a large disc below the house on a phone. Draw the pictures again to see it.
+- **An AI assistant asks before it draws**: the instructions now tell it to list what it sees and ask about the rest, and have lines for what you know, such as the roof and north.
+
 ## 1.0.12
 
 - **Drag to draw** in the drawing tool: put the finger where the wall starts and lift it where the wall ends. With Room, drag from one corner to the opposite one and the room has its walls at once, with the width and depth inside shown while you drag. Tapping the points works as before. Move the view with two fingers, or with a mouse with the middle button or Shift.

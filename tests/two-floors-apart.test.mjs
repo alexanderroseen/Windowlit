@@ -108,6 +108,11 @@ test('the button is there with two floors, says whether it is on, and one floor 
   const two = await home(), html = () => two.s.el.innerHTML; assert.match(html(), /data-v="apart" aria-pressed="false"/); assert.match(html(), /aria-label="All floors apart"/, 'a narrow card hides the words, the name stays'); assert.doesNotMatch(html(), /class="alla"/); await two.s.toggleApart(); assert.match(html(), /data-v="apart" aria-pressed="true"/); assert.match(html(), /class="alla"/); await two.s.toggleApart();
   const one = await home({ data: await drawn(load('flat-2-rooms')) }), render = one.r.render, all = state(one); assert.equal(one.s.el.hidden, one.k._displayMode !== 1); assert.doesNotMatch(one.s.el.innerHTML, /data-v="apart"/); await one.s.toggleApart(); assert.equal(one.s.apart, null); assert.equal(one.r.render, render); assert.equal(one.draw().length, 1); same(state(one), all);
 });
+test('the floors stand on each other as a small house, with the cellar under the ground, and a flat has neither roof nor ground', async () => {
+  const parts = (H) => { H.s.update(H.k._hass); return [...H.s.el.innerHTML.matchAll(/class="(tk|vn|mark|isar)"(?: data-v="(-?\d+)")?/g)].map((m) => m[2] || m[1]); };
+  assert.deepEqual(parts(await home({ data: await cellar() })).slice(0, 6), ['tk', '2', '1', 'mark', '0', 'isar']);
+  const two = await home(); two.k._isLgh = () => true; assert.deepEqual(parts(two).slice(0, 3), ['1', '0', 'isar']);
+});
 test('a house with a cellar: the stack stands on the lawn with the cellar first, and the garden keeps its place', async () => {
   const H = await home({ data: await cellar() }), { k, s, cam } = H, v = s.info(); k._displayMode = 1; assert.equal(v.ground, 1); assert.ok(v.base < -2); assert.match(s.el.innerHTML, /data-v="apart"/, 'the button is there');
   s.update(k._hass); assert.equal(s.selected, 1, 'one looks into the ground floor'); await s.toggleApart(); const a = s.apart; assert.ok(a, 'they come apart from there'); assert.equal(s.selected, -1); near(k._wallBase, v.base, 'the walls of the cellar are lowered towards its floor');

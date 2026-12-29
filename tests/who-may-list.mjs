@@ -39,7 +39,7 @@ export const CARDS = {   // Home Assistant lets nobody but an administrator edit
     vila_karl vila_robot vila_ring vila_done vila_since vila_guest vila_windowPane vila_night vila_nightFrom vila_nightTo vila_mangd vila_forst vila_text vila_grannskap vila_omrade vila_kvalitet vila_bild
     vila_rorelse flaggdag_ent norrsken_ent warning_ent camera_ent todo_ent own_ent entry_ent waste_ent robot_ent done_ent since_ent guest_ent kamera_styr bussfarg busstext start look quality aspect chips animera
     weather bus buss_mot persons_not ring lamp_dots room_signs`),
-  'dashboard': l(`groups pages fuse layout theme look only time dots signs far view3d locks openings persons temperatures media calendars scenes camera guest childGuard_entity doorbell`),
+  'dashboard': l(`parcels groups pages fuse layout theme look only time dots signs far view3d locks openings persons temperatures media calendars bins scenes camera guest childGuard_entity doorbell`),
 };
 /** Kept in this browser: for this screen, by anyone. */
 export const BROWSER = l(`windowlit-live sg_ak_vy sg_bildlage sg_energy_colour sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt

@@ -21,6 +21,7 @@ const SET_LATER = [
   ['fn/quick-card.js state', 'data-sheet="toggle"', 'the text says Turn the room on or off'], ['fn/quick-room-list.js state', 'data-sheet="list"', 'opens a list; the name says how many are on'],
   ['fn/icons.js picture', 'class="…" viewBox', 'the variable a holds the name or aria-hidden'],
   ['fn/collapse.js name', 'createElement', 'assign() writes Show more or Show less and the row'], ['fn/mode-bar.js name', 'this.multi', 'limit() writes how many more rooms'],
+  ['fn/drawer.js name', 'data-rt="toolchoose"', 'hidden until a tool is still on, and then the text says Done with doors or windows'],
   ['fn/walk.js name', 'sightline', 'hidden until a lamp is in view and names it'],
   ['fn/devices3d.js state', 'data-e="', 'opens information; the text says on or off'],
 ];

@@ -5,11 +5,9 @@ import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { shortDate, t } from "./lang.js";
 import { hourIn } from "./night-hours.js";
-import { ANY_BIN, binLetter, binWords, lettersIn } from "./bin-name.js";
+import { ANY_BIN, AUTO, AUTO_MORE, binLetter, binWords, lettersIn } from "./bin-name.js";
 import { dayWord } from "./name-words.js";
 
-const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
-const AUTO_MORE = /^binary_sensor\.(.*_)?(mull(?!er)|muell(?!er)|abfall|abfuhr|afval|huisvuil|vuilnis|affald|skrald|avfall|soppel|jate|jatehuolto|roskat?_|dechets|ordures|poubelles?|basura|residuos|rifiuti|spazzatura|immondizia|smieci|odpady)/;
 
 
 const zones = new Map();

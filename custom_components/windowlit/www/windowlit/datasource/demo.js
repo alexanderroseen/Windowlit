@@ -27,6 +27,7 @@ const lsWith = (LS) => ({
   get(k) { try { const t = localStorage.getItem(LS + k); return t === null ? undefined : JSON.parse(t); } catch (e) { return undefined; } },
   set(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} },
   setStrict(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { throw new Error("Local storage was refused (full?) – nothing was saved"); } },
+  remove(k) { try { localStorage.removeItem(LS + k); } catch (e) {} },
   alla() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LS)) out.push(k); } } catch (e) {} return out; },
 });
 const retrieveJson = async (url) => { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return asNew(await r.json()); };
@@ -453,7 +454,7 @@ export async function demoSource(opt = {}) {
     if (m.type === "recorder/statistics_during_period") { if (haError) throw error("The source is not responding (pretend HA is down)"); return statistics(m); }
 
     if (m.type === "auth/sign_path") { const u = media.get(String(m.path).split("/").pop()); if (!u) throw error("The file does not exist"); return { path: u }; }
-    if (m.type === "media_source/local_source/remove") { if (guest) throw error("Admin only"); const n = String(m.media_content_id).split("/").pop(); media.delete(n); try { localStorage.removeItem(LS + "media_" + n); } catch (e) {} return null; }
+    if (m.type === "media_source/local_source/remove") { if (guest) throw error("Admin only"); const n = String(m.media_content_id).split("/").pop(); media.delete(n); ls.remove("media_" + n); return null; }
 
     const asks = m.type === "call_service" && m.return_response ? m.domain + "." + m.service : "";
     if (asks === "weather.get_forecasts") {
@@ -473,7 +474,8 @@ export async function demoSource(opt = {}) {
     const fil = opt.body && opt.body.get("file"), folder = opt.body && opt.body.get("media_content_id");
     if (!fil || !folder) return reply(400, { message: "no file" });
     const u = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fil); });
-    media.set(fil.name, u); ls.set("media_" + fil.name, u);
+    if (permanent) ls.setStrict("media_" + fil.name, u);   // a picture that is gone when the page is loaded again must not look saved
+    media.set(fil.name, u);
     return reply(200, { media_content_id: folder + "/" + fil.name });
   }
 

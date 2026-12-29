@@ -26,7 +26,7 @@ const ALSO = {
   roof: { shape: ["form", "type"], pitch: ["upper_pitch", "slope", "angle"], lower_pitch: ["steep_pitch", "lower_slope"], hip_pitch: ["end_pitch"], break: ["break_height", "break_at"] },
 };
 /** Everything else a wall, a room or an opening may hold, beside the names in S_PLAN. */
-const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea"], openings: ["id", "pos", "at", "trim", "passage"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
+const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea", "areaByName"], openings: ["id", "pos", "at", "trim", "passage"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
 const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|address)/i;
 /** Other words for a value. */
 const WORDS = {
@@ -82,7 +82,7 @@ export function read(raw, note = () => {}) {
   if (!text) return { error: ["There is nothing to read yet."] };
   const fence = [...text.matchAll(/```[\w-]*\s*\n([\s\S]*?)```/g)].map((q) => q[1].trim()).filter((q) => q[0] === "{" || q[0] === "[").sort((a, b) => b.length - a.length)[0];
   const from = text.indexOf("{"), to = text.lastIndexOf("}"), body = fence || (from >= 0 ? text.slice(from, to > from ? to + 1 : undefined) : "");
-  if (!body) return { error: ["There is no drawing in the text. It has to be JSON that starts with {."] };
+  if (!body) return { error: ["There is no drawing in the text. It has to be JSON that starts with {. If the assistant is asking you something, answer it there first."] };
   let x, last;
   for (const [s, mended] of [[body, false], [body.replace(/[\u201c\u201d]/g, '"').replace(/,(\s*[}\]])/g, "$1"), true]]) {
     try { x = JSON.parse(s); if (mended) note("Commas or quotation marks that JSON does not allow were put right."); break; } catch (e) { last = last || e; }

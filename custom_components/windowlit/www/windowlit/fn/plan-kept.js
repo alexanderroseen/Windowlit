@@ -8,7 +8,7 @@ const KNOWN = {
   plan: words("v nameLabel use items north roof roofPitch ridge ceilHeight storeys building trim bodyList wallList room openings underlay regions plot mark deck lines tree height beds yard shell measure kept groundLevel origin"),
   body: words("id nameLabel type storeys ceilHeight ceilings floor roof open"),
   wall: words("id a b t storey body facade colour side inside glass joints"),
-  room: words("id nameLabel area_id p storey body noArea ceilHeight floor type group floor_mat floor_colour floors"),
+  room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors"),
   opening: words("id wall type pos width height sill hingeSide out ent muntins passage trim form panels flush lock down look colour frame_colour handle grip tint thickness"),
 };
 /** The wrapping of a file, or something that is read in another way (plan-check.js). Not a part of the house. */

@@ -399,7 +399,7 @@ export async function render(k, set = "house", o = {}) {
   let i = 0, unlit = null, within = null;
   // the glow of a lamp is a sprite like the signs, but on the plan a lit lamp in the garden has to shine as it does when the 3D card draws the plan live
   const hideSigns = () => { const own = new Set(flat ? (k._glowL || []).map((g) => g.halo) : []); k._scen.traverse((x) => { const nm = x.name || ""; if (own.has(x)) return;
-      if (x.visible && (x.isSprite || nm === "thing_sign" || HOUR.test(nm) || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
+      if (x.visible && (x.isSprite || nm === "thing_sign" || HOUR.test(nm) || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always|street_light_pool)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
   const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");

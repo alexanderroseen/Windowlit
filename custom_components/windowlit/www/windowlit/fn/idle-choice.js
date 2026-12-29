@@ -1,7 +1,7 @@
 
 
 import { esc } from "../overview.js";
-import { partOn } from "./part-on.js";
+import { partOn, partEnt } from "./part-on.js";
 import { guestNote } from "./home-state.js";
 import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
@@ -9,6 +9,7 @@ import { isSv, byName, say } from "./lang.js";
 import { ONLY, isNo, lockedRows, mark, ownScreen } from "./who-may.js";
 import { flagNote, landOf } from "./flag-days.js";
 import { FLAGS } from "./flag-drawings.js";
+import { needText } from "./feature-needs.js";
 
 import { mirrorParts, readName } from "./idle-names.js";
 
@@ -24,6 +25,7 @@ const only = () => { try { return !!localStorage.getItem("sg_only_function"); } 
 const QUIET = mirrorParts({ vila_nederbord: false, vila_skyDome: false, vila_norrsken: false, vila_frost: false });
 // What somebody has chosen for this screen alone, without being an administrator: parts and looks, never which sensors are read. Kept in this browser, and only what differs from the home.
 export const OWN = "sg_idle_screen";
+const NEED = { norrsken: "aurora", waste: "bins", bus: "bus", weather: "weather", robot: "robots", camera: "cameras" };   // the part of the screensaver: what it needs (feature-needs.js)
 const PART_KEYS = new Set(partField({ mower: true }).turnedOn.map((f) => f[0])), LOOKS = new Map(CHOICE.map((f) => [f[0], f[5].map((x) => x[0])]));
 const fits = (key, x) => (PART_KEYS.has(key) ? typeof x === "boolean" : !!LOOKS.get(key)?.includes(x));
 export const ownKept = () => { try { return Object.fromEntries(Object.entries(clear(JSON.parse(localStorage.getItem(OWN)))).filter(([key, x]) => fits(key, x))); } catch (e) { return {}; } };
@@ -59,7 +61,7 @@ export async function panel(I, el) {
   const differs = (key) => !all && key in own ? `<span class="fnb"><b>${esc(say("Only on this screen"))}</b></span>` : "";
 
   const help = (f) => { const x = f[5].replace(/ Default: (on|off)\.$/, ""); return x.includes("°C") ? limitWords(k._hassLive || k._hass, x) : x; };
-  const note = (id) => { const h = k._hassLive || k._hass, s = /^flagg(dag|stang)$/.test(id) ? flagNote(h, c(), id, !!FLAGS[landOf(h)]) : ""; return s && `<span class="fnb">${esc(s)}</span>`; };
+  const note = (id) => { const h = k._hassLive || k._hass, s = /^flagg(dag|stang)$/.test(id) ? flagNote(h, c(), id, !!FLAGS[landOf(h)]) : NEED[id] && !partEnt(c(), id) ? needText(h, NEED[id]) : ""; return s && `<span class="fnb">${esc(s)}</span>`; };
   const breaker = (id) => {
     const f = parts[id]; if (!f) return ""; const p = partOn(c(), id, k._hassLive || k._hass);
     return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), help(f))}</span>${note(id)}${differs("vila_" + id)}</span></label>`;

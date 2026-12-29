@@ -4,6 +4,7 @@ import { roomSigns } from "./room-signs.js";
 
 
 import { esc } from "./text.js";
+import { ICONS } from "./icons.js";
 import { t } from "./lang.js";
 import { isOn, lampName } from "./quick-lamp-sheet.js";
 
@@ -14,6 +15,7 @@ export const CSS = `
   .sk-plan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font:600 ${FONT}px system-ui,sans-serif}
   .sk-plan [data-e],.sk-plan [data-cam]{pointer-events:auto;cursor:pointer;touch-action:none}
   .sk-plan .hit{fill:transparent}
+  .sk-plan .pb{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;pointer-events:none}.sk-plan .pb.on{fill:#14161a;stroke:#14161a}.sk-plan [style*="--pu"] .pd-off{fill:var(--sg-p-grafit-a92,#14161aeb);stroke-width:calc(1.5px * var(--pu))}.sk-plan [style*="--pu"] .pd-edge{stroke-width:calc(4px * var(--pu))}.sk-plan [style*="--pu"] .pd-on{stroke-width:calc(1.5px * var(--pu))}
   .sk-plan [data-e]:focus-visible .hit,.sk-plan [data-cam]:focus-visible .hit{stroke:var(--sg-fokus,#fff);stroke-width:3;vector-effect:non-scaling-stroke}
   .sk-plan [data-e]:focus-visible,.sk-plan [data-cam]:focus-visible{outline:none}
   .sk-plan .lbl rect,.sk-plan .wt rect{fill:#14161a;fill-opacity:.88}.sk-plan .lbl text,.sk-plan .wt text{fill:#fff}
@@ -73,13 +75,15 @@ export function layoutLabels(h, rooms, W, H, s, taken = [], k = 1) {
 }
 
 
-function dot(h, r, l, W, H, s, on_, size) {
-  const S = h.states[l.entity], on = isOn(S), n = lampName(h, l.entity, r.nameLabel), x = l.xy[0] * W, y = l.xy[1] * H, u = 1 / s, d = size[on ? 0 : 1] * u;
+/** bulbs: half the width of a button with a bulb in it, filled when the lamp is lit, or 0 for a plain dot. */
+function dot(h, r, l, W, H, s, on_, size, bulbs = 0) {
+  const S = h.states[l.entity], on = isOn(S), n = lampName(h, l.entity, r.nameLabel), x = l.xy[0] * W, y = l.xy[1] * H, u = 1 / s, d = (bulbs || size[on ? 0 : 1]) * u, g = d * 1.24 / 24;
   const lab = `${r.nameLabel}: ${n}, ${t(h, on ? "on (light)" : S.state === "unavailable" ? "not responding" : "off (light)")}`;
   const tab = on_ ? 0 : -1;
-  return `<g data-e="${esc(l.entity)}" data-r="${esc(r.id)}" role="button" aria-pressed="${on}" aria-label="${esc(lab)}" tabindex="${tab}"${on_ ? "" : ' aria-hidden="true"'}>`
+  return `<g data-e="${esc(l.entity)}" data-r="${esc(r.id)}" role="button" aria-pressed="${on}" aria-label="${esc(lab)}" tabindex="${tab}"${bulbs ? ` style="--pu:${u.toFixed(3)}"` : ""}${on_ ? "" : ' aria-hidden="true"'}>`
     + `<rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>`
-    + (on ? `<circle class="pd-on" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/>` : `<circle class="pd-edge" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/><circle class="pd-off" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/>`) + `</g>`;
+    + (on ? `<circle class="pd-on" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/>` : `<circle class="pd-edge" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/><circle class="pd-off" cx="${n1(x)}" cy="${n1(y)}" r="${n1(d)}"/>`)
+    + (bulbs ? `<g class="pb${on ? " on" : ""}" transform="translate(${n1(x - 12 * g)} ${n1(y - 12 * g)}) scale(${g.toFixed(4)})">${ICONS.lightBulb}</g>` : "") + `</g>`;
 }
 
 const camGlyph = (x, y, u) => `<path d="M${n1(x - 8 * u)} ${n1(y - 4 * u)}h${n1(11 * u)}v${n1(8 * u)}h${n1(-11 * u)}zM${n1(x + 3 * u)} ${n1(y - 1 * u)}l${n1(5 * u)} ${n1(-3 * u)}v${n1(8 * u)}l${n1(-5 * u)} ${n1(-3 * u)}z" fill="#fff" stroke="#14161a" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
@@ -102,8 +106,8 @@ export function compass(W, s, north = 0, h, top = 20) {
 export function render(h, rooms, o) {
   const { W, H } = o, s = o.s || 1, u = 1 / s, z = o.zoom || 1, detail = z >= ZOOM_DETAIL, R = (rooms || []).filter((r) => r && r.id);
   const lamps = R.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && finite(l.xy)).map((l) => [r, l]));
-  const size = sizeOf(Math.min(W, H * 1.5), detail), dots = lamps.slice().sort((p, q) => isOn(h.states[p[1].entity]) - isOn(h.states[q[1].entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail, size)).join("");
-  const dotBoxes = o.dots === false ? [] : lamps.map(([, l]) => { const d = size[isOn(h.states[l.entity]) ? 0 : 1] + 1.5, x = l.xy[0] * W * s, y = l.xy[1] * H * s; return [x - d, y - d, x + d, y + d]; });
+  const size = sizeOf(Math.min(W, H * 1.5), detail), dots = lamps.slice().sort((p, q) => isOn(h.states[p[1].entity]) - isOn(h.states[q[1].entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail, size, o.bulbs)).join("");
+  const dotBoxes = o.dots === false ? [] : lamps.map(([, l]) => { const d = (o.bulbs || size[isOn(h.states[l.entity]) ? 0 : 1]) + 1.5, x = l.xy[0] * W * s, y = l.xy[1] * H * s; return [x - d, y - d, x + d, y + d]; });
   if (detail) for (const c of o.cams || []) if (c?.id && finite(c.xy)) {
     const x = c.xy[0] * W * s, y = c.xy[1] * H * s;
     dotBoxes.push([x - HIT / 2, y - HIT / 2, x + HIT / 2, y + HIT / 2]);

@@ -1,4 +1,4 @@
-import { icon } from "./icons.js";
+import { icon, ICONS } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";
 import { areaOfEntity, areaOfRoom, roomRobots, vacuumFor } from "./room-facts.js";
@@ -13,13 +13,20 @@ const HELD_MS = 700, SPAN_PX = 220;   // SPAN_PX: so far does the finger go from
 /* What the picture of the house is used for just now. "" = as always. "lights" = one sign for each room with lamps, and nothing else on the picture. "machines" = the same for the rooms with a washing machine, a dishwasher, an oven … "clean" = the rooms that a robot vacuum can be sent to, to choose among.
    The choice belongs to the screen that shows the card (quick-card.js, houseMode), never to the settings of the card. */
 export const HOUSE_MODES = ["lights", "machines", "clean"];
+// the bulb of a lamp's button, drawn by the stylesheet: a drawing in the page would be taken for the one of the rooms
+const bulb = (fill) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${fill}' stroke='#000' stroke-width='2' stroke-linecap='round'>${ICONS.lightBulb}</svg>`)}") center/contain no-repeat`;
+/** Half the width of that button on the screen: it grows with the zoom. */
+export const bulbSize = (s) => Math.min(14, 4.5 * s);
 export const CSS = `
   .bild .hms{position:absolute;transform:translate(-50%,-50%);translate:var(--tx,0) var(--ty,0);display:flex;align-items:center;gap:4px;box-sizing:border-box;padding:2px 8px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);line-height:1.3;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-  .bild .hms b{font-weight:var(--sg-vikt-halv)}.bild .hms .sg-i{--sg-ikon-storlek:1.15em;flex:none}.bild .hms.on{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.bild .hms.s .n{display:none}
+  .bild .hms b{font-weight:var(--sg-vikt-halv)}.bild .hms .sg-i{--sg-ikon-storlek:1.15em;flex:none}.bild .hms.on{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.bild .hms:is(.s,.xs) .n,.bild .hms.xs b{display:none}.bild .hms.xs{padding:5px}.sk[data-mode=lights] .bild .hms.on:not(.gone) .sg-i{fill:currentColor}
   .bild .hms.mc{width:max-content;max-width:calc(100% - 8px);flex-direction:column;align-items:stretch;gap:2px;border-radius:14px}.bild .hms.mc .n,.bild .hms.mc b{min-width:0;white-space:normal;overflow-wrap:anywhere}.bild .hms .ln{display:flex;align-items:center;gap:4px}.bild .hms .ln b{margin-left:auto;padding-left:6px}
   .bild .hms.mk{width:max-content;max-width:min(11rem,calc(100% - 8px));border-color:var(--sg-varning);border-radius:14px;color:#fff}.bild .hms.mk .sg-i{color:var(--sg-varning)}.bild .hms.mk.off{border-color:var(--sg-tand-kant)}.bild .hms.mk.off .sg-i{color:inherit}.bild .hms.mk .n{min-width:0;white-space:normal;overflow-wrap:anywhere}
   .bild .hdim{position:absolute;transform:translate(-50%,-100%);z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 14px;border:1px solid var(--sg-tand-kant);border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:#fff;font-size:1.125rem;font-weight:var(--sg-vikt-halv);line-height:1.2;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.bild .hdim .n{overflow:hidden;text-overflow:ellipsis}
   .sk[data-mode=lights] .bild:not(.zoom){touch-action:pan-y}
+  /* zoomed in, the lamp itself is the button: a bulb that grows with the zoom, filled when it is lit */
+  .sk[data-mode=lights] .bild.z2 .prick i{--pd:calc(min(28px,9px * var(--zs,1)) / var(--zs,1));display:grid;place-items:center;width:var(--pd);height:var(--pd);border-width:calc(1.5px / var(--zs,1));box-shadow:0 0 0 calc(1.5px / var(--zs,1)) rgba(0,0,0,.6)}.sk[data-mode=lights] .bild.z2 .prick button:not(.pa) i{background:var(--sg-p-grafit-a92);color:#fff}.sk[data-mode=lights] .bild.z2 .prick .pa i{color:#14161a}
+  .sk[data-mode=lights] .bild.z2 .prick i::before{content:"";width:calc(var(--pd) * .62);height:calc(var(--pd) * .62);background:currentColor;-webkit-mask:${bulb("none")};mask:${bulb("none")}}.sk[data-mode=lights] .bild.z2 .prick .pa i::before{-webkit-mask:${bulb("#000")};mask:${bulb("#000")}}
   .sk[data-mode] .zk [data-names]{display:none}.sk[data-mode] .bild:not(.z2) .prick{display:none}
 `;
 
@@ -41,7 +48,7 @@ export const lampsKey = (h, rooms) => rooms.map((r) => { const c = roomLamps(h, 
 
 export function signHtml(h, r) {
   const c = roomLamps(h, r); if (!c) return "";
-  return `<span class="hms${c.on ? " on" : ""}" data-n="${esc(r.id)}" aria-hidden="true">${icon(c.gone ? "warning" : "lightBulb")}<span class="n">${esc(r.nameLabel)}</span><b>${esc(lampText(h, c))}</b></span>`;
+  return `<span class="hms${c.on ? " on" : ""}${c.gone ? " gone" : ""}" data-n="${esc(r.id)}" aria-hidden="true">${icon(c.gone ? "warning" : "lightBulb")}<span class="n">${esc(r.nameLabel)}</span><b>${esc(lampText(h, c))}</b></span>`;
 }
 
 /* --- the machines ------------------------------------------------------------------------------------------------------ */
@@ -101,7 +108,7 @@ const NAME_PX = 20;   // a room to choose is known by its name: the sign may rea
 const DOWN = [0, 14, -14, 26, -26, 38, -38, 54, -54], ASIDE = [0, -24, 24, -48, 48];
 const boxOf = (r) => r.box || (r.sb ? [r.middle[0] - r.sb[0] / 2, r.middle[1] - r.sb[1] / 2, r.middle[0] + r.sb[0] / 2, r.middle[1] + r.sb[1] / 2] : null);
 export const clearSigns = (b) => b.querySelectorAll(".hms").forEach((x) => x.remove());
-/** One sign for each room that has what the mode shows, in its middle. One that is wider than its room, or has no place there, is left with the number only; the largest rooms choose first. */
+/** One sign for each room that has what the mode shows, in its middle. It says as much as the room has place for as it is seen now: name and number, the number, or only the icon, so the words come as somebody zooms in. The largest rooms choose first. */
 export function modeSigns(b, mode, rooms, h, near = false, state = null) {
   clearSigns(b); const B = b.getBoundingClientRect(), S = (b.querySelector("svg") || b).getBoundingClientRect(); if (!S.width) return;
   const X = (v) => S.left - B.left + v * S.width, Y = (v) => S.top - B.top + v * S.height, size = (r) => { const q = boxOf(r); return q ? (q[2] - q[0]) * (q[3] - q[1]) : 0; }, at = (v, lo, hi) => Math.min(hi, Math.max(lo, v)).toFixed(1), tags = [];
@@ -120,10 +127,13 @@ export function modeSigns(b, mode, rooms, h, near = false, state = null) {
     return;
   }
   const small = [], put = (l, beside, gone) => place(b, B, DOWN, l.map((q) => q.seen), { list: l.map((q) => q.x), aside: ASIDE, beside, gone });
-  const full = tags.filter((q) => { if (q.x.getBoundingClientRect().width <= q.w) return true; q.x.classList.add("s"); small.push(q); return false; });
+  const fits = (q) => q.x.getBoundingClientRect().width <= q.w, bare = [], least = (q) => { q.x.classList.replace("s", "xs"); bare.push(q); };
+  const full = tags.filter((q) => { if (fits(q)) return true; q.x.classList.add("s"); small.push(q); return false; });
   // a sign that is waiting for its place must not be in the way of the others: only those that have got one are kept clear of
-  put(full, near ? ",.prick i" : ",.none", (x) => { x.classList.add("s"); small.push(full.find((q) => q.x === x)); }); full.forEach((q) => { if (!q.x.classList.contains("s")) q.x.classList.add("ok"); });
-  put(small, ",.hms.ok" + (near ? ",.prick i" : ""), (x) => x.remove());
+  put(full, near ? ",.prick i,.skpl [class^=pd-]" : ",.none", (x) => { x.classList.add("s"); small.push(full.find((q) => q.x === x)); }); full.forEach((q) => { if (!q.x.classList.contains("s")) q.x.classList.add("ok"); });
+  const beside = ",.hms.ok" + (near ? ",.prick i,.skpl [class^=pd-]" : ""), some = small.filter((q) => fits(q) || least(q));
+  put(some, beside, (x) => least(some.find((q) => q.x === x))); some.forEach((q) => { if (q.x.classList.contains("s")) q.x.classList.add("ok"); });
+  put(bare, beside, (x) => x.remove());
 }
 
 /** What a drag on the room changes: { lamps, pct }, those that are lit and can be dimmed, or in a dark room all that can. null when none can. */

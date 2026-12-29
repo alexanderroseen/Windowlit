@@ -13,7 +13,7 @@ for (const c of atob(WORDS)) for (let i = 7; i >= 0; i--) {
 const old = (w) => w.length < 25 && !/[^\wåö]/.test(w) && [w, ...partsOf(w)].some((x) => MARKS.has(number(x)));
 
 // People's own words are never old names.
-export const ID_KEY = /^(id|rum|rumId|rum_id|room|roomId|room_id|area_id|m)$/, TEXT = /^(nameLabel|name_en|text|label|title|description|desc|note)$/;
+export const ID_KEY = /^(id|rum|rumId|rum_id|room|roomId|room_id|area_id|areaByName|m)$/, TEXT = /^(nameLabel|name_en|text|label|title|description|desc|note)$/;
 export const idList = (k, x) => /^(rum|rooms?)$/.test(k) && Array.isArray(x) && x.every((s) => typeof s === "string");
 /** Can this have an old name? The same way through as translateData. all: a card's settings, where every key counts. */
 export function hasOld(v, all, own, things) {

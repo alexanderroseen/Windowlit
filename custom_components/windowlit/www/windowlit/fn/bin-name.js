@@ -1,5 +1,8 @@
 /* What the name of a waste bin says about it. */
 import { plainName } from "./name-words.js";
+/** Sensors that by their id are about the collection of waste, in the languages of the card. */
+export const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
+export const AUTO_MORE = /^binary_sensor\.(.*_)?(mull(?!er)|muell(?!er)|abfall|abfuhr|afval|huisvuil|vuilnis|affald|skrald|avfall|soppel|jate|jatehuolto|roskat?_|dechets|ordures|poubelles?|basura|residuos|rifiuti|spazzatura|immondizia|smieci|odpady)/;
 const LETTER = /(?:k[aä]rl|\bbin)\s+([a-z0-9])\b/i;
 // In the other languages the letter has to stand last or before a bracket: "bac à verre" and "pojemnik z papierem" have no letter.
 const LETTER_MORE = /(?:tonne|container|kliko|spand|beholder|dunk|astia|säiliö|bac|poubelle|cubo|contenedor|bidone|cassonetto|pojemnik|kosz)\s+([a-z0-9])\s*(?=$|[(:,.–-])/i;

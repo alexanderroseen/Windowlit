@@ -68,6 +68,7 @@ export class LayerPanel {
       if (last) h += `<p class="sglg-last" id="sglg-gvl">${esc(LAST_TEXT[last])}</p>`;
     }
 
+    h += `<section class="sglg-roof" hidden></section>`;
     for (const g of L.LAYER_GROUPS) {
       if (g.admin && !F.admin) continue;
       let r = this.layer(g.id).map((f) => { const t = T[f.id] || [f.nameLabel, ""]; return this.rad(f.id, t[0], t[1], F.varde(f.id), F.last(f.id), f.cost === "high"); }).join("");
@@ -83,11 +84,13 @@ export class LayerPanel {
     }
 
     const away = F.admin ? missing(this.k._hass, L.FEATURES.filter((f) => f.kind === "layer"), L.LAYER_GROUPS.flatMap((g) => this.layer(g.id))) : [];
-    if (away.length) h += `<section><h3>${esc(say("With another integration"))}</h3>${away.map((x) => `<p class="sglg-last" style="font-weight:400"><b>${esc(say(x.name))}</b><br>${esc(x.text)}</p>`).join("")}</section>`;
+    const awayRows = away.map((x) => `<p class="sglg-last" style="font-weight:400"><b>${esc(say(x.name))}</b><br>${esc(x.text)}</p>`).join("");
+    if (away.length) h += away.length > 2 ? `<details class="sglg-fall" data-fall="away"${this.opened.has("away") ? " open" : ""}><summary><span>${esc(say("With another integration"))}<small>${esc(away.map((x) => say(x.name)).join(", "))}</small></span></summary>${awayRows}</details>` : `<section><h3>${esc(say("With another integration"))}</h3>${awayRows}</section>`;
     h += `<div class="sglg-start" role="group" aria-label="Start view"><span>Start mode:</span>${START.map(([id, n]) => `<button type="button" class="sg-knapp spok" data-start="${id}">${n}</button>`).join("")}</div>
       <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-knapp sekundar" data-angra>Undo</button>' : ""}` : ""}</p>`;
     el.innerHTML = h + "</div>";
 
+    this.roof(el.querySelector(".sglg-roof"));
     for (const [id, sel] of Object.entries(BORROW)) {
       const rad = el.querySelector(`[data-lager="${id}"]`); if (!rad || !F.active(id)) continue;
       let after = rad;
@@ -102,6 +105,11 @@ export class LayerPanel {
     }
     if (!el._sgLg) { el._sgLg = true; el.addEventListener("toggle", (e) => { const f = e.target.dataset && e.target.dataset.fall; if (f) this.opened[e.target.open ? "add" : "delete"](f); }, true); el.addEventListener("click", (e) => this.click(e, el)); el.addEventListener("keydown", (e) => this.tangent(e)); }
     if (hold) hold(); else if (focus) { const b = el.querySelector(`[data-lager="${focus}"],[data-grund="${focus}"],[data-start="${focus}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+  /** How much of the roof is seen (roof-fade.js). */
+  roof(el) {
+    const k = this.k; if (k._roofFade) return k._roofFade.row(el);
+    import("./roof-fade.js").then((m) => { if (!k._roofFade) new m.RoofFade(k); if (el.isConnected) k._roofFade.row(el); }).catch(() => {});
   }
   restore() {
     for (const l of this.lan.reverse()) { l.x.classList.remove("sglg-lan"); if (l.seg) l.x.classList.remove("sg-segval"); if (l.p && l.p.isConnected) l.p.insertBefore(l.x, l.n && l.n.parentNode === l.p ? l.n : null); else l.x.remove(); l.x.hidden = l.d; }

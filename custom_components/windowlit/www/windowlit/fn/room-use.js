@@ -5,6 +5,7 @@
 import { TARGET_VALUES } from "./light-level.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
+import { isPlotName } from "./room-areas.js";
 import { cornersOf, leaf, openRooms } from "./outer-doors.js";
 import { within } from "./ground-height.js";
 import { ceilOf } from "./room-at.js";
@@ -49,7 +50,8 @@ export function things(k) {
 /** The cookers or the fireplaces of a room, as boxes [x0, z0, x1, z1]. sort: "cooker" or "fire". */
 export const hotThings = (list, room, sort) => list.filter((t) => t.room === room && HOT[sort].has(t.type)).map((t) => t.box);
 
-const outside = (name) => { const own = said("rooms", name); return own ? own.kind === "outdoors" : OUTDOORS.test(name || "") || OPEN_AIR(name); };
+// The garden and the plot have one list, in room-areas.js, and it is asked first: it has languages that nothing else here has.
+const outside = (name) => { if (isPlotName(name)) return true; const own = said("rooms", name); return own ? own.kind === "outdoors" : OUTDOORS.test(name || "") || OPEN_AIR(name); };
 function byName(name) {
   const own = said("rooms", name); if (own) return own.kind === "none" || own.kind === "outdoors" ? null : own.all.has("living") && (own.kind === "kitchen" || own.kind === "bedroom") ? "living" : own.kind;
   if (SHED.test(name) || SHEDS(name)) return "storage";

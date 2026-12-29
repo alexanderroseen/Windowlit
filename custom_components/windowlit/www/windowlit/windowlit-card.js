@@ -1398,7 +1398,7 @@ class SgHouse3d extends HTMLElement {
       m.depthWrite = !trans || ease < 0.5;
     }
     this._wall.scale.y = 1 - (1 - WALL_INDOOR) * ease; this._wall.position.y = (this._wallBase || 0) * (1 - this._wall.scale.y);
-    this._highVision(); if (this._shell) this._shell.step();
+    this._highVision(); if (this._shell) this._shell.step(); this._roofFade?.step();
     this._poleVision();
   }
   /** What is connected goes down with the wall it hangs on (wall-follow.js). Without the file it stays where it is. */
@@ -2773,7 +2773,7 @@ class SgHouse3d extends HTMLElement {
     try {
       const { GLTFExporter } = await import("./GLTFExporter.js");
       const weather = this._fn && this._fn.activeOnes.get("weather"); if (weather && weather.idle) weather.idle();
-      this._e = 0; this._applyE(); this._pSam?.apart(); this._scen.updateMatrixWorld(true);   // every part by its own name in the file
+      this._e = 0; this._roofFade?.hold(true); this._applyE(); this._pSam?.apart(); this._scen.updateMatrixWorld(true);   // every part by its own name in the file
       const out = new THREE.Scene(); out.name = this.houseName();
       const visible = (o) => { for (let x = o; x; x = x.parent) if (!x.visible || x.name === "zigbee" || x.name === "deviceList" || x.name === "markering" || EXPORT_NOT.has(x.name) || x === this._cam) return false; return true; };
       this._scen.traverse((m) => {
@@ -2806,7 +2806,7 @@ class SgHouse3d extends HTMLElement {
       console.error("sg-hus-3d: export", x);
       this._message("Could not create the 3D file. Try again in a browser on a computer.");
     } finally {
-      this._pSam?.together(); this._e = e0; this._applyE(); this._drawNow();
+      this._pSam?.together(); this._e = e0; this._roofFade?.hold(false); this._applyE(); this._drawNow();
       b.setAttribute("aria-busy", "false"); b.textContent = "Download the 3D model (.glb)";
       clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 4000);
     }

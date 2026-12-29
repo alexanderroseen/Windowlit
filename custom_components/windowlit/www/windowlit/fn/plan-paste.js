@@ -9,7 +9,21 @@ import { storeyNames } from "./storey-name.js";
 
 /** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
 export const INSTRUCTIONS = `Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
-Answer with one JSON file and nothing else. Ask me first if a measurement is missing; do not guess the size of the house.
+Do it in this order, and do not guess the size of the house:
+1. List what you see: the rooms on each floor with their measures, the doors and windows in each wall, and the stairs. Say which measures are written in the floor plan and which you have worked out.
+2. Ask me, in one list, about everything that is missing or hard to read. Then wait for my answers. What I do not know you leave out, and you tell me so.
+3. When I have answered, write one JSON file and nothing else.
+
+What I know (I fill in what I can; ask me about the lines that are empty):
+- a wall I have measured, and its length:
+- ceiling height on each floor:
+- how thick the outer and the inner walls are:
+- the roof: its shape, which way the ridge goes and how steep it is:
+- which way north is on the floor plan:
+- how high the floor is above the ground outside:
+- what the floor plan does not show, or what has been rebuilt:
+
+How the file is written:
 
 - All lengths are in metres. A point is [x, y]: x to the right, y DOWN the page, as on the floor plan.
 - walls: a and b are the middle of each end, t is the thickness. Outer walls end where the next one starts.
@@ -105,7 +119,7 @@ export function paste({ root, home = {}, text = "", replaces = false, own = 0 })
   const before = root.getRootNode().activeElement, d = document.createElement("dialog"); let result = null, used = null, timer = 0, kinds, withThem = true;
   d.className = "ppruta"; d.setAttribute("aria-labelledby", "pp-h");
   d.innerHTML = `<style>${CSS}</style><h2 id="pp-h" tabindex="-1">${esc(say("A drawing from an AI assistant"))}</h2>
-    <p>${esc(say("Give the instructions and your floor plan to an assistant, such as Claude or ChatGPT. Paste its answer here, or open its file. The names of your areas are in the instructions. Windowlit sends nothing."))}</p>
+    <p>${esc(say("Give the instructions and your floor plan to an assistant, such as Claude or ChatGPT. Cover your name and address in the picture first. The assistant lists what it sees and asks about the rest. When you have answered, paste the drawing here, or open its file. The names of your areas are in the instructions. Windowlit sends nothing."))}</p>
     <div class="pprad"><button type="button" data-pp="how">${esc(say("Copy the instructions"))}</button><button type="button" data-pp="file">${esc(say("Open file"))}</button><input type="file" accept=".json,.txt,.md,application/json,text/plain" aria-label="${esc(say("Open file"))}" hidden></div>
     <label for="pp-t">${esc(say("The answer from the assistant"))}</label><textarea id="pp-t" spellcheck="false" autocomplete="off" aria-describedby="pp-s"></textarea>
     <p class="pps" id="pp-s" role="status"></p><div class="pput"></div>

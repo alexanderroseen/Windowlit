@@ -11,5 +11,21 @@
   "Loading the home …": "Hämtar hemmet …",
   "This opens in Home Assistant, and this page has none.": "Det här öppnas i Home Assistant, som inte finns på den här sidan.",
   "The home could not be shown. It needs a browser from 2023 or later with 3D graphics turned on. Reload the page to try again.": "Hemmet kunde inte visas. Det behövs en webbläsare från 2023 eller senare med 3D-grafik påslagen. Ladda om sidan för att försöka igen.",
-  "Menu": "Meny"
+  "Menu": "Meny",
+  "Draw your own home": "Rita ditt eget hem",
+  "Your drawing is only in this browser. Save it as a file to keep it and to use it in Home Assistant.": "Ritningen finns bara i den här webbläsaren. Spara den som fil för att behålla den och använda den i Home Assistant.",
+  "Draw": "Rita",
+  "Save as file": "Spara som fil",
+  "From here to Home Assistant": "Härifrån till Home Assistant",
+  "Save the drawing in the drawing tool, then choose Save as file here. The file has the walls, rooms, doors, windows, roof and plot, and the pictures you draw on. Furniture is not in it.": "Spara ritningen i ritverktyget och välj sedan Spara som fil här. Filen har väggar, rum, dörrar, fönster, tak och tomt, och bilderna du ritar på. Möblerna följer inte med.",
+  "Install Windowlit in Home Assistant": "Installera Windowlit i Home Assistant",
+  "In Windowlit, choose Design → Draw the house → Open what you have …, and choose the file. Then save the drawing.": "Välj Planera → Rita huset → Öppna det du har … i Windowlit, och välj filen. Spara sedan ritningen.",
+  "Start again?": "Börja om?",
+  "What you have drawn and changed on this page is taken away, in all the homes, and cannot be brought back. Your drawing is only in this browser. To keep it, save it as a file first.": "Det du har ritat och ändrat på den här sidan tas bort, i alla hem, och går inte att få tillbaka. Ritningen finns bara i den här webbläsaren. Spara den som fil först om du vill ha den kvar.",
+  "Cancel": "Avbryt",
+  "Nothing is drawn yet. Choose Draw, and save the drawing.": "Inget är ritat än. Välj Rita och spara ritningen.",
+  "Sent to the browser, usually to Downloads:": "Skickat till webbläsaren, oftast till Hämtade filer:",
+  "A picture under the drawing could not be read and is not in the file.": "En bild under ritningen kunde inte läsas och finns inte med i filen.",
+  "The file could not be made. Reload the page and try again. Your drawing is still in this browser.": "Filen kunde inte skapas. Ladda om sidan och försök igen. Ritningen finns kvar i webbläsaren.",
+  "The drawing tool could not be opened. Reload the page to try again.": "Ritverktyget kunde inte öppnas. Ladda om sidan och försök igen."
 }

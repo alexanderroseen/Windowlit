@@ -121,7 +121,7 @@ export default {
       const arm = new THREE.Mesh(armGeo, postM); arm.position.set(0.5, LANTERN.h - 0.05, 0); lg.add(arm);
       const hood = new THREE.Mesh(hoodGeo, this.mainM); hood.position.set(1.0, LANTERN.h - 0.12, 0); lg.add(hood);
       const sheen = new THREE.Sprite(this.sheenM); sheen.position.set(1.0, LANTERN.h - 0.3, 0); sheen.scale.set(2.2, 2.2, 1); lg.add(sheen);
-      const pole = new THREE.Mesh(poleGeo, this.poleM); pole.position.set(1.0, -0.08, 0); pole.renderOrder = 2; lg.add(pole);
+      const pole = new THREE.Mesh(poleGeo, this.poleM); pole.position.set(1.0, -0.08, 0); pole.renderOrder = 2; pole.name = "street_light_pool"; lg.add(pole);
       lg.traverse((o) => { o.raycast = noneHit; });
       grp.add(lg); this.lanterns++;
     };

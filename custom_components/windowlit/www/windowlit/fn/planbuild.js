@@ -166,6 +166,7 @@ export function normPlan(v) {
     const nr = { id: newItemId(r.id, "r"), nameLabel: text(r.nameLabel), area_id: ident(r.area_id), p: pp, storey: storey(r.storey, iBody(r)) };
     assign(nr, r);
     if (r.noArea === true && !nr.area_id) nr.noArea = true;
+    if (nr.area_id && r.areaByName === nr.area_id) nr.areaByName = nr.area_id;   // found by the name and not chosen: room-areas.js
     if (r.ceilHeight != null) nr.ceilHeight = number(r.ceilHeight, 2, 5, p.ceilHeight);
     if (r.floor != null && Number(r.floor)) nr.floor = number(r.floor, -1.5, 1.5, 0);
     if (r.type === "balcony") nr.type = "balcony";

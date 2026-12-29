@@ -30,9 +30,11 @@ Do you know how long a wall is? Tap about where it ends, write **Length of the l
 
 When walls enclose an area, the tool lists it under **Suggested rooms**. Choose **Make a room**.
 
+**Do you want to start over?** Choose **Start from … → Clear the drawing**. Everything you have drawn goes away: also the floors, the roof and other buildings. The name, north and the picture under the ground floor stay, and you can undo until you close.
+
 **Did you measure the room with a tape?** Select the room and write **Width inside (m)** and **Depth inside (m)**: from wall to wall, to the centimetre. Choose under **The wall that moves** which side gives way. The rooms on the other side of the wall follow. It goes for rooms with four square corners. The area of a room is the floor between its walls.
 
-**Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. With a room on both sides, measure in the one it opens into.
+**Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. Both measures are shown in the drawing. With a room on both sides, measure in the one it opens into. The **Door** and **Window** tools stay on so that you can add several: choose **Done with doors** when you have the ones you want.
 
 A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
 
@@ -89,7 +91,7 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 
 1. Under **What are you drawing?**, choose **House or townhouse** or **Apartment**. An apartment has no roof and no plot.
 2. Draw the outside walls. End the last wall where the first one started. Then draw the inside walls.
-3. Make each area a room. Give every room a name. If an area in Home Assistant has the same name, they are linked by themselves. Otherwise choose its **Area in HA**. An area called Garden or Outdoor is taken as the plot; choose another one under **The plot**.
+3. Make each area a room. Give every room a name. If an area in Home Assistant has the same name, they are linked by themselves. Otherwise choose its **Area in HA**. The room keeps its area when you give it another name. An area called Garden or Outdoor, in any of 24 languages, is taken as the plot; choose another one under **The plot**.
 4. Add doors and windows.
 5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number.
 6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms. A floor with a higher or lower ceiling than the others gets it under **Floors**, **Ceiling height on each floor (m)**. Beside a loft, or in a room of double height, a window can go on up through both floors: write its whole height in **Height (m)**.
@@ -184,9 +186,10 @@ The binder is kept in your Home Assistant, one for each house. Everyone who can 
 Can an assistant such as Claude or ChatGPT read your floor plan? Let it write the drawing, and let Windowlit check it:
 
 1. Open **Draw the house → Start from … → A drawing from an assistant …** and choose **Copy the instructions**. The names of your areas come with them.
-2. Paste them to the assistant together with a picture of the floor plan, or your measurements.
-3. Paste its answer into Windowlit, or open its file. You see the house, what Windowlit put right (centimetres, points written in another way) and what is not right yet, with the wall, the room or the piece of furniture.
-4. Choose **Copy what is wrong** and give it to the assistant. Repeat until nothing is left, then use the drawing and save it.
+2. Paste them to the assistant together with a picture of the floor plan, or your measurements. Cover your name and address in the picture first. Under **What I know** in the instructions you can fill in what the floor plan does not say, such as the roof, the ceiling heights and north.
+3. The assistant lists what it sees and asks about what is missing. Answer it there, and it writes the drawing.
+4. Paste its answer into Windowlit, or open its file. You see the house, what Windowlit put right (centimetres, points written in another way) and what is not right yet, with the wall, the room or the piece of furniture.
+5. Choose **Copy what is wrong** and give it to the assistant. Repeat until nothing is left, then use the drawing and save it.
 
 Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Design → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
 
@@ -197,7 +200,21 @@ Compare the picture with your floor plan before you save: an assistant can read 
 
 ```text
 Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
-Answer with one JSON file and nothing else. Ask me first if a measurement is missing; do not guess the size of the house.
+Do it in this order, and do not guess the size of the house:
+1. List what you see: the rooms on each floor with their measures, the doors and windows in each wall, and the stairs. Say which measures are written in the floor plan and which you have worked out.
+2. Ask me, in one list, about everything that is missing or hard to read. Then wait for my answers. What I do not know you leave out, and you tell me so.
+3. When I have answered, write one JSON file and nothing else.
+
+What I know (I fill in what I can; ask me about the lines that are empty):
+- a wall I have measured, and its length:
+- ceiling height on each floor:
+- how thick the outer and the inner walls are:
+- the roof: its shape, which way the ridge goes and how steep it is:
+- which way north is on the floor plan:
+- how high the floor is above the ground outside:
+- what the floor plan does not show, or what has been rebuilt:
+
+How the file is written:
 
 - All lengths are in metres. A point is [x, y]: x to the right, y DOWN the page, as on the floor plan.
 - walls: a and b are the middle of each end, t is the thickness. Outer walls end where the next one starts.

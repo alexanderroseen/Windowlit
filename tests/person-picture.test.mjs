@@ -22,7 +22,7 @@ function home({ admin = true, picture = null, store = {}, stuck = false } = {}) 
       if (k === "read") return { value: store[m.key] ?? null, exists: m.key in store }; if (k === "get_system_data") return { value: null };
       if (k === "write") { if (!admin || stuck) no(); store[m.key] = m.value; subs.forEach((f) => f({ value: m.value, exists: true })); return {}; }
       if (k === "sign_path") return { path: m.path + "?authSig=x" }; if (k === "remove") { files.delete(m.media_content_id.split("/").pop()); return {}; } throw Object.assign(new Error(m.type), { code: "unknown_command" }); },
-    fetchWithAuth: async (u, o) => { calls.push({ type: "upload" }); if (!admin) return { ok: false, status: 401 }; const f = o.body.get("file"); files.set(f.name, f); return { ok: true, json: async () => ({ media_content_id: o.body.get("media_content_id") + "/" + f.name }) }; } };
+    fetchWithAuth: async (u, o) => { new URL("http://ha:8123" + u); assert.equal(u[0], "/", u); calls.push({ type: "upload" }); if (!admin) return { ok: false, status: 401 }; const f = o.body.get("file"); files.set(f.name, f); return { ok: true, json: async () => ({ media_content_id: o.body.get("media_content_id") + "/" + f.name }) }; } };
   h.connection = { subscribeMessage: async (f, m) => { subs.push(f); f({ value: store[m.key] ?? null, exists: m.key in store }); return () => {}; }, addEventListener() {}, removeEventListener() {} };
   return h;
 }

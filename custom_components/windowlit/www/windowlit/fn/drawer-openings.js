@@ -86,9 +86,19 @@ export const openingMethods = {
     this.before(); if (Object.keys(t).length) o.trim = t; else delete o.trim; this.after("");
     this.notify(!f ? say("As the rest of the house.") : say("{a}: {b}.", { a: say(TRIM_NAME[f]), b: trimText(f, trimOf(this.plan, o)[f]) }));
   },
+  /** The room an opening belongs to: the one it opens into, else the one behind it. */
+  openingRoom(o, w) { return this.roomBeside(o, w, o.out) || this.roomBeside(o, w, -o.out); },
+  /** "Door to Hall", with a number when the room has more of them. Without a named room beside it: "Door 6 in wall 5". */
+  openingName(o) {
+    const pl = this.plan, w = pl.wallList.find((q) => q.id === o.wall), a = say(o.passage ? "Passage" : OPENING_NAME[o.type]), r = w && this.openingRoom(o, w), alike = pl.openings.filter((x) => x.type === o.type && !x.passage === !o.passage);
+    if (!r || !r.nameLabel) return say("{a} {b} in wall {c}", { a, b: alike.findIndex((x) => x.id === o.id) + 1 || "", c: pl.wallList.indexOf(w) + 1 });
+    const X = r.p.map((q) => q[0]), Z = r.p.map((q) => q[1]), walls = new Map(pl.wallList.map((q) => [q.id, q]));
+    const near = (x, q) => { const L = this.lengthM(q), at = [0, 1].map((i) => q.a[i] + (q.b[i] - q.a[i]) * x.pos / L); return at[0] > Math.min(...X) - 1 && at[0] < Math.max(...X) + 1 && at[1] > Math.min(...Z) - 1 && at[1] < Math.max(...Z) + 1; };
+    const same = alike.filter((x) => { const q = walls.get(x.wall); return x === o || (q && near(x, q) && this.openingRoom(x, q) === r); }), n = same.length > 1 ? " " + (same.findIndex((x) => x.id === o.id) + 1) : "";
+    return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: r.nameLabel });
+  },
   openingText(o) {
-    const pl = this.plan, wi = pl.wallList.findIndex((w) => w.id === o.wall), nr = pl.openings.filter((x) => x.type === o.type).findIndex((x) => x.id === o.id) + 1;
-    return say("{a} {b} in wall {c}: {d} × {e} m", { a: say(o.passage ? "Passage" : OPENING_NAME[o.type]), b: nr || "", c: wi + 1, d: m2(o.width), e: m2(o.height) }) + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "");
+    return `${this.openingName(o)}: ${m2(o.width)} × ${m2(o.height)} m` + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "");
   },
   sensorChoice(picked, port) {
     const h = this.k._hassLive || this.k._hass, S = (h && h.states) || {};
@@ -108,24 +118,39 @@ export const openingMethods = {
   },
   /** From the corners of the room to the edges of the opening, as measured with a tape: { start, end } in metres, or null without a room. Between two rooms: in the one it opens into. */
   toCorners(o, w) {
-    const r = this.roomBeside(o, w, o.out) || this.roomBeside(o, w, -o.out), c = r && cornersAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
-    return { start: o.pos - o.width / 2 - c.start, end: c.end - o.pos - o.width / 2, corner: c };
+    const d = this.roomBeside(o, w, o.out) ? o.out : -o.out, r = this.openingRoom(o, w), c = r && cornersAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
+    return { start: o.pos - o.width / 2 - c.start, end: c.end - o.pos - o.width / 2, corner: c, side: d };
   },
   cornerFields(o, w) {
-    const c = this.toCorners(o, w); if (!c) return "";
+    const c = this.toCorners(o, w); if (!c) return `<p class="rthj">${esc(say("There is no corner to measure from: no room meets this wall here. Draw the room first, or measure to the middle."))}</p>`;
     const x = w.b[0] - w.a[0], z = w.b[1] - w.a[1], flat = Math.abs(x) >= Math.abs(z), names = flat ? ["To the corner on the left (m)", "To the corner on the right (m)"] : ["To the corner above (m)", "To the corner below (m)"];
     return `<div class="rtpar">${((flat ? x : z) > 0 ? ["start", "end"] : ["end", "start"]).map((k, i) => `<label for="rtoc-${k}">${names[i]}<input id="rtoc-${k}" data-ov="${k}" inputmode="decimal" value="${esc(m2(c[k]))}" autocomplete="off"></label>`).join("")}</div>
         <p class="rthj">Measure in the room, from the corner to the edge of the opening.</p>`;
   },
+  /** The two measures in the drawing: from each corner of the room to the edge of the opening, with a mark at both ends. put(text, spots) writes a measure where there is room. */
+  openingMeasures(x, o, colour, put) {
+    const w = this.plan.wallList.find((q) => q.id === o.wall), c = w && this.toCorners(o, w); if (!c) return;
+    const L = this.lengthM(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1] * c.side, u[0] * c.side], off = w.t / 2;
+    const at = (s, px) => { const p = this.toSk([w.a[0] + u[0] * s + n[0] * off, w.a[1] + u[1] * s + n[1] * off]); return [p[0] + n[0] * px, p[1] + n[1] * px]; };
+    const line = (p, q) => { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); };
+    x.save(); x.lineCap = "butt"; x.setLineDash([]);
+    for (const [k, from, to] of [["start", c.corner.start, o.pos - o.width / 2], ["end", o.pos + o.width / 2, c.corner.end]]) {
+      if (c[k] < 0.005) continue;
+      x.strokeStyle = colour; x.lineWidth = 1.5;   // put() writes with other ones
+      line(at(from, 10), at(to, 10)); for (const s of [from, to]) line(at(s, 4), at(s, 16));
+      const t = `${m2(c[k])} m`, out = 18 + Math.abs(n[0]) * x.measureText(t).width / 2 + Math.abs(n[1]) * 6; put(t, [0.5, 0.3, 0.7].map((q) => at(from + (to - from) * q, out)));
+    }
+    x.restore();
+  },
   openingPanel(f, o, ow) {
     const pl = this.plan, into = this.openingSides(o, ow);
       const fo = !doorLik(o.type), thing = say(o.passage ? "the passage" : o.type === "garageDoor" ? "the garage door" : fo ? "the window" : "the door"), wi = pl.wallList.indexOf(ow);
-      f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: this.openingText(o).split(":")[0] }))}</legend>
-        <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
+      f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: this.openingName(o) }))}</legend>
+        ${this.cornerFields(o, ow)}
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
-        ${this.cornerFields(o, ow)}
+        <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label for="rtop">${esc(say("To the middle of {a} (m)", { a: thing }))}<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
         ${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
@@ -140,7 +165,7 @@ export const openingMethods = {
         ${lookHtml(this, o, ow)}</div></details>`}
         ${this.openingTrim(o, ow)}
         <details class="rtlv"${this.fold("wallface")}><summary>${esc(say("Doors and windows in the wall"))}<small>${pl.openings.filter((q) => q.wall === ow.id).length}</small></summary><div class="rtfas">${this.rvHtml(ow)}</div></details>
-        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), ...(o.passage ? [] : [say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall towards the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })])].join(" "))}</p>
+        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("The middle is measured from the start of the wall."), ...(o.passage ? [] : [say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall towards the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })])].join(" "))}</p>
         <button type="button" class="rtk" data-rt="tabort">${esc(say("Remove {a}", { a: thing }))}</button>`;
     for (const b of f.querySelectorAll("[data-shape],[data-trhouse]")) b.onclick = () => {
       if (!b.dataset.trhouse) return this.shapeChosen(o.id, b.dataset.shape);

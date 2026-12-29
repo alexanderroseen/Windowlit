@@ -39,6 +39,8 @@ export const LEAVE = {
 export const ANSWERS = { "fn/robot-map.json": "{}\n", "fn/grasmatta.json": "null\n", "zb-modeller.json": "null\n", "bild/quick-plan.json": "null\n" };
 /** Named as an address, but only asked for without a demo home. */
 export const NOT_ASKED = { "house.json": "only a card without a demo home" };
+/** The home that begins empty (?home=own): not one of the card's examples, so the page brings it. */
+const EMPTY = "own", EMPTY_HOME = '{ "use": true, "wallList": [], "room": [], "openings": [] }\n';
 const TEXT = /\.(js|json|html|css|svg|txt|md)$/, KINDS = { js: "text/javascript", json: "application/json", html: "text/html", svg: "image/svg+xml", webp: "image/webp", png: "image/png", jpg: "image/jpeg", woff2: "font/woff2", txt: "text/plain", md: "text/plain" };
 
 const walk = (dir, out = [], base = dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p, out, base); else out.push(path.relative(base, p).replaceAll("\\", "/")); } return out; };
@@ -135,7 +137,7 @@ export function build({ out, from = SOURCE, repo, address, pack = false }) {
       const r = spawnSync("python", ["-X", "utf8", path.join(HERE, "../produkt/pack_modules.py"), "pack", temporary], { encoding: "utf8" });
       if (r.status !== 0) throw new Error("Packing failed: " + (r.stderr || r.error)); www = temporary;
     }
-    const html = text(PAGE, "index.html"), homes = [...html.matchAll(/<option value="([a-z0-9-]+)" data-t>/g)].map((m) => m[1]);
+    const html = text(PAGE, "index.html"), homes = [...html.matchAll(/<option value="([a-z0-9-]+)" data-t>/g)].map((m) => m[1]).filter((h) => h !== EMPTY);
     const { files, missing, all } = needed(www, homes);
     if (missing.length) throw new Error("Files that are asked for and do not exist: " + missing.map((m) => `${m.address} (${m.from})`).join(", "));
     const langs = first(path.join(from, "custom_components/windowlit/lang"), path.join(HERE, "../produkt/lang")), languages = existsSync(langs) ? readdirSync(langs).filter((f) => /^[a-z]{2,3}\.json$/.test(f)).map((f) => f.slice(0, -5)).sort() : [];
@@ -149,6 +151,7 @@ export function build({ out, from = SOURCE, repo, address, pack = false }) {
       put("windowlit/" + f, data);
     }
     for (const [f, data] of Object.entries(ANSWERS)) put("windowlit/" + f, data);
+    put(`windowlit/demo_homes/${EMPTY}.json`, EMPTY_HOME);
     for (const l of languages) { put(`lang/${l}.json`, readFileSync(path.join(langs, l + ".json"))); if (existsSync(path.join(PAGE, "texts", l + ".json"))) put(`texts/${l}.json`, readFileSync(path.join(PAGE, "texts", l + ".json"))); }
     const word = (l) => { const s = new Intl.DisplayNames([l], { type: "language" }).of(l); return s[0].toLocaleUpperCase(l) + s.slice(1); };
     const [width, height] = webpSize(path.join(from, SHARE)), version = manifest.version;
@@ -193,7 +196,7 @@ export async function check(out) {
   };
   try {
     const html = await ask(address, "the visitor") || "", at = html.match(/property="og:url" content="([^"]+)"/)?.[1] || "", links = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]);
-    if (links.length !== 1 || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+#install$/.test(links[0])) wrong.push("index.html must lead to the installation and nowhere else: " + links.join(", "));
+    if (new Set(links).size !== 1 || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+#install$/.test(links[0])) wrong.push("index.html must lead to the installation and nowhere else: " + links.join(", "));
     for (const [, s] of html.matchAll(/<(?:script|img|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)) await ask(s, "index.html");
     for (const [, s] of html.matchAll(/https?:\/\/([^"'\s<]+)/g)) if (!at || !("https://" + s).startsWith(at) && !links.includes("https://" + s)) wrong.push("index.html names another site: " + s);
     if (!html.includes(`content="${at}share.webp"`) || await ask("share.webp", "the picture for sharing") === null) wrong.push("The picture for sharing is not in the folder");
