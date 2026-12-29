@@ -129,6 +129,7 @@ export function normPlan(v) {
   if (v.items && typeof v.items === "object" && !Array.isArray(v.items)) p.items = v.items;
   const kept = keptOf(v); if (kept) p.kept = kept;
   if (v.groundLevel != null && v.groundLevel !== "" && Number.isFinite(Number(v.groundLevel))) p.groundLevel = round(number(v.groundLevel, GROUND.low, 0, GROUND.usual) * 100) / 100;
+  if (Array.isArray(v.origin) && v.origin.length === 2 && v.origin.every((q) => Number.isFinite(q) && Math.abs(q) <= LIMIT.coord * 2)) p.origin = [...v.origin];   // a drawing out of a house file keeps the place it has there
   p.north = ((number(v.north, -720, 720, 0) % 360) + 360) % 360;
   p.roof = ROOF_SHAPES.includes(f.roof) ? f.roof : "flat";
   p.roofPitch = round(number(f.roofPitch ?? usualSlope(p.roof), 5, 50, usualSlope(p.roof)));
@@ -343,7 +344,7 @@ export function planMode(plan) {
   const alla = [...plan.wallList.flatMap(w => [w.a, w.b]), ...plan.room.flatMap(r => r.p)];
   const xs = alla.map(q => q[0]), zs = alla.map(q => q[1]);
   const bx = alla.length ? [min(...xs), min(...zs), max(...xs), max(...zs)] : [0, 0, 0, 0];
-  const dx = DRAWN_CENTRE[0] - (bx[0] + bx[2]) / 2, dz = DRAWN_CENTRE[1] - (bx[1] + bx[3]) / 2;
+  const [dx, dz] = plan.origin || [DRAWN_CENTRE[0] - (bx[0] + bx[2]) / 2, DRAWN_CENTRE[1] - (bx[1] + bx[3]) / 2];
   return { alla, bx, dx, dz, m: q => [q[0] + dx, q[1] + dz] };
 }
 

@@ -13,7 +13,9 @@ const OWN = `
   .ppruta details{margin:0 0 8px}.ppruta summary{font-weight:600}
   .ppruta summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ppruta .ppbild{margin:0 0 12px}
   .ppruta .ppsida{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:min(420px,50dvh);margin:0 auto 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:#fff}.ppruta .ppval{flex-wrap:nowrap;align-items:center;justify-content:center}.ppval output{min-width:5.5rem;text-align:center;font-variant-numeric:tabular-nums}
-  .ppruta button[aria-disabled=true]{opacity:.55;cursor:default}`;
+  .ppruta .ppguess{display:flex;align-items:center;gap:8px;min-height:44px;overflow-wrap:anywhere}
+.ppruta .ppguess:focus-within{outline:3px solid var(--sg-fokus);outline-offset:2px}
+.ppruta button[aria-disabled=true]{opacity:.55;cursor:default}`;
 
 /** A box over the drawing tool. fill(d, done) puts the listeners in it; done(value) closes it. Resolves to the value, or null when it is closed in any other way. */
 function box(root, html, fill) {
@@ -37,6 +39,9 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
     <p class="pps">${esc(say("{a} walls, {b} rooms, {c} doors and windows.", { a: c.walls, b: c.rooms, c: c.openings }) + (n ? " " + say("Pieces of furniture: {n}.", { n }) : ""))}</p>
     <div class="ppbild">${picture(r.plan, r.furniture || [], (s) => r.names[s] || storeyNames(r.plan)(s))}</div>
     ${n ? `<label class="ppmed"><input type="checkbox" data-med checked>${esc(say("Place the furniture too"))}</label>${own ? `<p>${esc(say("The home already has furniture ({n}). All of it stays where it is, and a new piece that would stand in it is left out.", { n: own }))}</p>` : ""}` : ""}
+    ${r.proposal ? `<label class="ppguess"><input type="checkbox" data-guess aria-describedby="pp-guesses">${esc(say("Use suggested names and furniture"))}</label>
+    <p id="pp-guesses">${esc(say("These are guesses based on room names and sizes. Check the positions before saving. Undo restores the previous drawing."))}</p>
+    <ol>${r.proposal.rows.map(([n,...words]) => `<li value="${n}">${words.map(esc).join(" · ")}</li>`).join("")}</ol>` : ""}
     ${rows(say("Did not come along ({n})", { n: r.left.length }), told(r.left, say), true)}
     ${rows(say("Furniture that is not in the catalogue ({n})", { n: unfit }), r.unfit.map(([s, k]) => (k > 1 ? `${s} ×${k}` : s)))}
     ${rows(say("Look at this afterwards ({n})", { n: r.wrong.length }), told(r.wrong, say))}
@@ -60,10 +65,31 @@ export async function readHome(file, home = {}, kinds = null, kind = format(file
 export async function askHome(file, { root, home = {}, replaces = false, own = 0, kind = format(file) }) {
   const kinds = kind === "scan" ? null : await import("./kit.js").then(async (K) => ({ types: await K.types(), shelves: K.SHELVES })).catch(() => null), r = await readHome(file, home, kinds, kind);
   if (!kinds && kind !== "scan") r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
+  if (!own && !replaces && !r.furniture?.length && !r.unfit.length && r.plan.wallList.length && r.plan.room.length) {
+    try {
+      const { propose } = await import("./furnish-suggestions.js");
+      const types = kinds?.types || (kind === "scan" && await import("./kit.js").then(K => K.types()));
+      if (types) {
+        const proposal = propose(r.plan, types);
+        if (proposal.rows.length) r.proposal = proposal;
+      }
+    } catch (error) { console.warn("Windowlit: room suggestions", error); }
+  }
   const said = await box(root, reviewHtml(r, { file: file.name, replaces, own }), (d, done) => {
-    d.addEventListener("click", (e) => { const b = e.target.closest("button[data-pp]"); if (!b) return; const f = d.querySelector("[data-med]"); done(b.dataset.pp === "use" ? { furniture: !f || f.checked } : null); });
+    const choice = r.proposal && d.querySelector("[data-guess]");
+    choice?.addEventListener?.("change", () => {
+      const v = choice.checked ? r.proposal : r;
+      d.querySelector(".ppbild").innerHTML = picture(v.plan, v.furniture || [], s => r.names[s] || storeyNames(v.plan)(s));
+    });
+    d.addEventListener("click", (e) => { const b = e.target.closest("button[data-pp]"); if (!b) return; const f = d.querySelector("[data-med]"); done(b.dataset.pp === "use" ? { furniture: !f || f.checked, suggested: choice?.checked } : null); });
   });
-  return said && (said.furniture ? r : { ...r, furniture: undefined });
+  return selectedHome(r, said);
+}
+
+export function selectedHome({ proposal, ...home }, said) {
+  if (!said) return null;
+  if (said.suggested && proposal) return { ...home, plan: proposal.plan, furniture: proposal.furniture };
+  return said.furniture ? home : { ...home, furniture: undefined };
 }
 
 /** A PDF -> its page as a picture file, or null. With several pages the person looks through them and chooses one. */

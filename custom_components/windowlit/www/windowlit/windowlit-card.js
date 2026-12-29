@@ -2578,7 +2578,10 @@ class SgHouse3d extends HTMLElement {
     let d = null;
     const own = base && base.own;
     if (planIsUsed(plan)) {
-      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { const g = await this._readOut("sg_grannskap"); if ((g?.house ?? "#") === "#" + houseId(await this._source())) neighbourhood = g; } catch (e) {} const areas = (this._hassLive || this._hass || {}).areas; d = await buildHouseEverything(linkedPlan(plan, areas), { lat: c.latitude, lon: c.longitude, neighbourhood }); d.outdoorAreas = outdoorAreas(plan, areas); if (own) d.own = own; }
+      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { const g = await this._readOut("sg_grannskap"); if ((g?.house ?? "#") === "#" + houseId(await this._source())) neighbourhood = g; } catch (e) {} const areas = (this._hassLive || this._hass || {}).areas; const build = (p) => buildHouseEverything(linkedPlan(p, areas), { lat: c.latitude, lon: c.longitude, neighbourhood }), C = base?.drawing && !houseId(await this._source()) && await import("./fn/house-changes.js"), start = C && C.drawingOf(base);
+        if (start) d = C.unchanged(plan, start) ? base : C.withChanges(base, await build(start), await build(plan));   // a house file with its drawing: only what is changed
+        else { d = await build(plan); if (own) d.own = own; }
+        if (d !== base) d.outdoorAreas = outdoorAreas(plan, areas); }
       catch (e) { this._error("the drawn house", e); this._message("The drawn house could not be built – the model is shown instead."); }
     }
     if (!d && localStorage.sg_hus_id) d = await (await import("./fn/multi-house.js")).plotHouse();

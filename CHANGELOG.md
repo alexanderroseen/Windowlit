@@ -1,5 +1,17 @@
 # Windowlit changelog
 
+## 1.0.11
+
+- **Write the measures of a room** in the drawing tool: width and depth inside, from wall to wall to the centimetre, and which wall moves. The rooms beside it follow.
+- **A wall that gets another length** takes the wall at its end with it, so that the room stays square. Before, the room became crooked.
+- **The length of a wall while you draw**: write it under Length of the last wall and go on from there. A wall that ends at another wall now meets it, also when that wall has a measure of its own.
+- **The area of a room** in the drawing tool is the floor between its walls, as on paper. Before, it was counted to the middle of the walls and was too large.
+- **A drawing that is not saved** is there when you open the tool again in the same browser, also if the page was loaded again.
+- **In line with a corner**: a wall or a room you draw, and a corner you drag, stops in line with corners that are there already, however far away. A dotted line shows which one. A corner you drag now follows your finger all the way; before, it moved in jumps when the drawing was small.
+- **A house that came as a ready-made file** can be opened and changed in the drawing tool, when the file has its drawing with it. Only what you change is built anew: linked lamps, devices and plants stay where they are. Untick Show my drawing in 3D to see the house of the file again.
+- **A home you open from a file** (Sweet Home 3D, IFC or a room scan) can get suggested room names and furniture. Tick Use suggested names and furniture to see them in the picture before you say yes. It is offered in an empty home, and only for rooms with four square corners.
+- **A new door or window** in the drawing tool shows its measures at once, above the rooms that are suggested, and the names of rooms are no longer written over.
+
 ## 1.0.10
 
 - **Double inset sink** in the catalogue: two bowls of the same size and the tap between them.

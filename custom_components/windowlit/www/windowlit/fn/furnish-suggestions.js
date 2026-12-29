@@ -1,0 +1,77 @@
+// Loaded with the catalogue or an import review. Suggestions never write to the saved plan.
+import { useByName } from "./room-use.js";
+import { say } from "./lang.js";
+
+const sets = {
+  living: ["sofa", "armchair"], bedroom: ["bed", "wardrobe"],
+  kitchen: ["kitchenRow", "fridge"], office: ["desk", "bookcase"],
+  bath: ["washbasin", "toilet"], hall: ["hallBench"], laundry: ["washer", "dryer"]
+};
+
+export function roomChoices(room, types) {
+  const use = room?.nameLabel && useByName(room.nameLabel);
+  return (sets[use] || []).filter(id => types[id]?.shelf);
+}
+
+function rectangle(room) {
+  if (room.type === "balcony" || room.p.length !== 4) return null;
+  const xs = room.p.map(p => p[0]), zs = room.p.map(p => p[1]);
+  if (new Set(xs).size !== 2 || new Set(zs).size !== 2 ||
+      room.p.some(([x,z],i) => (x === xs[(i+1)%4]) === (z === zs[(i+1)%4]))) return null;
+  const width = Math.max(...xs)-Math.min(...xs), depth = Math.max(...zs)-Math.min(...zs);
+  return { x: Math.min(...xs), z: Math.min(...zs), width, depth };
+}
+
+function guess({width,depth}) {
+  const area = width*depth;
+  if (Math.min(width, depth) < 1.8) return say("Hall");
+  if (area < 6) return say("Bathroom");
+  if (area < 9) return say("Office");
+  if (area < 12) return say("Kitchen");
+  return area < 18 ? say("Bedroom") : say("Living room");
+}
+
+const round = v => Math.round(v*100)/100;
+function place(box, room, plan, types, ids) {
+  const storey = room.storey || 0, avoid = [], placed = [];
+  for (const w of plan.wallList) {
+    if ((w.storey || 0) !== storey) continue;
+    const [x,z] = w.a, dx = w.b[0]-x, dz = w.b[1]-z, len = Math.hypot(dx,dz);
+    const gap = (w.t || .2)/2 + .05;
+    avoid.push([Math.min(x,w.b[0])-gap,Math.min(z,w.b[1])-gap,Math.max(x,w.b[0])+gap,Math.max(z,w.b[1])+gap]);
+    for (const o of plan.openings) if (o.wall === w.id && len) {
+      const px = x+dx*o.pos/len, pz = z+dz*o.pos/len, r = (o.width || .9)+.25;
+      avoid.push([px-r,pz-r,px+r,pz+r]);
+    }
+  }
+  for (const id of ids) {
+    const m = types[id].m.slice();
+    if (m[2]/100 > (room.ceilHeight || plan.ceilHeight || 2.4)) continue;
+    for (const aimDir of [0,180,90,270]) {
+      const turned = aimDir%180, w = m[turned ? 1 : 0]/200, d = m[turned ? 0 : 1]/200;
+      if (2*w+.5 > box.width || 2*d+.5 > box.depth || (turned ? box.width-2*w : box.depth-2*d) < 1.15) continue;
+      const x = round(box.x+(turned ? aimDir===90 ? w+.25 : box.width-w-.25 : box.width/2));
+      const z = round(box.z+(turned ? box.depth/2 : aimDir===0 ? d+.25 : box.depth-d-.25));
+      if (avoid.some(([a,b,c,e]) => x+w>a && x-w<c && z+d>b && z-d<e)) continue;
+      avoid.push([x-w-.75,z-d-.75,x+w+.75,z+d+.75]);
+      placed.push({type:id, name:"", x,z,storey,aimDir,m});
+      break;
+    }
+  }
+  return placed;
+}
+
+export function propose(plan, types) {
+  const furniture = [], rows = [];
+  const room = plan.room.map((r,i) => {
+    const box = rectangle(r);
+    if (!box || r.area_id && !r.nameLabel) return r;
+    // A guessed name must never connect an area or its devices by name.
+    const next = r.nameLabel ? r : {...r, nameLabel:guess(box), noArea:true};
+    const items = place(box, next, plan, types, roomChoices(next,types));
+    if (next !== r || items.length) rows.push([i+1,next.nameLabel,...items.map(q => say(types[q.type].nameLabel))]);
+    furniture.push(...items);
+    return next;
+  });
+  return {plan:{...plan,room}, furniture, rows};
+}

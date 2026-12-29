@@ -7,12 +7,12 @@ const { default: planner } = await import(F + 'drawer.js'), { greeneryMethods } 
 const { planForm, planToStorage } = await import(F + 'planbuild-format.js');
 const proto = planner.prototype || Object.getPrototypeOf(planner);
 
-const drawing = (over = {}) => ({ __proto__: over.proto || {}, tools: 'room', roomP: [[3.27, 1.91], [4.13, 1.88], [4.4, 2.6]], view: { s: 50 }, finger: false, corner: () => [], toSk: ([x, y]) => [x * 50, y * 50], toV: (x, y) => [x / 50, y / 50], ...over });
+const drawing = (over = {}) => ({ __proto__: over.proto || {}, tools: 'room', roomP: [[3.27, 1.91], [4.13, 1.88], [4.4, 2.6]], view: { s: 50 }, finger: false, corner: () => [], vg: () => [], toSk: ([x, y]) => [x * 50, y * 50], toV: (x, y) => [x / 50, y / 50], ...over });
 const snapOf = () => { for (const o of [planner, planner.methods, proto]) if (o && typeof o.snap === 'function') return o; return null; };
 
 test('a tap on the first corner is that corner, off the grid and at any angle', () => {
   const o = snapOf(); assert.ok(o, 'the snapping is reachable');
-  const me = drawing(); for (const k of ['snap', 'whenCorner', 'reach']) me[k] = o[k];
+  const me = drawing(); for (const k of ['snap', 'whenCorner', 'reach', 'toWall', 'align']) me[k] = o[k];
   const [x, y] = me.toSk(me.roomP[0]);
   assert.deepEqual(me.snap(x, y, me.roomP.at(-1)).p, [3.27, 1.91]);
   assert.deepEqual(me.snap(x + 9, y - 6, me.roomP.at(-1)).p, [3.27, 1.91]);

@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+const F = "../custom_components/windowlit/www/windowlit/fn/";
+const { corners, insideArea, insideSize, ontoWall, wallAtEnd, wallOn } = await import(F + "room-inside.js"), { lineOf, slide } = await import(F + "wall-slide.js"), D = await import(F + "draw-draft.js");
+const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], walls = (P, t = 0.15) => P.map((a, i) => ({ id: "w" + i, a, b: P[(i + 1) % P.length], t }));
+
+test("a room is measured between the faces of its walls", () => {
+  const P = box(1, 1, 5.2, 4.6), z = insideSize(P, walls(P)); assert.equal(z.width, 4.05); assert.equal(z.depth, 3.45); assert.ok(Math.abs(insideArea(P, walls(P)) - 4.05 * 3.45) < 1e-9);
+  assert.ok(Math.abs(insideArea([...P].reverse(), walls(P)) - 4.05 * 3.45) < 1e-9, "the other way round is the same room"); assert.equal(insideSize(P, []).width, 4.2, "no walls: the drawing itself");
+});
+test("walls of different thickness, and a wall that ends in the middle of a side", () => {
+  const P = box(0, 0, 4, 3), W = walls(P); W[1].t = 0.35; assert.equal(insideSize(P, W).width, 3.75);
+  const Q = [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]]; assert.equal(corners(Q).length, 4); assert.equal(insideSize(Q, W).width, 3.75);
+});
+test("no width and depth for a room that is not square, but an area", () => {
+  const L = [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]]; assert.equal(insideSize(L, walls(L)), null); assert.ok(Math.abs(insideArea(L, walls(L)) - (3.85 * 1.85 + 1.85 * 2)) < 1e-9);
+  assert.equal(insideSize([[0, 0], [4, 0], [4.3, 3], [0, 3]], []), null); assert.equal(insideArea(box(0, 0, 0.1, 3), walls(box(0, 0, 0.1, 3))), 0);
+});
+test("the side that moves is the right or lower one first", () => {
+  const P = box(0, 0, 4, 3), W = walls(P), z = insideSize(P, W); assert.deepEqual(z.across.width.map((s) => wallOn(s, W, lineOf)), ["w1", "w3"]); assert.deepEqual(z.across.depth.map((s) => wallOn(s, W, lineOf)), ["w2", "w0"]);
+  const up = insideSize([P[1], P[2], P[3], P[0]], W); assert.deepEqual([up.width, up.depth], [z.width, z.depth]); assert.deepEqual(up.across.width.map((s) => wallOn(s, W, lineOf)), ["w1", "w3"]);
+});
+test("a wall that is written longer takes the wall at its end along, square", () => {
+  const P = box(0, 0, 4, 3), W = walls(P), x = wallAtEnd(W[0], W, lineOf), l = lineOf(W, x.id), s = slide(l, 0.5 * x.s, W, [{ id: "r", p: P }], []);
+  assert.deepEqual(s.rooms[0].p, box(0, 0, 4.5, 3)); assert.deepEqual([s.walls[2].a, s.walls[1].b], [[4.5, 3], [4.5, 3]]);
+  assert.equal(wallAtEnd({ id: "free", a: [0, 9], b: [3, 9] }, W, lineOf), null); assert.deepEqual(wallAtEnd({ id: "slant", a: [1, 1], b: [4, 2] }, W, lineOf), { id: null });
+});
+test("a drawing that is not saved is kept, until it is saved or somebody else has saved", () => {
+  const m = new Map(), S = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  assert.equal(D.kept("a", S), null); D.keep("a", "{}", S, 1000); assert.equal(D.kept("a", S, 2000).plan, "{}");
+  assert.equal(D.kept("b", S, 2000), null); assert.equal(m.size, 0); D.keep("a", "{}", S, 0); assert.equal(D.kept("a", S, 15 * 864e5), null);
+  m.set("windowlit-drawing", "{"); assert.equal(D.kept("a", S), null); assert.equal(D.keep("a", "x", { setItem() { throw new Error("full"); } }), false);
+  D.drop(); assert.equal(D.keep("a", "x"), false, "no storage at all"); assert.equal(D.kept("a"), null);
+});
+test("a wall that is drawn against a wall off the grid ends on it", () => {
+  const g = (v) => Math.round(v * 10) / 10, W = [{ id: "s", a: [0, 4.75], b: [6, 4.75] }], near = (q, p) => assert.ok(q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9, JSON.stringify(q));
+  near(ontoWall([3.22, 4.6], W, 0.3, g), [3.2, 4.75]); near(ontoWall([3.2, 4.9], W, 0.3, g, [3.2, 1]), [3.2, 4.75]); near(ontoWall([4, 4.7], W, 0.3, g, [1, 1.7]), [4.05, 4.75]);
+  assert.equal(ontoWall([3.2, 4.3], W, 0.3, g), null, "a wall can stand beside another"); assert.equal(ontoWall([5, 4.9], W, 0.3, g, [1, 4.9]), null, "along it"); assert.equal(ontoWall([7, 4.75], W, 0.3, g), null);
+});

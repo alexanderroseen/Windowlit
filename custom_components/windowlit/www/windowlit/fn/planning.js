@@ -36,9 +36,10 @@ const inNames = (names, trunk) => names.some((n) => n === trunk || n.startsWith(
 /** The names of everything in a house that is not shown: its drawing, or the house file of the main house, and what has been added. Throws when it cannot be read. */
 async function namesIn(k, source) {
   const { readPlan, planIsUsed, buildHouseEverything } = await import("./planbuild.js"), plan = await readPlan(await source.readOut("sg_planritning")), added = Object.keys((await source.readOut("sg_foremal")) || {});
-  let d = null;
-  if (planIsUsed(plan)) d = await buildHouseEverything(plan, {}); else if (!source.house) try { d = await k._retrieveHouse(); } catch (e) { if (e.message != 404) throw e; }
-  return [...((d && d.object) || []).map((o) => o.n), ...added];
+  let d = null, file = null;
+  if (!source.house) try { file = await k._retrieveHouse(); } catch (e) { if (e.message != 404) throw e; }
+  if (planIsUsed(plan)) d = await buildHouseEverything(plan, {}); else { d = file; file = null; }
+  return [...((d && d.object) || []).map((o) => o.n), ...((file && file.drawing && file.object) || []).map((o) => o.n), ...added];   // a drawing out of the house file is shown on top of that file
 }
 /** Until 26 December 2026 the drafts of all houses were saved together, under the name that is now the main house's. Those whose things are only in another house:
  *  [{ draft, id, nameLabel }] with the house that has them. Nothing is moved here. In a home with one house only the drafts themselves are read, or the list of houses too when a thing in one of them is gone. */

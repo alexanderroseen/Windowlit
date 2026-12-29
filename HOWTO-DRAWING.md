@@ -24,15 +24,21 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 
 Keyboard: the arrow keys move the cursor 10 cm (1 m with Shift), Enter places a point, Delete removes what is selected and Ctrl+Z undoes. Page Up and Page Down change floor.
 
+Do you know how long a wall is? Tap about where it ends, write **Length of the last wall (m)** and go on with the next one from there. A wall that ends near another wall is drawn up to it.
+
 When walls enclose an area, the tool lists it under **Suggested rooms**. Choose **Make a room**.
 
-A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. A longer wall keeps its angle.
+**Did you measure the room with a tape?** Select the room and write **Width inside (m)** and **Depth inside (m)**: from wall to wall, to the centimetre. Choose under **The wall that moves** which side gives way. The rooms on the other side of the wall follow. It goes for rooms with four square corners. The area of a room is the floor between its walls.
+
+A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
 
 Does Home Assistant measure in miles? Then the drawing is in feet and inches: the fields, the lengths on the walls and the grid, which has half a foot between its points. Write `12' 6"`, `12-6`, `12.5` or `6 1/2"`. A number alone is feet, or inches where the field says **(in)**. `3.8 m` and `80 cm` work too. The house itself is saved in metres, to the nearest centimetre, so a length can differ by up to a quarter of an inch from what you wrote.
 
 The length of each wall is written beside it when there is room. In a small room, the longest walls and the one you selected come first: zoom in to see the rest. With something selected, what is about the whole house is in the row **The whole house**.
 
 Somebody else may change the furniture on another screen while you draw. The tool stays open and your drawing is kept.
+
+Was the page loaded again before you saved? Open the tool in the same browser and choose **Go on with it**. An unsaved drawing is kept for two weeks, until you save it, throw it away or somebody else saves another one.
 
 ## Start from your areas
 
@@ -65,6 +71,8 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 A file from Sweet Home 3D before version 5.3 has to be opened in a newer version and saved again. An `.obj` has its colours in another file, so the house is grey: export it as `.glb` to keep them. A PDF with a password has to be printed to a new PDF without one.
 
+In an empty home the picture has **Use suggested names and furniture**. Tick it to see names for the rooms that have none, guessed from their size, and a few pieces of furniture in each. Only rooms with four square corners get them. Check them before you save: they are guesses.
+
 Not read: DWG (export as DXF or SVG), packed or XML forms of IFC (export as plain `.ifc`) and other 3D formats, such as a `.usdz` that is not a room scan (export as `.glb` from Blender). Windowlit says so if you choose one.
 
 What Windowlit does not know in a drawing is kept and saved again, but not drawn, and you are told which fields it is. What cannot be used is listed before you save, so keep a copy of the file.
@@ -84,6 +92,10 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**. Once the drawing is shown, that choice is under **File**.
 
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
+
+A dotted line shows when the point you draw is in line with a corner that is there already. Zoom in to come closer to that corner without stopping there.
+
+If your house came as a ready-made file with its drawing in it, that drawing is here from the start. Only what you change is built anew, and linked lamps, devices and plants stay where they are.
 
 Next, make it look like your home:
 

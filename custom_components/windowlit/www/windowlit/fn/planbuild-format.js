@@ -44,7 +44,7 @@ export function planToStorage(plan) {
   const p = planForm(plan), { bodyList, ...v1 } = p;
   const std = normBody({ storeys: p.storeys, ceilHeight: p.ceilHeight, roof: { form: p.roof, slope: Math.max(5, p.roofPitch), ridge: p.ridge } }, "k1");
   const v2 = bodyList.length > 1 || JSON.stringify(bodyList[0]) !== JSON.stringify(std) || !["flat", "gableRoof", "none"].includes(p.roof)
-    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat || r.floor_colour || r.floors) || p.wallList.some((w) => w.facade || w.inside || w.joints) || hasLooks(p) || p.openings.some((o) => o.panels || o.flush || o.down || o.lock) || p.measure || p.items || p.groundLevel != null || p.shell || hasKept(p) || Object.keys(OUTDOOR).some((k) => p[k]);
+    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat || r.floor_colour || r.floors) || p.wallList.some((w) => w.facade || w.inside || w.joints) || hasLooks(p) || p.openings.some((o) => o.panels || o.flush || o.down || o.lock) || p.measure || p.items || p.origin || p.groundLevel != null || p.shell || hasKept(p) || Object.keys(OUTDOOR).some((k) => p[k]);
   if (!v2) return toV1Storage(v1);
   const { roof, roofPitch, ridge, ceilHeight, storeys, kept, ...out } = p;
   return { ...kept, ...swap({ ...out, v: 2 }, S_PLAN, true) };
