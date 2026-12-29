@@ -40,6 +40,7 @@ export function obstacleMap(data, k, floor) {
 // Only what is flat and large enough to stand on counts. A table on the deck is an obstacle, not a floor.
 const FLAT_M2 = 3, STEP_M2 = 0.3, HIGHEST = 1.2;   // a step along a deck is narrow, but the lamps in the edge above shine on it
 const CAR = /^bilg?_/;   // the flat underside of a car is large enough, but the light under it lies on the drive
+const WALL = /^(?:vagg|sockel_wall)_/;   // an outer wall and the foundation under it reach outside the rooms, but nobody stands there: lifted to them, the light at the foot of the house stood up as a tent
 const DECK = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i;
 /** Is the point in a room that the sheet outside leaves out? Its floor and foundation are no deck: lifted to them, the light before a garage door looked like a high slab. */
 const inRoom = (rooms, x, z) => !!rooms && rooms.some((m) => x > m[0] - 0.02 && x < m[2] + 0.02 && z > m[1] - 0.02 && z < m[3] + 0.02);
@@ -47,7 +48,7 @@ export function deckMap(data, k, ground) {
   const top = new Float32Array(k.nx * k.nz), hill = slopes(data), [low, high] = hill ? span(data) : [0, 0], rise = hill && new Float32Array(k.nx * k.nz).fill(NaN); let any = false;
   const stands = (q, i, j, y) => { if (Number.isNaN(rise[q])) rise[q] = groundRise(data, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step); return y - rise[q] >= 0.04 && y - rise[q] <= HIGHEST; };
   for (const o of data.object || []) {
-    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || CAR.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
+    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || CAR.test(o.n || "") || WALL.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       const P = part.p, I = part.i, flat = new Map();
       for (let t = 0; t < I.length; t += 3) {
@@ -81,6 +82,8 @@ export function deckNear(k, x, z, r, most = 0.6, hill = null) {
 }
 
 const MAX = 256;
+/** The sheet that lies on the ground is cut in squares, at most 64 a side: how many. */
+const squares = (n) => Math.min(64, Math.ceil(n / 2));
 const FINE = 0.1, REACH = 4;
 /** The decks have a sheet of light of their own, as fine as the rooms: the one for the whole plot has squares of a quarter of a metre and more, and its
     light looked blurred next to the house. The box around the decks that a lamp stands near, on the lines of the coarse sheet: a map to count, or null. */
@@ -90,9 +93,26 @@ export function deckSheet(k, lamps) {
   for (const p of lamps) { const i = Math.floor((p[0] - k.x0) / k.step), j = Math.floor((p[2] - k.z0) / k.step); for (let b = Math.max(0, j - n); b <= Math.min(k.nz - 1, j + n); b++) near.fill(1, b * k.nx + Math.max(0, i - n), b * k.nx + Math.min(k.nx - 1, i + n) + 1); }
   for (let j = 0; j < k.nz; j++) for (let i = 0; i < k.nx; i++) if (k.top[j * k.nx + i] && near[j * k.nx + i]) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
   if (i1 < 0) return null;
-  i0 = Math.max(0, i0 - 2); j0 = Math.max(0, j0 - 2); i1 = Math.min(k.nx - 1, i1 + 2); j1 = Math.min(k.nz - 1, j1 + 2);
+  // the coarse sheet is lifted by a deck two of its squares away: the box ends where it is down on the ground again
+  const a = 2 * Math.ceil(Math.max(k.nx / squares(k.nx), k.nz / squares(k.nz)));
+  i0 = Math.max(0, i0 - a); j0 = Math.max(0, j0 - a); i1 = Math.min(k.nx - 1, i1 + a); j1 = Math.min(k.nz - 1, j1 + a);
   const w = (i1 - i0 + 1) * k.step, d = (j1 - j0 + 1) * k.step, step = k.step / Math.floor(k.step / Math.max(FINE, Math.max(w, d) / MAX) + 1e-6);
   return step < k.step * 0.75 ? { id: "deck", x0: k.x0 + i0 * k.step, z0: k.z0 + j0 * k.step, step, nx: Math.round(w / step), nz: Math.round(d / step), y: k.y } : null;
+}
+/** The height of a sheet in a point, from its corners: heights(i, j) in a grid of nx × nz squares, u and v counted in squares. Each square is two triangles, as PlaneGeometry cuts it. */
+export function sheetAt(heights, nx, nz, u, v) {
+  const i = Math.max(0, Math.min(nx - 1, Math.floor(u))), j = Math.max(0, Math.min(nz - 1, Math.floor(v))), a = Math.max(0, Math.min(1, u - i)), b = Math.max(0, Math.min(1, v - j));
+  return a + b <= 1 ? heights(i, j) * (1 - a - b) + heights(i + 1, j) * a + heights(i, j + 1) * b : heights(i + 1, j + 1) * (a + b - 1) + heights(i + 1, j) * (1 - b) + heights(i, j + 1) * (1 - a);
+}
+/** The edge of the fine sheet lies on the coarse one: with a step between them you look in under the upper one, and see a dark band without light on the ground. */
+export function joinSheets(fine, coarse) {
+  const g = fine.geometry.parameters, c = coarse.geometry.parameters, P = fine.geometry.attributes.position, C = coarse.geometry.attributes.position, nx = g.widthSegments, nz = g.heightSegments;
+  const heights = (i, j) => C.getZ(j * (c.widthSegments + 1) + i);
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i += j === 0 || j === nz ? 1 : nx) {
+    const x = fine.position.x + (i / nx - 0.5) * fine.scale.x, z = fine.position.z + (j / nz - 0.5) * fine.scale.y;
+    P.setZ(j * (nx + 1) + i, coarse.position.y - fine.position.y + sheetAt(heights, c.widthSegments, c.heightSegments, ((x - coarse.position.x) / coarse.scale.x + 0.5) * c.widthSegments, ((z - coarse.position.z) / coarse.scale.y + 0.5) * c.heightSegments));
+  }
+  P.needsUpdate = true;
 }
 /** The coarse sheet leaves out what the fine one shows: two on top of each other would be twice the light. */
 function outsideBox(material) {
@@ -122,6 +142,13 @@ function onBoards(material, k, card) {
   return at;
 }
 const K = 2.25, A = 0.85;
+const STRING = 2.5;   // spread out over the whole string the light is faint: this much more, so that it can be seen along the facade
+/** A string of lights gives as much light for every metre of it, however close its bulbs are drawn. The share each point stands for, together 1.
+ *  even: the ground sees it from about the same height all the way, so the end that hangs down to the ground is only a little brighter than the rest of the facade. */
+export function evenLine(p) {
+  const far = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1], q[2] - p[i][2])), sum = far.reduce((a, v) => a + v, 0);
+  return sum > 0 ? { p, even: p.map((_, i) => ((far[i - 1] || 0) + (far[i] || 0)) / 2 / sum) } : { p };
+}
 
 
 function tally(job) {
@@ -154,9 +181,9 @@ function tally(job) {
     }
     for (const L of job.light) {
       if (L.outdoor !== !mask) continue;
-      const rr = occ ? null : L.rect, per = L.f / L.p.length, notI = occ ? L.spill : null;
-      for (const p of L.p) {
-        const h = Math.max(0.25, p[1] - y), rad = Math.min(L.rad, Math.max(1, Math.cbrt(per * h / 0.004)));
+      const rr = occ ? null : L.rect, notI = occ ? L.spill : null, weak = L.even ? 0.0005 : 0.003;
+      for (let n0 = 0; n0 < L.p.length; n0++) {
+        const p = L.p[n0], per = L.even ? L.f * L.even[n0] : L.f / L.p.length, h = Math.max(0.25, p[1] - y), rad = L.even ? Math.min(L.rad, 4) : Math.min(L.rad, Math.max(1, Math.cbrt(per * h / 0.004)));
         const i1 = Math.max(0, Math.floor((p[0] - rad - x0) / step)), i2 = Math.min(nx - 1, Math.ceil((p[0] + rad - x0) / step));
         const j1 = Math.max(0, Math.floor((p[2] - rad - z0) / step)), j2 = Math.min(nz - 1, Math.ceil((p[2] + rad - z0) / step));
         // a small lamp in the edge of a deck shines along the boards: the deck itself hides the ground beside it, and that is what makes the edge show
@@ -171,9 +198,9 @@ function tally(job) {
             if (notI && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
             const dx = x - p[0], dz = z - p[2], end = top ? top[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
             const ahead = L.aim ? dx * L.aim[0] + dz * L.aim[1] : 0; if (L.aim && ahead <= 0) continue;   // one that shines out of the edge lights what is in front of it and never its own deck
-            const hu = end ? Math.max(edge ? 0.18 : 0.25, hh) : h, d2 = dx * dx + dz * dz + hu * hu;
-            let e = per * hu / (d2 * Math.sqrt(d2));
-            if (occ) { if (e < 0.003) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
+            const hu = end ? Math.max(edge ? 0.18 : 0.25, hh) : h, hs = L.even ? Math.min(1.5, Math.max(1.1, hu)) : hu, d2 = dx * dx + dz * dz + hs * hs;
+            let e = per * hs / (d2 * Math.sqrt(d2));
+            if (occ) { if (e < weak) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
             if (L.aim) e *= 0.3 * (0.25 + 0.75 * ahead / Math.hypot(dx, dz));   // a small lamp: a pool of its own for each
             if (edge) e *= end ? 0.35 : 0.05;   // a small lamp: a pool of its own for each, not one bright band
             r[q] += e * L.c[0]; g[q] += e * L.c[1]; b[q] += e * L.c[2];
@@ -267,7 +294,7 @@ export class LightMap {
       }
       if (this._deck.map) maps.push({ ...this._deck.map, except: room, ...(this.k._lightShadow !== false ? { occ: this._deck.occ } : {}) });
     }
-    const job = { nr: ++this.nr, maps, light: light.map((l) => ({ ...l, rad: l.rad || (l.outdoor ? 7 : 6) }))     };
+    const job = { nr: ++this.nr, maps, light: light.map((l) => ({ ...l, ...(l.string ? { ...evenLine(l.p), f: l.f * STRING } : {}), rad: l.rad || (l.outdoor ? 7 : 6) }))     };
     this._maps = Object.fromEntries(maps.map((k) => [k.id, k]));
     this._t0 = performance.now(); this.k.setAttribute && this.k.setAttribute("data-ljuskarta", "raknar");
     if (this.w) this.w.postMessage(job);
@@ -276,20 +303,21 @@ export class LightMap {
   _done({ nr, out, calc }) {
     if (nr !== this.nr || !this.k._scen) return;
     this.ms = Math.round(performance.now() - this._t0); this.calc = calc;
+    let laid = false;
     for (const id of ["indoor", "outdoor", "deck"]) {
       const r = out.find((x) => x.id === id), k = this._maps[id], M = this.mesh[id];
       if (!r || !k) { if (M) M.visible = false; continue; }
       let m = M, fresh = false;
-      if (!m || m.userData.nx !== k.nx || m.userData.nz !== k.nz || m.parent !== this.k._scen) {
+      if (!m || m.userData.nx !== k.nx || m.userData.nz !== k.nz || (id !== "indoor" && (m.userData.x0 !== k.x0 || m.userData.z0 !== k.z0)) || m.parent !== this.k._scen) {
         if (m) this._away(m);
         fresh = id !== "indoor";
         const tex = new THREE.DataTexture(r.image, k.nx, k.nz, THREE.RGBAFormat);
         tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.flipY = false;
-        const geo = new THREE.PlaneGeometry(1, 1, fresh ? Math.min(64, Math.ceil(k.nx / 2)) : 1, fresh ? Math.min(64, Math.ceil(k.nz / 2)) : 1), uv = geo.attributes.uv;
+        const geo = new THREE.PlaneGeometry(1, 1, fresh ? squares(k.nx) : 1, fresh ? squares(k.nz) : 1), uv = geo.attributes.uv;
         for (let q = 0; q < uv.count; q++) uv.setY(q, 1 - uv.getY(q));
         m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         m.material.defines = { LIGHT_LAYER: 1 };   // scene-look.js
-        m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.userData = { nx: k.nx, nz: k.nz, ...(id === "outdoor" ? { box: outsideBox(m.material) } : {}) }; m.name = "ljuskarta_" + id;
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.userData = { nx: k.nx, nz: k.nz, x0: k.x0, z0: k.z0, ...(id === "outdoor" ? { box: outsideBox(m.material) } : {}) }; m.name = "ljuskarta_" + id;
         if (id === "deck") m.userData.boards = onBoards(m.material, k, this.k);
         this.k._scen.add(m); this.mesh[id] = m;
       } else { m.material.map.image.data = r.image; }
@@ -297,9 +325,10 @@ export class LightMap {
       if (m.userData.box) { const f = this._maps.deck; m.userData.box.value.set(...(f ? [f.x0, f.z0, f.x0 + f.nx * f.step, f.z0 + f.nz * f.step] : [0, 0, 0, 0])); }
       m.scale.set(k.nx * k.step, k.nz * k.step, 1);
       m.position.set(k.x0 + k.nx * k.step / 2, k.y + (id === "indoor" ? 0.065 : 0.045), k.z0 + k.nz * k.step / 2);
-      if (fresh) this._height(m, k.y, k);
+      if (fresh) { this._height(m, k.y, k); laid = true; }
       m.visible = true;
     }
+    if (laid && this._maps.deck && this.mesh.deck && this.mesh.outdoor) joinSheets(this.mesh.deck, this.mesh.outdoor);
     this.k._showPools?.(); this._tone();
     this.k.setAttribute && this.k.setAttribute("data-ljuskarta", "klar");
     if (this.k._drawNow) this.k._drawNow();
@@ -313,12 +342,15 @@ export class LightMap {
     const surfaces = [], r = new THREE.Raycaster(), v = new THREE.Vector3(), n = new THREE.Vector3(), P = m.geometry.attributes.position;
     const hill = m.name !== "ljuskarta_indoor" && slopes(this.k._data), [low, top] = hill ? span(this.k._data) : [0, 0];
     m.updateMatrixWorld(true);
+    const cell = Math.max(m.scale.x / m.geometry.parameters.widthSegments, m.scale.y / m.geometry.parameters.heightSegments);
     this.k._scen.traverse((o) => {
+      if (WALL.test(o.name)) return;
       const ma = o.isMesh && o !== m && o.visible && (Array.isArray(o.material) ? o.material[0] : o.material);
       if (!ma || ma.transparent || ma.blending === THREE.AdditiveBlending) return;
       const b = new THREE.Box3().setFromObject(o);
       const deck = DECK.test(o.name);
       const limit = deck ? 1.5 : .6;
+      if (!deck && Math.min(b.max.x - b.min.x, b.max.z - b.min.z) < 2 * cell) return;   // a doorstep holds one corner of the sheet at most: it cannot follow it, only stand up in a point
       if (b.max.y > y0 + low - .05 && b.min.y < y0 + top + limit && (/^(?:mark_|ground_plot)/.test(o.name) || b.max.y < y0 + top + limit && b.max.y - b.min.y < limit)) surfaces.push(o);
     });
     r.far = 1.6;

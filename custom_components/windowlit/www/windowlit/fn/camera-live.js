@@ -24,7 +24,9 @@ export async function holdWait(held, min = STEP_MS, max = HOLD_MAX, sleep = wait
   for (let t = min; t < max && held(); t += TICK) await sleep(TICK);
 }
 
-export const canSe = (k, c) => !!c && k.profileAllows(c.image) && !k._childMode();
+import { privateView as cameraMode, stopMedia } from "./private-view.js";
+export { cameraMode };
+export const canSe = (k,c) => !!c && cameraMode(k) && k.profileAllows(c.image);
 
 async function powerEl(k, c) {
   const h = k._hassLive || k._hass, s = h && h.states && h.states[c.image];
@@ -64,9 +66,10 @@ export class CctvLive {
     return k._sheet.openUp({ id: "camera", title: c.nameLabel, draw: (el) => this.draw(el), close: () => this.closed() });
   }
   close() { if (this.open) this.k._sheet.close({ silent: true }); }
-  closed() { this.nr++; this.id = null; this.el = null; this.busy.clear(); }
+  closed() { stopMedia(this.el?.querySelector?.(".sgkam-bild")?.firstElementChild); this.held = null; this.nr++; this.id = null; this.el = null; this.busy.clear(); }
 
   draw(el) {
+    if (!canSe(this.k, camera(this.k, this.id))) return this.close();
     const k = this.k, c = camera(k, this.id), h = k._hassLive || k._hass, p = ptzFor(c, h), nr = this.nr;
     const time = k._timeT != null, read = !!(k._fn && k._fn.only()), s = h && h.states && h.states[c.image];
     this.el = el; this.sigZ = null;
@@ -103,7 +106,7 @@ export class CctvLive {
     };
     if (dead) return;
     powerEl(k, c).then((st) => {
-      if (nr !== this.nr || !this.el) return;
+      if (nr !== this.nr || !this.el || !canSe(k, c)) return stopMedia(st);
       const cell = this.el.querySelector(".sgkam-bild"); if (!cell) return;
       cell.removeAttribute("aria-busy");
       if (st) cell.replaceChildren(st);
@@ -117,12 +120,14 @@ export class CctvLive {
 
   update() {
     if (!this.open || !this.el) return;
+    if (!canSe(this.k, camera(this.k, this.id))) return this.close();
     const k = this.k, h = k._hassLive || k._hass, p = ptzFor(camera(k, this.id), h), z = p && p.zoom && this.el.querySelector(".sgkam-zv");
     if (z) { const t = this.zoomText(h, p); assign(z, t); }
     const n = p && p.preset && this.el.querySelector("[data-known]"); if (n) assign(n, this.knownText(h, camera(k, this.id), p));
   }
 
   async preset(s) {
+    if (!canSe(this.k, camera(this.k, this.id))) return;
     const k = this.k, c = camera(k, this.id), v = s.value; if (!c) return;
     if (await this.go(c.id, v) && this.open) k._sheet.status(tr(k._hass, "{a} is moving to {n}.", { a: c.nameLabel, n: v }));
     s.value = "";
@@ -130,6 +135,7 @@ export class CctvLive {
 
   /** Moves the camera to one of its saved positions. True when the command was taken. */
   async go(id, name) {
+    if (!canSe(this.k, camera(this.k, id))) return;
     const k = this.k, h = k._hassLive || k._hass, c = camera(k, id), p = ptzFor(c, h); if (!p || !p.preset || !this.options(h, p).includes(name)) return false;
     const before = reading(h, c), mine = this.moving = {};
     if (!(await k._call("select", "select_option", p.preset, { option: name }))) return false;
@@ -155,6 +161,7 @@ export class CctvLive {
   }
 
   async click(b) {
+    if (!canSe(this.k, camera(this.k, this.id))) return;
     const r = b.dataset.ptz, k = this.k, c = camera(k, this.id); if (!c) return;
     if (r === "ha") return k._moreInfo(c.image);
     const h = k._hassLive || k._hass, p = ptzFor(c, h); if (!p || this.busy.has(r)) return;

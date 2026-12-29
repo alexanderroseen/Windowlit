@@ -27,7 +27,7 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 | A tablet on the wall | [The whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card) and the [screensaver](../SCREENSAVER.md) |
 | A computer | [The page in the sidebar](../SIDEBAR.md) |
 
-- [Doors, cameras and guests](SECURITY.md), and [where a sensor is missing](SECURITY.md#where-a-sensor-is-missing)
+- [Doors, cameras and guests](SECURITY.md), [recordings and gaps](CAMERA-RECORD.md), and [where a sensor is missing](SECURITY.md#where-a-sensor-is-missing)
 - [The robot vacuum and the mower](3D-VIEW.md#the-robot-vacuum-and-the-mower): ride along while it cleans
 - [The bus on the street](3D-VIEW.md#the-bus-on-the-street)
 - [The electric car](CLIMATE-AND-ENERGY.md#the-electric-car): see it charge, and when it is cheapest

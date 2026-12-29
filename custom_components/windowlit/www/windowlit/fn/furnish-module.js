@@ -638,6 +638,12 @@ export default {
     this.fresh({ replaces: n, type, nameLabel: k._itemsName(n), x: c.x, z: c.z, y: b.min.y, m: [cm(s.x), cm(s.z), cm(s.y)], f: TYPES[type].f.slice() });
   },
 
+  /** The house's own thing taken as a thing of its own, only to be moved: what stands there is put away meanwhile, or it would be seen twice. */
+  moveOwn(n) {
+    this.swapOut(n); const u = this.draft; if (!u || u.replaces !== n) return;
+    u.moves = true; this.concealedMod = family(this.k._data, n).flatMap((x) => this.k._meshPerName[x] || []); for (const m of this.concealedMod) m.visible = false;
+    this.draw(true); this.k._drawNow();
+  },
   land(moved) {
     const u = this.draft, k = this.k; if (!u || !u.type || !k._pickGoal) return;
     if ((u.replaces && !moved) || this.roofStays(u)) return;
@@ -807,9 +813,9 @@ export default {
       }
     } catch (e) { return this.saverError(e); }
     if (u.fresh) remember(u.type);
-    this.saving = false; this.draft = null; this.concealedOwnOne = null; this.withDone(); Object.assign(before, M.before);
-    this.undoBars(say(u.fresh ? (u.replaces ? "Replaced {a}" : "Added {a}") : "Changed {a}", { a: u.fresh && u.replaces ? tiny(this.k._itemsName(u.replaces)) : nameLabel }) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
-    await this.rebuild(say(u.fresh ? (u.replaces ? "{a} has replaced the old one – shown on all screens." : "{a} added – shown on all screens.") : "{a} saved – shown on all screens.", { a: nameLabel }) + " " + (!isLampItem(entry.type) ? say("If you want a photo as a surface: Custom surfaces → tap the item.") : entry.ent ? say("Connected to {a}.", { a: this.k._name(entry.ent) }) : say("Not connected.")) + (entry.season ? " " + hiddenText(this.k, entry.season) : "") + this.errorText(withError), true);
+    this.saving = false; this.draft = null; this.concealedOwnOne = null; this.concealedMod = null; this.withDone(); Object.assign(before, M.before);
+    this.undoBars(say(u.moves ? "Moved {a}" : u.fresh ? (u.replaces ? "Replaced {a}" : "Added {a}") : "Changed {a}", { a: u.fresh && u.replaces ? tiny(this.k._itemsName(u.replaces)) : nameLabel }) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
+    await this.rebuild(say(u.moves ? "{a} moved – shown on all screens." : u.fresh ? (u.replaces ? "{a} has replaced the old one – shown on all screens." : "{a} added – shown on all screens.") : "{a} saved – shown on all screens.", { a: nameLabel }) + " " + (!isLampItem(entry.type) ? say("If you want a photo as a surface: Custom surfaces → tap the item.") : entry.ent ? say("Connected to {a}.", { a: this.k._name(entry.ent) }) : say("Not connected.")) + (entry.season ? " " + hiddenText(this.k, entry.season) : "") + this.errorText(withError), true);
   },
   async takeAway(id) {
     const f = this.layer()[id]; if (!f || this.busy() || this.k._readStop("fm", id)) return;
@@ -1001,7 +1007,7 @@ export default {
           <p>The link is saved as a reference. The card cannot read the product page – fill in dimensions and colour yourself.</p>
           ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Also save in my catalogue</label>` : ""}
         </fieldset>
-        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>
+        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh && !u.moves ? (u.replaces ? "Replace" : "Add") : "Save"}</button>
           <button type="button" data-fm="copy"${haze}>Copy</button>
           ${DUPLICATED(u, haze)}
           <button type="button" data-fm="byttyp"${haze}>${t.lm ? "Change model" : "Change shape"}</button>

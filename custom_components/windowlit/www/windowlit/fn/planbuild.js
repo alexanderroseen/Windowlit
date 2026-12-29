@@ -14,6 +14,7 @@ import { SLAB, ceilingOf, normCeilings, riseOf } from "./storey-heights.js";
 import { tallSize, wantsUp } from "./tall-windows.js";
 import { frame as extent } from "./house-frame.js";
 import { flatStreet } from "./street-level.js";
+import { wallMeets } from "./wall-meet.js";
 /** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
  *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
 export function wallEnds(w, plan, holes) {
@@ -436,6 +437,8 @@ function buildNormalized(plan, opt) {
       return [[A[0] + ex, A[1] + ez], [A[0] - ex, A[1] - ez], [B[0] - ex, B[1] - ez], [B[0] + ex, B[1] + ez]].map(v => v.map(x => round(x * 100))); }; };
   const gateCuts = new Map(), grade = low || 0;
   const passing = opt.tall ? opt.tall.through(plan) : new Map();   // the windows of the floors below, in the walls they go up through
+  const meets = wallMeets(plan, holes, { sideOf: w => opt.mat ? opt.mat.outerSide(w, plan.room) : 0, skip: w => !!(w.glass && opt.looks && w.side !== "neighbour") || !!measure(w).k.open,
+    span: w => { const { k, up } = measure(w), { low, H } = wallMeasure(w, k), y = round((k.floor + low + up) * 100); return [y - skirt(w, k, low), y + H]; } });
   for (const w of plan.wallList) {
     const [ax, az] = m(w.a), [bx_, bz] = m(w.b), L = hypot(bx_ - ax, bz - az), ux = (bx_ - ax) / L, uz = (bz - az) / L, h = w.t / 2;
     const { k, up } = measure(w), { low, H } = wallMeasure(w, k), Y = round((k.floor + low + up) * 100), drawer = (q, y0, y1) => drawerY(q, y0 + Y, y1 + Y);
@@ -443,7 +446,7 @@ function buildNormalized(plan, opt) {
     const beacon = beaconOf(w), below = passing.get(w.id) || [], down = skirt(w, k, low), up_ = opt.tall ? opt.tall.cuts(k, w.storey) : [], tall = new Set(opt.tall ? (holes.get(w.id) || []).filter(o => opt.tall.wantsUp(plan, o, w)) : []);
 
     const hole = (holes.get(w.id) || []).filter(o => !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
-    const [start, end] = wallEnds(w, plan, holes), parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
+    const meet = meets(w), { ends: [start, end], core } = meet, parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
     const entrances = [];
     const gw = w.glass && opt.looks && !k.open ? opt.looks.glassWall(plan, w, hole, H, stands) : null;
     for (const o of below.length ? [...hole, ...below.map(x => ({ pos: (x.s0 + x.s1) / 2, x }))].sort((a, b) => a.pos - b.pos) : hole) {
@@ -498,8 +501,9 @@ function buildNormalized(plan, opt) {
         ...(o.type === "windowPane" || o.type === "free" ? { sash: { ...(o.frame_colour ? { c: o.frame_colour } : {}), ...(o.type === "free" ? { form: o.form.map(([u, v]) => [r3(u), r3((Y + min(high, v * 100)) / 100)]) } : {}) } } : {}) });   // it has no frame of its own: open-surface.js draws one while it is open
     }
     // The room's own foundation ends at the inside of the wall, so an outer wall stands on one of its own out to the facade. Not under a garage door: the drive goes in there.
-    const stood = s => plan.room.some(r => !r.storey && !joist(r) && inside([ax + ux * L * s[0] - uz * (h + 0.15) * s[1], az + uz * L * s[0] + ux * (h + 0.15) * s[1]], outline.get(r)));
-    const outer = !w.storey && !lgh && !k.open && [0.1, 0.5, 0.9].some(s => stood([s, 1]) !== stood([s, -1]));
+    // Between two rooms with a step in the floor, as at a garage that lies lower, the higher floor shows its side: the wall stands on a foundation there too.
+    const footAt = (s, d) => { const r = plan.room.find(r => !r.storey && !joist(r) && inside([ax + ux * L * s - uz * (h + 0.15) * d, az + uz * L * s + ux * (h + 0.15) * d], outline.get(r))); return r ? bodyOf(plan, r).floor + (r.floor || 0) : null; };
+    const outer = !w.storey && !lgh && !k.open && [0.1, 0.5, 0.9].some(s => { const a = footAt(s, 1), b = footAt(s, -1); return (a === null) !== (b === null) || a !== null && abs(a - b) > 0.05; });
     if ((entrances.length || outer) && Y > grade) {
       const supports = [];
       let at = start;
@@ -522,9 +526,9 @@ function buildNormalized(plan, opt) {
     const vm = w.side === "neighbour" ? "neighbour" : w.facade && opt.mat ? opt.mat.facade(w, extraMat) : "wall";
     if (vm === "neighbour") extraMat.neighbour = { c: "#c9c2b6" };
     const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, outline.get(r))), extraMat) : [];
-    const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L) : parts.map(d => ({ m: vm, ...d }));
-    // core: the wall without its facade. The skin stops short in the corners, and what looks for something in the way (rays.js) must meet the same wall whatever it is dressed in.
-    object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])], ...(w.facade && vm !== "neighbour" && opt.mat && !gw ? { core: parts.map(d => ({ m: "wall", ...d })) } : {}) });
+    const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L, core) : parts.map(d => ({ m: vm, ...d }));
+    // core: the wall without its facade. The skin stops short in the corners, and what looks for something in the way (rays.js) must meet the same wall whatever it is dressed in, and whichever fills the corner.
+    object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])], ...((w.facade && vm !== "neighbour" && opt.mat || meet.short) && !gw ? { core: meet.whole(parts, [ax, az], [ux, uz]).map(d => ({ m: "wall", ...d })) } : {}) });
     (w.storey ? groups.roof : groups.wall).push(n);
     if (opt.styles && !gw && !k.open) {   // the window sills are in no group on the ground floor: things can stand on them
       const up = tall.size ? max(H / 100, ...[...tall].map(o => o.sill + o.height + 0.3)) : H / 100, holes = up > H / 100 ? hole.map(o => o.passage === "ceiling" ? { ...o, passage: "wall", height: H / 100 } : o) : hole;

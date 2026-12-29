@@ -87,6 +87,10 @@ view3d: /windowlit                # optional: where "Open in 3D" leads
 
 The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. The dots and the signs on the rooms are turned off in the settings of the dashboard, under **Appearance**, with **Lamps as dots** and **Signs on the rooms**. **Home** also helps with what needs a hand:
 
+- **Lights**, under the picture, turns the house into light switches: each room shows how many of its lamps are on. Press a room to turn its lamps on or off, and **Undo** to get them back as they were. Draw the finger sideways over a room to change the strength of the lamps that are lit, to the right for more. In a dark room it lights those that can be dimmed. Hold the room to open it, where each lamp has a slider, or press the menu key on a keyboard. **Home** brings the usual picture back, and so do two minutes without a touch. A home without lamps in its rooms does not have the button. A Home of your own has none of these buttons.
+- **Machines**, beside Lights, shows the washing machine, the dryer, the dishwasher, the oven and the 3D printer in their rooms: how long each has left, or that it is done, paused, not running or not responding. Press the room to open it. A machine is shown when it can tell Home Assistant how long it has left and its device has an area that is a room in the house.
+- **Clean**, beside them, sends the robot vacuum to the rooms you choose: press them in the picture, each gets a tick, and then press the button below. Rooms that share an area are cleaned together. While the robot is out you can pause it or send it home, and the room it is in says **Cleaning** when the robot tells. With two robots each gets its own rooms. The button is there when the robot can clean by area (Home Assistant 2026.3 or later) and you have connected its rooms to your areas: open the robot under Settings, Devices & services, Entities, and choose the areas in its settings.
+- What needs somebody, the rows at the top of the list, also has a sign in its room in the picture, so that you see where to go. The eye on the row, **Show in the house**, zooms the picture in to that room. Press it again for the whole house, or wait two minutes. The sign is shown when the thing or its device has an area that is a room in the house. Lights, Machines and Clean show only their own signs.
 - **While you were away** gathers at most five things that happened since you left.
 - A row such as an unlocked door has its button beside it. **Remind me later** puts it off for an hour, until the evening or until tomorrow morning.
 - The box of a lamp, a cover or a lock has **Why?** for administrators, with the short answer to what turned it on.
@@ -105,10 +109,26 @@ Edit the dashboard and open the card. These are the ones that are most often cha
 | **Doorbell** | Shows the camera when [someone rings](docs/SECURITY.md#when-someone-rings) |
 | **Guest mode** and **Babysitter mode** | The switches that [hide what is private](docs/SECURITY.md#guests-can-see-a-wall) |
 | **Light scenes** | The two first get a button of their own |
+| **Main fuse** | Shown when the meter tells the three phases apart. **Electricity** then says how near each phase is to the fuse |
+| **Layout of Home** | [Overview or Full picture](#the-house-over-the-whole-page) |
 | **When nobody is near** | Large text after a minute, to be read from three metres |
 | **Choose the rows myself** | Your own names, order and pages under **More**. A group of more than eight rows is one line that opens |
 | **Your own cards** | [Pages of your own](#cards-of-your-own) under **More**, with cards from Home Assistant or HACS |
 | **Only function** | A [calm, dark screen](#only-function) |
+
+A washing machine, a dishwasher, an oven or a 3D printer that runs is the first row on Home, with the time that is left and when it is done. The row is gone when the machine is. It needs a machine that tells Home Assistant when it is done. In a Home of your own, add **Machines running now**.
+
+Press the row of the parcels on Home to see which they are: the sender, when each one comes, where to collect it and a button to track it. This needs a parcel integration that tells it, such as PostNord. With only a number you see the number.
+
+### The house over the whole page
+
+**Full picture** under **Layout of Home** lets the house fill Home, with the cards on top of it. **Hide cards** puts them away on that screen, and then one line at the top still says how the home is: press it to get the cards back. They come back by themselves when an alarm goes off or the connection is lost. The row below the house is then the only menu on Home. On a tablet or a computer the picture is there at once, and after a few seconds the 3D view takes its place, seen from the same spot. A screen that is too slow for 3D keeps the picture, and tries again after a week.
+
+The temperatures on the rooms fade away eight seconds after the last touch, so that the house can be seen. Touch the screen, or move the pointer over it, and they are back. A room where something is wrong keeps its sign.
+
+On a phone held upright the house goes from edge to edge, with the cards below it. A phone lying down keeps the overview, and so does a home without a picture and a Home of your own.
+
+The setting is for every screen (`home_layout: picture`). Each screen can choose for itself under **More**, **Settings**.
 
 ### Cards of your own
 
@@ -151,7 +171,7 @@ A home on two floors shows signs for the rooms in the picture, and a button belo
 
 In **Plan** every lamp has a dot: filled when it is on, a ring when it is off or not responding. A room has one sign with its name and its temperature. In a small room there is only one of them.
 
-With **+**, or two fingers, you come closer to the rooms. Tap a room for its lights and what else is in it:
+With **+**, or two fingers, you come closer to the rooms. On a computer, pinch on the touchpad, or hold Ctrl and turn the mouse wheel. Tap a room for its lights and what else is in it:
 
 ![The quick card zoomed in on the living room and the kitchen: every lamp has a dot to tap](images/quick-card-zoom.webp) ![A room on the quick card: the living room with its lights, each with a switch of its own](images/quick-card-room.webp)
 

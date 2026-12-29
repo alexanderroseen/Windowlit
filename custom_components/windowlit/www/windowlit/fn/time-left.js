@@ -131,6 +131,18 @@ export function timeLeftList(h, choice, now = Date.now(), memory = told) {
   else for (const [d, m] of by) if (m.kind) out.push(steady(answer(read(S, m, now), m, now), d, now, memory));
   return out.filter(Boolean).sort((a, b) => a.end - b.end);
 }
+/** "25 min", "1 h 5 min": the length alone, for a sign. */
+export const shortTime = (h, n) => (n < 60 ? t(h, "{n} min", { n }) : `${Math.floor(n / 60)} h${n % 60 ? " " + t(h, "{n} min", { n: n % 60 }) : ""}`);
+/** Every machine that could say when it is done, also one that rests: { device, kind, name, ids, left, does }. left: as in timeLeftList, or null.
+ *  does: "left", "on" (it runs, but does not say for how long), "paused", "off", or "gone" when it does not answer. */
+export function machineList(h, now = Date.now()) {
+  const S = h?.states; if (!S) return [];
+  return [...machines(h)].filter(([, m]) => m.kind).map(([device, m]) => {
+    const left = steady(answer(read(S, m, now), m, now), device, now), silent = (id) => !S[id] || S[id].state === "unavailable" || S[id].state === "unknown", says = m.state.length ? m.state.map((x) => x.id) : m.ids;
+    const does = left ? "left" : says.every(silent) ? "gone" : m.time.some((x) => running(S, m, x)) ? "on" : m.state.some((x) => /(^|_)paused?$/.test(word(S[x.id]?.state))) ? "paused" : "off";
+    return { device, kind: m.kind, name: m.name, ids: m.ids, says: m.state.map((x) => x.id), left, does };
+  });
+}
 /** The entities that the answers are read from, for a view that only listens to some. */
 export const timeSources = (h) => [...machines(h).values()].filter((m) => m.kind).flatMap((m) => [...m.time, ...m.state, ...m.step].map((x) => x.id).concat(m.runs));
 

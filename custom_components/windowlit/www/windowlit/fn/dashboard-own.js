@@ -16,6 +16,7 @@ import { canControl } from "./quick-model.js";
 import { partLight } from "./light-parts.js";
 import { areaOfEntity } from "./room-facts.js";
 import { nameLabel } from "./home-status.js";
+import { timeSources } from "./time-left.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
@@ -24,7 +25,7 @@ import { t, loc, byName } from "./lang.js";
 const SAVE_MS = 10e3, UNDO_MS = 8e3, MANY = 12;
 /** Everything that is not a room, a lamp or a scene, in the order Home has for everyone. in: "" stands alone, "row" in a card with others, "tile" beside others. */
 export const PARTS = {
-  house: { icon: "home", name: "The house" }, state: { icon: "info", name: "The state of the home" }, locks: { in: "row", icon: "read", name: "Locks" }, doors: { in: "row", icon: "door", name: "Doors and windows" }, lights: { in: "row", icon: "lampItem", name: "Lights" },
+  house: { icon: "home", name: "The house" }, state: { icon: "info", name: "The state of the home" }, running: { in: "row", icon: "laundry", name: "Machines running now" }, locks: { in: "row", icon: "read", name: "Locks" }, doors: { in: "row", icon: "door", name: "Doors and windows" }, lights: { in: "row", icon: "lampItem", name: "Lights" },
   day: { in: "row", icon: "moon", name: "Good night and Before you go" }, bins: { in: "row", icon: "bin", name: "Bin collection" }, parcels: { in: "row", icon: "parcel", name: "Parcels" }, tasks: { in: "row", icon: "tasks", name: "To do" },
   agenda: { icon: "calendar", name: "Calendar" }, people: { icon: "person", name: "People" }, camera: { icon: "camera", name: "Camera" }, music: { in: "tile", icon: "sound", name: "Music" }, bus: { in: "tile", icon: "bus", name: "Bus" }, power: { in: "tile", icon: "lightning", name: "Power now" },
 };
@@ -37,7 +38,7 @@ export function blocks(items) {
 }
 /** What Home has for everyone in this home. */
 export function common(h, c) {
-  const w = watched(h, c), has = { locks: w.locks.length, doors: w.openings.length, day: c.evening !== false, bins: entries(c.bins).length, parcels: entry(c.parcels), agenda: entries(c.calendars).length, people: people(h, c).length, camera: entry(c.camera), bus: c.bus, power: entry((c.energy || {}).power) };
+  const w = watched(h, c), has = { running: timeSources(h).length, locks: w.locks.length, doors: w.openings.length, day: c.evening !== false, bins: entries(c.bins).length, parcels: entry(c.parcels), agenda: entries(c.calendars).length, people: people(h, c).length, camera: entry(c.camera), bus: c.bus, power: entry((c.energy || {}).power) };
   return Object.keys(PARTS).filter((id) => !(id in has) || has[id]).map((id) => ({ id }));
 }
 /** The lamps to choose from. A group is a lamp here: it was made to be switched as one. */
@@ -95,7 +96,7 @@ export class Own {
   home(n) { const v = this.view, L = v.$(".left"), R = v.$(".right"), l = [["house", L], ["agenda", L], ["state", R], ["people", R], ["cam", R]].find(([c]) => n.classList.contains(c)); if (l) l[1].append(n); else n.remove(); }
   /** Home as it is for everyone. */
   off() {
-    if (!this.on) return; this.on = false; const v = this.view, L = v.$(".left"), R = v.$(".right"), all = ["time", "house", "agenda", "tiles"].map((c) => (c === "tiles" ? [...L.childNodes].find((n) => n.classList.contains("tiles")) : v.$("." + c))), right = ["back", "state", "visit", "people", "hides", "cam"].map((c) => v.$("." + c));
+    if (!this.on) return; this.on = false; const v = this.view, L = v.$(".left"), R = v.$(".right"), all = ["time", "house", "modes", "clean", "agenda", "tiles"].map((c) => (c === "tiles" ? [...L.childNodes].find((n) => n.classList.contains("tiles")) : v.$("." + c))), right = ["back", "state", "visit", "people", "hides", "cam"].map((c) => v.$("." + c));
     v.el.classList.remove("mine-on"); L.append(...all.filter(Boolean)); R.append(...right.filter(Boolean)); this.groups.clear(); this.html = {}; this.box.replaceChildren(); this.box.remove(); v.fitted = "";
   }
 

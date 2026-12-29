@@ -13,6 +13,7 @@ import { isOn, canDim, pctOf, lampName, sortLamps, unfold, restButton, REST } fr
 import { asLight, lampsOnce } from "./quick-room-list.js";
 import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
+import { machineIcon, machineSay, machinesNow } from "./room-machines.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
 import { goalText } from "./home-units.js";
@@ -121,8 +122,10 @@ function near(h, light) {
 }
 /** A switch that is one of the room's lamps is not listed once more among its things. */
 export const facts = (h, room, maps) => { const f = roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {}), L = lampsOnce(h, room.lights || []); return { ...f, others: f.others.filter((x) => !x.entity.startsWith("switch.") || !L.includes(asLight(h, x.entity))) }; };
+/** The machines of the room: how long each has left, or how it is. */
+const machinesOf = (h, area) => (area ? machinesNow(h).filter((m) => m.area === area) : []);
 /** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
-export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
+export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state), machinesOf(h, areaOfRoom(h, { light: room.lights })).map((m) => [m.label, machineSay(h, m)])]); };
 
 const number = (h, v) => new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(v);
 export function climateLine(h, f) {
@@ -174,6 +177,11 @@ function thingRow(h, x, room) {
   return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(PICTURE[d] || "ask")}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button>${c}</div></li>`;
 }
 
+function machineRow(h, m) {
+  const n = m.label, v = machineSay(h, m);
+  return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(m.entity)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(machineIcon(m))}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button></div></li>`;
+}
+
 /** The rows of the list, in the order they had when the sheet was opened. A lamp chosen in the picture is always seen: its group, or the rest, is unfolded by the card. */
 function lampList(h, room, st, U) {
   const by = new Map(U.rows.map((u) => [u.entity, u.members])), o = (st.order = lampOrder(h, { ...room, lights: [...by.keys()] }, st.order)), more = (st.unfolded || []).includes(REST);
@@ -207,7 +215,7 @@ export function sheet(h, given, st, pic, view, { goes3d = true, rooms = [], ligh
       return `<button type="button" class="rs-d${n > 1 ? " n" : ""}${lit ? " pa" : ""}${d.ids.some((e) => (st.sel || []).includes(e)) ? " vald" : ""}" style="left:${((d.x / s.W) * 100).toFixed(2)}%;top:${((d.y / s.H) * 100).toFixed(2)}%" data-sheet="dot" aria-pressed="${d.ids.some((e) => (st.sel || []).includes(e))}" data-ids="${esc(d.ids.join(","))}" aria-label="${esc(label)}" title="${esc(names.join(", "))}"><i>${n > 1 ? n : ""}</i></button>`;
     }).join("")}</div>`;
   }
-  const line = climateLine(h, f), { here, gone } = thingsOf(h, f);
+  const line = climateLine(h, f), { here, gone } = thingsOf(h, f), work = machinesOf(h, area);
   return { wide: s.wide, html: `<div class="panel rs-p" style="${s.wide ? `width:${s.w}px;height:${s.h}px` : ""}">${top}<div class="rs-in">
     <div class="topp"><div><h3>${esc(room.nameLabel)}</h3>${line ? `<p>${esc(line)}</p>` : ""}</div><button type="button" class="stang" data-sheet="close" data-first>${icon("x")}${t(h, "Close")}</button></div>
     <div class="knappar">${ok.length ? `<button type="button" class="prim" data-sheet="toggle">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}${f.vacuum ? `<button type="button" data-sheet="vac">${icon("robot")}${t(h, "Vacuum here")}</button>` : ""}</div>
@@ -215,8 +223,8 @@ export function sheet(h, given, st, pic, view, { goes3d = true, rooms = [], ligh
     <h4 class="rs-h">${t(h, "Lights")}${ok.length ? `<span>${t(h, "{a} of {b} on", { a: on.length, b: ok.length })}</span>` : ""}${lamps && L.length > 1 && (h.user || {}).is_admin ? `<button type="button" class="lv-k" data-sheet="choose" aria-expanded="${!!st.choose}">${icon(st.choose ? "tick" : "slider")}${t(h, st.choose ? "Done" : "Choose lights")}</button>` : ""}</h4>
     ${st.choose && lamps && L.length > 1 ? choiceHtml(h, room, lamps.v, (e) => lampName(h, e, room.nameLabel)) : ""}
     ${L.length ? lampList(h, room, st, lamps ? lamps.rows(h, room) : units(h, room, { home: "each" })) : `<p>${t(h, "No lights")}</p>`}
-    ${here.length || gone.length ? `<h4 class="rs-h">${shared ? esc(t(h, "Also in {n}", { n: shared })) : t(h, "Also in the room")}</h4>` : ""}
-    ${here.length ? `<ul class="rs-l">${here.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}
+    ${here.length || gone.length || work.length ? `<h4 class="rs-h">${shared ? esc(t(h, "Also in {n}", { n: shared })) : t(h, "Also in the room")}</h4>` : ""}
+    ${here.length || work.length ? `<ul class="rs-l">${work.map((m) => machineRow(h, m)).join("")}${here.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}
     ${gone.length ? `<div class="knappar" style="margin-top:8px"><button type="button" data-sheet="gone" aria-expanded="${!!st.gone}">${t(h, gone.length > 1 ? "{n} things are not responding" : "1 thing is not responding", { n: gone.length })}</button></div>${st.gone ? `<ul class="rs-l">${gone.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}` : ""}
     ${goes3d ? `<div class="knappar" style="margin-top:12px"><button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button></div>` : ""}</div></div>` };
 }

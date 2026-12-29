@@ -1,7 +1,11 @@
 /** Move: a list of the lights, plants and devices that can be moved, room by room. What is shown only as a symbol in the picture can this way be chosen with a keyboard or a screen reader too. */
 import { say, byNumber } from "./lang.js";
+import { FM_ID, canBeMoved } from "./kit.js";
 
 const order = (a, b) => byNumber(a, b);
+
+/** The lamps that are things in the house, [[entity, lamp]]: those out of the catalogue, and the house's own on a wall. They are moved like furniture. */
+export const lampThings = (card) => (card._lampFm || []).filter(([e, L]) => e.startsWith("light.") && FM_ID.test(L.nameLabel) && ((card._fmStorage || {})[L.nameLabel] || canBeMoved(card._data, L.nameLabel)));
 
 /** What can be moved right now: [{ type, id, name, room }]. A thing without a place in the picture, or hidden by the person, is left out. */
 export function movable(card) {
@@ -13,6 +17,11 @@ export function movable(card) {
     out.push({ type, id, name: String(name || id), room: r ? r.nameLabel || "" : null });
   };
   if (card._lampMove) for (const id of (card._lampM || new Map()).keys()) add("lamp", id, card._name(id));
+  if (card._lampMove) for (const [ent, L] of lampThings(card)) {
+    if (card._isHidden && card._isHidden("lamp", ent)) continue;
+    const r = L.out ? null : L.room || card._roomAt(L.c0.x, L.c0.z, L.c0.y);
+    if (!r || card._storey == null || (r.storey || 0) === card._storey) out.push({ type: "thing", id: L.nameLabel, name: String(L.item?.nameLabel || card._name(ent)), room: r ? r.nameLabel || "" : null });
+  }
   if (card._plantMove) for (const [id, v] of Object.entries(card._plantData || {})) add("plantItem", id, [v.type, v.nameLabel].filter(Boolean).join(" "));
   if (card._zbMove) for (const [id, v] of Object.entries(card._zbData || {})) add("zb", id, v.nameLabel);
   if (card._entMove) for (const [id, m] of card._entMesh || new Map()) if (m.visible) add("ent", id, m.userData.nameLabel);
@@ -42,6 +51,7 @@ export function moveList(card, keyDelay) {
   const list = el.querySelector("select"), key = (x) => `${x.type}|${x.id}`; let sig = "", things = [];
   keyDelay(list, () => {
     const x = things.find((q) => key(q) === list.value); if (!x) return;
+    if (x.type === "thing") { card._move.lampThing(x.id); return; }
     bringIntoView(card, x); card._multiShow(x.type, x.id);
   });
   const sync = () => {

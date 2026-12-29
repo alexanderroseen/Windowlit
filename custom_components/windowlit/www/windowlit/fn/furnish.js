@@ -89,6 +89,12 @@ export function newSize(before, hx, hz, px, pz, circular, max = 20) {
 const DOOR_HANDLE = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]];
 const cm = (v) => `${Math.round(v * 100)} cm`;
 
+/* What follows the wall when it is dragged: what hangs there, and a wall lamp that is a model of its own. */
+const onWalls = (t) => hangs(t) || t?.lm === "wallLamp";
+/* Metres. The size handles of a wall lamp would lie on top of it and take the finger that wants to move it: its size is in the panel. */
+const SMALL = 0.6;
+/* A door or a window in the wall. */
+const OPENING = /^(fonster|altandorr|dorr|ytterdorr|garageport)/;
 export class Furnish {
   constructor(m) {
     this.m = m; this.k = m.k; this.drag = null; this.snapped = null; this.text = "";
@@ -153,7 +159,7 @@ export class Furnish {
   measure() {
     const u = this.m.draft, H = u.corner && cornerMeasure(u.corner), [b, d, h] = H ? [H[0] + u.m[1] / 100, H[2] + u.m[1] / 100, H[1] + u.m[2] / 100] : u.m.map((v) => v / 100), roof = ceilingOver(this.k._data, u), t = TYPES[u.type], hingeSide = fromCeiling(t);
     const y1 = hingeSide ? u.y + roof - h : u.y + ((t && t.upDrawn) || 0) / 100;
-    return { x: u.x, z: u.z, aimDir: u.aimDir, b, d, h, y1, y2: y1 + h, circular: !!t && (CIRCULAR.has(t.template) || !!t.circular), modelRef: !t || (!!t.lm && (!!H || !this.m.lampLong(u))), lang: !H && this.m.lampLong(u) };
+    return { x: u.x, z: u.z, aimDir: u.aimDir, b, d, h, y1, y2: y1 + h, circular: !!t && (CIRCULAR.has(t.template) || !!t.circular), modelRef: !t || (!!t.lm && (!!H || !this.m.lampLong(u))), lang: !H && this.m.lampLong(u), small: onWalls(t) && !!u.ent && Math.max(b, d, h) < SMALL };
   }
   height(q) { return this.k._fmUp ? q.y2 : q.y1; }
   theTile() { const r = this.k._canvas.getBoundingClientRect(); return r; }
@@ -205,7 +211,8 @@ export class Furnish {
   }
   /** What hangs on a wall follows the wall under the pointer, with its front into the room and its height. False when no wall is there: then it is moved over the floor. */
   alongWall(d) {
-    const m = this.m, u = m.draft, t = TYPES[u.type]; if (t?.edge === "deck" || !hangs(t) || u.corner || d.hx || d.hz || d.freely || !this.snap) return false;
+    const m = this.m, u = m.draft, t = TYPES[u.type]; if (t?.edge === "deck" || !onWalls(t) || u.corner || d.hx || d.hz || d.freely || !this.snap) return false;
+    if (OPENING.test(this.k._pickUp(d.e)?.object.name || "")) return (this.onAWall = true);   // over a window it waits at the wall it came from, and does not go to a wall seen through the glass
     const w = this.onWall(d.e); if (!w) { if (u.height !== d.before.height) { u.height = d.before.height; this.heightField(); } return false; }   // off the wall it has the height it had
     const r = [w.n[1], -w.n[0]], g = d.grip && d.grip.n[0] * w.n[0] + d.grip.n[1] * w.n[1] > 0.99 ? d.grip : { s: 0, up: u.m[2] / 2 }, out = u.m[1] / 200 + 0.002;
     u.x = w.x + w.n[0] * out - r[0] * g.s; u.z = w.z + w.n[1] * out - r[1] * g.s; u.aimDir = d.q.aimDir = ((Math.round((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI) % 360) + 360) % 360;
@@ -225,8 +232,8 @@ export class Furnish {
     const { ax, az } = axes(q.aimDir), gx = fresh ? 0 : q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = fresh ? 0 : q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
     const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !fresh && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
     const ac = new AbortController(), o = { signal: ac.signal, capture: true };
-    this.drag = { fresh, onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nowX: e.clientX, nowY: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge || hangs(TYPES[u.type]) ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
-    if (!hx && !hz && !fresh && hangs(TYPES[u.type]) && !u.corner) this.drag.grip = this.grip(e);
+    this.drag = { fresh, onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nowX: e.clientX, nowY: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(TYPES[u.type]?.edge || onWalls(TYPES[u.type]) ? { aimDir: u.aimDir, height: u.height } : {}), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
+    if (!hx && !hz && !fresh && onWalls(TYPES[u.type]) && !u.corner) this.drag.grip = this.grip(e);
     if (fresh && TYPES[u.type]?.modeKey === "surface") this.drag.onTop = true;
     const on = fresh ? document : el;   // a finger belongs to the button in the list where it was put down, and says there what it does
     if (!fresh || e.pointerType === "mouse") try { el.setPointerCapture(e.pointerId); } catch (x) {}
@@ -349,7 +356,7 @@ export class Furnish {
     const eB = lb > 0.5 ? [vb[0] / lb, vb[1] / lb] : [1, 0], eD = ld > 0.5 ? [vd[0] / ld, vd[1] / ld] : [0, 1];
     DOOR_HANDLE.forEach(([hx, hz], i) => {
       const el = this.h[i], edge = !hx || !hz, isDragged = this.drag && this.drag.el === el;
-      const hide = !isDragged && (q.modelRef || (q.lang ? !hx || !!hz : edge && (q.circular || (hx ? ld : lb) * 2 < EDGE_MIN)));
+      const hide = !isDragged && (q.modelRef || q.small || (q.lang ? !hx || !!hz : edge && (q.circular || (hx ? ld : lb) * 2 < EDGE_MIN)));
       if (el.hidden !== hide) el.hidden = hide; if (hide) return;
       const base = edge ? P(hx, hz) : corner[i], mb = Math.max(0, HALF - lb) * hx, md = Math.max(0, HALF - ld) * hz;
       const x = base[0] + eB[0] * mb + eD[0] * md, yy = base[1] + eB[1] * mb + eD[1] * md;
@@ -364,9 +371,9 @@ export class Furnish {
       const bw = el.offsetWidth, bh = el.offsetHeight, a = Math.max(l, HALF) + 28 + (Math.abs(e[0]) * bw + Math.abs(e[1]) * bh) / 2;
       el.style.transform = `translate(${clamp(c[0] + e[0] * s * a - bw / 2, 4, Math.max(4, w - bw - 4)).toFixed(1)}px,${clamp(c[1] + e[1] * s * a - bh / 2, 4, Math.max(4, h - bh - 4)).toFixed(1)}px)`;
     };
-    this.lb.hidden = !!q.modelRef; this.ld.hidden = !!q.lang || !!q.modelRef;
-    if (!q.modelRef) label(this.lb, cm(q.b), eD, ld, Math.abs(eD[1]) > 0.3 ? (eD[1] < 0 ? 1 : -1) : (eD[0] > 0 ? 1 : -1));
-    if (!q.lang && !q.modelRef) label(this.ld, cm(q.d), eB, lb, Math.abs(eB[0]) > 0.3 ? (eB[0] > 0 ? 1 : -1) : (eB[1] < 0 ? 1 : -1));
+    const bare = q.modelRef || q.small; this.lb.hidden = !!bare; this.ld.hidden = !!q.lang || !!bare;
+    if (!bare) label(this.lb, cm(q.b), eD, ld, Math.abs(eD[1]) > 0.3 ? (eD[1] < 0 ? 1 : -1) : (eD[0] > 0 ? 1 : -1));
+    if (!q.lang && !bare) label(this.ld, cm(q.d), eB, lb, Math.abs(eB[0]) > 0.3 ? (eB[0] > 0 ? 1 : -1) : (eB[1] < 0 ? 1 : -1));
   }
 
 
@@ -387,7 +394,7 @@ export class Furnish {
     const paste = m.clipboard ? `<button type="button" data-fm="paste"${haze}>Paste</button>` : "";
     if (m.last()) h = `${up}<button type="button" data-las="fm" data-id="${u.id}" data-fm="read">Unlock</button><button type="button" data-fm="copy"${haze}>Copy</button><button type="button" data-fm="cancel"${haze}>Close</button>`;
     else if (m.cornerEd) h = `${up}<button type="button" data-fm="horndela">New corner</button><button type="button" class="hu" data-fm="hornklar">Done</button>`;
-    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Rotate 90°</button><button type="button" data-fm="copy"${haze}>Copy</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Cancel</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>`;
+    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Rotate 90°</button><button type="button" data-fm="copy"${haze}>Copy</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Cancel</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh && !u.moves ? (u.replaces ? "Replace" : "Add") : "Save"}</button>`;
     else if (u || m.base) h = `${up}<button type="button" data-fm="cancel"${haze}>Cancel</button>${m.base ? `<button type="button" data-fm="hide"${haze}>Hide</button><button type="button" class="hu" data-fm="bytut"${haze}>Replace</button>` : ""}`;
     else h = `${up}<button type="button" data-fm="fresh"${haze}>Add</button>${paste}<button type="button" class="hu" data-fm="done"${haze}>Done</button>`;
     bars.lastElementChild.innerHTML = h;

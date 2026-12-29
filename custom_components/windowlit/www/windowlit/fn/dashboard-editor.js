@@ -6,6 +6,7 @@
 //   pages                       the home's own pages with any cards (dashboard-pages.js): a card is chosen in a list, and its settings are written in Home Assistant's own YAML field
 //   ownGroups(h, c)             the rows of More as they are now, written so that they can be changed
 // A picker comes from Home Assistant (ha-form). The rest is drawn here, and a field is never replaced while someone is writing in it.
+import { FUSES, anyPhases, fuseOf } from "./system/phases.js";
 import { FOLD_ARROW } from "./fold-arrow.js";
 import { watched, people, temperatures, entries, entry, nameOf } from "./dashboard-state.js";
 import { lightScenes } from "./dashboard-lighting.js";
@@ -16,6 +17,7 @@ import { OPENING } from "./home-status.js";
 import { guestNote } from "./home-state.js";
 import { icon } from "./icons.js";
 import { TIMES, ONLY_NAMES, onlyWas, onlyState, onlyOn, onlyOff, onlyKept } from "./quick-model.js";
+import { LAYOUTS, homeLayout } from "./home-layout.js";
 import { t, lang, loadLanguage } from "./lang.js";
 import { LOOKS } from "./themes.js";
 
@@ -30,7 +32,7 @@ export const LISTS = {
   calendars: { title: "Calendars", none: "Empty = no calendar is shown, because guests can see a screen on the wall.", filter: [{ domain: "calendar" }] },
   scenes: { title: "Light scenes", none: "Empty = the two that are used the most, and the rest under More scenes. The first two chosen here get a button of their own.", filter: [{ domain: "scene" }], now: (h) => lightScenes(h, []).rest.map((x) => x.name) },
 };
-const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "look", "time", "dots", "signs", "far", "view3d"]]];
+const PARTS = [["The home", ["locks", "openings", "persons", "fuse"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], [OWN, ["pages"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "layout", "theme", "look", "time", "dots", "signs", "far", "view3d"]]];
 const ONES = {
   camera: { title: "Camera on Home", none: "Empty = no camera is shown, because guests can see a screen on the wall.", filter: [{ domain: "camera" }] },
   guest: { title: "Guest mode", none: "While it is on, locks, cameras, calendars, people and history are not shown. Alarms always are. It hides, it does not protect. Empty = the home's own switch for guests.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
@@ -105,7 +107,7 @@ export class DashboardEditor extends HTMLElement {
   // The page is only built anew when it has other parts than before (an entity more, a row less). A new value is put into the field that is there.
   draw() {
     const h = this.h, sr = this.shadowRoot, c = this.c, at = sr.activeElement, focus = this.focusOn || (at && at.dataset && at.dataset.k); this.focusOn = "";
-    const sig = JSON.stringify([lang(h), Object.keys(LISTS).map((k) => entries(c[k]).map((x) => x.entity)), !!entry(c.camera), !!entry(c.doorbell), !!entry(c.guest), !Array.isArray(c.groups) ? 0 : c.groups.map((g) => list(g && g.rows).length), ...(Array.isArray(c.pages) ? [c.pages.map((p) => list(p && p.cards).length), (window.customCards || []).length] : [])]);
+    const sig = JSON.stringify([lang(h), Object.keys(LISTS).map((k) => entries(c[k]).map((x) => x.entity)), anyPhases(h) || !!fuseOf(c), !!entry(c.camera), !!entry(c.doorbell), !!entry(c.guest), !Array.isArray(c.groups) ? 0 : c.groups.map((g) => list(g && g.rows).length), ...(Array.isArray(c.pages) ? [c.pages.map((p) => list(p && p.cards).length), (window.customCards || []).length] : [])]);
     if (sig !== this.sig) {
       this.sig = sig; this.opened ||= new Set(); const keep = this.forms || new Map(); this.forms = new Map(); this.kept = keep; this.values = [];
       sr.replaceChildren(el("style", {}, CSS), el("p", {}, this.T("Nothing has to be filled in: the card shows what the home has. Choose here when it should show something else.")), el("p", { class: "help" }, this.T("The card fills the screen. Give it a page of its own: a view of the type Panel (single card).")),
@@ -119,7 +121,7 @@ export class DashboardEditor extends HTMLElement {
     const name = el("span", {}, typeof title === "string" ? this.T(title) : ""), d = el("details", { open: this.opened.has(id), class: row ? "row" : undefined, "data-more": more || undefined, ontoggle: () => { this.opened[d.open ? "add" : "delete"](id); } }, el("summary", { "data-k": id }, name), ...inside());
     this.values.push(() => { if (typeof title === "function") name.textContent = title(); if (d.open !== this.opened.has(id)) d.open = !d.open; }); return d;
   }
-  field(k) { return k === "groups" ? this.groups() : k === "pages" ? this.pages() : k === "theme" ? this.theme() : k === "look" ? this.look() : k === "only" ? this.only() : k === "time" ? this.time() : k === "dots" ? this.onHouse(k, "lamp_dots", "Lamps as dots", "A filled dot is a lamp that is on, a ring one that is off or not responding.") : k === "signs" ? this.onHouse(k, "room_signs", "Signs on the rooms", "The name and the temperature of each room, on the picture of the house.") : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
+  field(k) { return k === "groups" ? this.groups() : k === "pages" ? this.pages() : k === "theme" ? this.theme() : k === "layout" ? this.layout() : k === "fuse" ? this.fuse() : k === "look" ? this.look() : k === "only" ? this.only() : k === "time" ? this.time() : k === "dots" ? this.onHouse(k, "lamp_dots", "Lamps as dots", "A filled dot is a lamp that is on, a ring one that is off or not responding.") : k === "signs" ? this.onHouse(k, "room_signs", "Signs on the rooms", "The name and the temperature of each room, on the picture of the house.") : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
   /** Home Assistant's own picker. It is kept as long as it is asked for, so that it does not close in the middle of a choice. */
   form(key, label, selector, value, change) {
     const f = this.kept?.get(key) || el("ha-form"), schema = [{ name: "v", selector }]; this.forms.set(key, f);
@@ -157,6 +159,9 @@ export class DashboardEditor extends HTMLElement {
   guestLine() {
     const p = el("p", { role: "status" }), tell = this.tellGuest = () => { const s = guestNote(this.h, this.c); if (p.textContent !== s) p.textContent = s; p.hidden = !s; }; this.values.push(tell); return p;
   }
+  /** Only in a home where a meter tells the phases apart. */
+  fuse() { if (!anyPhases(this.h) && !fuseOf(this.c)) return []; const now = () => String(fuseOf(this.c) || ""), all = [...new Set([...FUSES, fuseOf(this.c)])].filter(Boolean).sort((a, b) => a - b); return [this.select("fuse", this.T("Main fuse"), [["", this.T("Not chosen")], ...all.map((n) => [String(n), `${n} A`])], now, (v) => this.save(put(this.c, "main_fuse", Number(v) || undefined))), el("p", { class: "help" }, this.T("Electricity then shows how near each phase is to the fuse. The size is on the fuse or in the contract with the grid company."))]; }
+  layout() { return [this.select("layout", this.T("Layout of Home"), LAYOUTS.map(([v, s]) => [v, this.T(s)]), () => homeLayout(this.c), (v) => this.save(put(this.c, "home_layout", v === "overview" ? undefined : v))), el("p", { class: "help" }, this.T("Full picture shows the house over the whole page, with the cards on top of it. A screen can choose for itself under More, Settings."))]; }
   theme() { return [this.select("theme", this.T("Colour theme"), [["", this.T("Follow Home Assistant")], ["light", this.T("Light")], ["dark", this.T("Dark")]], () => (/^(light|dark)$/.test(this.c.theme) ? this.c.theme : ""), (v) => this.save(put(this.c, "theme", v)))]; }
   look() { return [this.select("look", this.T("Colours of this card"), LOOKS.map(([v, s]) => [v, this.T(s)]), () => (LOOKS.some(([v]) => v === this.c.look) ? this.c.look : ""), (v) => this.save(put(this.c, "look", v || undefined)))]; }
   only() {

@@ -6,6 +6,7 @@
 //   phrases(text)            HTML where a line breaks after a comma and not in the middle of "4 not responding"
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
+import { t } from "./lang.js";
 
 const SAFETY = new Set(["smoke", "gas", "moisture", "carbon_monoxide", "heat", "safety", "door", "window", "garage_door", "opening", "lock"]), GATES = new Set(["garage", "door", "gate", "window"]);
 // What the addition only repeats: a lock, a door, an alarm, a battery, how a machine is doing, or the device itself. A switch or "Next delivery" says something of its own.
@@ -46,3 +47,5 @@ export const FOLD = ".dash h2.fh{margin:8px 0 0}.fold{width:100%;min-height:52px
 export const OWN = { care: "M14.6 6.4a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.6 5.6 0 0 1-7.4 7.4l-6.5 6.5a2 2 0 0 1-2.9-2.9l6.5-6.5a5.6 5.6 0 0 1 7.4-7.4z", music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", tree: "M12 21v-6M6 15h12L12 3z" };
 /** icon(), with those three as well. */
 export const pic = (n, cls = "") => (Object.hasOwn(OWN, n) ? icon("x", { cls }).replace(/(<svg[^>]*>).*(<\/svg>)/, `$1<path d="${OWN[n]}"/>$2`) : icon(n, { cls }));
+/** A word in a menu: a language may have a shorter or another one there than elsewhere ("Home|menu"). */
+export const menuWord = (h, s) => { const k = s + "|menu", r = t(h, k); return r === k ? t(h, s) : r; };

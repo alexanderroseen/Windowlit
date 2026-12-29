@@ -60,7 +60,7 @@ test('a card with a theme of its own and the night of the screensaver keep their
 test('what is written in the card goes first, is said in words, and cannot be changed here', async () => {
   store.sg_hus_tema = 'bright'; store['windowlit-far'] = 'yes'; const k = await open({ conf: { look: 'birch', theme: 'dark', far: false } }), t = words(k.el); assert.equal(k.dataset.theme, 'dark'); assert.equal(k.dataset.look, 'birch'); assert.equal(k.farOn, false);
   assert.match(t, /The colours are locked in the card settings \(YAML\)\./); assert.match(t, /The theme is locked in the card settings \(YAML\)\./); assert.match(t, /Locked in the card settings \(YAML\)\./); assert.equal(k.el.querySelector('[data-tema-alla]'), null);
-  for (const s of [...k.el.querySelectorAll('select').filter((x) => x.id !== 'wl-saver'), ...k.el.querySelectorAll('[name=tema]')]) assert.ok(s.hasAttribute('disabled')); assert.deepEqual([chosen(k, '#mer-mode'), chosen(k, '#mer-far')], ['isDark', 'no'], 'as it is now');
+  for (const s of [...k.el.querySelectorAll('select').filter((x) => !['wl-saver', 'mer-layout'].includes(x.id)), ...k.el.querySelectorAll('[name=tema]')]) assert.ok(s.hasAttribute('disabled')); assert.deepEqual([chosen(k, '#mer-mode'), chosen(k, '#mer-far')], ['isDark', 'no'], 'as it is now');
 });
 test('the large text: this screen may have it or not, else as the home has it', async () => {
   const k = await open(); assert.match(words(k.el), /Now: Nothing changes\./, 'no touch screen'); assert.equal(k.farOn, false); await change(k, '#mer-far', { value: 'yes' }); assert.equal(store['windowlit-far'], 'yes'); assert.equal(k.farOn, true); assert.match(told(k), /Saved on this screen/); assert.equal(chosen(k, '#mer-far'), 'yes');
@@ -89,4 +89,8 @@ test('a choice made on another screen for the whole home reaches the page, but n
 test('the row of the colours stays open while somebody chooses, and is closed the next time', async () => {
   const k = await open(), row = () => k.el.querySelector('[data-grp=colours]'), look = k.v.settings.look; assert.ok(!row().hasAttribute('open'));
   look.dispatchEvent({ type: 'toggle', target: { open: true, dataset: { grp: 'colours' } }, stopPropagation() {} }); await pick(k, 'neon'); assert.ok(row().hasAttribute('open')); k.v.settings.close(); k.v.settings.show(); assert.equal(k.v.settings.isOpen.size, 0);
+});
+test('the layout of Home: as the home has it, said in words, or chosen for this screen', async () => {
+  const k = await open({ conf: { home_layout: 'picture' } }); assert.match(words(k.el), /Layout of Home.*Now: Full picture\./); await change(k, '#mer-layout', { value: 'overview' }); assert.equal(store['windowlit-layout'], 'overview'); assert.equal(chosen(k, '#mer-layout'), 'overview'); assert.match(told(k), /Saved on this screen/);
+  await change(k, '#mer-layout', { value: '' }); assert.equal(store['windowlit-layout'], undefined);
 });

@@ -1,5 +1,34 @@
 # Windowlit changelog
 
+## 1.0.10
+
+- **Double inset sink** in the catalogue: two bowls of the same size and the tap between them.
+- **Zoom in the quick card** with a pinch on a touchpad, or with Ctrl and the mouse wheel. Before it only worked with fingers on a screen and with the buttons.
+- **Parcels** on Home opens a list: who sent each one, when it comes, where to collect it and a button to track it. It needs a parcel integration that tells this, such as PostNord. Otherwise you see the number, as before.
+- **Move a wall lamp** to another wall: under Move, Lights you can now tap it or choose it in the list. It follows the wall under your finger, round the corner too, turns the right way by itself and takes its light with it. Undo puts it back. It also goes for the wall lamps the house was drawn with.
+- **A string of lights** shines evenly along its whole length: a faint light on the ground along the facade it hangs on, and not only where its end comes down.
+- **A sharp patch of light** at the foot of the house beside a lamp outside is gone. The light on the ground climbed the foundation as if it were a deck.
+- **A dark band** on the ground by a deck or a front step, with crooked edges, is gone. Two sheets of light met there at different heights, and it was mostly seen on a phone.
+- **A garage that lies lower than the house** has a foundation under the wall between them. There was a gap below the wall. In the show home the garage floor is level with the drive, with steps up to the house, and the front door has a landing and wide steps.
+- **Light stays on its own floor.** A lamp upstairs no longer lights the floor below when you look into one floor at a time, nor the other way round. From outside, with all floors apart and on a walk every lamp still counts.
+- **What is running** goes first on Home: "Dishes, 47 min left, done 19:17". The row is gone when the machine is done. In a Home of your own you add it as Machines running now.
+- **Lights under the picture of the house** on Home: each room then shows how many of its lamps are on. Press a room to turn its lamps on or off. Undo gives each lamp back its strength and colour. Draw the finger sideways over a room to change the strength of its lamps. Hold the room to open it, and press twice to zoom. After two minutes without a touch the picture is as usual again.
+- **Machines under the picture of the house** on Home: the washing machine, the dryer, the dishwasher and the oven are shown in their rooms, with the time they have left. One that is done, is paused or does not answer says so. Press the room to open it: the room now lists its machines too, with the same words.
+- **Clean under the picture of the house** on Home: press the rooms to be cleaned, they get a tick, and one button sends the robot vacuum to them. While it is out you see which rooms it was sent to, with Pause, Continue and Send home. It needs a robot that can clean by area in Home Assistant 2026.3 or later, with its rooms connected to your areas.
+- **What needs somebody is shown where it is**: a smoke alarm that does not answer, an unlocked door or a low battery has a sign in its room in the picture on Home, besides its row in the list.
+- **The house over the whole page** on Home: choose Full picture under Layout of Home, for every screen in the settings of the dashboard or for one screen under More, Settings. The cards lie on top of the house and can be hidden, and one line still says how the home is. The temperatures on the rooms fade away when nobody has touched the screen for a while, and a room where something is wrong keeps its sign. On a tablet or a computer the house then comes alive in the same place: the lamps have their own colours and the light follows the sun. A screen that is too slow for it goes on showing the picture.
+- **To the room of what needs somebody**: the eye on the row at the top of Home shows that room in the picture of the house, and a second press shows the whole house again.
+- **Current per phase** under Electricity, when the meter tells the three phases apart. Choose the size of the main fuse in the settings of the dashboard to see how near each phase is to it, with a warning when one is close.
+- **Snow on the screensaver** no longer stands still on an iPad. It is drawn in another way now, and flakes that hung in the picture of the house when it began to snow are gone.
+- **Corners of walls** no longer flicker when you turn the view: where an inner wall meets the facade, where the house meets the garage and towards a neighbour in a flat.
+- **The drawing tool on a phone** no longer goes under the clock at the top, where the button that closes it could not be pressed.
+- **The plant map** is zoomed with two fingers, or with Ctrl and the mouse wheel. Before there were only the buttons.
+- **Walk around**: the map shows the stairs as well, and things you stand in front of can be used from where you are, not only lamps. Locks, the alarm and the garage door ask first, as before.
+- **Irrigation** under Electricity, when there are valves for it: which zone is running, for how long, and what is left. Water today is compared with a usual day when there are enough days to go by.
+- **Camera day** under the clips of a camera, for administrators: events and gaps side by side, so that time when the camera did not answer is not mistaken for a quiet day.
+- **Guests and sitters** see no live picture, clips or camera list in the 3D card, and what is playing stops when the screen changes to them.
+- **Whole room names** on the plan of a phone: a name takes two lines, or reaches a little over the wall, before it is cut short. The button Outside keeps its word beside the arrows.
+
 ## 1.0.9
 
 - **A pale disc on the lawn** beside a lamp outside, cut off at the edge of the drive, is gone. The light on the ground is only drawn once, which is less to draw too.

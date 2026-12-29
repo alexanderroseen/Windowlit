@@ -45,7 +45,7 @@ test('a choice is saved for the account, moves with the buttons, and is there on
 
 test('the way back to the standard, with Undo', async () => {
   const S = begin(); S.users.set('a', { windowlit_home: { v: 1, items: ['state', 'light.k1'] } }); const k = await page(house(S, 'a')); await settle(k); assert.deepEqual(order(k), ['state']); await choose(k);
-  await press(k, 'reset'); assert.equal(S.users.get('a').windowlit_home, null); assert.equal(k._views.home.el.querySelector('.mine'), null); const l = k._views.home.$('.left').childNodes.map((n) => n.className), r = k._views.home.$('.right').childNodes.map((n) => n.className.split(' ').at(-1)); assert.deepEqual(l, ['time', 'house', 'agenda', 'tiles']); assert.deepEqual(r.slice(0, 6), ['back', 'state', 'visit', 'people', 'hides', 'cam']);
+  await press(k, 'reset'); assert.equal(S.users.get('a').windowlit_home, null); assert.equal(k._views.home.el.querySelector('.mine'), null); const l = k._views.home.$('.left').childNodes.map((n) => n.className), r = k._views.home.$('.right').childNodes.map((n) => n.className.split(' ').at(-1)); assert.deepEqual(l, ['time', 'house', 'modes', 'clean', 'agenda', 'tiles']); assert.deepEqual(r.slice(0, 6), ['back', 'state', 'visit', 'people', 'hides', 'cam']);
   k._views.home.el.querySelector('.told').querySelector('button').onclick(); await ticks(); assert.equal(S.users.get('a').windowlit_home.items.length, 2); assert.deepEqual(order(k), ['state']); end();
 });
 

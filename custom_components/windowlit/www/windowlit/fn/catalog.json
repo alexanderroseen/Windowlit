@@ -15152,6 +15152,35 @@
     "https://www.bauhaus.se/diskbank-respekta-austin-komposit-1-5-skalar-100x50cm-gra"
    ]
   },
+  "doubleInsetSink": {
+   "nameLabel": "Double inset sink",
+   "group": "Kitchen",
+   "shelf": "kitchenUnits",
+   "m": [
+    79,
+    50,
+    34
+   ],
+   "f": [
+    "#5b5d62",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "doubleInsetSink",
+   "pal": {
+    "bowl": "#1f2023"
+   },
+   "search": [
+    "dubbel diskho",
+    "dubbelho",
+    "två hoar",
+    "double kitchen sink",
+    "two bowls"
+   ],
+   "source": [
+    "https://www.hornbach.se/p/diskho-stala-standard-t34-34-rostfritt-stal-79x50cm-8090521/12800353/"
+   ]
+  },
   "utilitySink": {
    "nameLabel": "Wall-hung utility sink",
    "group": "Laundry",

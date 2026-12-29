@@ -1,3 +1,4 @@
+import { drawFloor, inReach } from "./walk-map.js";
 import { icon } from "./icons.js";
 
 
@@ -265,13 +266,14 @@ export function reachable(N, start) {
   return n;
 }
 
-export function nearestReachable(N, reached, x, z, box, maxM = 1.5, level = 0) {
+export function nearestReachable(N, reached, x, z, box, maxM = 1.5, level = 0, poly) {
   const [a, b, c, e] = box || [x - maxM, z - maxM, x + maxM, z + maxM];
   const i1 = Math.max(0, N.ix(a)), i2 = Math.min(N.W - 1, N.ix(c)), j1 = Math.max(0, N.iz(b)), j2 = Math.min(N.H - 1, N.iz(e));
   let bestOf = -1, bd = Infinity;
   for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) {
     const k = level * N.P + j * N.W + i; if (!reached[k]) continue;
-    const [mx, mz] = middle(N, k), dd = (mx - x) ** 2 + (mz - z) ** 2; if (dd < bd) { bd = dd; bestOf = k; }
+    const [mx, mz] = middle(N, k); if (poly?.length && !inRing(poly,mx,mz)) continue;
+      const dd = (mx - x) ** 2 + (mz - z) ** 2; if (dd < bd) { bd = dd; bestOf = k; }
   }
   return bestOf;
 }
@@ -502,7 +504,7 @@ export default {
     this.inside.hideTheCard(() => this.of());
     const style = styleEl(CSS);
     const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
-    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: storeyFigure(k._data, s) }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
+    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: storeyFigure(k._data, s) }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s, r.poly) < 0) continue; sett.add(n); room.push([r.id, n]); }
     room.sort((a, b) => byName(a[1], b[1]));
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box, undefined, N.ground0) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
@@ -527,10 +529,10 @@ export default {
       <label><input type="checkbox" data-g="mapData"${this.mapOn ? " checked" : ""}> Show the map</label>
       <button type="button" data-g="ok">Got it</button></div>`;
     const sightline = document.createElement("button"); sightline.type = "button"; sightline.className = "gasikte"; sightline.hidden = true;
-    const mapData = document.createElement("canvas"); mapData.className = "gakarta"; mapData.hidden = !this.mapOn; mapData.setAttribute("role", "img"); mapData.setAttribute("aria-label", "Map");
+    const mapData = document.createElement("div"); mapData.className = "gakarta"; mapData.hidden = !this.mapOn; mapData.setAttribute("role", "img"); mapData.setAttribute("aria-label", "Map");
     el.append(style, surface, cross, tone, sightline, mapData, rad, tips);
     this.ui = [style, surface, cross, tone, sightline, mapData, rad, tips]; this.sightlineEl = sightline; this.mapEl = mapData;
-    sightline.addEventListener("click", () => { if (this.sightlineE) this.toggle(this.sightlineE); });
+    sightline.addEventListener("click", () => { this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); });
     mapData.addEventListener("click", (e) => this.mapPress(e)); this.surface = surface; this.tone = tone; this.tipsEl = tips; this.status = rad.querySelector("p"); this.to = rad.querySelector("select");
     this.helpButton = rad.querySelector('[data-g="help"]');
     const click = (e) => { const b = e.target.closest("button[data-g]"); if (!b) return; const g = b.dataset.g;
@@ -620,7 +622,7 @@ export default {
   },
   gaToRoom(id) {
     const inside = (this.k._room || []).find((x) => x.id === id), r = inside || this.places().find((x) => x.id === id); if (!r || !r.box) return;
-    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel), layerOf(this.network, inside), inside ? null : id); this.arrive = !!this.roadL || this.arrive === "soon";
+    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel), layerOf(this.network, inside), inside ? null : id, undefined, r.poly); this.arrive = !!this.roadL || this.arrive === "soon";
   },
   // a point far under the floor of the room over it is the ground of a slope, not that room
   layerAt(r, y) { return layerOf(this.network, r && y > (r.y || 0) - 1 ? r : null); },
@@ -629,9 +631,9 @@ export default {
     this.arrive = false;
     if (this.placeGoal) { const dx = this.placeGoal[0] - this.p.x, dz = this.placeGoal[1] - this.p.z; this.placeGoal = null; if (Math.hypot(dx, dz) > 0.3) return Math.atan2(-dx, -dz); }
     const all = this.k._room || [], here = this.roomHere(), name = (r) => rent(r.nameLabel), a = openView(this.network, this.p.x, this.p.z, this.yaw, this.s, here ? all.filter((r) => name(r) === name(here)) : all); if (Math.abs(Math.atan2(Math.sin(a - this.yaw), Math.cos(a - this.yaw))) < 0.2) return null; return a; },
-  gaTo(x, z, box, nameLabel, level = 0, outdoors = null) {
+  gaTo(x, z, box, nameLabel, level = 0, outdoors = null, radius, poly) {
     this.arrive = false; this.turnTo = null; this.placeGoal = outdoors ? [x, z] : null;
-    const N = this.network, start = nearestFree(N, this.p.x, this.p.z, undefined, this.s), aim = nearestReachable(N, reachable(N, start), x, z, box, undefined, level);
+    const N = this.network, start = nearestFree(N, this.p.x, this.p.z, undefined, this.s), aim = nearestReachable(N, reachable(N, start), x, z, box, radius, level, poly);
     let l = aim < 0 ? null : road(N, start, aim); if (l && outdoors) l = toTheEdge(N, l, box, (u, v) => !roomAt(this.k._data && this.k._data.room, u, v, { storey: N.ground0 }) && (this.placeAt(u, v) || {}).id === outdoors);
     if (this.to) this.to.value = "";
     if (!l) return this.said(nameLabel ? say("Cannot find a way to {a} from here.", { a: nameLabel }) : say("You cannot walk there from here."));
@@ -673,13 +675,12 @@ export default {
   aimAt() {
     const k = this.k, b = this.sightlineEl; if (!b) return;
     const r = k._canvas.getBoundingClientRect();
-    let e = k._pickUpEntity({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }, { light: true, max: LAMP_M, radius: 60 });
-    if (this.lGoal && this.lGoal.v === this.gaze()) e = this.lGoal.e;
+    let e = inReach(k,{clientX:r.left+r.width/2,clientY:r.top+r.height/2},LAMP_M);
     e = this.controllable(e); const s = e && k._stat(e);
     if (!s || s.state === "unavailable" || s.state === "unknown" || !k.profileAllows(e) || k._control.timeTravel()) e = null;
     this.sightlineE = e;
     if (!e) { if (!b.hidden) { const f = b.matches(":focus"); b.hidden = true; if (f) this.surface.focus(); } return; }
-    const n = k._name(e), on = k._on(e), t = /lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? (on ? say("Turn off {n}", { n }) : say("Turn on {n}", { n })) : on ? say("Turn off the light {n}", { n }) : say("Turn on the light {n}", { n });
+    const n = k._name(e), on = k._on(e), t = !e.startsWith("light.") ? say("Open {a}", {a:n}) : /lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? (on ? say("Turn off {n}", { n }) : say("Turn on {n}", { n })) : on ? say("Turn off the light {n}", { n }) : say("Turn on the light {n}", { n });
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${esc(t)}<kbd aria-hidden="true">F</kbd>`; }
     b.hidden = false;
   },
@@ -689,6 +690,10 @@ export default {
     if (k._control.timeTravel()) return this.said("You are viewing another time. Exit and press Now to control lamps.");
     if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(say("You cannot control {a} here.", { a: n }));
     if (!s || s.state === "unavailable" || s.state === "unknown") return this.said(say("{a} is not responding right now.", { a: n }));
+    if (!e.startsWith("light.")) {
+      if (/^(cover|lock)\./.test(e)) return k._control.press(e);
+      return k._control.open(e);
+    }
     const now = performance.now();
     if ((this.waiting && this.waiting.e === e) || (this.toggled && this.toggled.e === e && now - this.toggled.t < 700)) return;
     this.toggled = { e, t: now };
@@ -742,20 +747,8 @@ export default {
   },
   drawMap() {
     const el = this.mapEl, k = this.k; this.mapIsDrawn = false; if (!el || el.hidden) return;
-    const b = el.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(b * dpr); if (!b) return;
-    if (el.width !== px) { el.width = px; el.height = px; }
-    const F = this.mapWindowPane(), s = b / F.s, g = el.getContext("2d"), X = (x) => (x - F.x) * s + b / 2, Z = (z) => (z - F.z) * s + b / 2;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, b, b);
-    const cell = (q, f) => { g.fillStyle = f; g.fillRect(X(q[0]), Z(q[1]), (q[2] - q[0]) * s, (q[3] - q[1]) * s); };
-    for (const u of this.places()) cell(u.box, u.id === this.placeId ? "#4f7a5c" : "#2f4a3c");
-    for (const r of k._data.room || []) if (r.box && levelOf(this.network, r) === this.s) cell(r.box, r.id === this.roomId ? "#8a8174" : (r.light || []).some((e) => k._on(e)) ? "#7a6430" : "#3a352e");
-    g.strokeStyle = "#f3eee6"; g.lineWidth = 1.5; g.beginPath();
-    for (const [a, c, e, f] of (this.wallL || [])[this.s] || []) { g.moveTo(X(a), Z(c)); g.lineTo(X(e), Z(f)); }
-    g.stroke();
-    const x = X(this.p.x), z = Z(this.p.z), v = Math.atan2(-Math.cos(this.yaw), -Math.sin(this.yaw)), o = 0.6, R = Math.max(18, b * 0.16);
-    g.fillStyle = "rgba(239,228,208,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
-    g.fillStyle = "#efe4d0"; g.strokeStyle = "#171512"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textBaseline = "top"; g.fillText("N ↑", 7, 6);
+    drawFloor(this);
+    const v = Math.atan2(-Math.cos(this.yaw), -Math.sin(this.yaw));
     const what = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
     const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(this.roomHere()), b: tr(k._hass, what) });
     if (el.getAttribute("aria-label") !== nameLabel) el.setAttribute("aria-label", nameLabel);
@@ -763,8 +756,7 @@ export default {
   mapPress(e) {
     const r = this.mapEl.getBoundingClientRect(), F = this.mapWindowPane();
     const x = ((e.clientX - r.left) / r.width - 0.5) * F.s + F.x, z = ((e.clientY - r.top) / r.height - 0.5) * F.s + F.z;
-    const r1 = roomAt(this.k._data.room, x, z, { storey: this.s }), q = r1 || this.placeAt(x, z);
-    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, q && q.box, q && rent(q.nameLabel), layerOf(this.network, r1));
+    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, null, null, this.s, null, Infinity);
   },
 
   said(t) { if (this.status) { this.status.textContent = t; this.statusTime = performance.now(); } },

@@ -411,7 +411,7 @@ class SgVaxterKarta extends HTMLElement {
       .st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0}.st button{margin:0}
       .st span{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
       .hj{margin:0 0 8px;color:var(--secondary-text-color);font-size:0.875rem;line-height:1.45}
-      .ruta{position:relative;overflow:auto;max-height:66vh;border-radius:20px;background:#3d5a2a;-webkit-overflow-scrolling:touch}
+      .ruta{position:relative;overflow:auto;touch-action:pan-x pan-y;max-height:66vh;border-radius:20px;background:#3d5a2a;-webkit-overflow-scrolling:touch}
       .ruta.sikta{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--fk)}
       .scen{position:relative;width:100%;margin:0 auto}
       .scen img{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none}
@@ -546,6 +546,7 @@ class SgVaxterKarta extends HTMLElement {
     };
     q("plus").onclick = () => this._zooma(this._zoom * 1.5);
     q("minus").onclick = () => this._zooma(this._zoom / 1.5);
+    this._pinch(s.querySelector(".ruta"));
     q("sok").oninput = (e) => { this._sok = e.target.value.trim().toLowerCase(); this._hits(); };
     q("dlgx").onclick = () => q("dlg").close("avbryt");
     s.querySelector("dialog form").addEventListener("submit", (e) => { e.preventDefault(); this._sparaForm(); });
@@ -580,6 +581,20 @@ class SgVaxterKarta extends HTMLElement {
   _gissad(id) { return !(id in this._pos) && !!this._plats(id); }
   _namn(v) { return [this._tr(v.type), v.nameLabel].filter(Boolean).join(" ") || v.id; }
   /** Zooms around the middle of what is seen, or puts the place at (metres) in the middle. */
+  /** Two fingers, or Ctrl and the wheel, which is what a pinch on a touchpad sends: what lies between the fingers stays there. One finger moves the map as before. */
+  _pinch(r) {
+    let from = null, next = null, raf = 0;
+    const of = (t) => { const b = r.getBoundingClientRect(), [p, q] = t; return { d: Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1, x: (p.clientX + q.clientX) / 2 - b.left, y: (p.clientY + q.clientY) / 2 - b.top }; };
+    const share = (x, y) => { const s = r.querySelector(".scen"); return [(r.scrollLeft + x - s.offsetLeft) / (s.offsetWidth || 1), (r.scrollTop + y - s.offsetTop) / (s.offsetHeight || 1)]; };
+    const go = (z, [u, v], x, y) => { const s = r.querySelector(".scen"); this._zooma(z); r.scrollLeft = u * s.offsetWidth + s.offsetLeft - x; r.scrollTop = v * s.offsetHeight + s.offsetTop - y; };
+    r.addEventListener("touchstart", (e) => { from = null; if (e.touches.length !== 2 || this._drar) return; e.preventDefault(); const t = of(e.touches); from = { d: t.d, zoom: this._zoom, at: share(t.x, t.y) }; }, { passive: false });
+    r.addEventListener("touchmove", (e) => {
+      if (!from || e.touches.length !== 2) return; e.preventDefault(); next = of(e.touches);
+      raf ||= requestAnimationFrame(() => { raf = 0; if (from && next) go(from.zoom * next.d / from.d, from.at, next.x, next.y); });
+    }, { passive: false });
+    for (const n of ["touchend", "touchcancel"]) r.addEventListener(n, (e) => { if (e.touches.length < 2) from = next = null; });
+    r.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); const b = r.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; go(this._zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.01), share(x, y), x, y); }, { passive: false });
+  }
   _zooma(z, at) {
     const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), f = (n, m) => (m ? n / m : 0.5);
     const mid = at ? this._pct(at).map((x) => x / 100) : [f(r.scrollLeft + r.clientWidth / 2 - s.offsetLeft, s.offsetWidth), f(r.scrollTop + r.clientHeight / 2, s.offsetHeight)];

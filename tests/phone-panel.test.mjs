@@ -27,3 +27,8 @@ test('on a phone the picture is as high in every tab, and the tab row stays unde
   assert.match(css, /\[data-ark\]:not\(\.sgrp\)>\.ram,[^{]*\[data-lage=styr\]:not\(\[data-ark\]\)[^{]*>\.ram\{min-height:160px;max-height:50vh!important\}/);
   assert.match(css, />\.sglr\{top:calc\(var\(--sg-topp\) \+ var\(--sg-ramh,0px\)\)\}/);
 });
+
+test('the drawing tool begins below the clock of a phone and ends above the line at the bottom', async () => {
+  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../custom_components/windowlit/www/windowlit/fn/drawer.js', import.meta.url), 'utf8'), rule = css.match(/\.rtdlg\{--rt-t:[^}]*\}/)?.[0] || '';
+  for (const side of ['top', 'bottom']) assert.match(rule, new RegExp(`var\\(--safe-area-inset-${side},env\\(safe-area-inset-${side},0px\\)\\)`)); assert.match(rule, /height:calc\(100dvh - var\(--rt-t\) - var\(--rt-b\)\)/); assert.match(rule, /margin:var\(--rt-t\) auto var\(--rt-b\)/);
+});

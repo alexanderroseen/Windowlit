@@ -18,7 +18,7 @@ export function within(x, z, p) {
   return hit;
 }
 /* The square of the distance to a shape: 0 inside an area. */
-function away(x, z, p) {
+export function away(x, z, p) {
   if (p.length === 1) return (x - p[0][0]) ** 2 + (z - p[0][1]) ** 2;
   if (p.length === 2) return segment(x, z, p[0], p[1]);
   if (within(x, z, p)) return 0;

@@ -7,7 +7,7 @@
    No kind of fridge in the catalogue says that it is connected to water, and the indoor unit of an air heat pump has none. */
 const KINDS = {
   1: "dishwasher washer washerDryerStack waterHeater wallWaterHeater groundSourceHeatPump pipedWallBoiler pressureTank waterSoftener",
-  2: "sinkUnit kitchenRow islandHobSink insetSink utilitySink standingLaundrySink waterMeterShutoff manifoldCabinet",
+  2: "sinkUnit kitchenRow islandHobSink insetSink doubleInsetSink utilitySink standingLaundrySink waterMeterShutoff manifoldCabinet",
   3: "toilet tallCisternToilet urinal bidet squatToilet washbasin vanityUnit compactBasin faucet",
   4: "shower bathtub builtInBathtub rainShower thermostatMixer",
 };

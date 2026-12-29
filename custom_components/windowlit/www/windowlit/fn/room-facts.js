@@ -105,6 +105,13 @@ export async function readVacuumMaps(h) {
   } catch (e) { return {}; }
 }
 
+/** The robots that may be able to clean one room: whether they can is known when readVacuumMaps has answered. */
+const robotsIn = new WeakMap();
+export function roomRobots(h) {
+  const reg = h?.entities; if (!reg) return []; let l = robotsIn.get(reg); if (!l) robotsIn.set(reg, l = Object.keys(reg).filter((id) => domainOf(id) === "vacuum" && !reg[id].hidden));
+  return l.filter((id) => h.states[id] && (Number(h.states[id].attributes?.supported_features) & CLEAN_AREA || reg[id].platform === "sharkiq"));
+}
+
 // The area has segments of its own, and they are not the robot's whole map. When the size of the map is unknown, that is a no.
 function coversOnly(map, area) {
   const segments = (a) => (Array.isArray(map?.area_mapping?.[a]) ? map.area_mapping[a].map(String) : []), own = new Set(segments(area));
@@ -134,8 +141,8 @@ function roomCall(h, id, area, maps) {
 
 // Several robots can reach the room: one that is free goes before one that is out cleaning, and that before one that has stopped with a fault.
 const TURN = { docked: 0, idle: 0, paused: 1, returning: 1, cleaning: 2, error: 3 };
-function vacuumFor(h, area, maps) {
-  const list = Object.keys(h.states).filter((id) => domainOf(id) === "vacuum" && !h.entities?.[id]?.hidden && h.states[id].state in TURN)
+export function vacuumFor(h, area, maps, ids = Object.keys(h.states)) {
+  const list = ids.filter((id) => domainOf(id) === "vacuum" && h.states[id] && !h.entities?.[id]?.hidden && h.states[id].state in TURN)
     .map((id) => ({ id, call: roomCall(h, id, area, maps) })).filter((x) => x.call)
     .sort((a, b) => TURN[h.states[a.id].state] - TURN[h.states[b.id].state] || byId(a.id, b.id));
   return list.length ? { entity: list[0].id, room: area, start: () => structuredClone(list[0].call) } : null;

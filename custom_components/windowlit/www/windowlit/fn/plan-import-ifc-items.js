@@ -32,15 +32,17 @@ function pitch({ db, shape, parent }, roof) {
 
 export function extras(context, drawing, kinds, left, skipped) {
   const { db: { args, all, type }, shape, metres, floorOf, parent } = context;
-  const roofIds = all("ROOF"), id = roofIds[0], form = roofs[args(id)[8]];
-  if (roofIds.length === 1 && form) {
-    const roof = drawing.bodies[0].roof = { shape: form };
+  const roofIds = all("ROOF");
+  for (const id of roofIds) {
+    const form = roofs[args(id)[8]], i = context.roofIndex ? context.roofIndex(id) : roofIds.length===1 ? 0 : -1;
+    if (!form || !drawing.bodies[i]) { skipped.push(id); continue; }
+    const roof = drawing.bodies[i].roof = { shape: form };
     if (form !== "flat") {
       const angle = pitch(context,id);
       if (angle >= 5 && angle <= 50) roof.pitch = angle;
       else left.push(["The roof pitch could not be read. Check it in the drawing tool."]);
     }
-  } else for (const roof of roofIds) skipped.push(roof);
+  }
   const match = kinds && matcher(kinds), furniture = [];
   for (const item of ["FURNITURE","FURNISHINGELEMENT","SANITARYTERMINAL","STAIR","STAIRFLIGHT"].flatMap(all)) {
     const row = args(item), body = shape(item)?.body;

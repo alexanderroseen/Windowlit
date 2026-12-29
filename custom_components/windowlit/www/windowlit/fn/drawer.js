@@ -44,7 +44,7 @@ const equal = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 
 const circular = (p) => [Math.round(p[0] * GRID.round) / GRID.round, Math.round(p[1] * GRID.round) / GRID.round];
 
 const CSS = `
-  .rtdlg{width:min(1180px,calc(100vw - 16px));max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:none;box-sizing:border-box;margin:auto;padding:0;border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);overflow:hidden;overflow:clip}
+  .rtdlg{--rt-t:max(8px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 4px));--rt-b:max(8px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));width:min(1180px,calc(100vw - 16px));max-width:none;height:calc(100vh - var(--rt-t) - var(--rt-b));height:calc(100dvh - var(--rt-t) - var(--rt-b));max-height:none;box-sizing:border-box;margin:var(--rt-t) auto var(--rt-b);padding:0;border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);overflow:hidden;overflow:clip}
   .rtdlg::backdrop{background:rgba(0,0,0,.6)}
   .rtin{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:8px 12px 10px;gap:8px}
   .rthuv{display:flex;align-items:center;gap:8px 16px;flex:none}.rthuv .x{margin-inline-start:auto;border-radius:999px;flex:none}

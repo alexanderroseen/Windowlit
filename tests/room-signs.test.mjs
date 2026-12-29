@@ -24,13 +24,13 @@ for (const width of [390, 1280]) for (const scale of [1, 2]) for (const villa of
     assert.equal(output[1].sign.temp, '21°');
     assert.deepEqual(output[2], { id: 'c', name: 'WC', sign: null });
     assert.equal(output[3].name, rooms[3].nameLabel);
-    if (width === 390) assert.match(output[3].sign.text, /^Gro.*…$/);
-    else assert.equal(output[3].sign.text, output[3].name);
+    if (width === 390 && scale === 2) assert.match(output[3].sign.text, /^Gro.*…$/);
+    else { assert.equal(output[3].sign.text, output[3].name); if (width === 390) assert.deepEqual(output[3].sign.lines, ['Ground floor', 'guest bedroom']); }
     if (villa) assert.equal(output[4].sign.text, 'Study');
     for (const [i, { sign }] of output.entries()) if (sign) {
       const box = bounds(sign), [[l, t], , [r, b]] = rooms[i].polygon;
       assert.ok(box[0] >= l && box[1] >= t && box[2] <= r && box[3] <= b);
-      assert.ok(sign.w >= measure(scale)(sign.text).width + 12);
+      for (const line of sign.lines || [sign.text]) assert.ok(sign.w >= measure(scale)(line).width + 12);
       assert.ok(!taken.some((other) => overlaps(box, other)));
       assert.notEqual(sign.text, rooms[i].temp);
       taken.push(box);
@@ -42,5 +42,12 @@ test('a narrow notch, a blocked room and a wide name cannot be replaced by degre
   const notch = [[0, 0], [28, 0], [28, 35], [30, 35], [30, 0], [65, 0], [65, 40], [0, 40]];
   assert.equal(roomSigns([{ ...room, polygon: notch }], measure(1))[0].sign, null);
   assert.equal(roomSigns([room], measure(1), [[0, 0, 65, 40]])[0].sign, null);
-  assert.equal(roomSigns([room], measure(2))[0].sign, null);
+  assert.equal(roomSigns([{ ...room, polygon: rect('r', '', 0, 0, 30, 40).polygon }], measure(2))[0].sign, null);
+});
+test('a whole name goes a little over the wall before it is cut short, and never over another sign', () => {
+  const [a, b] = roomSigns([rect('a', 'Kitchen', 0, 0, 54, 40), rect('b', 'Bedroom', 54, 0, 54, 40)], measure(1));
+  assert.equal(a.sign.text, 'Kitchen'); assert.ok(a.sign.w > 54 && a.sign.w <= 74);
+  assert.ok(!b.sign || !overlaps(bounds(a.sign), bounds(b.sign)));
+  const [c] = roomSigns([rect('c', 'Living room', 0, 0, 60, 60)], measure(1));
+  assert.deepEqual(c.sign.lines, ['Living', 'room']); assert.equal(c.sign.text, 'Living room');
 });

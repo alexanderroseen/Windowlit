@@ -48,7 +48,7 @@ const OPEN_UP = ["door", "window", "garage_door", "opening"], TOLD = { kinds: { 
 
 export class Storeys {
   constructor(k) {
-    this.k = k; k._storeys = this; this.clip = new StoreyClip(k); this.selected = -1; this.apart = null; this.relocated = []; this.html_ = "";
+    this.k = k; k._storeys = this; this.clip = new StoreyClip(k); this.selected = -1; this.lit = null; this.apart = null; this.relocated = []; this.html_ = "";
     this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st);
     const sv = (this.sv = k._assignDisplayMode); k._assignDisplayMode = (m, a) => { sv.call(k, m, a); this.displayMode(); };
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
@@ -99,8 +99,13 @@ export class Storeys {
     return `<svg viewBox="0 0 48 36" aria-hidden="true">${R.map((r) => `<path d="M${r.poly.map(f).join("L")}Z"/>`).join("")}</svg>`;
   }
 
+  /** Another floor is shown: its lamps light the picture, and those of the floor before do not (_lightStorey in lamps3d.js). */
+  relight() {
+    const k = this.k, i = k._lightStorey ? k._lightStorey() : null; if (i === this.lit) return; this.lit = i;
+    queueMicrotask(() => { if (k._scen && !this.stopped && k._apply) { k._apply(); k._drawNow(); } });
+  }
   update(h) {
-    const v = this.info();
+    const v = this.info(); this.relight();
     this.clip.update(v, this.selected, this.resting != null); this.above();
     if (this.apart && ((v ? v.n : 1) !== this.apart.info.n || v && (v.h !== this.apart.info.h || String(v.at) !== String(this.apart.info.at)) || this.k._scen !== this.scene)) this.together();   // the drawing was changed
     if (!v) { if (this.selected >= 0) this.choose(-1); if (!(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors

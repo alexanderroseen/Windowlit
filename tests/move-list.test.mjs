@@ -18,3 +18,11 @@ test('rooms in order of name, the garden last, and Lamp 2 before Lamp 10', () =>
   const g = byRoom(movable(card({ _lampMove: true, _zbMove: true })), 'The garden');
   assert.deepEqual(g.map((x) => [x.name, x.list.map((y) => y.name)]), [['Attic', ['Bridge']], ['Kitchen', ['Lamp 2', 'Lamp 10']], ['The garden', ['Path']]]);
 });
+test('a lamp out of the catalogue is in the list of lights, one outside is in the garden, and one the house keeps in the ceiling is not', () => {
+  const L = (nameLabel, label, room, out) => ({ nameLabel, item: { nameLabel: label }, room, out, c0: { x: 1, y: 1, z: 1 } }), kitchen = { nameLabel: 'Kitchen', storey: 0 };
+  const own = { _lampM: new Map(), _lampMove: true, _data: { object: [], furnishings: {} }, _fmStorage: { fm_wall001: {}, fm_porch01: {} },
+    _lampFm: [['light.a', L('fm_wall001', 'Wall lamp', kitchen)], ['light.b', L('fm_porch01', 'Porch', null, true)], ['light.c', L('fm_pendant', 'Pendant', kitchen)]] };
+  assert.deepEqual(movable(card(own)), [{ type: 'thing', id: 'fm_wall001', name: 'Wall lamp', room: 'Kitchen' }, { type: 'thing', id: 'fm_porch01', name: 'Porch', room: null }]);
+  assert.deepEqual(movable(card({ ...own, _storey: 1 })).map((x) => x.id), ['fm_porch01'], 'the garden belongs to every floor');
+  assert.deepEqual(movable(card({ ...own, _lampMove: false })), []);
+});

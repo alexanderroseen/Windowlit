@@ -45,3 +45,11 @@ test('the picture remembers where the screens are: the room on the right floor, 
   assert.deepEqual(l.map((t) => [t.room, t.player]), [['living', ['media_player.a']], ['bed', ['media_player.b']]]); assert.ok(near(l[0].ends, [[1.4, 1], [2.6, 1]])); assert.ok(near(l[1].ends, [[4, 1.5], [4, 2.5]]));
   assert.deepEqual(screens({}, {}), []);
 });
+test('a pinch on a touchpad zooms where the pointer is, and scrolling still scrolls the page', async () => {
+  let kind; const was = customElements.define; customElements.define = (n, c) => { if (c.prototype?._zoomInit) kind = c; }; await import(W + 'fn/quick-card.js?wheel'); customElements.define = was; assert.ok(kind);
+  const on = {}, frame = { getBoundingClientRect: () => ({ left: 100, top: 50 }) }, k = Object.create(kind.prototype); Object.defineProperty(k, 'shadowRoot', { value: { addEventListener: (n, f) => { on[n] = f; }, querySelector: () => frame } });
+  k._zApply = () => {}; k._noTap = () => {}; k._zoomInit(); let stopped = 0;
+  const wheel = (o) => on.wheel({ ctrlKey: true, deltaY: -20, deltaMode: 0, clientX: 300, clientY: 150, target: { closest: (q) => (q === '.bild' ? frame : null) }, preventDefault() { stopped++; }, ...o });
+  wheel({ ctrlKey: false }); assert.equal(k._z.s, 1); assert.equal(stopped, 0); wheel(); assert.ok(k._z.s > 1.2 && k._z.s < 1.25); assert.equal(stopped, 1);
+  assert.ok(Math.abs((200 - k._z.x) / k._z.s - 200) < 1e-9, 'what is under the pointer stays there'); wheel({ deltaY: -900 }); assert.ok(k._z.s < 1.6, 'one step of a mouse wheel is not the whole way');
+});

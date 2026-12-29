@@ -436,7 +436,7 @@ export default {
   /** Puts the chosen node on another floor, as high over it as before, and shows that floor. */
   async toFloor(storey) {
     const id = this.selected, m = this.mesh.get(id), all = WT.storeys(this.k._data), k = this.k; if (!m || (id !== "test" && k._readStop("network", id))) return;
-    const now = WT.storeyAt(k._data, m.position.y), y = (s) => all.find((q) => q.storey === s).y; if (now === storey || !all.some((q) => q.storey === storey)) return;
+    const now = WT.storeyAt(k._data, m.position.y), y = (s) => roomAt(k._data.room, m.position.x, m.position.z, { storey: s })?.y ?? all.find((q) => q.storey === s).y; if (now === storey || !all.some((q) => q.storey === storey)) return;
     if (k._undoNote) k._undoNote("network", id, k._undoPos("network", id));
     m.position.y += y(storey) - y(now); m.userData.type = "saved"; this.drawLinks(); this.showFloor(storey); k._drawNow();
     const p = k._panel, group = p && p.querySelector('[data-n="nodefloor"]'); if (group) { group.parentElement.outerHTML = this.floorChoice(id); const b = p.querySelector(`[data-n="nodefloor"][data-s="${storey}"]`); if (b) b.focus({ preventScroll: true }); }

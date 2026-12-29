@@ -20,12 +20,15 @@ export function text(type, nameLabel, h) {
   return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "the camera") });
 }
 
+import { privateView } from "./private-view.js";
+
 export function discoveries(k, h, c, memory, now = Date.now()) {
-  if (!partOn(c, "camera")) { memory.clear(); return []; }
+  if (!privateView(k, h) || !partOn(c, "camera")) { memory.clear(); return []; }
   const S = (h && h.states) || {}, styr = c.camera_control;
   if (styr && !(S[styr] && S[styr].state === "on")) { memory.clear(); return []; }
   const choice = partEnt(c, "camera"), chosen = choice ? new Set([].concat(choice)) : null, out = [];
   for (const base of customCameras(h, choice ? undefined : c.camera)) {
+    if (k.profileAllows?.(base.image) === false) continue;
     const cctv = aimNow(k, camera(k, base.id) || base);
     for (const type of TYPES) {
       const ent = cctv.sensors && cctv.sensors[type]; if (!ent || (chosen && !chosen.has(ent))) continue;
@@ -89,7 +92,7 @@ export function cursorsOf(k) {
 
 export function cameraNow(rest) {
   const k = rest.k, c = k._config || {}, h = k._hassLive || k._hass;
-  if (partOn(c, "camera") && !k._cctvMode && !rest.cctvRetrieving) rest.cctvRetrieving = readCameras(k).catch(() => { k._cctvMode = { cameras: {} }; });
+  if (privateView(k, h) && partOn(c, "camera") && !k._cctvMode && !rest.cctvRetrieving) rest.cctvRetrieving = readCameras(k).catch(() => { k._cctvMode = { cameras: {} }; });
   const itemList = discoveries(k, h, c, (rest.cctvMemory ||= new Map()));
   cursors(k, rest.tv, itemList);
   return itemList;

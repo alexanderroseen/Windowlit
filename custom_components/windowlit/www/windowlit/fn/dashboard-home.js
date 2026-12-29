@@ -9,24 +9,30 @@ import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
 import { askRain, openSky, skyLines, skyRow } from "./rain-now.js";
 import { Evening, periodAt, checkNow, eveningRow, CSS as EVENING_CSS } from "./dashboard-evening.js";
 import { morph } from "./quick-morph.js";
+import { layoutOf } from "./home-layout.js";
 import { ON_PICTURE } from "./quick-model.js";
+import { cleanRooms, machinesIn, marksIn } from "./house-mode.js";
+import { readVacuumMaps, roomRobots } from "./room-facts.js";
 import { sinceWhen } from "./last-move.js";
 import { icon } from "./icons.js";
-import { phrases, pic } from "./dashboard-names.js";
+import { phrases, pic, menuWord } from "./dashboard-names.js";
 import { esc } from "./text.js";
 import { pictureHtml, mount } from "./person-picture.js";
 import { t, hhmm, dateText, loc, why } from "./lang.js";
 
 export const HOUSE = "windowlit-quick-card";
-const ANSWER_MS = 15e3, RETRY_MS = 10e3, UNDO_MS = 7e3, CAMERA_MS = 10e3, AWAKE_MS = 5 * 60e3, REST_MS = 60e3, WEEK = 7 * 864e5;
+const ANSWER_MS = 15e3, RETRY_MS = 10e3, UNDO_MS = 7e3, CAMERA_MS = 10e3, AWAKE_MS = 5 * 60e3, MODE_MS = 2 * 60e3, MAPS_MS = 10 * 60e3, REST_MS = 60e3, WEEK = 7 * 864e5;
 
 export const CSS = AGENDA_CSS + EVENING_CSS + DASHBOARD_ROWS + `
   .home{height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,648fr) minmax(0,328fr);gap:16px;padding:16px}
   .home .left,.home .right{min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
-  .home .time{flex:none;display:flex;align-items:center;gap:14px;min-height:52px;padding:0 4px}.home .time b.k{font-size:2.5rem;font-weight:600;line-height:1}.home .time .d{flex:1;min-width:0;color:var(--d-dim)}
+  .home .time{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:52px;padding:0 4px}.home .time b.k{font-size:2.5rem;font-weight:600;line-height:1}.home .time .d{flex:1 1 auto;min-width:0;color:var(--d-dim)}
   .home .temps{display:flex;flex-wrap:wrap;gap:4px 20px}.home .temps span.v{display:flex;align-items:center;gap:6px;white-space:nowrap}.home .temps b{font-weight:600}.home .temps i{font-style:normal;color:var(--d-dim);font-size:.9375rem}
   .home .house{flex:1 1 0;min-height:200px;max-height:calc((var(--d-w,1024px) - 48px)*.4426);position:relative;border-radius:20px;overflow:hidden;background:var(--d-card)}.home .house>*{position:absolute;inset:0;--sg-r-stor:20px}
   .home .house>[hidden]{display:none}.home .house>.none{position:static;box-sizing:border-box;height:100%;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:24px 32px}.home .none .sg-i{width:32px;height:32px;color:var(--d-dim)}.home .none h2{margin:0;color:var(--d-text);font-size:1.375rem;font-weight:600;line-height:1.2}.home .none p{margin:0;max-width:34rem;color:var(--d-dim)}.home .none .btn{margin-top:6px}
+  .home .modes{flex:none;display:flex;flex-wrap:wrap;gap:8px}.home .modes:empty,.home.mine-on .modes{display:none}.home .modes button{flex:1 1 0;max-width:180px;min-width:min-content;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;border:2px solid transparent;border-radius:14px;background:var(--d-card);color:var(--d-text);font:inherit;font-weight:500}
+  .home .modes button[aria-pressed=true]{border-color:var(--d-main);font-weight:600}.home .modes svg{flex:none;width:22px;height:22px}.narrow .home .modes{order:3}.narrow .home .modes button{max-width:none;padding:0 6px;gap:6px}.narrow .home .modes:has(button:nth-of-type(4)) button{flex-direction:column;gap:2px;padding:6px 4px}.low .home .left:has(.modes:not(:empty)) .house{height:calc(100% - 100px)}.low .home .left:has(.clean:not(:empty)) .house{height:calc(100% - 164px)}.lost .home .modes button svg{opacity:.55}
+  .home .clean{flex:none;display:flex;flex-direction:column;gap:8px}.home .clean:empty,.home.mine-on .clean{display:none}.narrow .home .clean{order:3}.home .clean .ro{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:48px}.home .clean .ro>svg{flex:none;width:22px;height:22px}.home .clean .ro>span{flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}.home .clean .btn{min-height:48px;max-width:100%}
   .home .tiles{flex:none;display:flex;gap:12px}.home .tiles:empty{display:none}
   .home .tile{flex:1;min-width:0;padding:10px ${INSET};min-height:44px;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center}.home .tile .n{display:flex;align-items:center;gap:8px;font-size:.9375rem;color:var(--d-dim)}.home .tile .n svg{width:18px;height:18px}
   .home button.tile{border:0;font:inherit;color:inherit;text-align:left;align-items:stretch}.home .tile .n .go{margin-left:auto}.home .tile b{font-size:1.25rem;font-weight:600;margin-top:4px}.home .tile small,.home .play small{font-size:.9375rem;color:var(--d-dim)}
@@ -36,7 +42,7 @@ export const CSS = AGENDA_CSS + EVENING_CSS + DASHBOARD_ROWS + `
   .home .row>.sg-i{color:var(--d-dim)}.home .row .n{flex:1;min-width:min-content;font-weight:500;overflow-wrap:break-word}.home .row .v{min-width:0;color:var(--d-dim);font-size:.9375rem;text-align:right}.home .row>.sg-i.ok{width:20px;height:20px;color:var(--d-ok)}.home .row>.sg-i.fine{color:var(--d-ok)}.home .row>.sg-i.lit{color:var(--d-lit)}
   .home .rest .row:first-child{border-top:0}.home .row.all .n{flex:none}.home .row.all .v{flex:1}
   .home .act{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:60px;border-top:1px solid var(--d-line)}.home .act .btn{margin:7px 0 7px auto}.home .act .more{flex:1;min-width:min-content;max-width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
-  .home .act .more>.sg-i{color:var(--d-dim)}.home .act .more span{min-width:0}.home .act b{display:block;font-weight:500;overflow-wrap:break-word}.home .act small{display:block;font-size:.9375rem;color:var(--d-dim)}.home .act.see .more>.sg-i:first-child{color:var(--d-lit)}.home .act.alert .sg-i,.home .act.alert small{color:var(--d-alert)}
+  .home .act .btn{max-width:100%}.home .act .look{flex:none;width:48px;height:48px;margin-right:-8px;display:grid;place-items:center;padding:0;border:0;border-radius:14px;background:none;color:var(--d-text)}.home .act.alert .look .sg-i{color:inherit}.home .act .look[aria-pressed=true]{background:var(--d-inset);box-shadow:inset 0 0 0 2px var(--d-text)}.home .act .look+.btn{margin-left:0}.home .act .more>.sg-i{color:var(--d-dim)}.home .act .more span{min-width:0}.home .act b{display:block;font-weight:500;overflow-wrap:break-word}.home .act small{display:block;font-size:.9375rem;color:var(--d-dim)}.home .act.see .more>.sg-i:first-child{color:var(--d-lit)}.home .act.alert .sg-i,.home .act.alert small{color:var(--d-alert)}
   .home .people{flex:none;padding:10px 8px;display:flex}.home .people:empty{display:none}.home .who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:.9375rem}.home .who>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .home .who .pp{border:2px solid var(--d-text)}.home .who.away .pp{border:2px dashed var(--d-edge)}
   .home .who b{font-weight:500}.home .who small{font-size:.9375rem;color:var(--d-dim)}
@@ -65,30 +71,31 @@ export function choiceOf(v) {
 export const kept = (id) => { try { return choiceOf(JSON.parse(localStorage.getItem(KEPT + id) || "null")); } catch (e) { return null; } };
 export const keep = (id, l) => { try { if (l) localStorage.setItem(KEPT + id, JSON.stringify({ v: 1, items: l })); else if (localStorage.getItem(KEPT + id)) localStorage.removeItem(KEPT + id); } catch (e) { /* asked for again the next time */ } };
 
-const key = (b) => (b && b.dataset ? ["act", "e", "more", "go", "eve", "tell", "visit", "at", "away", "own", "id", "hides"].map((n) => b.dataset[n]).join() : "");   // which button it is, whatever row it has been moved to
+const key = (b) => (b && b.dataset ? ["act", "e", "more", "go", "eve", "tell", "visit", "at", "away", "own", "id", "hides", "look"].map((n) => b.dataset[n]).join() : "");   // which button it is, whatever row it has been moved to
 const OFF = ' aria-disabled="true"';
 export const row = (r, h, lost) => { const inner = `${icon(r.icon, { cls: r.lit ? "lit" : r.fine ? "fine" : "" })}<span class="n">${esc(r.name)}</span><span class="v">${phrases(r.value)}</span>${r.ok ? icon("trestle", { cls: "ok" }) : r.go || r.eve || r.act || r.ent || r.tell ? nextArrow() : ""}`;
   return r.go || r.eve || r.act || r.ent || r.tell ? `<button type="button" class="row" data-id="${esc(r.id)}" ${r.act ? `data-act="${r.act}" aria-haspopup="dialog"` : r.go ? `data-go="${r.go}"` : r.eve ? `data-eve="${r.eve}" aria-haspopup="dialog"` : r.tell ? `data-tell="${esc(r.tell)}"` : `data-more="${esc(r.ent)}"`}${lost && !r.go ? OFF : ""}>${inner}</button>` : `<div class="row${r.id === "rest" ? " all" : ""}">${inner}</div>`; };
 /** head: the headline just above. What it already says is not said once more in the first row: there only what is new is left. */
-const act = (r, lost, head = "") => { const said = !!r.text && !!r.name && head.toLowerCase().includes(r.name.toLowerCase()); return `<div class="act ${r.tone || "see"}">${r.still ? `<div class="more">` : `<button type="button" class="more" data-more="${esc(r.ent)}"${said ? ` aria-label="${esc(r.name)}: ${esc(r.text)}"` : ""}${lost ? OFF : ""}>`}${icon(r.icon)}<span>${said ? "" : `<b>${esc(r.name)}</b>`}${r.text ? `<small>${esc(r.text)}</small>` : ""}</span></${r.still ? "div" : "button"}>${r.button ? `<button type="button" class="btn${r.button.primary ? " main" : ""}" data-act="${r.button.act}"${r.button.act === "code" ? ' aria-haspopup="dialog"' : ""} data-e="${esc(r.ent)}" aria-label="${esc(r.button.label)}: ${esc(r.name)}"${r.busy ? OFF + ' aria-busy="true"' : lost ? OFF : ""}>${esc(r.button.label)}</button>` : ""}</div>`; };
+const act = (r, h, lost, head = "") => { const said = !!r.text && !!r.name && head.toLowerCase().includes(r.name.toLowerCase()); return `<div class="act ${r.tone || "see"}">${r.still ? `<div class="more">` : `<button type="button" class="more" data-more="${esc(r.ent)}"${said ? ` aria-label="${esc(r.name)}: ${esc(r.text)}"` : ""}${lost ? OFF : ""}>`}${icon(r.icon)}<span>${said ? "" : `<b>${esc(r.name)}</b>`}${r.text ? `<small>${esc(r.text)}</small>` : ""}</span></${r.still ? "div" : "button"}>${r.look && !lost ? `<button type="button" class="look" data-look="${esc(r.look)}" data-e="${esc(r.ent)}" aria-pressed="${!!r.seen}" title="${esc(t(h, "Show in the house"))}" aria-label="${esc(t(h, "Show in the house"))}: ${esc(r.name)}">${icon("eye")}</button>` : ""}${r.button ? `<button type="button" class="btn${r.button.primary ? " main" : ""}" data-act="${r.button.act}"${r.button.act === "code" ? ' aria-haspopup="dialog"' : ""} data-e="${esc(r.ent)}" aria-label="${esc(r.button.label)}: ${esc(r.name)}"${r.busy ? OFF + ' aria-busy="true"' : lost ? OFF : ""}>${esc(r.button.label)}</button>` : ""}</div>`; };
 
 /** The state card(s): the headline first, then what needs someone, then what is fine. lamps: from lampSum(), a number (those lit in the rooms), or null while the rooms are not known. eve: the row that follows the day (dashboard-evening.js), always just below the lamps. mine: the rows of a Home of one's own (dashboard-own.js), as markup; what needs someone is shown whatever they chose. */
 export function stateHtml(h, s, lamps, lost = "", eve = null, mine = null) {
-  const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = [].concat(eve || []);
+  const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = [].concat(eve || []), runs = s.extra.filter(isRunning), extra = s.extra.filter((r) => !isRunning(r));   // what runs has a time that counts down: it goes first, and is gone when it is done
   const head = (a, b) => `<div class="head" role="status"><h1 tabindex="-1">${esc(a)}</h1>${b ? `<p>${esc(b)}</p>` : ""}</div>`;
   if (mine !== null) { const top = lost ? head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost })) : head(s.title, s.under);
-    return s.urgent.length || lost ? `<div class="card">${top}${s.urgent.map((r, i) => act(r, !!lost, i || lost ? "" : s.title)).join("")}</div><div class="card rest">${mine}</div>` : `<div class="card">${top}${mine}</div>`; }
-  if (lost) return `<div class="card">${head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost }))}${s.urgent.map((r) => act(r, true)).join("")}</div><div class="card rest">${[...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...s.extra].map((r) => row(r, h, true)).join("")}</div>`;
+    return s.urgent.length || lost ? `<div class="card">${top}${s.urgent.map((r, i) => act(r, h, !!lost, i || lost ? "" : s.title)).join("")}</div><div class="card rest">${mine}</div>` : `<div class="card">${top}${mine}</div>`; }
+  if (lost) return `<div class="card">${head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost }))}${s.urgent.map((r) => act(r, h, true)).join("")}</div><div class="card rest">${[...runs, ...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...extra].map((r) => row(r, h, true)).join("")}</div>`;
   const top = head(s.title, s.under);
-  if (s.tone === "todo") { const rest = s.extra.map((r) => (r.icon === "parcel" ? r.name + ": " + r.value : r.name + " " + r.value.toLowerCase())).join(", ");
-    return `<div class="card">${top}${s.urgent.map((r, i) => act(r, false, i ? "" : s.title)).join("")}</div><div class="card rest">${[lamp, ...day].map((r) => row(r, h)).join("")}${s.calm.length && s.calm.every((r) => r.ok) && !s.urgent.some((r) => r.id === "alarm" || r.kind === "alarm") ? row({ id: "rest", icon: "trestle", fine: true, name: t(h, "The rest is calm"), value: rest }, h) : [...s.calm, ...s.extra].map((r) => row(r, h)).join("")}</div>`; }
-  return `<div class="card">${top}${s.urgent.map((r, i) => act(r, false, i ? "" : s.title)).join("")}${s.urgent.length ? `</div><div class="card rest">` : ""}${[...s.calm, lamp, ...day, ...s.extra, ...(s.urgent.length || !s.tasks ? [] : [s.tasks])].map((r) => row(r, h)).join("")}</div>`;
+  if (s.tone === "todo") { const rest = extra.map((r) => (r.icon === "parcel" ? r.name + ": " + r.value : r.name + " " + r.value.toLowerCase())).join(", ");
+    return `<div class="card">${top}${s.urgent.map((r, i) => act(r, h, false, i ? "" : s.title)).join("")}</div><div class="card rest">${[...runs, lamp, ...day].map((r) => row(r, h)).join("")}${s.calm.length && s.calm.every((r) => r.ok) && !s.urgent.some((r) => r.id === "alarm" || r.kind === "alarm") ? row({ id: "rest", icon: "trestle", fine: true, name: t(h, "The rest is calm"), value: rest }, h) : [...s.calm, ...extra].map((r) => row(r, h)).join("")}</div>`; }
+  return `<div class="card">${top}${s.urgent.map((r, i) => act(r, h, false, i ? "" : s.title)).join("")}${s.urgent.length ? `</div><div class="card rest">` : ""}${[...runs, ...s.calm, lamp, ...day, ...extra, ...(s.urgent.length || !s.tasks ? [] : [s.tasks])].map((r) => row(r, h)).join("")}</div>`;
 }
 
+const isRunning = (r) => String(r.id).startsWith("left:");   // from machines() in dashboard-state.js
 /** The rows of the state card by name, so that they can be chosen one at a time. */
 export function rowsOf(s, lamp, day = []) {
   const is = (ik) => s.extra.filter((r) => r.icon === ik), id = (k) => s.calm.filter((r) => r.id === k);
-  return { locks: id("locks"), doors: id("doors"), lights: [lamp], day, bins: is("bin"), parcels: is("parcel"), tasks: [...s.extra.filter((r) => r.id === "tasks"), ...(s.urgent.length || !s.tasks ? [] : [s.tasks])] };
+  return { running: s.extra.filter(isRunning), locks: id("locks"), doors: id("doors"), lights: [lamp], day, bins: is("bin"), parcels: is("parcel"), tasks: [...s.extra.filter((r) => r.id === "tasks"), ...(s.urgent.length || !s.tasks ? [] : [s.tasks])] };
 }
 export const lampRow = (h, L) => ({ id: "lamps", icon: "lampItem", lit: !!L && L.on + L.out + L.other > 0, name: t(h, "Lights"), value: L ? lampWords(h, L, true) : "–", go: "lighting" });
 
@@ -133,9 +140,10 @@ export class HomeView {
   constructor(card) {
     this.card = card; this.last = new Map(); this.pending = new Map(); this.asked = new Set(); this.html = {}; this.few = new Few(card.config, card.seen); this.split = new Split(); this.agenda = new Agenda(card.config, () => card.redraw());
     const el = this.el = document.createElement("div"); el.className = "home";
-    el.innerHTML = `<div class="left"><div class="time"></div><div class="house"></div><div class="agenda"></div><div class="tiles"></div></div><div class="right"><div class="back"></div><div class="state"></div><div class="visit"></div><div class="card people"></div><div class="card hides"></div><button type="button" class="cam" aria-label="${esc(t(card.hass, "Camera"))}" hidden><img alt=""><span class="c"></span></button></div>`;
+    el.innerHTML = `<div class="left"><div class="time"></div><div class="house"></div><div class="modes"></div><div class="clean"></div><div class="agenda"></div><div class="tiles"></div></div><div class="right"><div class="back"></div><div class="state"></div><div class="visit"></div><div class="card people"></div><div class="card hides"></div><button type="button" class="cam" aria-label="${esc(t(card.hass, "Camera"))}" hidden><img alt=""><span class="c"></span></button></div>`;
     this.$ = (s) => el.querySelector(s);
     // The rows are reused, so a button can become another row's while a finger is on it: such a press is not meant for what stands there now.
+    for (const ev of ["pointerdown", "keydown"]) el.addEventListener(ev, () => this.modeRest(), { passive: true });
     el.addEventListener("pointerdown", (ev) => { this.down = key(ev.target.closest("button")); });
     el.addEventListener("click", (ev) => { const d = this.down; this.down = null; if (d && ev.detail !== 0 && d !== key(ev.target.closest("button"))) return; this.click(ev); });
     const cam = this.$(".cam img"); this.cam = cam;
@@ -187,7 +195,41 @@ export class HomeView {
     return `<b>${esc(title)}</b><p>${esc(t(h, all ? "Everything is still shown here, because you live here." : k === "sitter" ? "Cameras, calendars, people and history are not shown, and the locks cannot be changed here. This hides them but does not protect them: Home Assistant can still be opened on this screen." : "Locks, cameras, calendars, people and history are not shown. This hides them but does not protect them: Home Assistant can still be opened on this screen."))}</p>${this.card.mine ? `<button type="button" class="btn" data-hides="${all ? "" : "1"}">${esc(t(h, all ? "Hide it here too" : "Show everything here"))}</button>` : ""}`;
   }
   show() { if (this.card.wantFocus) { this.card.wantFocus = ""; this.$("[data-act=electricity]")?.focus(); } this.woken = Date.now(); this.late = 0; this.snap(); clearInterval(this.camT); this.camT = setInterval(() => this.beat(), CAMERA_MS); }
-  hide() { clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); if (this.many) this.many.close(); }
+  /** Under the picture: what it is used for. A home without lamps, machines and a robot for its rooms has nothing to choose between. */
+  modesOf(h) { const k = this.house; return !k ? [] : [...((this.list || []).some((l) => l.total) ? ["lights"] : []), ...(machinesIn(h, k.rooms || []).size ? ["machines"] : []), ...(this.cleanable(h).size ? ["clean"] : [])]; }
+  /** The rooms that a robot can be sent to. Which room of the robot's map is which area is asked for when Home comes up and then now and then: it is set once, in Home Assistant. */
+  cleanable(h) {
+    const ids = roomRobots(h), R = this.house && this.house.rooms, now = Date.now(), none = this.noRooms ||= new Map(); if (!ids.length || !R) return none;
+    if (!this.card.lost && !(now - this.mapsAt < MAPS_MS)) { this.mapsAt = now; readVacuumMaps(h).then((m) => { if (JSON.stringify(m) === JSON.stringify(this.maps || {})) return; this.maps = m; this.card.redraw(); }); }
+    const seen = [R, this.maps, h.entities, h.devices, h.areas, h.services, ...ids.map((e) => h.states[e])], c = this.canClean; if (c && c.seen.length === seen.length && c.seen.every((x, i) => x === seen[i])) return c.by;
+    return (this.canClean = { seen, by: cleanRooms(h, R, this.maps || {}) }).by;
+  }
+  drawClean() { const k = this.house, on = !!this.cleaner && !!k && k.houseMode === "clean"; if (on) { this.cleaner.read(); k.cleaning = this.cleaner.state(); } this.stay(this.$(".clean"), () => this.put(".clean", on ? this.cleaner.html() : ""), () => this.$(".modes [aria-pressed=true]") || this.$("h1")); }
+  modesHtml(h, own, lost) {
+    const has = own || this.bare ? [] : this.modesOf(this.card.hass), end = this.at && this.at.wide ? this.full.menuEnd(h, this.at, this.card.shut) : ""; if (!has.length) return end;
+    return `<div role="group" aria-label="${esc(t(h, "The house"))}" style="display:contents">${[["", "home", "Home"], ["lights", "lightBulb", "Lights"], ["machines", "laundry", "Machines"], ["clean", "robot", "Clean"]].filter(([m]) => !m || has.includes(m)).map(([m, i, n]) => `<button type="button" data-mode="${m}" aria-pressed="${this.house.houseMode === m}"${lost ? ' aria-disabled="true"' : ""}>${icon(i)}<span>${esc(menuWord(h, n))}</span></button>`).join("")}</div>${end}`;
+  }
+  /** Home as a full picture (dashboard-full.js), where it is chosen. Until it has come Home stands as the overview. */
+  layout(h, s, want, must) {
+    if (want && !this.full && !this.fulling) this.fulling = import("./dashboard-full.js").then((m) => { const st = document.createElement("style"); st.textContent = m.CSS; this.el.append(st); this.full = m; if (!this.el.hidden) this.card.redraw(); }).catch((e) => { console.error("windowlit dashboard:", e); });
+    if (!this.full) return; this.at = this.full.shape(this, want, must); this.full.chip(this, h, this.at, s);
+  }
+  /** The choice is for the one who stands there: after two minutes without a touch the house is as always again. */
+  setMode(m) {
+    const k = this.house; if (!k) return; clearTimeout(this.modeT);
+    k.pressRoom ||= (id) => { this.modeRest(); if (k.houseMode === "clean") return this.cleaner ? this.cleaner.press(id) : true; if (this.lights) return this.lights.press(k.rooms || [], id); this.modeLib?.then(() => this.lights?.press(k.rooms || [], id)); return true; };
+    k.dimRoom ||= (id, pct) => { this.modeRest(); const go = () => this.lights?.dim(k.rooms || [], id, pct); if (this.lights) go(); else this.modeLib?.then(go); };
+    if (this.cleaner && m !== "clean") this.cleaner.clear(); k.houseMode = m; this.drawClean(); if (this.html[".modes"]) this.put(".modes", this.modesHtml(this.card.hass, false, !!this.card.lost)); if (!k.houseMode) return;
+    this.modeRest(); if (m === "clean" && !this.cleaner) import("./dashboard-clean.js").then((x) => { this.cleaner ||= new x.HouseClean({ hass: () => this.card.hass, hides: () => this.card.hides, lost: () => !!this.card.lost, can: () => this.cleanable(this.card.hass), rooms: () => k.rooms || [], say: (s) => this.say(s), redraw: () => { this.drawClean(); if (k.houseMode === "clean") k.hass = this.card.hass; } }); this.cleaner.on.redraw(); }).catch((e) => { console.error("windowlit dashboard:", e); this.setMode(""); });
+    if (m === "lights" && !this.lights) this.modeLib = import("./dashboard-mode.js").then((x) => { this.lights ||= new x.HouseLights({ hass: () => this.card.hass, hides: () => this.card.hides, lost: () => !!this.card.lost, say: (s, undo) => this.say(s, undo), redraw: () => { if (k.houseMode === "lights") this.lights.read(this.card.hass, k.rooms || []); } }); }).catch((e) => { console.error("windowlit dashboard:", e); this.setMode(""); });
+  }
+  /** To the room of what needs somebody, and back with a second press. After two minutes the whole house is shown again. */
+  look(id) {
+    const k = this.house; if (!k || !k.lookAt) return; clearTimeout(this.lookT); if (k.houseMode) this.setMode(""); const to = k.lookingAt === id ? "" : id; if (!k.lookAt(to)) return;
+    if (to) { this.lookT = setTimeout(() => { if (k.lookingAt === to) { k.lookAt(""); this.card.redraw(); } }, MODE_MS); this.$(".house").scrollIntoView?.({ block: "nearest" }); } this.card.redraw();
+  }
+  modeRest() { clearTimeout(this.modeT); if (this.house && this.house.houseMode) this.modeT = setTimeout(() => (this.house.sheetOpen ? this.modeRest() : this.setMode("")), MODE_MS); }
+  hide() { this.setMode(""); clearTimeout(this.lookT); if (this.house && this.house.lookingAt) this.house.lookAt(""); if (this.full) this.full.leave(this); clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); if (this.many) this.many.close(); }
   /** What has happened while you were away (dashboard-away.js): fetched only when the account is a person's. A wall tablet does not know who is looking. */
   welcome(h, minute) {
     if (this.back || this.backing || this.card.config.away === false || this.card.preview || this.nobody === minute) return; this.nobody = minute; if (!resident(h)) return;
@@ -217,7 +259,7 @@ export class HomeView {
   }
   draw(full, lost, force = true) {
     if (this.whose(full)) force = true; const c = this.card.config, now = Date.now(), lang = loc(full), f = this.few.take(this.card.eyes || full, now), h = f.h, minute = Math.floor(now / 6e4), sheet = this.house && this.house._sheet;
-    if (this.house && !lost && (f.house || sheet || force)) this.house.hass = full;   // an open room shows more than the picture does: then it follows everything
+    if (this.house && !lost && (f.house || sheet || force || ["machines", "clean"].includes(this.house.houseMode))) { if (this.house.houseMode === "clean") this.drawClean(); this.house.hass = full; }   // an open room shows more than the picture does: then it follows everything
     if (lost) this.cut = true; else if (this.cut) { this.cut = false; this.since0 = now; this.agenda.stale(); if (this.failed) this.load(); }
     if (!lost) { this.agenda.ask(full, now); this.askOwn(full); }
     // Few omits water heaters. Watch the actual thermostats as well.
@@ -239,9 +281,13 @@ export class HomeView {
     this.$(".house").inert = !!lost;
     for (const [e, p] of this.pending) if (p.met(h)) this.settle(e);
     const s = this.state = !all ? this.state : homeNow(h, c, { start: f.start, indoor: this.card.indoor, last: this.last, pending: this.pending, now, moved: (e) => sinceWhen(h, e, this.known ||= () => this.card.redraw(), now) });
+    if (all && this.house && this.house.rooms) this.house.marks = lost ? [] : marksIn(full, this.house.rooms, s.urgent);   // with no contact nobody knows how it is there now
+    if (this.house && this.house.rooms && this.house.lookAt) for (const r of s.urgent) { const at = lost ? [] : marksIn(full, this.house.rooms, [r]); r.look = at.length === 1 ? at[0][0] : ""; r.seen = !!r.look && this.house.lookingAt === r.look; }   // about things in several rooms: each has its sign, and there is no one place to go to
     if (all) this.askLast(h, s); this.el.dataset.tone = lost ? "lost" : s.tone;
     this.nothing(full); const sum = this.lamps(full, f.house || force || sheet), open = this.evening && this.evening.open, rings = !!s.urgent[0] && s.urgent[0].id === "alarm", kind = lost || rings ? "" : periodAt(c, now), k = kind || open ? checkNow(h, c, { s, list: sum && this.list, sum, indoor: this.card.indoor, all: full }) : null;
     const own = this.uid && this.choice && this.own ? this.own : null, day = lost ? eveningRow(h, kind, k) : [...this.sky(full), eveningRow(h, kind, k), ...(showBaths ? this.water : [])].filter(Boolean), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
+    this.layout(h, s, layoutOf(c) === "picture" && !own && !this.bare, !!lost || rings);
+    const modes = this.modesHtml(h, own, lost); if (this.house && this.house.houseMode && !modes.includes(`data-mode="${this.house.houseMode}"`)) this.setMode(""); this.put(".modes", modes); if (this.lights && this.house.houseMode === "lights") this.lights.read(full, this.house.rooms || []);
     this.pickButton(full, lost); this.stay(this.$(".hides"), () => this.put(".hides", this.hidesHtml(full)));
     if (open) { if (rings) this.evening.dialog.close(); else { this.check = { h, k, o: { lost, now, failed: this.failed } }; this.evening.draw(); } } else this.check = k && { h, k, o: { lost, now, failed: this.failed } };
     if (!lost) { this.welcome(full, minute); if (this.back) this.back.take(rings); } if (this.back) this.stay(this.$(".back"), () => this.put(".back", this.back.html(h, rings)));
@@ -253,6 +299,7 @@ export class HomeView {
   }
   // The state of the house and what has to be done go first: when they need the room, the camera gives up its place, and then the people, before anything has to be scrolled. While all is calm both stay. The rows sit closer before any of that, in every state.
   fit() {
+    if (this.at && this.at.wide) { this.fitted = ""; return this.el.classList.remove("snug", "tight", "tighter"); }   // there the cards are scrolled
     const r = this.$(".right"), at = [r.clientHeight, r.clientWidth, this.html[".back"], this.html[".state"], this.html[".visit"], this.html[".people"]].join(); if (at === this.fitted) return; this.fitted = at;
     const over = () => r.scrollHeight > r.clientHeight + 1; this.el.classList.remove("snug", "tight", "tighter"); if (over()) this.el.classList.add("snug"); if (!this.state.urgent.length && !this.html[".visit"] && !this.html[".back"]) return; if (over()) this.el.classList.add("tight"); if (over()) this.el.classList.add("tighter");
   }
@@ -307,8 +354,12 @@ export class HomeView {
     if (b.dataset.go) return this.card.go(b.dataset.go); if (b.dataset.close !== undefined) return this.dialog.close();
     if (b.dataset.away) { this.back.act(b.dataset.away, b.dataset.i); if (this.back.open) this.dialog = this.back.dialog; return; }
     if (b.dataset.visit && !(this.card.lost && b.dataset.visit === "clip")) return this.card.bell && this.card.bell.act(b.dataset.visit, b.dataset.at);
+    if (b.dataset.cards !== undefined) return this.full.toggle(this, !!b.dataset.cards);
     if (b.dataset.hides !== undefined) return this.card.showAll(!!b.dataset.hides);
     if (this.card.lost) return this.say(t(this.card.hass, "No connection to Home Assistant"));
+    if (b.dataset.mode !== undefined) return this.setMode(b.dataset.mode);
+    if (b.dataset.look) return this.look(b.dataset.look);
+    if (b.dataset.clean) { this.modeRest(); return this.cleaner && this.cleaner.act(b.dataset.clean, b.dataset.e); }
     if (b.getAttribute("aria-disabled") === "true") return;
     if (b.dataset.own === "pick") return this.pick(); if (b.dataset.own) return this.own && this.own.act(b.dataset, b);
     if (b.dataset.act === "electricity") return this.card.openPower(); if (b.dataset.tell) return this.say(b.dataset.tell);

@@ -59,3 +59,10 @@ test('the dashboard: a row on Home, a line under More, and a machine is followed
   const row = { kind: 'appliances', name: 'Appliances', ents: [{ entity: 'sensor.dw_state' }] }; assert.match(M.stateOf(h, row, START).value, new RegExp(`^Running: .*, ${TEXT}$`)); assert.match(M.listHtml(h, row, 0, START), /18:40/);
   const rest = home({ state: 'ready' }); assert.equal(M.stateOf(rest, row, START).value, 'Nothing running'); assert.doesNotMatch(M.listHtml(rest, row, 0, START), /left/); assert.deepEqual(S.homeNow(rest, {}, { now: START }).extra, []);
 });
+test('Home: what runs goes first, also when something needs someone, and in a Home of one\'s own', async () => {
+  reset(); const S = await load('dashboard-state.js'), H = await load('dashboard-home.js'), O = await load('dashboard-own.js'), names = (html) => [...html.matchAll(/<span class="n">([^<]*)/g)].map((m) => m[1]);
+  const h = home(), s = S.homeNow(h, {}, { now: START }); assert.equal(names(H.stateHtml(h, s, 2))[0], 'Dishes'); assert.equal(names(H.stateHtml(h, s, 2)).filter((n) => n === 'Dishes').length, 1);
+  const bad = { ...s, tone: 'todo', urgent: [{ id: 'x', icon: 'door', name: 'Door', text: 'Open', ent: 'lock.x' }], calm: [{ id: 'locks', icon: 'read', name: 'Locks', value: 'Locked', ok: true }] }, html = H.stateHtml(h, bad, 2);
+  assert.ok(html.indexOf('Door') < html.indexOf('Dishes')); assert.equal(names(html)[0], 'Dishes'); assert.equal(html.split('Dishes').length, 2, 'not once more in the row that says that the rest is calm');
+  assert.deepEqual(H.rowsOf(s, {}).running.map((r) => r.name), ['Dishes']); assert.ok(O.common(h, {}).some((x) => x.id === 'running')); assert.ok(!O.common({ ...h, entities: {} }, {}).some((x) => x.id === 'running'));
+});

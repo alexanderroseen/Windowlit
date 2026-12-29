@@ -17,7 +17,7 @@ export const COATS = [1, 2, 3, 4];
 /** The parts of the walls that are in one piece, as triangles in metres. Each is closed, so a line upwards goes in and out of it by turns. */
 function wallPieces(data) {
   const out = [];
-  for (const o of data.object || []) if (WALL.test(o.n || "")) for (const { p, i } of o.d || []) {
+  for (const o of data.object || []) if (WALL.test(o.n || "")) for (const { p, i } of o.core || o.d || []) {
     if (!p || !i) continue;
     const at = new Map(), up = [], root = (a) => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
     const id = Array.from({ length: p.length / 3 }, (_, q) => { const k = [0, 1, 2].map((e) => Math.round(p[q * 3 + e] * 100)).join(); if (!at.has(k)) { at.set(k, up.length); up.push(up.length); } return at.get(k); });

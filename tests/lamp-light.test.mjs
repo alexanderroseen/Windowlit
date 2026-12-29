@@ -184,3 +184,15 @@ test('in the dark Sketch every floor is the same paper: the light sheet is made 
   const ask = async () => { m.update([{ f: 1, c: [1, 0.6, 0.3], p: [[1, 0.1, 1]] }], [[0, 0, 3, 3]], 0, 1); await new Promise((r) => setTimeout(r, 130)); };
   await ask(); k._lookIs = { glazes: true }; await ask(); await ask(); k._lookIs = null; await ask(); assert.deepEqual(sent.map((j) => !!j.maps[0].back), [true, false, true]);
 });
+
+test('only the lamps of the floor that is shown light the picture', async () => {
+  const { k, states } = await home('flat-two-levels'), storeyOf = (q) => (q.L ? q.L.storey ?? k._lampBase(q.L).storey : q.room ? q.storey : null);
+  for (const [id, s] of Object.entries(states)) if (id.startsWith('light.')) s.state = 'on';
+  let known; k.getAttribute = () => '2'; k._lightMap = (st, q) => { known = q; };
+  const floors = () => { k._apply(); return [...new Set(known.filter((q) => !q.outdoor).map(storeyOf).filter((s) => s != null))].sort(); };
+  assert.deepEqual(floors(), [0, 1], 'from outside every lamp counts');
+  k._displayMode = 1; k._storeys = { apart: null }; assert.deepEqual(floors(), [0], 'from inside the floor above lies with the roof');
+  k._storey = 1; assert.deepEqual(floors(), [1]); k._storey = 0; assert.deepEqual(floors(), [0]);
+  k._storey = null; k._storeys.apart = { storeyOnly: false }; assert.deepEqual(floors(), [0, 1], 'the floors apart are all seen');
+  k._storeys.apart = null; k._gaOn = true; assert.deepEqual(floors(), [0, 1], 'on a walk one goes from floor to floor');
+});

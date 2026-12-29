@@ -19,7 +19,7 @@ const CSS = `
   .sgnatt :is(b,span){padding:4px 16px;border-radius:var(--sg-r,10px);background:#000}
   .sgnatt span{font-size:1.25rem}
   .sgnatt:focus-visible{outline:3px solid #c9c2b4;outline-offset:-8px}
-  .sgring{position:fixed;z-index:9001;left:50%;top:16px;transform:translateX(-50%);box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:14px;background:var(--sg-yta-panel);color:var(--sg-text);border:3px solid var(--sg-aktiv);border-radius:var(--sg-r-stor);box-shadow:0 8px 40px rgba(0,0,0,.6)}
+  .sgring{position:fixed;z-index:9001;left:50%;top:max(16px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px));transform:translateX(-50%);box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:14px;background:var(--sg-yta-panel);color:var(--sg-text);border:3px solid var(--sg-aktiv);border-radius:var(--sg-r-stor);box-shadow:0 8px 40px rgba(0,0,0,.6)}
   .sgring p{margin:0 0 10px;font-size:1.5rem;font-weight:700}
   .sgring img{display:block;width:100%;max-height:55vh;object-fit:contain;background:#000;border-radius:var(--sg-r)}
   .sgring .kn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}

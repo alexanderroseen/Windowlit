@@ -64,7 +64,7 @@ const on = (plotBoundary, more = {}) => dimensionsOf({ ...home(), plotBoundary, 
 const lengths = (l) => l.map((s) => s.m).sort((a, b) => a - b), all = (l, want, t) => { assert.equal(l.length, want.length, `${l} is not ${want}`); l.forEach((v, i) => near(v, want[i], t)); };
 
 test('the decks and plots of the example homes have the sizes they were drawn with', async () => {
-  const a = await example('show-home.json'); assert.deepEqual(a.decks.map((k) => k.id), ['deck']); near(a.decks[0].w, 6.5); near(a.decks[0].d, 3.45); all(lengths(a.plot.sides), [25, 25, 29, 29]); assert.equal(a.plot.rough, true); assert.equal(a.plot.gaps.length, 2); near(a.plot.gaps[0].m, 4.85); near(a.plot.gaps[1].m, 2.7);
+  const a = await example('show-home.json'); assert.deepEqual(a.decks.map((k) => k.id), ['deck', 'entrance']); near(a.decks[0].w, 6.5); near(a.decks[0].d, 3.45); all(lengths(a.plot.sides), [25, 25, 29, 29]); assert.equal(a.plot.rough, true); assert.equal(a.plot.gaps.length, 2); near(a.plot.gaps[0].m, 4.85); near(a.plot.gaps[1].m, 2.7);
   const b = await example('villa-1-storey.json'); assert.deepEqual(b.decks.map((k) => [k.id, k.w.toFixed(2), k.d.toFixed(2)].join(' ')), ['terrace 4.40 1.15', 'low 4.40 3.40', 'porch 1.70 1.10'], 'and the two steps have none'); all(lengths(b.plot.sides), [24.5, 24.5, 35, 35]); assert.equal(b.plot.gaps.length, 3);
 });
 test('a home without a plot has no measure of one, and neither has a flat, a floor upstairs or a home without rooms', async () => {

@@ -6,6 +6,7 @@ import { phHtml } from "./icons.js";
 import * as THREE from "../three.module.min.js";
 import { heightError, MODES, readPos, writePos, surfaceUnder, groundFallback, placeText, modeStyle } from "./placement.js";
 import { ceilOf, roomAt } from "./room-at.js";
+import { groundStorey } from "./storey-name.js";
 import { showStatus } from "./style.js";
 import { say } from "./lang.js";
 import { asLight, partLight } from "./light-parts.js";
@@ -148,7 +149,7 @@ class Lamps3d {
       if (!givesLight(item?.type, ent)) { this._thingFm.push([ent, { nameLabel, meshes, c0: box.getCenter(new THREE.Vector3()) }]); continue; }
       if (FM_ID.test(nameLabel)) {
         const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
-        this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,
+        this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null, storey0: room ? room.storey || 0 : 0,
           stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : !room && f.m && f.m[2] < FLUSH ? [] : null, out: !!item && !room }]);
         continue;
       }
@@ -894,6 +895,20 @@ class Lamps3d {
     if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && /^(lm_outdoorSpot|groundSpotlight)$/.test(L.item.type) && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0])) && !Object.entries(this._followPlant || {}).some(([e, f]) => f && "a" in f && this._on(e.split("#")[0]))) return;
     this._treeLightP = import("./tree-light.js").then((m) => { this._treeLight = new m.TreeLight(this); if (this._scen) { this._apply(); this._drawNow(); } }).catch((e) => { this._treeLightP = null; console.error("sg-hus-3d: the light in the trees", e); });
   }
+  /** The floor whose lamps light the picture: the one that is shown from inside. null = all of them, from outside, with the floors apart and on a walk. */
+  _lightStorey() {
+    if (this._gaOn) return null;
+    if (this._storey != null) return this._storey;
+    const S = this._storeys, apart = S && S.apart; if (!S || this._displayMode !== 1 || (apart && !apart.storeyOnly)) return null;
+    return (this._data.room || []).some((r) => (r.storey || 0) > 0) ? groundStorey(this._data) : null;   // the floors above lie with the roof
+  }
+  /** Does the light of q belong to floor i? No light goes through the floor between them. */
+  _lightsStorey(q, i) {
+    if (i == null || q.outdoor || (q.L && (q.L.outdoor || q.L.waits))) return true;
+    if (q.L) return (q.L.storey ?? this._lampBase(q.L).storey) === i;
+    if (q.room) return (q.storey || 0) === i;
+    const r = roomAt(this._data.room, q.pos.x, q.pos.z, { y: q.pos.y }); return !r || (r.storey || 0) === i;
+  }
   _lampLight(st, unique) {
     this._glowInit();
     const lift = lightLift(null, this._night);
@@ -929,7 +944,7 @@ class Lamps3d {
     for (const r of unique || []) {
       const lit = r.light.filter((e) => this._on(e) && !(this._lampM && (this._lampM.has(e) || this._lampFm.some(([q]) => q === e)))); if (!lit.length) continue;
       const [x1, z1, x2, z2] = r.box;
-      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, lit, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
+      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, storey: r.storey || 0, lit, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
     }
 
 
@@ -953,6 +968,7 @@ class Lamps3d {
       const aimDir = force ? new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6) : null;
       known.push({ ent: e, b: lightB(st, u.ent), style: u.style, pos: v.clone(), spotAimDir: aimDir, colour: colour.setHex(toHex(f.c)).clone(), br, roof: false, small: false, outdoor: true, force, low, w: (force ? 2 : 1.2) * br * (0.2 + 0.8 * night) });
     }
+    const storey = this._lightStorey(); if (storey != null) for (let i = known.length; i--;) if (!this._lightsStorey(known[i], storey)) known.splice(i, 1);
     const near = this._gaNear || (this._lightFord ? this._lightFord.near() : null);
     const under = this._lightFord ? this._lightFord.underRoof() : null, w = (q) => (under && under(q) ? 0.1 * q.w : q.w);
     const weight = (q) => (near ? w(q) / (1 + q.pos.distanceToSquared(near) / 9) : w(q));
@@ -1058,7 +1074,7 @@ class Lamps3d {
       let lengthM = 0; for (let i = 1; i < P.length; i++) lengthM += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
       const d = lightData(u.ent[0], "list", own, Math.min(lengthM, 30));
       colour.setHex(toHex(fc.c));
-      light.push({ ent: u.ent[0], p: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 120)) === 0), f: .5 * lightFactor(d.lm, b), c: [colour.r, colour.g, colour.b], outdoor: !u.inside, rect: u.inside ? iRoom(P[P.length >> 1][0], P[P.length >> 1][2], P[P.length >> 1][1]) : null,
+      light.push({ ent: u.ent[0], p: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 120)) === 0), f: .5 * lightFactor(d.lm, b), c: [colour.r, colour.g, colour.b], outdoor: !u.inside, ...(!u.inside && !u.follow && /slinga|string/i.test(u.style || "") ? { string: true } : {}), rect: u.inside ? iRoom(P[P.length >> 1][0], P[P.length >> 1][2], P[P.length >> 1][1]) : null,
         stream: .5 * d.lm * b, angle: d.angle, roof: false, type: "list", estimated: d.estimated });
     }
     return light;

@@ -2,7 +2,7 @@
 
 import { geom, button, esc, kl, notify, release, THREE, tagSign, ovStatus, ovIndoor, character, sprite, cloth } from "../overview.js";
 import { TYPE_NAME, TYPE_ORDER, camera, readCameras, saveCamera, customCameras, hiddenOnesCameras, hideCamera, ptzFor } from "./camera-data.js";
-import { CctvLive, canSe } from "./camera-live.js";
+import { CctvLive, canSe, cameraMode } from "./camera-live.js";
 import { t as tr } from "./lang.js";
 import { saverError } from "./commands.js";
 import { modelPlace } from "./camera-data.js";
@@ -68,8 +68,9 @@ export default {
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS") { this.open = e.target.open; this.blink(true); } }, true);
     try { await readCameras(this.k); } catch (e) { this.k._cctvMode = this.k._cctvMode || { cameras: {} }; this.error = "Could not read the camera locations in HA – default locations are shown."; this.notify(""); }
     if (this.stopped) return;
-    this.custom = customCameras(this.k._hassLive || this.k._hass, this.k._config?.camera); this.customSig = this.custom.map((c) => c.id).join();
-    this.build3d(); this.sig3d = null;
+    this.custom = cameraMode(this.k) ? customCameras(this.k._hassLive || this.k._hass, this.k._config?.camera).filter((c) => this.k.profileAllows(c.image)) : []; this.customSig = this.custom.map((c) => c.id).join();
+    if (this.custom.length) this.build3d();
+    this.sig3d = null;
     this.update(this.k._hass);
     this.blinkTm = setInterval(() => this.blink(), 600);
   },
@@ -94,7 +95,12 @@ export default {
   update(h) {
     if (this.stopped || !this.k) return;
     this.h = h || this.k._hass;
-    const custom = customCameras(this.k._hassLive || this.h, this.k._config?.camera), es = custom.map((c) => c.id).join();
+    this.admin = this.k.isAdmin?.() ?? this.admin;
+    this.k._clipSheet?.check();
+    this.clips?.check();
+    if (!cameraMode(this.k)) return this.conceal();
+    if (!this.admin) this.image = null;
+    const custom = cameraMode(this.k) ? customCameras(this.k._hassLive || this.h, this.k._config?.camera).filter((c) => this.k.profileAllows(c.image)) : [], es = custom.map((c) => c.id).join();
     if (es !== this.customSig || this.modelSig() !== this.modelsAt) { this.custom = custom; this.customSig = es; this.build3d(); this.sig3d = null; }
     this.l = this.modeKey(this.h);
     const sig = [...this.l].map(([id, x]) => id + x.activeOnes.join() + x.recent + x.responding).join("|");
@@ -105,8 +111,19 @@ export default {
       this.blink(true);
     }
     this.draw();
-    if (this.live) this.live.update();
+    this.live?.update();
     if (this.k._security) this.k._security.update();
+  },
+  conceal() {
+    if (this.moves) this.cancelMove();
+    this.live?.close();
+    this.clips?.clear();
+    this.image = this.html = null;
+    this.indoor.textContent = this.statusEl.textContent = "";
+    this.takeAway3d();
+    this.custom = [];
+    this.customSig = this.sig3d = null;
+    this.k._drawNow?.();
   },
   colorize(o, turnedOn) {
     const f = o.dead ? COLOR_DEAD : o.active ? COLOR_ACTIVE : COLOR;
@@ -165,7 +182,7 @@ export default {
   },
   takeAway3d() { if (this.grp) { release(this.grp); this.grp = null; this.ko = new Map(); } },
   draw() {
-    if (!this.l) return;
+    if (!this.l || !cameraMode(this.k)) return;
     const time = this.k._timeT != null, d2 = this.k.dataset.design === "2", now = [], rows = [];
     for (const c0 of this.custom || []) {
       const c = camera(this.k, c0.id), x = this.l.get(c.id);
@@ -210,6 +227,7 @@ export default {
   },
 
   imageHtml(c) {
+    if (!this.k.isAdmin() || !canSe(this.k, c)) return "";
     const live = this.k._hassLive, s = live && live.states && live.states[c.image], src = s && s.attributes.entity_picture;
     if (!src) return `<p class="ovs">${esc(tr(this.k._hass, "No image from {a} right now.", { a: c.nameLabel }))}</p>`;
     const t = this.imageT || (this.imageT = Date.now());
@@ -224,12 +242,13 @@ export default {
   closeMow(t) { if (this.clips) this.clips.clear(); if (t) { this.html = null; this.draw(); this.notify(t); } },
   notify,
   async click(e) {
+    if (!cameraMode(this.k)) return;
     const b = button(e, this.rad); if (!b) return;
     const a = b.dataset.act, id = b.dataset.id, c = id && camera(this.k, id);
     if (a === "sakerhet") return import("./security.js").then((m) => m.security(this.k).openUp()).catch(console.error);
     if (a === "fly" && c) this.k._flyTo(c.modeKey[0], c.modeKey[1], 14);
     else if (a === "live" && c) this.live.openUp(id);
-    else if (!this.admin) return;
+    else if (!this.k.isAdmin() || !canSe(this.k, c)) return;
     else if (a === "image") { this.image = this.image === id ? null : id; this.imageT = null; this.open = true; this.html = null; this.draw(); this.notify(this.image ? tr(this.k._hass, "Still image from {a}.", { a: c.nameLabel }) : tr(this.k._hass, "The image is closed.")); }
     else if (a === "hide" || a === "show") {
       try { await hideCamera(this.k, id, a === "hide"); this.html = null; this.update(this.k._hass); this.notify(a === "hide" ? "The camera is hidden on all screens." : "The camera is shown again."); } catch (err) { this.notify(saverError(err)); }

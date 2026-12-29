@@ -32,22 +32,36 @@ function layerOf(kind, el) {
   return d;
 }
 
-// Every flake is a small layer of its own. As three large sheets, like the rain, the snow stood still on an iPad (1.0.3 and 1.0.4).
+// The snow is drawn here, picture by picture. As animations of the browser, first three sheets (1.0.3) and then one per flake (1.0.5 to 1.0.9), it stood still on an iPad
+// after a while, and nothing in the page can tell: the browser says that they run. What is drawn moves as long as the page does.
 export const FLAKES = 56;
-const SNOW = `.vilo-sno{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.vilo-sno i{position:absolute;top:0;height:100%;width:var(--s);opacity:var(--o);will-change:transform;animation:vilo-sno var(--t) linear var(--f) infinite}
-.vilo-sno i::after{content:"";position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);border-radius:50%;background:var(--sg-vila-sno,#fff)}
-@keyframes vilo-sno{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(var(--d),4%,0)}}
+const PACE = 33;   // ms between two pictures at the least: snow falls slowly
+const SNOW = `.vilo-sno{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--sg-vila-sno,#fff)}
+.vilo-sno canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.vilo-sno{display:none}}`;
 
+/** A flake: x and drift as it falls, size and strength by how near it is, time for one fall in seconds, and where in the fall it begins. */
+export const flake = (rnd = Math.random) => { const near = rnd(); return { x: rnd() * 1.08 - 0.06, d: 20 + 70 * rnd(), s: 1.6 + 2.4 * near, o: 0.4 + 0.5 * near, t: 17 - 8 * near + 2 * rnd(), f: rnd() }; };
+/** Where it is after so many seconds, in px on a screen of w x h: it comes in above the edge and leaves below it. */
+export const flakeAt = (q, seconds, w, h) => { const p = (q.f + seconds / q.t) % 1; return [q.x * w + q.d * p, p * (h + 2 * q.s) - q.s]; };
+
 export default function snowLayer(el) {
-  const d = document.createElement("div"); d.className = "vilo-sno"; d.setAttribute("aria-hidden", "true");
-  const flakes = Array.from({ length: FLAKES }, () => {
-    const near = Math.random(), t = 17 - 8 * near + 2 * Math.random();
-    return `<i style="left:${(Math.random() * 108 - 6).toFixed(1)}%;--s:${(1.6 + 2.4 * near).toFixed(1)}px;--o:${(0.4 + 0.5 * near).toFixed(2)};--t:${t.toFixed(1)}s;--f:${(-t * Math.random()).toFixed(1)}s;--d:${Math.round(20 + 70 * Math.random())}px"></i>`;
-  });
-  d.innerHTML = `<style>${SNOW}</style>${flakes.join("")}`;
+  const d = document.createElement("div"); d.className = "vilo-sno"; d.setAttribute("aria-hidden", "true"); d.innerHTML = `<style>${SNOW}</style><canvas aria-hidden="true"></canvas>`;
   el.prepend(d);
+  const c = d.querySelector?.("canvas"), g = c?.getContext("2d"); if (!g) return d;
+  const flakes = Array.from({ length: FLAKES }, () => flake()); let last = 0, looked = -1e9, w = 0, h = 0, colour = "#fff";
+  const step = (now) => {
+    if (!d.isConnected) return;   // taken away: nothing goes on
+    requestAnimationFrame(step); if (now - last < PACE) return; last = now;
+    if (now - looked > 1000) {   // the size and the colour of the theme, once a second
+      looked = now; colour = getComputedStyle(d).color || colour; const r = Math.min(2, globalThis.devicePixelRatio || 1), W = d.clientWidth, H = d.clientHeight;
+      if (W !== w || H !== h || c.width !== Math.round(W * r)) { w = W; h = H; c.width = Math.round(W * r); c.height = Math.round(H * r); g.setTransform(r, 0, 0, r, 0, 0); }
+    }
+    if (!w || !h) return;
+    g.clearRect(0, 0, w, h); g.fillStyle = colour;
+    for (const q of flakes) { const [x, y] = flakeAt(q, now / 1000, w, h); g.globalAlpha = q.o; g.beginPath(); g.arc(x, y, q.s / 2, 0, 6.2832); g.fill(); }
+  };
+  requestAnimationFrame(step);
   return d;
 }
 export function rainLayer(el) { return layerOf(KINDS.rain, el); }
@@ -74,9 +88,9 @@ export function updateIdleWeather(board, active = true) {
       previous.layer.remove();
       board.weatherLayers.delete(name);
     }
-    if (!mesh || !mesh.visible) continue;
+    if (!mesh || !(mesh.visible || mesh.userData?.still)) continue;   // still: put aside by the still picture (idle-still.js), it snows all the same
     const layer = create(host);
-    (board.weatherLayers ??= new Map()).set(name, {host, mesh, layer, visible:mesh.visible});
+    (board.weatherLayers ??= new Map()).set(name, {host, mesh, layer, visible:true});
     mesh.visible = false;
   }
   followPage(board);

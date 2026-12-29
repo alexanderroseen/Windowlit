@@ -68,7 +68,7 @@ export function layoutLabels(h, rooms, W, H, s, taken = [], k = 1) {
     return { id: r.id, nameLabel: r.nameLabel, temp: r.temp, centre: [c.x * s, c.y * s], polygon: points.map(([x, y]) => [x * W * s, y * H * s]) };
   });
   const out = roomSigns(projected, metrics(FONT * k), taken).flatMap(({ id, sign }) => sign
-    ? [{ id, text: sign.text, temp: sign.temp, warm: !!sign.temp, x: sign.x / s, y: sign.y / s, w: sign.w / s, h: sign.h / s, f: k }] : []);
+    ? [{ id, text: sign.text, lines: sign.lines, temp: sign.temp, warm: !!sign.temp, x: sign.x / s, y: sign.y / s, w: sign.w / s, h: sign.h / s, f: k }] : []);
   if (kept.size >= 6) kept.delete(kept.keys().next().value); kept.set(key, out); return out;
 }
 
@@ -109,8 +109,9 @@ export function render(h, rooms, o) {
     dotBoxes.push([x - HIT / 2, y - HIT / 2, x + HIT / 2, y + HIT / 2]);
   }
   const top = compassTop(W, s, o.taken), labels = o.signs === false ? [] : layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes, ...(o.compass === false ? [] : [[W * s - 34, top - 14, W * s - 6, top + 14]])], o.text || 1);
-  const line = (a) => a.y - (a.temp ? FONT * a.f * u * 0.6 : 0) + 4.5 * a.f * u;
-  const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"${a.warm ? ` data-temp="${esc(a.id)}"` : ""}><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(Math.min(a.h / 2, 9 * u))}"/><text x="${n1(a.x)}" y="${n1(line(a))}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.text)}</text>${a.temp ? `<text class="tp" x="${n1(a.x)}" y="${n1(line(a) + FONT * a.f * u * 1.2)}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.temp)}</text>` : ""}</g>`).join("");
+  const rows = (a) => [...(a.lines || [a.text]).map((x) => [x, ""]), ...(a.temp ? [[a.temp, ' class="tp"']] : [])];   // a name on one or two lines, and the degrees under it
+  const line = (a, i, of) => a.y + (i - (of - 1) / 2) * 1.2 * FONT * a.f * u + 4.5 * a.f * u;
+  const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"${a.warm ? ` data-temp="${esc(a.id)}"` : ""}><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(Math.min(a.h / 2, 9 * u))}"/>${rows(a).map(([x, c], i, all) => `<text${c} x="${n1(a.x)}" y="${n1(line(a, i, all.length))}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(x)}</text>`).join("")}</g>`).join("");
   const watts = detail ? labels.filter((a) => Number.isFinite((o.watts || {})[a.id])).map((a) => { const t = `${Math.round(o.watts[a.id])} W`, w = (t.length * 7.4 + 10) * u;
     return `<g class="wt" aria-hidden="true"><rect x="${n1(a.x - w / 2)}" y="${n1(a.y + a.h / 2 + 2 * u)}" width="${n1(w)}" height="${n1(18 * u)}" rx="${n1(9 * u)}"/><text x="${n1(a.x)}" y="${n1(a.y + a.h / 2 + 15 * u)}" font-size="${n1(12 * u)}" text-anchor="middle">${t}</text></g>`; }).join("") : "";
   const cams = detail ? (o.cams || []).filter((c) => c && c.id && finite(c.xy)).map((c) => { const x = c.xy[0] * W, y = c.xy[1] * H;

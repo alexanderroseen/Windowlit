@@ -23,7 +23,7 @@ const closed = (q, m, below = null) => { const n = new Map(), key = (i) => q.p.s
 
 test('a drawing without any of it is built and saved as before, and fetches nothing', async () => {
   for (const n of ['villa-1-storey', 'show-home', 'flat-2-rooms', 'flat-two-levels', 'studio-stairs']) {
-    const p = JSON.parse(readFileSync(new URL(`../demo_homes/${n}.json`, import.meta.url), 'utf8')), plan = planForm(p); assert.ok(!hasEdges(P.normPlan(plan)), n); assert.equal(JSON.stringify(planToStorage(plan)).match(/"edge"|"joints"|"kerb"/), null, n);
+    const p = JSON.parse(readFileSync(new URL(`../demo_homes/${n}.json`, import.meta.url), 'utf8')), plan = planForm(p); assert.ok(!hasEdges(P.normPlan(plan)), n); assert.equal(JSON.stringify(planToStorage(plan)).match(/"edge":\{|"joints"|"kerb"/), null, n);   // the stairs of a deck have the number of its edge
     const d = await P.buildHouseEverything(p); assert.deepEqual(named(d, /^(tak_fasad_|yta_fog_|mark_kerb_)/), [], n);
   }
   for (const shape of SHAPES) assert.deepEqual(named(await build(file({ shape })), /^(tak_fasad_|yta_fog_|mark_kerb_)/), [], shape);

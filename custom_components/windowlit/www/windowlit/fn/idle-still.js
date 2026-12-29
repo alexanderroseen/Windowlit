@@ -1,7 +1,7 @@
 
 
 const MIN_MS = 30e3, WAIT_MS = 12e3, MAT_MS = 10e3, MIN_FPS = 20;
-const WEATHER = ["vader_regn", "vader_yr"];
+const WEATHER = ["vader_sno", "vader_regn", "vader_yr"];   // what falls would hang still in a picture that is kept for half a minute
 let weak = false;
 
 export default class StillImage {
@@ -43,7 +43,7 @@ export default class StillImage {
 
   precipitation(show) {
     const sc = this.v.k._scen; if (!sc) return;
-    for (const n of WEATHER) { const o = sc.getObjectByName(n); if (o) o.visible = show; }
+    for (const n of WEATHER) { const o = sc.getObjectByName(n); if (o) { if (!show && o.visible) o.userData.still = true; else if (show) o.userData.still = false; o.visible = show; } }
   }
 
   of() {

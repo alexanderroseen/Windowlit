@@ -36,7 +36,7 @@ test('a room that is open up to the roof beside a loft has the gable too, and un
   const under = 2.395, eaves = 5.1 - 0.19, high = eaves + 0.3 * tan(35), right = 5.7 * eaves + tan(35) * (3.15 ** 2 - 0.3 ** 2); near(right, 34.87, 0.01, 'the right wall'); near(r.wall, 5.7 * under + 2 * 3.85 * (under + high) + right, 0.15, 'wall'); near(r.openings, 0, 0.01, 'openings');
 });
 test('under the low side of a roof the wall goes up to the ceiling', async () => {
-  const r = A.amountsOf(await home('show-home')).find((q) => q.id === 'garage'); near(r.wall, 2 * (5.95 + 6.2) * 2.5 - 4.6 * 2.1 - 0.9 * 2.1, 0.01, 'the garage');
+  const r = A.amountsOf(await home('show-home')).find((q) => q.id === 'garage'); near(r.wall, (2 * 5.95 + 6.2) * 2.9 + 6.2 * 2.5 - 4.6 * 2.1 - 0.9 * 2.1, 0.01, 'the garage: its floor lies lower, and the wall of the house begins on its foundation');
 });
 test('a side without a wall is no wall and no opening, and a passage up to the ceiling is neither', async () => {
   const by = Object.fromEntries(A.amountsOf(await home('show-home')).map((r) => [r.id, r])); near(by.living_room.wall + by.living_room.openings, (6.29 + 2 * 4.25) * 2.5, 0.01, 'three sides');

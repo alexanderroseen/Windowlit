@@ -239,3 +239,17 @@ test('a wall that meets another at a window stops at its face, and fills the cor
   const upstairs = { ...inner, storey: 1 }; assert.deepEqual(r(wallEnds(upstairs, { ...wall(3), wallList: [outer, upstairs] })), [-0.05, 4.05]);
   assert.deepEqual(r(wallEnds({ ...inner, b: [6, 3] }, wall(3))), [-0.05, 6.05], 'a wall that goes through is left alone');
 });
+
+test('where walls of different looks meet, one of them fills the corner and the other stops at its face', async () => {
+  const { wallMeets } = await import(W + 'fn/wall-meet.js'), r = (l) => l.map((v) => Math.round(v * 1000) / 1000), no = new Map();
+  const outer = { id: 'o', a: [4, 0], b: [4, 6], t: 0.3, facade: 'lap' }, top = { id: 't', a: [0, 0], b: [4, 0], t: 0.3, facade: 'lap' }, inner = { id: 'i', a: [0, 3], b: [4, 3], t: 0.1 };
+  const go = (list, { through = [], tall = {}, skip } = {}) => { const f = wallMeets({ wallList: list, openings: [] }, no, { sideOf: (w) => (through.includes(w.id) ? 0 : 1), span: (w) => [0, tall[w.id] || 250], skip }); return (w) => { const q = f(w); return [r(q.ends), r(q.core)]; }; };
+  assert.deepEqual(go([outer, inner])(inner), [[-0.05, 3.85], [-0.05, 3.85]], 'a wall indoors stops at the outer wall'); assert.deepEqual(go([outer, inner])(outer)[0], [-0.15, 6.15], 'the outer wall goes on');
+  assert.deepEqual(go([outer, top])(top), [[-0.15, 4.15], [-0.15, 4.15]], 'two walls alike fill the corner both');
+  assert.deepEqual(go([top, outer], { through: ['o'] })(top), [[-0.15, 4.15], [-0.15, 3.85]], 'beside a wall that is facade right through only the inner part stops, the facade goes on to the corner');
+  assert.deepEqual(go([top, outer], { through: ['o'] })(outer)[0], [-0.15, 6.15], 'and that wall fills the corner');
+  const flat = { ...top, facade: undefined, side: 'neighbour', t: 0.25 }, plain = { ...outer, facade: undefined }, both = go([flat, plain]);
+  assert.deepEqual([both(flat)[0], both(plain)[0]], [[-0.125, 3.85], [-0.15, 6.15]], 'the thinner one gives way, never both');
+  assert.deepEqual(go([outer, inner], { tall: { o: 200 } })(inner)[0], [-0.05, 4.05], 'a lower wall hides nothing'); assert.deepEqual(go([outer, inner], { skip: (w) => w.id === 'o' })(inner)[0], [-0.05, 4.05], 'nor does a wall of glass');
+  assert.deepEqual(go([outer, { ...inner, facade: 'lap' }])({ ...inner, facade: 'lap' })[0], [-0.05, 4.05], 'alike: as it was');
+});

@@ -139,6 +139,7 @@ export default {
     this.pts.name = snow ? "vader_sno" : "vader_regn"; this.pts.frustumCulled = false; this.pts.renderOrder = 7;
     this.pts.userData = { snow, phase };
     k._scen.add(this.pts);
+    if (k._rest?.idling) k._rest.tv?.update?.();   // it began while the screensaver is on: its own takes over before this is drawn
   },
 
   collectTree() {

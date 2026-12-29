@@ -13,15 +13,18 @@ const build = (plan) => P.buildHouseEverything(planForm(copy(plan)));
 const box = (d, test) => { let lo = Infinity, hi = -Infinity; for (const o of d.object) if (test.test(o.n)) for (const q of o.d) for (let i = 1; i < q.p.length; i += 3) { lo = Math.min(lo, q.p[i]); hi = Math.max(hi, q.p[i]); } return [lo / 100, hi / 100]; };
 const at = (plan, level) => { const p = planForm(copy(plan)); G.setLevel(p, level); return p; };
 
+/** A building whose floor lies near the ground, as a garage at the drive, goes up and down with it. What belongs to such a building, by the id at the end of a name. */
+const follows = (p) => { const low = new Set(p.bodyList.filter((k) => (k.floor || 0) < -0.3).map((k) => k.id)), walls = p.wallList.filter((w) => low.has(w.body)), rooms = p.room.filter((r) => low.has(r.body)); return { rooms, ids: new Set([...low, ...walls.map((w) => w.id), ...rooms.map((r) => r.id), ...p.openings.filter((o) => walls.some((w) => w.id === o.wall)).map((o) => o.id)]) }; };
+
 test('every example home is there', () => { assert.ok(HOMES.length >= 5); for (const n of HOMES) assert.ok(planForm(home(n).plan).wallList.length, n); });
 for (const name of HOMES) test(`${name}: 0, 45 and 120 cm above the ground`, async () => {
-  const { plan } = home(name), flat = P.isApartment(planForm(plan)), usual = await build(plan), indoor = (d) => d.object.filter((o) => /^(vagg_|golv_|tak_|dorr|ytterdorr|altandorr|fonster|glas|garageport)/.test(o.n));
+  const { plan } = home(name), flat = P.isApartment(planForm(plan)), usual = await build(plan), low0 = follows(planForm(copy(plan))), its = (n) => [...low0.ids].some((id) => (n + '_').includes('_' + id + '_')), indoor = (d) => d.object.filter((o) => !its(o.n) && /^(vagg_|golv_|tak_|dorr|ytterdorr|altandorr|fonster|glas|garageport)/.test(o.n));
   assert.deepEqual(copy(await build({ ...copy(plan), groundLevel: -0.45 })), copy(usual), 'the usual height said out loud is the usual home');
   for (const level of LEVELS) {
     const p = at(plan, level), d = await P.buildHouseEverything(p); assert.deepEqual(copy(indoor(d)), copy(indoor(usual)), `${level}: the house itself stays, with its doors`);
     if (flat) { assert.equal(d.mark.level, 0); assert.deepEqual(copy(d), copy(usual), 'a flat has no ground'); continue; }
     assert.equal(d.mark.level, level); const [low, high] = box(d, /^ground_plot$/); if (d.mark.heights) assert.deepEqual(copy(d.mark.heights), copy(usual.mark.heights), 'the slope is as steep as before'); else assert.ok(Math.abs(high - level) < 0.011 && low < high, `the ground is at ${high}`);
-    const [foot, top] = box(d, /^sockel_/); if (level === 0) assert.equal(foot, Infinity, 'no plinth on a floor that lies on the ground'); else assert.ok(Math.abs(foot - level) < 0.011 && Math.abs(top) < 0.011, `the plinth is from ${foot} to ${top}`);
+    const [foot, top] = box(d, /^sockel_/); if (level === 0 && low0.ids.size) assert.ok(Math.abs(foot) < 0.011 && top < 0.06, `only the building at the ground has a low plinth, from ${foot} to ${top}`); else if (level === 0) assert.equal(foot, Infinity, 'no plinth on a floor that lies on the ground'); else assert.ok(Math.abs(foot - level) < 0.011 && Math.abs(top) < 0.011, `the plinth is from ${foot} to ${top}`);
     const was = new Map((planForm(plan).deck || []).map((q) => [q.id, q])), kinds = G.deckKinds(planForm(plan));
     for (const q of p.deck || []) {
       const before = Math.max(0.05, was.get(q.id).h) - 0.45, now = level + Math.max(0.05, q.h), kind = kinds.get(q.id), [, drawn] = box(d, new RegExp(`^dack_${q.id}$`)); assert.ok(Math.abs(drawn - now) < 0.02, `${q.id} is drawn at ${drawn}`);
@@ -36,10 +39,11 @@ test('the things of the example homes stand on what they stood on', async () => 
   for (const name of HOMES) {
     const { x, plan } = home(name), layer = Object.fromEntries((Array.isArray(x.furniture) ? x.furniture : Object.values(x.items || {})).map((f, i) => ['fm_thing' + i, { y: 0, ...f }])), before = planForm(copy(plan)); if (P.isApartment(before)) { assert.equal(G.shifter(before, at(plan, -1.2)), null); continue; }
     const d0 = await build(plan); assert.ok(Object.keys(layer).length > 5, `${name}: ${Object.keys(x)}`);
+    const lowRooms = follows(planForm(copy(plan))).rooms.map((r) => r.p.map(P.planMode(before).m));
     for (const level of [0, -1.2]) {
       const after = at(plan, level), go = G.shifter(before, after, (a, b) => groundRise(d0, a, b)), moved = G.shiftItems(layer, go, K.TYPES), { m } = P.planMode(before), rooms = before.room.filter((r) => r.type !== 'balcony').map((r) => r.p.map(m)); let ground = 0, indoors = 0;
       for (const [id, f] of Object.entries(layer)) if (Number.isFinite(f.x)) {
-        const q = moved[id] || f; if (rooms.some((p) => P.inside([f.x, f.z], p))) { indoors++; assert.equal(q, f, `${name} ${id} is indoors`); continue; }
+        const q = moved[id] || f; if (lowRooms.some((p) => P.inside([f.x, f.z], p))) { indoors++; assert.ok(Math.abs(q.y - f.y - level - 0.45) < 0.002, `${name} ${id} goes with the floor of its building: ${f.y} to ${q.y}`); continue; } if (rooms.some((p) => P.inside([f.x, f.z], p))) { indoors++; assert.equal(q, f, `${name} ${id} is indoors`); continue; }
         if (Math.abs(f.y + 0.45) < 0.02) { ground++; assert.ok(Math.abs(q.y - f.y - level - 0.45) < 0.002, `${name} ${id} on the ground: ${f.y} to ${q.y}`); }
         assert.ok(q.y >= level - 0.05, `${name} ${id} is under the ground at ${q.y}`);
       }
@@ -135,10 +139,10 @@ test('a height that is typed just before Save is pressed is saved, with everythi
 test('every example garage has an approach at all three driveway levels', async () => {
   let count = 0;
   for (const name of HOMES) for (const level of [0, -.1, -.4]) {
-    const d = await P.buildHouseEverything(at(home(name).plan, level));
+    const d = await P.buildHouseEverything(at(home(name).plan, level)), low = follows(planForm(copy(home(name).plan))).ids;   // its floor is always a little above the drive
     for (const gate of d.object.filter(o => o.n.startsWith('garageport_'))) {
       count++;
-      const approach = d.object.find(o => o.n === (level ? 'sockel_ramp_' : 'golv_threshold_') + gate.n.slice('garageport_'.length));
+      const approach = d.object.find(o => o.n === (level || low.has(gate.n.slice('garageport_'.length)) ? 'sockel_ramp_' : 'golv_threshold_') + gate.n.slice('garageport_'.length));
       assert.ok(approach, name);
       assert.equal(Math.min(...approach.d.flatMap(q => q.p.filter((_, i) => i % 3 === 1))), Math.round(level * 100));
     }

@@ -49,7 +49,7 @@ test('a deck has a sheet of light as fine as a room, on the lines of the coarse 
   const k = { x0: -20, z0: -20, step: 0.25, nx: 200, nz: 160, y: 0, top: new Float32Array(200 * 160) }, deck = (x0, z0, x1, z1) => { for (let j = 0; j < k.nz; j++) for (let i = 0; i < k.nx; i++) { const x = k.x0 + (i + 0.5) * k.step, z = k.z0 + (j + 0.5) * k.step; if (x > x0 && x < x1 && z > z0 && z < z1) k.top[j * k.nx + i] = 0.3; } };
   deck(0, 0, 8, 4); deck(20, 10, 26, 14);   // the second belongs to a neighbour: no lamp there
   const f = deckSheet(k, [[1, 0.3, 1], [7, 0.3, 3]]); assert.ok(f.step <= 0.125 + 1e-9 && f.step >= 0.1 - 1e-9, String(f.step));
-  assert.deepEqual([f.x0, f.z0, f.x0 + f.nx * f.step, f.z0 + f.nz * f.step].map((v) => Math.round(v * 100) / 100), [-0.5, -0.5, 8.5, 4.5]);
+  assert.deepEqual([f.x0, f.z0, f.x0 + f.nx * f.step, f.z0 + f.nz * f.step].map((v) => Math.round(v * 100) / 100), [-2, -2, 10, 6], 'past the squares of the coarse sheet that the deck lifts (light-seam.test.mjs)');
   assert.equal(deckSheet(k, [[-15, 1, -15]]), null, 'no deck near'); assert.equal(deckSheet({ ...k, top: null }, [[1, 1, 1]]), null); assert.equal(deckSheet(k, []), null);
   assert.equal(deckSheet({ ...k, step: 0.1 }, [[1, 1, 1]]), null, 'the plot is fine enough already');
   const L = [{ outdoor: true, f: 1, rad: 7, c: [1, 0.7, 0.4], p: [[4, 0.6, 2]] }], [c, d] = tally({ maps: [{ ...k, id: 'outdoor' }, { ...f, id: 'deck', top: new Float32Array(f.nx * f.nz).fill(0.3) }], light: L }), at = (m, r, x, z) => r.image[(Math.floor((z - m.z0) / m.step) * m.nx + Math.floor((x - m.x0) / m.step)) * 4];

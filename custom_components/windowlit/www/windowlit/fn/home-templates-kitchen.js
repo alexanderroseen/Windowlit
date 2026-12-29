@@ -71,6 +71,14 @@ export const drawings = () => ({
     const n = max(3, round((x4 - 0.03) / 0.05)), s = (x4 - 0.03) / n; for (const k of N(n, (k) => (k + 0.5) * s)) f.box("a", k - 0.009, k + 0.009, d * 0.07, d * 0.93, 0.003, l * 0.7); for (const u of [(x1 + x2) / 2, (x3 + x4) / 2]) f.rings("b", [[u, d * 0.45, 0.035, 0.035, 0.007], [u, d * 0.45, 0.035, 0.035, 0.011]], 16);
     const u = (x2 + x3) / 2, H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.pipe("b", curve([[u, w, l], [u, w, l + H * 0.8], [u, w - r * 0.35, l + H], [u, w - r * 0.8, l + H * 0.94], [u, w - r, l + H * 0.76]], 2), 0.011, 6); f.box("b", u + 0.015, u + 0.085, w - 0.009, w + 0.009, l + 0.02, l + 0.038);
   }),
+  /* Sink for a worktop with two bowls of the same size, a wide ledge at the back and the tap in the middle of it. */
+  doubleInsetSink: model((f, b, d, h) => {
+    const l = 0.014, g = min(0.035, b * 0.05), m = b / 2, w1 = min(0.04, d * 0.09), w2 = d - min(0.085, d * 0.18), c = (w1 + w2) / 2; f.box("a", 0, b, 0, d, 0, 0.003);
+    for (const [p, q] of [[0, g], [m - g / 2, m + g / 2], [b - g, b]]) f.box("a", p, q, w1, w2, 0.003, l); f.box("a", 0, b, 0, w1, 0.003, l); f.box("a", 0, b, w2, d, 0.003, l);
+    for (const [p, q] of [[g, m - g / 2], [m + g / 2, b - g]]) { f.box("bowl", p, q, w1, w2, 0.003, 0.007); f.rings("b", [[(p + q) / 2, c, 0.045, 0.045, 0.007], [(p + q) / 2, c, 0.045, 0.045, 0.011]], 16); }
+    const H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.rings("b", [[m, w, 0.024, 0.024, l], [m, w, 0.024, 0.024, l + 0.03]], 12);
+    f.pipe("b", curve([[m, w, l], [m, w, l + H * 0.8], [m, w - r * 0.35, l + H], [m, w - r * 0.8, l + H * 0.94], [m, w - r, l + H * 0.76]], 2), 0.011, 6); f.box("b", m + 0.015, m + 0.085, w - 0.009, w + 0.009, l + 0.035, l + 0.053);
+  }),
   doorBaseCabinet: model((f, b, d, h) => {
     const { p, e, y } = kitchenBody(f, b, d, h), n = max(1, round(b / 0.5)), s = b / n;
     N(n, (k) => { f.box("a", k * s + 0.002, (k + 1) * s - 0.002, e, e + 0.016, p + 0.002, y - 0.004); bar(f, "metal", k * s + (k % 2 || n === 1 ? 0.05 : s - 0.05), y - 0.14, min(0.16, h * 0.2), e, true); }); f.box("gap", 0.003, b - 0.003, e + 0.014, e + 0.02, p + 0.003, y);
@@ -141,6 +149,7 @@ export const rows = {
   islandHob: {"group":"Kitchen","m":[240,100,92],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHob","pal":{"metal":"#9aa0a8"}},
   islandHobSink: {"group":"Kitchen","m":[260,100,125],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHobSink","pal":{"metal":"#9aa0a8"}},
   insetSink: {"group":"Kitchen","m":[100,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"floor","template":"insetSink","pal":{"bowl":"#1f2023"}},
+  doubleInsetSink: {"group":"Kitchen","m":[79,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"floor","template":"doubleInsetSink","pal":{"bowl":"#1f2023"}},
   doorBaseCabinet: {"group":"Kitchen","m":[80,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"doorBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","gap":"#8d8a83"}},
   ovenBaseCabinet: {"group":"Kitchen","m":[60,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"ovenBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","dark":"#1d1e21","pane":"#33363b"},"linking":"binary_sensor"},
   openBaseCabinet: {"group":"Kitchen","m":[30,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"openBaseCabinet","pal":{"plinth":"#4a4c52"}},

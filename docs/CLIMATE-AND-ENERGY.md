@@ -66,6 +66,8 @@ This is a suggestion. It does not replace an adjustment by a heating engineer.
 
 Set up the **Energy dashboard** in Home Assistant first. Windowlit reads the same meters: electricity, solar panels, home battery, water and gas.
 
+With valves for watering in Home Assistant, Home shows **Irrigation** under Electricity: the zone that is running, for how long, and what is left. What is worked out or guessed from a name says so. Nothing is opened or closed from there.
+
 - **More → Electricity** on the whole dashboard shows the day hour by hour, the price, what uses the most right now and what it has cost.
 - **Check** in the 3D card has a row with the electricity: how much the house uses, and where.
 - **Where the power goes**, in the same row, draws lines in the house: from the electricity meter to what uses the most, and from the solar panels and the home battery. The dots run the way the electricity goes, faster when it is more. The meter says how much you buy or sell, whether electricity is cheap or expensive now, and what it costs per hour. **Colour by price** gives the lines the colour of the price instead of the power. Tap a line to see how much. The meter needs an area in Home Assistant, because the lines start there.

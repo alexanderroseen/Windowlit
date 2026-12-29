@@ -21,19 +21,21 @@ export const outerWalls = (plan, body) => plan.wallList.filter((w) => w.side !==
 
 const SKIN = 0.03;
 /** The facade is on the outside only: each piece of the wall becomes a skin outdoors and a wall as any other indoors. At the ends of the wall
- *  the inner part stops short, or it would show in the corner on the facade of the next wall. */
-export function skin(w, parts, m, side, a, u, L) {
+ *  the inner part stops short, or it would show in the corner on the facade of the next wall. core: where it ends at the latest (wall-meet.js). */
+export function skin(w, parts, m, side, a, u, L, core = [-9, L + 9]) {
   if (!side) return parts.map((d) => ({ m, ...d }));
   const h = w.t / 2, along = (q) => (q[0] / 100 - a[0]) * u[0] + (q[1] / 100 - a[1]) * u[1];
   return parts.flatMap((d) => {
     if (!d.p || d.p.length !== 24) return [{ m, ...d }];   // a slanting piece beside an opening with a shape of its own
     const c = [0, 1, 2, 3].map((i) => [d.p[i * 3], d.p[i * 3 + 2]]), thick = Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]) / 100; if (thick < 2 * SKIN) return [{ m, ...d }];
-    const f = SKIN / thick, mix = (p, q) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], pull = (q, first) => { const s = along(q), n = first ? (s < 0.01 - h ? SKIN : 0) : s > L + h - 0.01 ? -SKIN : 0; return [q[0] + u[0] * n * 100, q[1] + u[1] * n * 100]; };
+    const f = SKIN / thick, mix = (p, q) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], pull = (q, first) => { const s = along(q), n = first ? (s < 0.01 - h ? SKIN : 0) : s > L + h - 0.01 ? -SKIN : 0; const by = Math.min(Math.max(s + n, core[0]), core[1]) - s; return [q[0] + u[0] * by * 100, q[1] + u[1] * by * 100]; };
     const cut = side > 0 ? [mix(c[0], c[1]), mix(c[3], c[2])] : [mix(c[1], c[0]), mix(c[2], c[3])];
     const out = side > 0 ? [c[0], cut[0], cut[1], c[3]] : [cut[0], c[1], c[2], cut[1]], inn = side > 0 ? [cut[0], c[1], c[2], cut[1]] : [c[0], cut[0], cut[1], c[3]];
     const own = Array.from({ length: 8 }, (_, k) => c.findIndex(([x, z]) => x === d.p[k * 3] && z === d.p[k * 3 + 2]));   // the corners at the top go the other way round than those at the bottom, and a side between the wrong two leans through the wall
     const piece = (name, q) => ({ ...d, m: name, p: d.p.map((v, i) => (i % 3 === 1 ? v : Math.round(q[own[(i / 3) | 0]][i % 3 ? 1 : 0] * 10) / 10)) });
-    return [piece(m, out), piece("wall", inn.map((q, i) => pull(q, i < 2)))];
+    const inner = piece("wall", inn.map((q, i) => pull(q, i < 2))), hid = side > 0 ? [0, 3] : [1, 2];   // its side against the skin is left out: both would lie in the same place, seen where a wall is cut open (the rooms apart)
+    if (inner.i) inner.i = inner.i.filter((_, k, l) => { const t = k - k % 3; return ![0, 1, 2].every((j) => hid.includes(own[l[t + j]])); });
+    return [piece(m, out), inner];
   });
 }
 

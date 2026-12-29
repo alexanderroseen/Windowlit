@@ -1,5 +1,6 @@
 
 
+import { cameraMode } from "./camera-live.js";
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
@@ -72,6 +73,9 @@ export function packRows(pairs) {
 export default {
   start(ctx) {
     const k = this.k = ctx.card;
+    this.suspended = !cameraMode(k);
+    if (this.suspended) return;
+    this.listSig = this.drawn = this.drawTm = null;
     this.modeKey = "24h"; this.t = null; this.speed = 60; this.sunTime0 = k._sunTime;
     this.hist = null; this.attr = new Map(); this.bus = []; this.events = []; this.just = [];
     this.readAdjustments();
@@ -190,7 +194,7 @@ export default {
     walk(k._data.entityList);
     for (const id of extras(live)) out.add(id);   // the doorbell and the parcels, for "While you were away"
     out.delete(this.busId());
-    return [...out];
+    return [...out].filter((id) => (k.isAdmin() || !id.startsWith("person.")) && k.profileAllows?.(id) !== false);
   },
   busId() { const on = this.k._fn && this.k._fn.activeOnes && this.k._fn.activeOnes.get("bus"), o = (on && on.o) || data(this.k).bus; return this.k._config.bus || (o && o.sensor) || null; },
   /** Somebody looks at the row, or the house stands at another time. */
@@ -210,6 +214,7 @@ export default {
   /** Asks for the whole period. loading: the promise, as long as it goes on. */
   load() { const p = this.fetchAll().finally(() => { if (this.loading === p) this.loading = null; }); return (this.loading = p); },
   async fetchAll() {
+    if (!cameraMode(this.k)) return;
     const k = this.k, live = k._hassLive || k._hass;
     if (!live || !live.callWS) { const nr0 = this.nr; clearTimeout(this.waitTm); this.waitTm = setTimeout(() => { if (this.nr === nr0) this.load(); }, 1000); return; }
     const now = Date.now(), from = this.from, to = Math.min(this.to, now), nr = (this.nr || 0) + 1; this.nr = nr;
@@ -230,7 +235,7 @@ export default {
       const known = new Set(ids), full = (l) => (l.length ? ask(l, true).catch(() => { const own = l.filter((id) => known.has(id)); return own.length ? ask(own, false).then((plain) => ({ plain })) : null; }) : null);
       const network = new Set(networkIds), lamps = seven ? [] : light.filter((id) => !network.has(id)), rich = new Set([...lamps, ...networkIds]), plain = ids.filter((id) => !rich.has(id));
       const [some, lr, bu, nr1] = await Promise.all([plain.length ? ask(plain, false) : null, full(lamps), !seven && busId && live.states[busId] ? ask([busId], true).catch(() => null) : null, full(networkIds)]);
-      if (nr !== this.nr) return;
+      if (nr !== this.nr || !cameraMode(this.k)) return;
       const la = lr && !lr.plain ? lr : null, na = nr1 && !nr1.plain ? nr1 : null, base = { ...some, ...(lr && lr.plain), ...(nr1 && nr1.plain) };
       const h = new Map();
       const start = (arr) => { const l = arr.map(entry); if (l[0].u <= from + 1000) l[0].start = true; return l; };
@@ -244,7 +249,7 @@ export default {
       this.tallyEvents();
       this.notify(this.without ? say("No history for that time – only the sun and shadows follow.") : say("History fetched – {n} events.", { n: this.events.filter((e) => e.saver !== "bus" && !e.silent).length }));
     } catch (e) {
-      if (nr !== this.nr) return;
+      if (nr !== this.nr || !cameraMode(this.k)) return;
       console.warn("sg-hus-3d: Tidsresa – historiken", e);
       this.hist = new Map(); this.without = true;
       this.errorText = "Could not fetch the history from HA – sun and shadows still work.";
@@ -329,6 +334,7 @@ export default {
   },
 
   assign(t) {
+    if (this.suspended || (t != null && !cameraMode(this.k))) return;
     const k = this.k, now = Date.now();
     if (t != null && this.modeKey !== "day" && t >= now - 30e3) t = null;
     this.t = t;
@@ -351,11 +357,12 @@ export default {
     k._sunExt = sunMode(k._seasonDate ? k._seasonDate(k._sunTime) : new Date(k._sunTime), g.lat, g.lon); k._sunReal = true; this.ownSun = true; k._apply();
   },
   skip(t, ent, room, cctv) {
+    if (!cameraMode(this.k) || (ent && this.k.profileAllows?.(ent) === false)) return;
     this.play(false);
     if (this.modeKey !== "day" && t < this.from) this.chooseMode("7d");
     this.assign(t);
     const k = this.k, c = cctv && camera(k, cctv);
-    if (c && k.isAdmin()) import("./clip.js").then((m) => m.openClip(k, cctv, t)).catch((e) => k._error("camera clip", e));
+    if (c && k.isAdmin() && cameraMode(k)) import("./clip.js").then((m) => m.openClip(k, cctv, t)).catch((e) => k._error("camera clip", e));
     if (c && k._flyTo) return k._flyTo(c.goal[0], c.goal[1], 18);
     const p = ent ? k._entPoint(ent) : room ? k._roomMiddle(room) : null;
     if (p && k._flyTo) k._flyTo(p.x, p.z, 22);
@@ -390,12 +397,27 @@ export default {
     this.bus = card(this.bus);
     this.histFrom = Math.max(this.histFrom, limit); if (cut) this.ver++;
   },
-  update() { this.follow(this.k._hassLive); if (this.whileAway) this.whileAway.update(); },
+  update() {
+    const k = this.k;
+    k._clipSheet?.check();
+    if (!cameraMode(k)) {
+      if (!this.suspended) {
+        this.release();
+        this.just = [];
+        this.suspended = true;
+        this.stop(true);
+      }
+      return;
+    }
+    if (this.suspended) return this.start({ card: k });
+    this.follow(k._hassLive);
+    this.whileAway?.update();
+  },
 
   tallyEvents() {
     HS = this.k._hass;
     const k = this.k, live = k._hassLive || k._hass, out = [];
-    if (!this.hist || !live) { this.events = out; return; }
+    if (!this.hist || !live || !cameraMode(k)) { this.events = out; return; }
     const admin = k.isAdmin(), S = live.states, end = this.follows ? Date.now() : this.histTo;
     const personNot = new Set([...(data(k).persons_not || []), ...(k._config.persons_not || [])]);
     const nameOfRoom = (id) => { const r = k._entRoom(id), x = r && (k._room || []).find((q) => q.id === r); return x ? x.nameLabel.replace(/\s*\(.*\)\s*/, "").trim() : null; };
@@ -427,6 +449,7 @@ export default {
       let n = id;
       // on: which states count. ev: the event of one stretch.
       const stretches = (on, ev) => { const l = periods(arr, on); return { list: l.map(ev), at: first(l, arr) }; };
+      if (ks && !cameraMode(k)) continue;
       if (ks) { const l = cctvP.get(ks.cctv.id) || []; l.push(...again(id, sig, () => stretches((v) => v === "on", (p) => ({ type: ks.type, ent: id, t: p.t, end: p.end })))); cctvP.set(ks.cctv.id, l); continue; }
       const made = seesPeople(live, id) ? () => {
           const room = nameOfRoom(id) || n, r = stretches((v) => v === "on", (p) => p); let last = -Infinity;
@@ -484,8 +507,8 @@ export default {
   },
 
   async readAdjustments() {
-    if (!this.k.isAdmin()) { this.just = []; return; }
-    try { const v = await this.k._readOut("sg_varme"); this.just = (v && Array.isArray(v.log) ? v.log : []).filter((x) => x && Number.isFinite(x.t) && typeof x.text === "string"); }
+    if (!cameraMode(this.k) || !this.k.isAdmin()) { this.just = []; return; }
+    try { const v = await this.k._readOut("sg_varme"); if (!cameraMode(this.k) || this.halted) return; this.just = (v && Array.isArray(v.log) ? v.log : []).filter((x) => x && Number.isFinite(x.t) && typeof x.text === "string"); }
     catch (e) { this.just = []; }
     if (this.hist) { this.tallyEvents(); this.drawEverything(); }
   },
@@ -583,8 +606,8 @@ export default {
     el.reg.setAttribute("aria-valuetext", t == null ? (this.modeKey === "day" ? lang(this.from + Number(el.reg.value) * MIN) : T("now")) : lang(t));
   },
 
-  stop() {
-    const k = this.k; if (!k) return;
+  stop(suspending = false) {
+    const k = this.k; if (!k || (this.suspended && !suspending)) return;
     this.halted = true; if (this.whileAway) this.whileAway.stop(); this.whileAway = this.roomDay = null;
     clearInterval(this.tm); clearInterval(this.st); clearTimeout(this.waitTm); clearTimeout(this.withTm); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect(); this.mo = this.io = null;
     if (this.spTm) { clearTimeout(this.spTm); k._message(""); }

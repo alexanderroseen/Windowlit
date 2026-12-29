@@ -29,6 +29,8 @@ Cameras are found by themselves. Open **Check** and the row about the cameras:
 2. A cone on the ground now shows roughly what it sees. Set how wide and how far with **Field of view** and **Range**. The cone is drawn while the list is open, or when the camera sees a person, a vehicle or an animal.
 3. Use **Snapshot**, **Live** or **Clips** to look. **Hide** takes away a camera that does not watch the home.
 
+The daily list under **Clips** shows events and gaps. A sensor can detect movement while the camera is offline. [How recordings work](CAMERA-RECORD.md) explains the limits.
+
 A camera that can turn and has saved positions also has **Look here**. Choose it and tap a spot in the house or the garden: the camera turns to the position that sees it best, and says which. The first time, you choose each position once so that its direction is known.
 
 Only administrators see camera pictures in the 3D view. **Design → Sensor plan → Camera coverage** shows what no camera sees.
@@ -87,6 +89,8 @@ guest: input_boolean.guests
 While it is on, Windowlit does not lock, open or disarm anything either, on any of its cards. People who live in the home, with an account linked to a person, still can.
 
 ## What is a lock, and what is only hidden
+
+In the 3D card a guest, a child, a babysitter and a shared screen on the wall see no live picture, no clips and no camera list, and what is playing stops when the screen changes to one of them.
 
 **Guest mode, babysitter mode, the Child and Babysitter profiles and "only shows" are no protection.** They decide what Windowlit shows and sends from one screen. Whoever holds the screen can open Home Assistant itself, and there the account decides.
 

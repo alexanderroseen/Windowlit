@@ -21,7 +21,8 @@ const TOLD = new Set();   // the alarms that have already brought someone to Hom
 // the same press opens next: the next step is written over it, and Back goes past it.
 const SHEET = "windowlitSheet", onSheet = () => !!(history.state && history.state[SHEET]);
 // "Home" is also where a person is: a language pack can give the menu a word of its own ("Home|menu").
-export const menuWord = (h, s) => { const k = s + "|menu", r = t(h, k); return r === k ? t(h, s) : r; };
+import { menuWord } from "./dashboard-names.js";
+export { menuWord };
 /** The large text when nobody is near, chosen for this screen: "yes", "no", or "" as the home has it. far: in the card goes first. */
 const FAR_KEY = "windowlit-far"; let farHeld = null;   // what this browser could not save lasts as long as the page
 export const farChoice = () => { let v = farHeld; if (v === null) try { v = localStorage.getItem(FAR_KEY); } catch (e) { /* as the home has it */ } return v === "yes" || v === "no" ? v : ""; };
@@ -175,8 +176,8 @@ class DashboardCard extends HTMLElement {
     this._menuRow();
     if (key === this._fits) return; this._fits = key; if (h > 0) this.style.setProperty("--d-h", h + "px"); if (w > 0) this.style.setProperty("--d-w", w + "px"); ["top", "left", "right"].forEach((n, i) => this.style.setProperty("--d-" + n, at[i] + "px"));
     // A phone lying down is low: two columns side by side, also where a page of that width would otherwise have one.
-    const low = h > 0 && h < LOW && w >= PAIR; if (w > 0) { d.classList.toggle("low", low); d.classList.toggle("narrow", w < WIDE && !low); d.classList.toggle("big", w / rem < BIG); }
-    if (this._drawn && this.phone) this.redraw();   // a phone that is turned has another Home
+    const low = h > 0 && h < LOW && w >= PAIR; const was = d.className; if (w > 0) { d.classList.toggle("low", low); d.classList.toggle("narrow", w < WIDE && !low); d.classList.toggle("big", w / rem < BIG); }
+    if (this._drawn && (this.phone || was !== d.className)) this.redraw();   // a phone that is turned has another Home, and so has a window that is made narrower
     // Home Assistant leaves room for the line at the bottom below the card, and the menu does too: the card reaches down over it, so that the page does not scroll.
     this.style.setProperty("margin-bottom", "0px"); const over = (document.scrollingElement?.scrollHeight || 0) - innerHeight; if (over > 0 && over < 100) this.style.setProperty("margin-bottom", -over + "px");
   }
@@ -307,6 +308,11 @@ class DashboardCard extends HTMLElement {
   }
   // Home Assistant's own menu, with the other dashboards. On a wall tablet its header is often hidden, and then this is the only way out.
   homeAssistant() { this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true, detail: {} })); }
-  more(entityId) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } })); }
+  more(entityId) {
+    const p = this._config?.parcels ?? this.config?.parcels, id = typeof p === "string" ? p : p?.entity;   // which parcels, not a graph of how many. Not for a guest.
+    if (entityId && entityId === id && !this.hides && !this.lost) return import("./parcels.js").then((m) => m.openParcels(this, id)).then((shown) => shown || this._more(entityId), () => this._more(entityId));
+    return this._more(entityId);
+  }
+  _more(entityId) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } })); }
 }
 if (!customElements.get("windowlit-dashboard-card")) customElements.define("windowlit-dashboard-card", DashboardCard);

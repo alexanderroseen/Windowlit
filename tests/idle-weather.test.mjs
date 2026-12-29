@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateIdleWeather, SHEETS, OVER, FLAKES } from '../custom_components/windowlit/www/windowlit/fn/idle-snow.js';
+import snowLayer, { updateIdleWeather, SHEETS, OVER, FLAKES, flake, flakeAt } from '../custom_components/windowlit/www/windowlit/fn/idle-snow.js';
 import { skyDome, CSS } from '../custom_components/windowlit/www/windowlit/fn/idle-sky.js';
 
 const MOST = 3;   // sheets per kind of weather: every one is a layer over the whole screen
@@ -48,15 +48,31 @@ test('rain: at most three moving layers, and a hundred updates make no more', ()
   }
 });
 
-test('every snowflake is a small layer that falls by itself: large sheets stood still on an iPad', () => {
+test('the snow is drawn picture by picture, never by animations of the browser: they stood still on an iPad', () => {
   const h = home('vader_regn', 'vader_sno'); updateIdleWeather(h.board);
   for (let i = 0; i < 100; i++) updateIdleWeather(h.board);
   assert.equal(h.layers.size, 2); assert.equal(h.made(), 2);
-  const html = [...h.layers][0].innerHTML, flakes = [...html.matchAll(/<i style="([^"]*)"><\/i>/g)].map(([, s]) => Object.fromEntries(s.split(';').map((x) => x.split(':'))));
-  assert.equal(flakes.length, FLAKES); assert.ok(FLAKES <= 56, 'no more layers than the tablet has shown before'); assert.doesNotMatch(html, /<svg/);
-  assert.match(html, /\.vilo-sno i\{[^}]*width:var\(--s\)[^}]*animation:vilo-sno var\(--t\) linear var\(--f\) infinite\}/);
-  assert.match(html, /@keyframes vilo-sno\{from\{transform:translate3d\(0,-100%,0\)\}to\{transform:translate3d\(var\(--d\),4%,0\)\}\}/); assert.match(html, /prefers-reduced-motion:reduce\)\{\.vilo-sno\{display:none\}\}/);
-  for (const f of flakes) { const s = parseFloat(f['--s']), T = parseFloat(f['--t']); assert.ok(s >= 1.6 && s <= 4 && T >= 9 && T <= 19 && parseFloat(f['--f']) <= 0 && parseFloat(f['--d']) >= 20); }
+  const html = [...h.layers][0].innerHTML; assert.doesNotMatch(html, /animation|@keyframes|will-change/); assert.match(html, /<canvas aria-hidden="true">/); assert.match(html, /prefers-reduced-motion:reduce\)\{\.vilo-sno\{display:none\}\}/);
+  for (let i = 0; i < 500; i++) {
+    const q = flake(); assert.ok(q.s >= 1.6 && q.s <= 4 && q.t >= 9 && q.t <= 19 && q.d >= 20);
+    for (const [w, h] of [[1180, 820], [820, 1180]]) for (const t of [0, 7.3, 86400]) { const a = flakeAt(q, t, w, h), b = flakeAt(q, t + 0.05, w, h); assert.ok(a[1] >= -q.s && a[1] <= h + q.s); assert.ok(b[1] > a[1] || b[1] < 1.2 * h * 0.05, 'it falls, or begins again at the top'); }
+  }
+});
+
+test('the layer draws while it is in the page, at the size of the screen, and stops when it is taken away', () => {
+  const was = [globalThis.document, globalThis.requestAnimationFrame, globalThis.getComputedStyle], frames = [], drawn = [], g = { setTransform() {}, clearRect() { drawn.push([]); }, beginPath() {}, fill() {}, arc(x, y) { drawn.at(-1).push(y); } }, c = { getContext: () => g, width: 0, height: 0 };
+  const d = { isConnected: true, clientWidth: 1180, clientHeight: 820, setAttribute() {}, querySelector: () => c }; globalThis.document = { createElement: () => d }; globalThis.requestAnimationFrame = (f) => frames.push(f); globalThis.getComputedStyle = () => ({ color: 'rgb(1, 2, 3)' });
+  try {
+    snowLayer({ prepend() {} }); for (let t = 1000; t < 2000; t += 16) frames.shift()(t);
+    assert.ok(drawn.length >= 20 && drawn.length <= 31, `${drawn.length} pictures a second`); assert.equal(c.width, 1180); assert.equal(g.fillStyle, 'rgb(1, 2, 3)'); assert.equal(drawn[0].length, FLAKES);
+    assert.ok(drawn[5].every((y, i) => y !== drawn[4][i]), 'every flake moves'); d.isConnected = false; frames.shift()(3000); assert.equal(frames.length, 0);
+  } finally { [globalThis.document, globalThis.requestAnimationFrame, globalThis.getComputedStyle] = was; }
+});
+
+test('snow put aside by the still picture still falls in front of it', () => {
+  const h = home('vader_sno'); h.scene.vader_sno = { visible: false, userData: { still: true } }; updateIdleWeather(h.board); assert.equal(h.layers.size, 1);
+  updateIdleWeather(h.board, false); assert.equal(h.scene.vader_sno.visible, true);
+  const k = home('vader_sno'); k.scene.vader_sno = { visible: false, userData: {} }; updateIdleWeather(k.board); assert.equal(k.layers.size, 0, 'the layer Weather is off');
 });
 
 test('a sheet scrolls one whole picture, so the seam cannot be seen', () => {

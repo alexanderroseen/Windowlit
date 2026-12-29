@@ -11,25 +11,35 @@ export function roomSigns(rooms, measure, obstacles = []) {
     for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) points.push([left + width * i / 14, top + height * j / 14]);
     const distance = ([x, y]) => (x - cx) ** 2 + (y - cy) ** 2;
     points.sort((a, b) => distance(a) - distance(b));
-    for (const text of alternatives(name)) {
-      const first = measure(text);
-      if (first.width + 12 > width) continue;
+    for (const [lines, over] of ways(name)) {
+      const text = lines.join(" "), sizes = lines.map((l) => measure(l)), step = sizes[0].height * 1.2;
+      const first = { width: Math.max(...sizes.map((m) => m.width)), height: sizes[0].height + step * (lines.length - 1) };
+      if (first.width + 12 > width + 2 * over || (over && first.width + 12 <= width)) continue;
       for (const extra of temp ? [temp, ""] : [""]) {
         const second = extra && measure(extra, true);
         const w = Math.ceil(Math.max(first.width, second ? second.width : 0)) + 12;
-        const h = Math.ceil(first.height + (second ? second.height + first.height / 4 : 0)) + 8;
-        if (w > width || h > height) continue;
+        const h = Math.ceil(first.height + (second ? second.height + sizes[0].height / 4 : 0)) + 8;
+        if (w > width + 2 * over || h > height) continue;
         for (const [x, y] of points) {
-          const box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+          const box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2], own = over ? [box[0] + over, box[1], box[2] - over, box[3]] : box;
           if (taken.some(([l, t, r, b]) => box[0] < r + 2 && box[2] > l - 2 && box[1] < b + 2 && box[3] > t - 2)) continue;
-          if (!contains(polygon, box)) continue;
+          if (!contains(polygon, own)) continue;
           taken.push(box);
-          return { ...result, sign: { text, temp: extra, x, y, w, h } };
+          return { ...result, sign: { text, ...(lines.length > 1 ? { lines } : {}), temp: extra, x, y, w, h } };
         }
       }
     }
     return result;
   });
+}
+
+const OVER = 10;   // px a whole name may reach over the wall on each side, in a room that is too narrow for it
+// The whole name comes first: on one line, on two, and a little over the walls. Only then is it cut short.
+function* ways(name) {
+  const cuts = [...name.matchAll(/ /g)].map((m) => m.index), mid = name.length / 2;
+  const cut = cuts.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0], two = cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : null;
+  for (const over of [0, OVER]) { yield [[name], over]; if (two) yield [two, over]; }
+  for (const text of alternatives(name)) if (text !== name) yield [[text], 0];
 }
 
 // Keep words intact where possible and never split a grapheme cluster.

@@ -12,7 +12,7 @@
  "building": {"type": "villa", "tr": 0},
  "bodyList": [
   {"id": "k1", "nameLabel": "The house", "type": "house", "roof": {"form": "gableRoof", "slope": 34, "ridge": "x", "eaves": 0.45, "colour": "#34383c", "cover": "sheet", "parts": [{"id": "c1", "type": "chimney", "x": 5.6, "z": 3, "w": 0.7, "d": 0.7}]}},
-  {"id": "k2", "nameLabel": "Garage", "type": "garage", "ceilHeight": 2.5, "roof": {"form": "monoPitch", "slope": 7, "slopeDir": 270, "eaves": 0.3, "colour": "#34383c", "cover": "sheet"}}
+  {"id": "k2", "nameLabel": "Garage", "type": "garage", "floor": -0.4, "ceilHeight": 2.9, "roof": {"form": "monoPitch", "slope": 7, "slopeDir": 270, "eaves": 0.3, "colour": "#34383c", "cover": "sheet"}}
  ],
  "wallList": [
   {"id": "n0", "a": [0, 0], "b": [12, 0], "t": 0.3, "storey": 0, "facade": "lap", "colour": "#c9c5b8"},
@@ -231,8 +231,8 @@
   {"type": "officechair", "name": "Desk chair", "x": 10.9, "z": 4.8, "y": 2.8, "aimDir": 180, "m": [59, 65, 108], "f": ["#2b2e31", "#b9714f"]},
   {"type": "floorLamp", "name": "Floor lamp", "x": 8.6, "z": 7.4, "y": 2.8, "aimDir": 0, "m": [35, 35, 151], "f": ["#b08d57", "#efe0c4"], "entity": "light.demo_landing_lamp"},
   {"type": "armchair", "name": "Armchair", "x": 7.8, "z": 7.2, "y": 2.8, "aimDir": 180, "m": [85, 85, 80], "f": ["#b9714f", "#6b4a33"]},
-  {"type": "suvCar", "name": "Car", "x": 15.1, "z": 4.3, "y": 0, "aimDir": 90, "m": [463, 213, 171], "f": ["#c3ccd2", "#2b3136"], "entity": "device_tracker.demo_car"},
-  {"type": "workbench", "name": "Workbench", "x": 17.78, "z": 3.0, "y": 0, "aimDir": 270, "m": [162, 62, 83], "f": ["#c39a6b", "#555a60"]},
+  {"type": "suvCar", "name": "Car", "x": 15.1, "z": 4.3, "y": -0.4, "aimDir": 90, "m": [463, 213, 171], "f": ["#c3ccd2", "#2b3136"], "entity": "device_tracker.demo_car"},
+  {"type": "workbench", "name": "Workbench", "x": 17.78, "z": 3.0, "y": -0.4, "aimDir": 270, "m": [162, 62, 83], "f": ["#c39a6b", "#555a60"]},
   {"type": "ceilingLight", "name": "Ceiling light", "x": 2.9, "z": 3.1, "y": 0, "aimDir": 0, "m": [36, 36, 11.5], "f": ["#f4f4f4", "#d0d0d0"], "entity": "light.demo_kitchen_ceiling"},
   {"type": "ribbedBasketPendant", "name": "Ceiling light", "x": 2.4, "z": 6.4, "y": 0, "aimDir": 0, "m": [40, 40, 28], "f": ["#1b1c1e", "#232427"], "entity": "light.demo_living_room_ceiling"},
   {"type": "globeRodCeilingLight", "name": "Ceiling light", "x": 8.2, "z": 4.5, "y": 0, "aimDir": 0, "m": [25, 25, 47], "f": ["#a9a49c", "#8f8b84"], "entity": "light.demo_hall_ceiling"},
@@ -245,7 +245,7 @@
   {"type": "globeRodCeilingLight", "name": "Ceiling light", "x": 7.6, "z": 5.6, "y": 2.8, "aimDir": 0, "m": [25, 25, 47], "f": ["#a9a49c", "#8f8b84"], "entity": "light.demo_landing_ceiling"},
   {"type": "ceilingLight", "name": "Ceiling light", "x": 10.4, "z": 1.8, "y": 2.8, "aimDir": 0, "m": [36, 36, 11.5], "f": ["#f4f4f4", "#d0d0d0"], "entity": "light.demo_bathroom_ceiling"},
   {"type": "ribbedBasketPendant", "name": "Ceiling light", "x": 10.4, "z": 5.9, "y": 2.8, "aimDir": 0, "m": [40, 40, 28], "f": ["#1b1c1e", "#232427"], "entity": "light.demo_teen_room_ceiling"},
-  {"type": "ceilingLight", "name": "Ceiling light", "x": 15.1, "z": 4.2, "y": 0, "aimDir": 0, "m": [36, 36, 11.5], "f": ["#f4f4f4", "#d0d0d0"], "entity": "light.demo_garage_ceiling"},
+  {"type": "ceilingLight", "name": "Ceiling light", "x": 15.1, "z": 4.2, "y": -0.4, "aimDir": 0, "m": [36, 36, 11.5], "f": ["#f4f4f4", "#d0d0d0"], "entity": "light.demo_garage_ceiling"},
   {"type": "coffeeMaker", "name": "Coffee maker", "x": 1.3, "z": 0.4, "y": 0.91, "aimDir": 0, "m": [32, 17, 36], "f": ["#c9cdd0", "#232427"], "entity": "switch.demo_coffee_maker"},
   {"type": "kettle", "name": "Kettle", "x": 1.75, "z": 0.4, "y": 0.91, "aimDir": 0, "m": [23.8, 15.8, 25.8], "f": ["#c9cdd0", "#232427"]},
   {"type": "toaster", "name": "Toaster", "x": 5.5, "z": 0.35, "y": 0.91, "aimDir": 0, "m": [31, 19.5, 19.8], "f": ["#d8dadb", "#3a3c40"]},
@@ -303,11 +303,11 @@
   {"type": "postLantern", "name": "Path light", "x": 6.6, "z": 12.2, "y": -0.45, "aimDir": 0, "m": [14.5, 14.5, 60], "f": ["#1d1d1f", "#dfe8ea"], "entity": "light.demo_outdoor_path_4"},
   {"type": "upDownWallLamp", "name": "Entrance light", "x": 7.05, "z": 8.26, "y": 1.75, "aimDir": 0, "m": [8.4, 12.2, 20], "f": ["#1b1c1e", "#2a2c2f"], "entity": "light.demo_outdoor_wall_1"},
   {"type": "upDownWallLamp", "name": "Terrace light", "x": 0.3, "z": 8.26, "y": 1.75, "aimDir": 0, "m": [8.4, 12.2, 20], "f": ["#1b1c1e", "#2a2c2f"], "entity": "light.demo_outdoor_wall_2"},
-  {"type": "bicycle", "name": "Bicycle", "x": 13.1, "z": 6.2, "y": 0, "aimDir": 0, "m": [179, 63, 108], "f": ["#7f8f7c", "#2b2e31"]},
+  {"type": "bicycle", "name": "Bicycle", "x": 13.1, "z": 6.2, "y": -0.4, "aimDir": 0, "m": [179, 63, 108], "f": ["#7f8f7c", "#2b2e31"]},
   {"type": "yardMailbox", "name": "Mailbox", "x": 12.1, "z": 19.2, "y": -0.45, "aimDir": 180, "m": [40, 33, 109], "f": ["#2b2e31", "#808080"]},
   {"type": "wasteBin", "name": "Waste bin", "x": 18.75, "z": 6.4, "y": -0.45, "aimDir": 90, "m": [60, 70, 105], "f": ["#4a5654", "#2f6b3a"], "entity": "calendar.demo_collection"},
   {"type": "parasol", "name": "Parasol", "x": -2.2, "z": 11.8, "y": -0.45, "aimDir": 0, "m": [260, 260, 250], "f": ["#d9d0c0", "#2b2e31"]},
-  {"type": "evCharger", "name": "Car charger", "x": 17.8, "z": 7.21, "y": 0.9, "aimDir": 180, "m": [36, 16, 70], "f": ["#f0f1f2", "#2f3338"], "entity": "sensor.demo_car_charger_power"},
+  {"type": "evCharger", "name": "Car charger", "x": 17.8, "z": 7.21, "y": 0.5, "aimDir": 180, "m": [36, 16, 70], "f": ["#f0f1f2", "#2f3338"], "entity": "sensor.demo_car_charger_power"},
   {"type": "bulletCamera", "name": "Entrance camera", "x": 8.9, "z": 8.26, "y": 2.4, "aimDir": 0, "m": [6.8, 19.2, 8.1], "f": ["#f4f4f2", "#1d1e21"], "entity": "camera.demo_entry"},
   {"type": "robotMower", "name": "Robot mower", "x": -7.2, "z": 9.2, "y": -0.45, "aimDir": 90, "m": [44.5, 63.5, 29], "f": ["#3a3d42", "#f08a2a"], "entity": "lawn_mower.demo_mower"},
   {"type": "yardTrampoline", "name": "Trampoline", "x": -2.0, "z": 17.6, "y": -0.45, "aimDir": 0, "m": [305, 305, 200], "f": ["#808080", "#404040"]},
@@ -351,22 +351,24 @@
   {"type": "weatherStation", "name": "Weather station", "x": -6.9, "z": 0.4, "y": -0.45, "aimDir": 0, "m": [47.5, 11.8, 200], "f": ["#f4f4f2", "#2b2d31"], "entity": "sensor.demo_outdoor_temperature"},
   {"type": "solarRoofPanels", "name": "Solar panels", "x": 2.9, "z": 6.15, "y": 5.44, "aimDir": 0, "m": [540, 370, 254], "f": ["#23262b", "#16202e"]},
   {"type": "solarRoofPanels", "name": "Solar panels", "x": 8.9, "z": 6.15, "y": 5.44, "aimDir": 0, "m": [540, 370, 254], "f": ["#23262b", "#16202e"], "entity": "sensor.demo_solar_power"},
-  {"type": "solarInverter", "name": "Solar inverter", "x": 16.1, "z": 1.21, "y": 1.3, "aimDir": 0, "m": [54.5, 20.5, 46.5], "f": ["#e4e7ea", "#2f3338"]},
-  {"type": "homeBattery", "name": "Home battery", "x": 17.0, "z": 1.19, "y": 0, "aimDir": 0, "m": [67, 15, 96], "f": ["#eef0f1", "#4d5359"], "entity": "sensor.demo_battery_level"},
-  {"type": "breakerPanel", "name": "Electric panel", "x": 15.3, "z": 1.16, "y": 0.9, "aimDir": 0, "m": [36.2, 10.2, 109.2], "f": ["#c3c7ca", "#2b2d30"], "entity": "sensor.demo_grid_power"},
+  {"type": "solarInverter", "name": "Solar inverter", "x": 16.1, "z": 1.21, "y": 0.9, "aimDir": 0, "m": [54.5, 20.5, 46.5], "f": ["#e4e7ea", "#2f3338"]},
+  {"type": "homeBattery", "name": "Home battery", "x": 17.0, "z": 1.19, "y": -0.4, "aimDir": 0, "m": [67, 15, 96], "f": ["#eef0f1", "#4d5359"], "entity": "sensor.demo_battery_level"},
+  {"type": "breakerPanel", "name": "Electric panel", "x": 15.3, "z": 1.16, "y": 0.5, "aimDir": 0, "m": [36.2, 10.2, 109.2], "f": ["#c3c7ca", "#2b2d30"], "entity": "sensor.demo_grid_power"},
   {"type": "barrelSauna", "name": "Sauna", "x": -2.2, "z": -2.6, "y": -0.45, "aimDir": 0, "m": [220, 240, 220], "f": ["#c08d5a", "#5b4330"], "entity": "climate.demo_sauna"},
-  {"type": "exerciseBike", "name": "Exercise bike", "x": 13.2, "z": 3.7, "y": 0, "aimDir": 90, "m": [124, 54, 132], "f": ["#2a2b30", "#9aa0a6"]}
+  {"type": "exerciseBike", "name": "Exercise bike", "x": 13.2, "z": 3.7, "y": -0.4, "aimDir": 90, "m": [124, 54, 132], "f": ["#2a2b30", "#9aa0a6"]},
+  {"type": "deckStairs", "name": "Steps up to the house", "x": 12.58, "z": 1.95, "y": -0.4, "aimDir": 90, "m": [110, 84, 40.0], "f": ["#b9b4aa", "#8f8b84"]}
  ],
  "underlay": [],
  "plot": {"p": [[-8, -5], [21, -5], [21, 20], [-8, 20]], "area_id": "outdoor"},
  "mark": [
   {"id": "drive", "sort": "asphalt", "p": [[12.4, 7.6], [18, 7.6], [18, 20], [12.4, 20]]},
-  {"id": "path", "sort": "tiles", "p": [[7.2, 8.3], [8.4, 8.3], [8.4, 20], [7.2, 20]]},
+  {"id": "path", "sort": "tiles", "p": [[7.2, 10.2], [8.4, 10.2], [8.4, 20], [7.2, 20]]},
   {"id": "bed", "sort": "flowerbed", "p": [[8.8, 8.3], [12.1, 8.3], [12.1, 10.8], [8.8, 10.8]]},
   {"id": "lawn", "sort": "grass", "p": [[-7.9, -4.9], [20.9, -4.9], [20.9, 19.9], [18, 19.9], [18, 7.5], [18.4, 7.5], [18.4, 0.8], [12.2, 0.8], [12.2, -0.2], [-0.2, -0.2], [-0.2, 8.2], [12.4, 8.2], [12.4, 19.9], [-7.9, 19.9]]}
  ],
  "deck": [
-  {"id": "deck", "p": [[-0.2, 8.15], [6.3, 8.15], [6.3, 11.6], [-0.2, 11.6]], "h": 0.3, "railing": "none", "colour": "#8a5f3c"}
+  {"id": "deck", "p": [[-0.2, 8.15], [6.3, 8.15], [6.3, 11.6], [-0.2, 11.6]], "h": 0.3, "railing": "none", "colour": "#8a5f3c"},
+  {"id": "entrance", "p": [[6.9, 8.15], [8.7, 8.15], [8.7, 9.65], [6.9, 9.65]], "h": 0.42, "railing": "none", "colour": "#8a5f3c", "stairs": {"edge": 2, "pos": 0, "width": 1.8}}
  ],
  "lines": [
   {"id": "hedge", "sort": "hedge", "p": [[-7.7, 19.7], [-7.7, -4.7], [20.7, -4.7], [20.7, 19.7]], "h": 1.5},

@@ -14,6 +14,8 @@ Furnish the rooms and the garden from a catalogue of more than 800 shapes, and c
 
 To add a lamp, choose **Add lamp** at the top and search for its maker or model number, or pick the shape that is most alike.
 
+To move a wall lamp to another wall, choose **Design → Move**, then **Lights**, and tap the lamp or choose it in the list. Drag it: it follows the wall, also round a corner, and turns the right way by itself.
+
 For a deck there are two: **Deck light** lies in the boards and shines up, and **Deck edge light** shines out over the grass. Drag the second one near the edge of the deck, or choose **To the nearest wall**, and it goes into place. For the rest of the garden there are **Step light**, **Ground spotlight** and **Bollard light**.
 
 ![The deck in the evening, with lamps in the boards and along the edge](../images/deck-lights.webp)
@@ -158,7 +160,7 @@ Choose **Custom 3D model (.glb) …** when you add or edit an object. The file c
 
 ## Tips
 
-- Put the worktop on the base cabinets and leave the space over the sink clear.
+- Put the worktop on the base cabinets and leave the space over the sink clear. For two bowls side by side there is a double inset sink.
 - Keep all of a staircase under one room on the floor above. Check the opening from above and the landing from below.
 - Potted plants in this list are only decoration. Use the [plant map](../PLANTS.md) for plant care.
 - Moved the wrong thing? **Undo changes** under **Design → File and export** lists the latest changes. Before you restore one, the house shows what moves.

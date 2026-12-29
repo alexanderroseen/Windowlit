@@ -6,6 +6,7 @@ import { WHO_CSS } from "./who-may.js";
 import { saveTheme } from "./style.js";
 import { MODES, SCENE_LOOKS, THEMES, chosen, lookFor, modeLocked, onlyMode, screenMode, setMode } from "./themes.js";
 import { farChoice, setFar } from "./dashboard-card.js";
+import { LAYOUTS, homeLayout, layoutChoice, setLayout } from "./home-layout.js";
 import { ID as HOUSE, choose, control } from "./idle-anywhere.js";
 import * as SCREEN from "./screen-actions.js";
 import { morph } from "./quick-morph.js";
@@ -43,6 +44,7 @@ const note = (s) => `<p class="fnom">${esc(s)}</p>`;
 export function restHtml(h, card) {
   const c = card.config, locked = modeLocked(c), theme = THEMES[lookFor(c)], one = onlyMode(theme), far = card.farOn ? FAR[1][1] : FAR[2][1];
   return `<fieldset><legend>${esc(t(h, "Appearance on this screen"))}</legend><div class="fnval"><label for="mer-mode">${esc(t(h, "Light or dark:"))}</label><select id="mer-mode"${locked ? " disabled" : ""}>${options(h, MODES, locked ? (/^(light|bright|ljust)$/i.test(c.theme) ? "bright" : "isDark") : screenMode())}</select></div>
+    <div class="fnval"><label for="mer-layout">${esc(t(h, "Layout of Home"))}</label><select id="mer-layout">${options(h, [["", "As the rest of the home"], ...LAYOUTS], layoutChoice())}</select></div>${layoutChoice() ? "" : note(t(h, "Now: {a}.", { a: t(h, LAYOUTS.find((x) => x[0] === homeLayout(c))[1]) }))}
     ${locked ? note(t(h, "The theme is locked in the card settings (YAML).")) : ""}${one ? note(`${t(h, theme.name)}: ${t(h, one)}`) : ""}${SCENE_LOOKS.includes(lookFor(c)) ? note(t(h, "If the picture on Home does not follow, an administrator has to update the quick card picture.")) : ""}</fieldset>
     <fieldset><legend>${esc(t(h, "Screensaver"))}</legend>${control(h)}${card.house && !c.far ? note(t(h, "It comes instead of the large text.")) : card.phone ? "" : `<div class="fnval"><label for="mer-far">${esc(t(h, "When nobody is near"))}</label><select id="mer-far"${card.farLocked ? " disabled" : ""}>${options(h, FAR, card.farLocked ? (c.far ? "yes" : "no") : farChoice())}</select></div>
     ${card.farLocked ? note(t(h, "Locked in the card settings (YAML).")) : farChoice() ? "" : note(t(h, "Now: {a}.", { a: t(h, far) }))}`}${card.house && !c.far ? "" : note(t(h, "The state of the home, to be read from three metres. A press shows everything again. Never on a phone."))}
@@ -83,6 +85,7 @@ export class SettingsPage {
     const card = this.card, h = card.hass; let kept, said;
     if (s.id === "mer-mode") { saveTheme(s.value); kept = setMode(s.value); said = t(h, "Theme: {a}.", { a: t(h, MODES.find((x) => x[0] === screenMode())[1]) }); }   // the 3D card remembers it too
     else if (s.id === "mer-far") { kept = setFar(s.value); card.redraw(); said = t(h, "Saved on this screen."); }
+    else if (s.id === "mer-layout") { kept = setLayout(s.value); card.redraw(); said = t(h, "Saved on this screen."); }
     else if (s.id === HOUSE) { kept = choose(s.value); card.redraw(); said = t(h, "Saved on this screen."); }
     else if (s.id === SCREEN.ID) { kept = SCREEN.choose(s.value); s.value = SCREEN.name(); said = t(h, "Saved on this screen."); }
     else return;

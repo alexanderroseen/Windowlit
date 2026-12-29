@@ -7,7 +7,7 @@ import { CSS as DAY_CSS, EnergyCurves, usesHtml, wirePlot } from "./dashboard-en
 import { electricityDay, electricitySource, isUsing, usesNow } from "./system/day.js";
 import { readEnergy } from "./system/energy-view.js";
 import { powerText } from "./system/units.js";
-import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
+import { leftLabel, leftText, shortTime, timeLeftList, timeSources } from "./time-left.js";
 import { hasTime } from "./item-state.js";
 import { planOutOfDrawing } from "./quick-plan.js";
 import { readPlan } from "./planbuild.js";
@@ -86,7 +86,6 @@ export const boxFit = ([x0, z0, x1, z1]) => (x, z) => [(x - x0) / (x1 - x0), (z 
 
 // --- what is shown -------------------------------------------------------------------------------------------------------
 const calm = (w) => (w < 100 ? Math.round(w) : w < 1000 ? Math.round(w / 10) * 10 : Math.round(w / 100) * 100);   // as the signs in 3D: a number that trembles is not a new number
-const shortTime = (h, n) => (n < 60 ? t(h, "{n} min", { n }) : `${Math.floor(n / 60)} h${n % 60 ? " " + t(h, "{n} min", { n: n % 60 }) : ""}`);
 export const houseNow = (h, b) => { const v = b ? readEnergy(h, b) : null, w = v ? v.house.w ?? v.grid.w : null; return { w, gridOnly: !!v && v.house.w == null && v.grid.w != null }; };
 /** Width in px: as the lines in 3D (lineWidth in energy-lines.js, which needs the whole 3D engine; a test keeps them alike). */
 export const lineWidth = (w) => 2 + 5 * Math.sqrt(Math.min(Math.max(w, 0), 3000) / 3000);

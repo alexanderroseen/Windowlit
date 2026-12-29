@@ -50,7 +50,7 @@ test('the ray meets the front of a wall, the nearest one, and nothing beside or 
 function hang(type, over = {}) {
   const t = kit.TYPES[type], u = { type, x: 2, z: 1.5, y: 0, m: t.m.slice(), aimDir: 90, height: t.up, ...over };
   const m = { draft: u, hangBase: () => 0, land() { u.y = u.height / 100; }, hangTo(q, cm, tall) { q.height = Math.max(0, Math.min(240 - tall * 100, cm)); return q.height; } };
-  const f = Object.assign(Object.create(Furnish.prototype), { m, k: { _data: { ceilHeight: 2.4 }, _displayMode: 1, _storey: null, _roomAt: (x, z) => (x > 0 && x < 4 && z > 0 && z < 3 ? { id: 'r', y: 0 } : null) } });
+  const f = Object.assign(Object.create(Furnish.prototype), { m, k: { _data: { ceilHeight: 2.4 }, _displayMode: 1, _storey: null, _pickUp: () => null, _roomAt: (x, z) => (x > 0 && x < 4 && z > 0 && z < 3 ? { id: 'r', y: 0 } : null) } });
   Object.defineProperty(f.k._data, '_innerRWall', { value: WALLS }); f.theRay = (e) => ({ ray: ray([2, 5, 8], e.to) }); return { u, f, d: { q: {}, before: { height: u.height }, hx: 0, hz: 0 } };
 }
 test('a picture goes to the wall under the pointer, with its back to it, and its height follows', () => {
@@ -59,6 +59,10 @@ test('a picture goes to the wall under the pointer, with its back to it, and its
   d.e = { to: [0, 0.9, 1] }; f.alongWall(d); assert.equal(u.aimDir, 90); assert.ok(Math.abs(u.x - deep - 0.002) < 1e-6 && Math.abs(u.z - 1) < 1e-6);
   d.e = { to: [1, 2.35, 0] }; f.alongWall(d); assert.ok(u.height + u.m[2] <= 240, 'not through the ceiling');
   f.heightField = () => {}; d.e = { to: [2, 9, 0] }; assert.equal(f.alongWall(d), false); assert.equal(u.height, d.before.height, 'off the wall it has the height it had');
+});
+test('over a window it waits at the wall it hangs on, and does not go to a wall seen through the glass', () => {
+  const { u, f, d } = hang('wallart'); d.e = { to: [1, 0.9, 0] }; f.alongWall(d); const was = [u.x, u.z, u.height];
+  f.k._pickUp = () => ({ object: { name: 'fonster_lsw' } }); d.e = { to: [0, 0.9, 1] }; assert.equal(f.alongWall(d), true); assert.deepEqual([u.x, u.z, u.height], was);
 });
 test('the back of the outer boards, which is higher than the wall inside, is no wall of the room', () => {
   const { u, f, d } = hang('wallart'); f.heightField = () => {}; Object.defineProperty(f.k._data = { ceilHeight: 2.6 }, '_innerRWall', { value: [...WALLS, { a: [0, -0.27], b: [4, -0.27], n: [0, 1], y1: 0, y2: 3 }] });

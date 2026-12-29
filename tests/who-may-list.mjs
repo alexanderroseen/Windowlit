@@ -22,7 +22,7 @@ export const PANELS = {
   layers: [['screen', 'own', l('data-lager data-grund data-start data-angra')]],
   'idle-anywhere': [['screen', 'own', l('id=wl-saver')]],   // the same control in the 3D card and in More on the dashboard, which a guest does not have
   'screen-actions': [['screen', 'own', l('id=wl-screen')]],   // beside it, in the same two places
-  'dashboard-settings': [['nothing', 'anyone', l('data-back')], ['screen', 'anyone', l('id=mer-mode id=mer-far data-rest')]],   // Settings in More on the dashboard; the colours there are theme-choice
+  'dashboard-settings': [['nothing', 'anyone', l('data-back')], ['screen', 'anyone', l('id=mer-mode id=mer-layout id=mer-far data-rest')]],   // Settings in More on the dashboard; the colours there are theme-choice
   'mode-sheet': [['nothing', 'anyone', l('data-lager')], ['screen', 'own', l('act=up act=downward act=hide act=restore')]],   // the first takes a layer away for now; the rest is Customise Check
 };
 export const EXPLORE = { anyone: l('ga time sun photo plantmap'), admin: l('why place') };
@@ -39,10 +39,10 @@ export const CARDS = {   // Home Assistant lets nobody but an administrator edit
     vila_karl vila_robot vila_ring vila_done vila_since vila_guest vila_windowPane vila_night vila_nightFrom vila_nightTo vila_mangd vila_forst vila_text vila_grannskap vila_omrade vila_kvalitet vila_bild
     vila_rorelse flaggdag_ent norrsken_ent warning_ent camera_ent todo_ent own_ent entry_ent waste_ent robot_ent done_ent since_ent guest_ent kamera_styr bussfarg busstext start look quality aspect chips animera
     weather bus buss_mot persons_not ring lamp_dots room_signs`),
-  'dashboard': l(`groups pages theme look only time dots signs far view3d locks openings persons temperatures media calendars scenes camera guest childGuard_entity doorbell`),
+  'dashboard': l(`groups pages fuse layout theme look only time dots signs far view3d locks openings persons temperatures media calendars scenes camera guest childGuard_entity doorbell`),
 };
 /** Kept in this browser: for this screen, by anyone. */
-export const BROWSER = l(`sg_ak_vy sg_bildlage sg_energy_colour sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt
+export const BROWSER = l(`windowlit-live sg_ak_vy sg_bildlage sg_energy_colour sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt
   sg_hus_look_slow sg_hus_takt_low sg_hus_tema sg_hus_vaxter sg_hus_verktyg_oppen sg_idle_screen sg_koll_oppna sg_larm_sett sg_ljuslage sg_look sg_look_colour sg_look_evening sg_look_measures sg_mina_vanliga sg_monster_dolda sg_mower_fit sg_mower_turn sg_nat_val sg_nat_visa
   sg_paminn sg_panel_dold sg_r3_bredvid sg_r3_tillval sg_redtips sg_rum_senast sg_sk_vy sg_skottat sg_skyltar sg_snabb_namn sg_start_box sg_tips_stangd windowlit-dashboard windowlit-doors-often windowlit-far windowlit-home:
   windowlit-last-move windowlit-saver windowlit-screen windowlit_pages`);
@@ -59,6 +59,6 @@ export const SERVER = {
 export const WORKED_OUT = {
   server: { 'fn/dashboard-settings.js': 'sg_look, from theme-choice.js', 'datasource.js': 'any key that already has a restore point, a move or a lock', 'fn/example-home.js': 'the example, in the page only', 'fn/extension.js': 'sg_utkast__forslag', 'fn/furnish-module.js': 'sg_enheter_pos, sg_lampor_pos, sg_zigbee_pos, sg_nat_pos', 'fn/ground-follow.js': 'what stands outdoors, when the height of the house is changed: sg_foremal, sg_lampor_pos, sg_utelampor_pos, sg_enheter_pos, sg_nat_pos, sg_kameror', 'fn/multi-house.js': 'every key of a house, sg_hus_lista, sg_aterstallning',
     'fn/plan-furniture.js': 'sg_foremal', 'fn/quick-auto.js': 'the pictures of the quick card, per house', 'twin.js': 'every key in the twin file', 'windowlit-card.js': 'the names and the link of a thing' },
-  browser: { 'fn/away.js': 'when the home was last looked at', 'fn/dashboard-doorbell.js': 'which ring has been seen', 'fn/motion.js': 'sg_skelett, sg_vaknat, sg_first_lights', 'fn/night-mode.js': 'sg_time_of_day, sg_only_function', 'fn/quick-auto.js': 'which pictures are made',
+  browser: { 'fn/away.js': 'when the home was last looked at', 'fn/dashboard-doorbell.js': 'which ring has been seen', 'fn/home-layout.js': 'windowlit-layout, windowlit-cards', 'fn/motion.js': 'sg_skelett, sg_vaknat, sg_first_lights', 'fn/night-mode.js': 'sg_time_of_day, sg_only_function', 'fn/quick-auto.js': 'which pictures are made',
     'fn/glass-backdrop.js': 'sg_glass, sg_glass_photo', 'fn/touch-camera.js': 'sg_fingertips, sg_viewbuttons', 'functions.js': 'the helper behind ls.set' },
 };

@@ -6,10 +6,10 @@
 
 
 import { moveMarker, keyDelay } from "./move-mark.js";
-import { moveList } from "./move-list.js";
+import { moveList, lampThings } from "./move-list.js";
 import { t as tr, say } from "./lang.js";
 import { THREE } from "../overview.js";
-import { FM_ID, canBeMoved, furnitureMeasure, normLayer } from "./kit.js";
+import { FM_ID, canBeMoved, furnitureMeasure, furnitureOf, normLayer } from "./kit.js";
 import { roomAt } from "./room-at.js";
 const FM = (k) => k._fn && k._fn.activeOnes && k._fn.activeOnes.get("items");
 const SORTER = [
@@ -249,7 +249,7 @@ export function moveModeInit(card, rotation) {
     var_ = !!nameLabel;
     screenReader(nameLabel);
     mark.show({ furnishings: active(SORTER[0]), plants: active(SORTER[2]) });
-    roomRow(); labels.sync(); picks.sync();
+    roomRow(); labels.sync(); picks.sync(); lampHook();
   }
 
 
@@ -341,6 +341,31 @@ export function moveModeInit(card, rotation) {
   }
 
 
+  /** A lamp that is a thing in the house: the furniture tools take over with the lamp opened, so that it follows the walls and can be undone. */
+  function lampThing(name) {
+    const L = (lampThings(card).find(([, l]) => l.nameLabel === name) || [])[1]; if (!L) return false;
+    if (!furnitureRelease()) return true;
+    const open = () => {
+      const m = FM(card); if (!m || !m.turnedOn) return false;
+      const to = L.out ? 0 : 1; if (card._displayMode !== to) card._assignDisplayMode(to, !card._withoutMotion());   // a lamp outside would hang in the air over lowered walls
+      if (m.layer()[name]) m.openUp(name); else m.moveOwn(furnitureOf(card._data, name));
+      const c = card._canvas, at = card._handDisplay(L.c0); if (!at || at[0] < 24 || at[1] < 24 || at[0] > c.clientWidth - 24 || at[1] > c.clientHeight - 24) card._flyTo(L.c0.x, L.c0.z, 8);
+      return true;
+    };
+    if (open()) return true;
+    const mine = gen + 1; let n = 0; const wait = () => { if (mine === gen && !open() && ++n < 40) setTimeout(wait, 100); };   // the catalogue may have to be read first
+    choose(SORTER[0], wait); return true;
+  }
+  /** Under Lights a tap on such a lamp opens it. Anything else goes on as usual. */
+  const lampPress = (e) => {
+    const all = lampThings(card), hit = card._pickUp(e), on = hit && all.find(([, L]) => L.nameLabel === hit.object.name), ent = on ? null : card._pickUpEntity(e, { light: true }), one = on || (ent && all.find(([x]) => x === ent));
+    return !!one && !card._isHidden("lamp", one[0]) && lampThing(one[1].nameLabel);
+  };
+  function lampHook() {
+    const on = !!card._lampMove && !card._moveAll;
+    if (on && !card._pressHook) card._pressHook = lampPress; else if (!on && card._pressHook === lampPress) card._pressHook = null;
+  }
+
   async function startUp(id, ent) {
     if (!card.isAdmin() || !card._mode) return false;
     const s = SORTER.find((x) => x.id === id);
@@ -349,12 +374,15 @@ export function moveModeInit(card, rotation) {
     if (ok === false) return false;
     if (!available(s)) return false;
     choose(s, () => {
-      if (ent && s.id === "lamps" && card._showLamp) setTimeout(() => card._showLamp(ent), 60);
+      if (ent && s.id === "lamps" && card._showLamp) setTimeout(() => {
+        const own = !(card._lampM && card._lampM.has(ent)) && lampThings(card).find(([e]) => e === ent);
+        if (own) lampThing(own[1].nameLabel); else card._showLamp(ent);
+      }, 60);
       if (ent && s.id === "symboler" && card._showEnt) setTimeout(() => card._showEnt(ent), 60);
     });
     return true;
   }
-  card._move = { startUp, furnitureRelease, done: () => card._mode && card._mode.closeAll(), finish, sorter: () => SORTER.filter(available).map((s) => s.id) };
+  card._move = { startUp, lampThing, furnitureRelease, done: () => card._mode && card._mode.closeAll(), finish, sorter: () => SORTER.filter(available).map((s) => s.id) };
 
   button.addEventListener("click", () => {
     const turnedOn = button.getAttribute("aria-expanded") !== "true";

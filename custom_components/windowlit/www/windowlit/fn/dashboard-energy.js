@@ -4,8 +4,10 @@ import { DASHBOARD_ROWS, INSET, nextArrow } from "./row-layout.js";
 // The numbers come from electricityNow() in system/day.js. The 3D card's Energy shows the same markup (EnergyCurves), so the two never say different things.
 //   usage and price are two drawings below each other, never two scales in one. What is worked out from the price is said to be "about".
 //   Read without colour: today is filled, yesterday is a line across, the hour that is going on is striped, and a missing hour is a cross.
-import { electricityNow, isUsing, priceUnit, usesNow } from "./system/day.js";
+import { irrigation, litres, usualWater } from "./water-day.js";
+import { flow, found, hoursOf, twoMonths, electricityNow, isUsing, priceUnit, usesNow } from "./system/day.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
+import { fuseOf, phasesNow } from "./system/phases.js";
 import { boundParts, normSystem, okS, visible } from "./system/contract.js";
 import { powerText, watt } from "./system/units.js";
 import { cheapestLeft, payable, typed } from "./system/contract-price.js";
@@ -47,6 +49,7 @@ export const CSS = `
   .eln .scroll{overflow-x:auto}.eln table{border-collapse:collapse;width:100%}.eln th,.eln td{padding:6px 12px 6px 0;text-align:right;font-weight:400;border-top:1px solid var(--e-line);white-space:nowrap}.eln th:first-child{text-align:left}.eln thead th{border:0;color:var(--e-dim);font-size:.9375rem}.eln tr[aria-current] th,.eln tr[aria-current] td{font-weight:600}
   .eln .say{margin-top:4px;font-size:1.125rem}.eln .ev+.ev{margin-top:12px;padding-top:4px;border-top:1px solid var(--e-line)}.eln .evf{display:grid;gap:12px;justify-items:start}.eln .evf .pick{display:flex;flex-wrap:wrap;gap:8px}.eln .evf .btn.chip{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;margin:0}.eln .evf .btn .sg-i{width:18px;height:18px}.eln .evf .btn[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;font-weight:600}
   .eln .evf label{display:grid;gap:4px;width:100%;max-width:22rem}.eln .evf label span{font-size:.9375rem;color:var(--e-dim)}.eln .evf input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--e-edge);border-radius:12px;background:transparent;color:inherit;font:inherit;color-scheme:inherit}.eln .evf input:focus-visible{outline:3px solid var(--e-focus);outline-offset:2px}.eln .evf input[aria-invalid=true]{border-width:2px}.eln .evf [role=alert]:empty{display:none}
+  .eln .cmp.fas div .br{border-radius:0 4px 4px 0;background:var(--e-pick)}.eln .cmp.fas div .br i{background:var(--e-ink);border:0;max-width:100%}.eln .warn{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:500}.eln .warn .sg-i{flex:none;color:var(--d-alert,currentColor)}
   @container (max-width:19rem){.eln .hrs span:nth-child(even){display:none}.eln .cmp{grid-template-columns:minmax(0,1fr) max-content}.eln .cmp .br{grid-column:1/-1;grid-row:auto;order:0}.eln .cmp div{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;margin-bottom:6px}}
   @media (forced-colors:active){.eln .cols b,.eln .cmp .br i,.eln .key .a{background:CanvasText;forced-color-adjust:none}}
 `;
@@ -178,11 +181,46 @@ export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
 const OF = { water: { name: "Water", today: "Water today", hours: "Water hour by hour", none: "The water meter has no history yet.", silent: "The water meter is not responding." }, gas: { name: "Gas", today: "Gas today", hours: "Gas hour by hour", none: "The gas meter has no history yet.", silent: "The gas meter is not responding." } };
 /** Since when a meter has been silent: the time today, else the day. */
 const sinceWhen = (h, at) => { const d = Date.parse(at || ""); return Number.isFinite(d) ? " " + t(h, "since {k}", { k: sameDay(d, Date.now(), zoneOf(h)) ? hhmm(h, d) : date(h, d) }) : ""; };
+// Use the existing Energy dashboard sources and cached hourly changes. Never infer a meter by name.
+async function waterReference(h,meters,now) {
+  const water=meters.filter(m=>m.role==="water");
+  if(water.length!==1) return;
+  const m=water[0],d=m.day,z=zoneOf(h);
+  if(d.state!=="ok"||d.stale||m.silent.length||!["gal","L"].includes(d.unit)) return;
+  const ids=(await found(h,now))?.parts?.find(p=>p.role==="water")?.itemList;
+  if(!ids?.length) return;
+  const history=await twoMonths(h,ids,["change"],{volume:d.unit},now,z);
+  if(history.error||history.stale) return;
+  const prior=Array.from({length:14},(_,i)=>hoursOf(now,-i-1,z));
+  const values=flow("water",ids,history,prior.flat(),now,z);
+  let index=0;
+  m.usual=usualWater(d.hours,prior.map(day=>day.map(hour=>({...hour,v:values[index++]}))),d.unit,now);
+}
+
+export function irrigationHtml(h,now) {
+  const zones=irrigation(h.states,now);
+  if(!zones.length) return "";
+  const rows=zones.map(q=>{
+    const parts=[t(h,q.running?"Running":q.closed?"Closed":"Valve status unknown")];
+    if(q.pause) parts.push(t(h,"Rain pause"));
+    if(q.elapsed!=null) parts.push(t(h,"Calculated time running: {n} min",{n:Math.floor(q.elapsed/60)}));
+    if(q.running) parts.push(q.remaining==null?t(h,"Time left unknown"):t(h,q.estimated?"Estimated time left: {n} min":"Time left: {n} min",{n:Math.ceil(q.remaining/60)}));
+    if(q.guessed) parts.push(t(h,"Zone guessed from the name"));
+    return `<li><b>${esc(q.name)}</b> · ${esc(parts.join(" · "))}</li>`;
+  });
+  return `<section class="card eln"><h2>${esc(t(h,"Irrigation"))}</h2><ul style="overflow-wrap:anywhere">${rows.join("")}</ul></section>`;
+}
+
 /** Water or gas today, drawn as the electricity. m: from metersNow() */
 export function meterDayHtml(h, m, { at = null, open = false } = {}) {
   const d = begun(m.day), w = OF[m.role], i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => amount(h, v, d.unit), notes = [];
   const silent = m.silent.length ? t(h, w.silent).replace(/\.$/, "") + sinceWhen(h, m.silent.map((x) => x.since).filter(Boolean).sort()[0]) + ". " + t(h, "Hours without a value are not counted.") : "";
   if (d.state !== "ok") { const [a, b] = d.state === "nodata" ? [w.none, "The first hour is shown when it has passed."] : ["The history could not be fetched.", "Try again in a while."]; return `<h2>${esc(t(h, w.today))}</h2><p><b>${esc(t(h, a))}</b></p><p class="dim">${esc(silent || t(h, b))}</p>`; }
+  if (m.role==="water") {
+    const total=litres(m.day.total,d.unit);
+    if(total!==null && (d.unit!=="L" || total>=1000)) notes.push(t(h,"Calculated volume: {n} L",{n:num(h,total)}));
+    if(m.usual) notes.push(t(h,"Calculated through the last full hour: {a} L today, usually {b} L (median of {n} days).",{a:num(h,m.usual.current),b:num(h,m.usual.usual),n:m.usual.days}));
+  }
   if (silent) notes.push(silent); if (d.stale) notes.push(t(h, "The latest values could not be fetched. This is what was known before."));
   if (d.missing) notes.push(t(h, d.missing === 1 ? "1 hour today has no value." : "{n} hours today have no value.", { n: d.missing })); if (d.cost != null || (m.month && m.month.cost)) notes.push(t(h, "The cost is counted by Home Assistant from the price in the Energy dashboard."));
   return `<h2>${esc(t(h, w.today))}</h2><p class="sum"><b>${esc(d.total == null ? t(h, "no value") : K(d.total))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p>${sinceLine(h, d, K)}
@@ -340,6 +378,12 @@ export function usesHtml(h, b, power, lost = 0) {
   const say = !all.length ? t(h, "No appliance measures its power.") : !on.length ? t(h, "No measured appliance uses more than 5 W.") : "";
   return `<h2>${esc(t(h, "Uses the most right now"))}</h2>${house.w != null ? `<p class="sum"><b>${esc(powerText(Math.abs(house.w)))}</b><span class="dim">${esc(t(h, house.w < 0 ? "sold to the grid" : house.gridOnly ? "bought from the grid" : "in the whole home"))}</span></p>` : ""}${energyRows(h, readEnergy(h, b), { power: powerText, number: (v, d) => num(h, v, d) }).filter((x) => /^(sun|battery)$/.test(x.key) || (x.key === "grid" && !house.gridOnly)).map((x) => `<p class="dim">${esc(x.text)}</p>`).join("")}${say ? `<p class="dim">${esc(say)}</p>` : `<ul class="use">${on.slice(0, MOST).map((x) => `<li><button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="n">${esc(x.nameLabel)}</span> <span class="v">${esc([powerText(x.w), share(x)].filter(Boolean).join(", "))}</span>${nextArrow()}</button></li>`).join("")}</ul>`}`;
 }
+/** The current in each phase against the main fuse. "" when the meter does not tell the phases apart. */
+export function phasesHtml(h, b, power, fuse) {
+  const p = (b && b.parts) || {}, v = phasesNow(h, [power, ...["total", "house", "gridIn"].flatMap((r) => (p[r] || []).map((x) => x.id))], fuse); if (!v) return "";
+  const amp = (a) => num(h, a, 1) + "\u00a0A", pct = (x) => num(h, x, 0) + "\u00a0%", m = v.most, say = { near: "{p} is close to what the main fuse is made for", over: "{p} takes more than the main fuse is made for" }[v.level];
+  return `<section class="card eln"><h2>${esc(t(h, "Current per phase"))}</h2>${say ? `<p class="warn">${icon("warning")}<span>${esc(t(h, say, { p: m.name }))}</span></p>` : ""}<dl class="cmp fas">${v.list.map((x) => `<div><dt>${x.name}</dt>${fuse ? `<dd class="br" aria-hidden="true">${x.a === null ? "" : `<i style="width:${Math.min(100, x.share).toFixed(1)}%"></i>`}</dd>` : '<dd class="br" aria-hidden="true" style="background:none"></dd>'}<dd>${x.a === null ? esc(t(h, "not responding")) : esc(amp(x.a) + (fuse ? `, ${pct(x.share)}` : ""))}</dd></div>`).join("")}</dl><p class="note">${esc(fuse ? t(h, "The main fuse is {a}.", { a: num(h, fuse) + "\u00a0A" }) : t(h, "Choose the main fuse in the settings of the card to see how much is left."))}</p></section>`;
+}
 /** The home's own sensor for the month's cost, when the settings name one: it may count fees that the price does not have. */
 function ownCost(h, e) {
   const s = e && h.states[e], v = s ? Number(s.state) : NaN; if (!s || s.state === "" || !Number.isFinite(v)) return "";
@@ -365,6 +409,7 @@ export class EnergyPage {
   askMeters(h) {
     const now = Date.now(); if (this.reads || now - (this.metersAt || 0) < REFRESH) return; this.reads = true; this.metersAt = now;
     import("./system/meters.js").then((m) => m.metersNow(h, { now })).then((l) => {
+      waterReference(h,l,now).then(()=>{ if(this.open && this.meters===l && l.some(m=>m.usual)) this.card.redraw(); }).catch(()=>{ /* The comparison is optional. */ });
       const was = this.curves.more; this.meters = l; this.curves.more = Object.fromEntries(l.map((m) => { const o = was[m.key] || { at: null, open: false }, same = !o.hours || o.hours.length === m.day.hours.length; return [m.key, { hours: m.day.hours, index: m.day.index, at: same ? o.at : null, open: o.open }]; }));
     }, (e) => console.error("windowlit: water and gas", e)).then(() => { this.reads = false; if (this.open) this.card.redraw(); });
   }
@@ -385,7 +430,7 @@ export class EnergyPage {
     if (!lost) this.askMeters(h);
     const more = this.meters || [], title = more.length ? listCard(h, ["Electricity", ...new Set(more.map((m) => OF[m.role].name))].map((n, i) => (i && !/^de/.test(loc(h)) ? t(h, n).toLocaleLowerCase(loc(h)) : t(h, n))), 3) : t(h, "Electricity");
     const x = this.curves.x, told = lost ? t(h, "No connection since {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
-    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${car ? `<section class="card eln">${car}</section>` : ""}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
+    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
     if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
   }
 }

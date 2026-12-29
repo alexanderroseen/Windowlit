@@ -30,7 +30,7 @@ const WAY = { up: 0, top: 0, n: 0, north: 0, upwards: 0, right: 90, e: 90, east:
 const SIDE = ["up", "right", "down", "left"];
 
 const SEAT = /^(chair|barstool|officechair|gamingChair|ladderBackChair|curvedBackChair|growingHighChair|slattedBench|stepStool)$|pouffe$/i, TABLE = /table|desk|island|counter|bureau/i;
-const IN_OTHERS = /^(loftBed|insetSink|faucet|showerScreen)$/, CORNER = /^(corner(Sofa|Desk)|chaiseSofa)(Left|Right)?$/;
+const IN_OTHERS = /^(loftBed|insetSink|doubleInsetSink|faucet|showerScreen)$/, CORNER = /^(corner(Sofa|Desk)|chaiseSofa)(Left|Right)?$/;
 const LEANS = new Set(["sofas", "beds", "wardrobes", "shelving", "kitchenUnits", "appliances", "basins"]);   // shelves where the back is to the wall
 const FRONTLESS = /^(coffeeTable|sidetable|diningTable|pouffe|plantItem|kitchenIsland|shower|.*(rug|Rug|Table|Pouffe|Plant|Mat))$/;
 const hasFront = (type, t) => t.turn !== "free" && !FRONTLESS.test(type) && t.shelf !== "pottedPlants" && t.shelf !== "ceilingLamps";

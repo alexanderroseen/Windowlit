@@ -39,7 +39,7 @@ const MODES_CSS = `
   .hem{display:inline-flex;align-items:center;gap:6px;padding:0 12px}.hem svg{display:block}
   .topp .io{border-radius:var(--sg-r-stor);display:inline-flex;align-items:center;gap:8px}
   .topp .io svg{width:20px;height:20px;fill:currentColor}
-  .smal .topp>.rad{flex-wrap:nowrap}.smal .topp .v2d{flex:none;justify-content:center}.smal .topp .io:is(.lgh,.tight){width:44px;padding:0;justify-content:center}.smal .topp .io:is(.lgh,.tight) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} 
+  .smal .topp>.rad{flex-wrap:nowrap}.smal .topp .v2d{flex:none;justify-content:center}.smal .topp .io{padding-inline:12px}.smal .topp .io:is(.lgh,.tight){width:44px;padding:0;justify-content:center}.smal .topp .io:is(.lgh,.tight) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} 
   @media (max-width:379px){.kort.smal>.ram>.hoger{gap:4px}}
   .chips.rum{flex-wrap:wrap;overflow-x:visible}
   .chips.rum .chip.ov{display:none}

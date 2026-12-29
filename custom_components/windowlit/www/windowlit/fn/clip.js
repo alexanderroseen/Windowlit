@@ -6,6 +6,36 @@ import { shortDate, t as tr } from "./lang.js";
 import { dateHere, isoDay } from "./home-date.js";
 import { homeTime, hourIn, minutesIn, sameDay } from "./night-hours.js";
 
+import { stopMedia } from "./private-view.js";
+
+export function clipsAllowed(k,c) {
+  return !!(c && k.isAdmin() && canSe(k, c));
+}
+
+async function dayFor(k,c,t,h) {
+  const [{bounds,cameraDay},{retrieveHistoryLog,entry}]=await Promise.all([import("./camera-day.js"),import("./time.js")]);
+  if(!clipsAllowed(k,c)) return null;
+  const now=Date.now(), {start,end}=bounds(t,zone(h),now);
+  if(end<=start) return null;
+  const sensors=Object.entries(c.sensors||{}).filter(([,id])=>k.profileAllows(id));
+  const history=await retrieveHistoryLog(h,[c.image,...sensors.map(([,id])=>id)],start,end,false).catch(()=>null);
+  const rows=id=>(history?.[id]||[]).map(entry);
+  return recordings=>cameraDay({at:t,zone:zone(h),now,recordings,availability:rows(c.image),
+    sensors:Object.fromEntries(sensors.map(([type,id])=>[type,rows(id)]))});
+}
+export function cameraDayHtml(h,day) {
+  if(!day) return "";
+  const time=new Intl.DateTimeFormat(h.language||"en",{timeZone:zone(h)||undefined,hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"});
+  const names={offline:"Camera not responding",unrecorded:"No recording",unknown:"Coverage unknown"};
+  const rows=[...day.gaps,...day.events].sort((a,b)=>a.start-b.start);
+  const items=rows.map(q=>{
+    const label=q.reason?tr(h,names[q.reason]):[tr(h,"Event"),...q.types.map(s=>tr(h,s))].join(" · ");
+    return `<li><b>${esc(label)}</b> ${esc(time.format(q.start))}–${esc(time.format(q.end))}</li>`;
+  });
+  return `<p>${esc(tr(h,"Events and gaps can overlap. A sensor event does not guarantee a recording."))}</p>
+    <ol style="overflow-wrap:anywhere">${items.join("")}</ol>`;
+}
+
 const ROTATION = "media-source://reolink";
 const TYPES = { motion: "motion", person: "person", people: "person", vehicle: "vehicle", animal: "animal", pet: "animal", "dog cat": "animal", visitor: "visitor", doorbell: "visitor", package: "package" };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
@@ -16,10 +46,11 @@ const number = (h, s) => homeTime(h, `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slic
 export function cameraStamp(h, t) { const m = minutesIn(t, zone(h)), two = (n) => String(n).padStart(2, "0"); return isoDay(t, zone(h)).replace(/-/g, "") + two(Math.floor(m / 60)) + two(m % 60) + two(new Date(t).getSeconds()); }
 const leaf = (h, id) => h.callWS({ type: "media_source/browse_media", media_content_id: id }).then((r) => (r && r.children) || []);
 
-let cctvCache = null;
+const cctvCache = new WeakMap();
 async function camerasIMedia(h) {
-  if (!cctvCache) cctvCache = leaf(h, ROTATION).then((c) => Object.fromEntries(c.map((x) => [norm(x.title), x.media_content_id]))).catch((e) => { cctvCache = null; throw e; });
-  return cctvCache;
+  const key=h.connection||h;
+  if (!cctvCache.has(key)) cctvCache.set(key,leaf(h,ROTATION).then(c=>Object.fromEntries(c.map(x=>[norm(x.title),x.media_content_id]))).catch(e=>{cctvCache.delete(key);throw e;}));
+  return cctvCache.get(key);
 }
 
 function types(title) {
@@ -37,14 +68,14 @@ async function todaysMow(h, cam, t) {
     .filter((x) => Number.isFinite(x.start)).sort((a, b) => a.start - b.start);
 }
 
-export async function mowAt(h, cctv, t, count = 4) {
+export async function mowAt(h, cctv, t, count = 4, includeDay = false) {
   const m = await camerasIMedia(h), cam = m[norm(cctv.nameLabel)] || m[norm(cctv.id)];
   if (!cam) return { missing: true };
   let itemList = await todaysMow(h, cam, t);
   if (hourIn(t, zone(h)) < 1) itemList = (await todaysMow(h, cam, t - 3600e3).catch(() => [])).concat(itemList);
   const covered = itemList.find((x) => x.start - 5e3 <= t && t <= x.end + 30e3) || null;
   const near = itemList.filter((x) => x !== covered).sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t)).slice(0, count - (covered ? 1 : 0));
-  return { covered, mow: (covered ? [covered] : []).concat(near).sort((a, b) => a.start - b.start), theDay: itemList.length };
+  return { covered, mow: (covered ? [covered] : []).concat(near).sort((a, b) => a.start - b.start), theDay: itemList.length, ...(includeDay ? {recordings:itemList} : {}) };
 }
 export const link = (h, id) => h.callWS({ type: "media_source/resolve_media", media_content_id: id, expires: 3600 }).then((r) => r.url);
 
@@ -87,41 +118,55 @@ export function jumpTo(v, seconds) {
 export class Clips {
   constructor(k, draw, say) { this.k = k; this.draw = draw; this.say = say; this.nr = 0; this.v = null; this.el = null; }
   get id() { return this.v && this.v.id; }
-  clear() { this.nr++; this.v = null; this.el = null; }
+  clear() { clearInterval(this.guard); stopMedia(this.el); this.pending = this.sourceCamera = null; this.nr++; this.v = null; this.el = null; }
+  check() {
+    if (!this.pending || clipsAllowed(this.k, this.pending)) return;
+    this.clear();
+    if (this.k._clipSheet === this) {
+      this.k._clipSheet = null;
+      if (this.k._sheet?.v?.id === "clip") this.k._sheet.close({ silent: true });
+    } else this.draw();
+  }
   when(ms) { const d = new Date(ms); return (sameDay(d, Date.now()) ? "" : `${shortDate(null, +d)} `) + kl(d); }
 
   async find(c, t) {
     this.clear();
+    if (!clipsAllowed(this.k,c)) return;
+    this.pending = c;
+    this.guard = setInterval(() => this.check(), 1000);
+    this.guard.unref?.();
     const nr = this.nr, h = this.k._hassLive || this.k._hass, name = c.nameLabel;
     this.v = { id: c.id, t, loading: true }; this.draw();
     try {
-      const r = await mowAt(h, c, t); if (nr !== this.nr) return;
+      const r = await mowAt(h, c, t, 4, true); if (nr !== this.nr || !clipsAllowed(this.k,c)) return;
       this.v = { id: c.id, t, mow: [], ...r };
       this.say(r.missing ? tr(h, "{name} has no recordings in Home Assistant.", { name }) : r.mow.length === 1 ? tr(h, "One clip from {name}.", { name }) : r.mow.length ? tr(h, "{n} clips from {name}.", { n: r.mow.length, name }) : tr(h, "No clips from {name} that day.", { name }));
       if (r.covered) return this.play(c, r.mow.indexOf(r.covered));
     } catch (e) {
-      if (nr !== this.nr) return;
+      if (nr !== this.nr || !clipsAllowed(this.k,c)) return;
       this.v = { id: c.id, t, error: h && h.demo ? tr(h, "No clips in test mode.") : tr(h, "Could not fetch the clips from Home Assistant. Try again.") }; this.say(this.v.error);
     }
     this.draw();
   }
 
   async play(c, i) {
+    if(!clipsAllowed(this.k,c) || this.id!==c.id) return;
     const K = this.v, x = K && K.mow && K.mow[i], h = this.k._hassLive || this.k._hass; if (!x) return;
-    const nr = ++this.nr; this.el = null;
+    const nr = ++this.nr; stopMedia(this.el); this.el = null;
     if (K.playing === i) { K.playing = null; this.draw(); return this.say(tr(h, "The clip is closed.")); }
     K.playing = i; this.draw();
     const v = { name: c.nameLabel, time: this.when(x.start) };
     try {
-      const url = await link(h, x.id); if (nr !== this.nr) return;
-      const el = await player(h, url, tr(h, "Clip from {name} {time}", v), c.image); if (nr !== this.nr) return;
+      const url = await link(h, x.id); if (nr !== this.nr || !clipsAllowed(this.k,c)) return;
+      const el = await player(h, url, tr(h, "Clip from {name} {time}", v), c.image); if (nr !== this.nr || !clipsAllowed(this.k,c)) return stopMedia(el);
       this.el = el; this.from = x === K.covered ? (K.t - x.start) / 1000 - 3 : 0;
       this.say(tr(h, "Playing the clip from {name} {time}.", v));
-    } catch (e) { if (nr !== this.nr) return; K.playing = null; this.say(tr(h, "Could not play the clip. Try again.")); }
+    } catch (e) { if (nr !== this.nr || !clipsAllowed(this.k,c)) return; K.playing = null; this.say(tr(h, "Could not play the clip. Try again.")); }
     this.draw();
   }
 
   html(c) {
+    if(!this.v || this.id!==c.id || !clipsAllowed(this.k,c)) return "";
     const K = this.v, h = this.k._hass, name = c.nameLabel, time = this.when(K.t), p = (s, v) => `<p class="ovs">${esc(tr(h, s, v))}</p>`;
     let inner;
     if (K.loading) inner = `<p class="ovs" aria-busy="true">${esc(tr(h, "Looking for clips from {name} around {time} …", { name, time }))}</p>`;
@@ -134,11 +179,39 @@ export class Clips {
         return `<button type="button" data-act="klippspela" data-id="${esc(c.id)}" data-nr="${i}" aria-pressed="${K.playing === i}">${esc(txt)}</button>`;
       }).join("") + `</span>` + (K.playing != null ? `<div class="ovklippspel"></div>` : "") + p("From the camera's memory card, in low resolution. Not saved anywhere else.");
     }
-    return `<div class="ovklipp" role="group" aria-label="${esc(tr(h, "Clips from {name}", { name }))}">${inner}</div>`;
+    return `<div class="ovklipp" role="group" aria-label="${esc(tr(h, "Clips from {name}", { name }))}">${inner}${K.loading ? "" : this.dayPanel(c,h,K)}</div>`;
+  }
+
+  dayPanel(c,h,K) {
+    this.sourceCamera=c;
+    return `<details class="camera-day"${K.expanded?" open":""}><summary style="min-height:44px;cursor:pointer">${esc(tr(h,"Camera day"))}</summary><div role="status">${cameraDayHtml(h,K.day)}</div></details>`;
+  }
+
+  // Opening a clip should only browse and resolve media. Ask for state history on expansion.
+  wireDay(panel) {
+    const K=this.v,c=this.sourceCamera;
+    if(!panel || !K || !c || K.id!==c.id) return;
+    const show=async()=>{
+      if(this.v!==K || !clipsAllowed(this.k,c)) return;
+      K.expanded=panel.open;
+      if(!panel.open || K.day) return;
+      const h=this.k._hassLive||this.k._hass, slot=panel.lastElementChild;
+      slot.setAttribute("aria-busy","true");
+      slot.textContent=tr(h,"Loading …");
+      K.request??=dayFor(this.k,c,K.t,h).catch(()=>null);
+      const make=await K.request;
+      if(this.v!==K || !clipsAllowed(this.k,c)) return;
+      K.day=make?.(K.recordings??null);
+      slot.innerHTML=K.day ? cameraDayHtml(h,K.day) : esc(tr(h,"Coverage unknown"));
+      slot.removeAttribute("aria-busy");
+    };
+    panel.ontoggle=show;
+    if(panel.open) show();
   }
 
   /** The player is moved into the freshly drawn list, so that a redraw does not start it again. */
   place(root) {
+    this.wireDay(root?.querySelector(".camera-day"));
     const spot = root && root.querySelector(".ovklippspel"), el = this.el; if (!spot || !el) return;
     spot.append(el);
     const from = this.from; this.from = 0; if (!(from > 0)) return;
@@ -149,7 +222,7 @@ export class Clips {
 
 /** Time travel: a press on a camera event opens the clip from that moment in the sheet. Administrators only, as in Cameras. */
 export async function openClip(k, id, t) {
-  const c = camera(k, id), sheet = k._sheet; if (!c || !sheet || !k.isAdmin() || !canSe(k, c)) return false;
+  const c = camera(k, id), sheet = k._sheet; if (!c || !sheet || !clipsAllowed(k,c)) return false;
   let el = null;
   const draw = () => {
     if (!el) return;
@@ -158,12 +231,14 @@ export async function openClip(k, id, t) {
     if (nr != null) { const b = el.querySelector(`[data-nr="${nr}"]`); if (b) b.focus({ preventScroll: true }); }
   };
   const clips = new Clips(k, draw, (text) => { if (el) sheet.status(text); });
+  clips.pending = c;
   clips.v = { id, t, loading: true };
   const last = k._clipSheet; if (last) last.clear();
   k._clipSheet = clips;
   const open = await sheet.openUp({ id: "clip", title: c.nameLabel, close: () => { clips.clear(); el = null; if (k._clipSheet === clips) k._clipSheet = null; },
-    draw: (inner) => { inner.innerHTML = `<div class="sgkam"></div>`; el = inner.firstElementChild; el.onclick = (e) => { const b = e.target.closest("button[data-nr]"); if (b) clips.play(c, Number(b.dataset.nr)); }; draw(); } });
-  if (!open || k._clipSheet !== clips) return false;
+    draw: (inner) => { if (k._clipSheet !== clips || !clipsAllowed(k,c)) { if (sheet.v?.id === "clip") sheet.close({ silent: true }); return; } inner.innerHTML = `<div class="sgkam"></div>`; el = inner.firstElementChild; el.onclick = (e) => { const b = e.target.closest("button[data-nr]"); if (b) clips.play(c, Number(b.dataset.nr)); }; draw(); } });
+  clips.check();
+  if (!open || k._clipSheet !== clips || !clipsAllowed(k,c)) return false;
   await clips.find(c, t);
   return true;
 }

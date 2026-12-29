@@ -102,7 +102,7 @@ test('a string with close lights gets as few as it can have, and says so', async
 });
 test('a door is gone round on three sides and a window on four, on the outside of the wall, on every floor', async () => {
   const d = await home('show-home'), at = (p) => E.around(d, 'opening', p)[0], low = (l) => Math.min(...l.map((p) => p[1]));
-  const down = at([12, 1, 4]), up = at([12, 5, 4]), gate = at([16, 1, 3]); assert.equal(down.length, 5); assert.ok(shut(down)); near(low(up) - low(down), 2.8, 0.01); assert.deepEqual(gate.length, 4); near(low(gate), 0, 0.01); assert.equal(shut(gate), false);
+  const down = at([12, 1, 4]), up = at([12, 5, 4]), gate = at([16, 1, 3]); assert.equal(down.length, 5); assert.ok(shut(down)); near(low(up) - low(down), 2.8, 0.01); assert.deepEqual(gate.length, 4); near(low(gate), -0.4, 0.01, 'the garage floor'); assert.equal(shut(gate), false);
   for (const l of [down, up, gate]) assert.ok(l.every((p) => Math.abs(p[2] - l[0][2]) < 0.01)); near(down[0][2], 3.58, 0.02);
   const { k, assigned } = card(d, { d: [[[16, 1, 3], [16, 1, 4]]], cc: 0.1, s: 0, f: 'own' }); k._slingClick('round', 'opening'); assert.equal(assigned[0].f, 'wall'); assert.equal(S.slingError(assigned[0]), null);
 });

@@ -128,7 +128,7 @@ An administrator draws the road once:
 | **Why did it turn on?** | What starts and controls a thing or a room, and which automations are broken. For administrators |
 | **Things without a room** | Puts each thing in its room, see [below](#things-without-a-room). For administrators |
 
-**Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise. The stairs lead to the other floors, also to a basement, and a basement with a door on the low side of a slope leads out to the garden.
+**Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise. The stairs lead to the other floors, also to a basement, and a basement with a door on the low side of a slope leads out to the garden. The map in the corner shows the floor you are on, its stairs, where you stand and which way you look. Tap it to go there.
 
 ![Walking around at eye level: the living room in the evening](../images/walk-around.webp)
 

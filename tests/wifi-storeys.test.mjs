@@ -80,9 +80,9 @@ const at = (r) => middle(r).toArray(), planes = (N) => N.coverGrp.children.map((
 test('another floor is chosen: its own map on its own floor, and nothing is calculated again', async () => {
   const d = data.show, N = layer(d, { Down: at(largest(d, 0)), Up: at(largest(d, 1)) }); await N.coverTally();
   const G = N.coverGrid, count = (f) => G.room.filter(f).length, per = N.coverRes.per, first = planes(N);
-  assert.deepEqual(first.map((p) => p.y), [0.06, -0.41], 'the whole house: the ground floor, which is what is seen'); assert.equal(first[0].squares, count((r) => r && !storeyOf(r)));
-  N.group = null; N.k._storey = 1; N.coverShow(); const up = planes(N); assert.deepEqual(up.map((p) => p.y).sort(), [-0.41, 0.06, 2.86]);
-  assert.equal(up.find((p) => p.y === 2.86).squares, count((r) => r && storeyOf(r) === 1)); assert.equal(up.find((p) => p.y === 0.06).squares, count((r) => r && r.id === 'garage'), 'the garage beside the house is still seen');
+  assert.deepEqual(first.map((p) => p.y), [0.06, -0.34, -0.41], 'the whole house: the ground floor, which is what is seen, and the garage floor that lies lower'); assert.equal(first[0].squares, count((r) => r && !storeyOf(r) && r.id !== 'garage'));
+  N.group = null; N.k._storey = 1; N.coverShow(); const up = planes(N); assert.deepEqual(up.map((p) => p.y).sort(), [-0.34, -0.41, 2.86]);
+  assert.equal(up.find((p) => p.y === 2.86).squares, count((r) => r && storeyOf(r) === 1)); assert.equal(up.find((p) => p.y === -0.34).squares, count((r) => r && r.id === 'garage'), 'the garage beside the house is still seen');
   await N.coverTally(); assert.equal(N.coverRes.per, per, 'the same calculation'); N.k._storey = 0; N.coverShow(); assert.deepEqual(planes(N), first); assert.equal(N.coverRes.per, per);
 });
 test('a node that is moved straight up is calculated again', async () => {

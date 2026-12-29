@@ -192,6 +192,8 @@ function furnitureIndex(d) {
   }
   return d._mobOf;
 }
+/* Known by name: the catalogue's own rows may not have been read yet when the house is drawn. */
+const WALL_LAMP = /wall(lamp|lantern|lights?)$|^(floodlight|stepLight|deckEdgeLight)$/i;
 const own = (o, n) => Object.prototype.hasOwnProperty.call(o, n) && Array.isArray(o[n]);
 export function furnitureOf(d, n) { const m = furnitureIndex(d); return (m && (m.get(n) || (own(d.furnishings, n) && n))) || trunk(n); }
 export function family(d, n) {
@@ -230,7 +232,7 @@ function canHideEn(d, n) {
   if (!d._notHide) {
     const s = new Set([...(d.groups && d.groups.roof || []), ...(d.groups && d.groups.wall || [])]);
     for (const o of d.openings || []) for (const x of o.object || []) s.add(x);
-    for (const x of Object.keys((d.hooks && d.hooks.lampObject) || {})) s.add(x);
+    for (const x of Object.keys((d.hooks && d.hooks.lampObject) || {})) if (!WALL_LAMP.test(d.planItems?.[x]?.type || "")) s.add(x);   // a wall lamp out of the catalogue has nothing else tied to it
     for (const x of Object.keys(d.clickable || {})) s.add(x);
     for (const t of d.tv || []) for (const x of t.obj || []) s.add(x);
     const e = d.entityList || {};
@@ -544,7 +546,7 @@ export function copyOfObject(d, id, f) {
 }
 
 /* The things the house was drawn with (d.planItems), each as a piece of furniture of its own: they are moved, turned, copied, hidden and replaced like the rest of the house's furniture.
-   A group's name says rug where it lies on the floor (matta), as in the rest of the model. A lamp in the ceiling, a deck and a mower that drives have their own tools or stay. */
+   A group's name says rug where it lies on the floor (matta), as in the rest of the model. A lamp on a wall is one of them, a lamp in the ceiling is not. A deck and a mower that drives have their own tools or stay. */
 const STAYS = /^(robotMower|car|plankDeck|deckStairs|deckStep|deckRail|patioRoof|yardManhole)$/, RUG_LIKE = /rug$|mat$|^rubberTiles$|^floorGuard$/i;
 function houseFurniture(d) {
   const items = Object.entries((d && d.planItems) || {}), nameLabel = {}; if (!items.length) return { d, nameLabel };
@@ -552,7 +554,7 @@ function houseFurniture(d) {
   for (const [id, f] of items) {
     if (!drawn.has(id)) continue;
     nameLabel[id] = f.nameLabel;
-    if (taken.has(id) || (STAYS.test(f.type) && !(f.type === "car" && f.second)) || (String(lamp[id] || "").startsWith("light.") && !/(table|floor)lamp$|^lightPole$/i.test(f.type))) continue;
+    if (taken.has(id) || (STAYS.test(f.type) && !(f.type === "car" && f.second)) || (String(lamp[id] || "").startsWith("light.") && !/(table|floor)lamp$|^lightPole$/i.test(f.type) && !WALL_LAMP.test(f.type))) continue;
     const g = (RUG_LIKE.test(f.type) ? "item_matta_" : "item_") + id.slice(3); more[g] = [id]; nameLabel[g] = f.nameLabel;
   }
   // a group that the home named itself, without a name to read, is called what its first item is called, and +2 when there are two more
@@ -601,6 +603,7 @@ export function layerOn(house, layer, season) {
     lamps = (d.lamps || []).map((l) => { const T = move.get(l.object); if (!T) return l; const q = T(l.x * 100, l.y * 100, l.z * 100); return Object.assign({}, l, { x: q[0] / 100, y: q[1] / 100, z: q[2] / 100 }); });
   }
 
+  if (hiddenOnes.size) lamps = lamps && lamps.filter((l) => !hiddenOnes.has(l.object));   // no light is left where the lamp was
   const F = Object.entries(relocated).filter(([g]) => d.furnitureName && g in d.furnitureName).map(([, { from: m, to }]) => ({ m, T: mover(m, to) }));
   if (F.length && outdoorLamps) outdoorLamps = outdoorLamps.map((u) => {
     let n = 0; const p = u.p.map((q) => { const f = F.find(({ m }) => Math.abs(q[0] - m.x) <= m.b / 2 + 0.15 && Math.abs(q[2] - m.z) <= m.d / 2 + 0.15 && q[1] >= m.y - 0.05 && q[1] <= m.y + m.h + 0.15); if (!f) return q; n++; return f.T(q[0] * 100, q[1] * 100, q[2] * 100).map((v) => v / 100); });
