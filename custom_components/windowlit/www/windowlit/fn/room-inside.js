@@ -42,6 +42,16 @@ export function insideSize(P, walls) {
   const w = flat, d = 1 - flat;   // side w runs along the width, so the width lies between the two others
   return { width: r2(l[w] - t[d] - t[d + 2]), depth: r2(l[d] - t[w] - t[w + 2]), across: { width: pair(d, 0), depth: pair(w, 1) } };
 }
+/** Where the corners of the room are along wall w, measured from its start: the side of the room that lies on the wall by the point pos. { start, end } in metres, or null. */
+export function cornersAlong(w, pos, P, walls) {
+  const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], Q = insideOutline(P, walls);
+  const along = (p) => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], off = (p) => (p[1] - w.a[1]) * u[0] - (p[0] - w.a[0]) * u[1];
+  for (let i = 0; i < Q.length; i++) {
+    const a = Q[i], b = Q[(i + 1) % Q.length], [start, end] = [along(a), along(b)].sort((x, y) => x - y);
+    if (Math.abs(off(a) - off(b)) < NEAR && Math.abs(off(a)) < w.t / 2 + 0.2 && start < pos && end > pos) return { start, end };
+  }
+  return null;
+}
 /** The wall to pull when wall w gets another length and its end b follows: one that meets it squarely there, or null when the end is free or the corner slants. */
 export function wallAtEnd(w, walls, lineOf) {
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L]; let met = false;

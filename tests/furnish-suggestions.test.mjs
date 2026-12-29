@@ -69,3 +69,10 @@ test("respect existing names, openings, missing types and non-rectangular rooms"
   assert.equal(propose(plan,types).plan.room[0],r);
   assert.deepEqual(propose({...plan,room:[r]},types).rows,[]);
 });
+
+test("a bedroom with a window across from the bed still gets its bed", () => {
+  const p=[[0,0],[5.8,0],[5.8,3.8],[0,3.8]], wallList=p.map((a,i)=>({id:"w"+i,a,b:p[(i+1)%4],t:.2,storey:0}));
+  const plan=(type)=>normPlan({room:[{p,id:"r1",nameLabel:"Bedroom",storey:0}],wallList,openings:[{id:"o1",wall:"w2",type,pos:2.9,width:1.4,height:1.2,sill:type==="door"?0:.9}]});
+  assert.equal(propose(plan("windowPane"),types).furniture[0]?.type,"bed");
+  assert.ok(!propose(plan("door"),types).furniture.some(q=>q.type==="bed"&&Math.abs(q.x-2.9)<1&&q.z>1.5),"nothing where the door opens");
+});

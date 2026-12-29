@@ -42,7 +42,13 @@ test('the names can be read on the land and the sea of every theme', async () =>
   for (const [id, th] of Object.entries(THEMES)) for (const mode of ['dark', 'light']) { const c = th[mode]; if (!c) continue; const C = D.coloursOf(c.bg, c.text); for (const on of ['land', 'sea']) assert.ok(ratio(hex(c.text), C[on]) >= 4.5, `${id} ${mode} ${on} ${ratio(hex(c.text), C[on]).toFixed(1)}`); assert.notEqual(C.land, C.sea); }
 });
 test('the clouds hide everything when the picture under them is changed', () => {
-  for (const p of [0.46, 0.5, 0.54]) near(M.cloudsAt(p).veil, 1, 0.001); for (const p of [0, 1]) { near(M.cloudsAt(p).veil, 0, 0.001); near(M.cloudsAt(p).puffs, 0, 0.001); }
+  for (const p of [0.46, 0.5, 0.54]) near(M.cloudsAt(p).veil, 1, 0.001); for (const p of [0, 1]) near(M.cloudsAt(p).veil, 0, 0.001); near(M.cloudsAt(1).left, 0, 0.001);
+});
+
+test('the weather decides how many clouds there are, and each one is passed: near and at the edge first, then smaller and further in', () => {
+  const clear = M.cloudsFor(0), some = M.cloudsFor(0.45), full = M.cloudsFor(1); assert.ok(clear.length < some.length && some.length < full.length); assert.ok(clear.every((c) => c.thin) && !some.some((c) => c.thin));
+  for (const c of full) { assert.equal(M.cloudAt(c, 0), null); assert.equal(M.cloudAt(c, c.q), null); const a = M.cloudAt(c, c.q + 0.1), b = M.cloudAt(c, c.q + 0.25); assert.ok(a.size > b.size && Math.hypot(a.x, a.y) > Math.hypot(b.x, b.y)); near(M.cloudAt(c, 1).seen, 0, 0.001); }
+  assert.ok(M.cloudAt(clear[0], 0.3).seen < M.cloudAt(full[0], 0.3).seen / 2);
 });
 
 function played() {

@@ -125,6 +125,8 @@ export const underlayMethods = {
       ${sk ? `<p class="rthj">${two ? "Enter the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
       ${two ? `<div class="rtpar"><label for="rtulm">Distance A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
         <button type="button" class="rtk" data-rt="ulsatt">Use the scale</button>` : ""}
+      ${this.krMode === "plot" ? "" : `<label for="rtult">Thickness of the walls in the picture (cm)<input id="rtult" data-ul="thick" inputmode="decimal" value="${esc(number((this.laterT || 0.15) * 100, 0))}" autocomplete="off"></label>
+      <p class="rthj">Give it before you draw: then a wall drawn along the middle of the one in the picture gives the room its right size.</p>`}
       <div class="rtpar"><label for="rtulb">Image width (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
       <label for="rtulr">Rotation (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
       <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the underlay</button></div>
@@ -176,6 +178,11 @@ export const underlayMethods = {
     const f = t.dataset.ul, u = this.ul(); if (!f) return false; if (!u) return true;
     if (f === "op" || f === "mat") return true;
     if (f === "isVisible") { this.before(); u.isVisible = t.checked; this.after(u.isVisible ? "The underlay is shown." : "The underlay is hidden. Tick Show underlay to see it again."); return true; }
+    if (f === "thick") {
+      const v = num(t.value) / 100; if (!(v >= 0.05 && v <= 1)) { t.value = number((this.laterT || 0.15) * 100, 0); this.notify("The thickness must be between 5 and 100 cm.", true); return true; }
+      this.laterT = v; const i = this.dlg.querySelector("#rtvt:not([data-vv])"); if (i) i.value = number(v * 100, 0);
+      this.modeKey(say("New walls are {a} cm thick.", { a: number(v * 100, 0) }), true); return true;
+    }
     if (f === "width") {
       const B = t.value.trim() ? num(t.value) : NaN;
       if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("The width must be between 0.2 and 400 metres.", true); return true; }

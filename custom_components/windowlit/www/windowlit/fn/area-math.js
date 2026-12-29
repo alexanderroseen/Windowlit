@@ -54,5 +54,13 @@ export class Gate {
   letGo() { const p = this.part; this.sum = 0; return p >= 0.35; }
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-/** How the clouds look on the way: how much they hide, how large they have grown, and whether the map is what lies under them. */
-export const cloudsAt = (p) => ({ veil: smooth(0.12, 0.44, p) * (1 - smooth(0.56, 0.94, p)), puffs: smooth(0, 0.3, p) * (1 - smooth(0.62, 1, p)), size: 1 + 1.5 * p, map: p >= 0.5 });
+/** What hides the house while it is changed for the map, how much is left of the clouds, and whether the map is what lies under them. */
+export const cloudsAt = (p) => ({ veil: smooth(0.2, 0.45, p) * (1 - smooth(0.55, 0.86, p)), left: 1 - smooth(0.66, 1, p), map: p >= 0.5 });
+/** The clouds of the way, by how much of the sky is covered (0–1): each lies at its own height q and beside the middle at x, y. A clear sky has a few thin veils only. */
+export function cloudsFor(cover) {
+  const thin = cover < 0.2, n = thin ? 4 : Math.round(7 + 11 * Math.min(1, cover)), l = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.7, far = 0.3 + 0.55 * ((i * 0.618) % 1); l.push({ q: 0.02 + 0.6 * (i / (n - 1)), x: Math.cos(a) * far, y: Math.sin(a) * far, big: 0.75 + 0.5 * ((i * 0.382) % 1), pic: i % 3, thin }); }
+  return l;
+}
+/** One cloud when p of the way is gone: not there until it is passed, then very near and at the edge of the picture, and further and further below. The way home is the same way back: it comes nearer and slides past. */
+export function cloudAt(c, p) { const d = p - c.q; if (d <= 0) return null; const near = 1 / (0.24 + 3 * d); return { x: c.x * near, y: c.y * near, size: c.big * near, seen: smooth(0, 0.07, d) * cloudsAt(p).left * (c.thin ? 0.4 : 1) }; }

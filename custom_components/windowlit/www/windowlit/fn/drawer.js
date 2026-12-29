@@ -14,6 +14,7 @@ import { lineOf, settle, slide } from "./wall-slide.js";
 import { insideArea, insideSize, ontoWall, wallAtEnd, wallOn } from "./room-inside.js";
 import * as draft from "./draw-draft.js";
 import { alignTo } from "./draw-align.js";
+import * as pulling from "./draw-pull.js";
 import { carryFloors, insideRooms } from "./surface-fields.js";
 let planForm;
 const theShape = async () => (planForm ||= (await import("./planbuild-format.js")).planForm);
@@ -22,7 +23,7 @@ import { vfMethods, VF_CSS } from "./wall-suggest.js";
 import { groundStorey, storeyNames } from "./storey-name.js";
 import { bodyIn, ceilingOf, heightsKey } from "./storey-heights.js";
 import { inTheWay, wantsUp } from "./tall-windows.js";
-const latestPkt = (o) => (o.tools === "wall" && o.chain ? o.chain.last : o.tools === "room" && o.roomP ? o.roomP[o.roomP.length - 1] : null);
+const latestPkt = (o) => o.pull ? (o.pull.kind === "wall" ? o.pull.from : null) : (o.tools === "wall" && o.chain ? o.chain.last : o.tools === "room" && o.roomP ? o.roomP[o.roomP.length - 1] : null);
 
 let viCharging = null, viStyle = "";
 
@@ -34,7 +35,7 @@ const METRES = { cell: 0.1, step: 1, lines: [0.1, 1, 5], scale: [1, 5], round: 1
 let GRID = METRES;
 const inSteps = (s) => (GRID === FEET ? s.replace("10 cm", "6″").replace("(with Shift 1 m)", "(with Shift 1′)") : s);
 const HIST = 100;
-const TOOL_HINT = { wall: "Wall: tap where the wall starts and then where it ends. The next wall continues from there. Finish the wall is at the bottom.", room: "Room: tap the room's corners one at a time. Tap the first corner, or Close the room at the bottom. Sides without a wall get one.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a wall and the rooms beside it follow. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." };
+const TOOL_HINT = { wall: "Wall: drag from where the wall starts to where it ends, or tap the two points. The next wall continues from there. Finish the wall is at the bottom.", room: "Room: drag from one corner to the opposite one, or tap the corners one at a time and then the first one again. Sides without a wall get one.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a wall and the rooms beside it follow. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." };
 const deg = (g) => number(g, 2).replace(/[.,]?0+$/, (z) => (/[.,]/.test(z) ? "" : z)).replace(/([.,]\d)0$/, "$1");   // 90 and 4.4, not 90.00 and 4.40
 const turn = (g) => ((Math.round(g * 100) / 100) % 360 + 360) % 360;   // whole turns away, two decimals kept: a wall and a plot are seldom exactly straight
 const steps = (g, text) => { const l = Array.from({ length: 24 }, (_, j) => j * 15), now = turn(g); if (!l.includes(now)) l.push(now); return l.sort((a, b) => a - b).map((x) => `<option value="${x}"${x === now ? " selected" : ""}>${text(x)}</option>`).join(""); };
@@ -526,7 +527,7 @@ const designer = {
         ${empty ? "" : start}
         <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File">${this.shown ? this.useHtml() : ""}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="import">Open file</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
           <p class="rthj">${esc(say(lgh ? "The file (JSON) contains the drawing: walls, rooms, doors, windows, balcony, neighbour walls and the underlay images." : "The file (JSON) contains the drawing: walls, rooms, doors, windows, roof and the underlay images.") + " " + say("Share it with someone else, or save a copy before you change much."))}</p></fieldset></details>
-        <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help">${inSteps(`<p class="rthj" id="rthjalp"><span>Tap the grid to place points. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested beside the drawing.</span> <span class="rtfing">Drag with one finger to move the view, pinch to zoom.</span><span class="rtmus">Drag to move the view, scroll to zoom. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></span></p>`)}</fieldset></details></div>
+        <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help">${inSteps(`<p class="rthj" id="rthjalp"><span>Drag to draw a wall or a room, or tap the grid to place points. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested beside the drawing.</span> <span class="rtfing">Move the view and zoom with two fingers.</span><span class="rtmus">Drag with Shift or with the middle button to move the view, scroll to zoom. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></span></p>`)}</fieldset></details></div>
       </div></div>
       <div class="rtfot">${this.shown ? "" : this.useHtml()}
         <button type="button" class="rtk" data-rt="finish" hidden>Finish the wall</button><button type="button" class="rtk" data-rt="next" aria-hidden="true">Next</button><button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
@@ -610,7 +611,7 @@ const designer = {
     const c = this.chain, n = this.plan.wallList.length, lw = this.lastWall();
     if (c && c.pts.length < 2) { this.chain = null; this.draw(); this.updTools(); return this.modeKey("Cancelled.", true); }
     if (!this.hist.length) return this.notify("Nothing to undo."); this.forward.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.hist.pop());
-    if (c && this.plan.wallList.length === n - 1) { const pts = c.pts.slice(0, -1); this.chain = { start: c.start, last: pts[pts.length - 1], pts }; }   // the next wall goes on from where the removed one began
+    if (c && this.plan.wallList.length === n - 1) { const pts = c.pts.slice(0, -1); this.chain = c.pulled && pts.length < 2 ? null : { start: c.start, last: pts[pts.length - 1], pts, pulled: c.pulled }; }   // the next wall goes on from where the removed one began
     else if (lw && this.plan.wallList.length === n) { const w = this.plan.wallList.find((x) => x.id === lw.id); if (w && equal(w.a, lw.a)) this.chain = { start: c.start, last: w.b.slice(), pts: [...c.pts.slice(0, -1), w.b.slice()] }; }
     this.after("Undone.");
   },
@@ -1023,7 +1024,8 @@ const designer = {
   slideWords(line, d) { const x = line.n[0] * d, z = line.n[1] * d; return say("The wall: {a} m {b}.", { a: m2(Math.abs(d)), b: AIM_DIR(Math.abs(x) > Math.abs(z) ? (x > 0 ? 0 : 180) : z > 0 ? 90 : 270) }); },
   slideStep(way) {
     const v = this.selected, s = v && v.type === "wall" && this.slideFrom(v.id); if (!s) return;
-    this.before(); const d = this.slideTo(s, way * GRID.cell); if (Math.abs(d) < 0.005) { this.hist.pop(); this.updTools(); return this.modeKey("The wall cannot go further that way.", true); }
+    this.before(); const d = this.slideBy(s, way * GRID.cell);   // exactly the step the button says, also for a wall off the grid
+     if (Math.abs(d) < 0.005) { this.hist.pop(); this.updTools(); return this.modeKey("The wall cannot go further that way.", true); }
     this.after(""); this.modeKey(this.slideWords(s.line, d), true);
     const b = this.dlg.querySelector(`[data-rt="slide"][data-d="${way}"]`); if (b) b.focus();
   },
@@ -1068,7 +1070,7 @@ const designer = {
     }
     if (t.id === "rtnr") { this.dlg.querySelector("#rtng").value = deg(Number(t.value)); return; }
     if (t.id === "rtng") { const g = degreesOf(t), l = this.dlg.querySelector("#rtnr"); if (g == null) return this.notify("The angle must be between 0 and 360 degrees.", true); l.innerHTML = steps(g, wayText); return; }
-    if (t.id === "rtvt" && !t.dataset.vv) { const v = num(t.value) / 100; if (v >= 0.05 && v <= 1) this.laterT = v; else { t.value = number((this.laterT || 0.15) * 100, 0); this.notify("The thickness must be between 5 and 100 cm.", true); } return; }
+    if (t.id === "rtvt" && !t.dataset.vv) { const v = num(t.value) / 100; if (v >= 0.05 && v <= 1) { this.laterT = v; this.drawUl(); } else { t.value = number((this.laterT || 0.15) * 100, 0); this.notify("The thickness must be between 5 and 100 cm.", true); } return; }
     const v = this.selected;
     if (t.dataset.vv && v && v.type === "wall") {
       const w = pl.wallList.find((x) => x.id === v.id); if (!w) return;
@@ -1215,7 +1217,7 @@ const designer = {
 
   /** Lines a point up with corners far away. except = the corner that is dragged. */
   align(p, from, angle, except) {
-    if (this.krMode || !(except || this.tools === "wall" || this.tools === "room")) return null;
+    if (this.krMode ? this.tools !== "tdack" : !(except || this.tools === "wall" || this.tools === "room")) return null;
     const near = Math.min((this.finger ? 12 : 8) / this.view.s, 0.15), r = alignTo(p, [...this.corner(true), ...(this.roomP || [])].filter((q) => !(except && equal(q, except))), near, avr, from, angle); if (!r) return null;
     const at = circular(r.p); this.guides = { at, lines: r.lines.filter((q) => !equal(q, at)) }; return at;
   },
@@ -1233,7 +1235,8 @@ const designer = {
     return { p: this.toWall(p) || this.align(p, null, 0, except) || circular([avr(p[0]), avr(p[1])]) };
   },
   // A wall or a room that is drawn against a wall ends on it, though that wall has a measure of its own and is off the grid.
-  toWall(p, from) { const q = !this.krMode && (this.tools === "wall" || this.tools === "room") && ontoWall(p, this.vg(), WALL_NEAR, avr, from); return q ? circular(q) : null; },
+  // So does a deck.
+  toWall(p, from) { const q = (this.krMode ? this.tools === "tdack" : this.tools === "wall" || this.tools === "room") && ontoWall(p, this.vg(), WALL_NEAR, avr, from); return q ? circular(q) : null; },
   reach() { return this.finger ? 22 : LAP; },
   hit(sx, sy) {
     const p = this.toV(sx, sy);
@@ -1320,9 +1323,25 @@ const designer = {
     if (performance.now() < (this.calm || 0)) return;
     this.modeT = setTimeout(() => { if (this.modeEl) this.modeEl.textContent = t; }, 350);
   },
+  /** Width and depth between the walls of the room that is being dragged out, or null. */
+  boxInside() {
+    const u = this.pull; if (!u || u.kind !== "room") return null;
+    const P = pulling.boxOf(u.from, this.mark), size = Math.abs(surface(P)) > 0.01 && insideSize(P, [...this.vg(), ...sidesWithoutWall(P, this.vg()).map(([a, b]) => ({ a, b, t: this.thickness() }))]);
+    return size && size.width > 0 && size.depth > 0 ? size : null;
+  },
+  /** The finger is lifted after a drag. True when something was drawn, or was too small to be. */
+  pullEnd(x, y) {
+    const u = this.pull, to = this.snap(x, y, latestPkt(this)).p, what = pulling.outcome(u, to, x, y); this.pull = null; this.mark = to;
+    if (what === "tap") return false;
+    if (what === "small") { this.draw(); this.modeKey(u.kind === "room" ? "Drag from one corner of the room to the opposite one. Each side is at least 0.5 m." : "Cancelled.", true); return true; }
+    if (what === "room") { this.roomP = pulling.boxOf(u.from, to); this.closeRoom(); this.roomP = null; this.updTools(); this.draw(); return true; }
+    if (!this.chain || !equal(this.chain.last, u.from)) this.chain = { start: u.from, last: u.from, pts: [u.from], pulled: true };
+    const { pulled } = this.chain; this.point({ p: to }); if (this.chain && pulled) this.chain.pulled = true;
+    return true;
+  },
   inLine() { return this.guides && equal(this.guides.at, this.mark) ? this.guides.lines : []; },
   groundMode() {
-    const m = this.mark, from = this.tools === "wall" && this.chain ? this.chain.last : this.roomP && this.roomP[this.roomP.length - 1];
+    const m = this.mark, from = latestPkt(this), box = this.boxInside(); if (box) return say("The room: {a} × {b} m inside.", { a: m2(box.width), b: m2(box.depth) });
     let t = say("Cursor: x {a} m, y {b} m.", { a: m2(m[0]), b: m2(m[1]) });
     if (from) { const L = Math.hypot(m[0] - from[0], m[1] - from[1]), g = Math.round(((Math.atan2(m[1] - from[1], m[0] - from[0]) * 180 / Math.PI) + 360) % 360); if (L > 0) t += " " + say("{a} m from the previous point, {b}°.", { a: m2(L), b: g }); }
     const h = this.corner().find((q) => equal(q, m)); if (h) t += " " + say("On a corner."); else if (this.inLine().length) t += " " + say("In line with a corner.");
@@ -1333,14 +1352,17 @@ const designer = {
     const c = this.cv; let down = null, drag = null, pinch = null; const fingers = new Map();
     const two = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
     c.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const pan = e.pointerType === "mouse" && (e.button === 1 || (e.button === 0 && e.shiftKey)); if (e.button !== 0 && e.pointerType === "mouse" && !pan) return;
+      if (e.button === 1) e.preventDefault();   // no scrolling circle from the browser
       c.focus({ preventScroll: true }); c.setPointerCapture(e.pointerId);
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       this.finger = e.pointerType === "touch"; if (this.finger) fingers.set(e.pointerId, [x, y]);
-      if (fingers.size > 1) { if (down && down.move && (down.corner || down.opening || down.slide || down.ul)) this.after(""); down = drag = null; if (fingers.size === 2) pinch = two(); return; }
-      down = { x, y, cx: this.view.cx, cz: this.view.cz, move: false };
+      if (fingers.size > 1) { if (down && down.move && (down.corner || down.opening || down.slide || down.ul)) this.after(""); down = drag = this.pull = this.lens = null; this.draw(); if (fingers.size === 2) pinch = two(); return; }
+      down = { x, y, cx: this.view.cx, cz: this.view.cz, move: false, pan };
+      if (pan) return;
       if (this.ulMode === "relocate" && this.ul()) { const u = this.ul(); down.ul = [u.x, u.z]; return; }
       if (this.ulMode === "scale") return;
+      if (pulling.pulls(this)) { down.pull = pulling.begin(this, x, y); return; }
       if (this.tools === "choose") { const h = this.whenCorner(x, y, null, true); if (h) down.corner = h.slice(); }
       if (!down.corner && ["choose", "door", "windowPane"].includes(this.tools)) { const t = this.hit(x, y); if (t && t.type === "opening") down.opening = t.id; else if (t && t.type === "wall" && this.tools === "choose") down.wall = t.id; }
     });
@@ -1354,9 +1376,10 @@ const designer = {
         if (!down.move && Math.hypot(x - down.x, y - down.y) > 8) { down.move = true; if (down.corner) { this.before(); drag = down.corner; } if (down.opening) { this.before(); down.openingStart = (this.plan.openings.find((o) => o.id === down.opening) || {}).pos; this.selected = { type: "opening", id: down.opening }; }
           if (down.wall && (down.slide = this.slideFrom(down.wall))) { this.before(); this.selected = { type: "wall", id: down.wall }; } }
         if (down.move) {
+          if (down.pull) { this.pull = down.pull; this.lens = this.finger; this.mark = this.snap(x, y, latestPkt(this)).p; this.draw(); this.modeKey(this.groundMode()); return; }
           if (down.opening) { this.pullOpening(down.opening, x, y); return; }
           if (down.slide) { const l = down.slide.line; down.slid = this.slideTo(down.slide, ((x - down.x) * l.n[0] + (y - down.y) * l.n[1]) / this.view.s); this.draw(); this.modeKey(this.slideWords(l, down.slid)); return; }
-          if (drag) { const sn = this.snap(x, y, null, drag); const h = this.whenCorner(x, y, drag); const to = h ? h.slice() : sn.p; this.relocatePoint(drag, to); drag = to; this.mark = to; this.draw(); this.modeKey(say("The corner: {a}.", { a: `${m2(to[0])}; ${m2(to[1])}` })); }
+          if (drag) { this.lens = this.finger; const sn = this.snap(x, y, null, drag); const h = this.whenCorner(x, y, drag); const to = h ? h.slice() : sn.p; this.relocatePoint(drag, to); drag = to; this.mark = to; this.draw(); this.modeKey(say("The corner: {a}.", { a: `${m2(to[0])}; ${m2(to[1])}` })); }
           else { this.view.cx = down.cx - (x - down.x) / this.view.s; this.view.cz = down.cz - (y - down.y) / this.view.s; this.draw(); }
           return;
         }
@@ -1369,7 +1392,9 @@ const designer = {
     const end = (e) => {
       fingers.delete(e.pointerId); if (pinch) { if (!fingers.size) pinch = null; return; }
       if (!down) return;
-      const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, var_ = down; down = null;
+      const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, var_ = down; down = null; this.lens = null;
+      if (var_.pan && (var_.move || e.button === 1)) return;
+      if (var_.pull && var_.move) { if (e.type === "pointercancel") { this.pull = null; this.draw(); return; } if (this.pull && this.pullEnd(x, y)) return; var_.move = false; }
       if (var_.slide) {
         if (Math.abs(var_.slid || 0) < 0.005) { this.hist.pop(); this.updTools(); this.drawSide(); this.draw(); return; }
         this.after(""); this.modeKey(this.slideWords(var_.slide.line, var_.slid), true); return;
@@ -1512,7 +1537,13 @@ const designer = {
       const [ax, ay] = this.toSk(q), [bx, by] = this.toSk(this.mark); x.setLineDash([3, 5]); x.strokeStyle = RF.current; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]);
       x.beginPath(); x.arc(ax, ay, 7, 0, 7); x.stroke();
     }
-    const from = this.tools === "wall" && this.chain ? this.chain.last : null;
+    const from = this.tools === "wall" ? latestPkt(this) : null;
+    if (this.pull && this.pull.kind === "room") {
+      const P = pulling.boxOf(this.pull.from, this.mark).map((q) => this.toSk(q)), box = this.boxInside();
+      x.beginPath(); P.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.globalAlpha = 0.16; x.fillStyle = RF.current; x.fill(); x.globalAlpha = 1;
+      x.setLineDash([8, 5]); x.strokeStyle = RF.current; x.lineWidth = Math.max(3, this.thickness() * v.s); x.stroke(); x.setLineDash([]);
+      if (box && !this.lens) label(`${m2(box.width)} × ${m2(box.depth)} m`, (P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, RF.current);
+    }
     if (this.roomP && this.roomP.length) {
       x.setLineDash([6, 4]); x.strokeStyle = RF.current; x.lineWidth = 2; x.beginPath();
       [...this.roomP, this.mark].forEach((q, i) => { const [a, b] = this.toSk(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); x.setLineDash([]);
@@ -1522,7 +1553,7 @@ const designer = {
       const [ax, ay] = this.toSk(from), [bx, by] = this.toSk(this.mark);
       x.setLineDash([8, 5]); x.strokeStyle = RF.current; x.lineWidth = Math.max(3, this.thickness() * v.s); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]);
       const L = Math.hypot(this.mark[0] - from[0], this.mark[1] - from[1]), g = Math.round(((Math.atan2(this.mark[1] - from[1], this.mark[0] - from[0]) * 180 / Math.PI) + 360) % 360);
-      if (L > 0) label(`${m2(L)} m · ${g}°`, (ax + bx) / 2, (ay + by) / 2 - 16, RF.current);
+      if (L > 0 && !this.lens) label(`${m2(L)} m · ${g}°`, (ax + bx) / 2, (ay + by) / 2 - 16, RF.current);
     }
 
     this.drawDkGround(x, label);
@@ -1545,6 +1576,10 @@ const designer = {
     x.save(); x.translate(nx, fresh); x.rotate(nr); x.fillStyle = "#fff"; x.beginPath(); x.moveTo(0, -16); x.lineTo(7, 8); x.lineTo(0, 3); x.lineTo(-7, 8); x.closePath(); x.fill(); x.restore();
     if (this.clearance?.storey === this.storey) this.markClearance(this.clearance, x, p => this.toSk(p));
     x.textAlign = "center"; label("N", nx - Math.sin(nr) * 26, fresh - 0 - Math.cos(nr) * 26 + 0);
+    if (this.lens) {
+      const box = this.boxInside(), p = this.pull && this.pull.kind === "wall" ? this.pull.from : null;
+      pulling.drawLens(x, c, s, this.toSk(this.mark), box ? `${m2(box.width)} × ${m2(box.depth)} m` : p ? `${m2(Math.hypot(this.mark[0] - p[0], this.mark[1] - p[1]))} m` : "", RF);
+    }
   },
 };
 const viStubble = {

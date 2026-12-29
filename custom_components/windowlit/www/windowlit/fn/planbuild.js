@@ -184,8 +184,8 @@ export function normPlan(v) {
     if (width > L - 2 * EDGE) continue;
     const th = ceilingOf(iBody(w), w.storey), height = number(o.height, 0.3, th - 0.05, min(s.height, th - 0.05));
     const sill = doorLik(type) ? 0 : number(o.sill, 0, th - 0.05 - height, min(s.sill, th - 0.05 - height));
-    const r2 = x => round(x * 100) / 100;
-    p.openings.push({ id: newItemId(o.id, "o"), wall: w.id, type, pos: r2(number(o.pos, width / 2 + EDGE, L - width / 2 - EDGE, L / 2)), width: r2(width), height: r2(height), sill: r2(sill),
+    const r2 = x => round(x * 100) / 100, r3 = x => round(x * 1000) / 1000;   // the middle of an opening to the millimetre, so that its edge can be at a whole centimetre
+    p.openings.push({ id: newItemId(o.id, "o"), wall: w.id, type, pos: r3(number(o.pos, width / 2 + EDGE, L - width / 2 - EDGE, L / 2)), width: r2(width), height: r2(height), sill: r2(sill),
       hingeSide: o.hingeSide === "peak" || o.hingeSide === "side" ? o.hingeSide : s.hingeSide, out: Number(o.out) === -1 ? -1 : 1, ent: entId(o.ent) });
     const fresh = p.openings[p.openings.length - 1], sp = type === "windowPane" || type === "glazing" ? muntinsOf(o.muntins, s.muntins) : null;
     if (sp) fresh.muntins = sp;

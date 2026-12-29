@@ -54,10 +54,10 @@ export function statusMode(k, h, lit) {
     if (missingLock && !unlocked) read = 0;
     if (missingOpening && !openUp) openingGive = 0;
     const text = T(h, "Some locks or openings have unknown status");
-    out.push({ id: "incomplete", text, label: text + ". " + T(h, "See which sensors are not responding"), warn: true, goal: "koll" });
+    out.push({ id: "incomplete", text, label: text + ". " + T(h, "See which sensors are not responding"), warn: true, goal: "silent" });
   }
-  if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), n: unlocked, warn: unlocked > 0, goal: unlocked ? "koll" : null });
-  if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), n: openUp, warn: openUp > 0, goal: openUp ? "koll" : null });
+  if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), n: unlocked, warn: unlocked > 0, goal: unlocked ? "security" : null });
+  if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), n: openUp, warn: openUp > 0, goal: openUp ? "security" : null });
   const not = climateNot(k._data, k._data && k._data.surroundings);
   const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && tempHome(h, S[g.temp])).filter((v) => Number.isFinite(v));
   if (ts.length) {

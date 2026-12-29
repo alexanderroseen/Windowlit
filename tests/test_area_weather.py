@@ -114,6 +114,23 @@ class Sources(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.service.pictures(weather.NEAR), {"source": None})
         self.assertEqual(self.get.await_count, 2)
 
+    async def test_a_home_in_a_hole_of_the_swedish_picture_gets_the_european_one(self):
+        self.place = (60, 15, "SE", "auto")
+        asked, hole = [], {"smhi": None, "opera": 0}
+
+        async def fetch(source, z, have, most, lat, lon):
+            asked.append(source.key)
+            have[self.now] = (source.key, b"")
+        with patch.object(self.service, "_fetch", fetch), patch.object(weather.radar, "at_home", lambda np, found, *spot: hole[found]):
+            self.assertEqual((await self.service.level(weather.NEAR))[0].key, "opera")
+            self.assertEqual((await self.service.level(weather.NEAR))[0].key, "opera")
+            self.assertEqual(asked, ["smhi", "opera"])          # the hole is remembered
+            self.now += weather.BLIND_SECONDS + 1
+            hole["smhi"] = 0
+            self.assertEqual((await self.service.level(weather.NEAR))[0].key, "smhi")
+            self.place, hole["smhi"] = (60, 15, "SE", "smhi"), None
+            self.assertEqual((await self.service.level(weather.NEAR))[0].key, "smhi")   # chosen by hand: it stays, and the map says that it has no picture here
+
     async def test_empty_radar_list_reports_failure_and_retries(self):
         self.place = (55, 10, "DK", "rainviewer")
         self.get.return_value = EMPTY

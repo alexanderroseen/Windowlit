@@ -14,8 +14,8 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 
 | Tool | How to use it |
 |---|---|
-| **Wall** | Tap where the wall starts, then where it ends. The next wall continues from there. Esc finishes. |
-| **Room** | Tap the corners one at a time. Tap the first corner to close the room. |
+| **Wall** | Drag from where the wall starts to where it ends, or tap the two points. The next wall continues from there. Esc finishes. |
+| **Room** | Drag from one corner to the opposite one: the room gets its walls at once. For other shapes, tap the corners one at a time and then the first one again. |
 | **Door**, **Window** | Tap a wall. Beside another door or window the new one moves aside or becomes narrower. They can stand edge to edge. |
 | **Select and move** | Tap a wall, room, door or window to change it under **Selected**. Drag a wall and the rooms beside it follow. Drag a corner to move only the corner. |
 | **Undo**, **Redo** | Go back or forward one step. |
@@ -24,11 +24,15 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 
 Keyboard: the arrow keys move the cursor 10 cm (1 m with Shift), Enter places a point, Delete removes what is selected and Ctrl+Z undoes. Page Up and Page Down change floor.
 
+While you drag on a phone, a magnifier above the finger shows the point the finger covers, and the measure. Move the view with two fingers, or with a mouse by dragging with the middle button or with Shift.
+
 Do you know how long a wall is? Tap about where it ends, write **Length of the last wall (m)** and go on with the next one from there. A wall that ends near another wall is drawn up to it.
 
 When walls enclose an area, the tool lists it under **Suggested rooms**. Choose **Make a room**.
 
 **Did you measure the room with a tape?** Select the room and write **Width inside (m)** and **Depth inside (m)**: from wall to wall, to the centimetre. Choose under **The wall that moves** which side gives way. The rooms on the other side of the wall follow. It goes for rooms with four square corners. The area of a room is the floor between its walls.
+
+**Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. With a room on both sides, measure in the one it opens into.
 
 A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
 
@@ -51,7 +55,7 @@ Under **Start from … → Rooms from your areas**, choose **Draw rooms from my 
 
 The sizes, doors and windows are guesses from what the rooms are called. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**.
 
-In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too.
+In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too. A corner of a deck near a wall of the house goes to that wall.
 
 ## Start from something you have
 
@@ -59,7 +63,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 | You have | What happens |
 |---|---|
-| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, then draw the walls on top. |
+| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, write how thick the walls in the picture are, then draw your walls along the middle of them. |
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |

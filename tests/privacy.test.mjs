@@ -216,6 +216,7 @@ const reviewed = {
   "fn/send.js": {"control": 12, "presence": 2},
   "fn/sensors.js": {"control": 1},
   "fn/settings.js": {"navigation": 2},
+  "fn/silent-list.js": {"control": 2},
   "fn/sitter.js": {"control": 1},
   "fn/sk-plan.js": {"navigation": 1},
   "fn/string-lights.js": {"navigation": 1},

@@ -7,7 +7,7 @@ import { Few, homeNow, resident, people, temperatures, departures, player, numbe
 import { Split, rows, drawnOutside, lampsAll, lampSum, lampsFrom, lampWords } from "./dashboard-lamps.js";
 import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
 import { askRain, openSky, skyLines, skyRow } from "./rain-now.js";
-import { Evening, periodAt, checkNow, eveningRow, CSS as EVENING_CSS } from "./dashboard-evening.js";
+import { Evening, periodAt, checkNow, eveningRow, goDark, CSS as EVENING_CSS } from "./dashboard-evening.js";
 import { morph } from "./quick-morph.js";
 import { layoutOf } from "./home-layout.js";
 import { ON_PICTURE } from "./quick-model.js";
@@ -281,10 +281,11 @@ export class HomeView {
     this.$(".house").inert = !!lost;
     for (const [e, p] of this.pending) if (p.met(h)) this.settle(e);
     const s = this.state = !all ? this.state : homeNow(h, c, { start: f.start, indoor: this.card.indoor, last: this.last, pending: this.pending, now, moved: (e) => sinceWhen(h, e, this.known ||= () => this.card.redraw(), now) });
-    if (all && this.house && this.house.rooms) this.house.marks = lost ? [] : marksIn(full, this.house.rooms, s.urgent);   // with no contact nobody knows how it is there now
     if (this.house && this.house.rooms && this.house.lookAt) for (const r of s.urgent) { const at = lost ? [] : marksIn(full, this.house.rooms, [r]); r.look = at.length === 1 ? at[0][0] : ""; r.seen = !!r.look && this.house.lookingAt === r.look; }   // about things in several rooms: each has its sign, and there is no one place to go to
     if (all) this.askLast(h, s); this.el.dataset.tone = lost ? "lost" : s.tone;
     this.nothing(full); const sum = this.lamps(full, f.house || force || sheet), open = this.evening && this.evening.open, rings = !!s.urgent[0] && s.urgent[0].id === "alarm", kind = lost || rings ? "" : periodAt(c, now), k = kind || open ? checkNow(h, c, { s, list: sum && this.list, sum, indoor: this.card.indoor, all: full }) : null;
+    const dark = open && !lost && !rings && this.el.classList.contains("wide") ? goDark(k) : [], darkNow = dark.join();
+    if ((all || darkNow !== (this.darkWas || "")) && this.house && this.house.rooms) { this.darkWas = darkNow; this.house.marks = lost ? [] : marksIn(full, this.house.rooms, s.urgent, dark); }   // with no contact nobody knows how it is there now
     const own = this.uid && this.choice && this.own ? this.own : null, day = lost ? eveningRow(h, kind, k) : [...this.sky(full), eveningRow(h, kind, k), ...(showBaths ? this.water : [])].filter(Boolean), said = lost ? clock(h, lost, now) : ""; if (own) own.draw({ h, full, s, sum, day, said, lost, now }); else { if (this.own) this.own.off(); this.stay(this.$(".state"), () => this.put(".state", stateHtml(h, s, sum, said, day))); }
     this.layout(h, s, layoutOf(c) === "picture" && !own && !this.bare, !!lost || rings);
     const modes = this.modesHtml(h, own, lost); if (this.house && this.house.houseMode && !modes.includes(`data-mode="${this.house.houseMode}"`)) this.setMode(""); this.put(".modes", modes); if (this.lights && this.house.houseMode === "lights") this.lights.read(full, this.house.rooms || []);
@@ -321,8 +322,9 @@ export class HomeView {
   /** The sheet for the evening or the morning. */
   openEvening(kind) {
     if (!this.check) return; const view = this;
-    this.evening ||= new Evening({ card: this.card, el: this.el, act, now: () => this.check, stay: (...a) => this.stay(...a), say: (...a) => this.say(...a), lights: () => { const R = view.house && view.house.rooms, h = view.card.hass; return R ? { h, rooms: R, outside: view.outside(h, R) } : null; } });
-    this.evening.show(kind); this.dialog = this.evening.dialog;
+    this.evening ||= new Evening({ card: this.card, el: this.el, act, now: () => this.check, stay: (...a) => this.stay(...a), say: (...a) => this.say(...a), shut: () => view.card.redraw(), lights: () => { const R = view.house && view.house.rooms, h = view.card.hass; return R ? { h, rooms: R, outside: view.outside(h, R) } : null; } });
+    if (this.house && this.house.houseMode) this.setMode("");   // the signs of a mode would be in the place of what goes dark
+    this.evening.show(kind); this.dialog = this.evening.dialog; this.card.redraw();
   }
   // The rows are reused, and one can go away under the keyboard's place: it follows its button, else it goes to the next one, else to the headline.
   stay(box, put, other = () => this.$("h1")) {

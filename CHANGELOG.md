@@ -1,5 +1,21 @@
 # Windowlit changelog
 
+## 1.0.12
+
+- **Drag to draw** in the drawing tool: put the finger where the wall starts and lift it where the wall ends. With Room, drag from one corner to the opposite one and the room has its walls at once, with the width and depth inside shown while you drag. Tapping the points works as before. Move the view with two fingers, or with a mouse with the middle button or Shift.
+- **A magnifier above the finger** shows the point that the finger covers, and the measure, when you drag a wall, a room or a corner in the drawing tool.
+- **A suggested bedroom gets its bed** when you open a home from a file, also when there is a window across from it.
+- **Put a door or window by its measure from the corner** in the drawing tool: write the distance from the corner of the room to the edge of the opening, on the side where you measured.
+- **The two 10 cm buttons for a wall** move it exactly 10 cm, also when the room has a measure to the centimetre. Before, such a wall moved 5 to 15 cm.
+- **A deck meets the house**: a corner near a wall goes to the wall, also between its corners. Before, it could end 5 cm off.
+- **The thickness of the walls in a picture** can be given where you set the scale, so that a room you trace gets its right size.
+- **Good night shows in the house what it turns off**: with Full picture on a wide screen the sheet stands beside the house, and the rooms that go dark say "Will turn off" before you press. The same goes for Before you go.
+- **Out through real clouds** on the way to the map of the area: single clouds that slide past, more of them the more cloudy it is outside. Under a clear sky there is only a light haze.
+- **Fetching the map of the area** is shown at once, wherever you are, with how long it usually takes. The map then opens by itself.
+- **Rain radar in more of Sweden**: where SMHI's picture has a hole, Automatic takes the European radar instead of saying that no radar sees your home.
+- **What a feature needs from outside** is said where you choose it, and whether your home has it: Flightradar24 for aircraft, for example. Aircraft is now also named under Layers when that is missing.
+- **What does not respond is one press away**: "6 sensors not responding" opens those six, with room and for how long. Before, it only opened Check. The signs for what is open or unlocked go straight to Security overview.
+
 ## 1.0.11
 
 - **Write the measures of a room** in the drawing tool: width and depth inside, from wall to wall to the centimetre, and which wall moves. The rooms beside it follow.

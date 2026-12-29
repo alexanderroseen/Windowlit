@@ -5,6 +5,7 @@
 // Nothing can be unlocked here. What does not answer is said, and then nothing is called well.
 //   periodAt(c, now)      "night", "leaving" or "": evening: { night: ["21:00", "02:00"], leaving: ["06:00", "09:30"] }, false turns one or both off
 //   checkNow(h, c, x)     what there is to check
+//   goDark(k)             the rooms that the button turns off
 //   Evening               the sheet
 import { HouseCheck, houseCheckStep } from "./house-check.js";
 import { watched, quietOf, starting, clock } from "./dashboard-state.js";
@@ -27,6 +28,8 @@ export const CSS = `
   .home .eve .act .more>.sg-i.lit{color:var(--d-lit)}
   .home .eve .told{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--d-text);color:var(--d-bg);font-weight:500}.home .eve .told:empty{display:none}.home .eve .told span{flex:1;min-width:0;overflow-wrap:anywhere}.home .eve .told .btn{border-color:currentColor}.home .eve .told .btn:focus-visible{outline-color:var(--d-bg);outline-offset:-5px}
   .narrow .home dialog.eve{width:100%;max-width:100%;max-height:calc(100% - max(48px,var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px));margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:var(--d-low)}
+  /* Home as a full picture: the sheet takes the place of the cards, and the house beside it shows which rooms go dark */
+  .home.wide dialog.eve{width:328px;margin:auto 16px auto auto;border:1px solid var(--d-line)}.home.wide dialog.eve::backdrop{background:none}.home.wide:has(dialog.eve[open]) .right{opacity:0}
   .home .eve .act .more{flex:1 1 15rem}   /* the text needs this much beside a button: with less the button goes below it */
 `;
 
@@ -55,6 +58,9 @@ export function checkNow(h, c, { s, list, sum, indoor, all = h }) {
   return { things, lit: step.filter((x) => x.gid), n: step.length, off: step.some((x) => x.gid && x.turnOff.length), on: sum ? sum.on : 0, out: (list || []).filter((l) => l.outside && l.on), other: sum ? sum.other : 0,
     quiet, silent: quiet.reduce((a, l) => a + l.quiet, 0), known: !!list, wait, give: { tot, responding: wait ? 0 : tot - Math.min(tot, quietOf(h, doors).length) } };
 }
+
+/** The rooms that "Turn everything off" makes dark, to be shown in the house before it is pressed. */
+export const goDark = (k) => (k ? k.lit.filter((x) => x.turnOff.length).map((x) => x.gid) : []);
 
 /** The row on Home, or null at other times of the day. */
 export function eveningRow(h, kind, k) { const K = KINDS[kind]; return K ? { id: "eve", eve: kind, icon: K.icon, lit: !!(k && k.n), name: t(h, K.name), value: k && k.n ? t(h, "{n} things to check", { n: k.n }) : "" } : null; }
@@ -102,7 +108,7 @@ export class Evening {
     if (undo) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = undo.label; b.onclick = () => { this.tell(""); this.top.querySelector("button").focus(); undo.run(); }; this.told.append(b); }
     this.toldT = setTimeout(() => this.tell(""), ms);
   }
-  closed() { const l = this.last, left = l ? l.until - Date.now() : 0; this.tell(""); if (left > 500) this.card.say(l.text, l.undo ? { ...l.undo, ms: left } : undefined); }
+  closed() { this.view.shut?.(); const l = this.last, left = l ? l.until - Date.now() : 0; this.tell(""); if (left > 500) this.card.say(l.text, l.undo ? { ...l.undo, ms: left } : undefined); }
   hide() { if (this.open) this.dialog.close(); if (this.S) this.S.closed(); }
   /** The list that turns everything off, with one Undo for the sheet and the other tabs. Fetched when the sheet is first opened. */
   lamps() {

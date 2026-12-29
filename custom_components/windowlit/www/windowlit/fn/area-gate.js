@@ -3,8 +3,24 @@
 import { icon } from "./icons.js";
 import { say } from "./lang.js";
 import { command } from "./commands.js";
+import { styleEl } from "../overview.js";
 import { ask } from "./style.js";
 import { Gate } from "./area-math.js";
+
+const USUAL = 30e3;       // ms: measured to 3–7 s on a fast line and computer, longer on a small one
+const CSS = `
+  .amfetch{position:fixed;inset:auto 16px calc(24px + env(safe-area-inset-bottom,0px));margin:0 auto;box-sizing:border-box;width:min(380px,calc(100vw - 32px));padding:14px 16px 16px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-l);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.35;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+  .amfetch b{display:block;font-weight:600}.amfetch span{display:block;margin-top:2px;color:var(--sg-text-2)}
+  .amfetch i{display:block;position:relative;height:6px;margin-top:12px;border-radius:3px;overflow:hidden;background:var(--sg-linje)}.amfetch i::after{content:"";position:absolute;inset:0;width:35%;border-radius:3px;background:var(--sg-text);animation:amfetch 1.4s ease-in-out infinite alternate}
+  @keyframes amfetch{to{transform:translateX(186%)}}
+  @media (prefers-reduced-motion:reduce){.amfetch i::after{animation:none;width:100%;opacity:.5}}`;
+/** Says that the map is on its way, above everything else on the page whatever is open there. Returns what takes it away. */
+export function fetching(k) {
+  const el = document.createElement("div"), a = document.createElement("div"), line = document.createElement("i"), more = document.createElement("span"), b = document.createElement("b"); el.className = "amfetch"; a.setAttribute("role", "status"); line.setAttribute("aria-hidden", "true");
+  b.textContent = say("Fetching the map…"); more.textContent = say("It usually takes 5 to 30 seconds. The map opens by itself."); el.append(styleEl(CSS), a, line); k.shadowRoot.append(el); el.popover = "manual"; try { el.showPopover?.(); } catch (e) { /* an older browser: it lies above the card anyway */ }
+  a.append(b, more); const slow = setTimeout(() => { more.textContent = say("It takes longer than usual. You can go on meanwhile."); }, USUAL);
+  return () => { clearTimeout(slow); el.remove(); };
+}
 
 const WHEEL_REST = 260;   // ms: a wheel says nothing when it stops
 
@@ -29,15 +45,15 @@ export class AreaGate {
     return (this.loading ||= Promise.all([import("./area-map.js" + new URL(import.meta.url).search), command(this.k._hass, "area_map")]).then(([m, r]) => { if (!r.map) throw { code: "no_map" }; return (this.map = new m.AreaMap(this.k, r.map)); }).catch((e) => { this.loading = null; throw e; }));
   }
   async go() {
-    const k = this.k, b = this.button; if (this.busy || !this.free()) return; this.busy = true; b?.setAttribute("aria-busy", "true");
+    const k = this.k, b = this.button; let done = null; if (this.busy || !this.free()) return; this.busy = true; b?.setAttribute("aria-busy", "true");
     try {
       if (!this.there) {
-        if (!(await ask(k, { title: say("Fetch the map of the area?"), text: say("Home Assistant fetches a map from OpenFreeMap once and keeps it, and rain radar from open weather services while somebody looks. The map server is told roughly where you live, within about 150 km. In the Nordic countries MET Norway is told it to about a kilometre, to say when it will rain. No name or address is sent."), ja: say("Fetch"), no: say("Cancel") }))) return;
-        k._message?.(say("Fetching the map…")); await command(k._hass, "fetch_area_map"); this.there = true;
+        if (!(await ask(k, { title: say("Fetch the map of the area?"), text: say("Home Assistant fetches a map from OpenFreeMap once and keeps it, and rain radar from open weather services while somebody looks. The map server is told roughly where you live, within about 150 km. In the Nordic countries MET Norway is told it to about a kilometre, to say when it will rain. No name or address is sent.") + "\n\n" + say("It usually takes 5 to 30 seconds. The map opens by itself."), ja: say("Fetch"), no: say("Cancel") }))) return;
+        done = fetching(k); await command(k._hass, "fetch_area_map"); this.there = true;
       }
-      await this.load(); this.map.enter();
+      await this.load(); done?.(); if (this.free()) this.map.enter(); else k._message?.(say("The map of the area is ready. Open it with Map."));
     } catch (e) { k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The map could not be fetched right now. Try again later.")); }
-    finally { this.busy = false; b?.removeAttribute("aria-busy"); }
+    finally { done?.(); this.busy = false; b?.removeAttribute("aria-busy"); }
   }
 
   /** Zooming the house by f (> 1 is out). True when the way to the map took it, so that the camera stays. */

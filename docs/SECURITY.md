@@ -64,7 +64,7 @@ For a tablet with the normal 3D card, see **Idle and doorbell** in [Screensaver]
 
 ## Good night, and before you go
 
-In the evening the dashboard's Home gets a **Good night** row, and in the morning **Before you go**. They show what is open, unlocked or on, and can turn everything off. **Good night** asks about locking a door that is unlocked before the lights go out. You can change the hours, or set one to `false` to leave it out:
+In the evening the dashboard's Home gets a **Good night** row, and in the morning **Before you go**. They show what is open, unlocked or on, and can turn everything off. **Good night** asks about locking a door that is unlocked before the lights go out. With **Full picture** on a wide screen the house beside it shows which rooms go dark, before you press. You can change the hours, or set one to `false` to leave it out:
 
 ```yaml
 type: custom:windowlit-dashboard-card

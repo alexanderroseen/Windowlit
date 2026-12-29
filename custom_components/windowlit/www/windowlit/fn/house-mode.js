@@ -17,7 +17,7 @@ export const CSS = `
   .bild .hms{position:absolute;transform:translate(-50%,-50%);translate:var(--tx,0) var(--ty,0);display:flex;align-items:center;gap:4px;box-sizing:border-box;padding:2px 8px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);line-height:1.3;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
   .bild .hms b{font-weight:var(--sg-vikt-halv)}.bild .hms .sg-i{--sg-ikon-storlek:1.15em;flex:none}.bild .hms.on{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.bild .hms.s .n{display:none}
   .bild .hms.mc{width:max-content;max-width:calc(100% - 8px);flex-direction:column;align-items:stretch;gap:2px;border-radius:14px}.bild .hms.mc .n,.bild .hms.mc b{min-width:0;white-space:normal;overflow-wrap:anywhere}.bild .hms .ln{display:flex;align-items:center;gap:4px}.bild .hms .ln b{margin-left:auto;padding-left:6px}
-  .bild .hms.mk{width:max-content;max-width:min(11rem,calc(100% - 8px));border-color:var(--sg-varning);border-radius:14px;color:#fff}.bild .hms.mk .sg-i{color:var(--sg-varning)}.bild .hms.mk .n{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .bild .hms.mk{width:max-content;max-width:min(11rem,calc(100% - 8px));border-color:var(--sg-varning);border-radius:14px;color:#fff}.bild .hms.mk .sg-i{color:var(--sg-varning)}.bild .hms.mk.off{border-color:var(--sg-tand-kant)}.bild .hms.mk.off .sg-i{color:inherit}.bild .hms.mk .n{min-width:0;white-space:normal;overflow-wrap:anywhere}
   .bild .hdim{position:absolute;transform:translate(-50%,-100%);z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 14px;border:1px solid var(--sg-tand-kant);border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:#fff;font-size:1.125rem;font-weight:var(--sg-vikt-halv);line-height:1.2;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.bild .hdim .n{overflow:hidden;text-overflow:ellipsis}
   .sk[data-mode=lights] .bild:not(.zoom){touch-action:pan-y}
   .sk[data-mode] .zk [data-names]{display:none}.sk[data-mode] .bild:not(.z2) .prick{display:none}
@@ -57,12 +57,18 @@ function inRooms(h, rooms, all, areaOf) {
 }
 /** The machines of each room (room-machines.js). */
 export const machinesIn = (h, rooms) => inRooms(h, rooms, machinesNow(h), (m) => m.area);
-/** What needs somebody, where it is: the rows that Home has at the top (dashboard-state.js, urgent) by room, [[room id, [{ icon, name, text }]]]. A row about several things is in the room of each. */
-export function marksIn(h, rooms, urgent) {
+/** What needs somebody, where it is: the rows that Home has at the top (dashboard-state.js, urgent) by room, [[room id, [{ icon, name, text }]]]. A row about several things is in the room of each.
+ *  off: the rooms that go dark when the open sheet's button is pressed (dashboard-evening.js). */
+export function marksIn(h, rooms, urgent, off = []) {
   const all = (urgent || []).flatMap((r) => [...new Set(r.ents || [r.ent])].map((e) => ({ area: areaOfEntity(h, e), icon: r.icon, name: r.ents ? h.states[e]?.attributes?.friendly_name || r.name : r.name, text: r.text || "" })));
-  return [...inRooms(h, rooms, all, (m) => m.area)].map(([id, l]) => [id, l.map(({ icon: i, name, text }) => ({ icon: i, name, text }))]);
+  const by = new Map([...inRooms(h, rooms, all, (m) => m.area)].map(([id, l]) => [id, l.map(({ icon: i, name, text }) => ({ icon: i, name, text }))]));
+  for (const id of off) by.set(id, [...(by.get(id) || []), { icon: "lightBulb", name: t(h, "Will turn off"), off: true }]);
+  return [...by];
 }
-const markSign = (h, r, l) => `<span class="hms mk" data-n="${esc(r.id)}" aria-hidden="true">${icon(l[0].icon)}<span class="n">${esc(l.length > 1 ? t(h, "{a} and {n} more", { a: l[0].name, n: l.length - 1 }) : l[0].name)}</span></span>`;
+const markSign = (h, r, l) => {
+  const need = l.filter((m) => !m.off), off = l.find((m) => m.off), [a] = need;   // what needs somebody keeps its words when the room also goes dark
+  return `<span class="hms mk${a ? "" : " off"}" data-n="${esc(r.id)}" aria-hidden="true">${icon((a || off).icon)}<span class="n">${a ? esc(need.length > 1 ? t(h, "{a} and {n} more", { a: a.name, n: need.length - 1 }) : a.name) : ""}${off ? `${a ? "<br>" : ""}<b>${esc(off.name)}</b>` : ""}</span></span>`;
+};
 export const markAria = (l) => (l || []).map((m) => [m.name, m.text].filter(Boolean).join(": ")).join(", ");
 const machineSign = (h, r, l) => `<span class="hms mc${l.some((m) => m.does === "left" || m.does === "on") ? " on" : ""}" data-n="${esc(r.id)}" aria-hidden="true">${l.map((m) => `<span class="ln">${icon(machineIcon(m))}<span class="n">${esc(m.label)}</span><b>${esc(machineSay(h, m, true))}</b></span>`).join("")}</span>`;
 

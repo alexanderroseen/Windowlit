@@ -7,6 +7,7 @@ import { inside } from "./planbuild.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
 import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
+import { cornersAlong } from "./room-inside.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
 const m2 = (v) => number(v, 2);
@@ -105,6 +106,17 @@ export const openingMethods = {
     const at = (d) => { const r = this.roomBeside(o, w, d); return r ? say("Into {a}", { a: r.nameLabel || say("the room") }) : say("Outwards"); };
     const right = at(1), left = at(-1); return right === left ? null : [right, left];
   },
+  /** From the corners of the room to the edges of the opening, as measured with a tape: { start, end } in metres, or null without a room. Between two rooms: in the one it opens into. */
+  toCorners(o, w) {
+    const r = this.roomBeside(o, w, o.out) || this.roomBeside(o, w, -o.out), c = r && cornersAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
+    return { start: o.pos - o.width / 2 - c.start, end: c.end - o.pos - o.width / 2, corner: c };
+  },
+  cornerFields(o, w) {
+    const c = this.toCorners(o, w); if (!c) return "";
+    const x = w.b[0] - w.a[0], z = w.b[1] - w.a[1], flat = Math.abs(x) >= Math.abs(z), names = flat ? ["To the corner on the left (m)", "To the corner on the right (m)"] : ["To the corner above (m)", "To the corner below (m)"];
+    return `<div class="rtpar">${((flat ? x : z) > 0 ? ["start", "end"] : ["end", "start"]).map((k, i) => `<label for="rtoc-${k}">${names[i]}<input id="rtoc-${k}" data-ov="${k}" inputmode="decimal" value="${esc(m2(c[k]))}" autocomplete="off"></label>`).join("")}</div>
+        <p class="rthj">Measure in the room, from the corner to the edge of the opening.</p>`;
+  },
   openingPanel(f, o, ow) {
     const pl = this.plan, into = this.openingSides(o, ow);
       const fo = !doorLik(o.type), thing = say(o.passage ? "the passage" : o.type === "garageDoor" ? "the garage door" : fo ? "the window" : "the door"), wi = pl.wallList.indexOf(ow);
@@ -113,6 +125,7 @@ export const openingMethods = {
         <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
+        ${this.cornerFields(o, ow)}
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
         ${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
@@ -167,13 +180,14 @@ export const openingMethods = {
       else if (f === "hingeSide") fresh.hingeSide = t.value === "side" ? "side" : "peak";
       else if (f === "passage") { if (t.value) fresh.passage = t.value; else delete fresh.passage; }
       else if (f === "ent") fresh.ent = t.value || null;
-      else { const x = num(t.value); if (!Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Enter the size in metres, for example 0.9.", true); } fresh[f] = x; }
+      else { const x = num(t.value); if (!Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Enter the size in metres, for example 0.9.", true); }
+        if (f === "start" || f === "end") { const c = this.toCorners(o, w); if (!c) return; fresh.pos = f === "start" ? c.corner.start + x + o.width / 2 : c.corner.end - x - o.width / 2; } else fresh[f] = x; }
       t.removeAttribute("aria-invalid");
       const shape = SHAPES[o.type === "free" && f === "width" && formName(o.form)]; if (shape) fresh.form = shape[1].map((q) => q.slice());   // from the shape itself, not from its rounded corners
       let n = this.normOpening(fresh, w);
       if (n && f === "type" && this.collision(n)) n = this.normOpening({ ...fresh, width: o.width, pos: o.pos }, w);   // the usual width of the new type has no room here: it keeps the one it has
       if (!n || this.collision(n)) { this.drawSide(); return this.notify(n ? "The opening would then run into another door or window on the same wall. The measurement is unchanged." : "The wall is too short for that size.", true); }
-      const just = ["width", "height", "sill", "pos"].includes(f) && Math.abs(n[f] - fresh[f]) > 0.005, why = whyLower(pl, fresh, n, w);
+      const size = f === "start" || f === "end" ? "pos" : f, just = ["width", "height", "sill", "pos"].includes(size) && Math.abs(n[size] - fresh[size]) > 0.005, why = whyLower(pl, fresh, n, w);
       this.before(); if (f === "type") clearLook(o); Object.assign(o, n); if (!n.passage) delete o.passage; this.after("");
       this.notify(this.openingText(o) + "." + (why ? " " + say(why) : just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
       return;

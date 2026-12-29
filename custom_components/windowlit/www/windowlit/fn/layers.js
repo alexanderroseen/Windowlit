@@ -8,6 +8,7 @@
 import { esc } from "../overview.js";
 import { say } from "./lang.js";
 import { icon } from "./icons.js";
+import { missing } from "./feature-needs.js";
 const LAST_TEXT = { yaml: "Locked in the card settings", admin: "Only an administrator can change this." };
 const START = [["simple", "Simple"], ["common", "Standard"], ["allt", "Everything"]];
 const FOLDED = ["time", "planera"];
@@ -81,6 +82,8 @@ export class LayerPanel {
         : `<section data-grupp="${g.id}"><h3>${esc(g.nameLabel)}</h3><div class="sglg-rader">${r}</div></section>`;
     }
 
+    const away = F.admin ? missing(this.k._hass, L.FEATURES.filter((f) => f.kind === "layer"), L.LAYER_GROUPS.flatMap((g) => this.layer(g.id))) : [];
+    if (away.length) h += `<section><h3>${esc(say("With another integration"))}</h3>${away.map((x) => `<p class="sglg-last" style="font-weight:400"><b>${esc(say(x.name))}</b><br>${esc(x.text)}</p>`).join("")}</section>`;
     h += `<div class="sglg-start" role="group" aria-label="Start view"><span>Start mode:</span>${START.map(([id, n]) => `<button type="button" class="sg-knapp spok" data-start="${id}">${n}</button>`).join("")}</div>
       <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-knapp sekundar" data-angra>Undo</button>' : ""}` : ""}</p>`;
     el.innerHTML = h + "</div>";

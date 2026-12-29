@@ -6,6 +6,7 @@ import { ask } from "./style.js";
 import { AreaSky } from "./area-sky.js";
 import { snowing } from "./rain-now.js";
 import { strength, words } from "./rain-words.js";
+import { needText } from "./feature-needs.js";
 
 const EVERY = 5 * 60e3, NONE = 4, STEP = 300, BACK = 30 * 60, AHEAD = 60 * 60, LEVELS = [7, 5, 3];
 export const NIGHT = ["#5596c0", "#8fcdf0", "#e8f6ff"], DAY = ["#4a8fc0", "#1f5f98", "#0b2c57"];
@@ -74,7 +75,7 @@ export class AreaRain {
   constructor(k, home, redraw) { this.k = k; this.sky = new AreaSky(k, redraw); this.home = home; this.redraw = redraw; this.levels = {}; this.said = null; this.t = null; }
   get now() { return Date.now() / 1000; }
   async start() {
-    if (this.on) return; this.on = true; this.t = null; const again = () => { if (this.on && !document.hidden) this.fetch(); }; this.timer = setInterval(again, EVERY); this.sky.start(); this.fetch();
+    if (this.on) return; this.on = true; this.t = null; const again = () => { if (this.on && !document.hidden) this.fetch(); }; this.timer = setInterval(again, EVERY); this.sky.start(); this.show(); this.fetch();
   }
   stop() { this.on = false; this.sky.stop(); clearInterval(this.timer); this.levels = {}; }   // the pictures are large: the map asks again next time
   async fetch() {
@@ -114,7 +115,7 @@ export class AreaRain {
   /** Another source. RainViewer is told which map tiles are looked at and is for private use only, so nobody gets it without having said yes to that. */
   async pick() {
     const k = this.k, now = this.said?.choice || "auto", mark = (id, text) => ({ id, text: id === now ? say("{a} (chosen)", { a: text }) : text });
-    const id = await ask(k, { title: say("Where should the rain come from?"), text: say("Automatic takes SMHI in Sweden, EUMETNET OPERA in the rest of Europe and NOAA MRMS in the United States. They are not told where you live. In the Nordic countries MET Norway says when it will rain, and is told where you live to about a kilometre. RainViewer covers most of the world, but only for private use, and it is told roughly where the home is."),
+    const id = await ask(k, { title: say("Where should the rain come from?"), text: say("Automatic takes SMHI in Sweden, EUMETNET OPERA in the rest of Europe and NOAA MRMS in the United States. They are not told where you live. In the Nordic countries MET Norway says when it will rain, and is told where you live to about a kilometre. RainViewer covers most of the world, but only for private use, and it is told roughly where the home is.") + `\n\n${say("Aircraft")}: ${needText(k._hass, "aircraft")}\n${say("Lightning")}: ${needText(k._hass, "lightning")}`,
       choice: [mark("auto", say("Automatic")), ...Object.entries(NAMES).map(([i, n]) => mark(i, n)), mark("off", say("No rain radar")), { id: "", text: say("Cancel") }], standard: "" });
     if (!id || id === now) return;
     try { const D = await import("../datasource.js"); await D.readAndWrite(D.haSource(() => k._hass, ""), KEY, (v) => ({ ...v, radar: id })); }
@@ -124,7 +125,8 @@ export class AreaRain {
   index() { const t = this.t ?? this.now; return this.bars.reduce((a, b, i) => (b.t <= t ? i : a), 0); }
   choose(i) { const b = this.bars[i]; this.t = this.now - b.t >= 0 && this.now - b.t < STEP ? null : b.t; this.mark(); this.redraw(); }
   show() {
-    if (!this.el) return; const s = this.said, h = this.k._hass, may = !!this.k.isAdmin?.(), none = !s?.source; this.el.hidden = !s || (none && !may); if (this.el.hidden) return this.changed?.();
+    if (!this.el) return; const s = this.said, h = this.k._hass, may = !!this.k.isAdmin?.(), none = !s?.source, waits = !s && this.on && !this.lost; this.el.hidden = !waits && (!s || (none && !may)); if (this.el.hidden) return this.changed?.();
+    if (waits) { this.pickEl.hidden = this.strip.hidden = true; this.el.classList.remove("bare"); this.el.querySelector("b").textContent = say("Fetching the rain radar …"); this.el.querySelector("span").textContent = ""; return this.changed?.(); }
     this.pickEl.hidden = !may; if (this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
     if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
     const w = words(h, s, this.now, this.kind()); this.el.querySelector("b").textContent = w?.head || ""; this.el.querySelector("span").textContent = w?.more || "";

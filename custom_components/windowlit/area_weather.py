@@ -26,6 +26,7 @@ EUROPE = NORDIC | set("AT BE BG CH CY CZ DE EE ES FR GB GR HR HU IE IS IT LT LU 
 AGENT = {"User-Agent": "Windowlit-HA " + json.loads((Path(__file__).parent / "manifest.json").read_text("utf8"))["documentation"]}   # the services want to know who to write to
 UTC = dt.timezone.utc
 FLASHES = "https://opendataapi.dmi.dk/v2/lightningdata/collections/observation/items?limit=10000&bbox=3,53,33,72&datetime=%s/.."   # the whole of the Nordic countries
+BLIND_SECONDS = 6 * 3600    # how long a radar that does not see the home is left before it is tried again
 FLASH_SECONDS, FLASH_MOST = 30 * 60, 3000
 STORM_KM = 100              # heavy rain closer than this makes it worth asking for lightning
 
@@ -143,19 +144,45 @@ class AreaWeather:
         """get(url) -> bytes, run(function, *args) in a thread, place() -> (lat, lon, country, choice)."""
         self.get, self.run, self.place, self.clock = get, run, place, clock
         self.frames, self.tried, self.failed, self.home_kept = {}, {}, {}, None
-        self.locks, self.here, self.asking, self.flashes = {}, None, asyncio.Lock(), []
+        self.locks, self.here, self.asking, self.flashes, self.blind = {}, None, asyncio.Lock(), [], None
 
     def _moved(self):
         here = self.place()
         if here != self.here:       # another place or another source: nothing that is kept is about it
-            self.flashes = []
+            self.flashes, self.blind = [], None
             self.frames, self.tried, self.failed, self.home_kept, self.here = {}, {}, {}, None, here
         return here
 
+    def _source(self, z):
+        """The source for a level. Sweden's picture has holes where a radar is away: a home in one gets the European picture, unless SMHI was chosen."""
+        _, _, country, choice = self.here
+        source = choose(choice, country, z)
+        away = self.blind is not None and self.clock() - self.blind < BLIND_SECONDS
+        return SOURCES["opera"] if source and source.key == "smhi" and choice == "auto" and away else source
+
+    def _spot(self, z):
+        """The cell of the home in the picture of a level."""
+        x, y = radar.tile_of(self.here[0], self.here[1], z)
+        side = radar.CELLS / 3
+        return (x - math.floor(x) + 1) * side, (y - math.floor(y) + 1) * side
+
     async def level(self, z, most=7):
         """The pictures of one level, oldest first: [(epoch, cells, png)]."""
-        lat, lon, country, choice = self._moved()
-        source = choose(choice, country, z)
+        self._moved()
+        source, frames = await self._level(z, most)
+        if source and source.key == "smhi" and self.here[3] == "auto" and frames:
+            import numpy as np
+            if radar.at_home(np, frames[-1][1], *self._spot(z)) is None:
+                self.blind = self.clock()
+                other = await self._level(z, most)
+                if other[1]:
+                    return other
+                self.blind = None
+        return source, frames
+
+    async def _level(self, z, most):
+        lat, lon, _, _ = self._moved()
+        source = self._source(z)
         if not source:
             return None, []
         requests = self.tried
@@ -204,7 +231,7 @@ class AreaWeather:
             have[t] = await self.run(draw, picture, z)
             if source.key in ("opera", "mrms"):     # the whole continent is here already: the other levels cost nothing more to fetch
                 for other in (NEAR, COUNTRY, CONTINENT):
-                    if other != z and choose(here[3], here[2], other) is source:
+                    if other != z and here == self.here and self._source(other) is source:
                         frames.setdefault((source.key, other), {})[t] = await self.run(draw, picture, other)
                         tried[source.key, other] = self.clock()
 
@@ -292,10 +319,8 @@ class AreaWeather:
             return {**self.home_kept[2], "failed_since": self.failed.get(source.key)}
         import numpy as np
         latest, cells, _ = frames[-1]
-        x, y = radar.tile_of(lat, lon, NEAR)
-        side = radar.CELLS / 3
-        spot = ((x - math.floor(x) + 1) * side, (y - math.floor(y) + 1) * side)
-        km = 40075 * math.cos(math.radians(lat)) / 2 ** NEAR / side
+        spot = self._spot(NEAR)
+        km = 40075 * math.cos(math.radians(lat)) / 2 ** NEAR / (radar.CELLS / 3)
         move = await self.run(self._move, frames)
         past = [[t, radar.at_home(np, f, *spot)] for t, f, _ in frames]
         ahead, ahead_from = None, "picture"

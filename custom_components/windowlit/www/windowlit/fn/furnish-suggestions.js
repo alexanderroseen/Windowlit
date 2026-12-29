@@ -40,8 +40,11 @@ function place(box, room, plan, types, ids) {
     const gap = (w.t || .2)/2 + .05;
     avoid.push([Math.min(x,w.b[0])-gap,Math.min(z,w.b[1])-gap,Math.max(x,w.b[0])+gap,Math.max(z,w.b[1])+gap]);
     for (const o of plan.openings) if (o.wall === w.id && len) {
-      const px = x+dx*o.pos/len, pz = z+dz*o.pos/len, r = (o.width || .9)+.25;
-      avoid.push([px-r,pz-r,px+r,pz+r]);
+      const px = x+dx*o.pos/len, pz = z+dz*o.pos/len, wide = o.width || .9;
+      // a door needs the floor it opens over, a window only that nothing stands right in front of it
+      const door = o.type !== "window" && o.type !== "windowPane", along = door ? wide+.25 : wide/2+.1, deep = door ? wide+.25 : .5;
+      const ux = Math.abs(dx/len), uz = Math.abs(dz/len), rx = ux*along+uz*deep, rz = uz*along+ux*deep;
+      avoid.push([px-rx,pz-rz,px+rx,pz+rz]);
     }
   }
   for (const id of ids) {

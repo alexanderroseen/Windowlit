@@ -27,7 +27,7 @@ export const about = (t, sure) => { const s = (sure ? 5 : 15) * MIN; return Math
 export function words(h, said, now, kind = "rain") {
   if (!said || !said.source) return null;
   if (said.latest && now - said.latest > 30 * MIN || (!said.latest && said.failed_since)) return { head: say("The radar does not answer"), more: said.latest ? say("The latest picture is from {t}.", { t: hhmm(h, said.latest * 1000) }) : say("Tries again by itself."), wet: false, coming: false, down: true };
-  if (said.covered === false) return { head: say("No radar sees your home"), more: "", wet: false, coming: false, down: true };
+  if (said.covered === false) return { head: say("No radar sees your home"), more: said.credit ? say("{a} has no picture of this place right now.", { a: said.credit }) : "", wet: false, coming: false, down: true };
   const o = outlook(said, now); if (!o) return null;
   const wet = o.level > 0, low = LOWER[kind] || LOWER.rain, what = strength(o.level, kind);
   if (o.until === null) {

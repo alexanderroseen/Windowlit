@@ -14,13 +14,13 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
 | **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture. On a phone a number on the button says how many layers you have turned on yourself |
-| **Map** | Through the clouds to a map of the area. Zooming out past the street does the same. Move it with a finger or the mouse, and zoom out to the country and the continent. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
+| **Map** | Through the clouds to a map of the area: the more cloudy it is outside, the more clouds you pass. Zooming out past the street does the same. Move it with a finger or the mouse, and zoom out to the country and the continent. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. It usually takes 5 to 30 seconds, which is shown, and the map opens by itself. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
 
 ### Rain, thunder and northern lights
 
-The map shows **rain radar** once an administrator has said yes to the map. The sentence over the times says how long it stays dry, or when the rain ends. Drag along the times to see the rain move. They are always about your home, also when you have moved the map. The bars after half an hour are only outlined, because nobody knows that far ahead for certain. Stripes on the map show where no radar sees.
+The map shows **rain radar** once an administrator has said yes to the map. The sentence over the times says how long it stays dry, or when the rain ends. Drag along the times to see the rain move. They are always about your home, also when you have moved the map. The bars after half an hour are only outlined, because nobody knows that far ahead for certain. Stripes on the map show where no radar sees. Where SMHI's picture of Sweden has a hole, **Automatic** takes the European radar.
 
 - **When rain is on its way**, the same sentence stands on Home and in **Check**, so you do not have to open the map. Thunder within 30 km is said there too. Home has one row for the sky, with the most important first. Press it to read the rest and to turn off the lamps outside.
 - **Source** on the map says where the rain comes from. An administrator can change it or turn it off. **RainViewer** covers most of the world, but only for private use, and it is told roughly where you live.
@@ -69,7 +69,7 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 
 ## See that all is well
 
-**Check** says in plain words what needs you: open, unlocked, cold, low batteries, or not responding. Tap a line to see where it is. What is not set up, such as a bus or people, is not shown there. An administrator sees links to add it at the end.
+**Check** says in plain words what needs you: open, unlocked, cold, low batteries, or not responding. Tap a line to see where it is. In **Control**, *6 sensors not responding* opens those six, with room and for how long. What is not set up, such as a bus or people, is not shown there. An administrator sees links to add it at the end.
 
 ![Check: the terrace door is open and the front door unlocked, and both are marked in the house](../images/check.webp)
 
@@ -188,7 +188,7 @@ A room stays when an automation, a dashboard or your drawing uses it, and you ar
 
 ![A trail of light runs from the front door, the motion sensors and the terrace door to the lights they turned on](../images/light-trail.webp)
 
-**Layers → Aircraft** shows the five nearest aircraft that fly past, in the direction and at the height above the horizon where they are seen from the home. It is off until somebody chooses it, and the choice is only there when Home Assistant has a sensor with a list of aircraft, such as *Current in area* from the integration [Flightradar24](https://github.com/AlexandrErohin/home-assistant-flightradar24). Windowlit fetches nothing itself and sends nothing about the home. A sign says the airline or the call sign, from and to, altitude and speed. Tap it for the rest. The same is read out by a screen reader, and shown in the screensaver. Between two reports the aircraft go on along their course, and fade when the sensor is silent. With reduced motion they only move when the sensor says something new, and with low picture quality there are none. The show home has two made-up ones.
+**Layers → Aircraft** shows the five nearest aircraft that fly past, in the direction and at the height above the horizon where they are seen from the home. It is off until somebody chooses it, and it needs a sensor in Home Assistant with a list of aircraft, such as *Current in area* from the integration [Flightradar24](https://github.com/AlexandrErohin/home-assistant-flightradar24). While that is missing, an administrator sees under **Layers** what is needed. Windowlit fetches nothing itself and sends nothing about the home. A sign says the airline or the call sign, from and to, altitude and speed. Tap it for the rest. The same is read out by a screen reader, and shown in the screensaver. Between two reports the aircraft go on along their course, and fade when the sensor is silent. With reduced motion they only move when the sensor says something new, and with low picture quality there are none. The show home has two made-up ones.
 
 ![The same house in spring, summer, autumn and winter](../images/seasons.webp)
 

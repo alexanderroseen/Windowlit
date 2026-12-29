@@ -35,6 +35,7 @@ export const SETTINGS_CSS = `
 ${WHO_CSS}`;
 import { esc } from "../overview.js";
 import { foldRow } from "./fold-row.js";
+import { needText } from "./feature-needs.js";
 import { drawList, listMain } from "./tool-list.js";
 
 const vxl = (a, nameLabel, turnedOn, b) => `<label class="fnrad"><input type="checkbox" role="switch" ${a}><span><span class="fnn">${nameLabel}</span><span class="fnpa" aria-hidden="true">${turnedOn}</span><span class="fnb">${b}</span></span></label>`;
@@ -135,7 +136,7 @@ export class Settings {
   }
   breaker(f) {
     const k = this.k, L = k._fnLib;
-    return vxl(`data-id="${f.id}"`, esc(f.nameLabel), "", `${esc(say(f.description))} · ${esc(say(L.costText(f.cost)))}${f.admin ? ` · ${esc(say(ONLY))}` : ""}${f.modelRef && k._data && k._data.drawn && !k._fn.fits(f) ? ` · ${say("off: applies only to the house model, not the drawn house")}` : ""}<span class="fnx"></span>`);
+    return vxl(`data-id="${f.id}"`, esc(f.nameLabel), "", `${esc([say(f.description), needText(k._hass, f.id)].filter(Boolean).join(" "))} · ${esc(say(L.costText(f.cost)))}${f.admin ? ` · ${esc(say(ONLY))}` : ""}${f.modelRef && k._data && k._data.drawn && !k._fn.fits(f) ? ` · ${say("off: applies only to the house model, not the drawn house")}` : ""}<span class="fnx"></span>`);
   }
   fnList() { const F = this.k._fn; return this.k._fnLib.FEATURES.filter((f) => (!f.admin || F.admin) && F.fits(f)); }
   tabFn(tab) { const ids = TAB_FN[tab] || []; return this.fnList().filter((f) => ids.includes(f.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }

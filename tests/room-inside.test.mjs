@@ -37,3 +37,19 @@ test("a wall that is drawn against a wall off the grid ends on it", () => {
   near(ontoWall([3.22, 4.6], W, 0.3, g), [3.2, 4.75]); near(ontoWall([3.2, 4.9], W, 0.3, g, [3.2, 1]), [3.2, 4.75]); near(ontoWall([4, 4.7], W, 0.3, g, [1, 1.7]), [4.05, 4.75]);
   assert.equal(ontoWall([3.2, 4.3], W, 0.3, g), null, "a wall can stand beside another"); assert.equal(ontoWall([5, 4.9], W, 0.3, g, [1, 4.9]), null, "along it"); assert.equal(ontoWall([7, 4.75], W, 0.3, g), null);
 });
+const { cornersAlong } = await import(F + "room-inside.js"), { openingMethods } = await import(F + "drawer-openings.js"), { normPlan } = await import(F + "planbuild.js");
+const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why || ""} ${a} is not ${b}`);
+test("from the corner of the room along a wall, also when the wall is cut where another one meets it from outside", () => {
+  const P = box(0, 0, 4, 3), W = walls(P), c = cornersAlong(W[0], 2, P, W); near(c.start, 0.075); near(c.end, 3.925);
+  const cut = [{ id: "a", a: [0, 0], b: [2, 0], t: 0.15 }, { id: "b", a: [2, 0], b: [4, 0], t: 0.15 }, ...W.slice(1)], d = cornersAlong(cut[1], 0.5, P, cut); near(d.start, -1.925); near(d.end, 1.925);
+  assert.equal(cornersAlong({ id: "x", a: [0, 9], b: [4, 9], t: 0.15 }, 2, P, W), null);
+});
+test("a door is put by the measure from the corner, to the centimetre, whichever way its wall was drawn", () => {
+  for (const P of [box(0, 0, 4, 3), [...box(0, 0, 4, 3)].reverse()]) for (const k of ["start", "end"]) {
+    const W = walls(P).map((w) => ({ ...w, storey: 0 })), o = { id: "o1", wall: "w0", type: "door", pos: 2, width: 0.9, height: 2, sill: 0, out: 1 };
+    const plan = { wallList: W, room: [{ id: "r", p: P, storey: 0 }], openings: [o] }, said = [], t = { dataset: { ov: k }, value: "0.35", setAttribute() {}, removeAttribute() {} };
+    const rt = { ...openingMethods, plan, vg: () => W, lengthM: (w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), collision: () => false, before() {}, after() {}, notify: (x) => said.push(x), openingText: () => "Door", drawSide() {},
+      normOpening: (q, w) => normPlan({ ceilHeight: 2.4, wallList: [w], openings: [q] }).openings[0] };
+    rt.openingOthers(t, "o1"); near(plan.openings[0].pos, k === "start" ? 0.875 : 3.125, k); near(rt.toCorners(plan.openings[0], W[0])[k], 0.35); assert.deepEqual(said, ["Door."]);
+  }
+});

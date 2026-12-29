@@ -49,16 +49,19 @@ export function drawNames(ctx, names, C, dpr, font) {
   for (const p of names) { ctx.strokeText(p.name, p.x, p.y); ctx.fillText(p.name, p.x, p.y); }
 }
 
-/** A few soft puffs on a small picture: drawn once, and only made larger and thinner on the way through. */
+/** One cloud, lit from above: many small round puffs along a flat base, each lighter at its top. Drawn once, and then only moved and made larger. */
 export function cloudPicture(size, seed, light, dark) {
-  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); let r = seed; const next = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 46; i++) {
-    const a = next() * 6.283, d = next() ** 0.6 * size * 0.34, x = size / 2 + Math.cos(a) * d, y = size / 2 + Math.sin(a) * d * 0.72, R = size * (0.07 + 0.1 * next()), under = y > size / 2 + size * 0.06, p = g.createRadialGradient(x, y, 0, x, y, R), [cr, cg, cb] = rgb(under ? dark : light);
-    p.addColorStop(0, `rgba(${cr},${cg},${cb},.55)`); p.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); g.fillStyle = p; g.fillRect(x - R, y - R, 2 * R, 2 * R);
+  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); let r = seed; const next = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9; i++) next();
+  const L = rgb(light), D = rgb(dark), tops = Array.from({ length: 5 }, (_, i) => [0.24 + 0.13 * i + 0.05 * (next() - 0.5), 0.1 + 0.13 * next() + 0.08 * (1 - Math.abs(i - 2) / 2)]);   // where it rises, and how high
+  const puffs = []; for (let i = 0; i < 90; i++) { const [tx, th] = tops[Math.floor(next() * 5)], up = next(), x = tx + (next() - 0.5) * 0.2, y = 0.6 - up * th * 1.5, R = (0.045 + 0.075 * next()) * (1.15 - 0.4 * up); puffs.push([x, y, R]); }
+  puffs.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  for (const [x, y, R] of puffs) {
+    const lit = Math.min(1, Math.max(0, (0.64 - y) / 0.34)), col = L.map((v, i) => Math.round(D[i] + (v - D[i]) * lit)), hi = L.map((v, i) => Math.round(D[i] + (v - D[i]) * Math.min(1, lit + 0.45))), X = x * size, Y = y * size, q = R * size;
+    const p = g.createRadialGradient(X - q * 0.2, Y - q * 0.35, 0, X, Y, q); p.addColorStop(0, `rgba(${hi},.95)`); p.addColorStop(0.55, `rgba(${col},.8)`); p.addColorStop(0.82, `rgba(${col},.3)`); p.addColorStop(1, `rgba(${col},0)`); g.fillStyle = p; g.fillRect(X - q, Y - q, 2 * q, 2 * q);
   }
   return c;
 }
 /** night 0–1 and cloudiness 0–1: dark clouds in the evening, so that nobody is dazzled, and greyer ones under a grey sky. */
 export function cloudColours(night, grey) {
-  const day = mix("#f4f7fa", "#b9c0c8", grey), under = mix("#c9d3dd", "#8b949e", grey); return { light: mix(day, "#2a3038", night), dark: mix(under, "#171b21", night), veil: mix(mix("#e3e9ef", "#a4acb5", grey), "#1d2229", night) };
+  const day = mix("#ffffff", "#c6ccd3", grey), under = mix("#b4c3d2", "#7d8791", grey); return { light: mix(day, "#454e59", night), dark: mix(under, "#1b2027", night), veil: mix(mix("#cbdae7", "#a2abb4", grey), "#20262e", night) };
 }

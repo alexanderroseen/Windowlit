@@ -109,13 +109,13 @@ export default {
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
     const L = listsOf(h), other = notHouse(h), twin = doubled(h, L.of(LOCKS)), gate = (id, dc) => !!E.garageDoor[id] || GATES.has(dc);   // the car and the freezer are listed, but they are not the doors of the house and never red
-    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
+    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0, silent: [] }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
     for (const id of L.of(WATCHED)) {
       const s = S[id], dom = id.split(".")[0], dc = s.attributes.device_class || "";
       const kind = kindOf(id, s), isWatched = kind === "lock" ? !twin.has(id) : dom === "alarm_control_panel" || (dom === "cover" && gate(id, dc)) ||
         dom === "binary_sensor" || (dom === "sensor" && !!k._entRoom(id));
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
-      give.tot++; if (s.state === "unavailable" || s.state === "unknown") continue;
+      give.tot++; if (s.state === "unavailable" || s.state === "unknown") { give.silent.push(id); continue; }
       give.responding++;
       if (!other.has(id) && (kind === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (kind === "lock") give.read++; else give.opened++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at); }
     }

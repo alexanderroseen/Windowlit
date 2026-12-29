@@ -50,3 +50,12 @@ test('from the row to the room and back, and by itself after two minutes', async
   const b = () => k.$('.state [data-look]'); assert.ok(b()); assert.match(b().getAttribute('aria-label'), /^Show in the house: .*Smoke alarm/); assert.equal(b().getAttribute('aria-pressed'), 'false');
   t.mock.timers.enable({ apis: ['setTimeout'] }); b().click(); assert.equal(at, 'g'); k.redraw(); assert.equal(b().getAttribute('aria-pressed'), 'true'); b().click(); assert.equal(at, ''); b().click(); assert.equal(at, 'g'); t.mock.timers.tick(121e3); assert.equal(at, ''); assert.deepEqual(went, ['g', '', 'g', '']); t.mock.timers.reset();
 });
+test('Good night shows in the house which rooms go dark, only in the full picture and only while the sheet is open', async () => {
+  const lamp = (state) => [state, { friendly_name: 'Lamp', supported_color_modes: ['onoff'], color_mode: 'onoff' }], ON = { 'light.k1': lamp('on'), 'light.k2': lamp('off'), 'light.b1': lamp('on') }, OFF = { 'light.k1': lamp('off'), 'light.k2': lamp('off'), 'light.b1': lamp('off') };
+  const c = { ...PICTURE, evening: { night: ['00:00', '23:59'], leaving: false } }, h = home(ON), k = await open(h, c), house = k._views.home.house; let marks = []; Object.defineProperty(house, 'marks', { configurable: true, get: () => marks, set: (l) => { marks = l; } });
+  const off = () => marks.filter(([, l]) => l.some((m) => m.off)).map(([id]) => id).sort(), n = house.rooms.filter((r) => r.lights.some((e) => ['light.k1', 'light.b1'].includes(e))).map((r) => r.id).sort(); assert.equal(n.length, 2);
+  await press(k, '.modes [data-mode=lights]'); assert.equal(house.houseMode, 'lights'); await press(k, '.state [data-eve]'); assert.ok(!house.houseMode, 'the counts make room'); assert.deepEqual(off(), n);
+  await k.next(later(h, { 'light.b1': lamp('off') })); assert.equal(off().length, 1, 'it follows the lamps'); await k.next(later(h, OFF)); assert.deepEqual(off(), []);
+  await k.next(later(h, ON)); assert.deepEqual(off(), n); k.$('.eve [data-close]').click(); await ticks(); assert.deepEqual(off(), [], 'closed');
+  k.$('.dash').classList.add('narrow'); k.redraw(); await press(k, '.state [data-eve]'); assert.deepEqual(off(), [], 'a phone has the sheet over the house');
+});

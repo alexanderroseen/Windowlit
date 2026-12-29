@@ -174,7 +174,7 @@ export class ControlPanel {
     }).join("");
     if (L.not && L.give) {
       const doors = (L.status || []).some((c) => c.id === "incomplete");
-      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="koll" data-key="not"' });
+      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="silent" data-key="not"' });
     }
     const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : !L.poster ? T(H, "Unknown") : L.give && !L.give.tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
     const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
@@ -279,6 +279,10 @@ export class ControlPanel {
   // Escape would deselect the room and move focus to the picture behind the house check.
   keydown(e) { if (e.key === "Escape" && this.hk && this.hk.active()) e.stopPropagation(); }
 
+  security() { return import("../security.js").then((m) => m.security(this.k).openUp()).catch(console.error); }
+  /** Exactly the sensors that the row counts. A lock without an answer that is not among them is in the security overview. */
+  openSilent(L) { const ids = (L.give && L.give.silent) || []; return ids.length ? import("../silent-list.js").then((m) => m.openSilent(this.k, ids)).catch(console.error) : this.security(); }
+
   click(e) {
     const b = e.target.closest("button[data-b]"); if (!b || !this.L) return;
     const k = this.k, L = this.L, s = k._control;
@@ -288,9 +292,12 @@ export class ControlPanel {
         return this.hkStart(); }
       case "status": switch (b.dataset.mal) {
         case "alarm": if (b.dataset.e) k._moreInfo(b.dataset.e); return;
+        case "silent": return this.openSilent(L);
+        case "security": return this.security();
         default: if (k._mode) Promise.resolve(k._mode.swap("koll")).catch(console.error); return;
       }
-      case "sakerhet": return import("../security.js").then((m) => m.security(k).openUp()).catch(console.error);
+      case "sakerhet": return this.security();
+      case "silent": return this.openSilent(L);
       case "room": return k._chooseGroup(b.dataset.g, true);
       case "slackrum": { const x = L.isLit.find((y) => y.g.id === b.dataset.g); if (x && s) s.assign(x.p, false, { nameLabel: x.g.nameLabel, undo: true }); return; }
       case "slackallt": { if (k._touch6) { k._touch6.turnOffEverything(L.isLit, s); return; }

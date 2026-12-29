@@ -3,16 +3,18 @@
 import { styleEl } from "../overview.js";
 import { icon } from "./icons.js";
 import { say } from "./lang.js";
-import { LONG, SCALE, beside, boundsOf, cloudsAt, hold, kmAcross, kmBetween, scaleBar, worldOf, zoomAt } from "./area-math.js";
+import { LONG, SCALE, beside, boundsOf, cloudAt, cloudsAt, cloudsFor, hold, kmAcross, kmBetween, scaleBar, worldOf, zoomAt } from "./area-math.js";
 import { cloudColours, cloudPicture, coloursOf, drawGround, drawNames, namesIn } from "./area-draw.js";
-import { cloudCover } from "./weather-state.js";
+import { cardWeather, cloudCover } from "./weather-state.js";
 import { inMiles } from "./home-units.js";
 import { AreaRain, CSS as RAIN } from "./area-rain.js";
 
 const MARGIN = 0.25;      // of the window: how much more ground is drawn on each side, to have something to move in
 const STILL = 140;        // ms without a finger before the ground is drawn sharp again
 const HOME_AFTER = 120e3; // a wall tablet goes back to the house by itself
-const TRIP = 600;         // ms through the clouds with the button
+const TRIP = 1200;        // ms through the clouds with the button
+const CLEAR = 700;        // ms when the sky is clear: there is only a haze to go through
+const FINEST = 1100;      // pixels: the clouds are soft, and a wall tablet has to draw them quickly
 const NAMES = "600 14px var-font";
 const CSS = `
   .sgam,.sgclouds{position:absolute;inset:0;overflow:hidden;border-radius:inherit}.sgam{z-index:40;background:var(--sg-bakgrund);color:var(--sg-text);outline:0}.sgam[hidden],.sgclouds[hidden]{display:none}
@@ -30,8 +32,8 @@ const CSS = `
   .sgam.narrow .amin,.sgam.narrow .amout{top:10px;bottom:auto}.sgam.narrow .amin{right:66px}.sgam.narrow .amhome{bottom:calc(10px + var(--am-low,0px))}.sgam.narrow .amfoot{max-width:calc(100% - 20px)}.sgam.narrow .amfoot.said{padding-bottom:4px}.sgam.narrow .amfoot.said span{display:none}
   .sgam .amfoot span{color:var(--sg-text-3)}
   .sgclouds{z-index:41;pointer-events:none}.sgclouds>*{position:absolute;inset:0;will-change:opacity,transform}
-  .sgclouds canvas{inset:auto;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax}`;
-const PUFFS = [[7, -0.22, -0.16, 1], [31, 0.24, 0.12, 1.25], [101, 0, 0.3, 1.6]];   // seed, where in the picture, how fast it grows
+  .sgclouds canvas{width:100%;height:100%}`;
+const SEEDS = [7, 31, 101];   // the three clouds that are drawn, and used again
 
 export class AreaMap {
   /** map: what Home Assistant kept. k: the card. */
@@ -55,20 +57,27 @@ export class AreaMap {
 
   // ---- the clouds ----
   clouds() {
-    const h = this.k._hass, w = Object.values(h.states || {}).find((e) => e && String(e.entity_id).startsWith("weather.")), C = cloudColours(Math.min(1, Math.max(0, this.k._night || 0)), w ? cloudCover(w.state, w.attributes) ?? 0.3 : 0.3), key = JSON.stringify(C);
-    if (key === this.cloudKey) return; this.cloudKey = key; const cover = document.createElement("div"); cover.style.background = C.veil;
-    this.puffs = this.k._withoutMotion() ? [] : PUFFS.map(([seed]) => cloudPicture(384, seed, C.light, C.dark)); this.cover = cover; this.veil.replaceChildren(...this.puffs, cover);
+    const h = this.k._hass, w = (h.states || {})[cardWeather(this.k, h)], much = w ? cloudCover(w.state, w.attributes) ?? 0.3 : 0.3, C = cloudColours(Math.min(1, Math.max(0, this.k._night || 0)), much), key = JSON.stringify([C, much, this.k._withoutMotion()]);
+    if (key !== this.cloudKey) {
+      this.cloudKey = key; const cover = (this.cover = document.createElement("div")), sky = (this.sky = document.createElement("canvas")); cover.style.background = C.veil; this.clear = much < 0.2;
+      this.puffs = this.k._withoutMotion() ? [] : SEEDS.map((seed) => cloudPicture(512, seed, C.light, C.dark)); this.way = this.puffs.length ? cloudsFor(much) : []; this.veil.replaceChildren(cover, sky);
+    }
+    const e = this.k._frame_el, m = Math.min(1, FINEST / Math.max(1, e.clientWidth, e.clientHeight)); this.sky.width = Math.round(e.clientWidth * m); this.sky.height = Math.round(e.clientHeight * m);
+  }
+  drawClouds(p) {
+    const { width: w, height: h } = this.sky, g = this.sky.getContext("2d"), M = Math.max(w, h); g.clearRect(0, 0, w, h);
+    for (const c of this.way) { const a = cloudAt(c, p), s = a && a.size * M * 0.8; if (!a || a.seen <= 0.01) continue; const x = w / 2 + a.x * M * 0.55, y = h / 2 + a.y * M * 0.55; if (x + s / 2 < 0 || x - s / 2 > w || y + s / 2 < 0 || y - s / 2 > h) continue; g.globalAlpha = a.seen; g.drawImage(this.puffs[c.pic], x - s / 2, y - s / 2, s, s); }
   }
   /** p: how far out, 0 the house and 1 the map. The picture under the clouds is changed when they hide everything. */
   through(p) {
-    if (p === this.part) return; const was = this.part; this.part = p;
-    if (!was) this.clouds(); const a = cloudsAt(p); this.veil.hidden = p <= 0 || p >= 1; this.cover.style.opacity = a.veil;
-    this.puffs.forEach((c, i) => { const [, x, y, fast] = PUFFS[i], s = 0.55 * (1 + (a.size - 1) * fast); c.style.opacity = a.puffs; c.style.transform = `translate(${x * 60 * a.size}%,${y * 60 * a.size}%) scale(${s})`; });
+    if (p === this.part) return; const was = this.part; this.part = p; const on = p > 0 && p < 1;
+    if (on && this.veil.hidden) { this.veil.hidden = false; this.clouds(); } const a = cloudsAt(p); if (on) { this.cover.style.opacity = a.veil; if (this.way.length) this.drawClouds(p); } else if (!this.veil.hidden) { this.veil.hidden = true; this.sky.width = this.sky.height = 0; }
     if (a.map !== was >= 0.5) this.show(a.map);
   }
   /** Goes the rest of the way by itself. */
   trip(to, done) {
-    cancelAnimationFrame(this.tripF); const from = this.part, t0 = performance.now(), ms = Math.max(1, TRIP * Math.abs(to - from));
+    cancelAnimationFrame(this.tripF); const from = this.part, t0 = performance.now(); if (from !== to && this.veil.hidden) this.clouds();   // the weather decides how long it takes
+    const ms = Math.max(1, (this.clear ? CLEAR : TRIP) * Math.abs(to - from));
     const step = () => { const s = Math.min(1, (performance.now() - t0) / ms); this.through(from + (to - from) * s); if (s < 1) this.tripF = requestAnimationFrame(step); else done?.(); };
     step();
   }
