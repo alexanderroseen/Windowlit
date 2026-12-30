@@ -1,3 +1,4 @@
+import { say } from "./lang.js";
 // Standalone until the File button in drawer.js is applied (codex20/a).
 import { planForm } from "./planbuild-format.js";
 import { drawingItems } from "./drawing-items.js";
@@ -69,7 +70,7 @@ export function writeIfc(source, furniture = {}) {
     for (let s=0; s<k.storeys; s++) {
       const z = floorOf(k,s), h = ceilingOf(k,s), key = k.id+"/"+s, contents = [], rooms = [];
       const sp = place(bp,0,0,z-k.floor);
-      const level = root("BUILDINGSTOREY",key,"Level "+(s+1),"$",sp,"$","$",".ELEMENT.",number(z));
+      const level = root("BUILDINGSTOREY",key,say("Floor {n}", { n: s+1 }),"$",sp,"$","$",".ELEMENT.",number(z));
       levels.push(level);
       const here = q => owner(q) === k.id && q.storey === s;
       const walls = p.wallList.filter(here);

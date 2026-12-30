@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const W = '../custom_components/windowlit/www/windowlit/', { THREE, drawn } = await import('./lamp-home.mjs'), load = (f) => import(W + f), HOMES = new URL(W + 'demo_homes/', import.meta.url);
+const W = '../custom_components/windowlit/www/windowlit/', { THREE, cachedDrawing } = await import('./lamp-home.mjs'), drawn = cachedDrawing(), load = (f) => import(W + f), HOMES = new URL(W + 'demo_homes/', import.meta.url);
 const { calculate } = await load('fn/camera-coverage.js'), { roomAt } = await load('fn/room-at.js'), kit = await load('fn/kit.js'), { translateData } = await load('fn/field-names.js'), { check } = await load('fn/plan-check.js'), { autoView } = await load('fn/idle-board.js');
 const strings = (await load('fn/string-lights.js')).Methods, slingUnder = (strings.prototype || strings)._slingUnder;
 

@@ -238,3 +238,12 @@ const reviewed = {
   "twin.js": {"navigation": 1},
   "windowlit-card.js": {"control": 7, "navigation": 7},
 };
+
+test("the picture beside a door follows the same rule as the cameras", async () => {
+  const { Security } = await load("security").then((m) => ({ Security: m.Security || m.default })), { DoorPictures } = await load("door-picture");
+  for (const [role, sees] of [["admin", true], ["user", false], ["guest", false], ["child", false], ["sitter", false], ["wall", false]]) {
+    const k = Object.assign(card(role), { _childMode: () => role === "child" });
+    assert.equal(!!new DoorPictures(k, () => true, () => []).allowed(), sees, role);
+    if (Security?.prototype?.seesPictures) assert.equal(!!Security.prototype.seesPictures.call({ k }), sees, role + " in the overview");
+  }
+});

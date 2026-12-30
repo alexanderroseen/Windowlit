@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const W = '../custom_components/windowlit/www/windowlit/', { THREE, TYPES, drawn } = await import('./lamp-home.mjs'), load = (f) => import(W + 'fn/' + f), DATA = new URL(W, import.meta.url);
+const W = '../custom_components/windowlit/www/windowlit/', { THREE, TYPES, drawn, cachedDrawing } = await import('./lamp-home.mjs'), load = (f) => import(W + 'fn/' + f), DATA = new URL(W, import.meta.url);
 const { pictures } = await import('./picture-home.mjs'), kit = await load('kit.js'), Q = await load('quick-car.js'), R = await load('quick-render.js'), { itemState } = await load('item-state.js'), { trackedCars } = await load('movable.js');
 const { demoSource } = await import(W + 'datasource/demo.js'), { buildHouseEverything, readPlan } = await load('planbuild.js');
 const h = (s) => ({ states: Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined).map(([e, state]) => [e, { entity_id: e, state, attributes: {} }])) }), A = 'device_tracker.a', B = 'device_tracker.b';
@@ -13,7 +13,13 @@ async function home(d, items) {
   for (const q of data.object) if (q.n in items || /^golv_/.test(q.n)) for (const part of q.d) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(part.p.map((v) => v / 100), 3)); g.setIndex([...part.i]); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); m.name = q.n; scene.add(m); (k._meshPerName[q.n] ||= []).push(m); }
   const cars = Object.keys(items).filter((id) => /car/i.test(items[id].type)).map((id, i) => ({ name: id, colour: [[220, 40, 40], [40, 40, 220], [40, 200, 40]][i], meshes: () => k._meshPerName[id] })); return { k, cars, d: data };
 }
-async function example(name) {
+// Wait for the lazy update and the redraw it queues when a place changes.
+async function settled() {
+  await load('movable-thing.js');
+  await new Promise(resolve => setImmediate(resolve));
+}
+const example = cachedDrawing(buildExample);
+async function buildExample(name) {
   const s = await demoSource({ plan: JSON.parse(fs.readFileSync(new URL('demo_homes/' + name + '.json', DATA), 'utf8')), planName: name, language: 'en', permanent: false, guest: true }), c = s.hass.config || {};
   return { d: await buildHouseEverything(await readPlan(await s.readOut('sg_planritning')), { lat: c.latitude, lon: c.longitude }), items: Object.fromEntries(Object.entries((await s.readOut('sg_foremal')) || {}).filter(([, x]) => /car/i.test(x.type))) };
 }
@@ -73,13 +79,13 @@ test('a car with two places has a picture for each of them, whichever it stands 
   }
 });
 test('a car with two places in the pictures is where it is in 3D, for every answer', async () => {
-  const { default: movable } = await load('movable.js'), wait = () => new Promise((ok) => setTimeout(ok));
+  const { default: movable } = await load('movable.js');
   for (const [second, own] of [[{ ent: LIST, when: 'is:Garage' }, true], [{ ent: LIST, when: 'is:Garage' }, false], [{ ent: A, when: 'away' }, true], [{ ent: A, when: 'home' }, true], [{ ent: A, when: 'home' }, false], [{ ent: B, when: 'home' }, true]]) {
     const { k, id, where, first } = await twoPlaces({ entity: A }, second); if (!own) for (const l of [k._fmStorage, k._data.planItems || {}]) if (l[id]) { delete l[id].ent; delete l[id].entity; }
     k._withoutMotion = () => true; const M = Object.assign(Object.create(movable), { k }), drawn = R.carsPutOut(k), C = Q.placesOf(k, (g) => new THREE.Box3().setFromObject(g), drawn).map(({ group, ...c }) => JSON.parse(JSON.stringify(c))); drawn.forEach((c) => c.back()); assert.equal(C.length, 2);
     const asked = (e, answers) => (second.ent === e || (own && e === A) ? answers : [undefined]);   // only what this car listens to
     for (const g of ['off', 'on']) for (const l of asked(LIST, ['Garage', 'Driveway', undefined])) for (const b of asked(B, ['home', 'not_home'])) for (const a of asked(A, ['home', 'not_home', 'unavailable', undefined])) {
-      const now = h({ [A]: a, [B]: b, [LIST]: l, [GUEST]: g }); k._hass = now; M.update(); for (let i = 0; i < 4; i++) await wait(); const seen = k._meshPerName[id].some((m) => m.visible) ? (Math.abs(where() - first) < 1 ? id : id + '-second') : null; const c = Q.carAt(now, C); assert.equal(c && c.at, seen, JSON.stringify([second, own, a, b, l, g]));
+      const now = h({ [A]: a, [B]: b, [LIST]: l, [GUEST]: g }); k._hass = now; M.update(); await settled(); const seen = k._meshPerName[id].some((m) => m.visible) ? (Math.abs(where() - first) < 1 ? id : id + '-second') : null; const c = Q.carAt(now, C); assert.equal(c && c.at, seen, JSON.stringify([second, own, a, b, l, g]));
     }
   }
 });
@@ -103,10 +109,10 @@ test('a boat, a caravan, a trailer and a kayak with two places have a picture fo
   }
 });
 test('a trailer in the pictures is where it is in 3D, for every answer, for guests and after a restart', async () => {
-  const { default: movable } = await load('movable.js'), wait = () => new Promise((ok) => setTimeout(ok)), e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], id = 'fm_thing001';
+  const { default: movable } = await load('movable.js'), e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], id = 'fm_thing001';
   for (const [type, ent, when] of [['utilityTrailer', DOOR, 'open'], ['utilityTrailer', LIST, 'is:Garage'], ['boatOnTrailer', DOOR, 'closed'], ['kayak', A, 'away']]) {
     const { k } = await home(e.d, { [id]: thingAt(f, type, {}, { ent, when }) }), M = Object.assign(Object.create(movable), { k }), first = middle(k, id), put = R.carsPutOut(k), C = Q.placesOf(k, (g) => new THREE.Box3().setFromObject(g), put).map(({ group, ...c }) => JSON.parse(JSON.stringify(c))); put.forEach((c) => c.back()); assert.equal(C.length, 2);
-    for (const answer of ['on', 'off', 'open', 'home', 'not_home', 'Garage', 'Driveway', 'unknown', 'unavailable', undefined, 'on', 'Garage', 'not_home']) for (const who of [{}, { [GUEST]: 'on' }, { 'input_boolean.babysitter': 'on' }]) { const now = h({ [ent]: answer, ...who }); k._hass = now; M.update(); for (let i = 0; i < 4; i++) await wait(); assert.ok(k._meshPerName[id].every((m) => m.visible)); assert.equal(Q.carAt(now, C)?.at, Math.abs(middle(k, id) - first) < 1 ? id : id + '-second', JSON.stringify([type, ent, answer, who])); }
+    for (const answer of ['on', 'off', 'open', 'home', 'not_home', 'Garage', 'Driveway', 'unknown', 'unavailable', undefined, 'on', 'Garage', 'not_home']) for (const who of [{}, { [GUEST]: 'on' }, { 'input_boolean.babysitter': 'on' }]) { const now = h({ [ent]: answer, ...who }); k._hass = now; M.update(); await settled(); assert.ok(k._meshPerName[id].every((m) => m.visible)); assert.equal(Q.carAt(now, C)?.at, Math.abs(middle(k, id) - first) < 1 ? id : id + '-second', JSON.stringify([type, ent, answer, who])); }
   }
 });
 test('at most four things have pictures of their own, the cars first. A car more is in no picture, and a trailer more stands in its first place', async () => {

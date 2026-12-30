@@ -44,7 +44,7 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   deckRail(b, d, h) {
     const out = [], n = Math.max(1, Math.ceil(b / 1.2)), bal = Math.max(3, Math.round(b / 0.11));
     for (const k of N(n + 1, (k) => k)) { const x = -b / 2 + 0.04 + (k * (b - 0.08)) / n; out.push(drawer(x, 0, 0, 0.07, h, 0.07, "b"), drawer(x, h, 0, 0.09, 0.025, 0.09, "b")); }
-    out.push(drawer(0, h - 0.05, 0, b, 0.05, 0.07), drawer(0, 0.12, 0, b, 0.04, 0.05));
+    out.push(drawer(0, h - 0.05, 0, b, 0.05, 0.06), drawer(0, 0.12, 0, b, 0.04, 0.05));
     for (const k of N(bal, (k) => k)) out.push(drawer(-b / 2 + 0.08 + (k + 0.5) * (b - 0.16) / bal, 0.16, 0, 0.025, h - 0.21, 0.025));
     return out;
   },

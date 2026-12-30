@@ -321,7 +321,7 @@ const pause = (signal, ms) => new Promise((ok, no) => {
 // The light on the floor is worked out in a thread of its own, started 100 ms after the lamps changed. A fixed wait catches a slow computer half way,
 // with the floor of the previous picture. Never settled = no picture: the old ones are better than a wrong one.
 export async function litUp(k, signal, most = 20e3) {
-  const t0 = performance.now(), busy = () => (k._ljkP && !k._ljk) || k.getAttribute("data-ljuskarta") === "raknar";
+  const t0 = performance.now(), busy = () => (k._ljkP && !k._ljk) || k.getAttribute("data-ljuskarta") === "raknar" || k.getAttribute("data-room-light") === "working";
   for (let calm = busy() ? 0 : -1; calm >= 0 && calm < 4;) {
     if (performance.now() - t0 > most) throw new Error("The light on the floor never became ready");
     await pause(signal, 50); calm = busy() ? 0 : calm + 1;

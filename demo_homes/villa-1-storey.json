@@ -1328,7 +1328,7 @@
    "type": "rug",
    "name": "Rug",
    "x": 2.6,
-   "z": 2.4,
+   "z": 1.95,
    "aimDir": 0,
    "m": [
     240,
@@ -1360,7 +1360,7 @@
    "type": "coffeeTable",
    "name": "Coffee table",
    "x": 2.6,
-   "z": 2.2,
+   "z": 1.75,
    "aimDir": 0,
    "m": [
     110,
@@ -1521,7 +1521,7 @@
    "type": "wardrobe",
    "name": "Wardrobe",
    "x": 13.54,
-   "z": 1.0,
+   "z": 1.1,
    "aimDir": 270,
    "m": [
     100,
@@ -1885,7 +1885,7 @@
   {
    "type": "sideboard",
    "name": "Sideboard",
-   "x": 2.2,
+   "x": 2.45,
    "z": 5.31,
    "aimDir": 0,
    "m": [

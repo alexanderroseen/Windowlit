@@ -17,7 +17,7 @@ An unlocked door can be locked from its sign, and an open gate closed. Both ask 
 
 **A lock or an alarm that wants a code** has a button that says so, such as **Lock with code** or **Disarm with code**. It opens Home Assistant's own dialog, and you write the code there. Windowlit never asks for a code, keeps it or sends it. **Good night** does not lock such a door: it tells you which one it is.
 
-On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), Home says whether everything is locked and closed. **More → Security** lists every lock, door and alarm. Beside each outer door is a picture from the camera that sees it best, and who used the lock.
+On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), Home says whether everything is locked and closed. **More → Security** lists every lock, door and alarm. Beside each outer door is a picture from the camera that sees it best, and who used the lock. The pictures are hidden while guests, a child or a babysitter use the home.
 
 ## Cameras
 

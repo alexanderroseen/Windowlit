@@ -203,6 +203,7 @@ export const rows = {
   cloudWallLights: {"group":"Lighting","m":[62,3,32],"f":["#f3f3f0","#d9d8d3"],"modeKey":"floor","mount":"wall","up":140,"template":"cloudWallLights","linking":"light"},
   twinSpotRail: {"group":"Lighting","m":[44,15,17.8],"f":["#1b1c1e","#2a2c2f"],"modeKey":"roof","template":"twinSpotRail","linking":"light"},
   recessedSpotPlate: {"group":"Lighting","m":[48,16,1.6],"f":["#b9bbbf","#50525b"],"modeKey":"roof","template":"recessedSpotPlate","linking":"light"},
+  recessedSpot: {"group":"Lighting","m":[9,9,1],"f":["#f4f3ef","#50525b"],"modeKey":"roof","template":"recessedSpotPlate","linking":"light"},
   lightPole: {"group":"Lighting","m":[20,20,145],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","template":"lightPole","linking":"light"},
   lavaLamp: {"group":"Lighting","m":[10,10,36.8],"f":["#e0563f","#b9bec3"],"modeKey":"surface","linking":"light","template":"lavaLamp"},
   candleLantern: {"group":"Lighting","m":[24,24,44],"f":["#f1ead8","#26282b"],"modeKey":"surface","linking":"light","template":"candleLantern"},

@@ -22,7 +22,7 @@ test('the first look goes over the furniture and through openings, never at the 
 test('a sign near the eye is made smaller, one far away and every sign from above keep their size', () => {
   const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 100); cam.updateMatrixWorld();
   const sp = new THREE.Object3D(), size = () => new THREE.Vector3().setFromMatrixScale(sp.matrixWorld).y, at = (d) => { sp.scale.set(2, 0.75, 1); sp.position.set(0, 0, -d); sp.updateMatrixWorld(true); return nearSign(sp, cam); };
-  assert.equal(at(3), 1);
+  assert.equal(at(12), 1); assert.ok(at(3) < 0.5, 'close by it does not fill the picture'); assert.ok(size() < 0.31 && size() > 0.28, String(size()));
   NEAR_SIGN.on = true;
   try { assert.ok(at(3) < 0.4); assert.ok(size() < 0.24 && size() > 0.2, String(size())); assert.equal(at(30), 1); assert.ok(Math.abs(size() - 0.75) < 1e-6); } finally { NEAR_SIGN.on = false; }
 });

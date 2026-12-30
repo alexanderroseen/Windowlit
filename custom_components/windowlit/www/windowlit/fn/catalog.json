@@ -12907,6 +12907,37 @@
     "own drawing"
    ]
   },
+  "recessedSpot": {
+   "nameLabel": "Recessed spotlight",
+   "group": "Lighting",
+   "shelf": "ceilingLamps",
+   "m": [
+    9,
+    9,
+    1
+   ],
+   "f": [
+    "#f4f3ef",
+    "#50525b"
+   ],
+   "modeKey": "roof",
+   "template": "recessedSpotPlate",
+   "linking": "light",
+   "search": [
+    "infälld spotlight",
+    "infälld spot",
+    "spotlights",
+    "takspot",
+    "downlight",
+    "downlights",
+    "recessed light",
+    "can light",
+    "pot light"
+   ],
+   "source": [
+    "own drawing"
+   ]
+  },
   "loftHatchFrame": {
    "nameLabel": "Loft hatch frame",
    "group": "Other",

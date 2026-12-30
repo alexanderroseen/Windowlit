@@ -205,3 +205,9 @@ test('the lid is a choice in the form, and it is saved', async () => {
   m.others({ target: { dataset: { f: 'lid' }, checked: true } }, true); assert.equal(m.draft.open, false); assert.equal(m.modified(), true); await m.save(); assert.equal(layer.fm_spa0001.open, false); assert.equal(validItems('fm_spa0001', layer.fm_spa0001), true);
   m.draft = null; m.openUp('fm_spa0001'); m.others({ target: { dataset: { f: 'lid' }, checked: false } }, true); assert.equal(m.modified(), true); await m.save(); assert.equal('open' in layer.fm_spa0001, false);
 });
+
+test('a curtain is right from the first picture: its state was here before the file that reads it', () => {
+  const cloth = (r) => ({ visible: true, userData: { r } }), q2 = cloth('q2'), q3 = cloth('q3'); let drawn = 0;
+  const k = { _data: { entityList: {}, planItems: { fm_c: { type: 'openCurtain', x: 0, z: 0, aimDir: 0, m: [200, 12, 240], entity: 'cover.c' } } }, _meshPerName: { fm_c: [q2, q3] }, _stat: () => ({ state: 'open', attributes: {} }), _drawNow: () => { drawn++; } };
+  Object.create(movable).start({ card: k }); assert.deepEqual([q2.visible, q3.visible, drawn], [false, true, 1], 'the drawn cloth is not shown together with the open one');
+});

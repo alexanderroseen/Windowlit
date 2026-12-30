@@ -735,8 +735,8 @@
   {
    "type": "rug",
    "name": "Rug",
-   "x": 5.7,
-   "z": 4.0,
+   "x": 5.6,
+   "z": 4.1,
    "y": 0,
    "aimDir": 0,
    "m": [
@@ -769,8 +769,8 @@
   {
    "type": "coffeeTable",
    "name": "Coffee table",
-   "x": 5.7,
-   "z": 4.0,
+   "x": 5.6,
+   "z": 4.25,
    "y": 0,
    "aimDir": 0,
    "m": [

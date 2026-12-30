@@ -43,7 +43,7 @@ export function extras(context, drawing, kinds, left, skipped) {
       else left.push(["The roof pitch could not be read. Check it in the drawing tool."]);
     }
   }
-  const match = kinds && matcher(kinds), furniture = [];
+  const match = kinds && matcher(kinds), furniture = [], matches = [];
   for (const item of ["FURNITURE","FURNISHINGELEMENT","SANITARYTERMINAL","STAIR","STAIRFLIGHT"].flatMap(all)) {
     const row = args(item), body = shape(item)?.body;
     if (type(item) === "STAIRFLIGHT" && type(parent.get(item)) === "STAIR") continue;
@@ -55,6 +55,7 @@ export function extras(context, drawing, kinds, left, skipped) {
     const names = [stair && kinds.types[stair]?.nameLabel, name, row[4]].filter(x => typeof x === "string" && x);
     const hit = size.every(n => n > 0) && match(names, size);
     if (!hit || (stair && stair !== hit.id)) { skipped.push(item); continue; }
+    matches.push((name || item)+" → "+hit.id);
     const [x,y,z] = box.center;
     furniture.push({ type: hit.id, name, x: metres(x), y: metres(-y), floor: floorOf(item,z),
       facing: (540 - degrees(Math.atan2(base[1][1],base[1][0]))) % 360, w: size[0], d: size[1], h: hit.h });
@@ -62,4 +63,5 @@ export function extras(context, drawing, kinds, left, skipped) {
   if (kinds) drawing.furniture = furniture;
   if (skipped.length) left.push(["IFC objects without usable geometry or a catalogue match ({n}): {a}.",
     { n: skipped.length, a: counted(skipped.map(id => String(args(id)[2] || "Ifc" + type(id)).slice(0,60))) }]);
+  if (matches.length) left.push(["Check the catalogue matches based on names and sizes: {a}.",{a:counted(matches)}]);
 }

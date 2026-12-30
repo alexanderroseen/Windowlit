@@ -293,7 +293,7 @@ export class StatusRow {
       if (g && !("t" in g)) return `<div class="sg-rad"><span class="sg-namn">${n}: ${goalNumbers(g, number)} ${tempUnit(k._hass)}</span><span class="sg-varde">${[nowText, esc(note)].filter(Boolean).join(" ")}</span>${more}</div>`;
       if (!g) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${[esc(s ? stateWord(k._hass, s) : ""), s && !/^(unavailable|unknown)$/.test(s.state) ? nowText : ""].filter(Boolean).join(" ")}</span>${more}</div>`;
       if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, unit: tempUnit(k._hass), note, ...dial(k._hass, a) });
-      const { step } = dial(k._hass, a), down = Math.max(Number(a.min_temp) || -99, goal - step), up = Math.min(Number(a.max_temp) || 99, goal + step);
+      const { step } = dial(k._hass, a), down = Math.max(told(a.min_temp) ?? -99, goal - step), up = Math.min(told(a.max_temp) ?? 99, goal + step);
       return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} ${tempUnit(k._hass)}${nowText ? ` <span class="sg-varde">${nowText}</span>` : ""}${note ? ` <span class="sg-varde">${esc(note)}</span>` : ""}</span>
         <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${TW(say("{a}: lower to {n} °C", { a: n, n: number(down) }))}">−</button>
         <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${TW(say("{a}: raise to {n} °C", { a: n, n: number(up) }))}">+</button></div>`;

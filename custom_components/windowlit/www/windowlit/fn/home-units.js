@@ -24,7 +24,7 @@ export const tempWords = (h, text) => (tempUnit(h) === "°F" ? String(text).repl
 /** A text with fixed limits in °C, such as "good (18–24°)". delta: the numbers are differences, such as "within ±0.5°". */
 export const limitWords = (h, text, delta) => (tempUnit(h) === "°F" ? tempWords(h, String(text).replace(/(^|\D)([−-]?\d+(?:[.,]\d+)?)/g, (_, before, x) => { const v = NUM(x.replace(",", ".").replace("−", "-")); return before + String(delta ? Math.round(deltaHome(h, v)) || 1 : Math.round(fromC(h, v))).replace("-", "−"); })) : text);
 /** What a thermostat can be set to when it does not say so itself, in the unit of the home. */
-export const dial = (h, a = {}) => { const f = tempUnit(h) === "°F"; return { min: Number(a.min_temp) || (f ? 41 : 5), max: Number(a.max_temp) || (f ? 86 : 30), step: Number(a.target_temp_step) || (f ? 1 : 0.5) }; };
+export const dial = (h, a = {}) => { const f = tempUnit(h) === "°F"; return { min: told(a.min_temp) ?? (f ? 41 : 5), max: told(a.max_temp) ?? (f ? 86 : 30), step: Number(a.target_temp_step) || (f ? 1 : 0.5) }; };
 
 // ---------- what a thermostat or a water heater is set to ----------
 /** A number that an entity tells, or null. Home Assistant says null when there is none, and Number(null) is 0. */

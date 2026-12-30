@@ -21,10 +21,10 @@ function follow(cam, lift) { if (lift) cameras.set(cam, lift); else cameras.dele
 /** From the floor of storey i to the next one. */
 const tall = (info, i) => (info.at ? info.at[i + 1] - info.at[i] : info.h);
 /** How far apart the floors must be for the front edge of one to clear the walls of the one below, seen from the slant the view opens with. */
-export function gapFor(info, b, azimuth) {
+export function gapFor(info, b, azimuth, aspect = 1) {
   const deep = Math.abs(Math.sin(azimuth)) * (b[2] - b[0]) + Math.abs(Math.cos(azimuth)) * (b[3] - b[1]);
   const h = Math.min(...Array.from({ length: info.n }, (_, i) => tall(info, i)));   // the lowest storey lifts the next one least
-  return Math.min(12, Math.max(1.5, deep * Math.tan(PITCH) + h * (WALL - 1) + 0.2));
+  return Math.min(.9*h, 1.52 + .055*deep / Math.sqrt(Math.max(.4, aspect)));
 }
 
 const away = new V(), boxOf = new THREE.Box3(), mid = new V(), half = new V();
@@ -68,18 +68,44 @@ export class Apart {
     Object.assign(this, o); const k = this.k = o.card, { n, ground } = this.info; this.base = this.info.base || 0; this.outside = outsideOf(this.info); this.layers = [...(ground ? [n] : []), ...Array(n).keys()];
     this.reach = reachOf(k._room); this.e = 0; this.goal = 0; this.eyes = []; this.own = {}; this.raised = new Map();
     const c = k._cam.position, t = k._controls.target; this.view = { p: c.clone(), t: t.clone() };
-    this.gap = gapFor(this.info, this.reach, Math.atan2(c.x - t.x, c.z - t.z));
+    const { clientWidth: w, clientHeight: h } = k._canvas || {};
+    this.aspect = Math.max(.25, ((w || 1000)-116) / Math.max(1,(h || 700)-168));
+    this.gap = gapFor(this.info, this.reach, Math.atan2(c.x - t.x, c.z - t.z), this.aspect);
+    if (!this.storeyOnly) this.slant = this.combined ? 1.46 : 1.22;
     const P = (x, y, z, w) => new THREE.Plane(new V(x, y, z), w); this.planes = [P(0, 1, 0, FAR), P(0, -1, 0, FAR), P(1, 0, 0, FAR), P(-1, 0, 0, FAR), P(0, 0, 1, FAR), P(0, 0, -1, FAR)];
-    if (this.setup) this.setup(); this.signs();
+    if (this.setup) this.setup();
+    if (!this.storeyOnly) this.arrange();
+    this.signs();
   }
 
+  // Choose the grid with the largest scale in the space left by the controls.
+  // Keep the first floor on the plot. A step away from the eye or to the
+  // side makes room for deep floors without lifting them by a house height.
+  arrange() {
+    const n = this.info.n, boxes = Array.from({length:n}, (_,i) => this.ground(i));
+    const width = Math.max(...boxes.map(b => b[2]-b[0])), depth = Math.max(...boxes.map(b => b[3]-b[1]));
+    const spacing = Math.max(1.4, Math.max(width,depth)*.12);
+    const dx = width + spacing, dz = depth + spacing + this.info.h / Math.tan(this.slant);
+    let columns = 1, best = Infinity;
+    for (let cols = 1; cols <= (this.aspect < 1.65 && n>1 ? Math.ceil(n/2) : n); cols++) {
+      const cost = Math.max(cols*dx/this.aspect, Math.ceil(n/cols)*dz*Math.sin(this.slant));
+      if (cost < best) { columns = cols; best = cost; }
+    }
+    const first = boxes[0];
+    this.steps = boxes.map((b,i) => {
+      const x = (first[0]+first[2]-b[0]-b[2])/2 + (i%columns)*dx;
+      const rise = levelY(this.info,i)-levelY(this.info,0) + i*this.gap;
+      const z = (first[1]+first[3]-b[1]-b[3])/2 - Math.floor(i/columns)*dz + rise/Math.tan(this.slant);
+      return new V(x, this.raise(i), z);
+    });
+  }
   // ---- where things are ----
   floorAt(x, y, z) { const [x0, z0, x1, z1] = this.reach; return !this.info.ground && y < tall(this.info, 0) - LOW || x < x0 || x > x1 || z < z0 || z > z1 ? this.outside : storeyNr(this.info, y + LOW); }
   raise(i) { return i === this.info.n ? 0 : i * this.gap - this.base; }
   liftOf(i) { return this.raise(i) * smooth(this.e); }
   lift(x, y, z) { return this.liftOf(this.floorAt(x, y, z)); }
   /** How far layer i is moved in the picture, and a true point moved to where it is seen. */
-  move(i) { return away.set(0, this.liftOf(i), 0); }
+  move(i) { return this.steps?.[i] ? away.copy(this.steps[i]).multiplyScalar(smooth(this.e)) : away.set(0, this.liftOf(i), 0); }
   put(p) { return p.add(this.move(this.floorAt(p.x, p.y, p.z))); }
 
   // The target can be between storeys. Intersect the current centre ray
@@ -128,13 +154,14 @@ export class Apart {
   /** At once, and nothing of it is left. The view from before comes back; who already has taken the camera gets it as the view to go back to. */
   stop(flying) {
     const k = this.k; if (this.stopped) return; this.stopped = true;
+    if (this.limit != null && k._controls) k._controls.maxDistance = this.limit;
     if (this.r.render !== this.render) this.r.render = this.render;
     follow(k._cam, null); for (const [n, f] of Object.entries(this.own)) if (f) k[n] = f; else delete k[n];
     if (k._touchCam) delete k._touchCam.grab; delete k._viewTop;
     for (const [p, y] of this.raised) p.y = y; this.raised.clear(); this.box.remove();
     const v = this.view, later = k._gaOn ? k._viewBefore : k._view2d ? k._v2dBefore : null;
     if (later) Object.assign(later, { p: v.p.clone(), t: v.t.clone() });
-    else if (!flying && !k._gaOn && !k._view2d && k._controls) { k._cctv = null; k._cam.position.copy(v.p); k._controls.target.copy(v.t); k._cam.lookAt(v.t); k._controls.update(); }
+    else if (!flying && !k._gaOn && !k._view2d && k._controls) { k._cctv = null; k._cam.position.copy(v.p); k._controls.target.copy(v.t); k._cam.lookAt(v.t); k._controls.update(); k._cam.updateMatrixWorld(); }
     if (this.r.shadowMap) this.r.shadowMap.needsUpdate = true;
   }
 
@@ -215,24 +242,48 @@ export class Apart {
 
   // ---- the view ----
   ground(i) { return reachOf((this.k._room || []).filter((r) => (r.storey || 0) === i)) || this.reach; }
-  corners(i, y = 0, [x0, z0, x1, z1] = this.reach) { const b = levelY(this.info, i) - this.base + i * this.gap + y; return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new V(x, b, z)); }
+  corners(i, y = 0, [x0, z0, x1, z1] = this.reach) { const step = this.steps?.[i] || new V(0,this.raise(i),0), b = levelY(this.info, i) + step.y + y; return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new V(x + step.x, b, z + step.z)); }
   /** The corners of what is to be seen, where it is seen when everything is apart. */
-  outline() { return Array.from({ length: this.info.n }, (_, i) => [...this.corners(i, 0, this.ground(i)), ...this.corners(i, tall(this.info, i) * WALL, this.ground(i))]).flat(); }
+  outline() { return Array.from({ length: this.info.n }, (_, i) => [...this.corners(i, 0, this.ground(i)), ...this.corners(i, tall(this.info, i), this.ground(i))]).flat(); }
   /** The whole stack, free from the buttons to the left, above and below. */
   look(silent) {
     const k = this.k, W = k._canvas.clientWidth || 1000, H = k._canvas.clientHeight || 700, cam = k._cam.clone(), tan = Math.tan((cam.fov * Math.PI) / 360);
     const L = -1 + (2 * 100) / W, R = 1 - (2 * 16) / W, T = 1 - (2 * 72) / H, B = -1 + (2 * 96) / H, all = this.outline(), slant = this.slant ?? PITCH;
-    const o = k._cam.position.clone().sub(k._controls.target), az = Math.atan2(o.x, o.z), dir = new V(Math.sin(az) * Math.cos(slant), Math.sin(slant), Math.cos(az) * Math.cos(slant));
-    const goal = all.reduce((a, c) => a.add(c), new V()).multiplyScalar(1 / all.length); let d = 40; const right = new V(), up = new V(), q = new V();
+    const o = k._cam.position.clone().sub(k._controls.target), az = this.steps ? 0 : Math.atan2(o.x, o.z), dir = new V(Math.sin(az) * Math.cos(slant), Math.sin(slant), Math.cos(az) * Math.cos(slant));
+    const goal = all.reduce((a, c) => a.add(c), new V()).multiplyScalar(1 / all.length); let d = Math.max(40, ...all.map(v => v.distanceTo(goal)*3)); const right = new V(), up = new V(), q = new V();
     for (let j = 0; j < 20; j++) {
       cam.position.copy(goal).addScaledVector(dir, d); cam.lookAt(goal); cam.updateMatrixWorld();
       let l = 9, w = -9, b = 9, t = -9; for (const c of all) { plain.call(q.copy(c), cam); l = Math.min(l, q.x); w = Math.max(w, q.x); b = Math.min(b, q.y); t = Math.max(t, q.y); }
       right.setFromMatrixColumn(cam.matrixWorld, 0); up.setFromMatrixColumn(cam.matrixWorld, 1);
       goal.addScaledVector(right, ((l + w) / 2 - (L + R) / 2) * d * tan * cam.aspect).addScaledVector(up, ((b + t) / 2 - (T + B) / 2) * d * tan);
-      d = Math.min(k._controls.maxDistance || 120, Math.max(6, d * Math.max((w - l) / (R - L), (t - b) / (T - B))));
+      d = Math.max(6, d * Math.max((w - l) / (R - L), (t - b) / (T - B)));
     }
+    d *= 1.04;
+    // Perspective makes a nearer corner larger. Test the final projected
+    // bounds, including the full wall height, before accepting the distance.
+    if (this.steps) {
+      const blocks = new Map();
+      if (this.combined) {
+        for (const piece of this.pieces) {
+          const points = blocks.get(piece.to) || [];
+          for (const y of [0, tall(this.info,piece.level)]) {
+            for (const v of this.corners(piece.level,y,piece.box)) {
+              v.x += piece.to[0]; v.z += piece.to[1]; points.push(v);
+            }
+          }
+          blocks.set(piece.to,points);
+        }
+      } else for (let i=0;i<this.info.n;i++) blocks.set(i,all.slice(8*i,8*i+8));
+      for (let trial=0; trial<24; trial++) {
+        cam.position.copy(goal).addScaledVector(dir,d); cam.lookAt(goal); cam.updateMatrixWorld();
+        const rects = [...blocks.values()].map(points => new THREE.Box2().setFromPoints(points.map(v => plain.call(v.clone(),cam))));
+        if (!rects.some((b,i) => rects.slice(i+1).some(other => b.intersectsBox(other)))) break;
+        d *= 1.08;
+      }
+    }
+    if (k._controls.maxDistance < d) { this.limit ??= k._controls.maxDistance; k._controls.maxDistance = d + 1; }
     const p = goal.clone().addScaledVector(dir, d);
-    if (silent) { k._cam.position.copy(p); k._controls.target.copy(goal); k._cam.lookAt(goal); k._controls.update(); } else k._fly(goal, p);
+    if (silent || k._withoutMotion?.()) { k._cam.position.copy(p); k._controls.target.copy(goal); k._cam.lookAt(goal); k._controls.update(); k._cam.updateMatrixWorld(); } else k._fly(goal, p);
   }
 
   // ---- what is written over the picture ----
@@ -242,7 +293,7 @@ export class Apart {
     for (const m of [k._needles, ...((k._fn && k._fn.activeOnes && k._fn.activeOnes.values()) || [])]) for (const q of (m && Array.isArray(m.poster) && m.poster) || []) {
       if (!q.g || !q.g.room || !q.pos || this.raised.has(q.pos)) continue;
       const r = rooms.find((s) => s.box && q.g.room.includes(s.id) && Math.abs((s.box[0] + s.box[2]) / 2 - q.pos.x) < 0.01 && Math.abs((s.box[1] + s.box[3]) / 2 - q.pos.z) < 0.01);
-      this.raised.set(q.pos, r && r.storey ? levelY(this.info, r.storey) + 0.4 : q.pos.y); if (r && r.storey) q.pos.y = (r.y || 0) + 0.4;
+      this.raised.set(q.pos, q.pos.y); if (r && r.storey) q.pos.y = (r.y || 0) + 0.4;
     }
   }
   signs() {
@@ -254,7 +305,7 @@ export class Apart {
     [...this.box.children].forEach((s, i) => {
       const t = this.names(i); if (s.textContent !== t) { s.textContent = t; s._w = 0; } if (!s._w) { s._w = s.offsetWidth; s._h = s.offsetHeight; }
       // beside the edge that runs from the corner furthest to the left to the nearest one: there is air there, whichever way the house is turned
-      const e = smooth(this.e), at = this.corners(i, 0, this.ground(i)).map((c) => { c.y -= this.raise(i) * (1 - e); plain.call(q.copy(c), this.k._cam); return { x: ((q.x + 1) / 2) * W, y: ((1 - q.y) / 2) * H, z: q.z }; });
+      const e = smooth(this.e), at = this.corners(i, 0, this.ground(i)).map((c) => { c.addScaledVector(this.steps[i], e - 1); plain.call(q.copy(c), this.k._cam); return { x: ((q.x + 1) / 2) * W, y: ((1 - q.y) / 2) * H, z: q.z }; });
       const left = at.reduce((a, c) => (c.x < a.x ? c : a)), front = at.reduce((a, c) => (c.y > a.y ? c : a)), x = (left.x + front.x) / 2 - s._w - 6, y = (left.y + front.y) / 2 + 6;
       const seen = at.every((c) => c.z < 1) && y > 48 && y < H - s._h && front.x > 0 && left.x < W; s.style.visibility = seen ? "visible" : "hidden"; if (!seen) return;
       s.style.transform = `translate(${Math.round(Math.min(W - s._w - 8, Math.max(edge, x)))}px,${Math.round(y)}px)`;

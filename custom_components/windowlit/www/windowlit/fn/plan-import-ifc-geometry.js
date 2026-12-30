@@ -31,7 +31,9 @@ export function geometry({ args, type }) {
     if (!id) return identity;
     if (placed.has(id)) return placed.get(id);
     if (depth > 64 || type(id) !== "LOCALPLACEMENT") throw new RangeError();
-    const [parent, relative] = args(id), m = compose(placement(parent, depth + 1), frame(relative));
+    const [parent, relative] = args(id);
+    if (!relative) throw new RangeError();
+    const m = compose(placement(parent, depth + 1), frame(relative));
     placed.set(id, m);
     return m;
   }
@@ -70,7 +72,14 @@ export function geometry({ args, type }) {
           break;
         case "MAPPEDITEM": {
           const [origin, source] = args(a[0]), [x,y,o,k,z] = args(a[1]);
-          const axes = [x,y,z].map((dir, i) => (dir ? normal(xyz(dir)) : identity[i+1]).map(n => n * (k ?? 1)));
+          const op = type(a[1]), factors = [k,k,k];
+          if (!origin || !source || !["CARTESIANTRANSFORMATIONOPERATOR3D","CARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM"].includes(op)) throw new RangeError();
+          if (op.endsWith("NONUNIFORM")) {
+            factors[1] = args(a[1])[5] ?? k;
+            factors[2] = args(a[1])[6] ?? k;
+          }
+          if (factors.some(v => v != null && !(v > 0))) throw new RangeError();
+          const axes = [x,y,z].map((dir, i) => (dir ? normal(xyz(dir)) : identity[i+1]).map(n => n * (factors[i] ?? 1)));
           visit(source, compose(transform, compose([xyz(o), ...axes], inverse(frame(origin)))), axis, depth + 1);
           break;
         }
@@ -78,7 +87,12 @@ export function geometry({ args, type }) {
           visit(a[1], transform, axis, depth + 1);
           break;
         case "EXTRUDEDAREASOLID":
-          if (!axis) result.body ??= solid(id, transform);
+          if (!axis) {
+            // A roof slope needs one face. A wall or room needs its complete outline.
+            if (result.body && ["ROOF","SLAB"].includes(type(product))) break;
+            if (result.body) throw new RangeError();
+            result.body = solid(id, transform);
+          }
           break;
         default:
           if (axis) {

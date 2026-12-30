@@ -8,7 +8,7 @@ float sgBrus(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0
 `;
 const THROW = `
 if (uSgTone > 0.0) { vec2 d = normalize(uSgK.xz - uSgM.xz + vec2(1e-4)), r = vSgV.xz - uSgM.xz; float f = dot(r, d), s = abs(dot(r, vec2(-d.y, d.x)));
-  float g = smoothstep(0.6, 0.9, f) * (1.0 - smoothstep(8.0, 9.0, s)) * smoothstep(0.1, 0.14, vSgV.y); if (g * uSgTone > sgBrus(gl_FragCoord.xy) * 0.98 + 0.01) discard; }`;
+  if (f > 0.75 && s < 8.5 && vSgV.y > 0.12 && uSgTone > sgBrus(gl_FragCoord.xy) * 0.98 + 0.01) discard; }`;   // a clean cut where openAt() says, dots only while it opens: a soft edge of dots flickers when the camera turns
 
 const through = (sh, u) => {
   Object.assign(sh.uniforms, u);

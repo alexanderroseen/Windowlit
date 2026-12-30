@@ -30,6 +30,11 @@ import { createPool, LightDistribution, concentration, exposure, eyeWhite, light
 
 /** A lamp in the window or on a chest against the wall: so near that its full light would burn a white spot there. */
 export const byWall = (room, x, z) => { const b = room && room.box; return !!b && Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) < 0.45; };
+/** The ends of each side of a strip, [x, z, x, z]: the light comes from the nearest place along them (room-light-mask.js). */
+export const stripSides = (S, x, z, turn = 0) => S.map((s) => [-0.5, 0.5].flatMap((t) => {
+  const a = s.x + Math.cos(s.v) * t * s.len, b = s.z - Math.sin(s.v) * t * s.len, c = Math.cos(turn), n = Math.sin(turn);
+  return [x + a * c + b * n, z + b * c - a * n];
+}));
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
 /** The rooms of the storey whose floor the light map lies on: a balcony upstairs is not floor downstairs. */
 export function storeyBoxes(k, floor) {
@@ -148,7 +153,7 @@ class Lamps3d {
       if (!meshes.length || box.isEmpty()) continue;
       if (!givesLight(item?.type, ent)) { this._thingFm.push([ent, { nameLabel, meshes, c0: box.getCenter(new THREE.Vector3()) }]); continue; }
       if (FM_ID.test(nameLabel)) {
-        const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
+        const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && (f.m[0] > 70 || f.type === "lm_list" && f.m[0] > 0);
         this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null, storey0: room ? room.storey || 0 : 0,
           stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : !room && f.m && f.m[2] < FLUSH ? [] : null, out: !!item && !room }]);
         continue;
@@ -871,6 +876,12 @@ class Lamps3d {
 
   _lightPool(scen, maxOld) {
     const design = this.getAttribute && this.getAttribute("data-design") === "2", P = createPool(scen, this._q, design && this._level.point > 0, maxOld);
+    this._roomMask = null;
+    if (this._data?.drawn && P.point.length) import("./room-light-mask.js").then(({ install }) => {
+      if (this._scen !== scen) return;
+      install(this, scen);
+      if (this._roomMask) { this._apply(); this._drawNow(); }
+    }).catch(e => console.error("Windowlit room light", e));
     this._point = P.point; this._spot = P.spot;
     this._lightFord = design && this._level.point > 0 ? new LightDistribution(this) : null;
     this._ultra = null;
@@ -938,13 +949,19 @@ class Lamps3d {
         G.pool.scale.setScalar(3.6 * (0.75 + 0.25 * f.br));
         G.pool.material.color.copy(colour).multiplyScalar(0.2 * f.br);
       }
-      if (!G.only) known.push({ ...(S && S.length > 1 && y - g0 < 0.3 ? { line: alongStrips(S, x, y, z) } : {}), ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof && !out, small, table, wall, ...(out ? { outdoor: true, low: small, part: small ? 0.2 : 1, ...(TYPES[G.L.item.type]?.edge ? { aim: [Math.sin((G.L.item.aimDir || 0) * Math.PI / 180), Math.cos((G.L.item.aimDir || 0) * Math.PI / 180)] } : {}) } : {}), w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
+      if (!G.only && G.roof && !out && S?.length) {
+        const angle = G.L.meshes[0].rotation.y, c = Math.cos(angle), s = Math.sin(angle);
+        G.strip = alongStrips(S, 0, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - 0.2, 0)
+          .map(([a,h,b]) => [x + a*c + b*s, h, z + b*c - a*s]);
+        G.sides = stripSides(S, x, z, angle);
+      } else G.strip = null;
+      if (!G.only) known.push({ ...(G.strip ? { strip: G.strip, sides: G.sides } : {}), ...(S && S.length > 1 && y - g0 < 0.3 ? { line: alongStrips(S, x, y, z) } : {}), ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof && !out, small, table, wall, ...(out ? { outdoor: true, low: small, part: small ? 0.2 : 1, ...(TYPES[G.L.item.type]?.edge ? { aim: [Math.sin((G.L.item.aimDir || 0) * Math.PI / 180), Math.cos((G.L.item.aimDir || 0) * Math.PI / 180)] } : {}) } : {}), w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
     }
 
     for (const r of unique || []) {
       const lit = r.light.filter((e) => this._on(e) && !(this._lampM && (this._lampM.has(e) || this._lampFm.some(([q]) => q === e)))); if (!lit.length) continue;
       const [x1, z1, x2, z2] = r.box;
-      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, storey: r.storey || 0, lit, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
+      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, sourceRoom: r, storey: r.storey || 0, lit, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
     }
 
 
@@ -986,7 +1003,7 @@ class Lamps3d {
         return { I: REF_INTENSITY * fa * mont * inside * (k.share || 1) * (k.small ? 0.35 : k.table ? 0.1 : k.wall ? 0.25 : 1), dist: k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5 };
       };
       const baked = this._bakedLight(st, known, inside), rest = baked.size ? known.filter((q) => !baked.has(q)) : known;   // worked out beforehand: no point light, no pool, no sheen
-      const hood = this._ultra ? this._ultra.chooseMain(rest) : null;
+      const hood = this._ultra ? this._ultra.chooseMain(rest.filter(q => !q.strip)) : null;
 
       const sheen = this._vsk ||= new WallSheen(this);
       const candidates = rest.filter(q=>q!==hood && !q.line && !(q.outdoor && q.small) && !sheen.useMap(q));   // small lamps on the ground light it in the map, all of a row alike
@@ -1001,7 +1018,7 @@ class Lamps3d {
     this._point.forEach((pl, i) => {
       const k = known[i];
       if (!k) { pl.intensity = 0; return; }
-      pl.position.copy(k.pos); pl.color.copy(k.colour); pl.decay = lampDecay(k);
+      pl.position.copy(k.pos); pl.color.copy(k.colour); pl.decay = lampDecay(k); this._roomMask?.(pl, k);
       if (lm && k.b != null) {
         const type = lightType(k), d = lightData(k.ent, type, this._lightOwn, 1), fa = lightFactor(d.lm, k.b);
         const mont = montF(k, type);
@@ -1046,7 +1063,7 @@ class Lamps3d {
     const including = this._lightWith || new Set(this._point.map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
     const light = this._lightPoints(st, known, including);
 
-    if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if (l.rect && known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2])) light.push({ ...l, f: l.f * 2.2, spill: l.rect });
+    if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if ((l.region || l.rect) && (l.strip || known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2]))) light.push({ ...l, f: l.f * 2.2, spill: l.region || l.rect });
     const floor = (() => { const g = known.filter((k) => !k.outdoor && Number.isFinite(k.floor)).map((k) => k.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; })();
     this._ljk.update(light, storeyBoxes(this, floor), floor, night);
   }
@@ -1062,7 +1079,7 @@ class Lamps3d {
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       const q = k.upDown && k.spotPos ? k.spotPos : k.force && k.spotAimDir ? k.pos.clone().addScaledVector(k.spotAimDir, .75 * (k.pos.y - groundAt(this._data, k.pos.x, k.pos.z))) : k.pos;
-      light.push({ ent: k.ent, ...(k.aim ? { aim: k.aim } : {}), p: k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
+      light.push({ ent: k.ent, ...(k.strip ? { strip: true } : {}), ...(k.aim ? { aim: k.aim } : {}), ...(k.region ? { region: k.region } : {}), p: k.strip || k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
         stream: d.lm * (k.flow ?? k.b), angle: d.angle, roof: !!(k.roof || k.room), type, estimated: d.estimated });
     }
 

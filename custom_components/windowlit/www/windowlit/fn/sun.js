@@ -26,7 +26,7 @@ export function sunGeo(data, hass) {
   const g = (data && data.surroundings && data.surroundings.geo) || {};
   if (Number.isFinite(g.lat) && Number.isFinite(g.lon)) return g;
   const c = (hass && hass.config) || {}, lat = c.latitude, lon = c.longitude;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (!lat && !lon)) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   return { ...g, lat, lon };
 }
 

@@ -122,7 +122,7 @@ export class Storeys {
         + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
     }
     if (v) s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart && !this.apart.storeyOnly}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
-    if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!this.apart?.storeyOnly}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;
+    if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!(this.apart?.storeyOnly || this.apart?.combined)}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;
     if (this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false" aria-label="${esc(say("Whole house"))}">${HOUSE}<span>${esc(say("Whole house"))}</span></button>`;
     if (s !== this.html_) {
       const f = this.k.shadowRoot.activeElement, fv = f && this.el.contains(f) ? f.dataset.v : null;
@@ -194,11 +194,12 @@ export class Storeys {
   /** The mode that opens finds the house whole. */
   lend() { const k = this.k; if (k._mode) { const own = Object.hasOwn(k._mode, "opens") ? k._mode.opens : null, opens = k._mode.opens; k._mode.opens = (id) => { this.together(); return opens.call(k._mode, id); }; this.modeBack = () => { if (own) k._mode.opens = own; else delete k._mode.opens; }; } }
   /** There is something to take apart: more than one room on the floor that is shown. */
-  severalRooms() { const d = this.k._data, s = this.shownFloor(); return ((d && d.room) || []).filter((r) => (r.storey || 0) === s && r.box).length > 1; }
+  severalRooms() { const d = this.k._data, s = this.shownFloor(); if (this.apart && !this.apart.storeyOnly) return true; return ((d && d.room) || []).filter((r) => (r.storey || 0) === s && r.box).length > 1; }
   shownFloor() { return this.selected >= 0 ? this.selected : groundStorey(this.k._data) || 0; }
   /** The rooms of the floor that is shown, apart (fn/rooms-apart.js). The floor stays chosen, before and after. */
   async toggleRooms() {
-    const k = this.k; if (this.apart && this.apart.storeyOnly) return this.together(true); if (this.apart) this.together();
+    const k = this.k; if (this.apart?.storeyOnly) return this.together(true);
+    if (this.apart) { const both = !this.apart.combined; this.together(); return this.toggleApart(both); }
     if (this.busy()) { this.tell("Finish what you are doing first. Then the rooms can come apart."); return; }
     const M = await import("./rooms-apart.js"); if (this.apart || this.stopped || !k._scen || !k._renderer || !k._controls || this.busy()) return;
     if (k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); if (!this.severalRooms()) return;
@@ -206,14 +207,16 @@ export class Storeys {
     this.apart = new M.RoomsApart({ card: k, info: this.info() || { n: 1, h: 2.7, base: 0, ground: 0 }, clip: this.clip, storey: this.shownFloor(), storeyOnly: true, busy: () => this.busy(), together: () => this.together(), upstairs: new Map() });
     this.lend(); this.apart.start(); this.tell("The rooms are shown apart."); this.html_ = ""; this.update(k._hass); k._drawNow();
   }
-  async toggleApart() {
-    const k = this.k; if (this.apart && !this.apart.storeyOnly) return this.together(true); if (this.apart) this.together();
+  async toggleApart(both = !!this.apart?.storeyOnly) {
+    const k = this.k; if (this.apart?.combined) { this.together(); return this.toggleRooms(); }
+    if (this.apart && !this.apart.storeyOnly) return this.together(true); if (this.apart) this.together();
     if (this.busy()) { this.tell("Finish what you are doing first. Then the floors can come apart."); return; }
-    const M = await import("./floors-apart.js"), v = this.info(); if (this.apart || this.stopped || !v || !k._scen || !k._renderer || !k._controls || this.busy()) return;
+    const M = both ? await import("./rooms-apart.js") : await import("./floors-apart.js"), v = this.info(); if (this.apart || this.stopped || !v || !k._scen || !k._renderer || !k._controls || this.busy()) return;
     this.parting = true;   // in a house with a cellar the ground floor is not chosen again meanwhile
     try { if (this.selected >= 0) { if (v.ground) this.take(-1); else this.choose(-1); } if (k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); } finally { this.parting = false; }
     this.wallBase(v.base); this.clip.update(v, -1); this.takeUp(() => true, () => true); this.clip.sweep(); this.scene = k._scen;
-    this.apart = new M.Apart({ card: k, info: v, clip: this.clip, busy: () => this.busy(), together: () => this.together(),
+    const Layout = both ? M.AllRooms : M.Apart;
+    this.apart = new Layout({ card: k, combined: both, info: v, clip: this.clip, busy: () => this.busy(), together: () => this.together(),
       edge: () => this.el.offsetLeft + this.el.offsetWidth + 6, upstairs: new Map(this.relocated.map((q) => [q[0], q[4]])), names: (i) => [this.name(i), ...(k._card && k._card.classList.contains("smal") ? [] : [...((this.open || {})[i] || [])].map((x) => say(x)))].join(" · ") });
     this.above(); this.lend();
     this.apart.start(); this.tell("All floors are shown apart."); this.html_ = ""; this.update(k._hass); k._drawNow();

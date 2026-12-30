@@ -19,6 +19,17 @@ const familyOf = (n) => n.replace(/_(arm|hylsa|sladd|ror|kupa|band|ring|mitt|kno
 /** The model of a drawing. */
 export const drawn = async (plan) => { const d = await buildHouseEverything(structuredClone(plan)); fillRoomLights(d); return d; };
 
+// Only opt in for repeated plain drawing data. A fresh copy keeps changes
+// to one room, gate, road or piece of furniture local to a single case.
+export function cachedDrawing(build = drawn) {
+  const drawings = new Map();
+  return async input => {
+    const key = JSON.stringify(input);
+    if (!drawings.has(key)) drawings.set(key, build(input));
+    return structuredClone(await drawings.get(key));
+  };
+}
+
 /** The card on that model. states: { 'light.x': 'on' }, all lamps of the model are on when nothing is said. positions: what is saved for the lamps from Home Assistant, items: what is saved as furnished. */
 export async function lampHome(data, { states, entities = {}, positions = {}, outdoor = {}, items = null, night = 1, design = '2' } = {}) {
   if (items) { await kit.templates(items); data = kit.layerOn(data, items).d; }

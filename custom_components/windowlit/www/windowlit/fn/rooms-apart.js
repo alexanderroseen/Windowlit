@@ -97,7 +97,7 @@ export class RoomsApart extends Apart {
   /** What is drawn as one mesh can lie in several rooms and in the garden: meanwhile each thing is drawn by itself. */
   start() {
     this.k._pSam?.apart(); const by = this.pieces.reduce((m, q) => m.set(q.to, [...(m.get(q.to) || []), q]), new Map());
-    this.glows = [...by].map(([to, l]) => { const m = glowOf(l.map((q) => q.box), this.floor + 0.012); m.userData.to = to; this.k._scen.add(m); return m; }); super.start();
+    this.glows = [...by].map(([to, l]) => { const m = glowOf(l.map((q) => q.box), (l[0].floor ?? this.floor) + 0.012); m.userData.to = to; m.userData.piece = this.pieces.indexOf(l[0]); this.k._scen.add(m); return m; }); super.start();
   }
   stop(flying) { if (!this.stopped) { this.k._pSam?.together(); for (const m of this.glows || []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } } super.stop(flying); }
   signs() { this.box = { remove() {} }; }
@@ -106,7 +106,7 @@ export class RoomsApart extends Apart {
   // ---- where things are ----
   floorAt(x, y, z) {
     let best = this.outside, far = Infinity;
-    this.pieces.forEach((q, i) => { if (far === 0 || !has(q, x, z, OUT) || x < q.box[0] || x > q.box[2] || z < q.box[1] || z > q.box[3]) return; const [l, r] = sides(q, z), d = Math.max(0, l - x, x - r, q.z0 - z, z - q.z1); if (d < far) { far = d; best = i; } });
+    this.pieces.forEach((q, i) => { if (far === 0 || y < q.low || y >= q.high || !has(q, x, z, OUT) || x < q.box[0] || x > q.box[2] || z < q.box[1] || z > q.box[3]) return; const [l, r] = sides(q, z), d = Math.max(0, l - x, x - r, q.z0 - z, z - q.z1); if (d < far) { far = d; best = i; } });
     return best;
   }
   move(i) { const q = this.pieces[i], e = q && smooth(this.e); return q ? away.set(q.to[0] * e, 0, q.to[1] * e) : away.set(0, 0, 0); }
@@ -134,9 +134,9 @@ export class RoomsApart extends Apart {
     else if (o.isSprite) { mid.setFromMatrixPosition(o.matrixWorld); boxOf.min.copy(mid); boxOf.max.copy(mid); } else return { at: out, whole };
     const a = boxOf.min, b = boxOf.max, [x0, z0, x1, z1] = this.reach;
     if (a.x < x0 - SLACK || b.x > x1 + SLACK || a.z < z0 - SLACK || b.z > z1 + SLACK) return { at: this.inWay(a, b) ? NONE : out, whole };
-    if (whole) { const i = this.floorAt((a.x + b.x) / 2, 0, (a.z + b.z) / 2), y = (a.y + b.y) / 2; return i === this.outside ? { at: this.inWay(a, b) ? NONE : out, whole } : { at: y < this.low || y > this.high ? NONE : [i], whole }; }
+    if (whole) { const i = this.floorAt((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), y = (a.y + b.y) / 2; return i === this.outside ? { at: this.inWay(a, b) ? NONE : out, whole } : { at: y < this.low || y > this.high ? NONE : [i], whole }; }
     const at = []; let share = 0; const w = Math.max(b.x - a.x, 0.02), d = Math.max(b.z - a.z, 0.02);
-    this.pieces.forEach((q, i) => { const u = Math.min(a.x + w, q.box[2]) - Math.max(a.x, q.box[0]), v = Math.min(a.z + d, q.box[3]) - Math.max(a.z, q.box[1]); if (u > SLIVER && v > SLIVER) { at.push(i); share += u * v; } });
+    this.pieces.forEach((q, i) => { const u = Math.min(a.x + w, q.box[2]) - Math.max(a.x, q.box[0]), v = Math.min(a.z + d, q.box[3]) - Math.max(a.z, q.box[1]); if (!(b.y < q.low || a.y >= q.high) && u > SLIVER && v > SLIVER) { at.push(i); share += u * v; } });
     if (share < 0.35 * w * d) return { at: this.inWay(a, b) ? NONE : out, whole };
     return { at: b.y <= this.low || a.y >= this.high ? NONE : at, whole };
   }
@@ -149,8 +149,8 @@ export class RoomsApart extends Apart {
   // ---- the picture ----
   /** The rooms furthest away come first, so that a glow lies over what is behind it. */
   order(cam) {
-    const e = smooth(this.e); for (const m of this.glows) { m.position.set(m.userData.to[0] * e, 0, m.userData.to[1] * e); m.material.uniforms.light.value = e * e; m.updateMatrixWorld(); }
-    const c = cam.position, far = (i) => { const q = this.pieces[i], b = q.box; return Math.hypot((b[0] + b[2]) / 2 + q.to[0] - c.x, (b[1] + b[3]) / 2 + q.to[1] - c.z); };
+    const e = smooth(this.e); for (const m of this.glows) { m.position.copy(this.move(m.userData.piece)); m.material.uniforms.light.value = e * e; m.updateMatrixWorld(); }
+    const c = cam.position, far = (i) => { const q = this.pieces[i], b = q.box, m = this.move(i); return Math.hypot((b[0] + b[2])/2 + m.x - c.x, (b[1] + b[3])/2 + m.z - c.z, (q.floor ?? this.floor) + m.y - c.y); };
     this.layers = [this.outside, ...[...this.pieces.keys()].sort((a, b) => far(b) - far(a))]; this.cast = false;
   }
   /** The garden has the shadows of what stands in it, and none of a house that is not there. Then the shadows are made once more, of the whole home as it is, for all the rooms.
@@ -165,7 +165,7 @@ export class RoomsApart extends Apart {
   cut(i) {
     const p = this.planes, q = this.pieces[i], set = (j, x, z, c) => { p[j].normal.set(x, 0, z); p[j].constant = c + BESIDE; };
     if (!q) { for (let j = 0; j < 6; j++) p[j].constant = FAR; return; }
-    p[0].constant = -this.low; p[1].constant = this.high; const [l, r, a, b] = q.edge, d = q.z1 - q.z0;
+    p[0].constant = -(q.low ?? this.low); p[1].constant = q.high ?? this.high; const [l, r, a, b] = q.edge, d = q.z1 - q.z0;
     const L = Math.hypot(d, q.l1 - q.l0), R = Math.hypot(d, q.r1 - q.r0), lx = d / L, lz = -(q.l1 - q.l0) / L, rx = -d / R, rz = (q.r1 - q.r0) / R;
     set(2, lx, lz, l - (lx * q.l0 + lz * q.z0)); set(3, rx, rz, r - (rx * q.r0 + rz * q.z0)); set(4, 0, 1, a - q.z0); set(5, 0, -1, b + q.z1);
   }
@@ -174,10 +174,76 @@ export class RoomsApart extends Apart {
   /** Only the rooms that the ray goes through where they are seen. */
   under(e) {
     const ray = super.ray(e, this.outside).ray, low = Math.max(this.low, this.floor - 1), high = Math.min(this.high, this.floor + 6);
-    return this.layers.filter((i) => { const q = this.pieces[i]; if (!q) return true; const m = this.move(i); boxOf.min.set(q.box[0] + m.x, low, q.box[1] + m.z); boxOf.max.set(q.box[2] + m.x, high, q.box[3] + m.z); return ray.intersectsBox(boxOf); });
+    return this.layers.filter((i) => { const q = this.pieces[i]; if (!q) return true; const m = this.move(i); boxOf.min.set(q.box[0] + m.x, q.low != null ? q.low + m.y : low, q.box[1] + m.z); boxOf.max.set(q.box[2] + m.x, q.high != null ? q.high + m.y : high, q.box[3] + m.z); return ray.intersectsBox(boxOf); });
   }
   first(ray, i, goal) {
     return ray.intersectObjects(goal, false).find((x) => { const { x: a, y, z } = x.point; if (this.floorAt(a, y, z) !== i || y < this.low || y > this.high || this.k._throughWall(x)) return false; return i !== this.outside || this.where(x.object).at.includes(i); });
   }
   outline() { return this.pieces.flatMap(({ box: b, to }) => [0, HALF].flatMap((y) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, z]) => new THREE.Vector3(x + to[0], this.floor + y, z + to[1])))); }
+}
+
+/** All rooms share the floor's camera offset. Heights remain model heights
+ * for cuts and hit testing, even when two rooms have identical outlines. */
+export class AllRooms extends RoomsApart {
+  setup() {
+    const gap = this.gap, pitch = this.slant, pieces = [];
+    this.bounds = [];
+    for (let i=0; i<this.info.n; i++) {
+      this.storey = i;
+      super.setup();
+      const floor = levelY(this.info,i), low = floor-LOW, high = levelY(this.info,i+1)-LOW;
+      const groups = new Map();
+      for (const q of this.pieces) {
+        Object.assign(q,{floor,low,high,level:i});
+        if (!groups.has(q.to)) groups.set(q.to,[]);
+        groups.get(q.to).push(q.box);
+        pieces.push(q);
+      }
+      const extent = boxes => [Math.min(...boxes.map(b=>b[0])), Math.min(...boxes.map(b=>b[1])),
+        Math.max(...boxes.map(b=>b[2])), Math.max(...boxes.map(b=>b[3]))];
+      // Keep each room intact, including all bands of a concave outline.
+      const cells = [...groups].map(([to,boxes])=>({to,b:extent(boxes)}));
+      if (!cells.length) { this.bounds.push(this.reach); continue; }
+      cells.sort((a,b)=>a.b[1]-b.b[1] || a.b[0]-b.b[0]);
+      // Rows as in the drawing, each as deep as its deepest room. The row length that shows the rooms largest wins:
+      // on a picture that is not wide the floors stand one above the other, so each has its share of the height.
+      const pad = 1.4, share = this.aspect * (this.aspect < 1.65 ? this.info.n : 1), wide = b => b[2]-b[0], deep = b => b[3]-b[1];
+      let best = null;
+      for (let count=1; count<=cells.length; count++) {
+        const limit = cells.reduce((sum,{b})=>sum+wide(b)+pad,0)/count + .01, rows = [];
+        for (const cell of cells) {
+          const row = rows.at(-1);
+          if (row && row.w + pad + wide(cell.b) <= Math.max(limit, row.w)) { row.w += pad + wide(cell.b); row.d = Math.max(row.d, deep(cell.b)); row.cells.push(cell); }
+          else rows.push({w:wide(cell.b),d:deep(cell.b),cells:[cell]});
+        }
+        const w = Math.max(...rows.map(r=>r.w)), d = rows.reduce((sum,r)=>sum+r.d+pad,-pad), cost = Math.max(w/share, d);
+        if (!best || cost < best.cost - 1e-9) best = {cost,rows,d};
+      }
+      const cx = (this.reach[0]+this.reach[2])/2, cz = (this.reach[1]+this.reach[3])/2;
+      let z = cz - best.d/2;
+      for (const row of best.rows) {
+        let x = cx - row.w/2;
+        for (const {to,b} of row.cells.sort((a,b)=>a.b[0]-b.b[0])) {
+          to[0] = x - b[0]; to[1] = z + (row.d-deep(b))/2 - b[1]; x += wide(b) + pad;
+        }
+        z += row.d + pad;
+      }
+      this.bounds.push(extent(cells.map(({to,b})=>b.map((v,j)=>v+to[j%2]))));
+    }
+    this.pieces = pieces;
+    this.low = this.base-LOW; this.high = levelY(this.info,this.info.n)-LOW; this.floor = this.base;
+    this.gap = gap; this.slant = pitch;
+    this.outside = pieces.length; this.layers = [this.outside,...pieces.keys()];
+  }
+  ground(i) { return this.bounds[i]; }
+  move(i) {
+    const q = this.pieces[i];
+    if (!q) return away.set(0,0,0);
+    const step = this.steps[q.level];
+    return away.set(step.x+q.to[0],step.y,step.z+q.to[1]).multiplyScalar(smooth(this.e));
+  }
+  outline() { return Apart.prototype.outline.call(this); }
+  signs() { Apart.prototype.signs.call(this); }
+  putSigns() { Apart.prototype.putSigns.call(this); }
+  names3d() { Apart.prototype.names3d.call(this); }
 }

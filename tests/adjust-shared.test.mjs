@@ -6,8 +6,24 @@ globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.loc
 Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'test' }, configurable: true });   // each screen is a browser of its own: no lock is shared
 const { Adjust } = await import('../custom_components/windowlit/www/windowlit/fn/adjust.js');
 const KEY = 'fam_adjusted_light', HELPER = 'input_text.sg_justera', T1 = '2026-12-26T10:00:00+00:00', T2 = '2026-12-26T18:30:00+00:00';
-const copy = (v) => (v == null ? null : structuredClone(v)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), DESK = { id: 'a', light: ['light.desk'] }, SOFA = { id: 'b', light: ['light.sofa'] };
-const until = async (f, what) => { for (const end = Date.now() + 20000; Date.now() < end; await wait(5)) if (f()) return; assert.fail('never: ' + what); };
+const copy = (v) => (v == null ? null : structuredClone(v)), DESK = { id: 'a', light: ['light.desk'] }, SOFA = { id: 'b', light: ['light.sofa'] };
+// Advance both the store's debounce clock and its timers. Let pending imports
+// and promise continuations finish before the next timer becomes eligible.
+await import('../custom_components/windowlit/www/windowlit/datasource.js');
+let timers;
+test.beforeEach(t => {
+  timers = t.mock.timers;
+  timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 26, 12) });
+});
+const turn = () => new Promise(resolve => setImmediate(resolve));
+async function wait(ms) {
+  await turn();
+  for (let left = ms; left > 0; left -= 5) { timers.tick(Math.min(5, left)); await turn(); }
+}
+async function until(f, what) {
+  for (let n = 0; n < 500; n++) { if (f()) return; await wait(5); }
+  assert.fail('never: ' + what);
+}
 const quiet = async (f) => { const { warn } = console; console.warn = () => {}; try { return await f(); } finally { console.warn = warn; } };
 
 /** Home Assistant with Windowlit, as websocket.py and store.py answer: the lamps, the scene, one saved value with a version, and who follows it. */
@@ -40,7 +56,7 @@ class Home {
 }
 
 test('what the phone chose is on the tablet too, and is still there when the page is loaded again', async () => {
-  const home = new Home(), phone = home.screen(), tablet = home.screen(); await wait(10); const drawn = tablet.drawn;
+  const home = new Home(), phone = home.screen(), tablet = home.screen(); await until(() => home.follows.size === 2 && tablet.drawn, 'both subscribed'); const drawn = tablet.drawn;
   phone.a.assign(DESK, 10); phone.a.assign(DESK, 20); assert.equal(home.states['light.desk'].attributes.brightness, 120);
   await until(() => tablet.of(DESK) === 20, 'the tablet says 20 %'); assert.ok(tablet.drawn > drawn, 'and draws it without waiting for a lamp to change'); assert.equal(home.writes, 1, 'a slider that is pulled is saved once');
   const again = home.screen(); await until(() => again.of(DESK) === 20, 'after a reload'); assert.deepEqual(phone.said, []);
@@ -71,12 +87,12 @@ test('a screen that hears of the choice before it hears of the scene shows it wh
   tablet.late = null; assert.equal(tablet.of(DESK), 20);
 });
 test('a storage that never answers: the lamp follows, the choice stays on the screen, it is said once and saved when there is an answer', (t) => quiet(async () => {
-  const home = new Home(), phone = home.screen(); await wait(10); const real = setImmediate, turn = async () => { for (let i = 0; i < 60; i++) await new Promise((r) => real(r)); };
-  let answer; home.before = () => new Promise((r) => { answer = r; }); t.mock.timers.enable({ apis: ['setTimeout'] });
+  const home = new Home(), phone = home.screen(); await wait(10);
+  const pending = []; home.before = () => new Promise(resolve => pending.push(resolve));
   phone.a.assign(DESK, 20); assert.equal(home.states['light.desk'].attributes.brightness, 120); assert.equal(phone.of(DESK), 20);
-  t.mock.timers.tick(250); await turn(); assert.ok(answer, 'it was asked'); assert.deepEqual(phone.said, []); t.mock.timers.tick(10e3); await turn(); assert.deepEqual(phone.said, ['Could not save in HA. Try again.']); assert.equal(phone.of(DESK), 20);
+  t.mock.timers.tick(250); await turn(); assert.ok(pending.length, 'it was asked'); assert.deepEqual(phone.said, []); t.mock.timers.tick(10e3); await turn(); assert.deepEqual(phone.said, ['Could not save in HA. Try again.']); assert.equal(phone.of(DESK), 20);
   t.mock.timers.tick(30e3); await turn(); t.mock.timers.tick(10e3); await turn(); assert.equal(phone.said.length, 1, 'said once'); phone.a.assign(DESK, 30); assert.equal(home.states['light.desk'].attributes.brightness, 130);
-  home.before = null; answer(); for (let i = 0; i < 4; i++) { await turn(); t.mock.timers.tick(30e3); } await turn(); assert.deepEqual(home.value, { t: T1, v: { 'light.desk': 30 } }); assert.equal(phone.of(DESK), 30);
+  home.before = null; for (const resolve of pending) resolve(); await until(() => home.value?.v['light.desk'] === 30 && !phone.a.shared.saving, 'recovered'); assert.deepEqual(home.value, { t: T1, v: { 'light.desk': 30 } }); assert.equal(phone.of(DESK), 30);
 }));
 test('a full disk is told; an account that may only look saves nothing and is asked no more', () => quiet(async () => {
   const home = new Home(), phone = home.screen(); home.full = true; phone.a.assign(DESK, 20); await until(() => phone.said.length, 'told'); assert.equal(phone.of(DESK), 20); assert.equal(home.value, null);

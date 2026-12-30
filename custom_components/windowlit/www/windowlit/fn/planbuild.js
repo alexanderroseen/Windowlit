@@ -1,3 +1,4 @@
+import { told } from "./home-units.js";
 const {min,max,round,abs,hypot} = Math;
 
 import { OPENING_STD, GATE_MAX, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
@@ -441,6 +442,7 @@ function buildNormalized(plan, opt) {
   const passing = opt.tall ? opt.tall.through(plan) : new Map();   // the windows of the floors below, in the walls they go up through
   const meets = wallMeets(plan, holes, { sideOf: w => opt.mat ? opt.mat.outerSide(w, plan.room) : 0, skip: w => !!(w.glass && opt.looks && w.side !== "neighbour") || !!measure(w).k.open,
     span: w => { const { k, up } = measure(w), { low, H } = wallMeasure(w, k), y = round((k.floor + low + up) * 100); return [y - skirt(w, k, low), y + H]; } });
+  const lightWalls = [];
   for (const w of plan.wallList) {
     const [ax, az] = m(w.a), [bx_, bz] = m(w.b), L = hypot(bx_ - ax, bz - az), ux = (bx_ - ax) / L, uz = (bz - az) / L, h = w.t / 2;
     const { k, up } = measure(w), { low, H } = wallMeasure(w, k), Y = round((k.floor + low + up) * 100), drawer = (q, y0, y1) => drawerY(q, y0 + Y, y1 + Y);
@@ -448,6 +450,17 @@ function buildNormalized(plan, opt) {
     const beacon = beaconOf(w), below = passing.get(w.id) || [], down = skirt(w, k, low), up_ = opt.tall ? opt.tall.cuts(k, w.storey) : [], tall = new Set(opt.tall ? (holes.get(w.id) || []).filter(o => opt.tall.wantsUp(plan, o, w)) : []);
 
     const hole = (holes.get(w.id) || []).filter(o => !(w.side === "neighbour" && !doorLik(o.type))).sort((a, b) => a.pos - b.pos);
+    if (!k.open && !w.glass && H >= 120) {
+      let from = 0;
+      const solid = to => {
+        if (to > from) lightWalls.push([ax + ux * from, az + uz * from, ax + ux * to, az + uz * to, Y / 100, (Y + H) / 100]);
+      };
+      for (const o of hole) if (doorLik(o.type) || o.sill === 0) {
+        solid(o.pos - o.width / 2);
+        from = max(from, o.pos + o.width / 2);
+      }
+      solid(L);
+    }
     const meet = meets(w), { ends: [start, end], core } = meet, parts = [], stands = { a: [ax, az], u: [ux, uz], Y, material: extraMat }; let s = start;
     const entrances = [];
     const gw = w.glass && opt.looks && !k.open ? opt.looks.glassWall(plan, w, hole, H, stands) : null;
@@ -591,11 +604,11 @@ function buildNormalized(plan, opt) {
 
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (lgh || (plan.mark || []).some(m => m.sort === "grass")) && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
-    lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms, doorSwings,
+    lightWalls, lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms, doorSwings,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
     clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
     tv: [], music: [], zigbee, network: { start: {} },
-    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool" } },
+    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: told(opt.lat) ?? 59.33, lon: told(opt.lon) ?? 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool" } },
   };
   if (plan.bodyList[0].ceilings) { const k = plan.bodyList[0]; out.storeyLevels = Array.from({ length: k.storeys + 1 }, (_, s) => r3(k.floor + riseOf(k, s))); }   // the floors of the house, and where the next one would lie
   if (plan.shell) dress(out, plan, { dx, dz });

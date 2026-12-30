@@ -96,7 +96,7 @@ export class LivePicture {
       const rooms = (k._data.room || []).filter((r) => r.box), f = L.frame(rooms, aspect < 1 ? "portrait" : "landscape"), cam = cameraOf(from, aspect, f ? f.az : 0); if (!cam) throw new Error("the picture has no camera");
       this.stage = new Stage(k, cam, L); this.stage.hold(); k.addEventListener("sg-hus-klar", () => { if (!off()) { this.stage.sig = ""; this.stage.hold(); } });   // the things in the house have changed, and it was built again
       k._glGone = () => this.fail(new Error("the 3D graphics were lost"));
-      for (let t = 0, calm = 0; t < SETTLE_MS && calm < CALM_MS; t += 100) { await wait(100); if (off()) return; calm = k._raf || k.getAttribute?.("data-ljuskarta") === "raknar" ? 0 : calm + 100; }   // the lamps have come on and their light is worked out
+      for (let t = 0, calm = 0; t < SETTLE_MS && calm < CALM_MS; t += 100) { await wait(100); if (off()) return; calm = k._raf || k.getAttribute?.("data-ljuskarta") === "raknar" || k.getAttribute?.("data-room-light") === "working" ? 0 : calm + 100; }   // the lamps have come on and their light is worked out
       const ms = this.test(k); if (ms > SLOW_MS) throw new Error(`one picture takes ${Math.round(ms)} ms`);
       box.classList.add("on"); this.on = true; this.provenT = setTimeout(() => this.proven(), PROVEN_MS);
     } catch (e) { if (!off()) this.fail(e); }

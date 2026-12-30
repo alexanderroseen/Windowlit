@@ -4,7 +4,24 @@ import assert from 'node:assert/strict';
 const { El, home, kinds, body, clean } = await import('./dashboard-page.mjs');
 const F = '../custom_components/windowlit/www/windowlit/fn/'; delete kinds['windowlit-quick-card']; await import(F + 'adjust-card.js'); const { StatusRow } = await import(F + 'mode-bar.js');
 Object.defineProperty(El.prototype, 'firstElementChild', { configurable: true, get() { return this.childNodes.find((c) => c.nodeType === 1) || null; } });
-const KEY = 'fam_adjusted_light', T = '2026-12-26T10:00:00', wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, what) => { for (const end = Date.now() + 2500; Date.now() < end; await wait(5)) if (f()) return; assert.fail('never: ' + what); };
+const KEY = 'fam_adjusted_light', T = '2026-12-26T10:00:00';
+// Advance both the store's debounce clock and its timers. Let pending imports
+// and promise continuations finish before the next timer becomes eligible.
+await import('../custom_components/windowlit/www/windowlit/datasource.js');
+let timers;
+test.beforeEach(t => {
+  timers = t.mock.timers;
+  timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 26, 12) });
+});
+const turn = () => new Promise(resolve => setImmediate(resolve));
+async function wait(ms) {
+  await turn();
+  for (let left = ms; left > 0; left -= 5) { timers.tick(Math.min(5, left)); await turn(); }
+}
+async function until(f, what) {
+  for (let n = 0; n < 500; n++) { if (f()) return; await wait(5); }
+  assert.fail('never: ' + what);
+}
 test.after(() => { clean(); body.replaceChildren(); });
 
 const store = { value: null, n: 0, full: false, follows: new Set() };

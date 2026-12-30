@@ -4,6 +4,7 @@
 
 
 
+import { roomWeight, wallDistance } from "./room-light-mask.js";
 import * as THREE from "../three.module.min.js";
 import { floorShare } from "./floor-share.js";
 import { groundRise, slopes, span } from "./ground-height.js";
@@ -151,16 +152,62 @@ export function evenLine(p) {
 }
 
 
+// Use the horizontal faces of the actual furniture, including rotated and round tops.
+export function receivers(data, grid, floor) {
+  const walls = (data.lightWalls || []).filter(w => w[4] <= floor + .3 && w[5] > floor + 1.2);
+  const {x0,z0,nx,nz,step} = grid, faces = [];
+  let desk;
+  for (const obj of data.object || []) {
+    const item = data.planItems?.[obj.n];
+    if (!item || !/Table$|^kitchenIsland$|^desk$/i.test(item.type) || Math.abs(item.y - floor) > .25) continue;
+    const target = item.y + item.m[2] / 100;
+    for (const {p,i} of obj.d || []) for (let j=0; j<i.length; j+=3) {
+      const a=i[j]*3,b=i[j+1]*3,c=i[j+2]*3, y=p[a+1]/100;
+      if (Math.abs(y-target) > .015 || p[a+1]!==p[b+1] || p[a+1]!==p[c+1]) continue;
+      const x=p[a]/100,z=p[a+2]/100,u=p[b]/100-x,v=p[b+2]/100-z,r=p[c]/100-x,s=p[c+2]/100-z;
+      const det=u*s-v*r;
+      if (Math.abs(det)<.00001) continue;
+      faces.push(x,y+.003,z,x+u,y+.003,z+v,x+r,y+.003,z+s);
+      desk ||= new Float32Array(nx*nz);
+      const left=Math.max(0,Math.floor((x+Math.min(0,u,r)-x0)/step)), right=Math.min(nx,Math.ceil((x+Math.max(0,u,r)-x0)/step));
+      for (let row=Math.max(0,Math.floor((z+Math.min(0,v,s)-z0)/step)); row<Math.min(nz,Math.ceil((z+Math.max(0,v,s)-z0)/step)); row++) {
+        for (let col=left; col<right; col++) {
+          const dx=x0+(col+.5)*step-x,dz=z0+(row+.5)*step-z;
+          const m=(dx*s-dz*r)/det,n=(dz*u-dx*v)/det;
+          if (m>=-1e-6 && n>=-1e-6 && m+n<=1.000001) desk[row*nx+col]=y-floor;
+        }
+      }
+    }
+  }
+  return {walls,desk,faces};
+}
+
 function tally(job) {
   const out = [];
   for (const k of job.maps) {
     const { x0, z0, step, nx, nz, y, mask, except, occ, back, top } = k, n = nx * nz;
 
+    const walls = k.walls, desk = k.desk, upper = desk && new Uint8Array(n*4);
+    // The central ray must pass a real opening. Jittered rays only soften furniture shadows.
+    const blocked = (segments, px,pz,x,z) => {
+      for (let j=0; j<segments.length; j++) {
+        const w=segments[j], ax=w[0],az=w[1],bx=w[2],bz=w[3];
+        if ((px<ax && px<bx && x<ax && x<bx) || (px>ax && px>bx && x>ax && x>bx) ||
+            (pz<az && pz<bz && z<az && z<bz) || (pz>az && pz>bz && z>az && z>bz)) continue;
+        const dx=x-px,dz=z-pz,u=bx-ax,v=bz-az,d=dx*v-dz*u;
+        if (Math.abs(d)<1e-9) continue;
+        const t=((ax-px)*v-(az-pz)*u)/d;
+        if (t<=0 || t>=1) continue;
+        const s=((ax-px)*dz-(az-pz)*dx)/d;
+        if (s>=0 && s<=1) return true;
+      }
+      return false;
+    };
     const sight = (p, h, x, z, end) => {
       let ser = 0;
       for (let s = 0; s < 3; s++) {
         const px = p[0] + [0, 0.13, -0.08][s], pz = p[2] + [0.13, -0.08, -0.08][s];
-        const dx = x - px, dz = z - pz, l = Math.hypot(dx, dz), m = Math.ceil(l / step);
+        const dx = x - px, dz = z - pz, l = Math.sqrt(dx*dx+dz*dz), m = Math.ceil(l / step);
         let free = 1;
         for (let q = 1; q < m; q++) {
           const t = q / m; if (t * l < 0.3 || (1 - t) * l < step * 1.2) continue;
@@ -184,6 +231,8 @@ function tally(job) {
       const rr = occ ? null : L.rect, notI = occ ? L.spill : null, weak = L.even ? 0.0005 : 0.003;
       for (let n0 = 0; n0 < L.p.length; n0++) {
         const p = L.p[n0], per = L.even ? L.f * L.even[n0] : L.f / L.p.length, h = Math.max(0.25, p[1] - y), rad = L.even ? Math.min(L.rad, 4) : Math.min(L.rad, Math.max(1, Math.cbrt(per * h / 0.004)));
+        const near = walls?.filter(w => Math.min(w[0],w[2]) <= p[0]+(rad+step*2) && Math.max(w[0],w[2]) >= p[0]-(rad+step*2) &&
+          Math.min(w[1],w[3]) <= p[2]+(rad+step*2) && Math.max(w[1],w[3]) >= p[2]-(rad+step*2));
         const i1 = Math.max(0, Math.floor((p[0] - rad - x0) / step)), i2 = Math.min(nx - 1, Math.ceil((p[0] + rad - x0) / step));
         const j1 = Math.max(0, Math.floor((p[2] - rad - z0) / step)), j2 = Math.min(nz - 1, Math.ceil((p[2] + rad - z0) / step));
         // a small lamp in the edge of a deck shines along the boards: the deck itself hides the ground beside it, and that is what makes the edge show
@@ -195,11 +244,17 @@ function tally(job) {
             const q = j * nx + i; if (!indoor[q]) continue;
             const x = x0 + (i + 0.5) * step;
             if (rr && (x < rr[0] || x > rr[2])) continue;
-            if (notI && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
-            const dx = x - p[0], dz = z - p[2], end = top ? top[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
+            if (notI && !notI.box && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
+            const dx = x - p[0], dz = z - p[2], end = top ? top[q] : desk ? desk[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
             const ahead = L.aim ? dx * L.aim[0] + dz * L.aim[1] : 0; if (L.aim && ahead <= 0) continue;   // one that shines out of the edge lights what is in front of it and never its own deck
             const hu = end ? Math.max(edge ? 0.18 : 0.25, hh) : h, hs = L.even ? Math.min(1.5, Math.max(1.1, hu)) : hu, d2 = dx * dx + dz * dz + hs * hs;
             let e = per * hs / (d2 * Math.sqrt(d2));
+            if (notI?.box) {
+              if (y < notI.low || y > notI.high) continue;
+              e *= 1 - roomWeight(notI, x, y, z);
+              if (!e) continue;
+            }
+            if (near?.length && blocked(near,p[0],p[2],x,z)) continue;
             if (occ) { if (e < weak) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
             if (L.aim) e *= 0.3 * (0.25 + 0.75 * ahead / Math.hypot(dx, dz));   // a small lamp: a pool of its own for each
             if (edge) e *= end ? 0.35 : 0.05;   // a small lamp: a pool of its own for each, not one bright band
@@ -223,10 +278,13 @@ function tally(job) {
       return o;
     };
     const sr = eraser(r), sg = eraser(g), sb = eraser(b);
+    const weight = walls?.length ? eraser(r.map((v,q) => v+g[q]+b[q] > 0 ? 1 : 0)) : null;
     let max = 0;
     for (let q = 0; q < n; q++) {
       if (!indoor[q]) continue;
-      const sc = top ? 0.1 : 0.25; let er = r[q] + sc * sr[q], eg = g[q] + sc * sg[q], eb = b[q] + sc * sb[q]; const e = Math.max(er, eg, eb);
+      // Limit the soft contribution by the local direct light. A blocked sample stays dark.
+      const direct = r[q]+g[q]+b[q];
+      const sc = top ? 0.1 : walls?.length ? Math.min(.25 / Math.max(weight[q], .25), direct / (sr[q]+sg[q]+sb[q]+1e-8)) : .25; let er = r[q] + sc * sr[q], eg = g[q] + sc * sg[q], eb = b[q] + sc * sb[q]; const e = Math.max(er, eg, eb);
       if (e <= 1e-4 && !occ) continue;
       // outside nothing takes the edge off the colour as a floor does indoors: a warm lamp is warm all the way out, not red
       if (!mask && e > 1e-4) { er = e * Math.pow(er / e, 1 / 2.2); eg = e * Math.pow(eg / e, 1 / 2.2); eb = e * Math.pow(eb / e, 1 / 2.2); }
@@ -234,14 +292,21 @@ function tally(job) {
       const blue = occ && mask ? Math.max(0, 1 - e * 8) : 0;
       const s0 = back ? back[q * 3] : 1, s1 = back ? back[q * 3 + 1] : 1, s2 = back ? back[q * 3 + 2] : 1;
       image[q * 4] = Math.min(255, er * v * 255 * s0); image[q * 4 + 1] = Math.min(255, eg * v * 255 * s1 + 8 * blue); image[q * 4 + 2] = Math.min(255, eb * v * 255 * s2 + 24 * blue); image[q * 4 + 3] = 255;
+      if (desk?.[q]) {
+        for (let j=0;j<3;j++) {
+          upper[4*q+j]=image[4*q+j];
+          image[4*q+j]*=.12;
+        }
+        upper[4*q+3]=255;
+      }
       max = Math.max(max, e);
     }
-    out.push({ id: k.id, image, max });
+    out.push({ id: k.id, image, max, upper });
   }
   return out;
 }
 
-const WORKER_CODE = `${tally.toString()}\nconst K=${K},A=${A};onmessage=(e)=>{const t=performance.now();const r=tally(e.data);postMessage({nr:e.data.nr,out:r,calc:Math.round(performance.now()-t)},r.map(x=>x.image.buffer))};`;
+export const WORKER_CODE = `${wallDistance.toString()}\n${roomWeight.toString()}\n${tally.toString()}\nconst K=${K},A=${A};onmessage=(e)=>{const t=performance.now();const r=tally(e.data);postMessage({nr:e.data.nr,out:r,calc:Math.round(performance.now()-t)},r.flatMap(x=>x.upper?[x.image.buffer,x.upper.buffer]:[x.image.buffer]))};`;
 
 export { tally };
 /** In the dark Sketch every floor is the same paper: how dark the real one is takes nothing from the light of a lamp (scene-look.js). */
@@ -269,6 +334,11 @@ export class LightMap {
       maps.push({ id: "indoor", x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step), y: floor, mask: room });
       const keyName = maps[0].nx + "x" + maps[0].nz + "@" + floor.toFixed(2);
       if (!this._back || this._back.d !== this.k._data || this._back.keyName !== keyName) this._back = { d: this.k._data, keyName, h: floorShare(this.k._data, maps[0], floor) };
+      if (!this._receivers || this._receivers.data !== this.k._data || this._receivers.key !== keyName) {
+        this._receivers = {data:this.k._data, key:keyName, ...receivers(this.k._data, maps[0], floor)};
+      }
+      maps[0].walls = this._receivers.walls;
+      maps[0].desk = this._receivers.desk;
       if (!onPaper(this.k)) maps[0].back = this._back.h;
       if (this.k._lightShadow !== false) {
         if (!this._occ || this._occ.d !== this.k._data || this._occ.keyName !== keyName) this._occ = { d: this.k._data, keyName, h: obstacleMap(this.k._data, maps[0], floor) };
@@ -304,6 +374,7 @@ export class LightMap {
     if (nr !== this.nr || !this.k._scen) return;
     this.ms = Math.round(performance.now() - this._t0); this.calc = calc;
     let laid = false;
+    if (this.mesh.tables) this.mesh.tables.visible = false;
     for (const id of ["indoor", "outdoor", "deck"]) {
       const r = out.find((x) => x.id === id), k = this._maps[id], M = this.mesh[id];
       if (!r || !k) { if (M) M.visible = false; continue; }
@@ -321,6 +392,31 @@ export class LightMap {
         if (id === "deck") m.userData.boards = onBoards(m.material, k, this.k);
         this.k._scen.add(m); this.mesh[id] = m;
       } else { m.material.map.image.data = r.image; }
+      if (id === "indoor") {
+        const old = this.mesh.tables;
+        if (old && old.userData.layout !== this._receivers) { this._away(old); delete this.mesh.tables; }
+        if (r.upper) {
+          if (!this.mesh.tables) {
+            const geo = new THREE.BufferGeometry(), p = this._receivers.faces, uv = [];
+            for (let j=0;j<p.length;j+=3) uv.push((p[j]-k.x0)/(k.step*k.nx),(p[j+2]-k.z0)/(k.step*k.nz));
+            geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+            geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+            const mat = m.material.clone();
+            mat.map = new THREE.DataTexture(r.upper,k.nx,k.nz);
+            mat.map.colorSpace = THREE.SRGBColorSpace;
+            mat.map.magFilter = mat.map.minFilter = THREE.LinearFilter;
+            mat.side = THREE.DoubleSide;
+            const tables = this.mesh.tables = new THREE.Mesh(geo,mat);
+            tables.userData.layout = this._receivers;
+            tables.name = "ljuskarta_tables";
+            tables.renderOrder = 3;
+            this.k._scen.add(tables);
+          }
+          const tables = this.mesh.tables;
+          tables.material.map.image.data = r.upper;
+          tables.material.map.needsUpdate = tables.visible = true;
+        }
+      }
       m.material.map.needsUpdate = true;
       if (m.userData.box) { const f = this._maps.deck; m.userData.box.value.set(...(f ? [f.x0, f.z0, f.x0 + f.nx * f.step, f.z0 + f.nz * f.step] : [0, 0, 0, 0])); }
       m.scale.set(k.nx * k.step, k.nz * k.step, 1);

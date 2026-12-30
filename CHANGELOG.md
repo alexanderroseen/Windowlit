@@ -1,5 +1,23 @@
 # Windowlit changelog
 
+## 1.0.14
+
+- **A lamp lights its own room**, and no longer the floor and the walls of the room behind the wall. Through a doorway the light goes on over the floor, and rooms with no wall between them share their light.
+- **A light strip round a room shines along its whole length.** Before, it lit the room as one lamp in the middle, with a white spot on what stood there.
+- **A lamp over a table lights the table**: the pool of light lies on the top of a table, a desk or a kitchen island in the drawing, and the floor under it is in shade.
+- **All floors apart and Rooms apart can be on at the same time**, and the floors lie nearer each other: the picture is laid out for the shape of the screen, so that all of it is seen and nothing covers anything else.
+- **The wall before the camera opens with a clean edge**. Before, its edge was made of dots, and walls, windows and the light behind them flickered when the camera turned.
+- **A sign near the camera stays small** in the 3D view. Before, one could cover a corner of the picture, most of all with the floors apart.
+- **Paste is in the row by the picture** as soon as you have copied a piece of furniture, also on a phone.
+- **Pictures beside the doors** in Security overview are hidden while guests, a child or a babysitter use the home, as the cameras already are.
+- **The example homes**: the coffee table can be reached from the sofa, and there is room before the fridge and the wardrobe.
+- **Rooms with more than four corners get furniture suggestions** too, and a room where nothing fits says why.
+- **A building model (IFC) tells what it is unsure of**: rooms with the same name, things it does not know and heights that are missing are listed, and nothing is chosen in silence.
+- **A drawing in feet** gets its doors and windows in the right size and place when their measurements are in feet as well.
+- **A thermostat that goes down to 0°** can be set all the way down.
+- **A curtain that is open** no longer shows its drawn cloth as well until the first news from Home Assistant.
+- **The railing by the stairs** and on a deck no longer flickers at its posts when the camera turns.
+
 ## 1.0.13
 
 - **Home in a new home**: before anybody has drawn the house, the rooms are drawn out of your areas in Home Assistant, with their lamps to see and press. A line below says that it is not to scale, and an administrator gets a button to draw the home as it is.

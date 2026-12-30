@@ -5,10 +5,7 @@ import fs from 'node:fs';
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url);
 const KINDS = JSON.parse(fs.readFileSync(new URL('fn/catalog.json', W), 'utf8')).types;
 /** Known, written down and not put right yet: [home, words in the fault, row in the register]. A row that is no longer true fails too, so the list only gets shorter. */
-const KNOWN = [
-  ['show-home', 'Corner sofa 1.17;5.9', 'VISN-SOFFA'], ['flat-two-levels', 'Sofa 5.6;5.39', 'MOBEL-NARA'], ['villa-1-storey', 'Sofa 2.6;0.62', 'MOBEL-NARA'],
-  ['villa-1-storey', 'Fridge freezer 0.49;5.42', 'MOBEL-NARA'], ['villa-1-storey', 'Wardrobe 13.54;1', 'MOBEL-NARA'],
-];
+const KNOWN = [];
 // how much floor a person needs before the thing, in metres
 const FRONT = { toilet: 0.5, washbasin: 0.6, washer: 0.7, dryer: 0.7, dishwasher: 0.7, kitchenRow: 0.75, wardrobe: 0.6, fridge: 0.7, desk: 0.6, workbench: 0.6, sofa: 0.25, hallBench: 0.5 };
 const SEAT = { sofa: 0, cornerSofaLeft: 0.95, cornerSofaRight: 0.95, loungeSofa: 0 }, MOVES = /chair|stool|robotVacuum|rug|mat$/i, NEAR = 0.6;

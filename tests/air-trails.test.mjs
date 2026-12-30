@@ -14,8 +14,19 @@ const { airNow, waysOf, stairsOf, fansOf, LEAST } = await at("fn/air-paths.js"),
 const HOMES = ["show-home", "villa-1-storey", "flat-2-rooms", "flat-two-levels", "studio-stairs"], fresh = (v) => JSON.parse(JSON.stringify(v)), raw = Object.fromEntries(HOMES.map((n) => [n, JSON.parse(readFileSync(new URL(`${web}demo_homes/${n}.json`, import.meta.url), "utf8"))]));
 
 /** An example home as the card has it. change(plan): before it is built. temps: { room: °C, or a whole state }, every other room keeps its own; only: no other room has one. */
+const models = new Map();
+async function built(name, plan) {
+  const key = JSON.stringify([name, plan]);
+  if (!models.has(key)) {
+    const source = await demoSource({ plan: fresh(plan), planName: name, language: "en", permanent: false });
+    const data = await buildHouseEverything(await readPlan(plan), {});
+    models.set(key, { source, data });
+  }
+  const { source, data } = models.get(key);
+  return { s: source, d: structuredClone(data) };
+}
 async function home(name, { change, temps = {}, only = false, states = {}, items = {}, unit = "°C", outside } = {}) {
-  const plan = fresh(raw[name]); if (change) change(plan); const s = await demoSource({ plan: fresh(plan), planName: name, language: "en", permanent: false }), d = await buildHouseEverything(await readPlan(plan), {}); d.regions = s.house.regions;
+  const plan = fresh(raw[name]); if (change) change(plan); const { s, d } = await built(name, plan); d.regions = structuredClone(s.house.regions);
   const S = Object.fromEntries(Object.entries(s.hass.states).map(([id, x]) => [id, { ...x, attributes: { ...x.attributes } }]));
   for (const g of d.roomGroups) {
     g.temp = (s.house.roomGroups.find((q) => q.id === g.id) || {}).temp || "sensor.t_" + g.id; const t = temps[g.id];

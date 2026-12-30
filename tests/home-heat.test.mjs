@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const W = '../custom_components/windowlit/www/windowlit/', { THREE, drawn } = await import('./lamp-home.mjs'); await import('./dashboard-page.mjs');
+const W = '../custom_components/windowlit/www/windowlit/', { THREE, cachedDrawing } = await import('./lamp-home.mjs'), drawn = cachedDrawing(); await import('./dashboard-page.mjs');
 const { Balans, edgesOf, heatFor, middleOf, normal } = await import(W + 'fn/heat.js'), { isLivedIn, roomUses } = await import(W + 'fn/room-use.js'), sensors = (await import(W + 'fn/sensors.js')).default, kit = await import(W + 'fn/kit.js');
 const { translateData } = await import(W + 'fn/field-names.js'), { roomAt } = await import(W + 'fn/room-at.js'), { check } = await import(W + 'fn/plan-check.js'), { DRAWN_CENTRE } = await import(W + 'fn/planbuild.js'), { within } = await import(W + 'fn/ground-height.js');
 const file = (f) => JSON.parse(fs.readFileSync(new URL(W + 'demo_homes/' + f + '.json', import.meta.url), 'utf8'));

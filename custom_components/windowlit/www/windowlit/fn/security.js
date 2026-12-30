@@ -3,6 +3,7 @@
 
 
 
+import { privateView } from "./private-view.js";
 import { esc } from "./text.js";
 import { say } from "./lang.js";
 import { sinceTxt } from "./summary.js";
@@ -78,8 +79,8 @@ export class Security {
     await this.showPictures();
   }
 
-  // Pictures beside the doors: administrators only, never in Time travel. Others never load the module.
-  seesPictures() { const k = this.k; return k._timeT == null && !!k.isAdmin && k.isAdmin() && !k._childMode(); }
+  // Pictures beside the doors: administrators only, never in Time travel or while guests or a babysitter are there. Others never load the module.
+  seesPictures() { const k = this.k; return privateView(k) && k._timeT == null && !!k.isAdmin && k.isAdmin() && !k._childMode(); }
   async showPictures() {
     if (!this.pictures) {
       if (!this.active() || !this.seesPictures()) return;

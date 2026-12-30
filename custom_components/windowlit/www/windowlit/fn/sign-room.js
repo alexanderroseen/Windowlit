@@ -1,4 +1,4 @@
-import { THREE, NEAR_SIGN, signsMade } from "../overview.js";
+import { THREE, signShare, signsMade } from "../overview.js";
 
 // The signs with a text in the 3D picture do not lie on top of each other. The one that matters most stands where it belongs, the others move up, down or
 // aside in the picture; a value that finds no room is hidden until there is some, for example nearer by. Only the picture moves: the place in the house, and
@@ -50,7 +50,7 @@ export class SignRoom {
       o.updateWorldMatrix(true, false); v.setFromMatrixPosition(o.matrixWorld); size.setFromMatrixScale(o.matrixWorld);
       k._inPicture?.(v);   // the storeys may be drawn apart
       clip.set(v.x, v.y, v.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
-      const away = clip.w <= 0 || clip.z > clip.w, m = (P[5] * H) / 2 / clip.w, small = (NEAR_SIGN.on || o.userData.small) && cam.isPerspectiveCamera ? Math.min(1, (NEAR_SIGN.most * H) / (size.y * m || 1)) : 1;
+      const away = clip.w <= 0 || clip.z > clip.w, m = (P[5] * H) / 2 / clip.w, small = cam.isPerspectiveCamera && o.userData.draw ? Math.min(1, (signShare(o) * H) / (size.y * m || 1)) : 1;
       const x = ((clip.x / clip.w + 1) / 2) * W, y = ((1 - clip.y / clip.w) / 2) * H, w = size.x * m * small, h = size.y * m * small;
       if (away || w < 2 || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
       if (k._view2d && h < READ && (o.userData.sort === "robots" || o.userData.sort === "pets")) { o.material.visible = false; key += `|-${o.id}`; continue; }   // the whole home as a plan: the robot itself is seen, and what it does is told when it is pressed

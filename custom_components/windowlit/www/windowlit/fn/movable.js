@@ -43,7 +43,7 @@ export function looseThings(k) {
 /** Is it out of sight because of Show only when? */
 export const outOfSeason = (k, id) => !!k._fn?.activeOnes?.get("visanar")?.hiddenOnes?.has(id);
 export default {
-  start(c) { this.k = c.card; },
+  start(c) { this.k = c.card; this.update(); },   // the states are often here before this file is: without this a curtain shows both its drawn and its open cloth until the next one
   update() {
     const k = this.k; let a, thing = !!k._data?.entityList?.car_place, glb;
     for (const [id, raw] of Object.entries({...k._data?.planItems,...k._fmStorage})) {

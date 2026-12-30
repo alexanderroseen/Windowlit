@@ -1,0 +1,18 @@
+// The wall before the camera opens with a clean edge, the same edge as openAt() answers for (SKYM-FLIMMER, LJUS-SKARV).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+globalThis.self ??= globalThis;
+const file = new URL("../custom_components/windowlit/www/windowlit/fn/see-through-walls.js", import.meta.url), src = readFileSync(file, "utf8"), { openAt } = await import(file);
+const cut = src.match(/f > ([\d.]+) && s < ([\d.]+) && vSgV\.y > ([\d.]+)/)?.slice(1).map(Number);
+
+test("the picture and openAt() cut the wall in the same place", () => {
+  assert.ok(cut, "the shader has one clean limit each way"); const [near, wide, low] = cut, u = { uSgTone: { value: 1 }, uSgK: { value: { x: 10, y: 5, z: 0 } }, uSgM: { value: { x: 0, y: 1, z: 0 } } }, e = 0.01;
+  assert.equal(openAt(u, { x: near + e, y: 1, z: 0 }), true); assert.equal(openAt(u, { x: near - e, y: 1, z: 0 }), false);
+  assert.equal(openAt(u, { x: 3, y: 1, z: wide - e }), true); assert.equal(openAt(u, { x: 3, y: 1, z: wide + e }), false);
+  assert.equal(openAt(u, { x: 3, y: low + e, z: 0 }), true); assert.equal(openAt(u, { x: 3, y: low - e, z: 0 }), false);
+});
+test("no dots are left when the wall has opened, and none before", () => {
+  const dots = (tone) => { let n = 0; for (let i = 0; i < 1000; i++) if (tone > (i / 1000) * 0.98 + 0.01) n++; return n; };
+  assert.equal(dots(1), 1000); assert.equal(dots(0), 0); assert.doesNotMatch(src.match(/const THROW = `[^`]*`/)[0], /smoothstep/);
+});

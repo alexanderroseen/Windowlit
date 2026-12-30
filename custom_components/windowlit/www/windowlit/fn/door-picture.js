@@ -1,6 +1,7 @@
 // One small picture per outer door in Security overview, for administrators: from the camera that sees the space in front of the door best.
 // Two kinds, never mixed up. "fetched 14:03" is what the camera answered when the panel asked. "recorded 13:20, when it changed" is from the
 // camera's own recording; only Reolink offers it (Home Assistant 2026.12: /api/reolink/thumbnail, the first key frame within 10 seconds).
+import { privateView } from "./private-view.js";
 import { esc } from "./text.js";
 import { say, hhmm, shortDate, zoneOf } from "./lang.js";
 import { sameDay } from "./night-hours.js";
@@ -48,7 +49,7 @@ export class DoorPictures {
   constructor(k, active, doors) { this.k = k; this.active = active; this.doors = doors; this.nr = 0; this.on = false; this.reset(); }
   reset() { this.items = new Map(); this.busy = new Map(); this.picks = new Map(); this.rows = new Map(); this.seen = new Set(); }
   get h() { return this.k._hassLive || this.k._hass; }
-  allowed() { const k = this.k; return this.active() && k._timeT == null && k.isAdmin() && !k._childMode() && k.isConnected !== false; }
+  allowed() { const k = this.k; return privateView(k) && this.active() && k._timeT == null && k.isAdmin() && !k._childMode() && k.isConnected !== false; }
 
   /** The list has been drawn: fill it, and watch which rows are in sight. */
   paint(root) {

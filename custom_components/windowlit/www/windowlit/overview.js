@@ -119,12 +119,13 @@ export function errorSprite() {
 
 // A sign is as wide as its text needs: width is the least. It grows and never shrinks, so a sign that counts does not jump.
 const SIGN_MAX = 1200;
-// Standing in the house a sign made for the view from above would fill the picture: there it takes at most this share of the height.
-export const NEAR_SIGN = { on: false, most: 0.055 };
-export function nearSign(sp, cam, on = NEAR_SIGN.on || sp.userData.small) {
-  if (!on || !cam || !cam.isPerspectiveCamera) return 1;
+// A sign close to the eye would fill the picture: it takes at most a share of the height, and less when one stands in the house (on).
+export const NEAR_SIGN = { on: false, most: 0.055, above: 0.07 };
+export const signShare = (sp) => NEAR_SIGN.on || sp.userData.small ? NEAR_SIGN.most : NEAR_SIGN.above;
+export function nearSign(sp, cam) {
+  if (!cam || !cam.isPerspectiveCamera) return 1;
   const e = sp.matrixWorld.elements, p = cam.matrixWorld.elements, height = Math.hypot(e[4], e[5], e[6]);
-  const seen = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) * 2 * Math.tan(cam.fov * Math.PI / 360), f = Math.min(1, seen * NEAR_SIGN.most / (height || 1));
+  const seen = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) * 2 * Math.tan(cam.fov * Math.PI / 360), f = Math.min(1, seen * signShare(sp) / (height || 1));
   if (f < 1) for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= f;
   return f;
 }

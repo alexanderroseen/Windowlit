@@ -10,6 +10,13 @@ const HANGS = { has: (t) => KINDS[t]?.modeKey === 'roof' && KINDS[t].upDrawn ===
 const FLAT = new Set(['rug', 'roundRug', 'ribbedDoorMat', 'tiles']), DEEP = 0.7;
 const box = (x, z, w, d) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2], hit = (a, b, s = 0.005) => a[0] < b[2] - s && b[0] < a[2] - s && a[1] < b[3] - s && b[1] < a[3] - s;
 const area = (u) => box(u.x, u.z, ...(u.aimDir % 180 ? [u.m[1], u.m[0]] : [u.m[0], u.m[1]]).map((n) => n / 100));
+/** A corner sofa is an L: 0.95 m deep along its back and 1.1 m wide at the end where one lies. A table may stand in the angle. */
+const parts = (u) => {
+  const a = area(u), left = u.type === 'cornerSofaLeft'; if (!left && u.type !== 'cornerSofaRight') return [a];
+  const r = u.aimDir * Math.PI / 180, f = [Math.round(Math.sin(r)), Math.round(Math.cos(r))], s = left ? [-f[1], f[0]] : [f[1], -f[0]], [b, d] = u.m.map((n) => n / 100);
+  const part = (along, out, w, h) => { const c = [0, 1].map((i) => [u.x, u.z][i] + s[i] * along + f[i] * out), side = f[0] ? [h, w] : [w, h]; return box(...c, ...side); };
+  return [part(0, 0.475 - d / 2, b, 0.95), part(b / 2 - 0.55, 0, 1.1, d)];
+};
 const wallBox = (w) => [Math.min(w.a[0], w.b[0]) - (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.min(w.a[1], w.b[1]) - (w.a[1] === w.b[1] ? w.t / 2 : 0), Math.max(w.a[0], w.b[0]) + (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.max(w.a[1], w.b[1]) + (w.a[1] === w.b[1] ? w.t / 2 : 0)];
 /** What a person would find wrong with how the home is furnished. */
 export function faults(home) {
@@ -17,7 +24,7 @@ export function faults(home) {
   const walls = home.wallList.map((w) => ({ ...w, box: wallBox(w) })), on = (s) => walls.filter((w) => (w.storey || 0) === s);
   for (const [i, u] of F.entries()) {
     const a = area(u), s = level(u);
-    for (const v of F.slice(i + 1)) if (level(v) === s && !HANGS.has(u.type) && !HANGS.has(v.type) && beside(u, v) && hit(a, area(v)) && !(/chair/i.test(u.type + v.type))) out.push(`${name(u)} stands in ${name(v)}`);
+    for (const v of F.slice(i + 1)) if (level(v) === s && !HANGS.has(u.type) && !HANGS.has(v.type) && beside(u, v) && parts(u).some((p) => parts(v).some((q) => hit(p, q))) && !(/chair/i.test(u.type + v.type))) out.push(`${name(u)} stands in ${name(v)}`);
     for (const w of on(s)) if (hit(a, w.box)) out.push(`${name(u)} stands in wall ${w.id}`);
     if (BACK.has(u.type)) {   // the back: opposite to where the piece faces
       const r = u.aimDir * Math.PI / 180, n = [-Math.round(Math.sin(r)), -Math.round(Math.cos(r))], p = [u.x + n[0] * (u.m[1] / 200 + 0.05), u.z + n[1] * (u.m[1] / 200 + 0.05)];

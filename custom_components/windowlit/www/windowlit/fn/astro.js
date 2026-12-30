@@ -1,3 +1,4 @@
+import { told } from "./home-units.js";
 
 
 const R = Math.PI / 180, E = 23.4397 * R;
@@ -30,7 +31,7 @@ export function theMoon(lat = 59.3, lon = 18, t = Date.now()) {
   const q = Math.atan2(Math.sin(H), Math.tan(fi) * Math.cos(m.dec) - Math.sin(m.dec) * Math.cos(H));
   return { height, az, share: (1 + Math.cos(i)) / 2, i, turn: chi - q, q };
 }
-export const place = (h) => [Number(h && h.config && h.config.latitude) || 59.3, Number(h && h.config && h.config.longitude) || 18];
+export const place = (h) => [told(h?.config?.latitude) ?? 59.3, told(h?.config?.longitude) ?? 18];
 
 const HAV = [[-0.25, 0.5, 0.3, 0.34], [0.22, 0.46, 0.2, 0.32], [0.4, 0.17, 0.23, 0.36], [0.72, 0.29, 0.11, 0.38], [0.63, -0.08, 0.19, 0.28], [0.44, -0.28, 0.12, 0.24],
   [-0.64, 0.14, 0.34, 0.26], [-0.45, -0.02, 0.25, 0.2], [-0.2, -0.34, 0.21, 0.24], [-0.53, -0.43, 0.13, 0.3], [0.04, 0.23, 0.12, 0.22], [-0.02, 0.79, 0.16, 0.18]];

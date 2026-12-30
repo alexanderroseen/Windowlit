@@ -13,3 +13,12 @@ test('the picture is drawn again when the sun has moved', () => { assert.ok(at(3
 test('a chosen sun and Real sun go first, and without any sun it is day as before', () => {
   assert.equal(at(12, { chosen: 'sun.other', own: 'sun.other' }).elev, 12); assert.equal(at(-20, { ext: { elev: 8, az: 90 } }).elev, 8); assert.equal(at(null).elev, 35);
 });
+
+test('the equator and the prime meridian are real coordinates', async () => {
+  const { place } = await import('../custom_components/windowlit/www/windowlit/fn/astro.js');
+  const at = (latitude, longitude) => place({ config: { latitude, longitude } });
+  assert.deepEqual(at(0, 0), [0, 0]);
+  assert.deepEqual(at('0', 13), [0, 13]);
+  assert.deepEqual(at(-34, '0'), [-34, 0]);
+  for (const empty of [null, undefined, '', '  ', false, NaN, Infinity, 'absent']) assert.deepEqual(at(empty, empty), [59.3, 18]);
+});

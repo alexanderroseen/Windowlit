@@ -77,6 +77,15 @@ export async function step(file) {
     const m = phase === "data" && /^#(\d+)\s*=\s*IFC(\w+)\s*\(([\s\S]*)\)$/i.exec(line);
     if (!m || rows.has("#" + m[1])) throw new Error(damaged);
     const id = "#" + m[1], type = m[2].toUpperCase();
+    // Validate the nesting even for records whose arguments are never requested.
+    let depth = 0, quoted = false;
+    for (let i=0; i<m[3].length; i++) {
+      const c = m[3][i];
+      if (c === "'") quoted = !quoted;
+      else if (!quoted && c === "(" && ++depth > 64) throw new Error(damaged);
+      else if (!quoted && c === ")" && --depth < 0) throw new Error(damaged);
+    }
+    if (depth || quoted) throw new Error(damaged);
     rows.set(id, { type, raw: m[3] });
     if (!groups.has(type)) groups.set(type, []);
     groups.get(type).push(id);
@@ -103,5 +112,7 @@ export function units({ args, all, type }, kind, explicit) {
   }
   if (explicit) return scale(explicit);
   const assignment = args(all("PROJECT")[0])[8] ?? all("UNITASSIGNMENT")[0];
-  return list(args(assignment)[0]).map(id => scale(id)).find(n => n > 0 && Number.isFinite(n));
+  const scales = new Set(list(args(assignment)[0]).filter(id => args(id)[1] === kind).map(id => scale(id)));
+  const [n] = scales;
+  if (scales.size === 1 && n > 0 && Number.isFinite(n)) return n;
 }

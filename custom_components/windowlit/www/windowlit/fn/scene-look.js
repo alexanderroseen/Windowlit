@@ -238,7 +238,7 @@ export function colourFloor(k, m) {
   const now = [e.r * i, e.g * i, e.b * i], want = [lamp.r, lamp.g, lamp.b].map((v, j) => Math.max(v * much, now[j])); if (want.some((v, j) => v > now[j] + 1e-6)) { e.setRGB(...want); m.emissiveIntensity = 1; }
 }
 let surfaces = false, asking = false;
-const askSurfaces = () => { if (asking) return; asking = true; for (const n of LIT) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { glazeSurface(scene, this); styleSurface(scene, this, o); givePick(scene); const k = PAPERS.get(scene); if (k) colourFloor(k, this); }; };
+const askSurfaces = () => { if (asking) return; asking = true; for (const n of LIT) THREE[n].prototype.onBeforeRender = function (r, scene, camera, geometry, o) { scene?.wlRoomHook?.(this); glazeSurface(scene, this); styleSurface(scene, this, o); givePick(scene); const k = PAPERS.get(scene); if (k) colourFloor(k, this); }; };
 const warmSurfaces = () => { askSurfaces(); if (!surfaces) { surfaces = true; THREE.ShaderChunk.opaque_fragment = warmOnDark + styles + pickStyles + THREE.ShaderChunk.opaque_fragment; } };
 let ready = null;
 const prepare = () => { if (ready === null) { const s = withSteps(THREE.ShaderChunk.tonemapping_pars_fragment); ready = !!s; if (s) THREE.ShaderChunk.tonemapping_pars_fragment = s; } return ready; };

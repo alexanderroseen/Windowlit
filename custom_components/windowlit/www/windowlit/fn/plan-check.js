@@ -302,9 +302,11 @@ export function check(raw, home = {}) {
   }
 
   // ---- lengths that can only be in another unit
+  // Unlabelled dimensions in a feet drawing are in feet too. Explicit suffixes take priority.
+  const feet = value => said === 0.3048 && !/[a-z]\s*$/i.test(String(value));
   const size = (x, field, lo, hi, where) => {
     if (x[field] == null || x[field] === "") { delete x[field]; return; }
-    const v = length(x[field]), s = [1, 0.01, 0.001].find((q) => v * q <= hi + 1e-9 && v * q >= lo - 1e-9 && (q === 1 || v > hi));
+    const v = length(x[field]), s = (feet(x[field]) ? [said] : [1, 0.01, 0.001]).find((q) => v * q <= hi + 1e-9 && v * q >= lo - 1e-9 && (q === 1 || q === said || v > hi));
     if (!s) { delete x[field]; bad("{a}: {b} is {c}. It has to be between {d} and {e} m.", { a: where, b: field, c: String(Number.isFinite(v) ? m2(v) : v), d: lo, e: hi }); return; }
     x[field] = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: field, b: NAME[s] });
   };
@@ -339,7 +341,7 @@ export function check(raw, home = {}) {
     if (width > len - 0.1 + 1e-9) { bad("{a}: it is {b} m wide and wall {c} is {d} m long.", { a, b: m2(width), c: own, d: m2(len) }); if (len - 0.1 < low) return false; }
     if (o.pos == null || o.pos === "") { delete o.pos; fix("{a} has no pos. It was put in the middle of wall {b}.", { a, b: own }); }
     else {
-      const v = length(o.pos), s = [1, scale, 0.01, 0.001].find((q) => v * q <= len + 0.01 && v >= 0);
+      const v = length(o.pos), s = (feet(o.pos) ? [said] : [1, scale, 0.01, 0.001]).find((q) => v * q <= len + 0.01 && v >= 0);
       if (s == null) { bad("{a}: pos is {b} and wall {c} is {d} m long. pos is the distance from a to the middle of the opening.", { a, b: String(m2(v)), c: own, d: m2(len) }); delete o.pos; }
       else {
         o.pos = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: "pos", b: NAME[s] });
