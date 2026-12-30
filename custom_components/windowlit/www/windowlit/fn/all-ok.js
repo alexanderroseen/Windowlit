@@ -6,7 +6,7 @@ import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
 import { robotState } from "./home-state.js";
-import { doubled, notHouse, summed } from "./house-openings.js";
+import { doubled, houseDoors, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName, zoneOf } from "./lang.js";
 import { dateHere } from "./home-date.js";
@@ -55,6 +55,7 @@ const CSS = `
 
 // What can be watched, what can be on the list, and what does not answer: rules for home-lists.js, so that only these are read at a change.
 const WATCHED = { kinds: { lock: true, cover: true, alarm_control_panel: true, binary_sensor: new Set([...OPENING, ...RINGS, "lock", ...TOUCHES]), sensor: new Set(["temperature", "humidity"]) } };
+const DOORS = { kinds: { lock: true, cover: true, binary_sensor: new Set([...OPENING, "lock"]) } };
 const LISTED = { kinds: { lock: true, cover: true, alarm_control_panel: true, siren: true, binary_sensor: new Set([...OPENING, ...RINGS, "lock", "cold", "battery"]), sensor: new Set(["battery"]) } };
 const LOCKS = { kinds: { lock: true, binary_sensor: new Set(["lock"]) } }, BATTERIES = { kinds: { binary_sensor: new Set(["battery"]), sensor: new Set(["battery"]) } }, ROBOTS_IN = { kinds: { vacuum: true, lawn_mower: true } };
 const HUMIDITY = { kinds: { sensor: new Set(["humidity"]) } }, BATHS = { kinds: { climate: true, water_heater: true } };
@@ -109,15 +110,19 @@ export default {
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
     const L = listsOf(h), other = notHouse(h), twin = doubled(h, L.of(LOCKS)), gate = (id, dc) => !!E.garageDoor[id] || GATES.has(dc);   // the car and the freezer are listed, but they are not the doors of the house and never red
-    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0, silent: [] }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
+    // give: the locks and doors, which is what "locked and closed" rests on. silent: those of them, and the alarms, that do not answer. all: everything that is watched, also thermometers and motion.
+    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0, silent: [], all: { tot: 0, responding: 0 } }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
     for (const id of L.of(WATCHED)) {
       const s = S[id], dom = id.split(".")[0], dc = s.attributes.device_class || "";
       const kind = kindOf(id, s), isWatched = kind === "lock" ? !twin.has(id) : dom === "alarm_control_panel" || (dom === "cover" && gate(id, dc)) ||
         dom === "binary_sensor" || (dom === "sensor" && !!k._entRoom(id));
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
-      give.tot++; if (s.state === "unavailable" || s.state === "unknown") { give.silent.push(id); continue; }
-      give.responding++;
-      if (!other.has(id) && (kind === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (kind === "lock") give.read++; else give.opened++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at); }
+      give.all.tot++; if (s.state !== "unavailable" && s.state !== "unknown") give.all.responding++; else if (kind === "alarm") give.silent.push(id);
+    }
+    const house = houseDoors(h, { ids: L.of(DOORS), indoor: { has: (id) => doorType(k, id, S[id].attributes.device_class) === "indoor" }, gate: (id) => !!E.garageDoor[id] });
+    for (const [l, what] of [[house.locks, "read"], [house.openings, "opened"]]) for (const id of l) {
+      give.tot++; if (S[id].state === "unavailable" || S[id].state === "unknown") { give.silent.push(id); continue; }
+      give.responding++; give[what]++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at);
     }
     if (!known) give.latest = 0;   // the one that is not known could be the latest
     this.give = give;
@@ -231,7 +236,7 @@ export default {
   draw() {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length, need = p.filter(needsYou).length, wait = n - need;
 
-    const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
+    const G0 = (this.give && this.give.all) || this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
     const sam = modeKey === "fynd" ? `<b>${need ? T(need === 1 ? "1 thing needs you" : "{n} things need you", { n: need }) : T("{n} can wait", { n: wait })}</b>${need && wait ? ` <span class="ovs">· ${T("{n} can wait", { n: wait })}</span>` : ""}` :
       modeKey === "lost" ? `<b>${T("Connection lost. Reconnect to Home Assistant to use the controls.")}</b>` :
       modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :

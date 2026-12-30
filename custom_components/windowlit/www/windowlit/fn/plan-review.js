@@ -26,12 +26,13 @@ import { partLight } from "./light-parts.js";
 import { useByName } from "./room-use.js";
 import { unlinked } from "./unlinked.js";
 import { clashes } from "./clash-marks.js";
+import { rows as leftRows } from "./left-behind.js";
 import { say } from "./lang.js";
 
 const { abs, cos, hypot, max, min, round, sin, PI } = Math;
 /** In metres. NEAR: two points are the same. GAP: the widest gap that is nobody's doorway. SIDE: a room may be drawn this far from its wall. SHIFT: a room that overlaps by less was drawn a little too far. */
 const NEAR = 0.02, GAP = 0.3, SIDE = 0.05, SHIFT = 0.5, EDGE = 0.05, REST = 0.1, OUT = 0.006;
-const SURE = { sure: 0, likely: 1, maybe: 2 }, SORTS = ["outside", "gap", "double", "overlap", "open", "swing", "passage", "gone", "noarea", "noroom", "unplaced"];
+const SURE = { sure: 0, likely: 1, maybe: 2 }, SORTS = ["outside", "gap", "double", "overlap", "open", "swing", "passage", "gone", "left", "noarea", "noroom", "unplaced"];
 const r2 = (v) => round(v * 100) / 100 + 0, r3 = (v) => round(v * 1000) / 1000 + 0, far = (p, q) => hypot(q[0] - p[0], q[1] - p[1]), dot = (u, v) => u[0] * v[0] + u[1] * v[1], cross = (u, v) => u[0] * v[1] - u[1] * v[0], minus = (p, q) => [p[0] - q[0], p[1] - q[1]];
 const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], cm = (v) => max(1, round(v * 100)), level = (x) => x.storey || 0, clamp = (v, a, b) => max(a, min(b, v)), sum = (l) => l.reduce((a, b) => a + b, 0);
 const boxOf = (P) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, z] of P) { if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; } return [a, b, c, d]; }, apart = (a, b, by) => a[2] < b[0] - by || b[2] < a[0] - by || a[3] < b[1] - by || b[3] < a[1] - by;
@@ -125,7 +126,7 @@ function insideRoomsOf(next, plan) { if (next.room.length === plan.room.length) 
 function build(plan, home) {
   const p = { ...plan, wallList: plan?.wallList || [], room: plan?.room || [], openings: plan?.openings || [] }, straight = straightPlan(p), all = piecesOf(p, straight), rows = [], meant = new Set(Array.isArray(p.kept?.meant) ? p.kept.meant : []);
   const nr = new Map(p.wallList.map((w, i) => [w.id, i + 1])), c = {
-    p, home, straight, all, floors: new Map(), wall: (w) => say("wall {n}", { n: nr.get(w.id) }), room: (r) => r.nameLabel || say("a room without a name"),
+    p, home, straight, all, floors: new Map(), wall: (w) => say("wall {n}", { n: nr.get(w.id) }), room: (r) => say(r.nameLabel || "a room without a name"),
     door: (o) => home.nameOf?.(o) || say(doorLik(o.type) ? "Door {n}" : "Window {n}", { n: p.openings.filter((x) => doorLik(x.type) === doorLik(o.type)).indexOf(o) + 1 }),
     /** acts: { id: [text, what it does] }. one: the act that is the only reasonable answer. */
     add(sort, sure, id, row, acts = {}, one = null, fine = "It is meant to be so") {
@@ -134,7 +135,7 @@ function build(plan, home) {
       rows.push({ key, sort, sure, storey: 0, at: null, line: null, walls: [], rooms: [], openings: [], items: [], entity: null, area: null, ...row, text, fix: one && acts[one] ? { id: one, text: acts[one][0] } : null, choices: [...list, ...(fine ? [{ id: "fine", text: say(fine) }] : [])], meant: meant.has(key), acts: Object.fromEntries(Object.entries(acts).filter(([, a]) => a).map(([k, a]) => [k, a[1]])) });
     } };
   for (const e of all) { if (!c.floors.has(e.storey)) c.floors.set(e.storey, []); c.floors.get(e.storey).push(e); }
-  doors(c); gaps(c); doubles(c); overlaps(c); openSides(c, rows); clashes(c); areas(c); devices(c);
+  doors(c); gaps(c); doubles(c); overlaps(c); openSides(c, rows); clashes(c); areas(c); devices(c); leftRows(c);
   return rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => SURE[a.sure] - SURE[b.sure] || SORTS.indexOf(a.sort) - SORTS.indexOf(b.sort) || a.storey - b.storey || i - j).map(([r]) => r);
 }
 

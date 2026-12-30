@@ -43,13 +43,13 @@ export function tilesIn(tiles, view, w, h) {
   return tiles.filter(({ z, x, y }) => { const n = 2 ** z; return (z === low || view.s / n >= FINE) && (x + 1) / n > l && x / n < r && (y + 1) / n > t && y / n < b; }).sort((p, q) => p.z - q.z);
 }
 
-const SLACK = Math.log(1.25), FULL = Math.log(2.2);
-/** The way through the clouds, held by the fingers: 0 is the house, 1 the map. The first bit does nothing, so that nobody gets there by mistake. */
+const SLACK = Math.log(1.25), FULL = Math.log(2.2), FIRST = 0.1;
+/** The way through the clouds, held by the fingers: 0 is the house, 1 the map. The first bit only brings the first thin clouds, so that nobody gets there by mistake and the house does not seem to have hit a wall. */
 export class Gate {
   constructor() { this.sum = 0; }
   /** f > 1: further out. Returns how far through the clouds that is. */
   push(f) { this.sum = clamp(this.sum + Math.log(f), 0, SLACK + FULL); return this.part; }
-  get part() { return clamp((this.sum - SLACK) / FULL, 0, 1); }
+  get part() { return this.sum < SLACK ? FIRST * this.sum / SLACK : Math.min(1, FIRST + (1 - FIRST) * (this.sum - SLACK) / FULL); }
   get held() { return this.sum > 0; }
   letGo() { const p = this.part; this.sum = 0; return p >= 0.35; }
 }

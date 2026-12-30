@@ -11,7 +11,7 @@ import { alignTo } from "./draw-align.js";
 import { lengthOf, nearest } from "./round-wall.js";
 import { splitWall } from "./wall-split.js";
 import { deckPoint, deckSides, deckStart, setDeckSide } from "./deck-measure.js";
-import { onPicture, suggestThickness } from "./picture-walls.js";
+import { middleNear, onPicture, settled, suggestThickness, wallNear } from "./picture-walls.js";
 
 const m2 = (v) => number(v, 2), WALL_NEAR = 0.3, T = [0.05, 1], cm = (t, feet) => number(t * 100, feet ? 2 : Math.abs(t * 100 - Math.round(t * 100)) < 0.05 ? 0 : 1);
 const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
@@ -20,9 +20,18 @@ const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1
 function greyOf(img, u) {
   try {
     const c = document.createElement("canvas"); c.width = u.b; c.height = u.h; const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, u.b, u.h); x.drawImage(img, 0, 0, u.b, u.h);
-    const d = x.getImageData(0, 0, u.b, u.h).data; return (i, k) => { if (i < 0 || k < 0 || i >= u.b || k >= u.h) return 255; const q = 4 * (k * u.b + i); return (d[q] * 77 + d[q + 1] * 150 + d[q + 2] * 29) >> 8; };
+    const d = x.getImageData(0, 0, u.b, u.h).data, { b, h } = u, g = new Uint8Array(b * h); for (let q = 0; q < g.length; q++) g[q] = (d[4 * q] * 77 + d[4 * q + 1] * 150 + d[4 * q + 2] * 29) >> 8;
+    c.width = c.height = 0; return (i, k) => (i < 0 || k < 0 || i >= b || k >= h ? 255 : g[k * b + i]);
   } catch (e) { return null; }
 }
+
+/** The thickness that most of the sides have when they are not alike: l is what was certain, of n sides. Of two as many, the thicker one. */
+function mostly(l, n, feet) {
+  if (l.length < Math.max(2, n * 0.75)) return null; const e = feet ? 0.0127 : 0.01, V = l.map((t) => Math.round(Math.round(t / e) * e * 1e4) / 1e4), many = (v) => V.filter((q) => q === v).length; return V.reduce((a, v) => (many(v) > many(a) || (many(v) === many(a) && v > a) ? v : a));
+}
+
+/** How thick the wall in the picture is along a–b, or null when it is not certain. */
+const thicknessIn = (u, grey, a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return L < 0.5 ? null : wallNear(u, grey, a, [(b[0] - a[0]) / L, (b[1] - a[1]) / L], { reach: 0.03, from: 0.05 * L, to: 0.95 * L })?.t ?? null; };
 
 export const exactMethods = {
   inches() { return inMiles(this.k._hassLive || this.k._hass); },
@@ -71,6 +80,52 @@ export const exactMethods = {
   },
 
   // ---------- the walls in a picture ----------
+  /** The picture as shades of grey, read once. null: it has no scale yet, is not here yet or cannot be read. */
+  shades(u) {
+    if (this.unscaledPictures?.has(u.media)) return null; const img = this.ulImage(u); if (!img) return null;
+    if (this.shade?.img !== img || this.shade.media !== u.media) this.shade = { img, media: u.media, grey: greyOf(img, u) }; return this.shade.grey;
+  },
+  /** How far from a wall in the picture the finger still goes to its middle. Further away the point is free, so it can be dragged on past. */
+  wallReach() { return Math.min((this.finger ? 14 : 8) / this.view.s, 0.25); },
+  /** The walls in the picture under a point: { p, at: [the upright one, the lying one] }, or null when there is none that is certain. */
+  middleHere(p, except) {
+    this.onWall = null; if (this.floorPart || !this.fine(p, except)) return null; const u = this.tracing(), grey = this.shades(u); if (!grey) return null;
+    const at = [0, 1].map((k) => middleNear(u, grey, p, k, this.wallReach(), this.inches())); return at[0] || at[1] ? { p, at } : null;
+  },
+  /** The corner h is not on the wall in the picture that the finger is on. */
+  otherWall(h, M) { return M.at.some((w, k) => w && Math.abs(h[k] - w.v) > w.t / 2 + 0.02 && Math.abs(M.p[k] - w.v) < Math.abs(M.p[k] - h[k])); },
+  /** The point q on the middle of the walls in the picture. What is drawn already goes first, so that walls still meet: a wall that stands in the one in the picture, and a corner that is hardly off the line.
+      from: a wall that goes from there straight along or across keeps its way, and only its length changes. One at another angle is left alone. */
+  toMiddle(q, M, from) {
+    const only = !from ? null : Math.abs(q[0] - from[0]) < 1e-6 ? 1 : Math.abs(q[1] - from[1]) < 1e-6 ? 0 : -1, p = q.slice(), walls = [], C = [...this.corner(true), ...(this.roomP || [])];
+    M.at.forEach((w, k) => {
+      if (!w || (only != null && only !== k)) return; const o = 1 - k, closest = (l) => l.reduce((a, v) => (a == null || Math.abs(v - w.v) < Math.abs(a - w.v) ? v : a), null);
+      const v = closest(this.vg().filter((x) => Math.abs(x.a[k] - x.b[k]) < 1e-6 && Math.abs(x.a[k] - w.v) <= w.t / 2 && M.p[o] > Math.min(x.a[o], x.b[o]) - WALL_NEAR && M.p[o] < Math.max(x.a[o], x.b[o]) + WALL_NEAR).map((x) => x.a[k])) ?? closest(C.map((c) => c[k]).filter((c) => Math.abs(c - w.v) <= 0.008)) ?? Math.round(w.v * 1000) / 1000;
+      if (from && !((v - from[k]) * (q[k] - from[k]) > 0 && Math.abs(v - from[k]) >= 0.05)) return; p[k] = v; walls.push(w);
+    });
+    if (walls.length) { this.onWall = { at: p, walls }; this.guides = null; } return p;
+  },
+  /** How far a wall that is dragged sideways goes to come to the middle of the one in the picture, or null. */
+  middleOfSlide(s, d) {
+    this.onWall = null; const { line } = s, k = Math.abs(line.n[0]) > 1 - 1e-9 ? 0 : Math.abs(line.n[1]) > 1 - 1e-9 ? 1 : -1, u = k < 0 ? null : this.tracing(); if (!u) return null;
+    const mid = (line.s0 + line.s1) / 2, half = Math.max((line.s1 - line.s0) / 2, 0.5), o = [0, 1].map((i) => line.u[i] * mid + line.n[i] * (line.c + d)), grey = onPicture(u, [o]) && this.shades(u), w = grey && wallNear(u, grey, o, k ? [1, 0] : [0, 1], { reach: this.wallReach(), from: -half, to: half }); if (!w) return null;
+    const v = settled(o[k] + (k ? w.at : -w.at), this.inches()); this.onWall = { slide: true, walls: [{ v, k, t: w.t, from: o[1 - k] + w.from, to: o[1 - k] + w.to }] }; return v * line.n[k] - line.c;
+  },
+  /** The wall in the picture that the point or the wall is on: its outline and its middle. */
+  pictureWallDraw(x, colour) {
+    const on = this.onWall; if (!on || !(on.slide || same(on.at, this.mark))) return; x.save(); x.strokeStyle = colour; x.lineWidth = 2;
+    for (const w of on.walls) { const at = (across, along) => this.toSk(w.k ? [along, across] : [across, along]), line = (P, dash) => { x.setLineDash(dash); x.beginPath(); P.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); }, h = w.t / 2; line([at(w.v - h, w.from), at(w.v + h, w.from), at(w.v + h, w.to), at(w.v - h, w.to), at(w.v - h, w.from)], []); line([at(w.v, w.from), at(w.v, w.to)], [6, 4]); }
+    x.restore();
+  },
+  middleSaid() { return this.onWall?.at && same(this.onWall.at, this.mark) ? " " + say("In the middle of the wall in the picture.") : ""; },
+  /** The thickness of a new wall along a–b when the one in the picture is clearly another one than what was answered, or null. Only where the answer was what the picture shows. */
+  thicknessThere(a, b) {
+    const u = this.tracing(); if (!u || !u.asPicture || !u.thick || !onPicture(u, [a, b])) return null; const grey = this.shades(u), t = grey && thicknessIn(u, grey, a, b); if (!t || Math.abs(t - u.thick) < 0.02) return null;
+    const n = this.inches() ? 0.0127 : 0.01, v = Math.round(Math.round(t / n) * n * 1e4) / 1e4; (this.otherThick ||= new Set()).add(v); return v;
+  },
+  thicknessSaid() { const l = [...(this.otherThick || [])]; this.otherThick = null; return l.length ? " " + say("Thickness from the picture: {a} cm.", { a: l.map((t) => cm(t, this.inches())).join(", ") }) : ""; },
+  /** The corners of a room as they were written. They are shown in whole centimetres, so one that was not changed keeps its millimetres and still meets its walls. */
+  sameCorners(P, was) { return P && P.map((q, i) => q.map((v, k) => { const alike = (c) => c && m2(c[k]) === m2(v), c = P.length === was.length && alike(was[i]) ? was[i] : was.find(alike); return c ? c[k] : v; })); },
   /** The picture that is drawn on just now, or null. */
   tracing() { const u = this.krMode ? null : this.ul(); return u && u.isVisible ? u : null; },
   /** What was answered for this picture is the thickness of new walls, also when the drawing is opened again or another floor is shown. */
@@ -90,28 +145,28 @@ export const exactMethods = {
     return true;
   },
   async thicknessAnswer(u, sides) {
-    const feet = this.inches(), img = this.unscaledPictures && this.unscaledPictures.has(u.media) ? null : this.ulImage(u), grey = img && greyOf(img, u), seen = grey && suggestThickness(u, grey, sides, feet), other = (this.plan.underlay || []).find((x) => x !== u && x.thick);
+    const feet = this.inches(), grey = this.shades(u), read = grey ? sides.map(([a, b]) => thicknessIn(u, grey, a, b)).filter(Boolean) : [], seen = grey && (suggestThickness(u, grey, sides, feet) || mostly(read, sides.length, feet)), other = (this.plan.underlay || []).find((x) => x !== u && x.thick);
     let value = cm(seen || (other && other.thick) || this.laterT || 0.15, feet), wrong = "";
     for (;;) {
       let field; const yes = await ask(this.k, { title: say("How thick are the walls in the picture?"), ja: say("Use it"), no: say("Cancel"),
-        text: [wrong, seen ? say("They look {a} cm thick.", { a: cm(seen) }) : "", say("Then a room that is drawn along the middle of the walls gets its right size inside. The answer is used until you change it under the picture's settings.")].filter(Boolean).join("\n"),
+        text: [wrong, seen ? say("They look {a} cm thick.", { a: cm(seen) }) : "", say("Then a room that is drawn along the middle of the walls gets its right size inside. The answer is used until you change it under the picture's settings."), read.length ? say("Walls that are clearly thicker or thinner in the picture get the thickness they have there.") : ""].filter(Boolean).join("\n"),
         inner: `<form id="rtaskf"><label class="sg-fraga-falt" for="rtask">${esc(say("Thickness (cm)"))}<input id="rtask" inputmode="decimal" autocomplete="off" value="${esc(value)}"${wrong ? ' aria-invalid="true"' : ""}></label></form>`,
         opened: (d, answer) => { field = d.querySelector("#rtask"); d.querySelector("#rtaskf").addEventListener("submit", (e) => { e.preventDefault(); answer(true); }); field.focus(); field.select?.(); } });
-      if (!yes) return null; const v = num(field.value) / 100; if (v >= T[0] && v <= T[1]) return Math.round(v * 1e4) / 1e4;
+      if (!yes) return null; const v = num(field.value) / 100; if (v >= T[0] && v <= T[1]) { (this.asIn ||= new Map()).set(u.media, read.some((t) => Math.abs(t - v) <= 0.0105)); return Math.round(v * 1e4) / 1e4; }
       value = field.value; wrong = say("The thickness must be between 5 and 100 cm.");
     }
   },
   /** Draws with the thickness that was answered. The answer and what is drawn are one step of undo. */
   withThickness(u, t, go) {
-    this.before(); u.thick = t; this.keepThickness(u, t); const between = JSON.stringify(this.drawingPart(this.plan)); go();
-    if (this.hist[this.hist.length - 1] === between) this.hist.pop(); else if (JSON.stringify(this.drawingPart(this.plan)) === between) { delete u.thick; this.hist.pop(); this.updTools(); }   // nothing was drawn
+    this.before(); u.thick = t; if (this.asIn?.get(u.media)) u.asPicture = true; this.keepThickness(u, t); const between = JSON.stringify(this.drawingPart(this.plan)); go();
+    if (this.hist[this.hist.length - 1] === between) this.hist.pop(); else if (JSON.stringify(this.drawingPart(this.plan)) === between) { delete u.thick; delete u.asPicture; this.hist.pop(); this.updTools(); }   // nothing was drawn
   },
   keepThickness(u, t) {
     this.laterT = t; (this.thickOf ||= new Map()).set(u.media, t);
     for (const id of ["#rtvt:not([data-vv])", "#rtult"]) { const i = this.dlg.querySelector(id); if (i) i.value = cm(t); }
   },
   /** The thickness of new walls is written in a field. On a picture that is the answer to the question too. */
-  thicknessWritten(t) { this.laterT = t; const u = this.tracing(); if (!u || u.thick === t) return; this.before(); u.thick = t; this.keepThickness(u, t); this.after(""); },
+  thicknessWritten(t) { this.laterT = t; const u = this.tracing(); if (!u || u.thick === t) return; this.before(); u.thick = t; delete u.asPicture; this.asIn?.delete(u.media); this.keepThickness(u, t); this.after(""); },
 
   // ---------- a wall in two ----------
   /** The middle of the wall, or the place nearest to it that is free from doors and windows. */

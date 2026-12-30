@@ -3,7 +3,7 @@
 //   notHouse(h)          a Set of the locks, openings and frost guards that are something else
 //   summed(h, open)      of the openings that are open: a Set of those that only say the same thing once more ("Any door open")
 //   openingName(h, e)    "Freezer" instead of "Door sensor freezer Contact"
-import { dom, kindOf, nameLabel } from "./entity-names.js";
+import { dom, hidden, kindOf, nameLabel } from "./entity-names.js";
 import { notADoor, thingIn } from "./name-words.js";
 
 // What Home Assistant says goes before the name: integrations with nothing but machines, keys that say which one, and a window is never a fridge.
@@ -37,6 +37,18 @@ function vehicles(h) {
 }
 
 let last = {};
+/** The locks, doors, windows and gates of the house: what "locked and closed" is about. Every view counts here (Control, Check, Home, the quick cards, the wall), so that the same home never has two numbers.
+ *  Not a thermometer, a motion sensor or a smoke alarm: they say nothing about a door. Not what is hidden, a car, a fridge, an inside door, or a sensor beside a lock that already answers for it.
+ *  indoor: has(id) for the doors inside the house. ids: only these are looked at. gate(id): a garage door that only the drawing knows. */
+export function houseDoors(h, { indoor = new Set(), ids = Object.keys((h && h.states) || {}), gate = () => false } = {}) {
+  const locks = [], openings = [], R = (h && h.entities) || {}, other = notHouse(h);
+  for (const e of ids) {
+    const kind = kindOf(e, h.states[e]) || (gate(e) ? "opening" : ""); if (kind !== "lock" && kind !== "opening") continue;
+    if (!hidden(h, e) && !other.has(e) && !(indoor && indoor.has(e)) && (R[e] || {}).platform !== "mobile_app") (kind === "lock" ? locks : openings).push(e);
+  }
+  const twin = doubled(h, locks); return { locks: locks.filter((e) => !twin.has(e)), openings };
+}
+
 export function notHouse(h) {
   const out = new Set(); if (!h || !h.states) return out;
   // several parts of a view ask at the same change: the answer is kept until Home Assistant sends new states or a new registry

@@ -10,7 +10,7 @@ import { floorOf, insideOf } from "./surface-build.js";
 import { inRing } from "./room-at.js";
 
 const PLAIN = { parquet: "#dcbd90", concrete: "#c8c5bc" }, WALL = "#f6f1e8", UNUSUAL = /[^0-9a-f#]/i;
-const usual = (mat) => (FLOOR_MAT[mat] || FLOOR_MAT.parquet)[2] || PLAIN[mat] || PLAIN.parquet, m2 = (v) => number(v, 2), r2 = (v) => Math.round(v * 100) / 100;
+const usual = (mat) => (FLOOR_MAT[mat] || FLOOR_MAT.parquet)[2] || PLAIN[mat] || PLAIN.parquet, m2 = (v) => number(v, 2), r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 const colourField = (id, what, label, value) => `<label for="${id}">${label}<input id="${id}" type="color" style="min-height:44px" data-fasc="${what}" value="${esc(value)}"></label>`;
 const numberField = (id, what, label, value) => `<label for="${id}">${label}<input id="${id}" data-fasc="${what}" inputmode="decimal" autocomplete="off" value="${esc(value)}"></label>`;
 const away = (id, what, label, name) => `<button type="button" class="rtk" id="${id}" data-fas="${what}" aria-label="${esc(name)}">${label}</button>`;
@@ -90,7 +90,7 @@ export function surfaceField(rt, t) {
     if (c === "colour" && colour) change(rt, () => { f.colour = colour; }, done);
     if (c === "stripcolour" && colour && f.trim) change(rt, () => { f.trim.colour = colour; }, done);
     if (c === "strip") { const n = size(0, 30); if (n == null || (n > 0 && n < 1)) return outside(1, 30, "cm"); change(rt, () => { if (n) f.trim = { b: Math.round(n * 10) / 1000, colour: f.trim?.colour || TRIM.colour }; else delete f.trim; }, n ? say("The strip is {a} cm.", { a: number(n, 1) }) : say("There is no strip.")); }
-    if (c === "corners") { const p = rt.readCorner(v, 0.01); if (!p) return wrong("The corners could not be read: at least three lines of x; y in metres."); change(rt, () => { f.p = p.map((q) => q.map(r2)); }, `${m2(Math.abs(surface(p)))} m².`); }
+    if (c === "corners") { const p = rt.sameCorners(rt.readCorner(v, 0.01), f.p); if (!p) return wrong("The corners could not be read: at least three lines of x; y in metres."); change(rt, () => { f.p = p.map((q) => q.map(r3)); }, `${m2(Math.abs(surface(p)))} m².`); }
   }
   if (a === "side" && w?.inside?.[b]) {
     const s = w.inside[b];
@@ -110,7 +110,7 @@ export function closePart(rt) {
   const r = partRoom(rt), p = rt.roomP; if (!r) { rt.floorPart = null; return rt.closeRoom(); }
   if (!p || p.length < 3) return rt.modeKey("An area needs at least three corners.", true);
   if (Math.abs(surface(p)) < 0.01) return rt.modeKey(say("The area is too small."), true);
-  rt.before(); (r.floors ||= []).push({ p: p.map((q) => q.map(r2)), mat: r.floor_mat === "tile" ? "slate" : "tile", trim: { ...TRIM } });
+  rt.before(); (r.floors ||= []).push({ p: p.map((q) => q.map(r3)), mat: r.floor_mat === "tile" ? "slate" : "tile", trim: { ...TRIM } });
   rt.chooseTools("choose"); rt.selected = { type: "room", id: r.id }; rt.after(""); rt.drawSide(); rt.draw(); focus(rt, `rtgd${r.floors.length - 1}m`);
   rt.modeKey(say("A part of {a} has another floor, {b} m². Choose the floor and the strip under Selected.", { a: nameOf(r), b: m2(Math.abs(surface(p))) }), true);
 }

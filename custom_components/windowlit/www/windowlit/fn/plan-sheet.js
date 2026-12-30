@@ -1,6 +1,6 @@
 // A drawing of one floor on a sheet of paper, to a true scale, with the measures of dimensions.js: for a joiner, an electrician or a furniture shop.
 // Everything here is worked out from the house file, so it is the same for a drawn home and one from a file. No screen is needed; plan-sheet-view.js shows it.
-import { dimensionsOf, areaText, inFeet, lengthText } from "./dimensions.js";
+import { dimensionsOf, areaText, inFeet, lengthText, outsideSides } from "./dimensions.js";
 import { say } from "./lang.js";
 
 const WALL = /^(vagg|wall)/, WINDOW = /^(fonster|window)/, DOOR = /^(dorr|door)/, STAIRS = /^(trapp|stair)/;
@@ -70,11 +70,7 @@ export function planSheet(data, storey, o = {}) {
   const h = o.h, paper = PAPER[o.paper] || (inFeet(h) ? PAPER.letter : PAPER.a4), y = Math.min(...D.rooms.map((r) => r.y));
   // The drawing is turned so that the largest building lies straight on the paper.
   const big = [...D.bodies].sort((a, b) => b.w * b.d - a.w * a.d)[0], ux = big.x, uz = big.z, T = ([x, z]) => [x * ux[0] + z * ux[1], x * uz[0] + z * uz[1]];
-  // The measures outside go below and to the left, or on the other side where another building is in the way. sides: [body, 1 for the width and 0 for the depth, 1 for the far side].
-  const free = (b, axis, side) => { const [f, t] = axis ? [b.box[0], b.box[2]] : [b.box[1], b.box[3]], at = axis ? b.box[side ? 3 : 1] : b.box[side ? 2 : 0]; return !D.bodies.some((c) => {
-    if (c === b) return false; const u = c.corners.map((p) => p[0] * b.x[0] + p[1] * b.x[1]), v = c.corners.map((p) => p[0] * b.z[0] + p[1] * b.z[1]), [along, across] = axis ? [u, v] : [v, u];
-    return Math.min(t, Math.max(...along)) - Math.max(f, Math.min(...along)) > 0.5 && (side ? Math.max(...across) > at + 0.3 : Math.min(...across) < at - 0.3); }); };
-  const sides = D.bodies.flatMap((b) => [1, 0].map((axis) => [b, axis, [1, 0].map((q) => (axis ? q : 1 - q)).find((q) => free(b, axis, q))])).filter((s) => s[2] !== undefined);
+  const sides = outsideSides(D.bodies);
   const corners = D.bodies.flatMap((b) => b.corners.map(T)), low = [0, 1].map((n) => Math.min(...corners.map((c) => c[n]))), high = [0, 1].map((n) => Math.max(...corners.map((c) => c[n])));
   const size = [high[0] - low[0], high[1] - low[1]], around = FIRST + 2 * CHAIN + 3, askew = sides.some(([b]) => Math.abs(b.x[0] * ux[0] + b.x[1] * ux[1]) < 0.999), space = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([axis, side]) => (askew || sides.some((s) => s[1] === axis && s[2] === side) ? around : 3)), wide = size[0] >= size[1], page = wide ? [paper[0], paper[1]] : [paper[1], paper[0]];
   const room = [page[0] - 2 * MARGIN - space[0] - space[2], page[1] - 2 * MARGIN - FOOT - space[1] - space[3]];

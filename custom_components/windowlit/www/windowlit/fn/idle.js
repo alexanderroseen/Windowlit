@@ -77,8 +77,8 @@ export default {
     if (k._sheet.v) await k._sheet.close({ silent: true });
     if (!(await k._mode.swap("styr"))) return false;
     if (k._selected) k._closePanel(false);
-    k._returnToClear();
-    const indoor = k._config.start === "inomhus" ? 1 : 0, calm = night || k._withoutMotion();
+    k._returnToClear();   // the screensaver calls this with an object of its own, without inspect: it shows the house from outside
+    const indoor = k._config.start === "inomhus" || (this.inspect && k._firstView?.on) ? 1 : 0, calm = night || k._withoutMotion();
     if (k._displayMode !== indoor) k._assignDisplayMode(indoor, !calm);
     k._restoreView(calm); k._drawNow();
     if (k._statusRow) { k._statusRow.expanded = false; k._statusRow.arrange(true); }

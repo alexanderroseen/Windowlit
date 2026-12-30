@@ -105,14 +105,14 @@ function measure(r, W, c) {
 }
 const DO = {
   size_room(s, c) {
-    const r = roomOf(s, c), P = parts(s.plan), W = P.walls.filter((w) => level(w) === level(r)), { what, to } = measure(r, W, c), moves = word(c, "moves", Object.keys(WAYS)), now = drawnLength(r, W, what), need = to - now; if (abs(need) < 0.005) return {};
+    const r = roomOf(s, c), P = parts(s.plan), W = P.walls.filter((w) => level(w) === level(r)), { what, to } = measure(r, W, c), moves = word(c, "moves", Object.keys(WAYS)), now = drawnLength(r, W, what), need = to - now; if (abs(need) < 0.0006) return {};
     // The measure is put on the room as if somebody had measured it, and measure-choice.js gives the answers: the wall on one side or on the other.
     const asked = (m) => choices({ ...P, rooms: byId(P.rooms, { ...r, accepted: undefined, measured: withMeasure({ p: r.p, measured: [] }, what, m) }) }, r.id, what)?.answers.slice(0, 2);
     let two = asked(to); if (!two) two = asked(now + 0.5).map((a) => (a.wall ? { ...move(P, [a.wall], a.by.map((v) => v * need / 0.5)), side: a.side, wall: a.wall } : a));   // so little that it would do for somebody with a tape
     if (two.every((a) => a.why === "across")) refuse(two[0]); const mine = moves ? two.filter((a) => SIDE[a.side] === moves) : two; if (!mine.length) stop("moves", "The wall that moves has to be one of: {a}.", { a: two.map((a) => SIDE[a.side]).join(", ") });
     const can = mine.filter((a) => a.ok); if (!can.length) refuse(mine[0]); if (can.length > 1) stop("moves", "Two walls can move: {a}. Say which with moves.", { a: can.map((a) => SIDE[a.side]).join(", ") }, { walls: can.map((a) => a.wall), rooms: [r.id] });
     const [x] = can, rooms = x.rooms.map((q) => { if (q.id !== r.id) return q; const { measured, accepted, ...rest } = q; return { ...rest, ...(r.measured ? { measured: r.measured } : {}), ...(r.accepted ? { accepted: r.accepted } : {}) }; });
-    // sized says what it became: walls stand on whole centimetres, so it can be half a centimetre from what was asked for
+    // sized says what it became: walls stand on the millimetre, so it is what was asked for. Where the walls lean it can be a few millimetres from it
     const got = drawnLength(rooms.find((q) => q.id === r.id), x.walls.filter((w) => level(w) === level(r)), what); if (!(abs(got - to) <= 0.0101)) refuse(no("shape", { rooms: [r.id] })); s.sized.push({ id: r.id, what, from: now, to: r3(got) }); s.apart.push(...(x.apart || [])); return put({ ...x, rooms });
   },
   move_wall(s, c) {

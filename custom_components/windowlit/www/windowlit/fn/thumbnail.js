@@ -41,5 +41,5 @@ function draw(type, def) {
     path += "M" + t.q.map(([x, y]) => `${f(x - x1)} ${f(y - y1)}`).join("L") + "Z";
   }
   flush();
-  return `<svg class="fmmin" viewBox="-3 -3 ${f(x2 - x1) + 6} ${f(y2 - y1) + 6}" aria-hidden="true" focusable="false">${out.join("")}</svg>`;
+  return `<svg class="fmmin" viewBox="-3 -3 ${f(x2 - x1) + 6} ${f(y2 - y1) + 6}" aria-hidden="true" focusable="false"><g>${out.join("")}</g></svg>`;
 }

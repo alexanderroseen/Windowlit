@@ -36,5 +36,44 @@
 "oven": "cuptor*|aragaz*",
 "freezer": "congelator*|lad(?:ă|a) frigorific*",
 "fridge": "frigider*|combin(?:ă|a) frigorific*|minibar*"
+},
+"care": {
+"none": "piscin*|jacuzzi*|acvari*|cafe*|purificator*|dinți|periuț*|bateri*|hot(?:ă|a)",
+"filter": "filtr(?:u|ul|ului|e|ele|elor)",
+"brush": "peri(?:e|a|i|ei|ile|ilor)",
+"mop": "mop(?:ul|ului|uri|urile)?|lavet*",
+"bag": "sac(?:ul|ului|i|ii)? (?:de |pentru |al )?(?:praf*|aspirator*)",
+"sensor": "senzorii|senzorilor|curățar* senzor*",
+"left": "rămas*|restant*|viață|viața",
+"used": "utiliz*|folosi*|scurs*|total*|ultim*|stare*|reset*"
+},
+"signs": {
+"none": "silenți*|fără|telefon*|mobil*|date|actualiz*|spam|plin*|capac*|deschis*",
+"ring": "soneri[ea]|vizitator(?:ul)?",
+"parcel": "colet(?:e|ul|ele|elor)?|pachet(?:e|ul|ele|elor)?",
+"parcels": "colete|coletele",
+"way": "în tranzit|pe drum|în curs de livrare|în livrare",
+"here": "livrat*|sosit*|la ușă|ajuns*|detectat*",
+"waste": "gunoi*|deșeu*|(?:ridicar*|colectar*) (?:(?:de )?gunoi*|deșeu*|recicl*|hârti*|plastic*|sticl*)|pubel*|tomberon*",
+"bin": "pubel(?:ă|a)|tomberon(?:ul)?|coș(?:ul)?|container(?:ul)?"
+},
+"bins": {
+"paper": "hârti*|carton*",
+"food": "bio*|organic*|compost*|aliment*",
+"rest": "rezidual*|menajer*|amestec*",
+"plastic": "plastic*",
+"metal": "metal*|doze",
+"glass": "sticl*"
+},
+"home": {
+"guest": "mod(?:ul)? (?:de |pentru )?(?:oaspeți|oaspete|musafiri|vizitatori)|(?:avem )?(?:oaspeți|musafiri)(?: acasă)?",
+"today": "azi|astăzi",
+"tomorrow": "mâine",
+"harm": "router*|modem*|server*|pomp(?:ă|a|e|ei)|boiler*|central(?:ă|a) termic(?:ă|a)|centrala?|centrală|alarm*|acvari*|terari*|ventilație|ventilația|recuperator*|oxigen*|cpap|insulin*"
+},
+"time": {
+"left": "timp(?:ul)? rămas|minute rămase|durată rămasă",
+"end": "ora (?:de )?(?:final*|terminare|încheiere)|sfârșit program",
+"state": "stare|starea"
 }
 }

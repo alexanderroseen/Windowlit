@@ -34,7 +34,7 @@ const CSS = `
   .sgber .mening .chev{--sg-ikon-storlek:1rem;margin-left:6px;vertical-align:-.05em;color:var(--sg-text-3)}
   .sgber .mening em{font-style:normal;color:var(--sg-ljus-text)}
   .sgber .mening:is([data-niva=alarm],[data-niva=isOpen],[data-niva=battery]) em{color:var(--sg-varning)}   
-  .sgber .under{margin:4px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
+  .sgber .under{margin:4px 0 0;min-height:1lh;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sgber .mening[data-niva=lugnt] em{color:inherit}
   .sgber ul{list-style:none;margin:6px 0 0;padding:0 ${INSET};border-radius:16px;background:var(--sg-yta-2)}
   .sgber li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);column-gap:12px;border-top:1px solid var(--sg-harlinje)}
@@ -84,7 +84,7 @@ let H;
 const turnOnTxt = (n) => T(H, "{n} on", { n });
 
 export class ControlPanel {
-  constructor(k) { this.k = k; this.html_ = ""; this.hk = null; }
+  constructor(k) { this.k = k; this.born = Date.now(); this.html_ = ""; this.hk = null; }
 
   mount(rotation) {
     const k = this.k; if (!k._chipsEl) return;
@@ -115,6 +115,9 @@ export class ControlPanel {
     if (b) b.focus({ preventScroll: true });
   }
 
+  /** The locks and the doors are on their way: the list in Is everything OK? has not been read yet. Nothing is said about them until it has. */
+  waits(ok, poster) { const fn = this.k._fn; if (poster) return false; return fn?.active ? !!ok || fn.active("everythingOk") : Date.now() - this.born < 20000; }
+
   modeKey() {
     const k = this.k, d = k._data; if (!d) return null;
     const isLit = [];
@@ -129,12 +132,13 @@ export class ControlPanel {
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
     const outside = new Set(outsideLamps(k)), out = [...outside].filter((e) => k._on(e) && !isLit.some((x) => x.p.includes(e))).length;   // the same lamps as beside Control, each told once
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
-    const input = { alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, out, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h };
+    const input = { alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, out, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, waits: this.waits(ok, poster), h };
     const B = story(input), spoken = isLit.length ? story({ ...input, includeLights: true }) : B;
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
-    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "No sensor <em>answers</em>."), under: "" });
-    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+    const all = (ok && ok.give && (ok.give.all || ok.give)) || { tot: 0 };
+    if (poster && all.tot && !all.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "No sensor <em>answers</em>."), under: "" });
+    return { loading: this.waits(ok, poster), lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: ((ok && ok.give && ok.give.silent) || []).length, status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
   rooms(L) {
@@ -161,8 +165,7 @@ export class ControlPanel {
     if (this.hk && this.hk.active()) return this.hk.html() + roomTitle;
     const says = (...type) => L.need.filter((p) => type.includes(p.type)).length;
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
-    const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0];
-    const under = [L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
+    const under = L.B.under;   // one subject: since when, and how many sensors it rests on. What is coming up and the temperature have places of their own
     let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
       const n = esc(p.keyName);
@@ -172,11 +175,11 @@ export class ControlPanel {
       return row({ icon: itemsIcon(k, p) || "warning", tone: p.important ? "viktig" : p.turnOff ? "tand" : "", title: name.charAt(0).toUpperCase() + name.slice(1), sub: [mode, esc(p.cat || "")].filter(Boolean).join(" · "),
         attr: p.ent ? `data-b="show" data-e="${esc(p.ent)}" data-key="v-${n}" ${info}` : "", id: p.keyName, label: T(H, "More info about {a}", { a: p.text }), action: action + always + (this.hand ? this.hand.html(p) : "") });
     }).join("");
-    if (L.not && L.give) {
+    if (L.not) {
       const doors = (L.status || []).some((c) => c.id === "incomplete");
-      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="silent" data-key="not"' });
+      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.not }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="silent" data-key="not"' });
     }
-    const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : !L.poster ? T(H, "Unknown") : L.give && !L.give.tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
+    const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : L.loading ? "" : !L.poster ? T(H, "Unknown") : L.give && !(L.give.all || L.give).tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
     const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
     const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
     out += section("sgber-behov", T(H, "Needs you"), (rows ? `<ul class="behov">${rows}</ul>` : "") + (multi || thing ? `<div class="lank">${multi}${thing}</div>` : ""), { note: needNote });
@@ -191,7 +194,7 @@ export class ControlPanel {
     const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? L.out ? T(H, "{n} indoors", { n: L.lit }) : T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, L.out ? "Off indoors" : "All off") : L.waits || L.outside ? "" : T(H, "No lights connected"), L.out ? T(H, "{n} outdoors", { n: L.out }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
     const g = [];
-    if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));
+    if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "sekundar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));
     const open = L.gn && L.gn.unlocked ? L.gn.unlocked().length : 0;
     if (L.gn && (L.isLit.length || open) && !L.gn.running) g.push(button("Good night", { type: "sekundar", icon: "moon", label: open ? "Good night – asks about locking the door, then turns off the lit rooms, one at a time" : "Good night – turns off the lit rooms, one at a time", attr: 'data-b="goodnight" data-key="goodnight"' }));
     const tr = new Set(L.poster ? L.poster.map((p) => String(p.keyName)).filter((n) => n.startsWith("tant:")).map((n) => n.slice(5)) : []), hkN = (L.poster || []).length + L.isLit.filter((x) => !tr.has(x.g.id)).length;

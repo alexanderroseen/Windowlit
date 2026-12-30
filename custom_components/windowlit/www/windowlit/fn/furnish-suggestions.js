@@ -15,6 +15,13 @@ export function roomChoices(room, types) {
   return (sets[use] || []).filter(id => types[id]?.shelf);
 }
 
+/** The nearest room on the same floor that a thing belongs in, when it does not belong in the room it would land in: a sofa is not put in a bathroom. null: it may stay. */
+export function betterRoom(type, rooms, from) {
+  const uses = Object.keys(sets).filter(k => sets[k].includes(type)), fits = r => !!r.nameLabel && uses.includes(useByName(r.nameLabel)); if (!uses.length || !from || fits(from)) return null;
+  const mid = r => [(r.box[0]+r.box[2])/2, (r.box[1]+r.box[3])/2], [x,z] = mid(from), far = r => Math.hypot(mid(r)[0]-x, mid(r)[1]-z);
+  return rooms.filter(r => r.box && (r.storey || 0) === (from.storey || 0) && fits(r)).sort((a,b) => far(a)-far(b))[0] || null;
+}
+
 function guess({width,depth}) {
   const area = width*depth;
   if (Math.min(width, depth) < 1.8) return say("Hall");

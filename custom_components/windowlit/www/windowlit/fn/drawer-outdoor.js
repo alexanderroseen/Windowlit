@@ -4,6 +4,7 @@ import { esc, number } from "../overview.js";
 import { command } from "./commands.js";
 import { DRAWING_COLOR as RF, DRAWING_LEAST as LEAST, ask } from "./style.js";
 import { OUTDOOR, surface, planMode, houseId } from "./planbuild.js";
+import { homePoint } from "./house-place.js";
 import { t as say, say as tell } from "./lang.js";
 import { chooseArea, linkedPlan, outdoorAreas } from "./room-areas.js";
 import { MATERIAL, SURFACE_H, isWet, surfaceHeight } from "./planbuild-ground.js";
@@ -112,10 +113,10 @@ export const outdoorMethods = {
   outdoorRoads() {
     const g = this._neighbourData, c = ((this.k._hassLive || this.k._hass) || {}).config || {}, pl = this.plan, p = pl.plot && pl.plot.p;
     if (!g || c.latitude == null) return null;
-    const { dx, dz } = planMode(pl), v = (pl.north || 0) * Math.PI / 180, north = [Math.sin(v), -Math.cos(v)], places = this._roadLib.placesOf(pl.plot && pl.plot.roads), key = JSON.stringify([g.fetched, c.latitude, c.longitude, dx, dz, north, p, places]);
+    const { dx, dz } = planMode(pl), v = (pl.north || 0) * Math.PI / 180, north = [Math.sin(v), -Math.cos(v)], places = this._roadLib.placesOf(pl.plot && pl.plot.roads), at = homePoint(pl), key = JSON.stringify([g.fetched, c.latitude, c.longitude, dx, dz, north, p, places, at]);
     if (this._roadsKey === key && this._roadsFrom === g) return this._roads;
     const ring = p && p.length > 2 ? p.map((q) => [q[0] + dx, q[1] + dz]) : null;
-    const r = this._roadLib.placeRoads(this._roadLib.roadsOf(g, { lat: Number(c.latitude), lon: Number(c.longitude), north }), ring, places, north), back = (l) => l.map((q) => [q[0] - dx, q[1] - dz]);
+    const r = this._roadLib.placeRoads(this._roadLib.roadsOf(g, { lat: Number(c.latitude), lon: Number(c.longitude), north, at }), ring, places, north), back = (l) => l.map((q) => [q[0] - dx, q[1] - dz]);
     this._roadsKey = key; this._roadsFrom = g;
     return (this._roads = { places, roads: r.roads.map((x) => ({ ...x, p: back(x.p) })), near: r.near.map((x) => ({ ...x, map: back(x.map), lines: x.lines.map(back) })) });
   },

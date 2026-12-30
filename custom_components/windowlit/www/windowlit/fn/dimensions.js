@@ -148,6 +148,14 @@ export function dimensionsOf(data, storey) {
   return { storey: level, rooms, bodies, decks: ground ? decksOf(data) : [], plot: ground ? plotOf(data, all) : null };
 }
 
+/** Where the measures over the buildings go, in the print and in the drawing tool: below and to the left, or on the other side where another building is in the way. [body, 1 for the width and 0 for the depth, 1 for the far side]. */
+export function outsideSides(bodies) {
+  const free = (b, axis, side) => { const [f, t] = axis ? [b.box[0], b.box[2]] : [b.box[1], b.box[3]], at = axis ? b.box[side ? 3 : 1] : b.box[side ? 2 : 0]; return !bodies.some((c) => {
+    if (c === b) return false; const u = c.corners.map((p) => p[0] * b.x[0] + p[1] * b.x[1]), v = c.corners.map((p) => p[0] * b.z[0] + p[1] * b.z[1]), [along, across] = axis ? [u, v] : [v, u];
+    return Math.min(t, Math.max(...along)) - Math.max(f, Math.min(...along)) > 0.5 && (side ? Math.max(...across) > at + 0.3 : Math.min(...across) < at - 0.3); }); };
+  return bodies.flatMap((b) => [1, 0].map((axis) => [b, axis, [1, 0].map((q) => (axis ? q : 1 - q)).find((q) => free(b, axis, q))])).filter((s) => s[2] !== undefined);
+}
+
 /** A home that measures in miles has its rooms in feet and inches. */
 export const inFeet = inMiles;
 /** rough: to a tenth of a metre, or half a foot. */

@@ -52,7 +52,7 @@ export function step(rt, by) { return change(rt, move(state(rt), ids(rt), by), (
 export const begin = (rt) => ({ from: state(rt), ids: ids(rt), by: [0, 0], done: false, why: "" });
 /** A finger or the mouse, x and z metres from where it began. It rests on the grid, and stays at the last place that could be drawn. */
 export function drag(rt, g, x, z) {
-  const c = rt.gridCell(), by = [x, z].map((v) => Math.round(Math.round(v / c) * c * 100) / 100); if (by.join() !== g.last) {
+  const c = rt.gridCell(), by = [x, z].map((v) => Math.round(Math.round(v / c) * c * 1000) / 1000); if (by.join() !== g.last) {
     g.last = by.join(); const still = !by[0] && !by[1], r = still ? { ok: true, ...g.from } : move(g.from, g.ids, by);
     if (r.ok) { if (!g.done && !still) { rt.before(); g.done = true; } put(rt, r); g.by = by; g.why = ""; } else g.why = whyText(rt, r); rt.draw();
   }
@@ -68,7 +68,7 @@ export function drop(rt, g, cancelled = false) {
 export function panel(rt) {
   const W = chosen(rt), n = W.length, off = !n, t = same(W, (w) => w.t), locked = n > 0 && W.every((w) => w.locked === true), floors = new Set(rt.plan.wallList.map((w) => w.storey || 0)).size > 1, cell = (dir) => rt.inSteps(say("10 cm {a}", { a: say(dir) }));
   const box = n ? boxOf(state(rt), ids(rt)) : [0, 0, 0, 0], [x, z] = rt.manyBy || [box[2] - box[0], 0];
-  return `<legend>${esc(say("Selected walls: {n}", { n }))}</legend>
+  return `<legend><b>${esc(say("Selected walls: {n}", { n }))}</b></legend>
     <p class="rthj" id="rtmn-help">${esc(say("Tap a wall to select it, and again to take it away. Drag a selected wall to move them all."))}</p>
     <div class="rtrad">${button("rtmn-all", "all", say("All walls on this floor"))}${floors ? button("rtmn-house", "house", say("All walls in the house")) : ""}${button("rtmn-done", "done", say("Done"))}</div>
     ${off ? "" : `${field("rtmn-t", "t", say("Thickness (cm)"), t == null ? "" : number(t * 100, 0))}${t == null ? `<p class="rthj">${esc(say("The walls have different thickness. Write one for all of them."))}</p>` : ""}

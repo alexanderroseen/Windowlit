@@ -139,8 +139,7 @@ export function roomToMove(plan, types = {}) {
     for (const q of items) {
       if (q.storey !== storey || q.low >= (o.height || 2.1) || q.high <= 0 || hit.has(q.index) || Math.hypot(q.centre[0] - a[0], q.centre[1] - a[1]) > o.width + q.reach || !strikes(q.p, sweep)) continue;
       hit.add(q.index);
-      const room = near.find(r => inRing(r.p, ...q.centre));
-      out.push({ kind: "swing", storey, door: o, item: q.item, room: near.find(r => r !== room) || room, ...sweep });
+      out.push({ kind: "swing", storey, door: o, item: q.item, room: near.find(r => rings.get(r)(...add(centre, n, (w.t || 0) / 2 + .03))) || near[0], ...sweep });   // the room it opens into, as in openingName
     }
   }
   for (const room of rooms) {

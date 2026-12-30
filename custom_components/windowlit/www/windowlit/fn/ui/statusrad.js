@@ -9,9 +9,9 @@ import { climateNot } from "../house-frame.js";
 import { esc } from "../text.js";
 import { t as T } from "../lang.js";
 import { tempHome } from "../home-units.js";
-import { OPENING, doorType } from "../door-type.js";
-import { hidden, nameLabel } from "../entity-names.js";
-import { notHouse, summed } from "../house-openings.js";
+import { doorType } from "../door-type.js";
+import { DEAD, amiss, hidden, nameLabel } from "../entity-names.js";
+import { houseDoors, summed } from "../house-openings.js";
 
 
 
@@ -34,21 +34,9 @@ export function statusMode(k, h, lit) {
   let openUp = 0, openingGive = 0, unlocked = 0, read = 0;
   let missingLock = false, missingOpening = false;
   const open = [];
-  const other = notHouse(h);   // the car and the freezer: not the doors of the house
-  for (const [id, s] of Object.entries(S)) {
-    const lock = id.startsWith("lock."); if (!lock && !id.startsWith("binary_sensor.")) continue;
-    const dc = s?.attributes?.device_class; if ((!lock && !OPENING.has(dc)) || hidden(h, id) || other.has(id)) continue;
-    if (!lock) {
-      if (doorType(k, id, dc) === "indoor") continue;
-      if (s.state !== "on" && s.state !== "off") { missingOpening = true; continue; }
-      openingGive++;
-      if (s.state === "on") open.push(id);
-    } else {
-      if (!s?.state || s.state === "unavailable" || s.state === "unknown") { missingLock = true; continue; }
-      read++;
-      if (s.state !== "locked") unlocked++;
-    }
-  }
+  const doors = houseDoors(h, { indoor: { has: (id) => doorType(k, id, S[id]?.attributes?.device_class) === "indoor" }, gate: (id) => !!k._data?.entityList?.garageDoor?.[id] });
+  for (const id of doors.locks) { if (!S[id]?.state || DEAD.has(S[id].state)) { missingLock = true; continue; } read++; if (amiss(id, S[id], 0, "lock")) unlocked++; }
+  for (const id of doors.openings) { if (!S[id]?.state || DEAD.has(S[id].state)) { missingOpening = true; continue; } openingGive++; if (amiss(id, S[id], 0, "opening")) open.push(id); }
   openUp = open.length - summed(h, open).size;
   if (missingLock || missingOpening) {
     if (missingLock && !unlocked) read = 0;

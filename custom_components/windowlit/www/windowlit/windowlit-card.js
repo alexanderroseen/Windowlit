@@ -67,8 +67,8 @@ import { SearchPanel } from "./fn/search.js";
 import { Laptop } from "./fn/laptop.js";
 import { Mode, registerTheCard } from "./fn/mode.js";
 import { Panel } from "./fn/panel.js";
-import { middle, startView, panLimit } from "./fn/house-frame.js";
-import { refit, startFor } from "./fn/plot-fit.js";
+import { middle, panLimit } from "./fn/house-frame.js";
+import { refit, roomsFirst, startFor } from "./fn/plot-fit.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, roomFirst, storeyNow } from "./fn/room-at.js";
@@ -330,7 +330,7 @@ const nightChosen = () => { try { return localStorage.getItem("sg_time_of_day") 
 class SgHouse3d extends HTMLElement {
   setConfig(c) {
     const given = this._given = c || {}; if (!(c = settings(given, () => this._known(given)))) return;
-    this._config = Object.assign({ quality: "auto", start: "utomhus", aspect: "16/10", chips: true }, mirrorParts(c));
+    this._config = Object.assign({ quality: "auto", aspect: "16/10", chips: true }, mirrorParts(c));   // no start: a view that is chosen goes before the first view of a new home
     this._sourceStart();
     if (this.shadowRoot) {
       this.shadowRoot.querySelector(".ram").style.aspectRatio = this._config.aspect;
@@ -658,6 +658,7 @@ class SgHouse3d extends HTMLElement {
       if (!this._data) throw 0;
       useOwnCameras(this._data.own?.cameras);
       if (this._isLgh() && !this._lghStarted) { this._lghStarted = true; this._displayMode = this._e = 1; }
+      if (!idleMode(this._config)) roomsFirst(this);
     } catch (e) {
       if (id === this._startId) this._loadFailed();
       return;
@@ -1044,7 +1045,7 @@ class SgHouse3d extends HTMLElement {
     c.keyPanSpeed = 10;
     c.minPolarAngle = 0.08; c.maxPolarAngle = Math.PI / 2 - 0.06;
     c.screenSpacePanning = false;
-    c.target.set(...startView(this._data).goal);
+    c.target.set(...startFor(this, !this._displayMode).goal);
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera"); this._lat("phone-view", "phoneView"); this._lat("area-gate", "areaGate");
     c.zoomToCursor = true;

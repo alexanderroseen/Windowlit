@@ -20,7 +20,7 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 | **Select and move** | Tap a wall, room, door or window to change it under **Selected**. Drag a wall and the rooms beside it follow. Drag a corner to move only the corner. |
 | **Undo**, **Redo** | Go back or forward one step. The tool says what it took back, for example "Undone: wall 3 moved 30 cm." |
 | **Floors** | Choose which floor you draw. |
-| **3D side by side** | See the result while you draw. |
+| **3D side by side** | See the result while you draw. On a phone 3D takes the place of the drawing: tap **3D** to change between them. What you have selected stays selected, and a drawing tool takes you back to the drawing. |
 
 Keyboard: the arrow keys move the cursor 10 cm (1 m with Shift), Enter places a point, Delete removes what is selected and Ctrl+Z undoes. Page Up and Page Down change floor.
 
@@ -42,9 +42,9 @@ The doors, the windows and the ceiling height in such a drawing are guesses too,
 
 Does a measure not agree with the drawing? You see what goes along with each wall, and then you choose which one to move. Is the drawing right as it is, choose **Keep the difference** and write why, if you like.
 
-**Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. Both measures are shown in the drawing. With a room on both sides, measure in the one it opens into. The **Door** and **Window** tools stay on so that you can add several: choose **Done with doors** when you have the ones you want.
+**Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. Both measures are shown in the drawing. With a room on both sides, measure in the one it opens into. Where the room ends without a wall, as in an open kitchen, the measure goes on to the next wall that stands there. The **Door** and **Window** tools stay on so that you can add several: choose **Done with doors** when you have the ones you want.
 
-A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
+A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends, and the line below says what a tape gives between them. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
 
 **Are several walls to be changed?** Choose **Select several walls …** under **Selected**, tap the walls and drag one of them. **Copy** puts a copy beside them, and they can be mirrored or get another thickness. If something cannot be done, nothing is changed and you see why.
 
@@ -77,6 +77,8 @@ In a house on a slope both floors can have a door to the ground. Draw a level ar
 
 A yellow mark with an exclamation mark shows where a door hits something or where it is hard to get through. Tap it to see what is in the way. The same rows are in **Check the drawing**.
 
+**How wide is the house on the outside?** A line below and a line beside each building show it, over the outside walls, as on the print. A wall you select shows its own length, to the middle of the walls at its ends.
+
 **Is a name or a measure missing in the picture?** Where it is crowded, the texts that have no room are left out. Open **Not shown in the drawing** to see them, and tap a wall there to see its measure. They come back when you zoom in.
 
 ## Start from the map
@@ -97,7 +99,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 | You have | What happens |
 |---|---|
-| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, press **Check with a second measure** and take one the other way, then draw your walls along the middle of the ones in the picture. You are asked once how thick those are, and can also write how thick the walls in the picture are before you begin. |
+| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, press **Check with a second measure** and take one the other way, then draw your walls along the middle of the ones in the picture. A wall or a room you drag near a filled wall goes to its middle, and the tool says so. Drag on past it when you want another place. You are asked once how thick those are, and can also write how thick the walls in the picture are before you begin. |
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
@@ -167,6 +169,12 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 ## Add furniture
 
 Save the drawing and close the drawing tool. Open **Design → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
+
+### When you change a house that is furnished
+
+Walls, furniture and lamps that you do not touch stay where they are, also when you pull an outside wall. What stood by the wall that you moved does not follow it: you find it in the list **Check the drawing**, with how far away the wall is now. Move it under **Furnish**.
+
+**Things without a device**, under **List of walls, rooms, doors and windows**, has everything you have drawn or placed that no device is linked to. Link it there, or choose **Leave without a device**. The drawing keeps it when you save.
 
 ## A drawing with measures, on paper
 

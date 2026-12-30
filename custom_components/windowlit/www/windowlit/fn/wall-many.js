@@ -12,7 +12,7 @@ import { corners, insideArea, insideOutline } from "./room-inside.js";
 
 const NEAR = 0.02, LEAST = 0.4, EDGE = 0.05, SAME = 0.006, NARROW = 0.2, SMALLEST = 0.25, PIECE = 0.1, FAR = 200;
 export const THICK = [0.05, 1];
-const round = (v, n) => Math.round(v * n) / n + 0, r2 = (v) => round(v, 100), r3 = (v) => round(v, 1000), r4 = (v) => round(v, 1e4);
+const round = (v, n) => Math.round(v * n) / n + 0, r3 = (v) => round(v, 1000), r4 = (v) => round(v, 1e4);
 const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), long = (w) => len(w.a, w.b), dot = (a, b, c, d) => (b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1]);
 /** The answer that says no, for every change of the drawing: why, and what is in the way. */
 export const no = (why, x = {}) => ({ ok: false, why, walls: [], rooms: [], openings: [], ...x });
@@ -144,7 +144,7 @@ export function thickness(s, ids, t) {
 /** The walls moved by [x, z] metres. A wall that others hold only goes sideways, with the walls that continue it, as in wall-slide.js; walls that nothing else holds go all the way.
     followed: walls that were not chosen and went along since they continue one that was. */
 export function move(s, ids, by) {
-  const d = (by || []).map(r2); if (d.length !== 2 || !d.every(Number.isFinite)) return no("range");   // a drawing is saved in whole centimetres
+  const d = (by || []).map(r3); if (d.length !== 2 || !d.every(Number.isFinite)) return no("range");   // a drawing is saved to the millimetre
   return each(s, ids, (p, chosen) => {
     const lines = [], line = new Set(); for (const w of chosen) if (!line.has(w.id)) { const l = lineOf(p.walls, w.id); if (!l) continue; lines.push(l); for (const id of l.ids) line.add(id); }
     const loose = new Set(), seen = new Set(), meet = (w, x) => touches(w.a, x) || touches(w.b, x) || touches(x.a, w) || touches(x.b, w);
@@ -153,7 +153,7 @@ export function move(s, ids, by) {
     const to = (q) => {
       if (free.some((w) => touches(q, w))) return all; const N = [];
       for (const l of lines) if (l.on(q) && !N.some((n) => Math.abs(n[0] * l.n[1] - n[1] * l.n[0]) < NEAR)) N.push(l.n);
-      const k = N.length === 1 ? N[0][0] * d[0] + N[0][1] * d[1] : 0; return N.length > 1 ? all : N.length ? go([r2(N[0][0] * k), r2(N[0][1] * k)]) : null;
+      const k = N.length === 1 ? N[0][0] * d[0] + N[0][1] * d[1] : 0; return N.length > 1 ? all : N.length ? go([r3(N[0][0] * k), r3(N[0][1] * k)]) : null;
     };
     const x = carry(p, to), openings = openingsIn(p, x.walls); if ((d[0] || d[1]) && x.walls.every((w, i) => w === p.walls[i])) return no("along", { walls: chosen.map((w) => w.id) });
     const mine = new Set(chosen.map((w) => w.id));
@@ -164,7 +164,7 @@ export function move(s, ids, by) {
 /** The corners of the box round the walls: [x0, z0, x1, z1]. */
 export function boxOf(s, ids) { const P = s.walls.filter((w) => ids.includes(w.id)).flatMap((w) => [w.a, w.b]), X = P.map((p) => p[0]), Z = P.map((p) => p[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; }
 /** Over an upright line at x = at (axis "x": left and right change places) or a lying one at z = at. */
-function over(axis, at) { const k = axis === "z" ? 1 : 0; return (q) => { const u = [q[0], q[1]]; u[k] = r4(r2(2 * at) - q[k]); return u; }; }
+function over(axis, at) { const k = axis === "z" ? 1 : 0; return (q) => { const u = [q[0], q[1]]; u[k] = r4(r3(2 * at) - q[k]); return u; }; }
 
 /** The walls mirrored: axis "x" changes left and right, "z" up and down. at: where the line is, the middle of the walls when it is left out.
     copy: the walls are left and a mirrored copy is made; the line is then along the right or lower side when at is left out. */
@@ -193,7 +193,7 @@ export function mirror(s, ids, { axis = "x", at = null, copy: twin = false, ...m
 /** Copies of the walls [x, z] metres away, with their doors and windows and the rooms they are round. Where a wall stands already no other one is put on it.
     made: the ids of what is new. left: doors and windows that were not copied since a wall stood there. name(room): the name of the copy, or "". most: how many { walls, rooms, openings } the drawing can hold. */
 export function copy(s, ids, by, more = {}) {
-  const d = (by || []).map(r2); if (d.length !== 2 || !d.every(Number.isFinite) || !(d[0] || d[1])) return no("range");
+  const d = (by || []).map(r3); if (d.length !== 2 || !d.every(Number.isFinite) || !(d[0] || d[1])) return no("range");
   return copies(s, ids, (q) => [r4(q[0] + d[0]), r4(q[1] + d[1])], false, more);
 }
 function copies(s, ids, to, turned, { name = () => "", most = {} } = {}) {

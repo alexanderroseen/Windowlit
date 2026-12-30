@@ -31,10 +31,49 @@
 "both": "(?:máquinas? (?:de )?)?lavar?(?: roupa)? e (?:de )?seca*|lava ?seca|lavadora (?:e )?secadora|lavasecadora",
 "dish": "(?:máquinas?|máq) (?:d[ae] )?(?:lavar )?(?:a )?(?:loiças?|louças?|pratos)|lava ?louças?|lavadora de (?:louças?|pratos)",
 "washer": "(?:máquinas?|máq) (?:d[ae] )?(?:lavar(?: a)? ?)?roupas?|(?:máquinas?|máq) (?:de )?lavar|lavadoras?|lava ?roupas?|tanquinho",
-"dryer": "(?:máquinas?|máq) (?:de )?secar(?: a)?(?: roupas?)?|secadoras?|secador de roupas?",
+"dryer": "(?:máquinas?|máq) (?:de )?secar(?: a)?(?: roupas?)?|secadoras?|secador de roupas?|secador(?! d[eoa] )",
 "micro": "micro ?ond*|forno (?:de )?micro ?ond*",
 "oven": "fornos?|forninho|fogão",
 "freezer": "congelador*|freezer|arcas? (?:congelador*|frigorífica|vertical|horizontal|de congelação)",
 "fridge": "frigoríficos?|geladeiras?|refrigerador*|frigobar|minibar|combinado"
+},
+"care": {
+"none": "piscina*|spa|jacuzzi|aquári*|caf[eé]*|purificador*|ar condicionado|dentes|dental|bateria*|pilhas?|exaustor*",
+"filter": "filtros?",
+"brush": "escovas?|escovinhas?",
+"mop": "mopas?|mop|esfreg(?:ona|onas|ão|ões)|panos? (?:de |da |do )?(?:limpeza|mopa?|chão)",
+"bag": "sacos? (?:d[eo]s? |para )?(?:pó|poeira|aspirador*)",
+"sensor": "sensores|limpeza d[eo]s? sensor*",
+"left": "restantes?|restam?|vida|remanescentes?",
+"used": "usad*|uso|utiliza*|decorrid*|desde|tota*|últim*|estado|repo[rs]*|reset*|redefin*"
+},
+"signs": {
+"none": "silenci*|sem|telefone*|telemóvel|dados|atualiz*|eletr[oô]nico|spam|cheio|cheia|abert[ao]|tampa",
+"ring": "campainhas?|visitantes?",
+"parcel": "encomendas?|pacotes?|embrulhos?",
+"parcels": "encomendas",
+"way": "a caminho|em trânsito|em rota|em distribuição|em entrega",
+"here": "dete(?:c|)tad[ao]|chegou|(?:na|à) porta|à espera|entregue",
+"waste": "lixo*|(?:recolha|coleta) (?:d[eo]s? )?(?:lixo*|resíduos|recicl*|papel|vidro|plástico|orgânic*)|coleta seletiva|resíduos|ecopontos?",
+"bin": "contentor(?:es)?|caixotes?|baldes?|lixeiras?"
+},
+"bins": {
+"paper": "papel|papelão|cartão|cartões",
+"food": "orgânic*|biorres*|alimentar(?:es)?|compost*",
+"rest": "indiferenciad*|comum|rejeitos?|mistos?",
+"plastic": "plástic*|embalage*",
+"metal": "metal|metais|latas?|alumínio",
+"glass": "vidros?|vidrão"
+},
+"home": {
+"guest": "modo (?:de |para )?(?:convidad[oa]s?|hóspedes?|visitas?)|(?:há |temos |com )?(?:convidad[oa]s|hóspedes|visitas)(?: em casa| presentes?)?",
+"today": "hoje",
+"tomorrow": "amanhã",
+"harm": "roteador*|modem|servidor*|bombas?(?: de| da| do)?|caldeira|esquentador|termoacumulador|cilindro|aquecedor de água|boiler|alarme*|aquári*|ventilação|vmc|oxigénio|oxigênio|cpap|insulina"
+},
+"time": {
+"left": "tempo (?:restante|em falta|remanescente)|(?:minutos|horas) restantes",
+"end": "hora d[eo] (?:fim|término|conclusão)|fim do programa",
+"state": "estado"
 }
 }

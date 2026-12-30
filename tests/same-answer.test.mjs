@@ -131,3 +131,36 @@ test('the dashboard hears at once about every kind that can be wrong', () => {
   const kinds = { ...lock('locked'), ...b('lock', 'off'), 'siren.x': st('off', T), 'binary_sensor.c': st('off', { ...T, device_class: 'cold' }), 'binary_sensor.b': st('off', { ...T, device_class: 'battery' }), ...cover('window', 'closed'), ...panel('disarmed') }, h = home(kinds), F = new D.Few({}); F.take(h);
   for (const [e, s] of [['lock.x', 'unlocked'], ['binary_sensor.x', 'on'], ['siren.x', 'on'], ['binary_sensor.c', 'on'], ['binary_sensor.b', 'on'], ['cover.x', 'open'], ['alarm_control_panel.x', 'pending']]) { const G = new D.Few({}); G.take(h); const f = G.take({ ...h, states: { ...h.states, [e]: { ...h.states[e], state: s } } }); assert.ok(f.own, e); assert.ok(D.homeNow(f.h, {}).tone !== 'calm' || D.homeNow(f.h, {}).tasks.lit, e); }
 });
+
+// ---------- how many ----------
+const { story } = await get('summary.js'), { statusMode } = await get('ui/statusrad.js');
+/** The number each view says that "locked and closed" rests on, and what Control says at the top. */
+function counted(h, o = {}) {
+  const el = { innerHTML: '', querySelector: () => null, contains: () => false }, doors = o.doors || {}, indoor = new Set(Object.keys(doors).filter((e) => doors[e] === 'indoor'));
+  const k = { isAdmin: () => false, getAttribute: () => null, _config: {}, _data: { entityList: { garageDoor: {} }, roomGroups: [], room: [], surroundings: {} }, _entRoom: () => 'hall', _roomGroup: {}, _hass: h, _scen: {}, _doorType: doors, shadowRoot: { activeElement: null, querySelector: () => null }, _readOut: async () => null };
+  const c = Object.assign(Object.create(ok), { k, h, g: { ...STANDARD, hiddenOnesTo: {} }, indoor: el, statusEl: {}, rad: { classList: { toggle() {} }, querySelector: () => null, querySelectorAll: () => [] } }); c.update(h, true);
+  const s = story({ poster: c.poster, give: c.give, h }), num = (t) => (t.match(/\d+/g) || []).map(Number), wall = homeStatus(h, { indoor })[1];
+  return { control: num(s.under).pop(), home: num(D.homeNow(h, {}, { indoor }).under).pop(), quick: num(wall.under.split(' · ')[0]).reduce((a, b) => a + b, 0), s, wall, give: c.give, chips: statusMode(k, h, 0).map((x) => x.id) };
+}
+const ten = (more = {}) => home(Object.fromEntries([...Array(2).keys()].map((i) => [`lock.l${i}`, st('locked')]).concat([...Array(8).keys()].map((i) => [`binary_sensor.d${i}`, st('off', { device_class: i % 2 ? 'door' : 'window' })]),
+  [...Array(6).keys()].map((i) => [`sensor.t${i}`, st('20', { device_class: 'temperature', unit_of_measurement: '°C' })]), [...Array(7).keys()].map((i) => [`binary_sensor.m${i}`, st('off', { device_class: 'motion' })]), Object.entries(more))), { base: {} });
+test('2 locks, 8 doors, 6 thermometers and 7 motion sensors are 10 sensors in every view', () => {
+  const r = counted(ten()); assert.deepEqual([r.control, r.home, r.quick], [10, 10, 10]); assert.match(r.s.sentence, /Everything is locked and closed/); assert.equal(r.give.all.tot, 23);
+});
+test('a silent thermometer or motion sensor takes nothing back, a silent door or lock does', () => {
+  for (const e of ['sensor.t0', 'binary_sensor.m0']) { const r = counted(ten({ [e]: st('unavailable', { device_class: e[0] === 's' ? 'temperature' : 'motion' }) })); assert.match(r.s.sentence, /Everything is locked and closed/, e); assert.equal(r.control, 10); assert.deepEqual(r.give.silent, []); assert.equal(r.wall.level, 'ok'); assert.ok(!r.chips.includes('incomplete')); }
+  for (const e of ['binary_sensor.d1', 'lock.l0']) { const r = counted(ten({ [e]: st('unavailable', e[0] === 'b' ? { device_class: 'door' } : {}) })); assert.doesNotMatch(r.s.sentence, /Everything/, e); assert.deepEqual(r.give.silent, [e]); assert.notEqual(r.wall.level, 'ok'); assert.ok(r.chips.includes('incomplete')); }
+});
+test('a smoke alarm is no door: it is not in the number, but it is told when it is silent', () => {
+  assert.equal(counted(ten({ 'binary_sensor.s': st('off', { device_class: 'smoke' }) })).control, 10);
+  const r = counted(ten({ 'binary_sensor.s': st('unavailable', { device_class: 'smoke' }) })); assert.deepEqual(r.give.silent, ['binary_sensor.s']); assert.match(r.s.sentence, /Everything is locked and closed/);
+});
+test('hidden ones, inside doors, cars and the sensor beside a lock are left out of the number in every view', () => {
+  const h = ten({ 'binary_sensor.in': st('off', { device_class: 'door' }), 'binary_sensor.hid': st('off', { device_class: 'door' }), 'binary_sensor.set': st('off', { device_class: 'door' }), 'binary_sensor.twin': st('off', { device_class: 'lock' }), 'cover.g': st('closed', { device_class: 'garage' }) });
+  h.entities = { 'binary_sensor.hid': { hidden: true }, 'binary_sensor.set': { entity_category: 'diagnostic' }, 'lock.l0': { device_id: 'a' }, 'binary_sensor.twin': { device_id: 'a' } };
+  const r = counted(h, { doors: { 'binary_sensor.in': 'indoor' } }); assert.deepEqual([r.control, r.home, r.quick], [11, 11, 11]);
+});
+test('all doors silent while a thermometer answers: it is the doors that are named', () => {
+  const S = {}; for (let i = 0; i < 2; i++) S[`binary_sensor.d${i}`] = st('unavailable', { device_class: 'door' }); S['sensor.t'] = st('20', { device_class: 'temperature' });
+  assert.match(counted(home(S, { base: {} })).s.sentence, /No lock or door sensor/);
+});

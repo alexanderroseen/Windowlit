@@ -63,7 +63,7 @@ export const house3dForm = () => formEl([
   ["sk_visas", null, "Screensaver – what is shown", "Screensaver – what is shown", "", "", [...partField().turnedOn,
     ...CHOICE.map(([n, sn, en, hs, he, itemList]) => [n, choice(...itemList), sn, en, hs, he])]],
   ["sk_kallor", null, "Screensaver – data sources", "Screensaver – data sources", "", "", partField().ent],
-  ["start", choice(["utomhus", "From outside", "Outside"], ["inomhus", "From inside", "Inside"]), "Startvy", "Start view", "Empty = from outside.", "Empty = outside."],
+  ["start", choice(["utomhus", "From outside", "Outside"], ["inomhus", "From inside", "Inside"]), "Startvy", "Start view", "Empty = the rooms in a new home, otherwise from outside.", "Empty = the rooms in a new home, otherwise outside."],
   ["look", { select: { mode: "dropdown", options: LOOKS.filter(([v]) => v).map(([value, s]) => ({ value, label: say(s) })) } },
     "Colours of this card", "Colours of this card", "Empty = as the rest of the home.", "Empty = as the rest of the home."],
   ["quality", choice(["auto", "Automatic", "Automatic"], ["low", "Low", "Low"], ["medium", "Mellan", "Medium"], ["high", "High", "High"], ["ultra", "Highest", "Ultra"]),

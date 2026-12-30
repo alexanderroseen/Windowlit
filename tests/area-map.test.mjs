@@ -56,8 +56,14 @@ function played() {
   g.there = true; g.map = { part: 0, home: true, get open() { return this.part >= 0.5; }, homeward() { return this.home; }, through(p) { this.part = p; }, trip(to) { trips.push(to); this.part = to; } }; return { k, g, cam, trips };
 }
 test('out through the clouds: only from the furthest place, and not by a small slip', () => {
-  const { g, cam, trips } = played(); assert.equal(g.out(1.3), false); cam.d = 120; assert.equal(g.out(0.9), false); assert.equal(g.out(1.1), true); assert.equal(g.map.part, 0); g.letGo(); assert.deepEqual(trips, [0]);
+  const { g, cam, trips } = played(); assert.equal(g.out(1.3), false); cam.d = 120; assert.equal(g.out(0.9), false); assert.equal(g.out(1.1), true); assert.ok(g.map.part > 0 && g.map.part < 0.1, 'the first clouds come at once'); g.letGo(); assert.deepEqual(trips, [0]);
   for (let i = 0; i < 6; i++) g.out(1.12); assert.ok(g.map.part > 0.5); g.letGo(); assert.equal(trips.at(-1), 1); assert.equal(g.gate.held, false);
+});
+test('the map opens 30 km wide with the home in the middle, whatever the window is', async () => {
+  const { AreaMap } = await import(WWW + 'fn/area-map.js'), b = M.boundsOf(around(HOME)); for (const w of [390, 1024]) { const v = AreaMap.prototype.start.call({ home: HOME, lift: 0, w }), at = M.hold(v, b, w, 700); near(M.kmAcross(HOME.y) * w / at.s, 30, 0.01); near(at.x, HOME.x, 1e-9); near(at.y, HOME.y, 1e-9); }
+});
+test('the map is fetched on the way out, before the furthest place', () => {
+  const { g, cam } = played(); let n = 0; g.map = null; g.load = () => { n++; return Promise.resolve(); }; cam.d = 60; g.out(1.1); assert.equal(n, 0); cam.d = 80; g.out(0.9); assert.equal(n, 0); assert.equal(g.out(1.1), false); assert.equal(n, 1);
 });
 test('one pinch may turn round in the clouds, whichever picture hears it', () => {
   const { g, cam, trips } = played(); cam.d = 120; for (let i = 0; i < 6; i++) g.out(1.12); const far = g.map.part; g.down(1.2); assert.ok(g.map.part < far); g.out(1 / 1.6); g.letGo(); assert.equal(trips.at(-1), 0);

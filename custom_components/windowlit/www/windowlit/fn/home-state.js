@@ -2,15 +2,16 @@
 import { partOn, partEnt } from "./part-on.js";
 import { mowRest } from "./home-units.js";
 import { guestName, plainName } from "./name-words.js";
+import { homeWords } from "./home-words.js";
 import { t } from "./lang.js";
 
 const GUEST = /^input_boolean\.(.*_)?(gast|gaster|gastlage|guest|guests|guest_mode)(_.*)?$/;
 // German and Dutch names that begin as the Swedish "gast_": the light or the wifi of the guests, never the mode
 const NOT_GUEST = /[._]gast_(wlan|netz(werk)?|netwerk|zimmer|kamer|toilette?|licht|lampe?|dusche|lufter|heizung|verwarming)(_|$)/;
-const DOMAIN = "input_boolean.", known = new Map();
+const DOMAIN = "input_boolean.", known = new Map(); let words = null;   // the words of the home when the names were read
 /** Is this switch the home's own guest mode? By its id or by the name it shows. The words of eleven languages are in name-words.js. */
 export function isGuest(e, name) {
-  if (!e.startsWith(DOMAIN)) return false; const k = known.get(e); if (k && k.name === name) return k.is;   // asked at every change: the words are read once for each name
+  if (!e.startsWith(DOMAIN)) return false; if (words !== homeWords()) { words = homeWords(); known.clear(); } const k = known.get(e); if (k && k.name === name) return k.is;   // asked at every change: the words are read once for each name
   const id = e.slice(DOMAIN.length), is = (GUEST.test(e) && !NOT_GUEST.test(e)) || guestName(id) || guestName(name); if (known.size > 2000) known.clear();
   known.set(e, { name, is }); return is;
 }

@@ -1,6 +1,6 @@
 /* Pull a wall and the rooms follow. The whole straight wall moves sideways, with the walls that continue it; the walls that meet it get longer or shorter, and doors
    and windows on them stay where they are. Only counts: gives new walls, rooms and openings and leaves those it was given alone. */
-const NEAR = 0.02, LEAST = 0.4, EDGE = 0.05, r2 = (v) => Math.round(v * 100) / 100;
+const NEAR = 0.02, LEAST = 0.4, EDGE = 0.05, r3 = (v) => Math.round(v * 1000) / 1000;
 
 /** The straight wall that wall id is a part of: its direction u, its normal n, its place c along n, and how far it reaches along u. */
 export function lineOf(walls, id) {
@@ -24,9 +24,9 @@ export function reachOf(line, walls, rooms, openings) {
 }
 /** The wall moved d metres along its normal, as far as it can. { d, walls, rooms, openings } */
 export function slide(line, d, walls, rooms, openings) {
-  const [lo, hi] = reachOf(line, walls, rooms, openings), by = Math.min(hi, Math.max(lo, d)) || 0, to = (p) => (line.on(p) ? [r2(p[0] + line.n[0] * by), r2(p[1] + line.n[1] * by)] : p), longer = {};
+  const [lo, hi] = reachOf(line, walls, rooms, openings), by = Math.min(hi, Math.max(lo, d)) || 0, to = (p) => (line.on(p) ? [r3(p[0] + line.n[0] * by), r3(p[1] + line.n[1] * by)] : p), longer = {};
   const W = walls.map((w) => { const a = to(w.a), b = to(w.b); if (a === w.a && b === w.b) return w; if (a !== w.a && b === w.b) longer[w.id] = Math.hypot(b[0] - a[0], b[1] - a[1]) - Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return { ...w, a, b }; });
-  return { d: by, walls: W, rooms: rooms.map((r) => (r.p.some(line.on) ? { ...r, p: r.p.map(to), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(to) })) } : {}) } : r)), openings: openings.map((o) => (longer[o.wall] ? { ...o, pos: r2(o.pos + longer[o.wall]) } : o)) };
+  return { d: by, walls: W, rooms: rooms.map((r) => (r.p.some(line.on) ? { ...r, p: r.p.map(to), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(to) })) } : {}) } : r)), openings: openings.map((o) => (longer[o.wall] ? { ...o, pos: r3(o.pos + longer[o.wall]) } : o)) };
 }
 /** Where it wants to stop: in line with a wall on the floor above or below within 15 cm, else on whole decimetres. */
 export function settle(line, d, others) {

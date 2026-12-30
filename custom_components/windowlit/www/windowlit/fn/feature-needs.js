@@ -2,6 +2,7 @@
 import { say } from "./lang.js";
 import { listIn } from "./aircraft-data.js";
 import { AUTO, AUTO_MORE } from "./bin-name.js";
+import { says } from "./home-words.js";
 
 const from = (h, ...names) => names.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => names.includes(e?.platform));
 const some = (h, f) => Object.entries(h?.states || {}).some(([e, s]) => !!s && f(e, s)), loaded = (h, name) => (h?.config?.components || []).includes(name);
@@ -22,7 +23,7 @@ export const NEEDS = {
   aurora: { what: "the integration Aurora", has: (h) => from(h, "aurora") || some(h, (e) => /^binary_sensor\..*(norrsken|aurora)/.test(e)) },
   bins: { what: "a calendar or a sensor with the days for collection, such as from Waste Collection Schedule (HACS)", has: (h) => from(h, "waste_collection_schedule") || waste(h, /^(calendar|sensor|binary_sensor)$/), unsure: (h) => some(h, (e) => e.startsWith("calendar.")) },
   binCalendar: { what: "a calendar with the days for collection, such as from Waste Collection Schedule (HACS)", has: (h) => waste(h, /^calendar$/), unsure: (h) => some(h, (e) => e.startsWith("calendar.")) },
-  parcels: { what: "a sensor with the number of parcels, such as from 17TRACK or Mail and Packages (HACS)", has: (h) => from(h, "seventeentrack", "mail_and_packages", "postnord") || some(h, (e) => /^sensor\..*(parcel|package|paket)/.test(e)) },
+  parcels: { what: "a sensor with the number of parcels, such as from 17TRACK or Mail and Packages (HACS)", has: (h) => from(h, "seventeentrack", "mail_and_packages", "postnord") || some(h, (e) => /^sensor\..*(parcel|package|paket|pakket|pakke|colis|paquete|pacco|pacchi|paczk)/.test(e) || (e.startsWith("sensor.") && says("signs", "parcel", e.slice(7)) && !says("signs", "none", e.slice(7)))) },
 };
 /** What it needs and whether it is there, or "" for a feature that needs nothing. unsure: there is something that may be it, and only the owner knows. */
 export function needText(h, id) { const n = NEEDS[id]; if (!n) return ""; const has = n.has(h); return [say("Needs {a}.", { a: say(n.what) }), has ? say("You have it.") : n.unsure?.(h) ? "" : say("Your Home Assistant does not have it yet.")].filter(Boolean).join(" "); }

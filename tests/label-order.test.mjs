@@ -18,6 +18,10 @@ test("a name gives way inside its own room, its area follows it, and an area nev
   let l = gather(width); room(l, "a", "Hall", 100, 100, 120, 120); l.add(one("chosen", 100, 92)); let r = l.place(size); const [c, n, a] = r.shown; assert.deepEqual([c.text, n.text, a.text], ["chosen", "Hall", "12.50 m²"]); assert.notEqual(n.at[1], 91.5); assert.ok(Math.abs(n.at[1] - 100) < 52); assert.equal(Math.abs(a.at[1] - n.at[1]), 17); assert.deepEqual(r.left, []);
   l = gather(width); room(l, "a", "Hall", 100, 100, 120, 34); l.add(one("chosen", 100, 100, { h: 30 })); r = l.place(size); assert.deepEqual(names(r.shown), ["chosen"]); assert.deepEqual(leftRows(r.left), [{ type: "room", id: "a", title: "Hall", texts: ["12.50 m²"] }]);
 });
+test("an area without room under its name goes to the list, never over the name", () => {
+  const l = gather(width); room(l, "a", "Hall", 100, 100, 120, 60); l.add(one("chosen", 100, 112, { h: 12 })); const r = l.place(size), name = r.shown.find((t) => t.kind === "name"), area = r.shown.find((t) => t.kind === "area");
+  assert.ok(name); assert.ok(!area || area.at[1] > name.at[1]); if (!area) assert.deepEqual(leftRows(r.left)[0].texts, ["12.50 m²"]);
+});
 test("a name that is cut is shown and also listed whole", () => {
   const l = gather(width); l.room({ id: "b", name: "Bathroom", area: "4 m²", rows: [{ text: "Bat…", px: 11, y: 0 }], at: [50, 50], box: [30, 40] }); const r = l.place(size); assert.deepEqual(names(r.shown), ["Bathroom"]); assert.equal(r.shown[0].rows[0].text, "Bat…"); assert.deepEqual(leftRows(r.left), [{ type: "room", id: "b", title: "Bathroom", texts: ["4 m²"] }]);
 });

@@ -48,7 +48,7 @@ export function choices(s, id, what, note = "") {
   const wall = (end) => {
     if (i < 0) return no("across"); const [a, b] = end ? [C[(i + 1) % N], C[(i + 2) % N]] : [C[(i + N - 1) % N], C[i]], from = C[i], to = C[(i + 1) % N], L = hypot(to[0] - from[0], to[1] - from[1]), u = [(to[0] - from[0]) / L * (end ? 1 : -1), (to[1] - from[1]) / L * (end ? 1 : -1)];
     const side = abs(u[0]) >= abs(u[1]) ? (u[0] > 0 ? "right" : "left") : u[1] > 0 ? "lower" : "upper", w = wallOn([a, b], W, lineOf); if (!w) return no("nowall", { side });
-    const line = lineOf(W, w), lean = line.n[0] * u[0] + line.n[1] * u[1], by = line.n.map((v) => r2(v * need * lean)), x = move(s, [w], by); if (!x.ok) return { ...x, side, wall: w, by };   // a wall that stands askew moves less than the measure grows
+    const line = lineOf(W, w), lean = line.n[0] * u[0] + line.n[1] * u[1], by = line.n.map((v) => Math.round(v * need * lean * 1000) / 1000 + 0), x = move(s, [w], by); if (!x.ok) return { ...x, side, wall: w, by };   // a wall that stands askew moves less than the measure grows
     const now = x.rooms.find((q) => q.id === id), done = checkRoom(now, x.walls.filter((q) => floorOf(q) === floorOf(r)))?.items.find((q) => same(q.what, what)); if (!done?.ok) return no("shape", { side, wall: w, by, rooms: [id] });
     const apart = s.walls.filter((q) => { const at = [q.a, q.b].map((p) => p[0] * line.u[0] + p[1] * line.u[1]); return abs(floorOf(q) - floorOf(r)) === 1 && [q.a, q.b].every((p) => abs(line.off(p) - line.c) < 0.02) && Math.min(Math.max(...at), line.s1) - Math.max(Math.min(...at), line.s0) > 0.1; }).map((q) => q.id);
     return { ...x, side, wall: w, by, apart, ...differences(s, x, id) };

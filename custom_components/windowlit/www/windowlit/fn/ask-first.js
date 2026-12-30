@@ -1,6 +1,7 @@
 // The question before something is switched off that does harm when it is off: "Switch off Freezer?". One rule and the same words for the 3D card, the quick card
 // and the dashboard. What an administrator has chosen under "Ask first" in the 3D card goes before the name; when the choice cannot be read the name decides.
 import { dom, nameLabel } from "./entity-names.js";
+import { says } from "./home-words.js";
 import { named, thingIn } from "./name-words.js";
 import { t, listCard } from "./lang.js";
 
@@ -17,7 +18,7 @@ const HARM = named("kühl(?:truhe|box)*|koelvries*|kylmiö*|kylmäkaap*|viinikaa
   + "|*hälyt*|*varoit*|antifurt*|einbruch*|inbraak*"
   + "|cpap|bipap|respira(?:t|d)*|andningsapparat*|(?:medical|breathing) (?:device|equipment|machine|cpap)|medicinsk(?:t|a)?|medizin(?:isch|gerät|technik)*|medisch*|medisinsk*|lääkint*|appareil médical|(?:equipo|aparato) médico|(?:apparecchio|dispositivo) medico|medyczn*"
   + "|oxygen*|syrgas*|*sauerstoff*|*zuurstof*|(?:oksygen|syre|ilt)(?:koncentrator|konsentrator|apparat)*|happi(?:rikas|kone|laite)*|oxygène|oxígeno|ossigeno|tlenu|tlenow*|*beatmung*|beademing*|hengityskone*|dial(?:ys|is|iz)*|insulin*|insuliin*");
-const important = (s) => IMPORTANT.test(s) || thingIn(s, "fridge water") || HARM(s);
+const important = (s) => IMPORTANT.test(s) || thingIn(s, "fridge water") || HARM(s) || says("home", "harm", s);
 /** Ask before this is switched off? saved: the choice under "Ask first", true or false; anything else = nobody has chosen. */
 export const asksOff = (e, name, saved) => (typeof saved === "boolean" ? saved : ON_OF.has(dom(e)) && important(e + " " + name));
 /** Question, explanation and the button that does it. The other button is "Cancel". */

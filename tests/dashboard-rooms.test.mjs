@@ -73,7 +73,7 @@ test('the switch: the lamps that answer, shown at once, and taken back when noth
   c.mock.timers.tick(R.ANSWER_MS); assert.match(o.said.at(-1).text, /Study did not answer/); assert.match(li(o.html(), 'study'), /aria-checked="false"/);
   await o.S.toggle('kitchen'); assert.deepEqual(o.calls.at(-1), ['light', 'turn_off', {}, { entity_id: ['light.k1'] }]); o.set('light.k1', 'off'); o.read(); assert.equal(o.S.pending.size, 0);
   o.fail = () => true; await o.S.toggle('bath'); assert.match(o.said.at(-1).text, /Bathroom: nope/); assert.equal(o.S.pending.size, 0);
-  assert.match(R.headHtml(o.h, o.S, Date.now()), /No connection since[^<]*<.*data-all aria-disabled="true"/); assert.match(R.listHtml(o.h, o.S, null, 1), /role="switch"[^>]*aria-disabled="true"/);
+  assert.match(R.headHtml(o.h, o.S, Date.now()), /No connection. Last known[^<]*<.*data-all aria-disabled="true"/); assert.match(R.listHtml(o.h, o.S, null, 1), /role="switch"[^>]*aria-disabled="true"/);
   o.fail = null; const n = o.calls.length; o.lost = true; o.S.toggle('bath'); assert.equal(o.calls.length, n); assert.match(o.said.at(-1).text, /No connection/); o.end();
 });
 
@@ -125,7 +125,7 @@ test('the view: what is drawn, what a press does, and Back from a dialog keeps t
   const html = {}; v.put = (q, x) => { html[q] = x; v.html[q] = x; }; v.show(); v.draw(h, 0); assert.match(html['.rooms-l'], /Loading the rooms/);
   const opened = [], house = v.house = { rooms: ROOMS, sheetOpen: false, roomPicture: () => null, openRoom: (id, from) => opened.push([id, from]) }; v.draw(h, 0); assert.equal(house.hass, h); assert.ok(html['.rooms-l'].includes('Living room') && html['.rooms-h'].includes('Turn everything off'));
   const press = (dataset) => { const b = { dataset, getAttribute: () => null }; v.click({ target: { closest: () => b } }); return b; }; const b = press({ room: 'bath' }); assert.deepEqual(opened, [['bath', b]]);
-  const order = v.S.order; v.show(); v.draw(h, 0); assert.deepEqual(v.S.order, order); card.lost = 1; press({ room: 'bath' }); press({ sw: 'bath' }); press({ all: '' }); assert.equal(opened.length, 1); assert.equal(said.length, 3); v.draw(h, Date.now()); assert.equal(parts['.house'].inert, true); assert.match(html['.rooms-h'], /No connection since/);
+  const order = v.S.order; v.show(); v.draw(h, 0); assert.deepEqual(v.S.order, order); card.lost = 1; press({ room: 'bath' }); press({ sw: 'bath' }); press({ all: '' }); assert.equal(opened.length, 1); assert.equal(said.length, 3); v.draw(h, Date.now()); assert.equal(parts['.house'].inert, true); assert.match(html['.rooms-h'], /No connection. Last known/);
   v.hide();
 });
 

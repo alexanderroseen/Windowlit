@@ -108,7 +108,7 @@ export class LivePicture {
     try {
       const L = await this.libs(); if (off()) return;
       const box = (this.box = document.createElement("div")), k = (this.k = this.make()); box.className = "live"; box.setAttribute("aria-hidden", "true"); box.inert = true; this.css = this.want; box.style.cssText = this.css;
-      const st = document.createElement("style"); st.textContent = CSS; k.style.cssText = "display:block;height:100%"; k._flyFromLink = () => {};
+      const st = document.createElement("style"); st.textContent = CSS; k.style.cssText = "display:block;height:100%"; k._flyFromLink = () => {}; k._firstView = false;   // it is seen as the plan in the quick card is
       const ready = new Promise((r) => k.addEventListener("sg-hus-klar", () => r(true), { once: true })); k.setConfig({ type: "custom:windowlit-card", chips: false, aspect: "auto", features: L.features }); k.hass = this.h; box.append(st, k);
       this.into(b);
       if (k.shadowRoot) { const s = document.createElement("style"); s.textContent = BARE; k.shadowRoot.append(s); }

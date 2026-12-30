@@ -2,6 +2,7 @@ import { areasBefore, chooseArea, isByName, linkedPlan, mergeRooms, settleAreas 
 import { walk } from "./field-walk.js";
 import { gather } from "./label-order.js";
 import { finish } from "./label-list.js";
+import * as outside from "./drawer-outside.js";
 import * as told from "./drawer-told.js";
 import { isSv, say, why, byName, shortDate, hhmm } from "./lang.js";
 import { icon } from "./icons.js";
@@ -10,12 +11,14 @@ import { inMiles } from "./home-units.js";
 import { esc, number } from "../overview.js";
 import { ask, closeDialog, atClose, DRAWING_COLOR as RF, DRAWING_LEAST as LEAST } from "./style.js";
 import { block, blocked, focusBack } from "./quick-morph.js";
+import { markNew } from "./plot-fit.js";
+import * as stays from "./drawer-stays.js";
 import { PLAN_KEY, LIMIT, OPENING_STD, normPlan, surface, inside, isApartment, groundLevel } from "./planbuild.js";
 import { goneText } from "./plan-kept.js";
 import { doorLik, num } from "./opening-type.js";
 import { lineOf, settle, slide } from "./wall-slide.js";
 import { lockedHurt } from "./wall-many.js";
-import { insideArea, insideSize, ontoWall, wallAtEnd, wallOn } from "./room-inside.js";
+import { betweenEnds, insideArea, insideSize, ontoWall, wallAtEnd, wallOn } from "./room-inside.js";
 import * as draft from "./draw-draft.js";
 import { exactMethods } from "./drawer-exact.js";
 import { onto } from "./picture-walls.js";
@@ -37,7 +40,7 @@ const NAME_KEY = "sg_namn";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2 2v14h6v-5h2v5h6v-8h-8V9h8V5h-6v2h-2V5z"/></svg>';
 const ANGLE = 15, LAP = 14, WALL_NEAR = 0.3;   // degrees, pixels, metres
 /* The grid: what a point goes to (cell), a long step with the arrow keys (step), the three kinds of lines and the scale. In a home that measures in miles it is in feet, half a foot to a cell. */
-const METRES = { cell: 0.1, step: 1, lines: [0.1, 1, 5], scale: [1, 5], round: 100 }, FEET = { cell: 0.1524, step: 0.3048, lines: [0.3048, 1.524, 3.048], scale: [0.9144, 3.048], round: 1e4 };
+const METRES = { cell: 0.1, step: 1, lines: [0.1, 1, 5], scale: [1, 5] }, FEET = { cell: 0.1524, step: 0.3048, lines: [0.3048, 1.524, 3.048], scale: [0.9144, 3.048] }, MM = 1000;   // a corner is on the millimetre, as in the file
 let GRID = METRES;
 const inSteps = (s) => (GRID === FEET ? s.replace("10 cm", "6″").replace("(with Shift 1 m)", "(with Shift 1′)") : s);
 const HIST = 100, LOCKED = "A wall with a locked length is in the way. Unlock it first.";
@@ -50,11 +53,12 @@ const wayText = (x) => `${deg(x)}°${AIM_DIR(x) ? " " + AIM_DIR(x) : ""}`, north
 const degreesOf = (t) => { const v = num(t.value); return Number.isFinite(v) && Math.abs(v) <= 360 ? turn(v) : null; };
 const AIM_DIR = (g) => { const w = { 0: "right", 90: "down", 180: "left", 270: "up" }[g]; return w ? say(w) : ""; };
 const m2 = (v) => number(v, 2);
+const QUIET = "#a59c8f";   // the measures of everything else while something is chosen: at least 5:1 on the floor of a room
 const avr = (v) => Math.round(v / GRID.cell) * GRID.cell;
 /** What rounds a coordinate under the finger: the grid, or on a picture the centimetre (drawer-exact.js). */
 const gridOn = (g, p, except) => (g.fine?.(p, except) ? (v) => onto(v, { cell: GRID.cell, scale: g.view.s, feet: GRID === FEET }) : avr), gridOf = (g, x, y, except) => gridOn(g, g.toV(x, y), except);
 const equal = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
-const circular = (p) => [Math.round(p[0] * GRID.round) / GRID.round, Math.round(p[1] * GRID.round) / GRID.round];
+const circular = (p) => [Math.round(p[0] * MM) / MM, Math.round(p[1] * MM) / MM];
 
 const CSS = `
   .rtdlg{--rt-t:max(8px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 4px));--rt-b:max(8px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));width:min(1180px,calc(100vw - 16px));max-width:none;height:calc(100vh - var(--rt-t) - var(--rt-b));height:calc(100dvh - var(--rt-t) - var(--rt-b));max-height:none;box-sizing:border-box;margin:var(--rt-t) auto var(--rt-b);padding:0;border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);overflow:hidden;overflow:clip}
@@ -68,7 +72,6 @@ const CSS = `
   .rtdlg button,.rtdlg select,.rtdlg input,.rtdlg textarea{font:inherit;font-size:var(--sg-fs);color:var(--sg-text)}
   .rtdlg .rtk,.rtdlg .x{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}
   .rtfas{display:grid;gap:8px;min-width:0}.rtfas p{margin:0}.rtdlg .rtfarg{min-width:44px;min-height:44px;padding:4px}.rtfarg i{display:block;width:28px;height:28px;border-radius:50%;border:2px solid var(--sg-text)}.rtdlg .rtfarg[aria-pressed="true"]{outline:3px solid var(--sg-text);outline-offset:-3px}
-  .rtdlg button[aria-pressed="true"],.rtdlg [role=tab][aria-selected="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .rtdlg button{min-height:44px;min-width:44px}
   .rtdlg button:is(:disabled,[aria-disabled=true]){opacity:.55;cursor:default}
   .rtdlg select,.rtdlg input,.rtdlg textarea{min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);padding:0 8px;box-sizing:border-box;max-width:100%}
@@ -103,6 +106,7 @@ const CSS = `
   .rtsida{overflow:auto;min-height:0;display:grid;gap:10px;align-content:start;scrollbar-gutter:stable;padding-inline-end:6px}
   .rtsida fieldset{border:0;border-radius:16px;background:var(--sg-yta-2,var(--sg-yta));margin:0;padding:10px 12px 12px;display:grid;gap:8px}
   .rtsida legend{float:left;width:100%;font-weight:600;padding:0}
+  .rtval>legend>small{display:block;font-size:var(--sg-fs-s);font-weight:400;line-height:1.2;color:var(--sg-text-2)}.rtval>legend>b{display:block;font-size:1.0625rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere;color:var(--sg-text)}
   .rtgrupp{border-radius:16px;background:var(--sg-yta-2,var(--sg-yta))}
   .rtgrupp:has(>.rthela:not([hidden],[open]))>.rtlv:not(.rthela){display:none}
   .rtgrupp>.rthela[hidden]+.rtlv{border-top:0}
@@ -143,10 +147,13 @@ const CSS = `
     .rtrita{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(250px,1.15fr) minmax(200px,1fr)}
     .rthuv{gap:8px}.rthuv h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .rtlang{display:none}.rtkor{display:inline}.rtyta .rtrund:has(.rtlang){display:inline-grid;padding:0}
-    .rtverk{grid-template-columns:repeat(auto-fit,minmax(min(100%,3.9rem),1fr));gap:4px}.rtverk [data-vk=choose]{grid-column:auto}
+    .rtverk{grid-template-columns:repeat(auto-fit,minmax(min(100%,3.4rem),1fr));gap:4px}.rtverk [data-vk=choose]{grid-column:auto}
     .rtfot>:first-child:not(button){flex:1 0 100%;min-height:44px}.rtfot>:is(button,:not(:first-child)){flex:1 1 0;min-width:min-content}
     .rtrum>li{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:6px 8px}
-    .rtdlg .rtrita:has(.r3pa){grid-template-rows:max-content minmax(200px,1fr)}.rtdlg .rtrita .rtyta.r3pa .rtcv{height:264px;flex:none}
+  }
+  @media (max-height:500px) and (min-width:601px){   /* a phone on its side: the drawing gets the height there is */
+    .rtlang{display:none}.rtkor{display:inline}.rtyta .rtrund:has(.rtlang){display:inline-grid;padding:0}
+    .rtdlg .rtcv{min-height:110px}.rtmed{height:1.4em}
   }
 ` + UL_CSS + VF_CSS;
 
@@ -160,7 +167,7 @@ const designer = {
     this.stopped = true; this.k._drawingNow = false;
     clearTimeout(this.stm); clearTimeout(this.modeT);
     if (this.ro) this.ro.disconnect();
-    this.r3Close();
+    this.r3mq?.removeEventListener?.("change", this.r3Turned); this.r3Close();
     this.comparing = null;
     if (this.dlg) { try { if (this.dlg.open) this.dlg.close(); } catch (e) {} this.dlg.remove(); this.dlg = null; }
     if (this.admin) this.k._ovTakeAway("designer");
@@ -242,7 +249,7 @@ const designer = {
     d.addEventListener("click", (e) => this.click(e));
     d.addEventListener("change", (e) => this.others(e)); walk(d);
     d.addEventListener("input", (e) => this.ulInput(e));
-    atClose(d, () => { this.dk = null; this.r3Close(); this.ulAtClose(); this.k._example?.enter(); this.toolClosed(); focusBack(this.from, this.k._canvas); });
+    atClose(d, () => { this.dk = null; this.r3Close(); this.r3on = false; this.ulAtClose(); this.k._example?.enter(); this.toolClosed(); focusBack(this.from, this.k._canvas); });
   },
   example() { return !!(this.k._data && this.k._data.exampleHouse); },
   changed() { return !!this.plan && JSON.stringify(this.drawingPart(this.plan)) !== this.saved; },
@@ -488,7 +495,7 @@ const designer = {
     this.saved = JSON.stringify(this.drawingPart(this.plan)); this.base = this.cannon(now); this.storey = Math.min(this.storey, (this.plan.storeys || 1) - 1);
     this.after("The other screen's drawing is shown. Undo restores yours."); this.dlg.querySelector("#rth").focus();
   },
-  drawingPart(p) { return { nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, groundLevel: p.groundLevel ?? null, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 }, shell: p.shell || null, trim: p.trim || null, measure: p.measure || null, kept: p.kept || null, ...(p.origin && { origin: p.origin }) }; },
+  drawingPart(p) { return { ...(p.origin && { origin: p.origin }), nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, groundLevel: p.groundLevel ?? null, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 }, shell: p.shell || null, trim: p.trim || null, measure: p.measure || null, kept: p.kept || null, ...(p.origin && { origin: p.origin }) }; },
   /** The drawing with nothing drawn in it. What says which home it is stays: its name, north, house or apartment, whether it is shown, and the picture that lies under the ground floor. */
   emptied() {
     const { nameLabel, use, north, building, underlay, origin } = this.plan;
@@ -551,7 +558,7 @@ const designer = {
         ${lgh ? `<details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><fieldset class="rtgrann"></fieldset></details>` : ""}
         <details class="rtlv rtkr"${this.fold("byggnader", (pl.bodyList || []).length > 1)}><summary>More buildings</summary><fieldset class="rtkropp"></fieldset></details>
         <details class="rtlv"${this.fold("mat")}><summary>Measuring guide</summary><div class="rtfas rtmch"></div><fieldset class="rtmg-f"></fieldset></details>
-        <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div></details>
+        <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div><button type="button" class="rtk" data-rt="unlinked">Things without a device …</button><div class="rtunlinked"></div></details>
         <details class="rtlv"${this.fold("andra")}><summary>Other houses</summary><fieldset class="rthus-f"></fieldset></details>
         ${empty ? "" : start}
         <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File">${this.shown ? this.useHtml() : ""}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="import">Open file</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
@@ -560,13 +567,14 @@ const designer = {
       </div></div>
       <div class="rtfot">${this.shown ? "" : this.useHtml()}
         <button type="button" class="rtk" data-rt="finish" hidden>Finish the wall</button><button type="button" class="rtk" data-rt="next" aria-hidden="true">Next</button><button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
+    if (globalThis.matchMedia?.("(max-width:860px),(max-height:500px)").matches) p.querySelector('[data-rt="r3"]').setAttribute("aria-label", say("Show in 3D"));   // one place for both (draw3d.js)
     this.cv = p.querySelector("#rtcv"); this.modeEl.textContent = "";
     this.listenCanvas();
     const hasFile = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
     p.ondragover = (e) => { if (hasFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } };
     p.ondrop = (e) => { if (hasFile(e)) { e.preventDefault(); this.openAny({ files: e.dataTransfer.files }); } };
     if (this.ro) this.ro.disconnect();
-    this.ro = new ResizeObserver(() => this.draw());
+    this.ro = new ResizeObserver(() => { if (this.fitted && this.view && ["s", "cx", "cz"].every((k) => this.view[k] === this.fitted[k])) this.adapt(); this.draw(); });   // the whole drawing stays whole, a view of one's own stays as it is
     this.ro.observe(this.cv);
     if (!this.view) this.adapt();
     this.tallySuggestion(); this.updTools(); this.updStorey(); this.drawSide(); this.draw(); this.r3Init();
@@ -623,9 +631,11 @@ const designer = {
   },
   /** What the tool does. When a door or a window is chosen and its tool is still on, the next tap sets another one: that is said, with the way out beside it. */
   updHint() {
+    this.r3Follow();
     const h = this.dlg.querySelector("#rtverkh"), b = this.dlg.querySelector('[data-rt="toolchoose"]'), on = this.selected && this.selected.type === "opening" && STILL_ON[this.tools], ht = on ? say(on[0]) : TOOL_HINT[this.tools] || "";
     if (h && h.dataset.t !== ht) { h.dataset.t = ht; h.textContent = ht; }
     if (b) { b.hidden = !on; if (on) b.textContent = say(on[1]); }
+    if (h) h.hidden = !!this.selected && !on;   // something is chosen: what can be done with it comes first
   },
   fieldsOnly() { return this.activeTab === "room" && !this.mine; },
   canUndo() { return this.fieldsOnly() ? this.fieldBack.length > 0 : !!(this.hist.length || this.chain || this.roomP); },
@@ -636,7 +646,7 @@ const designer = {
   },
 
   before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; this.linksWere = areasBefore(this.plan, this.homeAreas()); this.roomsWere = this.plan.room.map((r) => r.id); this.sensorsWere = this.sensorRooms(); this.merged = null; },
-  restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); if (!x.origin) delete this.plan.origin; if (this.many) this.many = new Set(this.plan.wallList.map((w) => w.id).filter((id) => this.many.has(id))); this.linksWere = this.sensorsWere = this.merged = null; this.linkNews = ""; this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
+  restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); if (!x.origin) delete this.plan.origin; if (!("origin" in x)) delete this.plan.origin; if (this.many) this.many = new Set(this.plan.wallList.map((w) => w.id).filter((id) => this.many.has(id))); this.linksWere = this.sensorsWere = this.merged = null; this.linkNews = ""; this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
   undo() {
     if (this.fieldsOnly()) return this.fieldStep(this.fieldBack, this.fieldAgain, true);
     if (this.roomP) {   // half drawn: the last corner, not the room before it
@@ -676,7 +686,7 @@ const designer = {
     return l.length ? say("Too small after the change and removed: {a}. Undo brings it back.", { a: l.join(", ") }) : "";
   },
   /** After a change. What went away is news, as the areas are: the next message carries it, whichever way it is written, so "Corner moved." does not take its place. */
-  after(t) { const small = this.tooSmall(); this.saveLinks(); const sh = this.dlg.querySelector(".rtshell"); if (sh && !sh.firstChild !== !this.plan.shell) sh.innerHTML = this.shellHtml(); const gone = [small, this.openingsFit()].filter(Boolean).join(" "); if (t && gone) t = say(t) + " " + gone; this.linkNews = [t ? "" : gone, this.linkNews, this.sensorsSaid()].filter(Boolean).join(" "); this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) { clearTimeout(this.modeT); this.modeEl.textContent = ""; this.notify(t); } if (this.activeTab === "room") this.roomListUpd(); if (this.linkNews) queueMicrotask(() => { if (this.linkNews) this.notify(""); }); },
+  after(t) { const small = this.tooSmall(); this.saveLinks(); const sh = this.dlg.querySelector(".rtshell"); if (sh && !sh.firstChild !== !this.plan.shell) sh.innerHTML = this.shellHtml(); const gone = [small, this.openingsFit()].filter(Boolean).join(" "); stays.hold(this); if (t && gone) t = say(t) + " " + gone; this.linkNews = [t ? "" : gone, this.linkNews, this.sensorsSaid()].filter(Boolean).join(" "); this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) { clearTimeout(this.modeT); this.modeEl.textContent = ""; this.notify(t); } if (this.activeTab === "room") this.roomListUpd(); if (this.linkNews) queueMicrotask(() => { if (this.linkNews) this.notify(""); }); },
 
   tallySuggestion() {
     const room = this.rm(), indoor = (f) => room.some((r) => inside(middle(f), r.p) && inside(middle(r.p), f)), nk = (f) => this.storey + ":" + ytKey(f);
@@ -719,7 +729,7 @@ const designer = {
   newItemId(pre, itemList) { let i = itemList.length + 1; while (itemList.some((x) => x.id === pre + i)) i++; return pre + i; },
   addWall(a, b, t) {
     if (this.plan.wallList.length >= LIMIT.wallList) { this.notify(say("At most {n} walls.", { n: LIMIT.wallList }), true); return null; }
-    const w = { id: this.newItemId("v", this.plan.wallList), a: circular(a), b: circular(b), t: t || this.thickness(), storey: this.storey };
+    const w = { id: this.newItemId("v", this.plan.wallList), a: circular(a), b: circular(b), t: t || this.thicknessThere?.(a, b) || this.thickness(), storey: this.storey };
     this.iBody(w); this.plan.wallList.push(w); return w;
   },
   // A new room gets walls on the sides that have none. A side across an area that walls already enclose is left open: that is an open plan.
@@ -732,7 +742,7 @@ const designer = {
     if (out.length) this.cameWith[r.id] = [...(this.cameWith[r.id] || []), ...out];
     return out.length;
   },
-  wallsSaid(n) { return n ? " " + say(n === 1 ? "One wall was added." : "{n} walls were added.", { n }) : ""; },
+  wallsSaid(n) { const t = this.thicknessSaid?.() || ""; return n ? " " + say(n === 1 ? "One wall was added." : "{n} walls were added.", { n }) + t : ""; },
   // A balcony has a railing where there is no wall, so the walls that came with the room go: not one that has a door or a window, or is another room's wall too.
   wallsAway(r) {
     const pl = this.plan, own = this.cameWith[r.id] || [], rest = pl.room.filter((q) => q !== r && (q.storey || 0) === (r.storey || 0));
@@ -740,6 +750,8 @@ const designer = {
     delete this.cameWith[r.id];
   },
   /** What is selected is seen: on a phone the panel may have been scrolled far down. */
+  /** The heading of what is selected, the same for a wall, a room and an opening. */
+  selectedHead(title) { return `<legend><small>${esc(say("Selected"))}</small> <b>${esc(title)}</b></legend>`; },
   toSelected() { const s = this.dlg.querySelector(".rtsida"); if (s) s.scrollTop = 0; },
   /** Links the room to an area. A room that only has a number gets the name of the area too. */
   linkArea(r, t) {
@@ -845,11 +857,11 @@ const designer = {
     else if (o && ow) {
       this.openingPanel(f, o, ow);
     } else if (w) {
-      const i = pl.wallList.indexOf(w), g = this.angle(w);
-      f.innerHTML = `<legend>${esc(say("Selected: wall {n}", { n: i + 1 }))}</legend>
+      const i = pl.wallList.indexOf(w), g = this.angle(w), between = betweenEnds(w, this.vg()), over = outside.spanOf(pl, w, outside.outsideOf(pl, w.storey || 0));
+      f.innerHTML = `${this.selectedHead(say("Wall {n}", { n: i + 1 }))}
         <div class="rtpar"><label for="rtvl">Length (m)<input id="rtvl" data-vv="lengthM" inputmode="decimal" value="${esc(m2(this.lengthM(w)))}" autocomplete="off"></label>
         <label for="rtvt">Thickness (cm)<input id="rtvt" data-vv="t" inputmode="decimal" value="${esc(number(w.t * 100, 0))}" autocomplete="off"></label></div>
-        <p class="rthj">A length goes to the middle of the walls at its ends. For the measure inside a room, select the room.</p>
+        <p class="rthj">${esc(between ? say("{a} m goes to the middle of the walls at its ends. Between them it is {b} m.", { a: m2(this.lengthM(w)), b: m2(between) }) : say("A length goes to the middle of the walls at its ends. For the measure inside a room, select the room."))}${over ? " " + esc(say("Over the outside walls it is {a} m.", { a: m2(over.m) })) : ""}</p>
         ${this.slideHtml(w)}
         ${this._many ? this._many.wallHtml(w) : ""}
         ${this._mat.facadePanel(this, w)}
@@ -862,7 +874,7 @@ const designer = {
         <p class="rthj">${esc(say("From {a} to {b} (x; y in metres). Length and direction move the end point.", { a: `${m2(w.a[0])}; ${m2(w.a[1])}`, b: `${m2(w.b[0])}; ${m2(w.b[1])}` }))}</p></div></details>
         <button type="button" class="rtk" data-rt="tabort">Remove the wall</button>`;
     } else if (r) {
-      f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: r.nameLabel || say("room") }))}</legend>
+      f.innerHTML = `${this.selectedHead(r.nameLabel || say("Room {n}", { n: pl.room.indexOf(r) + 1 }))}
         <label for="rtrn">Name<input id="rtrn" data-rv="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
         ${this.insideHtml(r)}${this._tape.known.guessHtml(this, r)}
         ${this._tape.roomHtml(this, r)}
@@ -963,8 +975,8 @@ const designer = {
     if (told.sure(this, b)) return;
     if (a === "undo") return this.undo();
     if (a === "gorom") return this.doAbout();
-    if (a === "zin" || a === "zut") { this.zoomTo(a === "zin" ? 1.4 : 1 / 1.4); return; }
-    if (a === "adapt") { this.adapt(); this.draw(); return; }
+    if (a === "zin" || a === "zut") { const f = a === "zin" ? 1.4 : 1 / 1.4; if (!this.r3Zoom(f)) this.zoomTo(f); return; }
+    if (a === "adapt") { if (this.r3Zoom(0)) return; this.adapt(); this.draw(); return; }
     if (a === "r3") return this.r3Toggle();
     if (a === "tabort") return this.takeAway();
     if (a === "rekt") {
@@ -995,6 +1007,7 @@ const designer = {
       const f = this.dlg.querySelector("#rtnl"); if (f) f.focus();
       return;
     }
+    if (a === "unlinked") { const at = () => this.dlg.querySelector('[data-rt="unlinked"]'); return (await import("./unlinked-view.js")).showLinks(this, b, at); }
     if (a === "nyrum") {
       const pp = this.readCorner(this.dlg.querySelector("#rtnrh").value);
       if (!pp) { this.notify("Enter at least three corners as x; y in metres, one per line (the room must be at least 0.25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
@@ -1050,8 +1063,8 @@ const designer = {
   async fromAreas() { return (await import("./drawer-file.js")).filMethods.fromAreas.call(this); },
   // A wall that is pulled takes its rooms with it (wall-slide.js). What it was from the start is kept until the finger is lifted.
   slideFrom(id) { const walls = this.vg(), line = lineOf(walls, id), ids = new Set(walls.map((w) => w.id)); return line && { line, walls, rooms: this.rm(), openings: this.plan.openings.filter((o) => ids.has(o.wall)), others: this.plan.wallList.filter((w) => !ids.has(w.id) && Math.abs((w.storey || 0) - this.storey) === 1) }; },
-  slideTo(s, d) { return this.slideBy(s, settle(s.line, d, s.others)); },
-  slideBy(s, d) {   // to the centimetre: a length or a measure that was written
+  slideTo(s, d) { const m = this.middleOfSlide?.(s, d) ?? null, by = this.slideBy(s, m ?? settle(s.line, d, s.others)); if (m != null && Math.abs(by - m) > 0.001) this.onWall = null; return by; },
+  slideBy(s, d) {   // to the millimetre: a length or a measure that was written
     let r = slide(s.line, d, s.walls, s.rooms, s.openings); this.held = !!lockedHurt(s.walls, r.walls).length; if (this.held) r = slide(s.line, 0, s.walls, s.rooms, s.openings);
     const put = (l, fresh) => { const m = new Map(fresh.map((x) => [x.id, x])); return l.map((x) => m.get(x.id) || x); };
     this.plan.wallList = put(this.plan.wallList, r.walls); this.plan.room = put(this.plan.room, r.rooms); this.plan.openings = put(this.plan.openings, r.openings); return r.d;
@@ -1067,7 +1080,7 @@ const designer = {
   gridCell() { return GRID.cell; }, inSteps(s) { return inSteps(s); },
   undoQuiet() { const v = this.selected; this.restore(this.hist.pop()); this.selected = v; this.updTools(); },
   insideTo(r, what, v) {
-    const z = insideSize(r.p, this.vg()); if (!z) return; const far = this.insideFar === "near" ? 1 : 0, side = z.across[what][far], id = wallOn(side, this.vg(), lineOf), s = id && this.slideFrom(id);
+    const z = insideSize(r.p, this.vg(), true); if (!z) return; const far = this.insideFar === "near" ? 1 : 0, side = z.across[what][far], id = wallOn(side, this.vg(), lineOf), s = id && this.slideFrom(id);
     if (!s) return this.notify("There is no wall on that side to move.", true);
     const k = what === "width" ? 0 : 1, out = Math.sign(s.line.n[k]) * (far ? -1 : 1), d = (v - z[what]) * out;
     this.before(); if (Math.abs(this.slideBy(s, d) - d) > 0.006) { this.undoQuiet(); this.drawSide(); return this.notify(this.stopText(), true); }
@@ -1173,7 +1186,7 @@ const designer = {
         if (!empty && !(th ? n >= 2 && n <= 5 : n >= -1.5 && n <= 1.5)) { t.setAttribute("aria-invalid", "true"); return this.notify(th ? "The ceiling height must be between 2 and 5 metres." : "The floor level must be between −1.5 and 1.5 metres.", true); }
         t.removeAttribute("aria-invalid"); this.before(); if (empty || (!th && !n)) delete r[t.dataset.rv]; else r[t.dataset.rv] = n; this.after("");
       }
-      if (t.dataset.rv === "corner") { const pp = this.readCorner(t.value); if (!pp) { t.setAttribute("aria-invalid", "true"); return this.notify("The corners could not be read: at least three lines of x; y in metres.", true); } this.before(); const was = r.p; r.p = pp.map(circular); if (was.length === pp.length) carryFloors([r], (q) => r.p[was.findIndex((c) => equal(c, q))]); this._tape?.known.wroteCorners(this, was, r.id); this.after(`${r.nameLabel}: ${m2(this.m2Of(r.p))} m².`); }
+      if (t.dataset.rv === "corner") { const pp = this.sameCorners(this.readCorner(t.value), r.p); if (!pp) { t.setAttribute("aria-invalid", "true"); return this.notify("The corners could not be read: at least three lines of x; y in metres.", true); } this.before(); const was = r.p; r.p = pp.map(circular); if (was.length === pp.length) carryFloors([r], (q) => r.p[was.findIndex((c) => equal(c, q))]); this._tape?.known.wroteCorners(this, was, r.id); this.after(`${r.nameLabel}: ${m2(this.m2Of(r.p))} m².`); }
     }
   },
   /** How far the floor of the house is above the ground. The step back takes the decks with it, since all of it is one drawing. */
@@ -1195,18 +1208,18 @@ const designer = {
     block(b, true, true); this.notify("Saving …");
     try {
       const { Collision } = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
-      let beforeUl = null, before3d = null;
+      let beforeUl = null, before3d = null, held = null;
       await theShape(); const level = groundLevel(pl), moved = [JSON.parse(this.saved), tail && this.other].some((v) => v && (groundLevel(v) !== level || heightsKey(v) !== heightsKey(pl))), G = moved && await import("./ground-follow.js"), I = moved && await import("./kit.js"); if (I) await I.types();
       const first = await this.fromFile(null);
       const fresh = await k._others(PLAN_KEY, (v) => {
       const iHA = this.cannon(v); if (iHA !== this.base && !(tail && this.other && iHA === this.cannon(this.other))) throw new Collision(v);
       if (first && !v.wallList.length) v = JSON.parse(JSON.stringify(first));   // the first change of a ready-made house
       const part = this.drawingPart(pl); part.room = mergeRooms(pl.room, JSON.parse(this.saved).room, v.room);
-      beforeUl = v.underlay; before3d = v.use ? JSON.parse(JSON.stringify(v)) : null;
+      const before = held = stays.was(v); beforeUl = v.underlay; before3d = v.use ? JSON.parse(JSON.stringify(v)) : null;
       const go = G && G.shifter(planForm(v), Object.assign({}, planForm(v), part)); if (go && v.items) v.items = { ...v.items, ...G.shiftItems(v.items, go, I.TYPES) };
-      Object.assign(v, part, { use: want }); if (!part.origin) delete v.origin;
-      return { write: normPlan(v) };
-      }, planForm);
+      markNew(v, example); Object.assign(v, part, { use: want }); if (!part.origin) delete v.origin;
+      return { write: normPlan(stays.saving(this, before, v)) };
+      }, planForm); const linked = await stays.saved(this, planForm(fresh), held);
       this.base = this.cannon(planForm(fresh)); this.collisionAway();
       this.ulAfterSave(beforeUl, planForm(fresh).underlay);
       pl.use = want; this.saved = JSON.stringify(this.drawingPart(pl)); clearTimeout(this.draftT); draft.drop(); k._plan = planForm(fresh);
@@ -1215,10 +1228,10 @@ const designer = {
       if (this.newFurniture) { const M = await import(new URL("./plan-furniture.js" + new URL(import.meta.url).search, import.meta.url).href); placed = [placed, await M.place(k, planForm(fresh), this.newFurniture)].filter(Boolean).join(" "); this.newFurniture = null; }
       if (earlier && want && before3d) {
         const M = await import(new URL("./planbuild-ground.js" + new URL(import.meta.url).search, import.meta.url).href);
-        const fr = M.frameIPlan(before3d), er = M.frameIPlan(planForm(fresh));
+        const fr = stays.frame(M.frameIPlan, before3d), er = stays.frame(M.frameIPlan, planForm(fresh));
         await k._others("sg_zigbee_pos", (v) => (M.zbRecalc(v, fr, er) ? null : { write: null }));
       }
-      block(b, false);
+      placed = [placed, linked].filter(Boolean).join(" "); block(b, false);
       if (want || earlier) {
         closeDialog(this.dlg);
         await k._buildAbout();
@@ -1245,6 +1258,7 @@ const designer = {
   },
   chooseTools(vk) {
     if (this.facadePick || this.floorPart || this.many) { this.facadePick = this.floorPart = this.many = null; this.drawSide(); }
+    if (vk !== "choose") this.r3Aside();
     this.tools = vk; this.chain = null; this.roomP = null; if (this.ulMode) { this.ulCancel(); this.drawUl(); }
     this.updTools(); this.draw();
     if (vk[0] === "t") { this.drawSide(); return this.notify({ tgrans: "Plot boundary: tap the corners of the plot.", tmark: "Ground area: pick a kind and tap its corners.", tdack: "Deck: tap the corners of the deck.", tbed: "Flowerbed: tap the bed's corners and close on the first one." }[vk]); }
@@ -1257,7 +1271,7 @@ const designer = {
     const s = this.cv ? this.size() : { w: 800, h: 500 }, xs = alla.map((q) => q[0]), zs = alla.map((q) => q[1]);
     const b = alla.length ? [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] : [-1, -1, 11, 9];
     const bw = Math.max(4, b[2] - b[0]) + 2, bh = Math.max(4, b[3] - b[1]) + 2;
-    this.view = { s: Math.max(LEAST, Math.min(400, Math.min(s.w / bw, s.h / bh))), cx: (b[0] + b[2]) / 2, cz: (b[1] + b[3]) / 2 };
+    this.view = { s: Math.max(LEAST, Math.min(400, Math.min(s.w / bw, s.h / bh))), cx: (b[0] + b[2]) / 2, cz: (b[1] + b[3]) / 2 }; this.fitted = { ...this.view };
   },
   toSk(q) { const s = this.size(), v = this.view; return [s.w / 2 + (q[0] - v.cx) * v.s, s.h / 2 + (q[1] - v.cz) * v.s]; },
   toV(x, y) { const s = this.size(), v = this.view; return [v.cx + (x - s.w / 2) / v.s, v.cz + (y - s.h / 2) / v.s]; },
@@ -1282,11 +1296,13 @@ const designer = {
     const near = Math.min((this.finger ? 12 : 8) / this.view.s, 0.15), r = alignTo(p, [...this.corner(true), ...(this.roomP || [])].filter((q) => !(except && equal(q, except))), near, gridOn(this, p, except), from, angle); if (!r) return null;
     const at = circular(r.p); this.guides = { at, lines: r.lines.filter((q) => !equal(q, at)) }; return at;
   },
-  snap(sx, sy, from, except) {
+  /** Where a point goes under the finger. On a picture the middle of a wall in it comes before the grid (drawer-exact.js). */
+  snap(sx, sy, from, except) { const M = this.middleHere?.(this.toV(sx, sy), except), r = designer.snapTo.call(this, sx, sy, from, except, M); return M && !r.corner ? { p: this.toMiddle(r.p, M, from) } : r; },
+  snapTo(sx, sy, from, except, M) {
     const avr = gridOf(this, sx, sy, except);
     const h = this.whenCorner(sx, sy, except), R = this.tools === "room" && this.roomP && this.roomP.length >= 3 ? this.roomP[0] : null, far = (q) => { const [x, y] = this.toSk(q); return Math.hypot(x - sx, y - sy); };
     if (R && far(R) < this.reach() && (!h || far(R) <= far(h))) return { p: R.slice(), corner: true };   // the first corner closes a room, also off the grid and at any angle from the last one
-    if (h) return { p: h.slice(), corner: true };
+    if (h && !(M && this.otherWall(h, M))) return { p: h.slice(), corner: true };
     const p = this.toV(sx, sy), deck = this.deckAt?.(p, GRID.cell); if (deck) return { p: deck };
     if (from) {
       const dx = p[0] - from[0], dz = p[1] - from[1], L = avr(Math.hypot(dx, dz)), g = Math.round(Math.atan2(dz, dx) * 180 / Math.PI / ANGLE) * ANGLE * Math.PI / 180;
@@ -1334,7 +1350,7 @@ const designer = {
       this.chain = closed ? null : { start: this.chain.start, last: p, pts: [...this.chain.pts, p] };
       const freshOnes = this.tallySuggestion(); this.after("");
       const fy = freshOnes.length ? " " + say("The walls enclose an area of {a} m² – Make a room is under Suggested rooms.", { a: m2(this.m2Of(freshOnes[0])) }) : (this.sharing || []).length ? " " + say("The walls divide {a} – Split the room is under Suggested rooms.", { a: this.sharing[0].r.nameLabel || say("a room") }) : closed ? " " + say("The walls are closed.") : "";
-      this.modeKey(say("Wall {a}: {b} m, {c}°.", { a: pl.wallList.length, b: m2(this.lengthM(w)), c: this.angle(w) }) + fy + (closed ? "" : " " + say("Continue, or tap Finish the wall.")), true);
+      this.modeKey(say("Wall {a}: {b} m, {c}°.", { a: pl.wallList.length, b: m2(this.lengthM(w)), c: this.angle(w) }) + (this.thicknessSaid?.() || "") + fy + (closed ? "" : " " + say("Continue, or tap Finish the wall.")), true);
       return;
     }
     if (this.tools === "room") {
@@ -1407,10 +1423,10 @@ const designer = {
   },
   inLine() { return this.guides && equal(this.guides.at, this.mark) ? this.guides.lines : []; },
   groundMode() {
-    const m = this.mark, from = latestPkt(this), box = this.boxInside(); if (box) return say("The room: {a} × {b} m inside.", { a: m2(box.width), b: m2(box.depth) });
+    const m = this.mark, from = latestPkt(this), box = this.boxInside(); if (box) return say("The room: {a} × {b} m inside.", { a: m2(box.width), b: m2(box.depth) }) + (this.middleSaid?.() || "");
     let t = say("Cursor: x {a} m, y {b} m.", { a: m2(m[0]), b: m2(m[1]) });
     if (from) { const L = Math.hypot(m[0] - from[0], m[1] - from[1]), g = Math.round(((Math.atan2(m[1] - from[1], m[0] - from[0]) * 180 / Math.PI) + 360) % 360); if (L > 0) t += " " + say("{a} m from the previous point, {b}°.", { a: m2(L), b: g }); }
-    t += this.deckEdgeNow?.() || "";
+    t += (this.deckEdgeNow?.() || "") + (this.middleSaid?.() || "");
     const h = this.corner().find((q) => equal(q, m)); if (h) t += " " + say("On a corner."); else if (this.inLine().length) t += " " + say("In line with a corner.");
     if (this.tools === "door" || this.tools === "windowPane") { const nv = this.nearWall(m); t += " " + (nv ? say("On wall {a}, {b} m from the start. Enter sets {c}.", { a: this.plan.wallList.indexOf(nv.w) + 1, b: m2(nv.s), c: say(this.tools === "door" ? "a door" : "a window") }) : say("Not on any wall.")); }
     return t;
@@ -1447,8 +1463,8 @@ const designer = {
           if (down.pull) { this.pull = down.pull; this.lens = this.finger; this.mark = this.snap(x, y, latestPkt(this)).p; this.draw(); this.modeKey(this.groundMode()); return; }
           if (down.opening) { this.pullOpening(down.opening, x, y); return; }
           if (down.many) return this._many.drag(this, down.many, (x - down.x) / this.view.s, (y - down.y) / this.view.s);
-          if (down.slide) { const l = down.slide.line; down.slid = this.slideTo(down.slide, ((x - down.x) * l.n[0] + (y - down.y) * l.n[1]) / this.view.s); this.draw(); this.modeKey(this.held ? say(LOCKED) : this.slideWords(l, down.slid)); return; }
-          if (drag) { this.lens = this.finger; const sn = this.snap(x, y, null, drag); const h = this.whenCorner(x, y, drag); const to = h ? h.slice() : sn.p; if (this.relocatePoint(drag, to) === false) { this.draw(); this.modeKey(say(LOCKED)); return; } drag = to; this.mark = to; this.draw(); this.modeKey(say("The corner: {a}.", { a: `${m2(to[0])}; ${m2(to[1])}` })); }
+          if (down.slide) { const l = down.slide.line; down.slid = this.slideTo(down.slide, ((x - down.x) * l.n[0] + (y - down.y) * l.n[1]) / this.view.s); this.draw(); this.modeKey(this.held ? say(LOCKED) : this.slideWords(l, down.slid) + (this.onWall ? " " + say("The wall is in the middle of the wall in the picture.") : "")); return; }
+          if (drag) { this.lens = this.finger; const to = this.snap(x, y, null, drag).p; if (this.relocatePoint(drag, to) === false) { this.draw(); this.modeKey(say(LOCKED)); return; } drag = to; this.mark = to; this.draw(); this.modeKey(say("The corner: {a}.", { a: `${m2(to[0])}; ${m2(to[1])}` })); }
           else { this.view.cx = down.cx - (x - down.x) / this.view.s; this.view.cz = down.cz - (y - down.y) / this.view.s; this.draw(); }
           return;
         }
@@ -1466,6 +1482,7 @@ const designer = {
       if (var_.pull && var_.move) { if (e.type === "pointercancel") { this.pull = null; this.draw(); return; } if (this.pull && this.pullEnd(x, y)) return; var_.move = false; }
       if (var_.many) return this._many.drop(this, var_.many, e.type === "pointercancel");
       if (var_.slide) {
+        this.onWall = null;
         if (Math.abs(var_.slid || 0) < 0.005) { this.undoQuiet(); this.drawSide(); this.draw(); return; }
         this.after(""); this.modeKey(this.slideWords(var_.slide.line, var_.slid), true); return;
       }
@@ -1546,8 +1563,8 @@ const designer = {
       x.stroke();
     };
     if (v.s >= 60) lines(GRID.lines[0], "rgba(255,255,255,.07)", 1);
-    lines(GRID.lines[1], "rgba(255,255,255,.18)", 1);
-    lines(GRID.lines[2], "rgba(255,255,255,.32)", 1);
+    lines(GRID.lines[1], selected ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.18)", 1);
+    lines(GRID.lines[2], selected ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.32)", 1);
 
     if (this.storey > 0) {
       x.setLineDash([6, 5]); x.strokeStyle = "rgba(221,213,200,.55)"; x.lineWidth = 2; x.beginPath();
@@ -1585,7 +1602,10 @@ const designer = {
       const isIt = selected && selected.id === o.id, [A, B] = this.openingSk(o, w), bw = Math.max(3, w.t * v.s), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
       const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy * o.out, fresh = ux * o.out, colour = isIt ? RF.current : "#c4cfdc";
       this.openingDraw(x, o, A, B, bw, isIt, RF);
-      if (isIt) { x.lineWidth = 1.5; x.setLineDash([3, 3]); x.strokeRect(Math.min(A[0], B[0]) - bw, Math.min(A[1], B[1]) - bw, Math.abs(B[0] - A[0]) + 2 * bw, Math.abs(B[1] - A[1]) + 2 * bw); x.setLineDash([]); }
+      if (isIt) {   // a whole frame that follows the wall, also a slanting one
+        x.strokeStyle = RF.current; x.lineWidth = 2.5; x.beginPath();
+        [[A, -1, -1], [B, 1, -1], [B, 1, 1], [A, -1, 1]].forEach(([p, s, t], i) => { const a = p[0] + bw * (ux * s - uy * t), b = p[1] + bw * (uy * s + ux * t); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.stroke();
+      }
     }
     x.lineCap = "square";
 
@@ -1595,15 +1615,20 @@ const designer = {
     for (const r of ROOM) {
       const at = this.toSk(middle(r.p)), q = r.p.map((c) => this.toSk(c)), size = (i) => Math.max(...q.map((c) => c[i])) - Math.min(...q.map((c) => c[i])), box = [size(0) - 8, size(1) - 8];
       const name = r.nameLabel ? say(r.nameLabel) : say("Room {n}", { n: this.plan.room.indexOf(r) + 1 }), area = `${this._tape?.known.mark(this, r) || ""}${m2(this.m2Of(r.p))} m²`;
-      label.room({ id: r.id, name, area, rows: roomLabel(wide, name, area, ...box), at, box, inside: (a, b) => inside(this.toV(a, b), r.p), colours: ["#fff", RF.text] });
+      label.room({ id: r.id, name, area, rows: roomLabel(wide, name, area, ...box), at, box, inside: (a, b) => inside(this.toV(a, b), r.p), colours: ["#fff", selected && !(selected.type === "room" && selected.id === r.id) ? QUIET : RF.text] });
     }
     (this.suggestion || []).forEach((f, i) => label(say("Area {n} – room?", { n: i + 1 }), ...this.toSk(middle(f)), RF.green));
     for (const d of this.sharing || []) d.surfaces.forEach((f, i) => label(say("Part {n} – split?", { n: i + 1 }), ...this.toSk(middle(f)), RF.green));
     const mine = selected && selected.type === "opening" && pl.openings.find((o) => o.id === selected.id);
+    if (mine) for (const [a, b] of this.openingSk(mine, pl.wallList.find((w) => w.id === mine.wall))) label.keep([a - 10, b - 10, a + 10, b + 10]);   // no mark on the hinges
     if (mine) this.openingMeasures(x, mine, RF.current, (text, spots) => label.add({ kind: "chosen", text, spots, w: wide(text, 13) + 6, h: 16, of: { type: "opening", id: mine.id, title: this.openingName(mine) }, colour: RF.current }));
+    const sk = GRID.scale[v.s >= 40 ? 0 : 1], sl = sk * v.s;
+    this.outside = this.krMode || !this.krName ? null : outside.layout(this, { w: s.w, h: s.h, wide: (t) => wide(t, 13), text: (m) => `${m2(m)} m`, taken: [[8, s.h - 34, 68 + sl, s.h - 8], [s.w - 66, 0, s.w, 68]] });
+    if (this.outside) outside.labels(this, this.outside, label, selected ? QUIET : RF.text, RF.bg);
     for (const w of VG) {
+      if (this.outside?.quiet.has(w.id) && selected?.id !== w.id) continue;   // another line says it
       const a = this.toSk(w.a), b = this.toSk(w.b), chosen = !!selected && selected.id === w.id;
-      label.wall({ id: w.id, title: say("Wall {n}", { n: pl.wallList.indexOf(w) + 1 }), text: `${m2(this.lengthM(w))} m${w.locked ? " · " + say("locked") : ""}`, a, b, t: Math.max(3, w.t * v.s), chosen, small: v.s < 30 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 50, colour: chosen ? RF.current : RF.text });
+      label.wall({ id: w.id, title: say("Wall {n}", { n: pl.wallList.indexOf(w) + 1 }), text: `${m2(this.lengthM(w))} m${w.locked ? " · " + say("locked") : ""}`, a, b, t: Math.max(3, w.t * v.s), chosen, small: v.s < 30 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 50, colour: chosen ? RF.current : selected ? QUIET : RF.text });
     }
 
     this._tape.drawCorners(this, label.canvas(x), RF);
@@ -1613,6 +1638,7 @@ const designer = {
       const [ax, ay] = this.toSk(q), [bx, by] = this.toSk(this.mark); x.setLineDash([3, 5]); x.strokeStyle = RF.current; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]);
       x.beginPath(); x.arc(ax, ay, 7, 0, 7); x.stroke();
     }
+    this.pictureWallDraw?.(x, RF.green);
     const from = this.tools === "wall" ? latestPkt(this) : null;
     if (this.pull && this.pull.kind === "room") {
       const P = pulling.boxOf(this.pull.from, this.mark).map((q) => this.toSk(q)), box = this.boxInside();
@@ -1643,7 +1669,6 @@ const designer = {
       x.beginPath(); x.arc(a, b, 6, 0, 7); x.stroke();
     }
 
-    const sk = GRID.scale[v.s >= 40 ? 0 : 1], sl = sk * v.s;
     x.fillStyle = "rgba(15,13,11,.8)"; x.fillRect(8, s.h - 34, sl + 60, 26);
     x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.moveTo(14, s.h - 16); x.lineTo(14 + sl, s.h - 16); x.moveTo(14, s.h - 21); x.lineTo(14, s.h - 11); x.moveTo(14 + sl, s.h - 21); x.lineTo(14 + sl, s.h - 11); x.stroke();
     x.textAlign = "left"; plain(`${sk} m`, 20 + sl, s.h - 16); label.keep([8, s.h - 34, 68 + sl, s.h - 8]);
@@ -1711,7 +1736,7 @@ const r3Stubble = {
   },
   r3Init() { let turnedOn = false; try { turnedOn = localStorage.getItem("sg_r3_bredvid") === "1"; } catch (e) {} if (turnedOn) this.r3Load(() => this.r3Init()); },
   r3Toggle() { this.r3Load(() => this.r3Toggle()); },
-  r3Upd() {}, r3Close() {},
+  r3Upd() {}, r3Close() {}, r3Aside() {}, r3Follow() {}, r3Zoom() { return false; },
 };
 Object.assign(designer, exactMethods);
 Object.assign(designer, underlayMethods, vfMethods, rvStubble, dkStubble, viStubble, r3Stubble, krStubble);

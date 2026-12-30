@@ -38,6 +38,8 @@ export function choiceFrame(s0, s1, y0, y1, light = 0.05, edge = 0.03) {
 }
 
 export const R3_MEMORY = "sg_r3_bredvid", R3_OPTION = "sg_r3_tillval";
+/** The width or the height under which the drawing and 3D share one place. The same as in R3_CSS. */
+const NARROW = "(max-width:860px),(max-height:500px)", narrow = () => !!globalThis.matchMedia?.(NARROW).matches, remembered = () => { try { return localStorage.getItem(R3_MEMORY) === "1"; } catch (e) { return false; } };
 
 export const R3_CSS = `
   .rtyta.r3pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:8px}
@@ -51,7 +53,9 @@ export const R3_CSS = `
   .r3vy canvas:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .r3vy .r3not{position:absolute;left:8px;top:6px;margin:0;padding:2px 8px;border-radius:var(--sg-r);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs-s,12px);pointer-events:none}
   .r3vy .r3tom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 12px;border-radius:var(--sg-r);background:var(--sg-yta-panel);color:var(--sg-text);text-align:center;pointer-events:none}
-  @media (max-width:860px){.rtyta.r3pa{display:flex}.rtyta.r3pa .rtcv{height:min(60vh,520px)}.r3ram{flex:none;height:min(45vh,380px)}}
+  /* no room for both: 3D stands where the drawing stood, and the same button changes back */
+  @media (max-width:860px),(max-height:500px){.rtyta.r3pa{display:flex}.rtyta.r3pa .rtcv{display:none}.r3vy{flex:1 1 0;min-height:200px}.r3ram{min-height:0}.r3vy .rthj{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+  @media (max-height:500px) and (min-width:601px){.r3vy{flex-direction:row;min-height:110px}.r3vy .r3knapp{flex-direction:column;flex-wrap:nowrap;overflow:auto}}   /* a phone on its side */
 `;
 
 
@@ -65,10 +69,20 @@ const drawer = (geo, mat, cx, cy, cz, rotationY) => { const m = new THREE.Mesh(g
 
 export const r3Methods = {
   r3Init() {
-    let turnedOn = false; try { turnedOn = localStorage.getItem(R3_MEMORY) === "1"; } catch (e) {}
-    this.r3Assign(turnedOn, false);
+    this.r3Assign(narrow() ? !!this.r3on : remembered(), false);   // in one place the drawing comes first
   },
   r3Toggle() { this.r3Assign(!this.r3on, true); },
+  /** 3D stands where the drawing would be: true. Then the drawing cannot be tapped, and the buttons for zoom are for 3D. */
+  r3Alone() { return !!this.r3on && narrow(); },
+  /** The drawing is needed: something is to be tapped or shown in it. */
+  r3Aside() { if (this.r3Alone()) this.r3Assign(false, false); },
+  /** Another tool or another thing to tap has been chosen since 3D came: back to the drawing. */
+  r3Follow() {
+    const now = JSON.stringify([this.tools === "choose" ? "" : this.tools, this.ulMode || "", !!this.facadePick, this.floorPart || "", !!this.many]), was = this.r3Needs; this.r3Needs = now;
+    if (was !== undefined && was !== now && now !== '["","",false,"",false]') this.r3Aside();
+  },
+  /** f: how much nearer, 0: the whole house. Says whether it was 3D that was meant. */
+  r3Zoom(f) { if (!this.r3Alone()) return false; this.r3?.zoom?.(f); return true; },
   r3Option() { let t = {}; try { t = JSON.parse(localStorage.getItem(R3_OPTION) || "{}") || {}; } catch (e) {} return { roof: !!(t.roof ?? t.tak), plot: !!(t.plot ?? t.tomt) }; },
   r3Toggle2(what) {
     const t = this.r3Option(); t[what] = !t[what];
@@ -83,12 +97,15 @@ export const r3Methods = {
     const surface = this.dlg && this.dlg.querySelector(".rtyta"), view = surface && surface.querySelector(".r3vy"), kn = this.dlg && this.dlg.querySelector('[data-rt="r3"]');
     if (!surface || !view) return;
     this.r3on = turnedOn;
-    if (save) { try { localStorage.setItem(R3_MEMORY, turnedOn ? "1" : "0"); } catch (e) {} }
-    if (kn) kn.setAttribute("aria-pressed", String(turnedOn));
+    if (!this.r3mq && globalThis.matchMedia) {   // the screen is turned: the drawing first where there is room for one, both where there is room and 3D was wanted
+      this.r3mq = matchMedia(NARROW); this.r3Turned = () => { if (this.dlg?.open) this.r3Assign(narrow() ? false : this.r3on || remembered(), false); }; this.r3mq.addEventListener?.("change", this.r3Turned);
+    }
+    if (save && !narrow()) { try { localStorage.setItem(R3_MEMORY, turnedOn ? "1" : "0"); } catch (e) {} }
+    if (kn) { kn.setAttribute("aria-pressed", String(turnedOn)); kn.setAttribute("aria-label", say(narrow() ? "Show in 3D" : "3D side by side")); }
     surface.classList.toggle("r3pa", turnedOn); view.hidden = !turnedOn;
     if (turnedOn) { this.r3Create(view); this.r3Upd(true); } else this.r3Close();
     this.draw();
-    if (save) this.notify(turnedOn ? "3D is shown next to the drawing. It follows what you draw but saves nothing." : "3D beside is turned off.");
+    if (save) this.notify(narrow() ? turnedOn ? "3D is shown in place of the drawing. Tap 3D again to draw." : "The drawing is shown again." : turnedOn ? "3D is shown next to the drawing. It follows what you draw but saves nothing." : "3D beside is turned off.");
   },
   r3Create(view) {
     if (this.r3 && this.r3.cv.isConnected) return;
@@ -164,7 +181,7 @@ export const r3Methods = {
         bit(s, s0, 0, H);
         const ov = v.type === "opening" && v.id === o.id;
         bit(s0, s1, 0, y0); bit(s0, s1, y1, H);
-        if (ov) for (const [x0, x1, low, high, dark] of choiceFrame(s0, s1, y0, high)) bit(x0, x1, low, high, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
+        if (ov) for (const [x0, x1, from, to, dark] of choiceFrame(s0, s1, y0, high)) bit(x0, x1, from, to, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
         if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, high, m.glass, 0.03, { type: "opening", id: o.id });
         s = Math.max(s, s1);
       }
@@ -310,6 +327,8 @@ export const r3Methods = {
       this.r3Draw();
     };
     const zoom = (f) => { if (r.indoor) r.indoor.fov = Math.min(90, Math.max(30, r.indoor.fov * f)); else r.dist = Math.min(150, Math.max(2, r.dist * f)); this.r3Draw(); };
+    const whole = () => { r.az = -0.7; r.el = 0.75; r.auto = true; this.r3Build(); this.r3Draw(); };
+    r.zoom = (f) => (f ? zoom(1 / f) : r.indoor ? this.r3Inside() : whole());
     cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
     cv.addEventListener("pointermove", (e) => { if (!drag) return; turn(-(e.clientX - drag.x) * 0.008, (e.clientY - drag.y) * 0.006, true); drag = { ...drag, x: e.clientX, y: e.clientY }; });
     const release = (e) => {
@@ -325,7 +344,7 @@ export const r3Methods = {
       else if (k === "+" || k === "=") zoom(1 / 1.2); else if (k === "-") zoom(1.2);
       else if (r.indoor && (k === "0" || k === "Home")) { r.indoor.el = 0; r.indoor.fov = 70; this.r3Draw(); }
       else if (r.indoor && k === "Escape") this.r3Inside();
-      else if (k === "0" || k === "Home") { r.az = -0.7; r.el = 0.75; r.auto = true; this.r3Build(); this.r3Draw(); }
+      else if (k === "0" || k === "Home") whole();
       else return;
       e.preventDefault(); e.stopPropagation();
     });

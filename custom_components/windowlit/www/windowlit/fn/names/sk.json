@@ -39,5 +39,44 @@
 "oven": "rúr(?:a|y|u|e|ou)|šporák*|sporák*",
 "freezer": "mrazni[čc]*|mrazák*|mraziak*|mraziac* box",
 "fridge": "chladni[čc]*|ľadni[čc]*|minibar"
+},
+"care": {
+"none": "bazén*|vírivk*|akvári*|káv*|espress*|čistič* vzduchu|zubn*|batéri*|digestor*",
+"filter": "filt(?:er|ra|re|rov|rom)",
+"brush": "kef(?:a|y|u|ka|ky|ku|ou|iek)",
+"mop": "mop(?:u|y|om|ov)?",
+"bag": "(?:prachov*|prachu) vreck*|vreck(?:o|a|u|á) (?:na prach|vysávač*|do vysávač*)",
+"sensor": "senzorov|čisteni[ea] senzor*",
+"left": "zostáva*|zostatok|zvyšn*|životnos[tť]*",
+"used": "použi*|využi*|uplynul*|celkom|celkov*|od|posledn*|stav|reset*|vynulov*|prevádzk*|opotreb*"
+},
+"signs": {
+"none": "tich*|bez|telefón*|mobil*|aktualizáci*|spam|voda|vody|vôd|pln[aáéýoy]*|otvoren*|veko|umývad*|drez*|sprch*|kanaliz*",
+"ring": "zvonček|zvonec|zvonok|návštevník",
+"parcel": "zásielk(?:a|y|u)|zásielok|balík(?:y|ov|u)?|balíč(?:ek|ky|kov)|balíkov",
+"parcels": "zásielky|zásielok",
+"way": "na ceste|v preprave|na doručenie",
+"here": "doručen[aéoý]|dorazil[aoi]?|pri dverách|čaká",
+"waste": "(?:z|od)voz(?:y|u)?(?: (?:odpad*|papier*|plast*|skla|bio*|komunál*))|zvoz|odpad(?:y|ov|u)|smeti|popolnic*",
+"bin": "popolnica|smetiak|nádoba|kontajner"
+},
+"bins": {
+"paper": "papier*|kartón*|lepenk*",
+"food": "bio*|kuchynsk*|kompost*",
+"rest": "zmesov*|komunáln*|zvyškov*",
+"plastic": "plast*",
+"metal": "kov(?:y|ov|ové)?|plechovk*",
+"glass": "skl(?:o|a|om|en*)"
+},
+"home": {
+"guest": "režim (?:pre )?host(?:í|ia|i|a)|hosťovský režim|(?:máme )?hostia(?: doma)?|(?:máme )?návštev[au](?: doma)?",
+"today": "dnes",
+"tomorrow": "zajtra",
+"harm": "router*|modem*|server*|čerpadl*|bojler*|ohrievač* vody|kotol|kotla|alarm*|poplach*|akvári*|terári*|rekuperáci*|vetranie|kyslík*|cpap|inzulín*"
+},
+"time": {
+"left": "zostávajúci čas|zostáva|čas do konca",
+"end": "čas (?:ukončenia|dokončenia|konca)|koniec programu",
+"state": "stav"
 }
 }

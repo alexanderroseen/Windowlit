@@ -68,7 +68,7 @@ function place(rt, a, b, c) {
 }
 const wall = (f) => (T, r) => { const w = pick(T.rt.vg(), r[0]); return w && f(T, w, r); }, room = (f) => (T, r) => { const q = pick(T.rt.rm(), r[0]); return q && f(T, q, r); }, opening = (f) => (T, r) => { const o = pick(T.rt.op(), r[0]); return o && f(T, o, r); };
 /** name: [how often, what it does]. The answer is what was done, in words, with the ids that were asked to go away: [text, ids]. Nothing: there was nothing to do it with. */
-const CHANGES = {
+export const CHANGES = {
   'draw a wall': [8, (T, r) => { const a = place(T.rt, r[0], r[1], r[2]), b = place(T.rt, r[3], r[4], r[5]); T.finger('wall', a, b); return `a wall is dragged from ${at(a)} to ${at(b)}`; }],
   'draw a room': [4, (T, r) => { const a = place(T.rt, r[0], r[1], r[2]), b = place(T.rt, r[3], r[4], r[5]); T.finger('room', a, b); return `a room is dragged from ${at(a)} to ${at(b)}`; }],
   'add a rectangle': [2, async (T, r) => { const w = 1 + round(r[0] * 5), d = 1 + round(r[1] * 5); T.rt.mark = place(T.rt, r[2], r[3], r[4]); await T.press('rekt', { '#rtrb': w, '#rtrd': d }); return `a room of ${w} × ${d} m is added at ${at(T.rt.mark)}`; }],

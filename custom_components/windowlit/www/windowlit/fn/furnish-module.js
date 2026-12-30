@@ -19,7 +19,8 @@ import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
 import { settle } from "./ground-height.js";
-import { ceilOf, floorTop, roomAt, viewRoom } from "./room-at.js";
+import { betterRoom } from "./furnish-suggestions.js";
+import { ceilOf, floorTop, looksIn, roomAt, viewRoom } from "./room-at.js";
 import { cornerWorld } from "./lamp-bend.js";
 import { FAMILIES } from "./lamp-models.js";
 import { carried } from "./string-shape.js";
@@ -75,9 +76,8 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   .fmpanel input[type=url]{width:22em;max-width:100%}
   .fmpanel input[type=color]{width:56px;height:44px;padding:2px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll)}
   .fmpanel input[type=checkbox]{width:22px;height:22px;accent-color:var(--sg-aktiv)}
-  .fmtyp .fmmin{width:44px;height:36px;vertical-align:middle;margin-right:6px;pointer-events:none;filter:drop-shadow(0 0 1px var(--sg-text))}
+  .fmtyp .fmmin{width:52px;height:44px;box-sizing:border-box;padding:4px;border-radius:8px;background:#d6d5d1;vertical-align:middle;margin-right:6px;pointer-events:none}.fmtyp .fmmin g{filter:drop-shadow(0 0 1.5px #3a3833) drop-shadow(0 0 1px #3a3833)}   /* the same light plate in both themes, and a dark edge for what is white */
   .fmtyp{display:flex;flex-wrap:wrap;gap:6px}
-  .fmtyp .fmmin{width:44px;height:36px;vertical-align:middle;margin-right:6px;filter:drop-shadow(0 0 1px var(--sg-text))}
   .fmplats{font-weight:600;color:var(--sg-text)}
   .fmlista{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px}
   .fmlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -581,7 +581,7 @@ export default {
     if (this.busy()) return;
     if (!this.turnedOn) this.assign(true, true);
     this.clearRatio();
-    const t = this.startPlace();
+    const t = this.startPlace(); this.startedAt = looksIn(this.k) ? null : { x: t.x, z: t.z };   // nobody has chosen the room: the middle of the picture is only where it happens to be
     this.base = null;
     this.draft = Object.assign({ id: newItemId(), fresh: true, type: null, nameLabel: "", x: t.x, z: t.z, y: t.y || 0, aimDir: 0, m: null, f: null, link: "", iCatalog: false }, from || {});
     if (this.draft.type) this.chooseType(this.draft.type, true, true);
@@ -599,7 +599,9 @@ export default {
   chooseType(type, keep, copyOf) {
     const u = this.draft, t = TYPES[type]; if (!u || !t) return;
     const first = u.fresh && !u.replaces && !copyOf && !u.previousType && t.lm;
-    const previous = u.type ? TYPES[u.type] : null;
+    const previous = u.type ? TYPES[u.type] : null, s = u.fresh && !u.replaces && !copyOf && this.startedAt, rooms = this.k._data.room || [];
+    const better = s && s.x === u.x && s.z === u.z && betterRoom(type, rooms, roomAt(rooms, u.x, u.z, { y: u.y }));
+    if (better) { const b = better.box; u.x = (b[0] + b[2]) / 2; u.z = (b[1] + b[3]) / 2; this.startedAt = { x: u.x, z: u.z }; }
     u.type = type; oneIfItMust(u);
     if (!keep || !u.m) u.m = t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();

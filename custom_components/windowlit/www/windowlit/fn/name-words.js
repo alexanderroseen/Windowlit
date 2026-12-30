@@ -1,7 +1,7 @@
 // The words for machines, and for what else is warm or cold than a room, in eleven languages. Those for rooms are in light-level.js.
 // Nine more languages have files of their own, fetched where they are spoken: home-words.js.
 // A name is a guess: what somebody has chosen or Home Assistant says goes first.
-import { homeWords, said } from "./home-words.js";
+import { homeWords, said, says } from "./home-words.js";
 const LETTERS = { ß: "ss", ø: "o", æ: "a", œ: "o", ł: "l", ae: "a", oe: "o", ue: "u" };   // "kuehlschrank" in an id
 const letters = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß|ø|æ|œ|ł|[aou]e/g, (c) => LETTERS[c]);
 export const plainName = (s) => letters(String(s ?? "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -79,6 +79,7 @@ let guestRe;
 /** Does this name (or id, without its domain) say guest mode? */
 export function guestName(text) {
   const s = plainName(text).replace(/ \d+$/, ""); if (!s || /\bgusts?\b/i.test(text)) return false;   // the ue of "guest" is folded, and then a gust of wind looks the same
+  if (says("home", "guest", String(text).replace(/[ _]\d+$/, ""), "all")) return true;   // the nine languages with files of their own
   return (guestRe ||= new RegExp(letters(`^(?:(?:(?:${HOUSE}|${HERE}) )*(?:${GUEST_MODE})(?: (?:${HOUSE}|${HERE}))*|(?:(?:${LEAD}) )?(?:${GUESTS_HERE})(?: (?:${HERE}))*)$`))).test(s);
 }
 
@@ -86,7 +87,7 @@ export function guestName(text) {
 const DAYS = ["idag|i dag|today|heute|vandaag|tänään|aujourd'hui|hoy|oggi|dziś|dzisiaj", "imorgon|i morgon|tomorrow|morgen|imorgen|i morgen|huomenna|demain|mañana|domani|jutro"];
 const DAY_OF = new Map(DAYS.flatMap((list, n) => list.split("|").map((w) => [plainName(w), n])));
 /** 0 for today, 1 for tomorrow, null for anything else. */
-export const dayWord = (text) => DAY_OF.get(plainName(text)) ?? null;
+export const dayWord = (text) => DAY_OF.get(plainName(text)) ?? (says("home", "today", text, "all") ? 0 : says("home", "tomorrow", text, "all") ? 1 : null);
 
 /* plant-words.js, fetched when a plant or a tree needs it. */
 const TONGUE = { nb: "no", nn: "no", dk: "da", at: "de", ch: "de", be: "nl" };

@@ -68,7 +68,7 @@ const ONE = { read: "is <em>unlocked</em>", door: "stands <em>open</em>", port: 
 // Control lists lights separately under On now. Standalone announcements can include them.
 // out: how many lamps are lit outside. They are told beside the rooms, and nothing is said to be off while one of them is lit.
 // lampsAnswer: false when the home has no lights, or when one of them is silent. Then nothing is said to be off.
-export function story({ includeLights = false, alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, out = 0, give = null, lampsAnswer = true, now = Date.now(), h }) {
+export function story({ includeLights = false, alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, out = 0, give = null, lampsAnswer = true, waits = false, now = Date.now(), h }) {
   H = h;
   const koll = Array.isArray(poster);
   const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type && !p.other) : [];   // other: the lock of a car, the door of a freezer. Listed, but the sentence is about the house
@@ -116,10 +116,10 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
 
   if (!includeLights) {
     // Never that all is well when something cannot be seen, and never only that it is unknown: what is missing is said.
-    const calm = h?.connected === false ? tt("No connection to <em>Home Assistant</em>.") : give?.tot && !give.responding ? tt("No sensor <em>answers</em>.") : give?.tot && give.responding !== give.tot ? tt("All is calm according to the sensors that <em>answer</em>.")
-      : !hasReadDoor || !give?.tot ? tt("Nothing needs you, but the doors are <em>not measured</em>.") : tt("Nothing needs you right now.");
+    const calm = h?.connected === false ? tt("No connection to <em>Home Assistant</em>.") : give?.tot && !give.responding ? (give.all?.responding ? tt("No lock or door sensor is responding") + "." : tt("No sensor <em>answers</em>.")) : (give?.tot && give.responding !== give.tot) || give?.silent?.length ? tt("All is calm according to the sensors that <em>answer</em>.")
+      : waits ? tt("Loading status …") : !hasReadDoor || !give?.tot ? tt("Nothing needs you, but the doors are <em>not measured</em>.") : tt("Nothing needs you right now.");
     return { level: "lugnt", sentence: esc(safe) || calm,
-      under: under(safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+      under: under(safeSince || idlingIsOpen, source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   const outdoors = out ? tt("{n} outdoors", { n: out }) : "", dark = !lampsAnswer ? "" : tt(out ? "Off indoors" : "no lights on");
@@ -129,9 +129,9 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
     const nameLabel = isLit.map((x) => esc(tt(x.nameLabel).toLowerCase()));
     const room = nameLabel.length <= 2 ? itemList(nameLabel) : tt("{a}, {b} and {n} more rooms", { a: nameLabel[0], b: nameLabel[1], n: nameLabel.length - 2 });
     return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> in {a}.", { a: room })}`,
-      under: under(out ? tt(lit === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: lit }) : tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+      under: under(out ? tt(lit === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: lit }) : tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   return { level: "lugnt", sentence: turnedOff || tt(idlingIsOpen ? "Nothing needs you right now." : "All is calm."),
-    under: under(out && dark, outdoors, safe ? safeSince : idlingIsOpen || (out ? "" : dark), source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+    under: under(out && dark, outdoors, safe ? safeSince : idlingIsOpen || (out ? "" : dark), source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
 }

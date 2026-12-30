@@ -10,13 +10,14 @@ const { planToStorage, planForm } = await import(WWW + 'fn/planbuild-format.js')
 const { buildNeighbour } = await import(WWW + 'fn/planbuild-neighbors.js');
 const { buildGround } = await import(WWW + 'fn/planbuild-ground.js');
 const { roadGap } = await import(WWW + 'fn/road-place.js');
+const { homePoint } = await import(WWW + 'fn/house-place.js');
 
 const HOME = { latitude: 59, longitude: 18 }, M = 111320, ML = M * Math.cos(59 * Math.PI / 180);
 const wall = (id, a, b) => ({ id, a, b, t: 0.2 });
 const house = (extra = {}) => normPlan({ v: 1, use: true, north: 0, wallList: [wall('w1', [0, 0], [10, 0]), wall('w2', [10, 0], [10, 8]), wall('w3', [10, 8], [0, 8]), wall('w4', [0, 8], [0, 0])], room: [], openings: [], plot: { p: [[-8, -8], [18, -8], [18, 16], [-8, 16]] }, ...extra });
 /** The neighbourhood as the integration stores it; roads given in the drawing's metres. */
 function osm(plan, roads, fetched = '2026-12-23') {
-  const { dx, dz } = planMode(plan);
+  const m = planMode(plan), [hx, hz] = homePoint(plan), dx = m.dx - hx, dz = m.dz - hz;
   return { v: 1, fetched, buildings: [], woods: [], roads: roads.map(([name, p, type = 'residential']) => ({ name, type, p: p.map(([x, z]) => [HOME.latitude - (z + dz) / M, HOME.longitude + (x + dx) / ML]) })) };
 }
 const MAIN = ['Main Street', [[-90, 18], [90, 18]]], BACK = ['Back Lane', [[-90, -14], [90, -14]]];

@@ -54,9 +54,9 @@ export function mowerLocal(hass, id) {
 // the house in degrees: its own position, unless Home Assistant says the home is somewhere else altogether
 export function houseDegrees(hass, d) {
   const geo = d?.surroundings?.geo || {}, north = Array.isArray(geo.north) && geo.north.every(Number.isFinite) ? geo.north : [0, -1];
-  const home = degrees(hass?.config), own = degrees(geo);
-  if (own && (!home || Math.hypot(...toXZ(own.lat, own.lon, home)) < NEAR_HOME_M)) return { ...own, north };
-  return home && { ...home, north };
+  const home = degrees(hass?.config), own = degrees(geo), at = Array.isArray(geo.at) && geo.at.length === 2 && geo.at.every(Number.isFinite) && geo.at.some(Boolean) ? { at: geo.at } : {};   // where that is in the model
+  if (own && (!home || Math.hypot(...toXZ(own.lat, own.lon, home)) < NEAR_HOME_M)) return { ...own, north, ...at };
+  return home && { ...home, north, ...at };
 }
 
 // the charging station in the model, or the only one placed from the catalogue (layer: what is placed, by id)
@@ -68,7 +68,7 @@ export function stationPlace(d, layer) {
   return x1 >= x0 ? { x: (x0 + x1) / 200, z: (z0 + z1) / 200 } : null;
 }
 
-const refKey = (r) => [r.lat, r.lon, ...r.north].map((v) => v.toFixed(5)).join();
+const refKey = (r) => [r.lat, r.lon, ...r.north, ...(r.at || [])].map((v) => v.toFixed(5)).join();
 // how far the mower's own degrees are from the model, learnt while it is docked. station: { x, z } where it stands. Returns the earlier one when nothing is learnt.
 export function learnFit(hass, id, d, station, earlier) {
   const ref = houseDegrees(hass, d), old = earlier && ref && earlier.ref === refKey(ref) ? earlier : null;

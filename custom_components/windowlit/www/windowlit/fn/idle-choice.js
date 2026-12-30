@@ -44,7 +44,7 @@ async function show(I) {
   if (k._rest) return k._rest.fallAsleep(false);
   const { IdleCard } = await import("./idle-card.js");
   const p = (k._rest = new IdleCard(k)), wakeUp = p.wakeUp.bind(p);
-  p.wakeUp = () => { p.wakeUp = wakeUp; p.tidy(); if (k._rest === p) k._rest = null; k._restoreView(true); };
+  p.wakeUp = () => { p.wakeUp = wakeUp; p.tidy(); if (k._rest === p) k._rest = null; k._firstView?.back?.(); k._restoreView(true); };
   p.start();
 }
 

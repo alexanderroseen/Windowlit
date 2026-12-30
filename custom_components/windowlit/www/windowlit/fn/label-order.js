@@ -1,5 +1,5 @@
 /* Which texts get a place when a drawing is crowded, and which have to stand in a list instead.
-   The order: what somebody has chosen, the names of the rooms, a question ("Area 2 – room?"), the mark where a door hits something (clash-marks.js), the areas, all other measures. A text never lies on another one: it goes to the first of its spots that is
+   The order: what somebody has chosen, the names of the rooms, the measures over a building (drawer-outside.js), a question ("Area 2 – room?"), the mark where a door hits something (clash-marks.js), the areas, all other measures. A text never lies on another one: it goes to the first of its spots that is
    free and whole on the screen, or it is left over. Only counts: nothing here knows about the page. drawer.js fills it, label-list.js writes it.
 
    A text: { kind, text, w, h, spots: [[x, y]] of its middle, or (box of the text called after, or undefined) => spots,
@@ -7,7 +7,7 @@
      cut: it is shown, but not all of it · small: there is no room for it whatever else is there · of: { type, id, title }, the thing it tells about } */
 import { freeSpot } from "./drawer-numbers.js";
 
-export const ORDER = ["chosen", "name", "question", "clash", "area", "measure"];
+export const ORDER = ["chosen", "name", "outside", "question", "clash", "area", "measure"];
 const LINE = 16, AIR = 6, AWAY = [0, 18, -18, 36, -36, 54, -54];
 
 /** texts on a screen of w × h pixels. taken: boxes [x0, y0, x1, y1] that something else has.
@@ -35,10 +35,10 @@ export function gather(width) {
   /** The name of a room and its area. rows: roomLabel() in drawer.js. box: [width, height] of the room on the screen. inside(x, y): the point is in the room, so that no name wanders into the next one. */
   label.room = ({ id, name, area, rows, at: [cx, cy], box: [, high], inside = () => true, colours = [] }) => {
     const N = rows.filter((r) => !r.area), px = N[0].px, step = px + 4, h = N.length * step, both = rows.length > N.length, y0 = both ? cy - step / 2 : cy, of = { type: "room", id, title: name };
-    const fits = (y, tall) => Math.abs(y - cy) + tall / 2 <= high / 2 && inside(cx, y), spots = [y0]; for (let d = step; d < high / 2; d += step / 2) for (const y of [y0 + d, y0 - d]) if (fits(y, h)) spots.push(y);
+    const fits = (y, tall) => Math.abs(y - cy) + tall / 2 <= high / 2 && inside(cx, y), spots = [y0]; for (let d = step / 2; d < high / 2; d += step / 2) for (const y of [y0 + d, y0 - d]) if (fits(y, h)) spots.push(y);
     add({ kind: "name", key: `room/${id}`, text: name, of, near: [cx, cy], w: Math.max(...N.map((r) => width(r.text, px))) + AIR, h, rows: N.map((r, i) => ({ text: r.text, px, y: (i - (N.length - 1) / 2) * step })), cut: N.some((r) => r.text.endsWith("…")) && !name.endsWith("…"), spots: spots.map((y) => [cx, y]), colour: colours[0] });
-    // An area without a name beside it would be read as the area of something else, so it goes where the name went.
-    add({ kind: "area", text: area, of, near: [cx, cy], w: width(area, px) + AIR, h: step, rows: [{ text: area, px, y: 0 }], small: !both, after: `room/${id}`, spots: (b) => (b ? [b[3] + step / 2, b[1] - step / 2].filter((y) => fits(y, step - 0.5)).map((y) => [cx, y]) : []), colour: colours[1] });
+    // An area without a name beside it would be read as the area of something else, so it goes where the name went: under it, or in the list. Over it, it would be read as the area of the room above.
+    add({ kind: "area", text: area, of, near: [cx, cy], w: width(area, px) + AIR, h: step, rows: [{ text: area, px, y: 0 }], small: !both, after: `room/${id}`, spots: (b) => (b ? [b[3] + step / 2].filter((y) => fits(y, step - 0.5)).map((y) => [cx, y]) : []), colour: colours[1] });
   };
   /** The measure of a wall from a to b on the screen, t pixels thick: along one side of it, and for the chosen one along the other side too. small: the drawing is too small for the measures of walls. */
   label.wall = ({ id, title, text, a, b, t, chosen, small, colour }) => {

@@ -1,6 +1,7 @@
-// Standalone until the drawer patch is applied. Reads snapshots only.
+// Reads snapshots only. What is meant to be without a device is kept in the drawing: link-edits.js.
 import { drawingItems } from "./drawing-items.js";
 import { areaOf } from "./area-of.js";
+import { without } from "./link-edits.js";
 import { inside } from "./planbuild.js";
 import { storeyAt, bodyIn } from "./storey-heights.js";
 
@@ -56,7 +57,7 @@ function candidates(h,used) {
   });
 }
 export function unlinked(plan,h,options={}) {
-  const all=targets({...plan,items:drawingItems(plan)}), ignored=new Set(plan.withoutDevice||[]), used=new Set(options.used||[]);
+  const all=targets({...plan,items:drawingItems(plan)}), ignored=new Set(without(plan)), used=new Set(options.used||[]);
   for (const {q} of all) for(const id of [q.ent,q.entity,q.entity_id,q.lamps].flat()) if(id) used.add(id);
   const pool=candidates(h,used), rows=[], count=new Map();
   for(const {q,id,key,group,index} of all) {
@@ -95,7 +96,7 @@ export function changeLinks(plan,h,action,options={}) {
     const {key,group,index}=row;
     if (action.key && key!==action.key) continue;
     if (action.key && action.ignore) {
-      next.withoutDevice=[...(plan.withoutDevice||[]),key]; changed.push(key); continue;
+      next.withoutDevice=[...without(plan),key]; changed.push(key); continue;
     }
     const id=action.key ? action.entity : row.safe;
     if (!id || !row.suggestions.some(s=>s.id===id)) continue;

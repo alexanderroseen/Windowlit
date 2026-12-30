@@ -51,7 +51,7 @@ export const menuEnd = (h, at, shut) => (at.must ? "" : `<button type="button" d
 export function chip(view, h, at, s) {
   let b = view.$(".chip"); if (!at.wide || at.cards) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "card chip"; b.dataset.cards = "yes"; view.el.append(b); }
-  const x = `${icon(s.urgent.length ? "warning" : "trestle", { cls: s.urgent.some((r) => r.tone === "alert") ? "alert" : s.urgent.length ? "" : "fine" })}<span role="status">${esc(s.title)}</span><span class="sr">. ${esc(t(h, "Show cards"))}</span>`; if (b._x !== x) { b._x = x; b.innerHTML = x; }
+  const lost = !!(view.card && view.card.lost), x = `${icon(s.urgent.length ? "warning" : lost ? "noSignal" : "trestle", { cls: s.urgent.some((r) => r.tone === "alert") ? "alert" : s.urgent.length || lost ? "" : "fine" })}<span role="status">${esc(lost ? t(h, "No connection to Home Assistant") : s.title)}</span><span class="sr">. ${esc(t(h, "Show cards"))}</span>`; if (b._x !== x) { b._x = x; b.innerHTML = x; }
 }
 /** The one who pressed keeps their place: the line is gone once the cards are there. */
 export function toggle(view, on) { showCards(on); view.card.redraw(); view.$(".modes [data-cards]")?.focus(); }

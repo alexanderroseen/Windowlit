@@ -12,6 +12,7 @@ import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
 import { TEXT as MACHINE, doneList } from "./done.js";
 import { dateText, hhmm, listCard, loadLanguage, t, zoneOf } from "./lang.js";
+import { homeWords, says } from "./home-words.js";
 import { daysFrom, sameDay } from "./night-hours.js";
 
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
@@ -25,6 +26,11 @@ const PRESSED = new Set(["event", "button", "input_button"]), NO_RING = /release
 const WINDOW = /(f[öo]nst(er|ret)|window)$/i, PARCEL = /(^|[._])(package|parcel|paket|pakket|pakke|paketti|colis|paquete|pacco|paczka)(_|$)/,
   ON_THE_WAY = /(parcels?|packages?|pakete?|pakket(?:ten)?|pakker?|paketit|colis|paquetes?|pacchi|paczki)_(.*_)?(on_the_way|in_transit|underway|pa_vag|unterwegs|onderweg|undervejs|underveis|pa_vei|matkalla|en_route|en_transit|en_camino|en_transito|in_arrivo|in_transito|w_drodze)$/,
   RINGS = /_(visitor|doorbell|besokare|besucher|turklingel|klingel|bezoeker|deurbel|dorklokke|ringeklokke|besogende|besokende|ovikello|vierailija|visiteur|sonnette|visitante|timbre|visitatore|campanello|gosc|dzwonek)$/;
+/* The nine languages with files of their own. "Zvonek" has to stand last, as in the list above. A box or a camera says the parcel last too, or that it has come: "a data package is active" is no parcel. */
+const own9 = (kind, e, edge) => says("signs", kind, e.slice(e.indexOf(".") + 1), edge), other9 = (e) => own9("none", e);
+const rings9 = (e) => homeWords().length > 0 && own9("ring", e, "end") && !other9(e);
+const seen9 = (e) => homeWords().length > 0 && own9("parcel", e) && (own9("parcel", e, "end") || own9("here", e, "end")) && !other9(e);
+const onWay9 = (e) => homeWords().length > 0 && !other9(e) && (own9("parcels", e, "all") || (own9("parcel", e) && own9("way", e) && (own9("parcel", e, "end") || own9("way", e, "end"))));
 const paneName = (n) => WINDOW.test(n) || (windowWord(n) && !doorWord(n) && !/dörr|door/i.test(n));
 const dom = (e) => e.slice(0, e.indexOf(".")), ms = (v) => Date.parse(v || 0) || 0;
 const attr = (S, id) => (S[id] && S[id].attributes) || {};
@@ -33,13 +39,13 @@ const attr = (S, id) => (S[id] && S[id].attributes) || {};
 /** The doorbells of the home. mixed: it also tells of other things than a press, and the history does not say which. */
 export function bells(h, own) {
   const S = h.states, R = h.entities || {};
-  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || RINGS.test(e))));
+  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || RINGS.test(e) || (!(R[e] || {}).translation_key && rings9(e)))));
   return ids.filter((e) => S[e]).map((id) => { const l = id.startsWith("event.") ? attr(S, id).event_types || [] : []; return { id, mixed: l.some((x) => NO_RING.test(x)) || (l.length > 1 && l.includes("ring")) }; });
 }
 /** A counter of parcels on the way, and sensors that see one (a camera, a parcel box). */
 export function parcels(h, own) {
-  const S = h.states, seen = Object.keys(S).filter((e) => e !== own && e.startsWith("binary_sensor.") && PARCEL.test(e) && [undefined, "occupancy", "motion", "presence"].includes(attr(S, e).device_class)).map((id) => ({ id, kind: "seen" }));
-  const count = own ? [own] : Object.keys(S).filter((e) => e.startsWith("sensor.") && ON_THE_WAY.test(e)).slice(0, 1);
+  const S = h.states, R = h.entities || {}, seen = Object.keys(S).filter((e) => e !== own && e.startsWith("binary_sensor.") && ((PARCEL.test(e) && !other9(e)) || (!R[e]?.translation_key && seen9(e))) && [undefined, "occupancy", "motion", "presence"].includes(attr(S, e).device_class)).map((id) => ({ id, kind: "seen" }));
+  const count = own ? [own] : [ON_THE_WAY, { test: (e) => !R[e]?.translation_key && onWay9(e) }].flatMap((re) => Object.keys(S).filter((e) => e.startsWith("sensor.") && re.test(e))).slice(0, 1);
   return [...count.filter((e) => S[e]).map((id) => ({ id, kind: id.startsWith("binary_sensor.") ? "seen" : "count" })), ...seen];
 }
 /** What the history has to be asked about besides what Time travel already asks for. */

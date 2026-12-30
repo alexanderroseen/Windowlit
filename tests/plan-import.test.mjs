@@ -21,7 +21,7 @@ test('a home from Sweet Home 3D: walls, rooms, doors, windows, floors and north 
   assert.deepEqual(p.wallList.map((w) => [w.storey, w.t]), [[0, 0.2], [0, 0.2], [0, 0.2], [0, 0.2], [0, 0.1], [1, 0.2], [1, 0.2], [1, 0.2], [1, 0.2]]);
   assert.deepEqual(p.room.slice(0, 2).map((q) => [q.nameLabel, q.area_id || '', q.p]), [['Living room', '', [[0, 0], [6, 0], [6, 8], [0, 8]]], ['Kitchen', 'koket', [[6, 0], [10, 0], [10, 8], [6, 8]]]]);
   const at = (o) => { const w = p.wallList.find((q) => q.id === o.wall), l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return [0, 1].map((i) => r2(w.a[i] + (w.b[i] - w.a[i]) * o.pos / l)); };
-  assert.deepEqual(p.openings.map((o) => [o.type, ...at(o), o.width, o.height, o.sill, o.passage || '']), [['door', 3, 8, 1, 2.1, 0, ''], ['windowPane', 3, 0, 1.6, 1.2, 0.9, ''], ['door', 6, 4, 0.9, 2.08, 0, 'wall'], ['door', 8, 8, 1, 2.09, 0, '']], 'the open door stands out from its wall, and its hole is in the wall');
+  assert.deepEqual(p.openings.map((o) => [o.type, ...at(o), o.width, o.height, o.sill, o.passage || '']), [['door', 3, 8, 1, 2.1, 0, ''], ['windowPane', 3, 0, 1.6, 1.2, 0.9, ''], ['door', 6, 4, 0.9, 2.08, 0, 'wall'], ['door', 8, 8, 1, 2.085, 0, '']], 'the open door stands out from its wall, and its hole is in the wall');
 });
 test('a floor without rooms gets the ones its walls close in, and it is told', async () => {
   const r = await home(), up = r.plan.room.filter((q) => q.storey === 1); assert.equal(up.length, 1); const x = up[0].p.map((q) => q[0]), z = up[0].p.map((q) => q[1]); near(Math.max(...x) - Math.min(...x), 9.8, 0.11); near(Math.max(...z) - Math.min(...z), 7.8, 0.11);

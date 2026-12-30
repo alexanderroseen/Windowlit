@@ -7,7 +7,7 @@ import { inside } from "./planbuild.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
 import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
-import { cornersAlong } from "./room-inside.js";
+import { wallsAlong } from "./room-inside.js";
 import { noted, openingHtml, sign, words } from "./drawer-told.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
@@ -96,7 +96,7 @@ export const openingMethods = {
     const X = r.p.map((q) => q[0]), Z = r.p.map((q) => q[1]), walls = new Map(pl.wallList.map((q) => [q.id, q]));
     const near = (x, q) => { const L = this.lengthM(q), at = [0, 1].map((i) => q.a[i] + (q.b[i] - q.a[i]) * x.pos / L); return at[0] > Math.min(...X) - 1 && at[0] < Math.max(...X) + 1 && at[1] > Math.min(...Z) - 1 && at[1] < Math.max(...Z) + 1; };
     const same = alike.filter((x) => { const q = walls.get(x.wall); return x === o || (q && near(x, q) && this.openingRoom(x, q) === r); }), n = same.length > 1 ? " " + (same.findIndex((x) => x.id === o.id) + 1) : "";
-    return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: r.nameLabel });
+    return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: say(r.nameLabel) });
   },
   openingText(o) {
     return `${this.openingName(o)}: ${m2(o.width)} × ${m2(o.height)} m` + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "") + words(o);
@@ -114,12 +114,12 @@ export const openingMethods = {
   },
   // Which room it opens into. Right and left of the wall are only for a wall with the same on both sides.
   openingSides(o, w) {
-    const at = (d) => { const r = this.roomBeside(o, w, d); return r ? say("Into {a}", { a: r.nameLabel || say("the room") }) : say("Outwards"); };
+    const at = (d) => { const r = this.roomBeside(o, w, d); return r ? say("Into {a}", { a: r.nameLabel ? say(r.nameLabel) : say("the room") }) : say("Outwards"); };
     const right = at(1), left = at(-1); return right === left ? null : [right, left];
   },
-  /** From the corners of the room to the edges of the opening, as measured with a tape: { start, end } in metres, or null without a room. Between two rooms: in the one it opens into. */
+  /** From the walls on both sides to the edges of the opening, as measured with a tape: { start, end } in metres, or null without a room. Between two rooms: in the one it opens into. */
   toCorners(o, w) {
-    const d = this.roomBeside(o, w, o.out) ? o.out : -o.out, r = this.openingRoom(o, w), c = r && cornersAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
+    const d = this.roomBeside(o, w, o.out) ? o.out : -o.out, r = this.openingRoom(o, w), c = r && wallsAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
     return { start: o.pos - o.width / 2 - c.start, end: c.end - o.pos - o.width / 2, corner: c, side: d };
   },
   cornerFields(o, w) {
@@ -137,7 +137,7 @@ export const openingMethods = {
     x.save(); x.lineCap = "butt"; x.setLineDash([]);
     for (const [k, from, to] of [["start", c.corner.start, o.pos - o.width / 2], ["end", o.pos + o.width / 2, c.corner.end]]) {
       if (c[k] < 0.005) continue;
-      x.strokeStyle = colour; x.lineWidth = 1.5;   // put() writes with other ones
+      x.strokeStyle = colour; x.lineWidth = 2;   // put() writes with other ones
       line(at(from, 10), at(to, 10)); for (const s of [from, to]) line(at(s, 4), at(s, 16));
       const t = `${sign(o, "pos")}${m2(c[k])} m`, out = 18 + Math.abs(n[0]) * x.measureText(t).width / 2 + Math.abs(n[1]) * 6; put(t, [0.5, 0.3, 0.7].map((q) => at(from + (to - from) * q, out)));
     }
@@ -146,7 +146,7 @@ export const openingMethods = {
   openingPanel(f, o, ow) {
     const pl = this.plan, into = this.openingSides(o, ow);
       const fo = !doorLik(o.type), thing = say(o.passage ? "the passage" : o.type === "garageDoor" ? "the garage door" : fo ? "the window" : "the door"), wi = pl.wallList.indexOf(ow);
-      f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: this.openingName(o) }))}</legend>
+      f.innerHTML = `${this.selectedHead(this.openingName(o))}
         ${this.cornerFields(o, ow)}
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
@@ -248,7 +248,7 @@ export const openingMethods = {
         const turned = o.handle === "start", [P, way] = turned ? [B, -1] : [A, 1];   // the hinges are where the handle is not
         x.lineWidth = 3; x.beginPath(); x.moveTo(P[0], P[1]); x.lineTo(P[0] + nx * L, P[1] + fresh * L); x.stroke();
         const a0 = Math.atan2(way * uy, way * ux), a1 = Math.atan2(fresh, nx), d = ((a1 - a0 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-        x.lineWidth = 1.5; x.setLineDash([4, 3]); x.beginPath(); x.arc(P[0], P[1], L, a0, a1, d < 0); x.stroke(); x.setLineDash([]);
+        x.lineWidth = isIt ? 2.5 : 1.5; x.setLineDash(isIt ? [] : [4, 3]); x.beginPath(); x.arc(P[0], P[1], L, a0, a1, d < 0); x.stroke(); x.setLineDash([]);
       } else {
         const k = Math.max(2, bw / 2 - 1);
         x.lineWidth = 2; x.beginPath(); for (const sd of [1, -1]) { x.moveTo(A[0] - uy * k * sd, A[1] + ux * k * sd); x.lineTo(B[0] - uy * k * sd, B[1] + ux * k * sd); } x.stroke();

@@ -22,6 +22,7 @@ export function fetching(k) {
   return () => { clearTimeout(slow); el.remove(); };
 }
 
+const NEAR = 0.6;         // of the furthest distance: from here the map is fetched, to be there when the fingers are
 const WHEEL_REST = 260;   // ms: a wheel says nothing when it stops
 
 export class AreaGate {
@@ -35,14 +36,14 @@ export class AreaGate {
   }
   /** Not while something is moved, drawn or walked through. */
   free() { const k = this.k, c = k._controls; return !!c && c.enabled !== false && !k._gaOn && !k._fmUp && !k._rest && !k._imageModeOn && !k._pressHook && !k._mode?.activeOnes?.().length; }
-  farthest() { const c = this.k._controls, d = this.k._cam.position.distanceTo(c.target); return d >= c.maxDistance * 0.998; }
+  farthest(part = 0.998) { const c = this.k._controls, d = this.k._cam.position.distanceTo(c.target); return d >= c.maxDistance * part; }
 
   /** One more step out, with a button or a key, from the furthest place: to the map. */
   onward() { if (!this.there || !this.farthest() || !this.free()) return false; this.go(); return true; }
 
   /** Fetches the code and the map once. */
   load() {
-    return (this.loading ||= Promise.all([import("./area-map.js" + new URL(import.meta.url).search), command(this.k._hass, "area_map")]).then(([m, r]) => { if (!r.map) throw { code: "no_map" }; return (this.map = new m.AreaMap(this.k, r.map)); }).catch((e) => { this.loading = null; throw e; }));
+    return (this.loading ||= Promise.all([import("./area-map.js" + new URL(import.meta.url).search), command(this.k._hass, "area_map")]).then(([m, r]) => { if (!r.map) throw { code: "no_map" }; this.map = new m.AreaMap(this.k, r.map); setTimeout(() => this.map?.ready(), 200); return this.map; }).catch((e) => { this.loading = null; throw e; }));
   }
   async go() {
     const k = this.k, b = this.button; let done = null; if (this.busy || !this.free()) return; this.busy = true; b?.setAttribute("aria-busy", "true");
@@ -59,8 +60,9 @@ export class AreaGate {
   /** Zooming the house by f (> 1 is out). True when the way to the map took it, so that the camera stays. */
   out(f, wheel) {
     if (!this.gate.held) {
-      if (this.map?.open) return true; if (!this.there || f <= 1 || !this.farthest() || !this.free()) return false;
-      if (!this.map) { this.load().catch(() => {}); return false; }
+      if (this.map?.open) return true; if (this.there && f > 1 && !this.map && this.farthest(NEAR) && this.free()) this.load().catch(() => {});
+      if (!this.there || f <= 1 || !this.farthest() || !this.free()) return false;
+      if (!this.map) return false;
       this.up = true;
     }
     return this.move(f, wheel);

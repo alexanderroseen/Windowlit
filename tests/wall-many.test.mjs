@@ -123,8 +123,8 @@ test("a slanted wall keeps its slant and its length", () => {
   const P = [[0, 0], [5, 0], [7, 3], [0, 3]], s = { walls: P.map((a, i) => wall("t" + i, a, P[(i + 1) % 4])), rooms: [room("T", P)], openings: [door("x", "t1", 1.8)] };
   const x = good(move(s, ["t1"], [1, 0])), w = W(x, "t1"); assert.deepEqual([w.b[0] - w.a[0], w.b[1] - w.a[1]].map((v) => Math.round(v * 1e4) / 1e4), [2, 3]); assert.deepEqual(R(x, "T").p[1], w.a); assert.equal(O(x, "x").pos, 1.8); good(mirror(s, all(s))); good(move(s, all(s), [0.33, 0.77]));
 });
-test("a measure in feet, or a mirror between two centimetres, comes out in whole centimetres", () => {
-  const x = good(move(HOUSE, ["m"], [0.1524, 0])); assert.deepEqual(W(x, "m").a, [4.15, 0]); assert.deepEqual(R(x, "a").p[1], [4.15, 0]); good(copy(HOUSE, all(HOUSE), [12.192, 0])); good(mirror(HOUSE, all(HOUSE), { at: 5.0033 })); good(mirror(HOUSE, all(HOUSE), { at: 5.005 }));
+test("a measure in feet, or a mirror between two millimetres, comes out on the millimetre", () => {
+  const x = good(move(HOUSE, ["m"], [0.1524, 0])); assert.deepEqual(W(x, "m").a, [4.152, 0]); assert.deepEqual(R(x, "a").p[1], [4.152, 0]); good(copy(HOUSE, all(HOUSE), [12.192, 0])); good(mirror(HOUSE, all(HOUSE), { at: 5.0033 })); good(mirror(HOUSE, all(HOUSE), { at: 5.005 }));
 });
 test("a copy shares nothing with what it was made from", () => {
   const s = { ...LHOUSE, walls: LHOUSE.walls.map((w) => ({ ...w, joints: { step: 0.2 } })) }, x = good(copy(s, all(s), [10, 0])); W(x, x.madeWalls[0]).joints.step = 1; R(x, x.madeRooms[0]).p[0][0] = 9; assert.equal(s.walls[0].joints.step, 0.2); assert.equal(LHOUSE.rooms[0].p[0][0], 0);

@@ -2,7 +2,7 @@
 
 import { DEAD, OPENING, ALARM, NOT_PERSON, amiss, dom, flatOnes, hidden as aside, kindOf, nameLabel, large } from "./entity-names.js";
 export { DEAD, OPENING, ALARM, NOT_PERSON, dom, nameLabel, large };
-import { doubled, notHouse, summed } from "./house-openings.js";
+import { houseDoors, notHouse, summed } from "./house-openings.js";
 import { guestOn, robotState } from "./home-state.js";
 import { sinceTxt } from "./summary.js";
 import { changedAt } from "./restart-time.js";
@@ -29,12 +29,11 @@ export function homeStatus(h, c = {}, now = Date.now()) {
     : !atHome.length ? { level: "info", text: t(h, "Nobody is home"), under: sinceTxt(laterP, now, h) }
     : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · "), people: atHome };
 
-  const hidden = (e) => { const r = (h.entities || {})[e]; return !!r && !!(r.hidden || r.hidden_by); };   // hidden in Home Assistant: not counted, unless it is chosen in the settings
   const other = notHouse(h);   // the car and the freezer have doors too, but they are not the doors of the house
   const by = { lock: [], opening: [], alarm: [], siren: [], cold: [], battery: [] }; for (const e of alla) { const k = kindOf(e, st[e]); if (k) by[k].push(e); }
-  const twin = doubled(h, by.lock);
-  const read = (picked(c.read) || by.lock.filter((e) => !hidden(e) && !other.has(e) && !twin.has(e))).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
-  const opening = (picked(c.openings) || by.opening.filter((e) => !hidden(e) && !other.has(e))).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
+  const doors = houseDoors(h, { indoor: c.indoor });   // hidden in Home Assistant: not counted, unless it is chosen in the settings
+  const read = (picked(c.read) || doors.locks).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
+  const opening = (picked(c.openings) || doors.openings).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => amiss(e, st[e], 0, "lock"));
   const allOpen = opening.filter((e) => amiss(e, st[e], 0, "opening")), twice = picked(c.openings) ? new Set() : summed(h, allOpen), openUp = allOpen.filter((e) => !twice.has(e));
   // Silent sensors: some have just gone silent (wait), some are silenced by an administrator (until they answer), the rest are told about by name.

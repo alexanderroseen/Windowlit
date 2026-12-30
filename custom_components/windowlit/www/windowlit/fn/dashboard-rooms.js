@@ -157,7 +157,7 @@ export function thumb(l, pic) {
 }
 export function headHtml(h, S, lost = 0) {
   const lamps = S.list.filter((l) => l.total), lit = lamps.filter((l) => l.on).length;
-  return `<div><h1>${esc(menuWord(h, "Rooms"))}</h1><p>${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost) })) : lamps.length ? esc(t(h, "Lit in {a} of {b} rooms", { a: lit, b: lamps.length })) : ""}</p></div>${lamps.length ? `<button type="button" class="btn" data-all${lit && !lost ? "" : ' aria-disabled="true"'}>${esc(t(h, "Turn everything off"))}</button>` : ""}`;
+  return `<div><h1>${esc(menuWord(h, "Rooms"))}</h1><p>${lost ? esc(t(h, "No connection. Last known {k}", { k: clock(h, lost) })) : lamps.length ? esc(t(h, "Lit in {a} of {b} rooms", { a: lit, b: lamps.length })) : ""}</p></div>${lamps.length ? `<button type="button" class="btn" data-all${lit && !lost ? "" : ' aria-disabled="true"'}>${esc(t(h, "Turn everything off"))}</button>` : ""}`;
 }
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));

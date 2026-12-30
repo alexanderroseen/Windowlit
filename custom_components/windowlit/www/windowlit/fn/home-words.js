@@ -1,4 +1,4 @@
-/* What a room, a lamp or a machine is called in the languages that are not in the big lists of light-level.js, zigbee-shapes.js and name-words.js: Portuguese, Czech, Slovak,
+/* What a room, a lamp, a machine, the filter of a robot, a doorbell, a parcel or the waste is called in the languages that are not in the big lists of light-level.js, zigbee-shapes.js and name-words.js: Portuguese, Czech, Slovak,
    Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek. A small file for each, names/<code>.json, is fetched only in a home that speaks the language. "Baie" is a
    bathroom in Romania and a bay in France: so the words of one home never change an answer in another.
    In the file: | between words, * any letters, ~ the endings of a noun but not of an adjective made of it, "none" for what only looks like one, "last" when the last word says what it is,
@@ -47,5 +47,27 @@ export function said(part, name) {
     if (kind) { hit = { kind, all }; break; }
   }
   if (seen.size > 3000) seen.clear(); seen.set(id, hit); return hit;
+}
+
+const tests = new WeakMap(), EDGE = { "": ["", ""], end: ["", "$"], all: ["^", "$"] };
+const words = (d, text) => { let raw = String(text ?? "").toLowerCase().normalize("NFC"); for (const [a, b] of Object.entries(d.as || {})) raw = raw.replaceAll(a, b); return plain(raw).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); };
+const testOf = (list, edge) => new RegExp(EDGE[edge][0] + "(?:" + rule(list).source + ")" + EDGE[edge][1]);
+const testsOf = (d) => { let all = tests.get(d); if (!all) tests.set(d, all = {}); return all; };
+const oneSays = (d, part, kind, text, edge) => !!d[part]?.[kind] && (testsOf(d)[part + kind + edge] ||= testOf(d[part][kind], edge)).test(words(d, text));
+let told = new Map(), toldIn = now;
+/** Is one of the words of the home in this text? part and kind: as in the files. edge: "" anywhere, "end" last, "all" nothing else. An id is asked about without its domain. */
+export function says(part, kind, text, edge = "") {
+  if (!now.length) return false; if (toldIn !== now || told.size > 5000) { told = new Map(); toldIn = now; }   // asked about every sensor again and again
+  const id = [part, kind, edge, text].join("|"); let hit = told.get(id); if (hit === undefined) told.set(id, hit = now.some((d) => oneSays(d, part, kind, text, edge))); return hit;
+}
+/** The same for a list that is not in a file. edge: as above. */
+export const wordTest = (list, edge = "") => { let re; return (text) => (re ||= testOf(list, edge)).test(words({}, text)); };
+/** The words of the home for a part, one set for each of its languages: { kind: test }. */
+export const homeTests = (part) => now.filter((d) => d[part]).map((d) => (testsOf(d)["*" + part] ||= Object.fromEntries(Object.keys(d[part]).map((k) => [k, (text) => oneSays(d, part, k, text, "")]))));
+const LAND = { DE: "de", AT: "de", LI: "de", CH: "de fr it", BE: "nl fr", LU: "fr de", NL: "nl", NO: "nb", DK: "da", FI: "fi", FR: "fr", MC: "fr", ES: "es", MX: "es", AR: "es", CL: "es", CO: "es", PE: "es", UY: "es", IT: "it", SM: "it", PL: "pl" };
+/** The languages of a home among those with lists in the code. The country counts only beside English, as in nameCodes(). */
+export function tongues(h) {
+  const c = h?.config, said = [h?.locale?.language, h?.language, c?.language].filter(Boolean).map((l) => String(l).toLowerCase().split(/[-_]/)[0]).map((l) => (l === "no" || l === "nn" ? "nb" : l));
+  return [...new Set([...said, ...(said.every((l) => l === "en") ? (LAND[c?.country] || "").split(" ") : [])])].filter((l) => l && l !== "en");
 }
 withLanguage(loadNames);

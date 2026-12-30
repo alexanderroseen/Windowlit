@@ -5,7 +5,7 @@
 const words = (s) => new Set(s.split(" "));
 /** What planbuild.js reads, by the names in the drawing. */
 const KNOWN = {
-  plan: words("v nameLabel use items north roof roofPitch ridge ceilHeight storeys building trim bodyList wallList room openings underlay regions plot mark deck lines tree height beds yard shell measure kept groundLevel origin"),
+  plan: words("v nameLabel use items north roof roofPitch ridge ceilHeight storeys building trim bodyList wallList room openings underlay regions plot mark deck lines tree height beds yard shell measure kept groundLevel origin _firstView"),   // the last one is no part of the drawing: plot-fit.js
   body: words("id nameLabel type storeys ceilHeight ceilings floor roof open ceiling_from"),
   wall: words("id a b t storey body facade colour side inside glass joints locked"),
   room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors measured written accepted size_from"),
@@ -29,7 +29,8 @@ const LISTS = [["bodyList", "body"], ["wallList", "wall"], ["room", "room"], ["o
 /** True when there is something that the older form of the file has no place for. */
 export const hasKept = (p) => !!p.kept || LISTS.some(([k, kind]) => (p[k] || []).some((x) => strange(x, kind).length));
 /** The names of what is kept without being drawn, each once. */
-export const keptNames = (p) => [...new Set([...Object.keys(p.kept || {}).filter((k) => k !== "meant"),   // what somebody has said is meant, in the list Check the drawing
+const OURS = new Set(["meant", "home", "left", "withoutDevice", "linkEdits"]);
+export const keptNames = (p) => [...new Set([...Object.keys(p.kept || {}).filter((k) => !OURS.has(k)),   // what somebody has answered in the lists of the drawing tool, and where the house stands
   ...LISTS.flatMap(([k, kind]) => (p[k] || []).flatMap((x) => strange(x, kind)))])];
 
 /** One of each, and more of them: whole texts, since they are translated. */

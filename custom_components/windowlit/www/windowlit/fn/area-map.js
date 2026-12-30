@@ -64,6 +64,8 @@ export class AreaMap {
     }
     const e = this.k._frame_el, m = Math.min(1, FINEST / Math.max(1, e.clientWidth, e.clientHeight)); this.sky.width = Math.round(e.clientWidth * m); this.sky.height = Math.round(e.clientHeight * m);
   }
+  /** The clouds are painted before they are needed: the first step out through them would stand still meanwhile. */
+  ready() { if (this.part || !this.veil.hidden) return; this.clouds(); this.sky.width = this.sky.height = 0; }
   drawClouds(p) {
     const { width: w, height: h } = this.sky, g = this.sky.getContext("2d"), M = Math.max(w, h); g.clearRect(0, 0, w, h);
     for (const c of this.way) { const a = cloudAt(c, p), s = a && a.size * M * 0.8; if (!a || a.seen <= 0.01) continue; const x = w / 2 + a.x * M * 0.55, y = h / 2 + a.y * M * 0.55; if (x + s / 2 < 0 || x - s / 2 > w || y + s / 2 < 0 || y - s / 2 > h) continue; g.globalAlpha = a.seen; g.drawImage(this.puffs[c.pic], x - s / 2, y - s / 2, s, s); }
@@ -111,7 +113,7 @@ export class AreaMap {
   }
   /** How far above the middle of the window the home stands: in the middle of what the panel of the rain leaves free. */
   get lift() { return (this.low || 0) / 2; }
-  start() { const s = kmAcross(this.home.y) / SCALE.home; return { ...this.home, y: this.home.y + this.lift / s, s }; }
+  start() { const s = kmAcross(this.home.y) * this.w / SCALE.home; return { ...this.home, y: this.home.y + this.lift / s, s }; }
   look(v) { this.view = hold(v, this.bounds, this.w, this.h); this.draw(); }
   toHome() { this.look(this.start()); this.sharp(); this.canvas.focus({ preventScroll: true }); }
   step(f) { this.look(zoomAt(this.view, f, 0, -this.lift)); this.touched(); }

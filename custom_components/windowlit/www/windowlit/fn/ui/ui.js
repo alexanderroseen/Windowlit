@@ -185,6 +185,8 @@ ${CURVE_CSS}
      Rows of a list look like rows, not like buttons. The rule comes last so that no view has a look of its own. */
   ${X} :is(.sgark,.sgber,.rtdlg,.panel) button:not([role],.sgark-huv *,.x,.sg-knapp.primar,.hu,.sg-knapp.spok,.sgpl-lista *,.sg-brytare,.chip,.txt,.ovpost,.sgfall,.okl li>button,.hrad button,.pph,.sg-ratt *,.info,.rtrund,.fara,.entlista .aktiv):not([aria-pressed=true]){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
   ${X} :is(.sgark,.sgber,.rtdlg,.panel) :is(button[aria-pressed=true],.sg-segval>[aria-checked=true],.rtlagen>[aria-selected=true]){background:var(--sg-aktiv);color:var(--sg-aktiv-text);border:1px solid var(--sg-aktiv);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
+  ${X} .rtdlg.rtdlg button[aria-pressed=true]{background:var(--sg-yta-rad);color:var(--sg-text);border:2px solid var(--sg-aktiv)}   /* the drawing tool, as in Furnish: what is on has a frame, where you are a line, and only Save is filled */
+  ${X} .rtdlg.rtdlg .rtlagen>[aria-selected=true]{background:none;color:var(--sg-text);border-color:transparent;border-radius:0;box-shadow:inset 0 -3px 0 var(--sg-aktiv);text-decoration:none}
   ${X} :is(.sgark,.sgber,.rtdlg,.panel) .chip:not([aria-pressed=true]):not(.chips.rum *,.sgsok-plats *){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
   /* Buttons that lie on the picture are the same normal button. */
   ${X} :is(.sg-bildknapp,.sgtck,.sgkmp)[aria-expanded=true]{border-color:var(--sg-aktiv)}
@@ -205,7 +207,7 @@ ${CURVE_CSS}
   :host .vagg .vd{color:#ddd5c8}
   :host .vagg .vt{font-weight:500}
   :host .vilo .vk:focus-visible{outline:3px solid white;outline-offset:-6px;box-shadow:inset 0 0 0 9px #0f0d0b}
-  @media(max-width:860px){
+  @media(max-width:860px) and (orientation:portrait),(max-width:600px){
     :host .rtdlg #rtp-rita>.rtfot{position:static}
     :host .rtdlg .rtpan>.rtrita{grid-template-columns:minmax(0,1fr)}
     :host .rtdlg .rtyta{min-width:0}

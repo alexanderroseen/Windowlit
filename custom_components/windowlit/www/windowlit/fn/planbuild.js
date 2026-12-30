@@ -36,6 +36,7 @@ export function wallEnds(w, plan, holes) {
   return [-past(w.a, -1), L + past(w.b, 1)];
 }
 
+import { homePoint } from "./house-place.js";
 export const PLAN_KEY = "sg_planritning";
 export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/underlag_[A-Za-z0-9_-]{1,60}\.jpg$/;
 export const LIMIT = { bodyList: 12, storeys: 4, wallList: 400, room: 100, corner: 64, coord: 200, nameLabel: 60, openings: 300 };
@@ -47,7 +48,7 @@ export const DRAWN_CENTRE = [10.4, -0.6];
 
 const number = (v, min, max, std) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : std; };
 const pkt = p => Array.isArray(p) && p.length === 2 && p.every(x => Number.isFinite(Number(x))) && p.every(x => abs(Number(x)) <= LIMIT.coord)
-  ? [round(Number(p[0]) * 100) / 100, round(Number(p[1]) * 100) / 100] : null;
+  ? [round(Number(p[0]) * 1000) / 1000, round(Number(p[1]) * 1000) / 1000] : null;   // half a wall of 15 cm is 7.5 cm: to the millimetre in the file, and the house is built in whole centimetres
 const ident = v => (typeof v === "string" && /^[\w-]{1,40}$/.test(v) ? v : null);
 const entId = v => (typeof v === "string" && /^[a-z_]+\.[\w]{1,80}$/.test(v) ? v : null);
 const text = v => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "").trim().slice(0, LIMIT.nameLabel);
@@ -130,7 +131,7 @@ export function normPlan(v) {
   p.nameLabel = text(v.nameLabel);
   p.use = v.use === true;
   if (v.items && typeof v.items === "object" && !Array.isArray(v.items)) p.items = v.items;
-  const kept = keptOf(v); if (kept) p.kept = kept;
+  const kept = keptOf(v); if (kept) p.kept = kept; if (v._firstView === "rooms") p._firstView = "rooms";   // the home was new when it was drawn: plot-fit.js
   if (v.groundLevel != null && v.groundLevel !== "" && Number.isFinite(Number(v.groundLevel))) p.groundLevel = round(number(v.groundLevel, GROUND.low, 0, GROUND.usual) * 100) / 100;
   if (Array.isArray(v.origin) && v.origin.length === 2 && v.origin.every((q) => Number.isFinite(q) && Math.abs(q) <= LIMIT.coord * 2)) p.origin = [...v.origin];   // a drawing out of a house file keeps the place it has there
   p.north = ((number(v.north, -720, 720, 0) % 360) + 360) % 360;
@@ -192,8 +193,9 @@ export function normPlan(v) {
     if (width > L - 2 * EDGE) continue;
     const th = ceilingOf(iBody(w), w.storey), height = number(o.height, 0.3, th - 0.05, min(s.height, th - 0.05));
     const sill = doorLik(type) ? 0 : number(o.sill, 0, th - 0.05 - height, min(s.sill, th - 0.05 - height));
-    const r2 = x => round(x * 100) / 100, r3 = x => round(x * 1000) / 1000;   // the middle of an opening to the millimetre, so that its edge can be at a whole centimetre
-    p.openings.push({ id: newItemId(o.id, "o"), wall: w.id, type, pos: r3(number(o.pos, width / 2 + EDGE, L - width / 2 - EDGE, L / 2)), width: r2(width), height: r2(height), sill: r2(sill),
+    const r2 = x => round(x * 100) / 100, r3 = x => round(x * 1000) / 1000,   // the middle of an opening to the millimetre, so that its edge can be at a whole centimetre
+      said = (x, asked) => (type !== "free" && x === Number(asked) ? r3(x) : r2(x));   // what was written is kept to the millimetre. What was made to fit, and a shape with corners, is in whole centimetres
+    p.openings.push({ id: newItemId(o.id, "o"), wall: w.id, type, pos: r3(number(o.pos, width / 2 + EDGE, L - width / 2 - EDGE, L / 2)), width: said(width, o.width), height: said(height, o.height), sill: said(sill, o.sill),
       hingeSide: o.hingeSide === "peak" || o.hingeSide === "side" ? o.hingeSide : s.hingeSide, out: Number(o.out) === -1 ? -1 : 1, ent: entId(o.ent) });
     const fresh = p.openings[p.openings.length - 1], sp = type === "windowPane" || type === "glazing" ? muntinsOf(o.muntins, s.muntins) : null;
     if (sp) fresh.muntins = sp;
@@ -223,7 +225,7 @@ export function normPlan(v) {
     p.underlay.push({ storey: vn, media: u.media, b, h, x: number(u.x, -LIMIT.coord, LIMIT.coord, 0), z: number(u.z, -LIMIT.coord, LIMIT.coord, 0),
       mpp: number(u.mpp, 1e-4, 1, 0.01), rotation: round(rotation * 10) / 10, op: round(number(u.op, 0.1, 1, 0.5) * 100) / 100, isVisible: u.isVisible !== false, ...(Array.isArray(u.measures) && u.measures.length ? { measures: u.measures.slice(0, 8) } : {}) });   // read by picture-scale.js
   }
-  for (const u of p.underlay) { const t = Number(v.underlay.find((x) => x && x.media === u.media && (x.storey === -1 ? -1 : storey(x.storey)) === u.storey)?.thick); if (t >= 0.05 && t <= 1) u.thick = t; }   // how thick the walls in the picture are: drawer-exact.js
+  for (const u of p.underlay) { const t = Number(v.underlay.find((x) => x && x.media === u.media && (x.storey === -1 ? -1 : storey(x.storey)) === u.storey)?.thick); if (t >= 0.05 && t <= 1) { u.thick = t; if (v.underlay.some((x) => x && x.media === u.media && x.asPicture === true)) u.asPicture = true; } }   // how thick the walls in the picture are: drawer-exact.js
   if (v.regions && typeof v.regions === "object" && !Array.isArray(v.regions)) {
     p.regions = {};
     for (const [k, x] of Object.entries(v.regions)) if (ident(k) && ident(x)) p.regions[k] = x;
@@ -387,7 +389,7 @@ export async function buildHouseEverything(planIn, opt = {}) {
   if (hasEdges(plan) && !plan.shell && !isApartment(plan)) (await import("./edge-build.js")).buildEdges(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
-  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads, placed: !!plan.origin });
+  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { at: d.surroundings.geo.at, lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads, placed: !!plan.origin });
   return d;
 }
 
@@ -615,7 +617,7 @@ function buildNormalized(plan, opt) {
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
     clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
     tv: [], music: [], zigbee, network: { start: {} },
-    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: told(opt.lat) ?? 59.33, lon: told(opt.lon) ?? 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool" } },
+    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: told(opt.lat) ?? 59.33, lon: told(opt.lon) ?? 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool", ...(!plan.origin || plan.kept?.home ? { at: homePoint(plan) } : {}) } },
   };
   if (plan.bodyList[0].ceilings) { const k = plan.bodyList[0]; out.storeyLevels = Array.from({ length: k.storeys + 1 }, (_, s) => r3(k.floor + riseOf(k, s))); }   // the floors of the house, and where the next one would lie
   if (plan.shell) dress(out, plan, { dx, dz });

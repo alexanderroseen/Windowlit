@@ -12,6 +12,7 @@ import { nameLabel } from "./home-status.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t, byName } from "./lang.js";
+import { homeTests, tongues, wordTest } from "./home-words.js";
 
 const DAY = 864e5, MONTH = 30 * DAY, LONG = 14 * DAY, ASK_MOST = 40;
 const LOW_PART = 10, LOW_HOURS = 10, LOW_DAYS = 7;   // a filter or a brush is told when this much is left: per cent, hours of use, days
@@ -51,11 +52,38 @@ export function byDevice(h) {
 // Filters and brushes. The registry's own key is the same in every language; the entity's name is what is left when there is none.
 const LEFT = /left|remaining|life|kvar|återst|aterst|verbleib|restzeit|restlauf/i, USED = /used|usage|använd|anvand|total|since|sedan|reset|status/i;
 const PARTS = [["filter", /filter/i, "Clean or replace the filter"], ["brush", /brush|borst|bürste|burste/i, "Clean or replace the brush"], ["mop", /(^|[^a-z])(mop|mopp)/i, "Wash or replace the mop"], ["bag", /dust_?bag|dammpåse|dammpase/i, "Replace the dust bag"], ["sensor", /sensor_(dirty|time)|(dirty|clean)_sensor|sensors?_(left|remaining|kvar)/i, "Wipe the sensors clean"]];
+/* The same in the languages of the home, for an entity without a key of its own: * is any letters. The words of one language are never asked in a home that speaks another. Nine more are in names/<code>.json.
+   The time that is used and the filter of a pool, an air purifier or a coffee machine are not told: what is not known for sure is left out. Nobody with these languages as a mother tongue has read the words. */
+const MACHINE = "pool*|spa|whirlpool*|jacuzzi|piscin*|basen(?:u|ow*)?|zwembad*|svomme*|basseng*|uima*|*aquari*|*akvari*|*akvaario*|acuario*|acquario*|*kaff*|*koffie*|cafe*|caff*|*kahvi*|kaw[aey]|ekspres*|espresso*|cafetera*|coffee*|*luftrein*|*luftrens*|*luchtrein*|*ilmanpuhd*|purif*|oczyszcz*|depurator*|*zahnb*|tandenb*|tandbor*|tannbor*|hammas*|*dents?|*dient*|dental|spazzolin*|denti|zeb*|szczoteczk*|*batter*|*akku*|bater*|pilas?|accu|akumul*|dunstabzug*|afzuigkap*|emhaette*|ventilator*|liesituulet*|hotte|campana|cappa|okap*";
+const WORDS = {
+  de: { filter: "*filter|*filters", brush: "*b(?:u|ue)rste*", mop: "*mopp?|*moppe?s|wischtuch*|wischpad*|wischwalze*", bag: "staubbeutel*|staubsaugerbeutel*", sensor: "sensorreinigung|sensoren", left: "*verbleib*|*restzeit*|*restlauf*|*(?:ue|u)brig*|restlich*|*lebensdauer|rest", used: "*benutz*|*genutz*|*verwend*|*betriebs*|verbraucht*|gesamt*|*zuruck*|reset*|seit|status|verstrichen*|letzte*" },
+  nl: { filter: "*filters?", brush: "*borstels?", mop: "dweil*|mop|moppen|mopdoek*", bag: "stofzak*|stofzuigerzak*", sensor: "sensorreiniging|sensoren", left: "resterend*|overgebleven|restant|resttijd|levensduur", used: "gebruikt*|gebruiks*|verbruikt*|totaal|totale|sinds|reset*|status|verstreken|laatste" },
+  nb: { filter: "*filter|*filteret", brush: "*borster?|*borsten", mop: "mopp*|mop", bag: "stovpose*|stovsugerpose*", sensor: "sensorrengjoring|sensorene", left: "gjenst(?:ae|a)ende|gjenv(?:ae|a)rende|igjen|resterende|levetid|rest", used: "brukt*|bruks*|forbrukt*|total*|siden|siste|status|nullstill*|tilbakestill*|reset*" },
+  da: { filter: "*filter|*filteret|*filtre", brush: "*borster?|*borsten", mop: "moppe*|mop", bag: "stovpose*|stovsugerpose*", sensor: "sensorrengoring|sensorerne", left: "resterende|tilbagev(?:ae|a)rende|tilbage|levetid|rest", used: "brugt*|brugs*|forbrugt*|total*|samlet|siden|sidste|status|nulstil*|reset*" },
+  fi: { filter: "*suodat(?:in|timen|inta|timet)", brush: "*harja(?:n|t|a)?", mop: "mop(?:in|it|pi|pia)", bag: "polypuss*", sensor: "(?:anturi(?:en|t)|sensor(?:ien|it)) puhdist*|anturit|anturien", left: "jaljella*|kayttoika*|elinika*", used: "kaytetty*|kayttoaika|kayttotun*|yhteensa|viimei*|tila|nolla*" },
+  fr: { filter: "filtres?", brush: "brosses?", mop: "serpill*|mop|lingettes?", bag: "sacs? (?:a |d )?(?:poussieres?|aspirateur)", sensor: "capteurs|nettoyage (?:des? |du )?capteurs?", left: "restant*|reste|vie", used: "utilis*|ecoul*|depuis|total*|derni*|statut|etat|reinit*" },
+  es: { filter: "filtros?", brush: "cepillos?", mop: "mopas?|fregonas?|trapeador*", bag: "bolsas? (?:de |del |para )?(?:polvo|aspirador*)", sensor: "sensores|limpieza (?:de |del )?(?:los )?sensor*", left: "restantes?|restan?|quedan?|vida", used: "usad*|uso|utiliz*|transcurr*|desde|total*|ultim*|estado|restablec*|reinici*|reset*" },
+  it: { filter: "filtr[oi]", brush: "spazzol[ae]", mop: "pann[oi]|mop|mocio", bag: "sacchett[oi] (?:della |per (?:la )?|raccogli |di )?(?:polver*|aspirapolver*)", sensor: "sensori|pulizia (?:dei |del )?sensor*", left: "rimanent[ei]|rimast*|residu[oaei]|restant[ei]|vita", used: "usat*|utilizz*|uso|trascors*|total*|ultim*|stato|reimpost*|ripristin*|reset*|azzer*" },
+  pl: { filter: "filtr(?:a|u|y|ow)?", brush: "szczot(?:ka|ki|ke|ek)", mop: "mop(?:a|y|ow)?|sciereczk*", bag: "wor(?:ek|ka|ki|kow) (?:na |do )?(?:kurz*|pyl*|odkurz*)", sensor: "czujnikow|czyszczeni[ea] czujnik*", left: "pozostal*|zostalo|zywotnosc*", used: "uzyt*|uzyc*|zuzyt*|zuzyci*|przepracow*|calkowit*|lacz*|od|ostatni*|status|stan|reset*|zresetuj*" },
+};
+const ready = {}, READ = Object.fromEntries(Object.entries(WORDS).map(([l, w]) => [l, () => (ready[l] ||= { ...Object.fromEntries(Object.entries(w).map(([k, list]) => [k, wordTest(list)])), none: wordTest(MACHINE) })]));
+const AIR = /^(fan|climate|humidifier|water_heater)\./;   // an air purifier, whatever it is called
+const LITTLE = wordTest("robot*|zeit|dauer|tijd|tid|aika|temps|duree|tiempo|tempo|czas|d[aeiou]|d[aeo]s|du|d|del|la|le|les|el|los|il|v");
+function partAtHome(h, e, yes) {
+  const id = e.split(".")[1], dev = (h.devices || {})[reg(h, e).device_id] || {}, name = dev.name_by_user || dev.name || "";
+  for (const w of [...tongues(h).filter((l) => READ[l]).map((l) => READ[l]()), ...homeTests("care")]) {
+    const P = PARTS.find(([k]) => w[k](id)); if (!P || w.none(id) || (name && w.none(name)) || !(yes || w.left(id)) || w.used(id)) continue;
+    return { what: P[2], same: id.split("_").filter((x) => !w.left(x) && !LITTLE(x)).sort().join("_") };   // "brush left" and "brush time left" are one brush
+  }
+  return null;
+}
+const GERMAN = /verbleib|restzeit|restlauf/i;   // in LEFT since before: in a German home the German rules go first, so that the filter of a pool is left out
 const TIME = { d: 24, h: 1, min: 1 / 60, s: 1 / 3600 };
-function partOf(h, e) {
+function partOf(h, e, all = []) {
   const k = dom(e), unit = at(h, e).unit_of_measurement; if (k === "binary_sensor" ? cls(h, e) !== "problem" : k !== "sensor" || !(unit === "%" || TIME[unit])) return null;   // the quick questions first: most entities are no such thing
-  const key = [reg(h, e).translation_key || "", e.split(".")[1]].join(" "), P = PARTS.find((x) => x[1].test(key)); if (!P) return null;
-  if (k === "binary_sensor") return { entity: e, what: P[2] }; if (!LEFT.test(key) || USED.test(key)) return null;
+  const key = [reg(h, e).translation_key || "", e.split(".")[1]].join(" "), P = PARTS.find((x) => x[1].test(key)), other = () => (reg(h, e).translation_key || all.some((x) => AIR.test(x)) ? null : partAtHome(h, e, k === "binary_sensor"));
+  if (!P) { const o = other(); return o && (k === "binary_sensor" ? { entity: e, what: o.what } : { entity: e, what: o.what, unit, same: o.same }); }
+  if (k === "binary_sensor") return { entity: e, what: P[2] }; if (USED.test(key)) return null; if (!LEFT.test(key) || (GERMAN.test(key) && !reg(h, e).translation_key && tongues(h).includes("de"))) { const o = other(); return o && { entity: e, what: o.what, unit, same: o.same }; }
   return { entity: e, what: P[2], unit, same: key.split(" ").pop().replace(/_?(time|life|level|hours|tid|livslängd|percent(age)?)(?=_|$)/g, "") };   // "brush left" and "brush time left" are one brush
 }
 function partNow(h, p) {
@@ -83,7 +111,7 @@ export function careThings(h, c = {}) {
     if (!guards.length && (onlyPlays(h, all) || all.some((e) => isPhone(h, e, d.name)))) continue;
     // A robot goes home and charges itself, and a car is not a thing one changes the battery of.
     const charges = all.some((e) => /^(vacuum|lawn_mower|device_tracker)$/.test(dom(e)) || other.has(e) && dom(e) === "lock"), batteries = all.filter((e) => isBattery(h, e)), parts = new Map();
-    for (const e of all) { const p = partOf(h, e); if (p) { const k = p.same || e, old = parts.get(k); if (!old || (old.unit !== "%" && p.unit === "%")) parts.set(k, p); } }
+    for (const e of all) { const p = partOf(h, e, all); if (p) { const k = p.same || e, old = parts.get(k); if (!old || (old.unit !== "%" && p.unit === "%")) parts.set(k, p); } }
     out.push({ ...d, all, ask: null, of: shared, guards, entity: guards[0] || batteries[0] || all.find((e) => !reg(h, e).entity_category && !NEVER.test(dom(e))) || all.find((e) => !reg(h, e).entity_category) || all[0], marks: marks(D), from: new Set(all.map((e) => reg(h, e).platform).filter(Boolean)), name: d.name || nameLabel(h, all[0]), room: area(D.area_id) || area((all.map((e) => reg(h, e)).find((r) => r.area_id) || {}).area_id),
       robot: charges, batteries: charges ? [] : batteries, powered: batteries.length > 0 && !charges, charge: all.some((e) => cls(h, e) === "battery_charging"), type: batteryType(h, all), parts: [...parts.values()], read: [...guards, ...batteries, ...[...parts.values()].map((p) => p.entity)] });
   }
@@ -175,11 +203,11 @@ export const keep = (rows, order) => { const i = (r) => { const n = order.indexO
 export function careHtml(h, n, lost = 0, now = Date.now(), order = {}, unfolded = false) {
   const off = lost ? ' aria-disabled="true"' : "", k = clock(h, lost || now, now), dot = (l) => l.filter(Boolean).map(esc).join(" · ");
   const row = (r, ik) => `<li><button type="button" class="r${r.guard ? " guard" : ""}" data-c="${esc(r.id)}" data-e="${esc(r.entity)}"${off}>${icon(ik)}<span class="who"><b>${esc(r.name)}</b> ${r.room ? `<small>${esc(r.room)}</small>` : ""}</span> <span class="do">${r.what ? `<span>${esc(r.what)}</span> ` : ""}<small>${dot([r.facts, r.when, r.type && t(h, "Battery: {a}", { a: r.type }).replace(/ /g, "\u00a0")])}</small></span>${icon("pil-h", { cls: "go" })}</button></li>`;
-  const told = lost ? t(h, "No connection since {k}", { k }) : n.wait ? t(h, "Home Assistant is starting") : n.count ? `${t(h, "{n} to do", { n: n.count })} · ${t(h, "Checked {k}", { k })}` : "";
+  const told = lost ? t(h, "No connection. Last known {k}", { k }) : n.wait ? t(h, "Home Assistant is starting") : n.count ? `${t(h, "{n} to do", { n: n.count })} · ${t(h, "Checked {k}", { k })}` : "";
   const long = n.wait || !n.long.length ? "" : `<section><h2 class="fold"><button type="button" data-long aria-expanded="${unfolded}">${icon("pil-h")}${esc(t(h, "Gone for a long time"))} <span>${n.long.length}</span></button></h2>${unfolded ? `<p class="note">${esc(t(h, "Silent for more than two weeks, or nobody knows since when. What you no longer have can be removed in Home Assistant."))}</p><ul class="card">${keep(n.long, order.long || []).map((r) => row({ ...r, what: "" }, "noSignal")).join("")}</ul>` : ""}</section>`;
   const names = n.unknown.slice(0, 3).map((r) => r.name).join(", ") + (n.unknown.length > 3 ? " …" : "");
   return `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-care">${esc(t(h, "Care"))}</h1><p role="status">${esc(told)}</p></div>${PARTS_OF.filter(([id]) => n[id].length).map(([id, ik, title]) => `<section><h2>${esc(t(h, title))} <span>${n[id].length}</span></h2><ul class="card">${keep(n[id], order[id] || []).map((r) => row(r, ik)).join("")}</ul></section>`).join("")}${n.count || n.wait ? ""
-    : `<div class="card fine">${icon("trestle")}<p><b>${esc(t(h, "Nothing needs doing"))}</b><br><small>${esc(t(h, "Everything checked {k}", { k }))}</small></p></div>`}${long}${n.unknown.length ? `<p class="note">${esc(t(h, "Has not said how much battery is left: {a}", { a: names }))}</p>` : ""}`;
+    : `<div class="card${lost ? "" : " fine"}">${icon(lost ? "info" : "trestle")}<p><b>${esc(t(h, "Nothing needs doing"))}</b><br><small>${esc(t(h, "Everything checked {k}", { k }))}</small></p></div>`}${long}${n.unknown.length ? `<p class="note">${esc(t(h, "Has not said how much battery is left: {a}", { a: names }))}</p>` : ""}`;
 }
 
 /** The view itself, inside More. The card closes it with Back, as it closes a list. */

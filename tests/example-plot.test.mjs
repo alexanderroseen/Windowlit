@@ -101,7 +101,7 @@ test('the house drawer takes the file as it is, and saves the same plot again', 
 });
 
 test('the neighbourhood has the form of a fetched one, but says it is made up: no date of a fetch, no address, a place at sea', () => {
-  const n = villa.neighbourhood; assert.equal(n.v, 1); assert.equal(n.fetched, undefined); assert.match(n.source, /made up/i); assert.deepEqual(n.at, [58.6, 20.5]);
+  const n = villa.neighbourhood; assert.equal(n.v, 1); assert.equal(n.fetched, undefined); assert.match(n.source, /made up/i); assert.deepEqual(n.at, [58.60000539, 20.50017932]);
   for (const b of n.buildings) { assert.deepEqual(Object.keys(b).sort(), ['id', 'p', 'type']); assert.deepEqual(b.p[0], b.p.at(-1)); assert.ok(b.p.length >= 5); }
   assert.deepEqual(n.roads.map((r) => r.name), ['Example Street']);
 });

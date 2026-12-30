@@ -63,7 +63,7 @@ export const WHAT = {
     const suggested = roomChoices(room, TYPES).filter(id => !used.includes(id));
     return `<div class="fmwhat"><input type="search" class="fmfind" data-f="typesearch" value="${esc(this.what.text)}" placeholder="Search objects" aria-label="Search objects" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <p role="status" class="fmstat" hidden></p><div class="fmhits" hidden></div>
-      <div class="fmall">${used.length ? `<fieldset><legend>Used last</legend><div class="fmtyp">${used.map(thing).join("")}</div></fieldset>` : ""}${suggested.length ? `<fieldset><legend>${esc(say("Suggestions for this room"))}</legend><div class="fmtyp">${suggested.map(thing).join("")}</div></fieldset>` : ""}${custom.length ? fold("mine", "My catalogue", custom.length) : ""}${list.map(([name, shelves]) => fold(slug(name), name, shelves.reduce((n, [, l]) => n + l.length, 0))).join("")}</div></div>`;
+      <div class="fmall">${used.length ? `<fieldset><legend>Used last</legend><div class="fmtyp">${used.map(thing).join("")}</div></fieldset>` : ""}${suggested.length ? `<fieldset><legend>${esc(`${say("Suggestions for this room")}: ${say(room.nameLabel)}`)}</legend><div class="fmtyp">${suggested.map(thing).join("")}</div></fieldset>` : ""}${custom.length ? fold("mine", "My catalogue", custom.length) : ""}${list.map(([name, shelves]) => fold(slug(name), name, shelves.reduce((n, [, l]) => n + l.length, 0))).join("")}</div></div>`;
   },
   /** What lies behind one button: the shelves of a group, or the things when there is only one shelf. */
   shelfHtml(v) {

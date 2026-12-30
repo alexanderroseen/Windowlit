@@ -63,7 +63,7 @@ export function gpsPlace(hass, id, d, now = Date.now()) {
   const t = Date.parse(st.last_updated || st.last_changed || "") || null; if (t && now - t > GPS_OLD_MS) return { why: "old", t };
   const ref = houseDegrees(hass, d); if (!ref) return { why: "home", t };
   const [x, z] = toXZ(lat, lon, ref), P = plotOf(d), accuracy = num(a.gps_accuracy) || null;
-  const m = P ? (inRing(P, x, z) ? 0 : fromRing(P, x, z)) : Math.max(0, Math.hypot(x, z) - 30);
+  const m = P ? (inRing(P, x, z) ? 0 : fromRing(P, x, z)) : Math.max(0, Math.hypot(x - (ref.at?.[0] || 0), z - (ref.at?.[1] || 0)) - 30);
   return { x, z, accuracy, m, t, rough: accuracy > ROUGH_M };
 }
 

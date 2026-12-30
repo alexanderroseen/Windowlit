@@ -49,6 +49,7 @@ test('the preview has the window whole, and no wall in front of its upper half',
   Object.assign(t, r3, { storey: 1, r3on: true, _mat: { doors: await fn('drawer-doors'), surf: await fn('drawer-surfaces'), edges: { preview() {} } }, r3Button() {}, r3Option: () => ({ roof: false, plot: false }), selected: { type: null }, r3: { group, mat, middle: new THREE.Vector3(), frame: 1, cv: { closest: () => ({ querySelector: () => null }), parentElement: { querySelector: () => null }, setAttribute() {} } } }); t.r3Build(); group.updateMatrixWorld(true);
   const at = (x, y) => group.children.filter((c) => { const b = new THREE.Box3().setFromObject(c); return b.min.x < x && b.max.x > x && b.min.y < y && b.max.y > y && b.max.z < 0.5; }); assert.equal(at(6, 3.6).length, 0, 'the glass downstairs is only drawn on the floor one draws on'); assert.ok(at(6, 4.6).length > 0); assert.ok(at(4.5, 3.6).length > 0);
   t.storey = 0; t.selected = { type: null }; t.r3Build(); group.updateMatrixWorld(true); assert.ok(at(6, 3.6).length > 0, 'drawn on its own floor it is as high as it is');
+  const none = group.children.length; for (const [type, id, more] of [['wall', 'n0', 0], ['opening', 'w', 8]]) { t.selected = { type, id }; t.r3Build(); assert.equal(group.children.length, none + more, `the house is whole with a ${type} chosen, and an opening has its frame`); }
 });
 
 // ---------- the finished house in the card ----------

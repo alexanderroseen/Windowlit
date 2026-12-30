@@ -93,17 +93,19 @@ export function roomPoints(poly) {
 export function clipOf(poly) {
   const p = roomPoints(poly); return p.length < 3 ? "" : `clip-path:polygon(${p.map((q) => `${+(q[0] * 100).toFixed(2)}% ${+(q[1] * 100).toFixed(2)}%`).join(",")})`;
 }
-/** The light of the room's lit lamps as a mask over the picture where every lamp is lit. r: the room as it lies in the picture. The picture itself is shown with the strength of the strongest lamp. */
-export function maskCss(h, r, fa, url, daylight = false) {
+/** parts: a list that gets the same light for a canvas (quick-mask-join.js): { round: [x, y, wide, high], strong }, { svg } or { flat }, and { clip } with the outline of the room. It stays empty when the whole room is lit, except by day, where the floor cuts the light: then it is all of the floor.
+ *  The light of the room's lit lamps as a mask over the picture where every lamp is lit. r: the room as it lies in the picture. The picture itself is shown with the strength of the strongest lamp. */
+export function maskCss(h, r, fa, url, daylight = false, parts = null) {
   const clip = clipOf(r.area) || clipOf(r.poly);
   const boundary = clip ? ";" + clip : "";
   // A complete evening layer already has the saved wall mask. Daylight and
   // partial pools use the floor outline, including recesses in open rooms.
-  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}` + (daylight ? boundary : "");
+  const outline = { clip: roomPoints(clipOf(r.area) ? r.area : r.poly) };
+  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}` + (daylight ? boundary : ""), full = () => { if (daylight && clip) parts?.push({ flat: 1 }, outline); return whole; };
   const spot = (l) => l.xy.join() + (l.line ? JSON.stringify(l.line) : ""), spots = new Map();   // a strip round a room has its middle where the ceiling lamp hangs
-  for (const e of lit) { const at = lampsAt(h, e, placed), pct = pctOf(h.states[e]); if (!at.length) return whole; for (const l of at) { const k = spot(l); if (!(spots.get(k)?.pct >= pct)) spots.set(k, { xy: l.xy, line: l.line, legs: legsOf(l, fa), pct }); } }
+  for (const e of lit) { const at = lampsAt(h, e, placed), pct = pctOf(h.states[e]); if (!at.length) return full(); for (const l of at) { const k = spot(l); if (!(spots.get(k)?.pct >= pct)) spots.set(k, { xy: l.xy, line: l.line, legs: legsOf(l, fa), pct }); } }
   const L = [...spots.values()], top = Math.max(...L.map((l) => l.pct)), low = Math.min(...L.map((l) => l.pct)), all = lit.length >= r.lights.length;
-  if (!L.length || (all && top - low < SAME_PCT)) return whole;
+  if (!L.length || (all && top - low < SAME_PCT)) return full();
   const b = r.box || [0, 0, 0.5, 0.5], size = Math.max(b[2] - b[0], (b[3] - b[1]) / fa), dark = r.lights.filter((e) => !lit.includes(e)).flatMap((e) => lampsAt(h, e, placed)).filter((l) => !spots.has(spot(l))).flatMap((l) => legsOf(l, fa));
   // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off or weaker, or that one's light would show as well
   // At the next weaker lamp leave about 10% of the peak. With a linear
@@ -114,7 +116,8 @@ export function maskCss(h, r, fa, url, daylight = false) {
     return Math.max(0.001, Math.min(most * size, nearest / 0.925));
   };
   const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : 0;   // all lit: the whole room as the weakest one, and the stronger ones on top of that
-  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) return alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.35) })), strong, fa); const R = reach(l, l.legs[0], 0.41); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) { const css = alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.35) })), strong, fa); parts?.push({ svg: css.slice(5, -2) }); return css; } const R = reach(l, l.legs[0], 0.41); parts?.push({ round: [...l.xy, R, R * fa], strong }); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  if (floor) parts?.push({ flat: floor }); if (clip) parts?.push(outline);
   if (floor) g.push(`linear-gradient(rgba(0,0,0,${floor.toFixed(2)}),rgba(0,0,0,${floor.toFixed(2)}))`);
   const img = [m, ...g].join(","), n = g.length;
   return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}${boundary}`;
@@ -123,6 +126,7 @@ export function maskCss(h, r, fa, url, daylight = false) {
 /** Has a lit lamp of the room a dot in the picture? Then that says that the room is lit. */
 export const hasLitDot = (h, r) => r.lights.filter((e) => isOn(h.states[e])).some((e) => lampsAt(h, e, (r.lamps || []).filter((l) => l && isAt(l.xy))).length > 0);
 
+const RIM = 40;   // round the picture, for a line at its edge. A browser may unpack all of a mask: three times the picture each way was 235 MB on a phone
 const SIDE = 1000, onSide = (v) => Math.round(v * SIDE * 10) / 10;
 /** A line round the lit rooms, amber with a dark one outside it, so that a weak light is told from none without the colour and on any floor. One layer for the whole picture. Two lit rooms on one
  *  open floor get one line round both: what falls inside a lit room is taken away. spots: lit lamps that have no dot and no room, as points. All of it as it lies in the picture.
@@ -131,7 +135,7 @@ export function litEdge(rooms, spots = []) {
   const d = rooms.filter((r) => r.turnedOn).map((r) => String(r.area || r.poly || "").trim().split(/\s+/)).filter((p) => p.length > 2).map((p) => `M${p.map((q) => q.split(",").map(onSide).join(" ")).join("L")}Z`).join(""), s = spots.map((q) => `M${onSide(q[0])} ${onSide(q[1])}h0`).join("");
   if (!d && !s) return "";
   const line = (p, dark, light) => `<path d='${p}' stroke='#14161a' stroke-width='${dark}'/><path d='${p}' stroke='#ffc23d' stroke-width='${light}'/>`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${SIDE} ${SIDE}' preserveAspectRatio='none' fill='none' stroke-linejoin='round' stroke-linecap='round'><style>path{vector-effect:non-scaling-stroke}</style>${d ? `<mask id='m' maskUnits='userSpaceOnUse' x='-${SIDE}' y='-${SIDE}' width='${3 * SIDE}' height='${3 * SIDE}'><path d='M-${SIDE} -${SIDE}H${2 * SIDE}V${2 * SIDE}H-${SIDE}Z' fill='#fff'/><path d='${d}' fill='#000'/></mask><g mask='url(#m)'>${line(d, 7, 4)}</g>` : ""}${s ? line(s, 11, 7) : ""}</svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${SIDE} ${SIDE}' preserveAspectRatio='none' fill='none' stroke-linejoin='round' stroke-linecap='round'><style>path{vector-effect:non-scaling-stroke}</style>${d ? `<mask id='m' maskUnits='userSpaceOnUse' x='-${RIM}' y='-${RIM}' width='${SIDE + 2 * RIM}' height='${SIDE + 2 * RIM}'><path d='M-${RIM} -${RIM}H${SIDE + RIM}V${SIDE + RIM}H-${RIM}Z' fill='#fff'/><path d='${d}' fill='#000'/></mask><g mask='url(#m)'>${line(d, 7, 4)}</g>` : ""}${s ? line(s, 11, 7) : ""}</svg>`;
   return `<i class="lj edge" style="background:url(&quot;data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}&quot;) 0 0/100% 100% no-repeat"></i>`;
 }
 

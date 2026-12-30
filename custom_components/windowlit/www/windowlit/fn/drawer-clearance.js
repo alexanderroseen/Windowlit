@@ -16,7 +16,7 @@ export function drawingItems(plan, layer, data, draft) {
   });
 }
 
-const name = f => f.m ? f.nameLabel || f.name || say("the furniture") : say("the wall");
+const name = f => f.m ? say(f.nameLabel || f.name || "the furniture") : say("the wall");
 /** One door is one advice, with everything its leaf hits. */
 export function byDoor(hits) {
   const out = [];
@@ -30,7 +30,7 @@ export function byDoor(hits) {
 export function advice(h) {
   const n = Math.round(h.width * 100);
   if (h.kind === "passage") return say("Only {n} cm between {a} and {b}.", { n, a:name(h.between[0]), b:name(h.between[1]) });
-  const room = h.room?.nameLabel, item = [...new Set((h.items || [h.item]).map(name))].join(", ");
+  const room = h.room?.nameLabel && say(h.room.nameLabel), item = [...new Set((h.items || [h.item]).map(name))].join(", ");
   return room ? say("The door to {room} hits {item}.", { room,item }) : say("The door hits {item}.", { item });
 }
 export const fingerprint = h => JSON.stringify([h.kind,h.storey,h.a,h.b,h.u,h.n,h.width,h.items || h.item,h.between,h.door,h.doors]);

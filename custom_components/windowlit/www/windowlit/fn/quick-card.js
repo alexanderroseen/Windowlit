@@ -17,7 +17,8 @@ import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, asLight, lampsOnce, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, elsewhereRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, roomOpen, tvOn, tvLights, factText, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent, leftPill } from "./quick-badges.js";
 import { carAt, carAsks, carLayers } from "./quick-car.js";
-import { OUTSIDE, outsideLayers, outsideDots, outsideSpots } from "./quick-outside.js";
+import { OUTSIDE, outsideLayers, outsideMasks, outsideDots, outsideSpots } from "./quick-outside.js";
+import { join } from "./quick-mask-join.js";
 import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
 import { edgeColours, edgeFade } from "./quick-edge.js";
@@ -510,12 +511,12 @@ class SgQuickCard extends HTMLElement {
     const quiet = quietOf(h); if (!this._quiet) { this._quiet = quiet; quiet.told.add(this._again ||= () => { this._sig = ""; if (this._chg) this._chg.forget(); this._draw(); }); } quiet.tidy(h);
     const C = (this._chg ||= new Changes()).take(h), minute = Math.floor(Date.now() / 6e4), mine = (this._named ||= named(c)), about = (e, now, was) => mine.has(e) || STATUS(e, now, was);
     const all = C.keep("status", [c, this._indoor, minute], about, () => fastStatus(h, { ...c, indoor: this._indoor, quiet })), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
-    const stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
-    const sum = m.status.show ? summary(stat, t(h, "All calm")) : null, noPic = this._noPic;
+    const cut = h.connected === false, stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]).map((s) => (cut && s.level === "ok" ? { ...s, level: "info" } : s));   // without contact: what was last known, with no check mark
+    const sum = m.status.show && !cut ? summary(stat, t(h, "All calm")) : null, noPic = this._noPic;
     const modes = c.actions.map((x) => tileMode(h, x, this._over)), smodes = m.scenes.entities.map((x) => tileMode(h, x, this._over));
     this._pickOrient();
     const mode = this._px !== this._p ? "evening" : this._mode(h), imageMode = this._room ? roomMode(h, this._room, (this._width || WIDTH_TELEFON) * this._zb(), this._fa, mode, C) : this._plan ? planMode(h, this._plan) : null;
-    const off = h.connected === false ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
+    const off = cut ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
     const vis = (l) => l.filter((x) => !x.visible_to || !user || x.visible_to.includes(user));
     const lit = C.keep("lit", [], LIGHTS, () => C.ids("light").filter((e) => h.states[e].state === "on")), on = C.keep("on", [], BINARY, () => C.ids("binary_sensor").filter((e) => h.states[e].state === "on"));
     const event = C.keep("event", [minute], EVENTS, () => lastEvent(h));
@@ -527,7 +528,7 @@ class SgQuickCard extends HTMLElement {
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
     sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
-    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No connection since {k}", { k: hhmm(h, off) }) : "";
+    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No connection. Last known {k}", { k: hhmm(h, off) }) : "";
     const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(h, bl)); this._bl = bl; strip.classList.toggle("pa", bl.length > 0); strip.classList.toggle("lugn", calm(bl)); }
     this._st = all;
     this._home = (all.find((s) => s.id === ASK.home) || {}).text || "";
@@ -603,8 +604,9 @@ class SgQuickCard extends HTMLElement {
     if (this.live) { const s = this._view === "section" && this._c.plot !== "including" && this._land ? (this._alt && this._wantPortrait() ? this._alt : this._land) : null; this.live.place(b, rect + (this.hasAttribute("soft") ? edgeFade(fr.f, roomsBox(L)) : ""), s && s.from && s.from.camera ? s.from : null, this._fa); }
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     const seen = L.room.map(inPicture), out = outsideLayers(this._h, this._outside, (m) => esc(base(m))), bare = this._noDots(), edge = litEdge(pl && !bare ? seen.filter((r) => !hasLitDot(this._h, r)) : seen, bare ? outsideSpots(this._h, this._outside) : []);   // in the plan the dot of the lamp says it, and a line only round a room without such a dot
-    if (lj) pieces(lj, (!L.evening ? dayLayers(this._h, seen, this._fa, (which, css) => { const x = which === "lit" ? P + "-kvall-pa" : f; return `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="${css}">`; }, (r) => esc(base(r.mask)), f.endsWith("-sno"), out) : leastLight(seen, this._fa, true).concat(seen.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
-      return [r.id, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${strengthOf(r.level || 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`]; }), out.map(([k, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]))).concat(edge ? [["edge", edge]] : []));
+    const masks = outsideMasks(this._h, this._outside).map(([m, o]) => [base(m), +o]), lit = L.evening ? seen.filter((r) => r.turnedOn).map((r) => { const parts = []; return { r, parts, css: maskCss(this._h, r, this._fa, esc(base(r.mask)), false, parts) }; }) : [], one = L.evening ? this._oneLight([...lit.map(({ r, parts }) => [base(r.mask), strengthOf(r.level || 100), ...(parts.length ? [parts] : [])]), ...masks]) : null, glow = L.evening ? null : this._oneLight(masks, "glow");
+    const lamps = (k, o, css) => [k, `<img class="lj" alt="" decoding="async" src="${base(P + "-kvall-pa-960.webp")}" srcset="${set(P + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${o};${css}">`];
+    if (lj) pieces(lj, (!L.evening ? dayLayers(this._h, seen, this._fa, (which, css) => { const x = which === "lit" ? P + "-kvall-pa" : f; return `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="${css}">`; }, (r) => esc(base(r.mask)), f.endsWith("-sno"), glow === null ? out : glow ? [["glow", 1, glow]] : [], (l) => this._oneLight(l.map(([m, ...x]) => [base(m), ...x]), "day")) : leastLight(seen, this._fa, true).concat((one === null ? lit : []).map(({ r, css }) => lamps(r.id, strengthOf(r.level || 100).toFixed(2), css)), one === null ? out.map((x) => lamps(...x)) : one ? [lamps("one", 1, one)] : [])).concat(edge ? [["edge", edge]] : []));
     if (cl) pieces(cl, carLayers(this._h ? carAt(this._h, mi.hide.includes("car") ? (this._cars || []).filter((c) => c.thing) : this._cars, this._c) : null, P, L, (x) => hasPicture(this._sdNow, x)).map(([k, x, o, css]) => [k, `<img class="lj" alt="" decoding="async" src="${base(x + "-960.webp")}" srcset="${set(x)}" sizes="${this._sizes()}" style="opacity:${o};${css}">`]));
     this._tags(b);
     const tv = b.querySelector(".tvl"); if (tv) pieces(tv, tvLights(L.room));
@@ -636,6 +638,11 @@ class SgQuickCard extends HTMLElement {
     if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait", north: q.compassDegrees, from: { camera: q.camera, view: q.view } }; this._about(); } }); }
     const s = this._alt && this._wantPortrait() ? this._alt : this._land;
     if (this._room !== s.room) { this._room = s.room; this._outside = s.outside; this._cars = s.cars; this._looks = s.looks; this._fa = s.fa; this._p = s.p; }
+  }
+  /** The whole light of the evening as one layer: the rooms and the lamps outside. list: [[mask, strength, parts]]. While a new one is made the light stays as it was. null: draw them one by one. what: which light, by day the rooms and the lamps outside are two. */
+  _oneLight(list, what = "evening") {
+    if (list.length < 2) return null; const x = join(list, (this._joined ||= () => { this._sig = ""; this._draw(); })), all = (this._oneWas ||= {}), was = all[what]; if (x?.failed) return null;
+    if (x) all[what] = { p: this._p, url: x.url }; const url = x ? x.url : was?.p === this._p ? was.url : ""; return url ? `-webkit-mask-image:url('${url}');mask-image:url('${url}')` : "";
   }
   _outsideIn(f) { return outsideDots(this._outside).map((r) => ({ ...r, nameLabel: t(this._h, r.nameLabel), lamps: r.lamps.map((l) => ({ ...l, xy: [f.ox + l.xy[0] * f.w, f.oy + l.xy[1] * f.h] })) })); }
   _skLayer(b, L, outside) {

@@ -37,5 +37,44 @@
 "oven": "sütő*|(?:gáz|villany)sütő*|tűzhely*",
 "fridge": "hűtő ?fagyasztó*|hűtő*|frigó*|frizsider*|minibár*",
 "freezer": "fagyasztó*|mélyhűtő*"
+},
+"care": {
+"none": "medenc*|jakuzzi*|akvárium*|kávé*|légtisztító*|levegőtisztító*|fogkef*|akku*|elem*|páraelszívó*",
+"filter": "(?:por|hepa|fő)?szűrő*",
+"brush": "(?:fő|oldal|forgó|gumi)?kef[eé]*",
+"mop": "mop(?:ok|ja|pal)?|felmosó*",
+"bag": "porzsák*",
+"sensor": "(?:érzékelő|szenzor)(?:k|ok)? tisztítás*|érzékelők|szenzorok",
+"left": "hátralév*|hátra|hátravan|maradék*|fennmarad*|maradt|élettartam*",
+"used": "használt*|használat*|eltelt*|összes*|óta|utolsó|állapot*|visszaállít*|nulláz*|üzemóra*|reset*"
+},
+"signs": {
+"none": "néma|néma*|telefon*|mobil*|adat*|frissít*|telepít*|szoftver*|spam|levélszemét|tele|megtelt|fedél*|nyitva",
+"ring": "(?:kapu|ajtó)?csengő|látogató",
+"parcel": "csomag(?:ok|om|jaim|jai)?|küldemény(?:ek)?",
+"parcels": "küldemények",
+"way": "úton|útban|(?:ki)?szállítás alatt",
+"here": "(?:meg)?érkezett|az ajtónál|átvehető",
+"waste": "szemét(?:szállítás*|gyűjtés*|nap*)?|hulladék*|kuk(?:a|ák|ás)|kuka ?ürítés*|lomtalanítás*|szelektív",
+"bin": "kuka|edény|konténer"
+},
+"bins": {
+"paper": "papír*|karton*",
+"food": "bio*|komposzt*|zöldhulladék*|szerves*|konyhai",
+"rest": "kommunális*|vegyes*|háztartási*|maradék*",
+"plastic": "műanyag*",
+"metal": "fém*",
+"glass": "üveg*"
+},
+"home": {
+"guest": "vendég ?(?:üzem)?mód|vendég(?:ek)?(?: (?:itthon|itt|vannak|van|érkeztek))*",
+"today": "ma",
+"tomorrow": "holnap",
+"harm": "router*|modem*|szerver*|szivattyú*|bojler*|vízmelegítő*|kazán|kazánt|riasztó*|akvárium*|terrárium*|szellőzés|szellőztet*|oxigén*|cpap|inzulin*"
+},
+"time": {
+"left": "(?:hátralévő|fennmaradó|maradék) (?:idő|perc)",
+"end": "befejezés(?:i)? (?:ideje|idő|időpont*)|program vége",
+"state": "állapota?"
 }
 }

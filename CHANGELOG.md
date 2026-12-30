@@ -1,5 +1,36 @@
 # Windowlit changelog
 
+## 1.0.17
+
+- **3D beside the drawing shows the whole house** also when a door or a window is chosen. Before, most of it went away.
+- **The measure to a door goes to a wall that stands there**, also in an open kitchen and living room where the room ends without a wall.
+- **The drawing is calmer when something is chosen**: the other measures and the grid step back, the help makes room for the measures, and on a phone all five tools are in one row with the first measure in view.
+- **On a phone the drawing and 3D share one place**: tap **3D** to change between them. The same door stays selected, plus and minus zoom what you see, and a drawing tool takes you back to the drawing. With the phone on its side the tools no longer lie on top of the drawing.
+- **A new home opens with a lit room in the picture**: the roof is off and the house is seen from the side where the walls hide the least. Homes you already have open as before.
+- **A wall says both its measures**: to the middle of the walls at its ends, and between them as a tape gives it.
+- **The step you are on has a line, the tool that is on has a frame**, and only Save is filled.
+- **The whole drawing stays in view** when you turn the tablet or open 3D beside it. If you have zoomed in yourself, your view is kept.
+- **A door has one name everywhere**, after the room it opens into, and the names of the demo homes are in your language.
+- **Home says that it is loading the status** until the locks and the doors have been read, instead of that they are not measured.
+- **A new piece of furniture goes to a room it belongs in** when you have not chosen one, and the catalogue says which room its suggestions are for. Its pictures have a light background, so that dark furniture is seen.
+- **Locked and closed rests on the locks, doors and windows only**, and every view counts the same ones. A thermometer that does not answer no longer takes the message away. A door that does not answer still does.
+- **Without contact no check mark is left** in More, Care, Lights, the quick card and Security overview. They say when the status was last known.
+- **The line under the headline in Control is shorter**: since when, and how many sensors it rests on. What is coming up and the temperature are further down.
+- **Turn all off is an ordinary button** in Control and in Lights. Undo is there as before.
+- **Move an outside wall and the rest of the house stays where it is**, with the furniture, the lamps and everything else you have placed. What stood by the wall that moved is in the list Check the drawing.
+- **Neighbours and streets stand where they should** around a house that was drawn by hand. They could be 10 m off.
+- **Things without a device** is a list in the drawing tool, where you link them or say that they are meant to be so. Both are saved, are in the file and can be undone.
+- **A wall or a room that you drag on a picture goes to the middle of the wall in the picture**, and you see which one. Drag on past it when you want another place.
+- **A measure that you write becomes exactly that**, also with walls of 15 or 25 cm.
+- **Outside, the roof is no longer covered in names**: only the room you have chosen and rooms where something happens, such as music or a warning, have a name, and at most two. The other rooms are dots that say their name when you point at them.
+- **More is found by its name in more languages**: the filter, brush and mop of a robot, the doorbell, parcels, the waste collection, guest mode, the time a washing machine has left, and the question before a pump or an alarm is switched off.
+- **A wall on the plot is called Garden wall** in the drawing tool.
+- **The map of the area opens around your home**, 30 km wide. It opened on the whole continent, far from home. On the way out the first clouds come at once and the map is fetched in time, so that the zoom no longer stops against a wall.
+- **The picture of the house takes far less memory** when many lamps are lit, in the evening and by day: their light is one layer and not one for each room and lamp.
+- **The door, window, wall or room you have chosen is easy to see**: a door and a window have a whole frame and a light swing, and the panel has their name in larger letters.
+- **The drawing shows how wide and deep each building is on the outside**, on a line beside it, with the same numbers as the print. Each measure is there once: outside walls and walls of the same length opposite each other no longer repeat it.
+- **The area of a room is always under its name**, or in the list below the drawing, so it is never read as the area of the room above.
+
 ## 1.0.16
 
 - **The drawing shows where a door hits something** and where a passage is too narrow, with a yellow mark. Tap it for advice and to turn or hang the door the other way, and tap again to go back to where you were.

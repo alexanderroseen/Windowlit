@@ -6,14 +6,15 @@ import { alongText } from "./drawer-known.js";
 import { CLASHES } from "./clash-marks.js";
 import { detail, mark as markClash, measure } from "./drawer-clearance.js";
 import { clashOf, goBack, remember } from "./drawer-told.js";
+import { itemsOf, thingsIn } from "./drawer-stays.js";
 import { say } from "./lang.js";
 
 const SURE = { sure: "Has to be put right", likely: "Probably a mistake", maybe: "Perhaps meant" }, FEW = 3, CLOSE = 60;
 /** What is about Home Assistant and not about a place in the drawing. A home has many of them until its rooms are linked. */
 const HOME = new Set(["noarea", "noroom", "unplaced", "gone"]);
-const homeOf = (rt) => ({ hass: rt.k._hassLive || rt.k._hass, placed: Object.keys(rt.k._lampPos || {}), nameOf: (o) => rt.openingName(o), clash: clashOf(rt, () => check(rt)) });
+const homeOf = (rt) => ({ hass: rt.k._hassLive || rt.k._hass, placed: Object.keys(rt.k._lampPos || {}), things: rt.plan.kept?.left ? thingsIn(rt) : null, nameOf: (o) => rt.openingName(o), clash: clashOf(rt, () => check(rt)) });
 /** The furniture is kept beside the drawing. It is looked at here and changed under Furnish. */
-const planOf = (rt) => ({ ...rt.plan, items: { ...(rt.k._data?.planItems || rt.plan.items), ...rt.k._fmStorage } });
+const planOf = (rt) => ({ ...rt.plan, items: itemsOf(rt) });
 
 /** Does what a row offers. True when the drawing is another one. */
 export function answer(rt, row, choice) {
@@ -24,7 +25,7 @@ export function answer(rt, row, choice) {
 }
 /** Shows where it is: the right floor, the place in the middle, near enough for a gap of some centimetres, and a ring round it. */
 export function show(rt, row) {
-  if (rt.reviewAt?.key === row.key) return goBack(rt); if (row.at) remember(rt); rt.reviewAt = row; if (!row.at) return rt.draw(); if (row.storey !== rt.storey) rt.swapStorey(row.storey); rt.reviewAt = row; if (rt.view) { [rt.view.cx, rt.view.cz] = row.at; rt.view.s = Math.max(rt.view.s, CLOSE); } rt.draw();
+  if (rt.reviewAt?.key === row.key) return goBack(rt); if (row.at) { rt.r3Aside?.(); remember(rt); } rt.reviewAt = row; if (!row.at) return rt.draw(); if (row.storey !== rt.storey) rt.swapStorey(row.storey); rt.reviewAt = row; if (rt.view) { [rt.view.cx, rt.view.cz] = row.at; rt.view.s = Math.max(rt.view.s, CLOSE); } rt.draw();
 }
 /** The ring in the drawing, light and dark so that it is seen on any ground. x: the canvas, toSk: from metres to the canvas. */
 export function mark(row, x, toSk) {

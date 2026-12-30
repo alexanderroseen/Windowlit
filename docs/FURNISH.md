@@ -10,6 +10,8 @@ Furnish the rooms and the garden from a catalogue of more than 800 shapes, and c
 3. Drag the object to its place, or use the buttons. What hangs on a wall follows the wall you point at, also up and down. A lamp or a vase from the catalogue goes to the table you point at. Enter **Width (cm)**, **Depth (cm)** and **Height (cm)**, and choose the colours.
 4. Choose **Add**. Nothing is saved until you do. The tool stays open for the next thing: choose **Add object**.
 
+A new thing starts in a room it belongs in, for example a sofa in the living room. Go up to a room first, and it starts there instead.
+
 ![Adding furniture: the catalogue beside the house](../images/add-furniture.webp)
 
 To add a lamp, choose **Add lamp** at the top and search for its maker or model number, or pick the shape that is most alike.

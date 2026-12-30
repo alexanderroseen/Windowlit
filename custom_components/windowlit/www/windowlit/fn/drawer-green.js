@@ -12,7 +12,7 @@ import { KERB_LINE, kerbChange, kerbHtml, newKerb } from "./drawer-edges.js";
 import { crownRadius } from "./tree-shapes.js";
 
 const LINE = {
-  fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Wall", 0.6, MATERIAL.masonry.c, []],
+  fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Garden wall", 0.6, MATERIAL.masonry.c, []],
   privacyScreen: ["Privacy screen", 1.8, MATERIAL.wood.c, [20, 3]], lightString: ["Light string", 2.3, "#d9a21b", [2, 7]],
   kerb: KERB_LINE,
 };

@@ -13,7 +13,7 @@ export function finish(rt, x, label, size, colours, host) {
 /** Chooses the thing of a row and puts it in the middle. A room comes closer when it is small on the screen, so that its name and area have room: the measure of a chosen wall is always shown. */
 export function choose(rt, row) {
   const wall = row.type === "wall" && rt.plan.wallList.find((w) => w.id === row.id), room = row.type === "room" && rt.plan.room.find((r) => r.id === row.id), P = wall ? [wall.a, wall.b] : room ? room.p : null; if (!P) return;
-  rt.selected = { type: row.type, id: row.id }; const v = rt.view, [x, z] = [0, 1].map((k) => { const l = P.map((p) => p[k]); return [Math.min(...l), Math.max(...l)]; });
+  rt.r3Aside?.(); rt.selected = { type: row.type, id: row.id }; const v = rt.view, [x, z] = [0, 1].map((k) => { const l = P.map((p) => p[k]); return [Math.min(...l), Math.max(...l)]; });
   if (v) {
     v.cx = (x[0] + x[1]) / 2; v.cz = (z[0] + z[1]) / 2;
     if (room) { const s = rt.size(); v.s = Math.max(v.s, Math.min(CLOSEST, (PART * s.w) / Math.max(x[1] - x[0], 0.5), (PART * s.h) / Math.max(z[1] - z[0], 0.5))); }

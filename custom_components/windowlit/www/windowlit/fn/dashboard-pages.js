@@ -129,7 +129,7 @@ export class OwnPages {
   stop() { for (const c of this.cells) c.stop(); this.cells = []; this.grid.replaceChildren(); }
   close() { if (!this.open) return; this.open = false; this.stop(); this.done(); }
   draw(h, lost) {
-    const top = `<button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-pages">${esc(this.page.name)}</h1><p role="status">${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost) })) : ""}</p>`; if (top !== this.topped) { this.topped = top; morph(this.top, top); }
+    const top = `<button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-pages">${esc(this.page.name)}</h1><p role="status">${lost ? esc(t(h, "No connection. Last known {k}", { k: clock(h, lost) })) : ""}</p>`; if (top !== this.topped) { this.topped = top; morph(this.top, top); }
     this.grid.toggleAttribute("inert", !!lost); if (!lost) for (const c of this.cells) c.feed(h);   // without contact nothing can be pressed
   }
 }

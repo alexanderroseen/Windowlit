@@ -7,6 +7,7 @@
 // Only a machine that says that it runs has time left. A time that has passed, zero, a pause or a word nobody knows gives no answer, and never "done": that is said by done.js.
 import { t, hhmm } from "./lang.js";
 import { machineOf } from "./name-words.js";
+import { homeWords, says as saysHome, tongues, wordTest } from "./home-words.js";
 
 const MIN = 60e3, DAY = 24 * 60 * MIN, SAME = 90e3;   // SAME: the makers guess anew all the time, so a time that moves less than this is the same time (as in Home Assistant's own Miele)
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -19,6 +20,16 @@ const STATE_KEY = /^(operation_state|status|state|current_state(_for_location)?|
 const STEP_KEY = /^((dishwasher|dryer|washer|washer_sub|oven)_job_state|oven_job_state_cavity_01|sub_state|cycle_phase)$/;   // what it does right now: some say here that they are done, while the machine still runs
 const LEFT_NAME = /(remaining(_time)?|remain_time|time_remaining|time_left|time_to_end|aterstaende(_tid)?|tid_kvar|restzeit)$/, END_NAME = /(program_finish_time|completion_time|finish_time|finish_at|end_time|end_at|sluttid)$/, NOT_TIME = /delay|start|filter|preheat|elapsed|running/;
 const STATE_NAME = /(operation_state|operating_state|machine_state|run_state|appliance_state|current_state|current_status|machine_status|operation_status|run_status|_status)$/, STEP_NAME = /(job_state|sub_state)$/, NOT_STATE = /door|lock|connect|wifi|network|filter|battery|update|remote|child/;
+/* The same in the languages of the home, last in the name: [left, end, state]. Nine more are in names/<code>.json. Nobody with these languages as a mother tongue has read the words. */
+const MORE = {
+  de: ["(?:verbleibende|restliche) (?:zeit|dauer|programmdauer)|restlaufzeit", "endzeit|programmende", "betriebszustand|maschinenstatus|zustand"], nl: ["resterende tijd|resttijd", "eindtijd", "toestand"],
+  nb: ["(?:gjenst(?:ae|a)ende|gjenv(?:ae|a)rende|resterende) tid|tid igjen", "sluttidspunkt|ferdig kl", "(?:drifts?)?tilstand"], da: ["(?:resterende|tilbagev(?:ae|a)rende) tid|tid tilbage", "sluttidspunkt|f(?:ae|a)rdig kl", "(?:drifts?)?tilstand"],
+  fi: ["jaljella oleva aika|aikaa jaljella|jaljella", "paattymisaika|valmistumisaika", "tila"], fr: ["(?:temps|duree) restante?", "heure de fin|fin du programme", "etat|statut"], es: ["tiempo restante", "hora de (?:fin|finalizacion)", "estado"],
+  it: ["tempo (?:rimanente|residuo)", "ora (?:di )?fine", "stato"], pl: ["pozostaly czas|czas do konca", "(?:czas|godzina) zakonczenia", "stan"],
+}, WHAT = ["left", "end", "state"], ready = {};
+const OTHER = wordTest("start*|filt*|suodat*|phil*|szuro*|verzoger*|forsinke*|utsatt|udskudt|differ*|retras*|diferid*|ritard*|opozn*|vertrag*|tur|dor|dorr|deur|ovi|oven|luukun|porte|puerta|sportello|porta|drzwi|dver[ei]|dvierka|ajto|usa|usii|kapi|kapak|dvertsa|dvertsi|netz*|wlan|wifi");
+const wordsOf = (h) => [...tongues(h).filter((l) => MORE[l]).map((l) => (ready[l] ||= MORE[l].map((w) => wordTest(w, "end")))), ...(homeWords().length ? [WHAT.map((k) => (name) => saysHome("time", k, name, "end"))] : [])];
+const more = (name, words) => { if (!words.length || OTHER(name)) return ""; for (const w of words) { const i = w.findIndex((f) => f(name)); if (i >= 0) return WHAT[i]; } return ""; };
 
 /* The 3D printers. OctoPrint has no key for the time, but the name of that entity is the same in every language. */
 const PRINTERS = new Set(["octoprint", "prusalink", "bambu_lab", "moonraker"]), PRINT_END = /^(print_finish|end_time|print_eta)$/, PRINT_LEFT = /^(remaining_time|print_time_left)$/, PRINT_STATE = /^(status|printer_state|print_status|print_state)$/;
@@ -37,7 +48,7 @@ const kindOf = (...said) => { for (const s of said) { const k = machineOf(s); if
 /* A double oven and a washing machine with two drums say everything twice. */
 const partOf = (key) => (/_cavity_01$/.test(key) ? "cavity" : /^washer_sub_/.test(key) ? "sub" : (/^(upperoven|bottomoven)_/.exec(key) || ["", ""])[1]);
 /** What an entity says about a machine: "end" and "left" (when it is done, how long it has left), "state", "step" or "". */
-function says(id, r) {
+function says(id, r, words) {
   const key = plain(r?.translation_key), name = id.slice(id.indexOf(".") + 1), other = !KNOWN.has(r?.platform);
   if (PRINTERS.has(r?.platform)) return PRINT_END.test(key) || (!key && /estimated_finish_time(_\d+)?$/.test(name)) ? "end" : PRINT_LEFT.test(key) ? "left" : PRINT_STATE.test(key) || (!key && /current_state(_\d+)?$/.test(name)) ? "state" : "";
   if (TIME_KEY.test(key)) return /remain|left/.test(key) ? "left" : "end";
@@ -46,26 +57,26 @@ function says(id, r) {
   if (!other) return "";
   if (LEFT_NAME.test(name) && !NOT_TIME.test(name)) return "left";
   if (END_NAME.test(name) && !NOT_TIME.test(name)) return "end";
-  return STEP_NAME.test(name) ? "step" : STATE_NAME.test(name) && !NOT_STATE.test(name) ? "state" : "";
+  return STEP_NAME.test(name) ? "step" : STATE_NAME.test(name) && !NOT_STATE.test(name) ? "state" : NOT_TIME.test(name) || NOT_STATE.test(name) ? "" : more(name, words);
 }
 
 /* The machines in the home, looked for once for each registry: device -> { kind, time, state, step, runs }. */
 const found = new WeakMap();
 function machines(h) {
   const reg = h?.entities; if (!reg || typeof reg !== "object") return new Map();
-  const old = found.get(reg); if (old && old.devices === h.devices) return old.by;
-  const all = new Map(), by = new Map();
+  const tongue = tongues(h).join(), old = found.get(reg); if (old && old.devices === h.devices && old.words === homeWords() && old.tongue === tongue) return old.by;
+  const all = new Map(), by = new Map(), words = wordsOf(h);
   for (const id in reg) {
     const r = reg[id], d = r?.device_id; if (!d || !/^(sensor|binary_sensor)\./.test(id)) continue;
     if (!all.has(d)) all.set(d, { ids: [], time: [], state: [], step: [], runs: [] });
     const m = all.get(d); m.ids.push(id); m.print ||= PRINTERS.has(r.platform); if (id.startsWith("binary_")) { m.runs.push(id); continue; }
-    const what = says(id, r), key = plain(r.translation_key); if (what) m[what === "end" || what === "left" ? "time" : what].push({ id, what, part: partOf(key), key });
+    const what = says(id, r, words), key = plain(r.translation_key); if (what) m[what === "end" || what === "left" ? "time" : what].push({ id, what, part: partOf(key), key });
   }
   for (const [d, m] of all) {
     if (!m.time.length) continue; const x = h.devices?.[d] || {}, keys = [...m.time, ...m.state, ...m.step].map((q) => q.key).join(" ");
     by.set(d, { ...m, device: d, name: x.name_by_user || x.name || "", kind: m.print ? "print" : kindOf(keys, x.name_by_user, x.name, x.model, m.ids.join(" ")) });
   }
-  found.set(reg, { devices: h.devices, by }); return by;
+  found.set(reg, { devices: h.devices, words: homeWords(), tongue, by }); return by;
 }
 
 const UNIT = { s: 1e3, sec: 1e3, min: MIN, h: 60 * MIN, d: DAY };

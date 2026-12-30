@@ -5,10 +5,11 @@ const M_LAT = 111320;
 const HOUSE = /^(house|detached|semidetached_house|terrace|bungalow|farm|cabin|garage|garages|shed|church|chapel)$/;
 const STOREY = 3, TALL = 7;   // metres: a storey on the map, and from where a house is a block with a flat roof
 
+/** ref: { lat, lon, north, at } – at is where lat and lon are in the model, [0, 0] when it is not said (homePoint in house-place.js). */
 export function toXZ(lat, lon, ref) {
   const n = (lat - ref.lat) * M_LAT, e = (lon - ref.lon) * M_LAT * Math.cos(ref.lat * Math.PI / 180);
-  const [nx, nz] = ref.north || [0, -1];
-  return [Math.round((e * -nz + n * nx) * 100) / 100, Math.round((e * nx + n * nz) * 100) / 100];
+  const [nx, nz] = ref.north || [0, -1], [x, z] = ref.at || [0, 0];
+  return [Math.round((e * -nz + n * nx + x) * 100) / 100, Math.round((e * nx + n * nz + z) * 100) / 100];
 }
 
 export function rectangleShape(p) {

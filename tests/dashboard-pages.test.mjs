@@ -82,7 +82,7 @@ test('a press in a card is its own: it neither closes the page nor opens a row',
   const k = await open(TWO, 'Pool'), b = document.createElement('button'); b.setAttribute('data-back', ''); made[0].append(b); b.click(); assert.ok(own(k).open); b.removeAttribute('data-back'); b.click(); assert.ok(own(k).open);
 });
 test('without contact the cards stay but cannot be pressed, and the time is told', async () => {
-  const k = await open(TWO, 'Pool'); k.hass = { ...k._h, connected: false }; await ticks(); assert.ok(own(k).grid.hasAttribute('inert')); assert.match(words(own(k).top), /No connection since/); k.hass = { ...k._h, connected: true }; k.redraw(); assert.ok(!own(k).grid.hasAttribute('inert')); clearTimeout(k._t);
+  const k = await open(TWO, 'Pool'); k.hass = { ...k._h, connected: false }; await ticks(); assert.ok(own(k).grid.hasAttribute('inert')); assert.match(words(own(k).top), /No connection. Last known/); k.hass = { ...k._h, connected: true }; k.redraw(); assert.ok(!own(k).grid.hasAttribute('inert')); clearTimeout(k._t);
 });
 test('guest and babysitter mode: no page of the home\'s own, an open one is closed at once, and only an administrator\'s own word lets one through', async () => {
   const h = { 'input_boolean.guest_mode': ['off', { friendly_name: 'Guest mode' }] }, conf = { guest: 'input_boolean.guest_mode', childGuard_entity: 'input_boolean.sitter' }, k = await open(TWO, 'Pool', { h: home({ ...h, 'input_boolean.sitter': ['off'] }), conf }), c = made[0];

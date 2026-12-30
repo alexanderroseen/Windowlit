@@ -40,6 +40,9 @@ export const storeyNow = (card) => heldStorey(card) ?? card._storey ?? undefined
 /** The room in the middle of the view, on the chosen floor. */
 export const viewRoom = (card) => { const t = card._controls && card._controls.target; return t && card._data ? roomAt(card._data.room, t.x, t.z, { storey: card._storey ?? undefined }) : null; };
 
+/** Somebody has gone up to a room or into it, and does not look at the whole house from afar: 9 metres is about the length of a large room. */
+export const looksIn = (card) => { const p = card._cam?.position, t = card._controls?.target; return !!p && !!t && Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) < 9; };
+
 export const ceilOf = (d, r) => (r && r.ceilHeight) || (d && d.ceilHeight) || 2.5;
 /** Height of the ceiling over a room, from the same zero as everything else; without a room that of the house. */
 export const ceilingY = (d, r) => (r ? floorOf(r) : 0) + ceilOf(d, r);

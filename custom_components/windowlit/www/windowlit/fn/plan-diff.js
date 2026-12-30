@@ -143,7 +143,8 @@ export function difference(was, now, home = {}) {
     }
     if (differs(was, now, "plot")) tell(say(!was.plot ? "the plot boundary drawn" : !now.plot ? "the plot boundary removed" : "the plot boundary changed"));
     if (differs(was, now, "trim")) tell(say("the casings and sills changed")); if (differs(was, now, "measure")) tell(say("a tick in the measuring guide changed"));
-    if (differs(was, now, "shell")) tell(say("the 3D model changed")); if (differs(was, now, "kept")) tell(say("an answer in Check the drawing changed"));
+    if (differs(was, now, "shell")) tell(say("the 3D model changed")); const own = (p) => { const { home, left, withoutDevice, linkEdits, ...kept } = p.kept || {}; return { kept, withoutDevice, linkEdits }; }, [a, b] = [own(was), own(now)];   // where the house stands follows from the walls
+    if (differs(a, b, "withoutDevice")) tell(say("what is meant to be without a device changed")); if (differs(a, b, "linkEdits")) tell(say("a link to a device changed")); if (differs(a, b, "kept")) tell(say("an answer in Check the drawing changed"));
   }
   const all = loud.length ? loud : quiet.slice(0, 1); if (!all.length) return text(was) === text(now) ? null : { text: say("the drawing changed"), at: [] };
   const T = [...new Set(all.map((x) => x.t))]; return { text: T.length > 3 ? say("{a} and {n} more", { a: T.slice(0, 2).join(", "), n: T.length - 2 }) : T.join(", "), at: all.flatMap((x) => x.at) };

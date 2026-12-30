@@ -10,7 +10,7 @@ import { english } from "./plan-check.js";
 import { review } from "./plan-review.js";
 import { MOST, TYPES, seen, sentence, stamp } from "./plan-edit.js";
 
-const r2 = (v) => Math.round(v * 100) / 100 + 0, level = (x) => x.storey || 0, line = (l) => l.map((x) => "  " + JSON.stringify(x)).join(",\n"), point = (p) => p.map(r2);
+const r2 = (v) => Math.round(v * 100) / 100 + 0, level = (x) => x.storey || 0, line = (l) => l.map((x) => "  " + JSON.stringify(x)).join(",\n"), point = (p) => p.map((v) => Math.round(v * 1000) / 1000 + 0);
 /** How an answer is written. It stands before the home in the text. */
 export const HOW = `This is my home as it is drawn in Windowlit now. I will ask you to change something in it.
 Do not write the whole drawing again. Answer with one JSON object and nothing else, such as:

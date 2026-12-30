@@ -37,5 +37,44 @@
 "oven": "fırın*",
 "freezer": "(?:derin ?)?dondurucu*|buzluk*",
 "fridge": "buz ?dolap*|buz ?dolab*|mini ?bar*"
+},
+"care": {
+"none": "havuz*|jakuzi*|akvaryum*|kahve*|hava temizle*|diş|pil*|batarya*|davlumbaz*|aspiratör*",
+"filter": "filtre*",
+"brush": "fırça*",
+"mop": "mop(?:u|un|lar)?|paspas*",
+"bag": "toz torba*",
+"sensor": "sensörler*|sens[oö]r temiz*",
+"left": "kalan*|kaldı|ömr*|ömür*",
+"used": "kullanıl*|kullanım*|geçen|toplam*|son|durum*|sıfırla*"
+},
+"signs": {
+"none": "sessiz*|telefon*|cep|okul|alarm*|veri*|güncelle*|spam|gereksiz|posta|dolu*|kapağ*|kapak*|su|suyu|öğüt*",
+"ring": "(?:kapı )?zil(?:i)?|ziyaretçi",
+"parcel": "kargo(?:lar|m|larım)?|paket(?:ler|im|lerim)?|koli(?:ler)?",
+"parcels": "kargo|kargolar|kargolarım",
+"way": "yolda(?:ki)?|dağıtımda(?:ki)?|taşınıyor",
+"here": "geldi|teslim edildi|algılandı|kapıda|bekliyor",
+"waste": "çöp(?:ler|ü)?|çöp (?:toplama*|günü*|alım*)|atık(?:lar)?|geri dönüşüm",
+"bin": "(?:çöp )?kutusu?|(?:çöp )?kovası|konteyner"
+},
+"bins": {
+"paper": "kağıt*|kağıd*|karton*|mukavva*",
+"food": "organik*|bio*|biyo*|yemek*|gıda*|kompost*",
+"rest": "evsel*|genel*|karışık*",
+"plastic": "plastik*|ambalaj*",
+"metal": "metal*|teneke*",
+"glass": "cam|camlar"
+},
+"home": {
+"guest": "(?:misafir|konuk|ziyaretçi) modu?|(?:misafir|konuk)(?:ler|lar)?(?: (?:evde|var|geldi))?",
+"today": "bugün",
+"tomorrow": "yarın",
+"harm": "yönlendirici*|modem*|router*|sunucu*|pompa*|hidrofor*|kombi|kombisi|kazan|kazanı|şofben*|termosifon*|alarm*|akvaryum*|teraryum*|havalandırma*|oksijen*|cpap|insülin*"
+},
+"time": {
+"left": "kalan (?:süre|zaman|dakika)|kalan süresi",
+"end": "bitiş (?:zamanı|saati)|bitme (?:zamanı|saati)",
+"state": "durumu?"
 }
 }

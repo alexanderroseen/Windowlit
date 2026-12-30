@@ -66,6 +66,13 @@ export function playingGroups(k) {
 }
 
 export const dimmed = (y, below, important) => !important && below != null && y < below;
+/** With the roof on, the names of all rooms with a light on would cover it: a dot says that. A name stands by the chosen room and where something happens, in this order: chosen, wrong, music. At most ROOF_NAMES of them.
+ *  list: [{ id, s, plays }] with s as in data-s. Gives the ids. Every other name is there when its dot is pointed at, has the focus or is chosen, and in the list of rooms. */
+export const ROOF_NAMES = 2;
+export function roofNames(list, selected) {
+  const rank = (p) => (p.id === selected ? 0 : p.s === "warn" ? 1 : p.plays ? 2 : 3);
+  return new Set(list.filter((p) => rank(p) < 3).sort((a, b) => rank(a) - rank(b)).slice(0, ROOF_NAMES).map((p) => p.id));
+}
 export class Needles {
   constructor(k, before) {
     this.k = k; this.p = new THREE.Vector3(); this.poster = []; this.data = null;
@@ -115,7 +122,7 @@ export class Needles {
       const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :     t(k._hass, "{n} things need you", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
       const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Playing") : "";
       const sig = s + "|" + [rad, note].filter(Boolean).join(" · ") + "|" + ik; if (sig === p.sig) continue;
-      p.sig = sig; p.s = s; p.w = 0; modified = true;
+      p.sig = sig; p.s = s; p.plays = !!note; p.w = 0; modified = true;
       p.e.dataset.s = s;
       const pk = p.e.firstChild; pk.innerHTML = ik ? icon(ik) : ""; pk.classList.toggle("ik", !!ik);
       p.e.querySelector("b").textContent = p.g.nameLabel; const sm = p.e.querySelector("small"); const txt = sig.split("|")[1]; sm.textContent = txt; sm.hidden = !txt;
@@ -158,10 +165,11 @@ export class Needles {
       if (p.under !== under) { p.under = under; p.e.classList.toggle("under", under); }
       if (p.isVisible !== isVisible) { p.isVisible = isVisible; p.e.classList.toggle("syns", isVisible); }
     }
+    const named = !plan && !k._isLgh?.() && k._displayMode !== 1 ? roofNames(word.filter((p) => p.isVisible).map((p) => ({ id: p.g.id, s: p.s, plays: p.plays })), k._selected) : null;
     for (const p of word.filter((p) => p.isVisible)) {
       const selected = p.selected, important = selected || p.s === "warn", [x, y] = p.xy;
 
-          let lbl = plan ? p.s === "warn" : !!p.sig.split("|")[1] && (!narrow || important) || selected, side = "", dx = 0;
+          let lbl = plan ? p.s === "warn" : !!p.sig.split("|")[1] && (!narrow || important) || selected; if (named) lbl = named.has(p.g.id); let side = "", dx = 0;
           if (lbl) {
             if (!p.w) { p.e.classList.add("etk"); p.lbl = true; p.w = p.e.lastChild.offsetWidth || 120; p.h = p.e.lastChild.offsetHeight || 24; }
             const h = p.h / 2, right = [x + SURFACE / 2, y - h, x + SURFACE / 2 - 6 + p.w, y + h], vans = [x - SURFACE / 2 + 6 - p.w, y - h, x - SURFACE / 2, y + h];

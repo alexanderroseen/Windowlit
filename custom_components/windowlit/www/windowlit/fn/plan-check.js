@@ -16,6 +16,12 @@ const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v)
 const UNIT = { m: 1, meter: 1, meters: 1, metre: 1, metres: 1, cm: 0.01, centimeter: 0.01, centimeters: 0.01, centimetre: 0.01, centimetres: 0.01, mm: 0.001, millimeter: 0.001, millimeters: 0.001, millimetre: 0.001, millimetres: 0.001, ft: 0.3048, feet: 0.3048, foot: 0.3048, in: 0.0254, inch: 0.0254, inches: 0.0254 };
 const word = (v) => String(v).trim().toLowerCase().replace(/[\s-]+/g, "_"), slug = (v) => String(v).normalize("NFKD").replace(/[^\w-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 const m2 = (n) => round(n * 100) / 100;
+/** Corners that are less than a centimetre apart, or a wall that is less than a centimetre askew: nobody means that, and in whole centimetres they meet. A drawing without them keeps its millimetres. */
+function uneven(d) {
+  const pair = (a, b) => (Array.isArray(a) && Array.isArray(b) ? [[a, b]] : []), sides = [...d.walls.flatMap((w) => (obj(w) ? pair(w.a, w.b) : [])), ...d.rooms.flatMap((r) => (obj(r) && Array.isArray(r.p) ? r.p.flatMap((a, i) => pair(a, r.p[(i + 1) % r.p.length])) : []))], hair = (v) => abs(v) > 1e-6 && abs(v) < 0.01;
+  if (sides.some(([a, b]) => hair(a[0] - b[0]) || hair(a[1] - b[1]))) return true;
+  const P = sides.flat().sort((a, b) => a[0] - b[0]); return P.some((p, i) => { for (let j = i + 1; j < P.length && P[j][0] - p[0] < 0.01; j++) { const y = abs(P[j][1] - p[1]); if (y < 0.01 && (y > 1e-6 || P[j][0] - p[0] > 1e-6)) return true; } return false; });
+}
 
 /** Other names for a field. The first one that is there is used. */
 const ALSO = {
@@ -247,6 +253,7 @@ export function check(raw, home = {}) {
   if (scale !== 1) { move((q) => [q[0] * scale, q[1] * scale]); fix("The points were in {a}. They are now in metres: the house is {b} × {c} m.", { a: NAME[scale], b: m2(w0 * scale), c: m2(h0 * scale) }); }
   if (P.length && max(...box.map((v) => abs(v * scale))) > LIMIT.coord && max(w0, h0) * scale < 2 * LIMIT.coord) { const x = box[0] * scale, z = box[1] * scale; shift = [x, z]; move((q) => [q[0] - x, q[1] - z]); fix("The house was far from the point 0, 0. It was moved there."); }
   if (P.length && max(w0, h0) * scale < 2) bad("The house is only {a} × {b} m. Points are in metres.", { a: m2(w0 * scale), b: m2(h0 * scale) });
+  if (uneven(d)) move((q) => q.map((v) => round(v * 100) / 100));
   delete d.units; delete d.unit;
 
   // ---- ids, floors and words

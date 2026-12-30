@@ -1,13 +1,15 @@
-// Standalone until the drawer patch is applied. Use the same history and opening checks as manual edits.
+// Uses the same history and opening checks as manual edits. What is chosen is kept in the drawing until it is saved: link-edits.js.
 import { unlinked, changeLinks } from "./unlinked.js";
 import { say } from "./lang.js";
 import { linksOf, types } from "./kit.js";
+import { itemsOf, linked } from "./drawer-stays.js";
+import { setWithout, without } from "./link-edits.js";
 
 export async function showLinks(drawer,button,current) {
   const catalogue=await types();
   if (!button.isConnected) return;
   const h=()=>drawer.k._hassLive||drawer.k._hass;
-  const plan=()=>({...drawer.plan,items:{...drawer.plan.items,...drawer.k._fmStorage,...drawer.plan.linkEdits}});
+  const plan=()=>({...drawer.plan,items:itemsOf(drawer)});
   const options={
     links:type=>catalogue[type] ? linksOf(catalogue[type]) : undefined,
     opening:(o,ent)=>{
@@ -44,9 +46,8 @@ export async function showLinks(drawer,button,current) {
     const before=plan(), result=changeLinks(before,h(),action,options);
     if(!result.changed.length) return render();
     drawer.before();
-    const edits={...before.linkEdits};
-    for(const [id,q] of Object.entries(result.plan.items)) if(before.items[id]!==q) edits[id]=q;
-    Object.assign(drawer.plan,{openings:result.plan.openings,withoutDevice:result.plan.withoutDevice,linkEdits:edits});
+    linked(drawer,before.items,result.plan.items);
+    drawer.plan.openings=result.plan.openings; setWithout(drawer.plan,without(result.plan));
     drawer.after("");
     const next=current();
     if(next) showLinks(drawer,next,current);

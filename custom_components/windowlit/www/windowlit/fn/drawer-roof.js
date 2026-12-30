@@ -82,9 +82,11 @@ export const roofMethods = {
         const [sx, sy] = this.toSk([d.x, d.z]), w = Math.max(16, d.b * this.view.s), h = Math.max(16, d.d * this.view.s);
         x.lineWidth = 2; x.strokeStyle = "#fff"; x.strokeRect(sx - w / 2, sy - h / 2, w, h); x.fillStyle = "#fff"; x.fillText({ chimney: "S", skylight: "F", dormer: "K" }[d.type] || "?", sx, sy);
       }
+      if (!roofMode && this.rm().some((r) => bodyOf(pl, r) === k && r.nameLabel && say(r.nameLabel) === this.krName(k))) continue;   // the room says it already
+      const up = !roofMode && this.outside?.over.has(k.id) ? 42 : 11;   // above the line with the measure
       const txt = this.krName(k) + (roofMode ? ` · ${say((SHAPES.find((f) => f[0] === t.form) || SHAPES[0])[1]).toLowerCase()}` : "");
       x.lineWidth = 4; x.strokeStyle = RF.bg; const wide = x.canvas.clientWidth, half = x.measureText(txt).width / 2 + 6, mid = (a0 + a1) / 2, cx = mid > 0 && mid < wide && wide > 2 * half ? Math.min(wide - half, Math.max(half, mid)) : mid;
-      x.strokeText(txt, cx, b0 - 11); x.fillStyle = selected ? RF.current : "#fff"; x.fillText(txt, cx, b0 - 11);
+      x.strokeText(txt, cx, b0 - up); x.fillStyle = selected ? RF.current : "#fff"; x.fillText(txt, cx, b0 - up);
     }
   },
 };

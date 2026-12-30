@@ -14,7 +14,8 @@ export const filMethods = {
     const part = this.drawingPart(this.plan); delete part.use;
     let ulError = 0;
     if (part.underlay.length) { this.notify("Packing the drawing with the underlay images …"); const x = await this.ulExport(); part.underlay = x.itemList; ulError = x.error; }
-    const { photos, ...more } = (await import("./plan-furniture.js")).packed(this.plan, this.k?._fmStorage, await Promise.resolve(this.k?._readOut?.("sg_ytor")).catch(() => null));   // what is placed and painted in the home comes along
+    const own = (await import("./drawer-stays.js")).forFile(this, part.kept); part.kept = own.kept;
+    const { photos, ...more } = (await import("./plan-furniture.js")).packed(this.plan, own.items, await Promise.resolve(this.k?._readOut?.("sg_ytor")).catch(() => null));   // what is placed and painted in the home comes along
     const data = Object.assign({ type: "sg-husritning", version: 1, created: new Date().toISOString() }, part, more);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = document.createElement("a"), nameLabel = (this.plan.nameLabel || "husritning").replace(/[^\wåäöÅÄÖ -]/g, "").trim().replace(/\s+/g, "-") || "husritning";

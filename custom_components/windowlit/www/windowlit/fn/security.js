@@ -10,6 +10,7 @@ import { sinceTxt } from "./summary.js";
 import { sinceWhen } from "./last-move.js";
 import { notHouse } from "./house-openings.js";
 import { styleEl, axes } from "../overview.js";
+import { offline } from "./control.js";
 import { camera, customCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
 import { itemsName } from "./item-names.js";
@@ -188,6 +189,7 @@ export class Security {
     if (openUp.length) parts.push(`${openUp.length > 1 ? say("{n} open", { n: openUp.length }) : say("open")}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
     if (unlocked.length) parts.push(`${say("unlocked")}: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
     if (silent.length) parts.push(`${say("not responding")}: ${silent.map((x) => x.nameLabel).join(", ")}`);   // silence is never calm
+    const lost = !time && offline(k._hassLive || k._hass); if (lost) parts.unshift(say("No connection to Home Assistant"));   // nothing is said to be quiet: this is only what was last known
     const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? say("All quiet {a} – nothing open, no cameras see anything", { a: nowWord }) : say("No cameras, door sensors or locks connected"));
     out.push(`<p class="sgk-sam" role="status" data-niva="${parts.length ? "ser" : "lugnt"}">${esc(sam)}</p>`);
     out.push(this.plan(L));

@@ -13,7 +13,7 @@ No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m f
 | **Plot boundary** | Tap the corners. Tap the first one to close. |
 | **Ground surface** | Choose **Lawn**, **Gravel**, **Paving**, **Asphalt**, **Flowerbed**, **Sand** or **Pool**, then tap the corners. |
 | **Deck** | Tap the corners. Then tap an edge to put stairs there. |
-| **Fence and hedge** | Choose **Fence**, **Hedge**, **Wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line. Choose **Finish the line** at the end. A light string is seen in 3D when you have chosen its lamp in the list. A smart plug can be chosen too: it stands last in the list, with (switch) after its name. |
+| **Fence and hedge** | Choose **Fence**, **Hedge**, **Garden wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line. Choose **Finish the line** at the end. A light string is seen in 3D when you have chosen its lamp in the list. A smart plug can be chosen too: it stands last in the list, with (switch) after its name. |
 | **Tree** | Choose the species, then tap where it stands. |
 | **Height** | Write how many metres above the house the ground is, with a minus for lower, then tap the point. The ground slopes between the points. For a ridge or a ditch choose **Along a line**, and for a terrace, a hollow or a bed that lies low choose **A level area**. An area inside another one makes ground in several levels. Each height can be changed or removed in the list. |
 | **Flowerbed** | Draw the bed, then add plants to it in the list. |

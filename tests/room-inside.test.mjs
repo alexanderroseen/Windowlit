@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 const F = "../custom_components/windowlit/www/windowlit/fn/";
-const { corners, insideArea, insideSize, ontoWall, wallAtEnd, wallOn } = await import(F + "room-inside.js"), { lineOf, slide } = await import(F + "wall-slide.js"), D = await import(F + "draw-draft.js");
+const { betweenEnds, corners, insideArea, insideSize, ontoWall, wallAtEnd, wallOn } = await import(F + "room-inside.js"), { lineOf, slide } = await import(F + "wall-slide.js"), D = await import(F + "draw-draft.js");
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], walls = (P, t = 0.15) => P.map((a, i) => ({ id: "w" + i, a, b: P[(i + 1) % P.length], t }));
 
 test("a room is measured between the faces of its walls", () => {
@@ -52,4 +52,25 @@ test("a door is put by the measure from the corner, to the centimetre, whichever
       normOpening: (q, w) => normPlan({ ceilHeight: 2.4, wallList: [w], openings: [q] }).openings[0] };
     rt.openingOthers(t, "o1"); near(plan.openings[0].pos, k === "start" ? 0.875 : 3.125, k); near(rt.toCorners(plan.openings[0], W[0])[k], 0.35); assert.deepEqual(said, ["Door."]);
   }
+});
+const { wallsAlong } = await import(F + "room-inside.js");
+test("where a room ends in the open the measure goes on to the next wall that stands there", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`), O = walls(box(0, 0, 10, 8), 0.3), mid = { id: "mid", a: [6, 0], b: [6, 8], t: 0.12 }, W = [...O, mid];
+  for (const m of [mid, { ...mid, a: mid.b, b: mid.a }]) for (const P of [box(0, 3.6, 6, 8), [...box(0, 3.6, 6, 8)].reverse()]) {
+    const all = [...O, m], pos = m === mid ? 5 : 3, c = wallsAlong(m, pos, P, all); near(c.start, 0.15); near(c.end, 7.85);
+    const other = { id: "x", a: [6, 2], b: [9, 2], t: 0.1 }, own = { id: "y", a: [3, 2], b: [6, 2], t: 0.1 };
+    assert.deepEqual(wallsAlong(m, pos, P, [...all, other]), c, "a wall on the other side is not in the way");
+    const d = wallsAlong(m, pos, P, [...all, own]); if (m === mid) near(d.start, 2.05); else near(d.end, 5.95);
+  }
+  const free = { ...mid, a: [6, 1] }; near(wallsAlong(free, 4, box(0, 3.6, 6, 8), [...O, free]).start, 0);
+  const two = [{ ...mid, id: "m1", b: [6, 3] }, { ...mid, id: "m2", a: [6, 3] }]; near(wallsAlong(two[1], 2, box(0, 3.6, 6, 8), [...O, ...two]).start, -2.85);
+  const P = box(0, 0, 6, 8), closed = cornersAlong(mid, 4, P, W); assert.deepEqual(wallsAlong(mid, 4, P, W), closed); assert.equal(wallsAlong({ id: "q", a: [0, 99], b: [4, 99], t: 0.1 }, 2, P, W), null);
+});
+
+test("a wall says what a tape gives between the walls at its ends", () => {
+  const w = (id, a, b, t) => ({ id, a, b, t }), top = w("n", [0, 0], [8, 0], 0.3), left = w("w", [0, 0], [0, 5], 0.3), right = w("e", [8, 0], [8, 5], 0.3);
+  assert.equal(betweenEnds(top, [top, left, right]), 7.7); assert.equal(betweenEnds({ ...top, a: [8, 0], b: [0, 0] }, [top, left, right]), 7.7);
+  const mid = w("m", [0, 3], [5, 3], 0.1), door = w("d", [5, 2], [5, 5], 0.1); assert.equal(betweenEnds(mid, [mid, left, door]), 4.8, "a wall that ends in the middle of others");
+  assert.equal(betweenEnds(top, [top, left]), null, "a free end"); assert.equal(betweenEnds(top, [top, left, w("s", [8, 0], [10, 3], 0.3)]), null, "a wall that leans");
+  assert.equal(betweenEnds(top, [top, left, w("g", [8, 0], [12, 0], 0.3)]), null, "it goes on in the same line");
 });

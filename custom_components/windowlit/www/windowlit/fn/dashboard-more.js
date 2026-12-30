@@ -209,9 +209,10 @@ export const orderOf = (h, groups, now = Date.now()) => { const need = groups.ma
 /** A long group is one line that opens. A row in it that needs someone is shown all the same. */
 export const LONG = 8;
 export function moreHtml(h, groups, lost = 0, now = Date.now(), order = groups.map((g) => g.title), open = null) {
+  const says = (r) => { const s = stateOf(h, r, now); return lost ? { ...s, ok: false, lit: false } : s; };   // without contact it is only what was last known: no check mark, and no lamp is said to be lit
   const place = (i) => { const n = order.indexOf(groups[i].title); return n < 0 ? order.length : n; };
   const off = lost ? ' aria-disabled="true"' : "";
-  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => { const fold = !!open && !!g.title && g.rows.length > LONG, out = !fold || open.has(g.title), rows = g.rows.map((r, j) => (out || stateOf(h, r, now).alert ? line(`data-r="${i}.${j}"`, r.name, r.icon, stateOf(h, r, now), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true) : "")).join("");
+  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No connection. Last known {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => { const fold = !!open && !!g.title && g.rows.length > LONG, out = !fold || open.has(g.title), rows = g.rows.map((r, j) => (out || stateOf(h, r, now).alert ? line(`data-r="${i}.${j}"`, r.name, r.icon, says(r), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true) : "")).join("");
     return `<section>${fold ? foldHtml(g.title, t(h, "{n} rows", { n: g.rows.length }), out, g.title) : g.title ? `<h2>${esc(g.title)}</h2>` : ""}${rows ? `<ul class="card">${rows}</ul>` : ""}</section>`; }).join("")}</div>`
     : `<p class="wait">${esc(t(h, "There is nothing to show here yet."))}</p>`}`;
 }
