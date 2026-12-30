@@ -282,6 +282,8 @@ for (const c of chunks) if (!finished(c)) for (const [, f] of c.code.matchAll(/\
 // The loader needs to know which pack a module is in, not only how to get it: Rollup's line is taken apart into the pack, the fetch and the pick.
 let known = 0; const ways = chunks.find((c) => c.fileName === "pack/load.js");
 ways.code = ways.code.replace(/\(\) => (import\(['"](\.\/[\w-]+\.js)['"]\))\.then\(function \(n\) \{ return ([^;]+); \}\)/g, (_, get, pack, pick) => (known++, `["${pack}", () => ${get}, (n) => ${pick}]`));
+// The only module that is fetched from its pack is the whole of what the pack gives: Rollup then writes the fetch without a pick.
+ways.code = ways.code.replace(/^(\s*"[^"\n]+": )\(\) => (import\(['"](\.\/[\w-]+\.js)['"]\))(?=,?$)/gm, (_, key, get, pack) => (known++, `${key}["${pack}", () => ${get}, (n) => n]`));
 if (known !== home.size) stop(`the loader knows ${known} of ${home.size} modules`);
 const mark = "build_" + createHash("sha256").update(chunks.map((c) => c.fileName + c.code).sort().join("\n")).digest("hex").slice(0, 12);
 for (const c of chunks) if (out[c.fileName]) {
