@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.sgD = "."; globalThis.location ??= new URL("http://ha.example/"); globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const W = new URL("../custom_components/windowlit/www/windowlit/", import.meta.url), at = (f) => import(W + "fn/" + f), L = await at("lang.js"), B = await at("planbuild.js"), { open } = await at("plan-sheet-view.js"), SV = JSON.parse(fs.readFileSync(new URL("../../lang/sv.json", import.meta.url), "utf8"));
+const W = new URL("../custom_components/windowlit/www/windowlit/", import.meta.url), at = (f) => import(W + "fn/" + f), L = await at("lang.js"), B = await at("planbuild.js"), { open } = await at("plan-sheet-view.js"), SV = JSON.parse(fs.readFileSync([new URL("../custom_components/windowlit/lang/sv.json", import.meta.url), new URL("../../lang/sv.json", import.meta.url)].find((f) => fs.existsSync(f)), "utf8"));
 const plan = await B.readPlan(JSON.parse(fs.readFileSync(new URL("demo_homes/villa-1-storey.json", W), "utf8"))), data = await B.buildHouse(plan), rest = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 async function box(h, steps) {
   const parts = {}, part = (q) => (parts[q] ??= { hidden: false, dataset: {}, innerHTML: "", textContent: "", attributes: {}, setAttribute(k, v) { this.attributes[k] = v; }, focus() {} }), blobs = [], files = [], printed = [], was = [globalThis.document, URL.createObjectURL, URL.revokeObjectURL]; let change, reply, html;
