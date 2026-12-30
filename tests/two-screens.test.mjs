@@ -345,3 +345,36 @@ test("Undo of a list puts back a plant with an old Swedish word in it, and a lis
   await assert.rejects(a.D.saveList(a.hass, list), { code: "not_saved" }); stop = false; const before = await a.D.saveList(a.hass, list);
   assert.equal(Object.keys(ha.data.sg_vaxter.plants).length, 4); assert.deepEqual(await a.D.undoList(a.hass, before), []); assert.deepEqual(ha.data, start);
 });
+
+// ---------- the drawing: version A is open on the tablet while B is drawn on the phone ----------
+/** A home with a saved drawing, A, where devices are linked in every way a drawing can: a door, a window, a string of lights, a tree and the areas of the rooms. Lamps, symbols and furniture stand in it. */
+async function drawnHome() {
+  if (!globalThis.document?.createElement) delete globalThis.document;   // an earlier test made one that can only listen
+  const { open, planForm } = await import("./web-home-file.mjs"), { planToStorage } = await import(new URL("fn/planbuild-format.js", W).href), sq = (x) => [[x, 0], [x + 4, 0], [x + 4, 3], [x, 3]];
+  const A = planToStorage(planForm({ use: true, nameLabel: "A", wallList: sq(0).map((a, i, p) => ({ id: "w" + i, a, b: p[(i + 1) % 4], t: 0.15, storey: 0 })), room: [{ id: "r1", nameLabel: "Kitchen", area_id: "kitchen", p: sq(0), storey: 0 }],
+    openings: [{ id: "o1", wall: "w0", type: "door", pos: 2, width: 0.9, height: 2.1, ent: "binary_sensor.front_door" }, { id: "o2", wall: "w2", type: "windowPane", pos: 2, width: 1, height: 1.2, sill: 0.9, ent: "binary_sensor.kitchen_window" }],
+    lines: [{ id: "l1", sort: "lightString", p: [[0, 5], [4, 5]], ent: "light.string" }], tree: [{ id: "t1", x: 6, z: 6, species: "birch", ent: "light.tree" }] }));
+  const ha = new Ha({ sg_planritning: A, [LAMPS]: { "light.kitchen": [1, 1, 2] }, sg_enheter_pos: { "sensor.kitchen": [2, 1] }, sg_foremal: { fm_lamp00001: { type: "floorLamp", nameLabel: "Lamp", x: 1, z: 1, y: 0.04, aimDir: 0, m: [35, 35, 150], f: ["#888888", "#777777"], light: "light.floor" } } }), start = copy(ha.data);
+  const tool = async (name) => { const s = await screen(ha, { name }), t = await open(Object.assign(s.hass, { config: {}, states: {}, areas: { kitchen: { area_id: "kitchen", name: "Kitchen" } }, language: "en" })); t.k._data = { drawn: true }; t.example = () => false; return { s, t }; };
+  const button = () => ({ setAttribute() {}, removeAttribute() {}, classList: { add() {}, remove() {}, toggle() {} }, style: {}, dataset: {} });
+  const drawB = (t) => { t.before(); t.plan.nameLabel = "B"; t.plan.openings = t.plan.openings.filter((o) => o.id !== "o1"); t.plan.openings[0].ent = "binary_sensor.other"; t.plan.room[0].area_id = "hall"; t.plan.lines = []; t.plan.tree[0].ent = null; t.after(""); };
+  const drawing = () => Object.fromEntries(Object.entries(ha.data).filter(([k]) => k in start)), ents = (p) => (JSON.stringify(p).match(/"(?:binary_sensor|light|sensor)\.[a-z_]+"/g) || []).sort();
+  return { ha, start, tool, button, drawB, drawing, ents };
+}
+test("B is drawn on the phone and then closed without saving: A is untouched on the tablet, letter for letter, and there is no point to restore", async () => {
+  const { ha, start, tool, drawB, drawing } = await drawnHome(), tablet = await tool("Tablet"), phone = await tool("Phone"), n = ha.writes; drawB(phone.t); assert.equal(phone.t.changed(), true); await phone.t.close(); assert.equal(phone.t.dlg.open, false);
+  assert.equal(ha.writes, n); assert.equal(JSON.stringify(drawing()), JSON.stringify(start)); assert.equal((await points(tablet.s)).length, 0); assert.equal(tablet.t.cannon(tablet.t.plan), tablet.t.base);
+});
+test("B is saved on the phone while A is open on the tablet: A is restored with the same devices, and the tablet goes on with it as if nothing had happened", async () => {
+  const { ha, start, tool, button, drawB, drawing, ents } = await drawnHome(), tablet = await tool("Tablet"), phone = await tool("Phone"); assert.equal(ents(start.sg_planritning).length, 4);
+  drawB(phone.t); await phone.t.save(button()); assert.equal(ha.data.sg_planritning.nameLabel ?? ha.data.sg_planritning.name, "B"); assert.deepEqual(ents(ha.data.sg_planritning), ['"binary_sensor.other"']);
+  const p = (await points(tablet.s)).filter((x) => x.keyName === "sg_planritning"); assert.equal(p.length, 1); await tablet.s.L.restorePoint(tablet.s.source, p[0], { display: "Tablet" });
+  assert.equal(JSON.stringify(drawing()), JSON.stringify(start), "the drawing, the lamps, the symbols and the furniture, letter for letter"); assert.deepEqual(ents(ha.data.sg_planritning), ents(start.sg_planritning));
+  tablet.t.before(); tablet.t.plan.nameLabel = "A2"; tablet.t.after(""); await tablet.t.save(button()); assert.equal(tablet.t.other, null, "no question about another screen"); assert.deepEqual(ents(ha.data.sg_planritning), ents(start.sg_planritning));
+});
+test("A is restored on the tablet while B is still being drawn from another version: B is asked about, and A stays when B is closed", async () => {
+  const { ha, start, tool, button, drawB, drawing } = await drawnHome(), first = await tool("Phone"); first.t.before(); first.t.plan.wallList[0].t = 0.3; first.t.after(""); await first.t.save(button());
+  const phone = await tool("Phone"), tablet = await tool("Tablet"); drawB(phone.t); const [p] = (await points(tablet.s)).filter((x) => x.keyName === "sg_planritning"); await tablet.s.L.restorePoint(tablet.s.source, p, { display: "Tablet" }); assert.equal(JSON.stringify(drawing()), JSON.stringify(start));
+  await phone.t.save(button()); assert.ok(phone.t.other, "changed on another screen"); assert.equal(phone.t.dlg.open, true); assert.equal(JSON.stringify(drawing()), JSON.stringify(start), "nothing is written over"); await phone.t.close(); assert.equal(JSON.stringify(drawing()), JSON.stringify(start));
+  await tablet.s.L.restorePoint(tablet.s.source, (await points(tablet.s))[0], { display: "Tablet" }); assert.notEqual(JSON.stringify(drawing()), JSON.stringify(start), "and the way back is there too");
+});

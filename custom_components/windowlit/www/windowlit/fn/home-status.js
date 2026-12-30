@@ -56,7 +56,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const deaf = by.alarm.filter((e) => DEAD.has(st[e].state) && !(now - ms(st[e].last_changed) < WAIT_MS));
   const limit = Number(c.battery) || 15;
   // "Nothing needs you" is a promise: at least one alarm or battery has to answer first.
-  const watch = alla.filter((e) => /^(alarm|battery)$/.test(kindOf(e, st[e])));
+  const watch = by.alarm.concat(by.battery);
   const batteryCell = flatOnes(h, by.battery, limit);
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)( level| low)?\s*$/i, "") || nameLabel(h, e), left = (e) => (dom(e) === "sensor" ? Math.round(parseFloat(st[e].state)) : null);   // null: it only says that it is low
 

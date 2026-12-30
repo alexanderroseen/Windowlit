@@ -35,6 +35,7 @@ test('new surfaces are shown to the graphics card before they are drawn, unseen 
   ready = true; s.go(40); assert.equal(s.asked, 1); assert.equal(c.hold(), false); assert.equal(c.prepare(), false, 'now it is drawn'); assert.equal(c.prepare(), false, 'nothing new');
   part(); ready = false; assert.equal(c.prepare(), true); s.go(3100); assert.equal(s.asked, 2);
   part(); k._renderer.compile = () => { throw new Error('lost'); }; assert.equal(c.prepare(), false, 'drawn as before'); k._composer = {}; assert.equal(c.prepare(), false);
+  let into = 'screen', saw; Object.assign(k._renderer, { getRenderTarget: () => into, setRenderTarget: (x) => { into = x; }, compile: () => { saw = into; return []; } }); k._composer = { readBuffer: 'effects' }; assert.equal(c.prepare(), true, 'prepared for the picture of the effects'); assert.equal(saw, 'effects'); assert.equal(into, 'screen');
 });
 const CROWN = [8949, 174782.76];   // drawn in to the width and the height of the tree 2026-12-27, before that [8859, 176676.41]: the lighter crown: 80 or 20 faces a clump instead of 180, and none that is hidden inside another. Until 2026-12-25 it was [33480, 672821.22]
 test('the corners of a crown that are counted once end up where they were', () => {
@@ -118,4 +119,9 @@ test('the trees of the catalogue are the same whether the card has drawn its own
     const fresh = await import(own('garden-plants.js'));
     assert.ok(after.length > 1000); assert.equal(drawn(fresh), after);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test('a picture that somebody waits for is drawn without a pause, and nobody waits for ever', async (t) => {
+  const { k, s, c } = card(t); s.now = 60; c.drawn(0); assert.equal(c.hold(), true);
+  let seen = 0; const p = c.picture().then(() => seen++); assert.equal(s.asked, 1); assert.equal(c.hold(), false, 'no pause'); await null; assert.equal(seen, 0); c.drawn(s.now); await p; assert.equal(seen, 1);
+  const q = c.picture().then(() => seen++); s.go(3000); await q; assert.equal(seen, 2, 'a page in the background draws nothing'); const r = c.picture().then(() => seen++); c.stop(); await r; assert.equal(seen, 3); assert.ok(k);
 });

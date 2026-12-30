@@ -184,6 +184,8 @@ export function denHasTheDisplay() {
   return { id, type };
 }
 
+const LOOK = new Set(["sun", "season", "weather", "surroundings", "surfaces", "tree", "isOpen", "rorligt", "visanar", "throughWall"]);
+
 export class Features {
   constructor(card) {
     this.card = card;
@@ -435,18 +437,23 @@ export class Features {
       this.sys = this.sysLib.normSystem(await this.card._readOut(this.sysLib.KEY));
     } catch (e) { if (!this.sysLib) this._sysTry = (this._sysTry || 0) + 1; console.warn("sg-hus-3d: the systems (sg_system) could not be read", e); }
   }
-  async apply() {
+  /** Only what the house itself looks like, with the choices this browser remembers: the house is shown before the panels, layers and signs are fetched. */
+  look() { return this.apply(LOOK); }
+
+  async apply(only) {
     if (this.visit?.size && (!this.admin || this.limited() || this.card._rest?.idling)) this.visit.clear();   // somebody else can be at the screen: it has to be chosen again
     if (!this.card._scen) return;
     this.floors();
     if (!this.sysLib) await this.loadSystem();
     const job = [];
     for (const f of FEATURES) {
+      if (only && !only.has(f.id)) continue;
       const should = this.active(f.id);
       if (should && !this.activeOnes.has(f.id)) job.push(this._startUp(f.id));
       if (!should && this.activeOnes.has(f.id)) this._halt(f.id);
     }
     await Promise.all(job);
+    if (only) return;
     this.card._fnChanged && this.card._fnChanged();
   }
 

@@ -17,9 +17,11 @@ export function floorShare(data, k, floor) {
       if (!M[m] || M[m].o != null && M[m].o < 1) continue;
       const s = share(M[m].c);
       for (let t = 0; t < I.length; t += 3) {
-        const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100 - floor, P[v * 3 + 2] / 100]), high = Math.max(a[1], b[1], c[1]);
+        const A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3, ay = P[A + 1] / 100 - floor, by = P[B + 1] / 100 - floor, cy = P[C + 1] / 100 - floor, high = Math.max(ay, by, cy);
+        if (high > 0.07 || high < -0.8 || high - Math.min(ay, by, cy) > 0.02) continue;
+        const a = [P[A] / 100, ay, P[A + 2] / 100], b = [P[B] / 100, by, P[B + 2] / 100], c = [P[C] / 100, cy, P[C + 2] / 100];
         const area = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
-        if (Math.abs(area) < 1e-6 || high > 0.07 || high < -0.8 || high - Math.min(a[1], b[1], c[1]) > 0.02) continue;
+        if (Math.abs(area) < 1e-6) continue;
         const cell = (v, from, max) => Math.min(max - 1, Math.max(0, Math.floor((v - from) / k.step)));
         const xs = [a[0], b[0], c[0]], zs = [a[2], b[2], c[2]], i2 = cell(Math.max(...xs), k.x0, k.nx), j2 = cell(Math.max(...zs), k.z0, k.nz);
         for (let j = cell(Math.min(...zs), k.z0, k.nz); j <= j2; j++) for (let i = cell(Math.min(...xs), k.x0, k.nx); i <= i2; i++) {

@@ -177,7 +177,7 @@ for (const f of [...look, ...QUICK_BY_ITSELF, ...QUICK_LATER, "fn/dashboard-home
 while (look.length) { const f = look.pop(); if (light.has(f) || f === "windowlit-card.js" || closure([f]).has("three.module.min.js")) continue; light.add(f); look.push(...linksOf(f), ...lazy(f)); }
 const both = [...light].filter((f) => house.has(f));
 put("three", [...card].filter((f) => /^(three\.|[A-Z]\w+\.js$)/.test(f)));
-put("start", [...quick, ...QUICK_BY_ITSELF, ...closure(["fn/dashboard-home.js"])].filter((f) => house.has(f)));   // the first view of the 3D card, the quick card and the dashboard
+put("start", [...quick, ...QUICK_BY_ITSELF, ...closure(["fn/dashboard-card.js"])].filter((f) => house.has(f)));   // the first view of the 3D card, the quick card and the dashboard
 put("readings", [...closure(QUICK_LATER)].filter((f) => house.has(f)));   // what the quick card fetches next
 put("plan", both.filter((f) => /^fn\/(plan|opening|road)/.test(f)));         // a drawn home
 put("shared", both);

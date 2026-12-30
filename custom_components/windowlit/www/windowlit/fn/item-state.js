@@ -1,6 +1,7 @@
 /* What a thing in the home shows for the state of its entity. Only functions of the type and the state: nothing is drawn here.
    An answer that is unknown, unavailable or missing gives the resting state, known: false: the thing looks as it does without a connection. */
 import { doneList, doneText } from "./done.js";
+import { VEHICLES } from "./inred-ha.js";
 import { t } from "./lang.js";
 import { plainName } from "./name-words.js";
 import { PRINTS, leftText, steady, timeLeft } from "./time-left.js";
@@ -9,7 +10,7 @@ const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
   ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
-  ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup caravan motorhome boatOnTrailer electricBicycle"), ...types("lens", "projector"),
+  ...VEHICLES.map(type => [type, "car"]), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
   ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"), ...types("garage", "garageDoorOpener"),
 ]);

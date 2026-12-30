@@ -52,6 +52,12 @@ export function sitterOn(st, c, ids) {
   const chosen = c && c.childGuard_entity; if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");
   return (ids || Object.keys(st)).some((e) => e.startsWith(DOMAIN) && st[e] && st[e].state === "on" && isSitter(e, label(st[e])));
 }
+// Share one enumeration within a decision, even for a live snapshot outside the normal update cycle.
+// Explicit switches are looked up directly. Never cache a decision across events.
+export function liveSwitches(st, c) {
+  return c.childGuard_entity || c.guest || partEnt(c, "guest") || !partOn(c, "guest")
+    ? undefined : Object.keys(st).filter(e => e.startsWith(DOMAIN));
+}
 const ENTRANCE = new Set(["door", "garage_door"]);
 export const ENTRANCES = { kinds: { binary_sensor: ENTRANCE, lock: true } };
 

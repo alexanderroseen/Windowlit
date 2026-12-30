@@ -4,6 +4,13 @@ import { nameOnce } from "./fn/text.js";
 import * as THREE from "./three.module.min.js";
 import { t as tr, hhmm } from "./fn/lang.js";
 
+// The worker owns its script once constructed. The temporary URL belongs to the caller.
+export function scriptWorker(code) {
+  const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  try { return new Worker(url); }
+  finally { URL.revokeObjectURL(url); }
+}
+
 /* A sign, a symbol or a glow is whole or not there: the cut through a storey goes by the point it stands on, not by each point of its picture.
    What stands within a quarter of a metre above the cut still counts as below: a camera under the ceiling, the outdoor temperature by the door. */
 export const STAND = 0.25;

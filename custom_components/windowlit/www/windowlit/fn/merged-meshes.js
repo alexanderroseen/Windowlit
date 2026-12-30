@@ -5,8 +5,8 @@ import { textureName } from "./material-names.js";
 // one in the shadow. The colour of a part is written in its corners, so that all colours share a mesh; Ultra (standard materials) has one per material.
 // The parts themselves stay where they are, unseen, for taps, names, moving and hiding. A part that changes is drawn by itself at once and joins again
 // when it has been still for half a second; only the meshes it leaves and enters are built again.
-const FAM = /^(fm_|dack_|dackben_|sockel_|stigplatta|altantak_|granne_|garageport_|mark_|golv_|lampa_|samling_h\|(?!barr_))/;   // samling_h: what the card itself has put together in the house; trees.js looks after barr_
-const OFTEN = /^(lampa|golv|mark|garageport)_/;   // changes more often than the furniture: in meshes of their own, so that a lamp does not cost a new mesh of the whole home
+const FAM = /^(hedge_|fm_|dack_|dackben_|sockel_|stigplatta|altantak_|granne_|garageport_|mark_|golv_|lampa_|samling_h\|(?!barr_))/;   // samling_h: what the card itself has put together in the house; trees.js looks after barr_
+const OFTEN = /^(hedge|lampa|golv|mark|garageport)_/;   // changes more often than the furniture: in meshes of their own, so that a lamp does not cost a new mesh of the whole home
 const REST_MS = 500, PLAIN = new Set(["position", "normal", "uv"]), hookless = THREE.Material.prototype.onBeforeCompile;
 const paints = (t) => !!t.isMeshLambertMaterial;
 

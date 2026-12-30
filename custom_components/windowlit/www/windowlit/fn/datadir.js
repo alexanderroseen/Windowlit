@@ -24,7 +24,9 @@ export function info(h) {
 
 /** The languages there are texts in, null before the list has come. English is built in, every other one is a file: from Windowlit or put in the
  *  data area by somebody. This is the one place the card asks, so a new file is a new choice and a language without a file is not offered. */
-export const languages = () => LISTED && ["en", ...Object.keys(LISTED.files).map((f) => (/^lang\/([a-z]{2,3})\.json$/.exec(f) || [])[1]).filter((c) => c && c !== "en").sort()];
+let choices = null, choicesOf = null;   // every text asks for this, thousands of times while a house is built
+export const languages = () => (choicesOf === LISTED && LISTED ? choices : (choices = (choicesOf = LISTED) && listed()));
+const listed = () => ["en", ...Object.keys(LISTED.files).map((f) => (/^lang\/([a-z]{2,3})\.json$/.exec(f) || [])[1]).filter((c) => c && c !== "en").sort()];
 
 export const fileUrl = (i, name) => (i && i.files && i.files[name] ? new URL(i.url + name + "?v=" + i.files[name], location.href).href : null);
 

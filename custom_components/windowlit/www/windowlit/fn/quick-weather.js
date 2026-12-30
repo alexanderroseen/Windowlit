@@ -30,11 +30,28 @@ export function particles(cv, kind, low) {
   const c = cv.getContext("2d"), W = (cv.width = cv.clientWidth || 300), H = (cv.height = cv.clientHeight || 200);
   const n = low ? 0 : Math.min(150, Math.round((W * H) / 1800)), P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: kind === "snow" ? 0.6 + Math.random() : 5 + Math.random() * 4, r: kind === "snow" ? 1 + Math.random() * 1.6 : 1 }));
   cv.classList.toggle("sno", kind === "snow"); const col = getComputedStyle(cv).color;
-  let run = true, vis = true, last = 0; const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((e) => { vis = e[0].isIntersecting; }) : null; if (io) io.observe(cv);
+  if (!n) return () => {};
+  let run = true, vis = true, last = 0, pending = null;
+  const schedule = () => {
+    if (!run || !vis || document.hidden) {
+      if (pending !== null) cancelAnimationFrame(pending);
+      pending = null;
+    } else if (pending === null) pending = requestAnimationFrame(f);
+  };
   const f = (t) => {
-    if (!run) return; requestAnimationFrame(f); if (!vis || document.hidden || t - last < 33) return; last = t; c.clearRect(0, 0, W, H); c.fillStyle = c.strokeStyle = col;
+    pending = null; schedule();
+    if (!run || !vis || document.hidden || t - last < 33) return;
+    last = t; c.clearRect(0, 0, W, H); c.fillStyle = c.strokeStyle = col;
     for (const p of P) { p.y += p.v; p.x += kind === "snow" ? Math.sin(p.y / 20) * 0.4 : -1; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } c.beginPath(); if (kind === "snow") { c.arc(p.x, p.y, p.r, 0, 6.3); c.fill(); } else { c.moveTo(p.x, p.y); c.lineTo(p.x - 1.5, p.y + 8); c.stroke(); } }
   };
-  if (n) requestAnimationFrame(f);
-  return () => { run = false; if (io) io.disconnect(); };
+  const io = typeof IntersectionObserver === "function" ? new IntersectionObserver(e => {
+    vis = e[e.length - 1].isIntersecting; schedule();
+  }) : null;
+  io?.observe(cv);
+  document.addEventListener("visibilitychange", schedule);
+  schedule();
+  return () => {
+    run = false; schedule(); io?.disconnect();
+    document.removeEventListener("visibilitychange", schedule);
+  };
 }

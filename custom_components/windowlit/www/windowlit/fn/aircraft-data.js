@@ -2,24 +2,16 @@
    The list is known by what is in it and not by the name of the entity: places with an altitude in feet, a speed in knots and a course in degrees, as the integration Flightradar24 gives them under "flights".
    It does not say when a place was measured, so that is the moment the place changed here. */
 import { loc, t } from "./lang.js";
+import { aircraftList as listIn, aircraftNumber as num, inRange as within } from "./feature-needs.js";
+export { listIn };
 
 export const MOST = 5, TRAIL_S = 60;
 const EARTH = 6371008.8, FOOT = 0.3048, KNOT = 1852 / 3600, RAD = Math.PI / 180, KEPT = 400, FRESH_MS = 45e3, FADE_MS = 30e3, SLOW_MS = 60e3;
-const num = (v) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN), within = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
 const word = (v) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : ""), known = (v) => (/^(|n\/?a|none|null|unknown|unavailable|-+)$/i.test(word(v)) ? "" : word(v));
 /** From 0 up to 360. */
 export const turn = (deg) => ((deg % 360) + 360) % 360;
 const half = (deg) => turn(deg + 180) - 180;   // from -180 up to 180: over the date line it is two degrees and not 358
 
-// ---------- the list ----------
-const placed = (f) => !!f && typeof f === "object" && within(num(f.latitude), -90, 90) && within(num(f.longitude), -180, 180) && "altitude" in f && ("heading" in f || "ground_speed" in f);
-/** The list of aircraft in the attributes of an entity, or null. An empty "flights" counts: nothing flies there right now. */
-export function listIn(s) {
-  const a = s && s.attributes; if (!a) return null;
-  if (Array.isArray(a.flights) && (!a.flights.length || a.flights.some(placed))) return a.flights;
-  for (const k in a) if (k !== "flights" && Array.isArray(a[k]) && a[k].some(placed)) return a[k];
-  return null;
-}
 /** The entities that have such a list, for listsOf(h).of(). */
 export const SOURCES = { kinds: { sensor: true, switch: true }, state: (s) => !!listIn(s) };
 

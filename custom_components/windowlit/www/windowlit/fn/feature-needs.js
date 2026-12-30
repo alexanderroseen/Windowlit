@@ -1,8 +1,18 @@
 // What a feature needs from outside Windowlit, said where the feature is chosen, and whether this home has it.
 import { say } from "./lang.js";
-import { listIn } from "./aircraft-data.js";
 import { AUTO, AUTO_MORE } from "./bin-name.js";
 import { says } from "./home-words.js";
+
+export const aircraftNumber = (v) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN), inRange = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+// Recognise a source without loading the flight model and the sky view.
+const placed = (f) => !!f && typeof f === "object" && inRange(aircraftNumber(f.latitude), -90, 90) && inRange(aircraftNumber(f.longitude), -180, 180) && "altitude" in f && ("heading" in f || "ground_speed" in f);
+/** The list of aircraft in the attributes of an entity, or null. An empty "flights" counts: nothing flies there right now. */
+export function aircraftList(s) {
+  const a = s && s.attributes; if (!a) return null;
+  if (Array.isArray(a.flights) && (!a.flights.length || a.flights.some(placed))) return a.flights;
+  for (const k in a) if (k !== "flights" && Array.isArray(a[k]) && a[k].some(placed)) return a[k];
+  return null;
+}
 
 const from = (h, ...names) => names.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => names.includes(e?.platform));
 const some = (h, f) => Object.entries(h?.states || {}).some(([e, s]) => !!s && f(e, s)), loaded = (h, name) => (h?.config?.components || []).includes(name);
@@ -10,7 +20,7 @@ const waste = (h, kinds) => some(h, (e) => { const [d, id] = e.split("."), as = 
 /** The integrations the network view reads (network.js, network-mesh.js). */
 export const NETS = ["tplink_deco", "tplink_omada", "unifi", "fritz", "asuswrt", "luci", "ubus", "openwrt", "zwave_js", "matter"];
 export const NEEDS = {
-  aircraft: { what: "the integration Flightradar24 (from HACS), or a sensor with a list of aircraft", has: (h) => some(h, (e, s) => /^(sensor|switch)\./.test(e) && !!listIn(s)) },
+  aircraft: { what: "the integration Flightradar24 (from HACS), or a sensor with a list of aircraft", has: (h) => some(h, (e, s) => /^(sensor|switch)\./.test(e) && !!aircraftList(s)) },
   weather: { what: "a weather integration, such as Met.no", has: (h) => some(h, (e) => e.startsWith("weather.")) },
   energy: { what: "something that measures power, and for the price an integration such as Nord Pool or Tibber", has: (h) => some(h, (e, s) => e.startsWith("sensor.") && s.attributes?.device_class === "power") },
   zigbee: { what: "ZHA or Zigbee2MQTT", has: (h) => loaded(h, "zha") || Object.values(h?.devices || {}).some((d) => (d.identifiers || []).some((i) => String(i[1]).startsWith("zigbee2mqtt_"))) },

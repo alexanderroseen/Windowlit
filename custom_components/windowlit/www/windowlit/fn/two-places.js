@@ -3,7 +3,7 @@
    The thing is one thing and is drawn once, so it is never seen in both. No answer means the first place, and so does a guest: where the car is belongs to those who live here. */
 import { listsOf } from "./home-lists.js";
 import { GUESTS, guestOn, resident, sitterOn } from "./home-state.js";
-import { kindOf } from "./item-state.js";
+import { VEHICLES } from "./inred-ha.js";
 
 export const ASKED = ["device_tracker", "person", "binary_sensor", "cover", "input_select", "input_boolean"];
 const NO_ANSWER = /^(unknown|unavailable|none|)$/, WHEN = /^(home|away|open|closed|zone\.[a-z0-9_]{1,200}|is:[^\n]{1,200})$/, ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -53,7 +53,7 @@ export function sameName(a, b) {
 /** items: { id: thing }. Two cars alike, each with its place by name, are read as one with two places: the one that comes first in the file is the first place. Two cars that are followed by
  *  a tracker each are two cars, and two chairs alike are two chairs. The file is not touched. */
 export function pairPlaces(items) {
-  const groups = new Map(); for (const [id, f] of Object.entries(items || {})) if (f && typeof f === "object" && typeof f.place === "string" && f.place && !f.second && !f.hidden && kindOf(f.type) === "car") (groups.get(key(f)) || groups.set(key(f), []).get(key(f))).push([id, f]);
+  const groups = new Map(); for (const [id, f] of Object.entries(items || {})) if (f && typeof f === "object" && typeof f.place === "string" && f.place && !f.second && !f.hidden && VEHICLES.includes(f.type)) (groups.get(key(f)) || groups.set(key(f), []).get(key(f))).push([id, f]);
   const second = new Map(), gone = new Set();
   for (const l of groups.values()) {
     const places = [...new Set(l.map(([, f]) => f.place))]; if (places.length !== 2) continue;

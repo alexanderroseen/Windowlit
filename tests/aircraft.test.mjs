@@ -14,6 +14,9 @@ globalThis.document = { createElement: (n) => new El(n), hidden: false };
 const web = "../custom_components/windowlit/www/windowlit/", { THREE } = await import(web + "overview.js"), D = await import(web + "fn/aircraft-data.js"), { default: Layer, dome, point } = await import(web + "fn/aircraft.js");
 const { Aircraft, SOURCES, facts, homeAt, listIn, madeUp, moved, readOne, route, seen, sentence, title } = D, near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why || ""} ${a} is not ${b} ± ${by}`);
 const HOME = { lat: 59, lon: 18, up: 0 }, T = Date.parse("2026-12-27T12:00:00Z"), KM = 1000;
+// The clock stands still, so that a computer that is busy gives the same sky: it only goes when a test says so.
+let clock = T; Date.now = () => clock; performance.now = () => 1000 + clock - T;
+const later = (ms) => { clock += ms; return new Promise((r) => setTimeout(r, 1)); };
 const flight = (o = {}) => ({ id: "f1", callsign: "EXA214", flight_number: "EX214", airline: "Example Air", aircraft_model: "Airbus A320", aircraft_registration: "XX-ABC", latitude: 59.2, longitude: 18, altitude: 33000, ground_speed: 450, heading: 90, on_ground: 0, airport_origin_city: "Paris", airport_destination_city: "Oslo", ...o });
 const sensor = (flights, at = T, id = "sensor.whatever") => ({ entity_id: id, state: String(flights?.length ?? 0), attributes: { flights }, last_updated: new Date(at).toISOString() });
 const sky = (flights, o = {}, now = T) => { const a = new Aircraft(); a.read([sensor(flights)], T); return a.sky(o.home || HOME, now, o); };
@@ -109,7 +112,7 @@ test("the nose points along the course", () => using({}, (k) => {
 }));
 test("the same in words: a list of buttons, also for the one outside the picture", () => using({}, (k) => {
   k._cam.position.set(4, 1.6, 10); k._cam.lookAt(4, 8, -10);
-  k.tell([flight(), flight({ id: "f2", airline: "Sample Airways", latitude: 58.8 })]); const [a, b] = k.signs(); assert.match(a.attr["aria-label"], /^Example Air, Paris to Oslo, altitude 10,100 m, 830 km\/h, \d+ km away to the north$/); assert.match(b.attr["aria-label"], /to the south$/);
+  k.tell([flight(), flight({ id: "f2", airline: "Sample Airways", latitude: 58.79 })]); const [a, b] = k.signs(); assert.match(a.attr["aria-label"], /^Example Air, Paris to Oslo, altitude 10,100 m, 830 km\/h, \d+ km away to the north$/); assert.match(b.attr["aria-label"], /to the south$/);
   const is = (s) => ["edge", "away"].map((c) => s.classList.contains(c)); assert.deepEqual([is(a), is(b)], [[false, false], [true, false]], "the one behind the camera has an arrow at the edge"); assert.equal(k.layer.signs.el.attr["aria-label"], "Aircraft above the home"); assert.equal(k.layer.signs.el.hidden, false); assert.equal(a.kids[0].attr["aria-hidden"], "true");
 }));
 test("outside the picture: an arrow at the edge for the two nearest, the way to turn, and none in the screensaver", () => using({}, (k) => {
@@ -123,9 +126,9 @@ test("Low, time travel and a flat plan: nothing is drawn and nothing is waited f
   await using({}, (k) => { k.tell([flight()]); assert.ok(k.mesh()); k._q = "low"; k.layer.instant(); assert.deepEqual([k.mesh(), k.signs().length, k.layer.timer], [undefined, 0, 0]); });
 });
 test("reduced motion: it only moves when the sensor says something new", () => using({ _withoutMotion: () => true }, async (k) => {
-  k.tell([flight()]); const at = k.layer.list[0].at.clone(), n = k.drawn; await new Promise((r) => setTimeout(r, 30)); k.layer.step(); assert.ok(k.layer.list[0].at.equals(at)); assert.equal(k.drawn, n, "and is not drawn again"); k.tell([flight({ longitude: 18.05 })]); assert.ok(!k.layer.list[0].at.equals(at)); assert.ok(k.drawn > n);
+  k.tell([flight()]); const at = k.layer.list[0].at.clone(), n = k.drawn; await later(30); k.layer.step(); assert.ok(k.layer.list[0].at.equals(at)); assert.equal(k.drawn, n, "and is not drawn again"); k.tell([flight({ longitude: 18.05 })]); assert.ok(!k.layer.list[0].at.equals(at)); assert.ok(k.drawn > n);
 }));
-test("with motion it goes on by itself", () => using({}, async (k) => { k.tell([flight({ latitude: 59.02 })]); const at = k.layer.list[0].at.clone(); await new Promise((r) => setTimeout(r, 60)); k.layer.step(); assert.ok(k.layer.list[0].at.distanceTo(at) > 1e-4); assert.ok(k.layer.timer); }));
+test("with motion it goes on by itself", () => using({}, async (k) => { k.tell([flight({ latitude: 59.02 })]); const at = k.layer.list[0].at.clone(); await later(60); k.layer.step(); assert.ok(k.layer.list[0].at.distanceTo(at) > 1e-4); assert.ok(k.layer.timer); }));
 test("in the screensaver the signs lie in its layer, and it is drawn along with the pictures of the screensaver", () => using({}, (k) => {
   k.tell([flight()]); assert.equal(k.layer.signs.el.parentNode, k._frame_el); const n = k.drawn, el = new El(); k._rest = { idling: true, el, drawing: () => true }; k.layer.instant(); assert.equal(k.layer.signs.el.parentNode, el); assert.equal(k.signs()[0].tabIndex, -1); k._night = 1; k.layer.step(); assert.equal(k.drawn, n);
   k._rest.idling = false; k.layer.instant(); assert.equal(k.layer.signs.el.parentNode, k._frame_el); assert.equal(k.signs()[0].tabIndex, 0);

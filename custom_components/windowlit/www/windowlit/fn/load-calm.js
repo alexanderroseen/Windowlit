@@ -22,13 +22,14 @@ export class LoadCalm {
   /** true = there were surfaces the graphics card has never seen: the picture is drawn when it is ready for them */
   prepare() {
     const k = this.k, now = this.clock(); if (!this.on() || this.known || now < this.free) return (this.known = false);
-    const r = k._renderer, scen = k._scen; if (!r?.compile || !r.properties || !scen || k._composer) return false;   // with effects on top the surfaces are prepared in another way
+    const r = k._renderer, scen = k._scen; const into = k._composer ? k._composer.readBuffer : null; if (!r?.compile || !r.properties || !scen || into === undefined) return false;   // with effects on top the house is drawn into a picture of theirs first, and that takes other programs than the screen
     const fresh = []; scen.traverseVisible((o) => {
       if (o.material && [].concat(o.material).some((m) => m.visible && !r.properties.get(m).currentProgram)) fresh.push(o);
     });
     if (!fresh.length) return false;
     const some = { traverse: (f) => fresh.forEach(f), traverseVisible() {} };
-    let l; try { l = [...r.compile(some, k._cam, scen)]; } catch (e) { return false; }
+    let l; const was = into && r.getRenderTarget();
+    try { if (into) r.setRenderTarget(into); l = [...r.compile(some, k._cam, scen)]; } catch (e) { return false; } finally { if (into) r.setRenderTarget(was); }
     const look = () => {
       if (this.done) return;
       if (this.clock() - now < CARD && l.some((m) => r.properties.get(m).currentProgram?.isReady() === false)) { this.asked = setTimeout(look, LOOK); return; }
@@ -36,7 +37,13 @@ export class LoadCalm {
     };
     this.asked = setTimeout(look, LOOK); return true;
   }
-  drawn(from) { const now = this.clock(); this.next = now + Math.min(REST[1], Math.max(REST[0], (now - from) * SHARE)); }
+  /** Draws at once, with everything that is known now. Settled when it is done, or when none is coming: a page in the background draws nothing. */
+  picture(most = CARD) {
+    const p = new Promise((ok) => { const t = setTimeout(ok, most); (this.seen ||= []).push(() => { clearTimeout(t); ok(); }); });
+    this.next = 0; this.k._drawNow(); return p;   // somebody waits for this one: no pause before it
+  }
+  tell() { const l = this.seen; this.seen = null; l?.forEach((f) => f()); }
+  drawn(from) { this.tell(); const now = this.clock(); this.next = now + Math.min(REST[1], Math.max(REST[0], (now - from) * SHARE)); }
 
   /** true = the states wait for the next bunch; the newest ones win */
   later(h) {
@@ -52,5 +59,5 @@ export class LoadCalm {
   }
 
   end() { if (this.done) return; this.give(); this.stop(); }
-  stop() { this.done = true; clearTimeout(this.drawT); clearTimeout(this.stateT); clearTimeout(this.asked); this.drawT = this.stateT = this.asked = 0; this.states = null; }
+  stop() { this.done = true; this.tell(); clearTimeout(this.drawT); clearTimeout(this.stateT); clearTimeout(this.asked); this.drawT = this.stateT = this.asked = 0; this.states = null; }
 }

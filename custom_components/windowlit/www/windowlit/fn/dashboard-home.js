@@ -158,7 +158,8 @@ export class HomeView {
     // The house is told its width before it asks for its first picture: else it guesses 640, and a phone fetches a larger one than it shows.
     this.loading = false; this.$(".house").replaceChildren(); const k = this.house = document.createElement(HOUSE); k.hides = () => this.card.hides; k.setConfig(houseConfig(this.card.config)); k._width ||= this.$(".house").clientWidth || 320; if (this.card.hass) k.hass = this.card.hass; this.$(".house").append(k); smaller(k.shadowRoot);
     drawnOutside(this.card, () => this.house).then((l) => { this.card.drawn = l; this.outsideKnown = true; this.card.redraw(); });
-    [400, 1500, 4000].forEach((ms) => setTimeout(() => this.card.redraw(), ms));   // the house reads its rooms after it is drawn: then the number of lit lamps is known
+    this.cancelHouseDraws();
+    if (this.card.isConnected !== false) this.houseDraws = [400, 1500, 4000].map((ms) => setTimeout(() => this.card.redraw(), ms));   // the house reads its rooms after it is drawn: then the number of lit lamps is known
     this.card.redraw();
   }
   againHtml(s) { const h = this.card.hass; return `<div class="wait"><p>${esc(t(h, s))}</p><button type="button" class="btn" data-again>${esc(t(h, "Try again"))}</button></div>`; }
@@ -229,7 +230,8 @@ export class HomeView {
     if (to) { this.lookT = setTimeout(() => { if (k.lookingAt === to) { k.lookAt(""); this.card.redraw(); } }, MODE_MS); this.$(".house").scrollIntoView?.({ block: "nearest" }); } this.card.redraw();
   }
   modeRest() { clearTimeout(this.modeT); if (this.house && this.house.houseMode) this.modeT = setTimeout(() => (this.house.sheetOpen ? this.modeRest() : this.setMode("")), MODE_MS); }
-  hide() { this.setMode(""); clearTimeout(this.lookT); if (this.house && this.house.lookingAt) this.house.lookAt(""); if (this.full) this.full.leave(this); clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); if (this.many) this.many.close(); }
+  cancelHouseDraws() { for (const id of this.houseDraws || []) clearTimeout(id); this.houseDraws = null; }
+  hide() { if (this.card.isConnected === false) this.cancelHouseDraws(); this.setMode(""); clearTimeout(this.lookT); if (this.house && this.house.lookingAt) this.house.lookAt(""); if (this.full) this.full.leave(this); clearInterval(this.camT); if (this.own) this.own.close(); if (this.evening) this.evening.hide(); if (this.back) this.back.hide(); if (this.many) this.many.close(); }
   /** What has happened while you were away (dashboard-away.js): fetched only when the account is a person's. A wall tablet does not know who is looking. */
   welcome(h, minute) {
     if (this.back || this.backing || this.card.config.away === false || this.card.preview || this.nobody === minute) return; this.nobody = minute; if (!resident(h)) return;

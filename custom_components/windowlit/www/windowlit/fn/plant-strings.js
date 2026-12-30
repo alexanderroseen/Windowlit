@@ -93,15 +93,19 @@ export function glow(model, bulbs, reach) {
   model.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.ring && o.material.opacity !== 0) parts.push(o); });
   const count = parts.reduce((n, o) => n + (o.geometry.index || o.geometry.attributes.position).count, 0);
   if (count > 24000) return { pos, power };
-  const cells = new Map(), cell = v => Math.floor(v / reach), key = (x, y, z) => x + "," + y + "," + z;
+  const cells = new Map(), cell = v => Math.floor(v / reach), key = (x, y, z) => ((x + 2048) * 4096 + y + 2048) * 4096 + z + 2048;   // a number: this is asked for every corner of a crown
+  const around = new Map(), about = (x, y, z) => {
+    const own = key(x, y, z); let l = around.get(own);
+    if (!l) { l = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let n = -1; n < 2; n++) l.push(...cells.get(key(x + i, y + j, z + n)) || []); around.set(own, l); }
+    return l;
+  };
   for (const b of bulbs) { const k = key(cell(b.x), cell(b.y), cell(b.z)); (cells.get(k) || cells.set(k, []).get(k)).push(b); }
   for (const o of parts) {
     const at = o.geometry.attributes.position, index = o.geometry.index, matrix = local.clone().multiply(o.matrixWorld);
     for (let i = 0; i < (index || at).count; i++) {
       p.fromBufferAttribute(at, index ? index.getX(i) : i).applyMatrix4(matrix).multiply(model.scale);
       let near = reach * reach;
-      for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++)
-        for (const b of cells.get(key(cell(p.x) + x, cell(p.y) + y, cell(p.z) + z)) || []) near = Math.min(near, b.distanceToSquared(p));
+      for (const b of about(cell(p.x), cell(p.y), cell(p.z))) near = Math.min(near, b.distanceToSquared(p));
       pos.push(p.x, p.y, p.z);
       power.push((1 - Math.sqrt(near) / reach) ** 2);
     }

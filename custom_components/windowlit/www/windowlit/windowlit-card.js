@@ -20,7 +20,7 @@ import { RenderPass } from "./RenderPass.js";
 import { UnrealBloomPass } from "./UnrealBloomPass.js";
 import { OutputPass } from "./OutputPass.js";
 import { fetchTrees, plantModelRef } from "./plant3d.js";
-import { remember, carryOn, stay } from "./fn/last-picture.js";
+import { remember, carryOn, stay, firstPicture } from "./fn/last-picture.js";
 import { recall, keep, forget, screenLimit, frameGuard, judge, autoStep, idleStep, Readings, lookTooSlow, slowLook, keepSlowLook } from "./fn/weak-screen.js";
 import { Gather } from "./fn/gather.js";
 
@@ -254,27 +254,36 @@ function flat(d) {
   const p = d.p, ix = d.i, n = ix.length;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
   for (let t = 0; t < n; t += 3) {
-    const v = [0, 1, 2].map((k) => { const j = ix[t + k] * 3; return [p[j] / 100, p[j + 1] / 100, p[j + 2] / 100]; });
-    const ux = v[1][0] - v[0][0], uy = v[1][1] - v[0][1], uz = v[1][2] - v[0][2];
-    const wx = v[2][0] - v[0][0], wy = v[2][1] - v[0][1], wz = v[2][2] - v[0][2];
+    // Keep the original precision until the normal has been computed.
+    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+    const ax = p[a] / 100, ay = p[a + 1] / 100, az = p[a + 2] / 100;
+    const bx = p[b] / 100, by = p[b + 1] / 100, bz = p[b + 2] / 100;
+    const cx = p[c] / 100, cy = p[c + 1] / 100, cz = p[c + 2] / 100;
+    const ux = bx - ax, uy = by - ay, uz = bz - az;
+    const wx = cx - ax, wy = cy - ay, wz = cz - az;
     let nx = uy * wz - uz * wy, fresh = uz * wx - ux * wz, nz = ux * wy - uy * wx;
     const l = Math.hypot(nx, fresh, nz);
     if (l < 1e-9) { nx = 0; fresh = 1; nz = 0; } else { nx /= l; fresh /= l; nz /= l; }
-    for (let k = 0; k < 3; k++) {
-      const o = (t + k) * 3;
-      pos[o] = v[k][0]; pos[o + 1] = v[k][1]; pos[o + 2] = v[k][2];
-      nor[o] = nx; nor[o + 1] = fresh; nor[o + 2] = nz;
-    }
+    const o = t * 3;
+    pos[o] = ax; pos[o + 1] = ay; pos[o + 2] = az;
+    pos[o + 3] = bx; pos[o + 4] = by; pos[o + 5] = bz;
+    pos[o + 6] = cx; pos[o + 7] = cy; pos[o + 8] = cz;
+    for (let j = o; j < o + 9; j += 3) { nor[j] = nx; nor[j + 1] = fresh; nor[j + 2] = nz; }
   }
   return { pos, nor };
 }
 
 function geometry(itemList) {
-  let n = 0;
-  for (const a of itemList) n += a.pos.length;
-  const pos = new Float32Array(n), nor = new Float32Array(n);
-  let o = 0;
-  for (const a of itemList) { pos.set(a.pos, o); nor.set(a.nor, o); o += a.pos.length; }
+  // Each part belongs to exactly one mesh. Only a group needs a second buffer.
+  let pos, nor;
+  if (itemList.length === 1) ({ pos, nor } = itemList[0]);
+  else {
+    let n = 0;
+    for (const a of itemList) n += a.pos.length;
+    pos = new Float32Array(n); nor = new Float32Array(n);
+    let o = 0;
+    for (const a of itemList) { pos.set(a.pos, o); nor.set(a.nor, o); o += a.pos.length; }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
@@ -444,7 +453,7 @@ class SgHouse3d extends HTMLElement {
     const lf = this.shadowRoot && this.shadowRoot.querySelector(".lpf");
     if (lf) lf.hidden = !(this._fnLpf && this.isAdmin());
     if (this._alarm) this._alarm.update();
-    if (this._fn) { if (!this._fnRetrieved) { this._fnRetrieved = true; this._fn.retrieve(); } this._fn.update(h); }
+    if (this._fn) { if (!this._fnRetrieved && !this._looking) { this._fnRetrieved = true; this._fn.retrieve(); } this._fn.update(h); }
     if (this._scen && !this._lampLast) this._lampRead();
     if (!this._verOf && this.isConnected && this.shadowRoot) {
       const p = this._verOf = import(VERSION_MODULE).then((m) => (this._verOf === p ? m.guards(this) : null)).catch((e) => { console.warn("sg-hus-3d: versionsvakten", e); return null; });
@@ -468,7 +477,7 @@ class SgHouse3d extends HTMLElement {
     if (!this.shadowRoot) this._build();
     this._resumeWall?.();
     if (this._rest?.back?.()) return;
-    carryOn(this);
+    carryOn(this); if (!idleMode(this._config)) firstPicture(this);
     if (designOn(this) && idleMode(this._config)) idleCover(this);
     if (this._canvasEnd === this._canvas && this._canvas) { this._newCanvas(); }
     this._start();
@@ -711,17 +720,18 @@ class SgHouse3d extends HTMLElement {
     this._alwaysStart();
     this._hiddenOnesStart(); this._readStart();
     this._seasonalApply(); this._seasonColors();
-    await this._fnStart();
-    if (!this._scen) return;
     this._plantStrings = new StringStart(this, lampColor);
     this._plantStrings.start();
+    const shown = await this._houseFirst(); if (id !== this._startId || !this._scen) return;
+    await this._fnStart();
+    if (!this._scen) return;
     this._calm.end();
     this._size();
     this._drawNow();
     this._readyMs = performance.now() - this._t0; this._meter?.opened(this);
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
     import("./fn/ground-snow.js").then((m) => m.connect(this)).catch((e) => console.warn("windowlit: ground-snow.js", e));   // the history of the weather, when no entity says whether there is snow
-    if (this._touch6) this._touch6.wakeUp().catch((e) => console.error("sg-hus-3d: motion", e));
+    if (!shown) this._wakeUp();
     try { this._rest = designOn(this) && idleMode(this._config) ? new IdleCard(this) : null; if (this._rest) this._rest.start(); } catch (e) { console.error("sg-hus-3d: vilokortet", e); idleCoverAway(this); this._rest = null; }
     if (this._config.panel === "wall" || this._config.modeKey === "wall" || /[?&]panel=vagg/.test(location.search)) lat("wall-panel", "wall");
     if (/[?&]fran=snabb/.test(location.search + location.hash)) lat("returnTo", "returnTo");
@@ -769,7 +779,7 @@ class SgHouse3d extends HTMLElement {
     if (this._handDrag) this._handEnd(true); if (this._plantDrag) this._chooseCancel(); if (this._multiOf) this._multiOf(); if (this._pointAtT) this._pointAtT.end(true); this._pointAtClose();
     this._startId = (this._startId || 0) + 1;
     this._redTouched = null; this._lampDone = false; this._undoClear(this._fmBuilding && ((a) => a.id !== "test"));
-    clearTimeout(this._entWithT); clearTimeout(this._glWait); clearTimeout(this._loadT); clearTimeout(this._sourceT); this._loadTry = 0;
+    clearTimeout(this._entWithT); clearTimeout(this._glWait); clearTimeout(this._glRedraw); if (!warm) clearTimeout(this._hideT); clearTimeout(this._loadT); clearTimeout(this._sourceT); this._loadTry = 0;
     this._removeWall?.();
     this._plantStrings?.dispose(); this._plantStrings = null;
     this._alwaysOf?.(); this._alwaysOf = null; this._earlierOf?.(); this._earlierOf = null;
@@ -861,8 +871,8 @@ class SgHouse3d extends HTMLElement {
     };
     document.addEventListener("visibilitychange", this._shown);
 
-    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; this._meter?.lostGraphics(); clearTimeout(this._glWait); this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); };
-    this._glBack = () => { this._glIsLost = false; clearTimeout(this._glWait); this._size(); this._drawNow(); setTimeout(() => this._drawNow(), 250); };
+    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; clearTimeout(this._glRedraw); this._meter?.lostGraphics(); clearTimeout(this._glWait); this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); };
+    this._glBack = () => { this._glIsLost = false; clearTimeout(this._glWait); clearTimeout(this._glRedraw); this._size(); this._drawNow(); this._glRedraw = setTimeout(() => this._drawNow(), 250); };
     c.addEventListener("webglcontextlost", this._glLost); c.addEventListener("webglcontextrestored", this._glBack);
     this._pageShow = (e) => { if (e.persisted) this._shown(); };
     window.addEventListener("pageshow", this._pageShow);
@@ -2848,6 +2858,25 @@ class SgHouse3d extends HTMLElement {
   // Some browsers remember a file that could not be fetched for as long as the page is open: "#1" is the same file asked for anew.
   async _fnFetch(n) { const m = await import(FN_MODULE + (n ? "#" + n : "")); await m.savedReady(); return m; }
   _fnAgain() { clearTimeout(this._fnT); if (this._scen && !this._fnLib) return this._fnStart().catch((e) => console.error("sg-hus-3d: functions.js", e)); }
+  _wakeUp() { if (this._touch6) this._touch6.wakeUp().catch((e) => console.error("sg-hus-3d: motion", e)); }
+
+  /** The house is shown as soon as it looks as it should, and can be turned. The rest of the features come after it. false: everything at once, as for a card that rests, or when the files did not come. */
+  async _houseFirst() {
+    if (!this._hass || idleMode(this._config) || this._fnTry) return false;
+    this._looking = true;   // the rest of the features and the light of the lamps wait
+    try { return await this._houseLook(); } finally { this._looking = false; }
+  }
+  async _houseLook() {
+    try { this._fnLib ||= await this._fnFetch(0); if (!this._scen) return false; this._fn ||= new this._fnLib.Features(this); await this._fn.look(); } catch (e) { console.warn("sg-hus-3d: the house first", e); return false; }
+    const calm = this._calm; if (!this._scen || !calm) return false;
+    const here = () => this._scen && calm === this._calm, covered = () => (this._night || 0) > 0.5 && this.shadowRoot.querySelector(".sglast");
+    calm.give(); this._size(); await calm.picture();
+    for (let i = 0; i < 25 && here() && covered() && this.getAttribute("data-ljuskarta") === "raknar"; i++) await new Promise((r) => setTimeout(r, 100));   // the lamps are lit in the picture that goes away
+    if (here()) await calm.picture(); if (!here()) return false;
+    this.dispatchEvent(new CustomEvent("sg-hus-syns")); this._wakeUp();
+    return true;
+  }
+
   async _fnStart() {
     if (!this._fnLib) {
       const id = this._startId, n = this._fnTry || 0;

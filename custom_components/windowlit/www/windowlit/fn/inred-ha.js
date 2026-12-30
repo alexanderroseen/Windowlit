@@ -1,3 +1,6 @@
+// Shared by the state model and the house file reader, including trailers and bikes.
+export const VEHICLES = Object.freeze("car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carMinivan carPickup caravan motorhome boatOnTrailer electricBicycle".split(" "));
+
 const curtain = f => ["curtain","openCurtain"].includes(f.type);
 export function linked(f) {
   if (!("entity" in f)) return f;

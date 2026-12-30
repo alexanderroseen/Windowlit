@@ -5,6 +5,7 @@
 
 
 import { roomWeight, wallDistance } from "./room-light-mask.js";
+import { scriptWorker } from "../overview.js";
 import * as THREE from "../three.module.min.js";
 import { floorShare } from "./floor-share.js";
 import { groundRise, slopes, span } from "./ground-height.js";
@@ -13,23 +14,33 @@ import { rayHits } from "./ray-hits.js";
 
 
 const NOT_OBSTACLE = /^(lampa_|armatur_|golv_|mark_|trad_|vaxt|spalje_|yta_|tak|sno)/;
+const NEAR = 1e-7, FEW = 64;
+/** Can a triangle change anything? Not when it lies outside the map, or when every square under it is as high already: most of what stands in a house is many small pieces in the same few squares. */
+function reaches(h, k, x1, z1, x2, z2, y, unset) {   // unset: 0 is a square with nothing in it, and not a height
+  const i1 = Math.max(0, Math.floor((x1 - k.x0 - NEAR) / k.step)), j1 = Math.max(0, Math.floor((z1 - k.z0 - NEAR) / k.step)), i2 = Math.min(k.nx - 1, Math.floor((x2 - k.x0 + NEAR) / k.step)), j2 = Math.min(k.nz - 1, Math.floor((z2 - k.z0 + NEAR) / k.step));
+  if (i1 > i2 || j1 > j2) return false; if ((i2 - i1 + 1) * (j2 - j1 + 1) > FEW) return true;
+  for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) if (y > h[j * k.nx + i] || unset && !h[j * k.nx + i]) return true;
+  return false;
+}
 export function obstacleMap(data, k, floor) {
   const h = new Float32Array(k.nx * k.nz), M = data.material || {}, hill = slopes(data);
-  const assign = (x, z, v) => { const i = Math.floor((x - k.x0) / k.step), j = Math.floor((z - k.z0) / k.step); if (i >= 0 && j >= 0 && i < k.nx && j < k.nz && v > h[j * k.nx + i]) h[j * k.nx + i] = v; };
+  const { x0, z0, step, nx, nz } = k;
   for (const o of data.object || []) {
     if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue;
       const P = part.p, I = part.i;
       for (let t = 0; t < I.length; t += 3) {
-        const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100 - floor, P[v * 3 + 2] / 100]);
-        const low = Math.min(a[1], b[1], c[1]), high = Math.max(a[1], b[1], c[1]);
+        const A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3, ay = P[A + 1] / 100 - floor, by = P[B + 1] / 100 - floor, cy = P[C + 1] / 100 - floor;
+        const low = Math.min(ay, by, cy), high = Math.max(ay, by, cy);
         if (low > 1.2 || high < 0.12) continue;
-        const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2]));
-        const n = Math.min(80, Math.max(1, Math.ceil(l / (k.step * 0.7))));
+        const ax = P[A] / 100, az = P[A + 2] / 100, bx = P[B] / 100, bz = P[B + 2] / 100, cx = P[C] / 100, cz = P[C + 2] / 100;
+        if (!reaches(h, k, Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz), high)) continue;
+        const l = Math.max(Math.hypot(bx - ax, bz - az), Math.hypot(cx - ax, cz - az), Math.hypot(cx - bx, cz - bz));
+        const n = Math.min(80, Math.max(1, Math.ceil(l / (step * 0.7))));
         for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
-          const w = n - u - v;
-          assign((a[0] * u + b[0] * v + c[0] * w) / n, (a[2] * u + b[2] * v + c[2] * w) / n, high);
+          const w = n - u - v, i = Math.floor(((ax * u + bx * v + cx * w) / n - x0) / step), j = Math.floor(((az * u + bz * v + cz * w) / n - z0) / step);
+          if (i >= 0 && j >= 0 && i < nx && j < nz && high > h[j * nx + i]) h[j * nx + i] = high;
         }
       }
     }
@@ -53,19 +64,22 @@ export function deckMap(data, k, ground) {
     for (const part of o.d) {
       const P = part.p, I = part.i, flat = new Map();
       for (let t = 0; t < I.length; t += 3) {
-        const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100 - ground, P[v * 3 + 2] / 100]), y = Math.max(a[1], b[1], c[1]);
-        if (y < low + 0.04 || y > high + HIGHEST || y - Math.min(a[1], b[1], c[1]) > 0.02) continue;
+        const A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3, ay = P[A + 1] / 100 - ground, by = P[B + 1] / 100 - ground, cy = P[C + 1] / 100 - ground, y = Math.max(ay, by, cy);
+        if (y < low + 0.04 || y > high + HIGHEST || y - Math.min(ay, by, cy) > 0.02) continue;
+        const a = [P[A] / 100, ay, P[A + 2] / 100], b = [P[B] / 100, by, P[B + 2] / 100], c = [P[C] / 100, cy, P[C + 2] / 100];
         const m2 = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2; if (m2 < 1e-5) continue;
         const key = Math.round(y * 20), f = flat.get(key) || flat.set(key, { m2: 0, tri: [] }).get(key); f.m2 += m2; f.tri.push([a, b, c, y]);
       }
       for (const f of flat.values()) {
         if (f.m2 < (DECK.test(o.n || "") ? STEP_M2 : FLAT_M2)) continue;
         for (const [a, b, c, y] of f.tri) {
+          if (!reaches(top, k, Math.min(a[0], b[0], c[0]), Math.min(a[2], b[2], c[2]), Math.max(a[0], b[0], c[0]), Math.max(a[2], b[2], c[2]), y, true)) continue;
           const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2])), n = Math.min(200, Math.max(1, Math.ceil(l / (k.step * 0.7))));
           for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
             const w = n - u - v, x = (a[0] * u + b[0] * v + c[0] * w) / n, z = (a[2] * u + b[2] * v + c[2] * w) / n, i = Math.floor((x - k.x0) / k.step), j = Math.floor((z - k.z0) / k.step);
-            if (i < 0 || j < 0 || i >= k.nx || j >= k.nz || inRoom(k.except, x, z)) continue; any = true;
-            const q = j * k.nx + i; if ((!top[q] || y > top[q]) && (!hill || stands(q, i, j, y))) top[q] = y || 1e-6;
+            if (i < 0 || j < 0 || i >= k.nx || j >= k.nz) continue;
+            const q = j * k.nx + i; if (top[q] && y <= top[q] || inRoom(k.except, x, z)) continue; any = true;
+            if ((!top[q] || y > top[q]) && (!hill || stands(q, i, j, y))) top[q] = y || 1e-6;
           }
         }
       }
@@ -321,7 +335,7 @@ const onPaper = (k) => !!k._lookIs?.glazes;
 export class LightMap {
   constructor(card) {
     this.k = card; this.nr = 0; this.keyName = ""; this.mesh = {}; this.time = null; this.ms = 0;
-    try { this.w = new Worker(URL.createObjectURL(new Blob([WORKER_CODE], { type: "text/javascript" }))); this.w.onmessage = (e) => this._done(e.data); }
+    try { this.w = scriptWorker(WORKER_CODE); this.w.onmessage = (e) => this._done(e.data); }
     catch (e) { this.w = null; }
   }
 
@@ -331,8 +345,11 @@ export class LightMap {
     if (keyName === this.keyName && this.of === this.k._data) return;   // built again, as after a change in Furnish: the same lamps shine on other things
     this.keyName = keyName; this.of = this.k._data;
     clearTimeout(this.time);
-    this.time = setTimeout(() => this._send(light, room, floor), 100);
+    const send = () => { if (this._later()) this.time = setTimeout(send, 200); else this._send(light, room, floor); };
+    this.time = setTimeout(send, 100);
   }
+  /** While the house is made ready to be shown the light waits: it takes a second or two to count. Not in the evening under the picture from the last visit: the lamps are lit there, and would go out and come on again. */
+  _later() { const k = this.k; return !!k._looking && !((this.night || 0) > 0.5 && k.shadowRoot?.querySelector(".sglast")); }
   _send(light, room, floor) {
     const maps = [];
     if (room.length) {

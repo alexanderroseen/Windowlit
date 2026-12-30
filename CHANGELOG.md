@@ -1,5 +1,11 @@
 # Windowlit changelog
 
+## 1.0.18
+
+- **The house is seen at once when you open the 3D view**: the picture from your last visit is there while the house is loaded, by day and by night, in the same place. It is kept in your browser only, without signs and values.
+- **The house can be turned before everything is loaded**: the house itself comes first, and the panels, layers and signs a few seconds later.
+- **Less work for the screen**: the quick card loads less before it is seen, rain and snow rest when nobody sees them, a hedge is drawn as one, and a card that is closed leaves nothing running.
+
 ## 1.0.17
 
 - **3D beside the drawing shows the whole house** also when a door or a window is chosen. Before, most of it went away.

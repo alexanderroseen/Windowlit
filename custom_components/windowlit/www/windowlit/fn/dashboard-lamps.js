@@ -119,5 +119,6 @@ export function drawnOutside(card, house) {
     for (let i = 0; i < 40 && !(house() && house()._base); i++) await new Promise((r) => setTimeout(r, 200));
     const k = house(), url = k && k._base && k._base("quick-plot-rooms.json"), r = url && (await fetch(url, { cache: "no-cache" })); return r && r.ok ? pick(await asNew(await r.json())) : null;
   };
-  return (card.plotLamps ||= Promise.race([look(), new Promise((r) => setTimeout(r, OUTSIDE_MS))]).then((l) => { if (!l) card.plotLamps = null; return l || []; }, () => { card.plotLamps = null; return []; }));
+  let timeout;
+  return (card.plotLamps ||= Promise.race([look(), new Promise((r) => { timeout = setTimeout(r, OUTSIDE_MS); })]).finally(() => clearTimeout(timeout)).then((l) => { if (!l) card.plotLamps = null; return l || []; }, () => { card.plotLamps = null; return []; }));
 }

@@ -9,7 +9,7 @@ export function sizeIsNew(renderer, w, h, pr) {
 
 /** What the card does when its frame may have a new size: nothing is emptied without need, and what is emptied is drawn before it is shown. */
 export function frameResized(card) {
-  if (!card._size(true)) return card._drawNow();
+  if (!card._size(true) || card._looking) return card._drawNow();   // while the house is made ready something lies over it, and its surfaces are prepared before they are drawn
   if (!card._scen || card._visible === false || card._paused) return;
   if (card._raf) { cancelAnimationFrame(card._raf); card._raf = 0; }
   card._frame();

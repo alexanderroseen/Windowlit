@@ -2,7 +2,7 @@
 
 import * as THREE from "../three.module.min.js";
 import { say } from "./lang.js";
-import { textSign } from "../overview.js";
+import { scriptWorker, textSign } from "../overview.js";
 import { icon } from "./icons.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
@@ -163,7 +163,7 @@ const CSS = `
 export class LightLevel {
   constructor(k) {
     this.k = k; this.turnedOn = false; this.modeKey = "now"; this.nr = 0; this.keyName = ""; this.mesh = {}; this.signs = []; this.res = null; this.time = null;
-    try { this.w = new Worker(URL.createObjectURL(new Blob([WORKER_CODE], { type: "text/javascript" }))); this.w.onmessage = (e) => this._done(e.data); }
+    try { this.w = scriptWorker(WORKER_CODE); this.w.onmessage = (e) => this._done(e.data); }
     catch (e) { this.w = null; }
   }
 
