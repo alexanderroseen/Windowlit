@@ -34,9 +34,21 @@ When walls enclose an area, the tool lists it under **Suggested rooms**. Choose 
 
 **Did you measure the room with a tape?** Select the room and write **Width inside (m)** and **Depth inside (m)**: from wall to wall, to the centimetre. Choose under **The wall that moves** which side gives way. The rooms on the other side of the wall follow. It goes for rooms with four square corners. The area of a room is the floor between its walls.
 
+**Do you want to know whether the room is square?** Select it and open **Check with a tape measure**. The corners have letters in the drawing. Measure both ways across: that tells whether the room is square. The measuring guide shows how much of your home is measured, and what to measure next.
+
+A room that is made from your areas has ≈ before its area as long as its size is a guess. It goes away when you have measured the room or written its measures.
+
+Does a measure not agree with the drawing? You see what goes along with each wall, and then you choose which one to move. Is the drawing right as it is, choose **Keep the difference** and write why, if you like.
+
 **Where is the door?** Select the door or window and write the measure from the corner of the room to its edge, for example **To the corner on the left (m)**. Both measures are shown in the drawing. With a room on both sides, measure in the one it opens into. The **Door** and **Window** tools stay on so that you can add several: choose **Done with doors** when you have the ones you want.
 
 A wall can have any angle: select it, write the **Length (m)** and, under **More about the wall**, the **Angle (degrees)**. The length goes to the middle of the walls at its ends. A longer wall keeps its angle, and a wall that meets it squarely at its end moves along, so that the corner stays square.
+
+**Are several walls to be changed?** Choose **Select several walls …** under **Selected**, tap the walls and drag one of them. **Copy** puts a copy beside them, and they can be mirrored or get another thickness. If something cannot be done, nothing is changed and you see why.
+
+**Should one wall be two?** Select the wall, write the place and press **Split the wall**, or point at the place in the drawing and press S. Doors and windows stay where they are.
+
+**Is a wall not to change?** Tick **Lock the length** for it. Nothing else you draw changes how long it is.
 
 Does Home Assistant measure in miles? Then the drawing is in feet and inches: the fields, the lengths on the walls and the grid, which has half a foot between its points. Write `12' 6"`, `12-6`, `12.5` or `6 1/2"`. A number alone is feet, or inches where the field says **(in)**. `3.8 m` and `80 cm` work too. The house itself is saved in metres, to the nearest centimetre, so a length can differ by up to a quarter of an inch from what you wrote.
 
@@ -57,7 +69,11 @@ Under **Start from … → Rooms from your areas**, choose **Draw rooms from my 
 
 The sizes, doors and windows are guesses from what the rooms are called. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**.
 
-In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too. A corner of a deck near a wall of the house goes to that wall.
+In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too. A corner of a deck near a wall of the house goes to that wall. The deck is measured from the outside of the house, and under **Measures** you can write how long each edge is.
+
+**Are you done?** Open **Check the drawing**. It lists what has to be put right, what is probably a mistake and what is perhaps meant, such as a gap between two walls or a door that is not in its wall. A tap shows the place. What has one answer is put right with a button, and **Undo** takes it back.
+
+**Is a name or a measure missing in the picture?** Where it is crowded, the texts that have no room are left out. Open **Not shown in the drawing** to see them, and tap a wall there to see its measure. They come back when you zoom in.
 
 ## Start from something you have
 
@@ -65,7 +81,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 | You have | What happens |
 |---|---|
-| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, write how thick the walls in the picture are, then draw your walls along the middle of them. |
+| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, press **Check with a second measure** and take one the other way, then draw your walls along the middle of the ones in the picture. You are asked once how thick those are, and can also write how thick the walls in the picture are before you begin. |
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
@@ -81,7 +97,7 @@ In an empty home the picture has **Use suggested names and furniture**. Tick it 
 
 Not read: DWG (export as DXF or SVG), packed or XML forms of IFC (export as plain `.ifc`) and other 3D formats, such as a `.usdz` that is not a room scan (export as `.glb` from Blender). Windowlit says so if you choose one.
 
-What Windowlit does not know in a drawing is kept and saved again, but not drawn, and you are told which fields it is. What cannot be used is listed before you save, so keep a copy of the file.
+What Windowlit does not know in a drawing is kept and saved again, but not drawn, and you are told which fields it is. What cannot be used is listed before you save, so keep a copy of the file. In a drawing that is saved as a file on the demo page, the furniture and the painted surfaces are in the file as well, but not photos on walls and floors.
 
 Is a wall made so short that a door or a window no longer fits, you are told that it was removed. **Undo** brings it back.
 
@@ -158,6 +174,10 @@ Choose **Areas and paint** under **Show** in the same box. The table has the flo
 3. Save or print it, as with the drawing.
 
 The walls are counted without doors, windows and open passages, and under a sloping roof only as high as they are. The ceiling and the reveals of the windows are not in it. Bathrooms, laundries and saunas have a sum of their own, since they need tiles or paint made for wet rooms. Balconies and carports are left out. The paint is rounded up.
+
+### The receipt of the home
+
+Choose **Receipt of the home** under **Show** in the same box. It has the outer measures, every room, how much of the home is measured, what to measure next and what is linked to Home Assistant. Save or print it, as with the drawing.
 
 ### An emergency sheet
 

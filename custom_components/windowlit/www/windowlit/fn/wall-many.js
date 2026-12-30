@@ -14,7 +14,8 @@ const NEAR = 0.02, LEAST = 0.4, EDGE = 0.05, SAME = 0.006, NARROW = 0.2, SMALLES
 export const THICK = [0.05, 1];
 const round = (v, n) => Math.round(v * n) / n + 0, r2 = (v) => round(v, 100), r3 = (v) => round(v, 1000), r4 = (v) => round(v, 1e4);
 const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), long = (w) => len(w.a, w.b), dot = (a, b, c, d) => (b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1]);
-const no = (why, x = {}) => ({ ok: false, why, walls: [], rooms: [], openings: [], ...x });
+/** The answer that says no, for every change of the drawing: why, and what is in the way. */
+export const no = (why, x = {}) => ({ ok: false, why, walls: [], rooms: [], openings: [], ...x });
 const area = (P) => P.reduce((n, a, i) => { const b = P[(i + 1) % P.length]; return n + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 const sides = (P) => P.map((a, i) => [a, P[(i + 1) % P.length]]);
 
@@ -213,7 +214,7 @@ function copies(s, ids, to, turned, { name = () => "", most = {} } = {}) {
     }
     if (!walls.length) return no("covers", { walls: chosen.map((w) => w.id) });
     if (walls.some((w) => [...w.a, ...w.b].some((v) => Math.abs(v) > FAR))) return no("far", { walls: chosen.map((w) => w.id) });
-    const rooms = round_.map((r) => { const { measured, ...rest } = r; return { ...rest, id: idOf.get(r.id), nameLabel: name(r) || "", area_id: null, p: r.p.map(to), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(to) })) } : {}) }; });
+    const rooms = round_.map((r) => { const { measured, written, accepted, ...rest } = r; return { ...rest, id: idOf.get(r.id), nameLabel: name(r) || "", area_id: null, p: r.p.map(to), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(to) })) } : {}) }; });
     for (const r of rooms) { const q = p.rooms.find((x) => overlap(r.p, x.p)); if (q) return no("overlap", { rooms: [round_.find((x) => idOf.get(x.id) === r.id).id, q.id] }); }
     for (const [k, n] of [["walls", walls.length], ["rooms", rooms.length], ["openings", openings.length]]) if (now[k].length + n > (most[k] ?? Infinity)) return no("many", { limit: k });
     return { ok: true, walls: [...p.walls, ...own(walls)], rooms: [...p.rooms, ...own(rooms)], openings: [...p.openings, ...own(openings)], more: { left, madeWalls: walls.map((w) => w.id), madeRooms: rooms.map((r) => r.id), madeOpenings: openings.map((o) => o.id) } };

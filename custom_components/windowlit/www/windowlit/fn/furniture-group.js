@@ -101,7 +101,7 @@ export class Block {
       const ok = validItems(id, entry); if (ok !== true) return m.notify(say("Cannot save: {a}: {b}.", { a: say(d.nameLabel), b: say(ok) }));
       poster[id] = entry; before[id] = null;
     }
-    m.withClear(); m.cancel(true); m.saveStart(); m.notify("Saving and rebuilding the house …");
+    m.sr?.copied(poster); m.withClear(); m.cancel(true); m.saveStart(); m.notify("Saving and rebuilding the house …");
     try { await m.write((v) => Object.assign(v, poster)); }
     catch (e) { m.saving = false; m.draw(); return m.notify(say("Could not save ({a}). Nothing has been changed.", { a: why(e) })); }
     m.saving = false; m.undoBars(text, before);
@@ -110,7 +110,7 @@ export class Block {
   }
   choose(ids) {
     const m = this.k._fmActive || this.m;
-    try { m.openUp(ids[0]); for (const id of ids.slice(1)) if (!m.withCan(id)) m.withAdd(id); m.withShow(); m.draw(); this.k._drawNow(); } catch (e) { console.error(e); }
+    try { m.openUp(ids[0]); for (const id of ids.slice(1)) if (!m.withIds().includes(id) && !m.withCan(id)) m.withAdd(id); m.withShow(); m.draw(); this.k._drawNow(); } catch (e) { console.error(e); }
   }
 
 

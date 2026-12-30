@@ -138,10 +138,11 @@ export default {
   /* The catalogue is read the first time somebody edits or adds an object, not when the card starts. Own objects and blocks are checked against it, so they are read after it. */
   ready() {
     return this.readyP ||= (async () => {
-      const k = this.k, [b] = await Promise.all([k.dataset.design === "2" ? import("./furniture-group.js") : null, types()]);
+      const k = this.k, [b, , s] = await Promise.all([k.dataset.design === "2" ? import("./furniture-group.js") : null, types(), import("./spot-group.js")]);
       try { this.catalog = normCatalog(await k._readOut(CAT_KEY)); } catch (e) { this.catalog = {}; }
       k._glbTidy = await import("./glb-view.js").then((g) => g.canTidy(k), () => false);
       if (b && !this.stop_) this.blk = new b.Block(this);
+      if (!this.stop_) this.sr = new s.SpotGroup(this);
       this.isReady = true;
     })().catch((e) => { this.readyP = null; throw e; });
   },
@@ -525,7 +526,7 @@ export default {
     const f = this.clipboard; this.copy(); this.paste(); this.clipboard = f; this.furnish.drawBars();
   },
   modified() {
-    const u = this.draft; if (!u) return false; if (u.fresh) return true;
+    const u = this.draft; if (!u) return false; if (u.fresh || this.sr?.changed()) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || Math.abs(s.y - u.y) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
     const f = this.layer()[u.id], p = bothPlaces(u); if (f && (JSON.stringify(f.second) !== JSON.stringify(p.second) || (u.atSecond && ["x", "z", "aimDir"].some((n) => (f[n] || 0) !== (p[n] || 0)) || (u.atSecond && Math.abs(settle(this.k._data, f).y - p.y) > 0.0005)))) return true;
     return !f || (u.atSecond ? ["nameLabel", "link", "glb"] : ["x", "z", "aimDir", "nameLabel", "link", "glb"]).some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || !!u.seasonAll || JSON.stringify(f.season) !== JSON.stringify(u.season) || !f.pot !== !u.pot || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005 && !u.atSecond);
@@ -621,7 +622,7 @@ export default {
     this.base = null; this.clearRatio();
     this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f)), this.k._lfL?.itemPlace(this.k, id, f)); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]); this.raiseFill(this.draft, TYPES[f.type]); this.draft.startY = this.draft.y; takeUp(this.k, this.draft); if (this.draft.atSecond) this.assignUnderlay(this.draft);
     for (const m of this.k._meshPerName[id] || []) m.visible = false;
-    this.concealedOwnOne = id;
+    this.concealedOwnOne = id; this.sr?.opened(id);
     this.showRatio(); this.k._collisionStart(); this.furnish.begin(); this.draw(true);
     this.notify(`${say("{a} selected.", { a: f.nameLabel })} ${this.placeText()}`);
   },
@@ -706,7 +707,7 @@ export default {
   },
   turn(g) {
     const u = this.draft; if (!u || !u.type || this.k._readStop("fm", u.id)) return;
-    u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); this.draw();
+    this.sr?.turn(g); u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); this.draw();
     if (this.roofLeans(u) && u.lean.a) return this.notify("It follows the slope of the roof.");
     this.notify(say("Rotated {n}°.", { n: u.aimDir }) + this.k._collisionText());
   },
@@ -795,10 +796,12 @@ export default {
     if (u.neighbour) entry.neighbour = true;
     if (u.pot) entry.pot = true;
     if (u.season) entry.season = u.season;
+    if (u.row && u.type === "recessedSpot") entry.row = u.row;
     if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
     const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
+    const no = this.sr?.saved(entry, M); if (no) return this.notify(no);
     this.saveStart(); this.notify("Saving and rebuilding the house …");
     const L = this.layer(), before = { [u.id]: L[u.id] ? JSON.parse(JSON.stringify(L[u.id])) : null };
     this.takeAlong(M, { id: u.id, was: before[u.id], now: entry });
@@ -865,6 +868,7 @@ export default {
     e.stopPropagation();
     if (a === "bortval") return this.k._redTakeAway();
     if (/^blk/.test(a)) return this.blk && this.blk.click(a, b);
+    if (/^sr/.test(a)) return this.sr && this.sr.click(a, b);
     if (/^gh/.test(a)) return this.gl && this.gl.click(this, a, b);
     if (/^rg/.test(a)) return this.rg && this.rg.click(a);
     if (a === "export-model") return import("./glb-view.js").then(m=>m.downloadFurniture(this));
@@ -920,6 +924,7 @@ export default {
     const el = e.target, f = el.dataset && el.dataset.f;
     if (f === "typesearch") return this.whatLater(el.value);
     if (el.dataset && el.dataset.med) { if (done) this.withCrosshair(el); return; }
+    if (el.dataset && el.dataset.sr) return this.sr && this.sr.others(el, done);
     if (el.dataset && el.dataset.rg) return this.rg && this.rg.others(el, done);
     if (el.classList && el.classList.contains("fmfil")) { if (done) { const fil = el.files && el.files[0]; el.value = ""; this.readInCatalog(fil); } return; }
     if (f === "choose") return;
@@ -934,7 +939,7 @@ export default {
     else if (this.lampOthers(f, el, done)) return;
     else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
     else if (/^f[01]$/.test(f)) { u.f[+f[1]] = el.value; this.showRatio(); }
-    else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { u.aimDir = ((Math.round(v) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); } }
+    else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { this.sr?.turn(Math.round(v) - u.aimDir); u.aimDir = ((Math.round(v) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); } }
     if (done && (/^(m[012]|rikt)$/.test(f) || (u.roof && f === "aimDir"))) this.draw();
   },
   draw(focus) {
@@ -1000,7 +1005,7 @@ export default {
         ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
         ${this.gl ? this.gl.html(this, u) : ""}
         ${placesHtml(k, u)}${seasonHtml(k, u, this.withSeasonal().length)}
-        ${this.plantHtml(u)}${this.lampConnectHtml(u)}
+        ${this.sr ? this.sr.html() : ""}${this.plantHtml(u)}${this.lampConnectHtml(u)}
         <fieldset><legend>Name and product</legend>
           <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
           <label>Link to the product (optional)<input type="url" maxlength="300" data-f="link" value="${esc(u.link || "")}" placeholder="https://" autocomplete="off"></label>

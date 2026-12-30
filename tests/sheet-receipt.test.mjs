@@ -1,0 +1,22 @@
+/* The receipt in the box where the drawing with measures is looked at, saved and printed: fetched when it is chosen, in English and in Swedish. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.sgD = "."; globalThis.location ??= new URL("http://ha.example/"); globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const W = new URL("../custom_components/windowlit/www/windowlit/", import.meta.url), at = (f) => import(W + "fn/" + f), L = await at("lang.js"), B = await at("planbuild.js"), { open } = await at("plan-sheet-view.js"), SV = JSON.parse(fs.readFileSync(new URL("../../lang/sv.json", import.meta.url), "utf8"));
+const plan = await B.readPlan(JSON.parse(fs.readFileSync(new URL("demo_homes/villa-1-storey.json", W), "utf8"))), data = await B.buildHouse(plan), rest = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function box(h, steps) {
+  const parts = {}, part = (q) => (parts[q] ??= { hidden: false, dataset: {}, innerHTML: "", textContent: "", attributes: {}, setAttribute(k, v) { this.attributes[k] = v; }, focus() {} }), blobs = [], files = [], printed = [], was = [globalThis.document, URL.createObjectURL, URL.revokeObjectURL]; let change, reply, html;
+  const el = { querySelector: part, querySelectorAll: (q) => (q === "[data-ps-in]" ? [Object.assign(part("d"), { dataset: { psIn: "drawing" } }), Object.assign(part("t"), { dataset: { psIn: "table receipt" } }), Object.assign(part("only"), { dataset: { psIn: "table" } })] : []), addEventListener: (n, f) => { change = f; } }, dlg = { el, onClose() {}, content: (s) => { html = s; return new Promise((ok) => { reply = ok; }); } };
+  URL.createObjectURL = (b) => { blobs.push(b); return "blob:x"; }; URL.revokeObjectURL = () => {}; globalThis.document = { querySelector: () => null, createElement: () => ({ dataset: {}, style: {}, setAttribute() {}, addEventListener() {}, set srcdoc(v) { printed.push(v); }, click() { files.push(this.download); }, remove() {} }), body: { append() {} } };
+  try { open({ _data: data, _plan: plan, _hass: h }, null, () => dlg); await rest(); await steps({ part, html: () => html, files, printed, blobs, view: (v) => change({ target: Object.assign(part("[data-ps=view]"), { dataset: { ps: "view" }, value: v }) }), press: async (v) => { reply(v); await rest(); } }); } finally { [globalThis.document, URL.createObjectURL, URL.revokeObjectURL] = was; }
+}
+test("chosen, looked at, saved, printed, and back to the drawing and the table of paint", () => box({ language: "en", states: {} }, async (b) => {
+  assert.match(b.html(), /<option value="receipt">Receipt of the home</); await b.view("receipt"); assert.match(b.part(".pstabell").innerHTML, /Outer measures.*Living room.*All rooms.*To measure next.*Linked to Home Assistant/s); assert.deepEqual([b.part("d").hidden, b.part("t").hidden, b.part("only").hidden], [true, false, true]); assert.equal(b.part(".pstabell").attributes["aria-label"], "Receipt of the home");
+  await b.press("save"); assert.match(b.files[0], /receipt-of-the-home\.svg$/); assert.match(await b.blobs.at(-1).text(), /Outer measures/); await b.press("read"); assert.match(b.printed[0], /Outer measures/); assert.match(b.printed[0], /size:210mm 297mm/);
+  await b.view("table"); assert.match(b.part(".pstabell").innerHTML, /Paint/i); assert.doesNotMatch(b.part(".pstabell").innerHTML, /Outer measures/); assert.equal(b.part("only").hidden, false); await b.view("drawing"); assert.deepEqual([b.part("d").hidden, b.part("t").hidden], [false, true]); assert.match(b.part(".psskala").textContent, /^Scale 1:/);
+}));
+test("Swedish on the screen and on paper, with the names of the rooms and the buildings", async () => {
+  const h = { language: "sv", states: {}, connection: {}, callWS: async (m) => (/data_info/.test(m.type) ? { url: "/d/", files: { "lang/sv.json": 1 } } : { language: "auto" }) }, old = globalThis.fetch; globalThis.fetch = async () => ({ ok: true, json: async () => SV });
+  try { await L.options(h); await L.loadLanguage(h); await box(h, async (b) => { await b.view("receipt"); await b.press("save"); for (const s of [b.part(".pstabell").innerHTML, await b.blobs.at(-1).text()]) { for (const t of ["Yttermått", "Vardagsrum", "Alla rum", "Att mäta härnäst", "Kopplat till Home Assistant"]) assert.ok(s.includes(t), t); assert.doesNotMatch(s, /Living room|measure|building|Garage door/); } }); } finally { globalThis.fetch = old; }
+});

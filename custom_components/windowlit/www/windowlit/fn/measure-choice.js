@@ -5,10 +5,9 @@ import { corners, insideArea, insideSize, wallOn } from "./room-inside.js";
 import { checkRoom, drawnLength, same } from "./measure-check.js";
 import { standing, withAccepted } from "./measure-source.js";
 import { lineOf } from "./wall-slide.js";
-import { move } from "./wall-many.js";
+import { move, no } from "./wall-many.js";
 
 const { abs, hypot } = Math, r2 = (v) => Math.round(v * 100) / 100 + 0, floorOf = (x) => x.storey || 0;
-const no = (why, x = {}) => ({ ok: false, why, walls: [], rooms: [], openings: [], ...x });
 /** The side of the room that a measure lies along, by its first corner, or -1 for one that goes across the floor. */
 function sideOf(C, what) {
   const N = C.length, flat = abs(C[1][0] - C[0][0]) >= abs(C[1][1] - C[0][1]) ? 0 : 1; if (what === "width" || what === "depth") return N !== 4 ? -1 : what === "width" ? flat : 1 - flat;
@@ -23,7 +22,7 @@ const byId = (l) => new Map(l.map((x) => [x.id, x]));
     breaks: [{ id, what, m, now, by: "measured" | "written" }] what was right in the drawing and no longer is · mends: the same for what gets right in the other rooms */
 export function differences(before, after, id) {
   const W0 = byId(before.walls), W1 = byId(after.walls), R0 = byId(before.rooms), at = (s, r) => s.walls.filter((w) => floorOf(w) === floorOf(r)), rooms = [], sizes = [], breaks = [], mends = [];
-  const openings = after.openings.filter((o) => { const old = before.openings.find((x) => x.id === o.id); if (!old || (o === old && W0.get(o.wall) === W1.get(o.wall))) return false; const a = spot(old, W0), b = spot(o, W1); return hypot(b[0] - a[0], b[1] - a[1]) > 0.004; }).map((o) => o.id);
+  const openings = after.openings.filter((o) => { const old = before.openings.find((x) => x.id === o.id); if (!old || !W0.has(old.wall) || !W1.has(o.wall) || (o === old && W0.get(o.wall) === W1.get(o.wall))) return false; const a = spot(old, W0), b = spot(o, W1); return hypot(b[0] - a[0], b[1] - a[1]) > 0.004; }).map((o) => o.id);
   for (const r of after.rooms) {
     const old = R0.get(r.id); if (!old || old === r) continue; const w0 = at(before, r), w1 = at(after, r);
     if (r.id !== id) {

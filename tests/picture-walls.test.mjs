@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+const { onPicture, onto, pixelOf, suggestThickness, wallInPicture } = await import("../custom_components/windowlit/www/windowlit/fn/picture-walls.js"), { insideSize } = await import("../custom_components/windowlit/www/windowlit/fn/room-inside.js");
+/** A picture with walls in it: rows [x0, y0, x1, y1] in metres are black. soft: how many pixels the edge is spread over, as in a photo or a JPEG. */
+function picture({ mpp = 0.01, rotation = 0, soft = 1, black = 20, white = 245, dots = 0 }, boxes) {
+  const b = Math.round(6 / mpp), h = Math.round(5 / mpp), px = boxes.map((q) => q.map((v) => v / mpp)); let seed = 3; const noise = Array.from({ length: 997 }, () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * dots);
+  const cover = (x, y) => Math.max(0, ...px.map(([x0, y0, x1, y1]) => { const c = (v, a, z) => Math.max(0, Math.min(1, (Math.min(v - a, z - v)) / soft + 0.5)); return c(x + 0.5, x0, x1) * c(y + 0.5, y0, y1); }));
+  const u = { x: 3, z: 2.5, b, h, mpp, rotation, isVisible: true }, grey = (x, y) => (x < 0 || y < 0 || x >= b || y >= h ? 255 : white + (black - white) * cover(x, y) + noise[(x * 31 + y * 17) % 997]); return { u, grey };
+}
+const room = (t, x = 0.5, y = 0.6, w = 4.2, d = 3.6) => [[x - t, y - t, x + w + t, y], [x - t, y + d, x + w + t, y + d + t], [x - t, y - t, x, y + d + t], [x + w, y - t, x + w + t, y + d + t]];
+const sides = (t, x = 0.5, y = 0.6, w = 4.2, d = 3.6, off = 0) => { const P = [[x - t / 2 + off, y - t / 2 + off], [x + w + t / 2 + off, y - t / 2 + off], [x + w + t / 2 + off, y + d + t / 2 + off], [x - t / 2 + off, y + d + t / 2 + off]]; return P.map((a, i) => [a, P[(i + 1) % 4]]); };
+
+test("the thickness is read out of the picture when the walls in it are filled in", () => {
+  for (const mpp of [0.004, 0.01, 0.02]) for (const t of [0.1, 0.15, 0.3]) for (const off of [0, 0.04]) { const { u, grey } = picture({ mpp, dots: 20 }, room(t)); const s = suggestThickness(u, grey, sides(t, 0.5, 0.6, 4.2, 3.6, off)); assert.ok(s != null && Math.abs(s - t) <= 0.01001, `${mpp} ${t} ${off}: ${s}`); }
+  const { u, grey } = picture({ soft: 3 }, room(0.1)); assert.equal(suggestThickness(u, grey, sides(0.1)), 0.1); assert.equal(suggestThickness(u, grey, sides(0.1), true), 0.1016);   // 4 inches
+});
+test("nothing is suggested when it is not certain", () => {
+  const none = (p, s, why) => assert.equal(suggestThickness(p.u, p.grey, s), null, why);
+  none(picture({}, []), sides(0.1), "white paper"); none(picture({ black: 200 }, room(0.1)), sides(0.1), "pale"); none(picture({}, room(0.1)), sides(0.1, 1.6, 1.7, 2, 1.2), "drawn beside the walls"); none(picture({ mpp: 0.05 }, room(0.1)), sides(0.1), "2 pixels thick");
+  const thin = (t, e) => { const [x, y, w, d] = [0.5, 0.6, 4.2, 3.6], ring = (o) => room(e, x - o, y - o, w + 2 * o, d + 2 * o); return [...ring(0), ...ring(t - e)]; }; none(picture({}, thin(0.2, 0.02)), sides(0.2), "two thin lines"); none(picture({ mpp: 0.004 }, thin(0.2, 0.05)), sides(0.2), "two thick lines");
+  const uneven = room(0.1); uneven[0][1] -= 0.2; uneven[2][0] -= 0.2; none(picture({}, uneven), sides(0.1), "some walls are thick and some thin"); const gaps = room(0.1).filter((_, i) => i === 0); none(picture({}, gaps), sides(0.1), "only one side has a wall");
+  assert.equal(wallInPicture(picture({}, room(0.1)).u, picture({}, room(0.1)).grey, [0.5, 0.55], [0.7, 0.55]), null, "too short to tell");
+});
+test("a picture that is turned is read the same way", () => {
+  const { u, grey } = picture({ rotation: 0 }, room(0.12)), g = 7, r = g * Math.PI / 180, turn = ([x, z]) => [3 + (x - 3) * Math.cos(r) - (z - 2.5) * Math.sin(r), 2.5 + (x - 3) * Math.sin(r) + (z - 2.5) * Math.cos(r)], v = { ...u, rotation: g };
+  assert.deepEqual(pixelOf(v, turn([1, 1])).map(Math.round), [100, 100]); assert.equal(suggestThickness(v, grey, sides(0.12).map((s) => s.map(turn))), 0.12); assert.equal(onPicture(v, [turn([5.9, 4.9])]), true); assert.equal(onPicture(v, [[5.99, 0.01], [9, 9]]), false); assert.equal(onPicture({ ...v, isVisible: false }, [[3, 2]]), false); assert.equal(onPicture(null, [[3, 2]]), false);
+});
+test("a room of 4.20 × 3.60 m with walls of 10 cm comes out right at every zoom, with a grid of 10 cm or of 6 inches", () => {
+  for (const feet of [false, true]) for (const scale of [30, 60, 120, 300]) {
+    const at = (v) => onto(v, { cell: feet ? 0.1524 : 0.1, scale, feet }), P = [[at(0), at(0)], [at(4.3), at(0)], [at(4.3), at(3.7)], [at(0), at(3.7)]], s = insideSize(P, P.map((a, i) => ({ a, b: P[(i + 1) % 4], t: 0.1 }))); assert.ok(Math.abs(s.width - 4.2) <= 0.01 && Math.abs(s.depth - 3.6) <= 0.01, `${feet} ${scale}: ${s.width} × ${s.depth}`);
+  }
+  assert.equal(onto(4.31, { cell: 0.1, scale: 30 }).toFixed(3), "4.300"); assert.equal(onto(4.31, { cell: 0.1, scale: 120 }).toFixed(3), "4.310"); assert.equal(onto(-1.004, { cell: 0.1, scale: 100 }).toFixed(3), "-1.000");
+});

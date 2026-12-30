@@ -26,7 +26,7 @@ const ALSO = {
   roof: { shape: ["form", "type"], pitch: ["upper_pitch", "slope", "angle"], lower_pitch: ["steep_pitch", "lower_slope"], hip_pitch: ["end_pitch"], break: ["break_height", "break_at"] },
 };
 /** Everything else a wall, a room or an opening may hold, beside the names in S_PLAN. */
-const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea", "areaByName"], openings: ["id", "pos", "at", "trim", "passage"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
+const OWN = { walls: ["id", "a", "b", "t", "locked"], rooms: ["id", "p", "area_id", "noArea", "measured", "written", "accepted", "size_from", "areaByName"], openings: ["id", "pos", "at", "trim", "passage"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
 const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|address)/i;
 /** Other words for a value. */
 const WORDS = {

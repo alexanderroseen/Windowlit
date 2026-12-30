@@ -17,7 +17,7 @@
   "Draw": "Rita",
   "Save as file": "Spara som fil",
   "From here to Home Assistant": "Härifrån till Home Assistant",
-  "Save the drawing in the drawing tool, then choose Save as file here. The file has the walls, rooms, doors, windows, roof and plot, and the pictures you draw on. Furniture is not in it.": "Spara ritningen i ritverktyget och välj sedan Spara som fil här. Filen har väggar, rum, dörrar, fönster, tak och tomt, och bilderna du ritar på. Möblerna följer inte med.",
+  "Save the drawing in the drawing tool, then choose Save as file here. The file has the walls, rooms, doors, windows, roof, plot and furniture, and the pictures you draw on.": "Spara ritningen i ritverktyget och välj sedan Spara som fil här. Filen har väggar, rum, dörrar, fönster, tak, tomt och möbler, och bilderna du ritar på.",
   "Install Windowlit in Home Assistant": "Installera Windowlit i Home Assistant",
   "In Windowlit, choose Design → Draw the house → Open what you have …, and choose the file. Then save the drawing.": "Välj Planera → Rita huset → Öppna det du har … i Windowlit, och välj filen. Spara sedan ritningen.",
   "Start again?": "Börja om?",
@@ -25,7 +25,7 @@
   "Cancel": "Avbryt",
   "Nothing is drawn yet. Choose Draw, and save the drawing.": "Inget är ritat än. Välj Rita och spara ritningen.",
   "Sent to the browser, usually to Downloads:": "Skickat till webbläsaren, oftast till Hämtade filer:",
-  "A picture under the drawing could not be read and is not in the file.": "En bild under ritningen kunde inte läsas och finns inte med i filen.",
+  "Some pictures could not come along and are not in the file.": "Några bilder kunde inte följa med och finns inte i filen.",
   "The file could not be made. Reload the page and try again. Your drawing is still in this browser.": "Filen kunde inte skapas. Ladda om sidan och försök igen. Ritningen finns kvar i webbläsaren.",
   "The drawing tool could not be opened. Reload the page to try again.": "Ritverktyget kunde inte öppnas. Ladda om sidan och försök igen."
 }

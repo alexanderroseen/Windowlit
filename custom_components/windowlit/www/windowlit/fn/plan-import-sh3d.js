@@ -5,9 +5,10 @@ import { stems } from "./catalogue-search.js";
 import { closed } from "./glb-house.js";
 import { LIMIT, inside } from "./planbuild.js";
 import { KINDS } from "./plan-furniture.js";
+import { curveOf, halves, nearest, reach, straightPlan, toFile } from "./round-wall.js";
 import { say } from "./lang.js";
 
-const { abs, hypot, min, max, round, PI, cos, sin, sqrt, ceil } = Math;
+const { abs, hypot, min, max, round, PI, cos, sin } = Math;
 export const LIMITS = { file: 500 * 1048576, xml: 40 * 1048576 };
 export const OLD = "it was saved by an older Sweet Home 3D. Open it in version 5.3 or later, save it again and choose the new file";
 const DAMAGED = "the file is damaged. Open it in Sweet Home 3D, save it again and choose the new file", LOCKED = "the file is locked with a password. Save it without one", LARGE = "the file is larger than {n} MB";
@@ -72,16 +73,19 @@ const num = (v, std = 0) => { const n = parseFloat(v); return Number.isFinite(n)
 const key = (s) => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const LOW = 1.5;   // metres: a wall under this is a railing or a foundation, and would become a whole wall
 const NEAR = 1;    // levels closer than this are the same floor: Sweet Home 3D users put layers on top of each other
-const BEND = PI / 8;
+const PIECE = 20;  // millimetres: how far a straight piece may be from the round wall it stands for
 const GARAGE = /garage|sectional/, SLIDING = /slid|coulissant|skjut|schiebe|corredera|scorrevol/, FRAME = /door ?frame|embrasure|archway|passage|serviceho/, WINDOW = /window|fenetre|fonster|fenster|ventana|finestra|janela|vitrine|hatch|velux|hublot/, DOOR = /door|porte|dorr|tur\b|puerta|porta\b/;
 
-/** A curved wall as straight pieces. The turn is the one that takes the start to the end. */
-export function bend([ax, ay], [bx, by], arc) {
-  const L = hypot(bx - ax, by - ay), e = min(abs(arc), 2 * PI - 0.05); if (e < 0.05 || L < 0.01) return [[ax, ay], [bx, by]];
-  // the middle of the circle lies on the right-hand normal; half a turn or more has it on the other side of the chord
-  const s = Math.sign(arc), off = s * L / 2 / Math.tan(e / 2), cx = (ax + bx) / 2 - (by - ay) / L * off * -1, cy = (ay + by) / 2 - (ax - bx) / L * off * -1, R = hypot(ax - cx, ay - cy), from = Math.atan2(ay - cy, ax - cx);
-  const at = (w) => [cx + R * cos(from + w), cy + R * sin(from + w)], miss = (w) => hypot(at(w)[0] - bx, at(w)[1] - by), turn = miss(e) < miss(-e) ? e : -e, n = max(2, ceil(e / BEND - 0.01));
-  return Array.from({ length: n + 1 }, (_, i) => (i === 0 ? [ax, ay] : i === n ? [bx, by] : at(turn * i / n)));
+/** The outline of a room with at most as many corners as a room may have: along a round wall Sweet Home 3D can have more. Those that change the least go first. */
+export function thin(p, most = LIMIT.corner) {
+  const P = [...p], size = (i) => { const a = P[(i + P.length - 1) % P.length], b = P[i], c = P[(i + 1) % P.length]; return abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); };
+  while (P.length > most) { let k = 0; for (let i = 1; i < P.length; i++) if (size(i) < size(k)) k = i; P.splice(k, 1); }
+  return P;
+}
+/** Walls, doors and rooms with straight pieces instead of round walls (round-wall.js), by the names of the file. */
+function straight(walls, openings = [], rooms = []) {
+  const to = ({ floor, ...x }) => ({ ...x, storey: floor }), back = ({ storey, of, from, ...x }) => ({ ...x, floor: storey }), v = straightPlan({ wallList: walls.map(to), openings, room: rooms.map(to) }, { mm: PIECE });
+  return { walls: v.wallList.map((w) => ({ ...back(w), a: w.a.map(m3), b: w.b.map(m3) })), openings: v.openings.map((o) => ({ ...o, pos: m3(o.pos) })), rooms: v.room.map((r) => ({ ...back(r), p: thin(r.p.map((q) => q.map(m3))) })) };
 }
 
 /** The middle and the width of the hole that a door or window makes in its wall. The leaf may stand out from it: an open door is as deep as it is wide. */
@@ -136,10 +140,10 @@ const COMMON = new Set(KINDS.split(",").map((s) => s.trim().split(" ")[0]));   /
 const idWords = (id) => { const s = String(id || ""); if (!/[#-]/.test(s) || /^[A-Za-z0-9]{20}$/.test(s)) return ""; return s.replace(/^[^#-]*[#-]/, "").replace(/\d+x\d+.*$/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\d-]+/g, " ").trim(); };
 
 /**
- * The home as a drawing. home: { areas } from Home Assistant, kinds: { types, shelves } the catalogue, or null.
+ * The home as a drawing. home: { areas } from Home Assistant, kinds: { types, shelves } the catalogue, or null. round: a curved wall is one wall with arc, for a drawing that knows it; otherwise it is made of straight pieces.
  * Gives { drawing, passages: ids of openings without a door, notes: what was done, left: what did not come along, unfit: [[name, how many]] }.
  */
-export function toDrawing(root, { areas = null, kinds = null } = {}) {
+export function toDrawing(root, { areas = null, kinds = null, round: asRound = false } = {}) {
   const notes = [], left = [], of = (tag) => root.kids.filter((q) => q.tag === tag), std = num(root.a.wallHeight, 250) / 100, all = of("wall"), high = (w) => max(num(w.a.height, std * 100), num(w.a.heightAtEnd, 0)) / 100;
   // ---- which levels are floors
   const L = of("level").map((q) => ({ id: q.a.id, name: q.a.name || "", y: num(q.a.elevation) / 100, h: num(q.a.height, std * 100) / 100 })).sort((a, b) => a.y - b.y); if (!L.length) L.push({ id: undefined, name: "", y: 0, h: std });
@@ -155,39 +159,41 @@ export function toDrawing(root, { areas = null, kinds = null } = {}) {
   const floorOf = (q) => floors.findIndex((f) => f.ids.some((l) => on(q, l)));
 
   // ---- walls
-  const walls = []; let low = 0, bent = 0;
+  let walls = [], low = 0, bent = 0;
   for (const q of all) {
     const floor = floorOf(q); if (floor < 0) continue; if (high(q) < LOW) { low++; continue; }
-    const P = bend([num(q.a.xStart) / 100, num(q.a.yStart) / 100], [num(q.a.xEnd) / 100, num(q.a.yEnd) / 100], num(q.a.arcExtent)); if (P.length > 2) bent++;
-    for (let i = 1; i < P.length; i++) if (hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) >= 0.05) walls.push({ id: "w" + (walls.length + 1), a: P[i - 1].map(m3), b: P[i].map(m3), t: min(1, max(0.05, num(q.a.thickness, 10) / 100)), floor });
+    const P = halves([num(q.a.xStart) / 100, num(q.a.yStart) / 100], [num(q.a.xEnd) / 100, num(q.a.yEnd) / 100], num(q.a.arcExtent) * 180 / PI); if (P[0].arc) bent++;   // above 0 is clockwise on the plan, as in round-wall.js
+    for (const { a, b, arc } of P) if (hypot(b[0] - a[0], b[1] - a[1]) >= 0.05) walls.push({ id: "w" + (walls.length + 1), a: a.map(m3), b: b.map(m3), ...(arc ? { arc } : {}), t: min(1, max(0.05, num(q.a.thickness, 10) / 100)), floor });
   }
-  if (low) left.push(["Walls lower than {a} m: {n}.", { a: LOW, n: low }]); if (bent) notes.push(["Curved walls were made of straight pieces: {n}.", { n: bent }]);
+  if (low) left.push(["Walls lower than {a} m: {n}.", { a: LOW, n: low }]); if (bent && !asRound) notes.push(["Curved walls were made of straight pieces: {n}.", { n: bent }]);
 
   // ---- rooms, with the area of the same name
   const free = new Map(Object.values(areas || {}).filter(Boolean).map((x) => [key(x.name || x.area_id), x.area_id])), rooms = [];
-  const room = (name, p, floor) => { const area = free.get(key(name)); free.delete(key(name)); rooms.push({ id: "r" + (rooms.length + 1), ...(name ? { name } : {}), ...(area ? { area_id: area } : {}), p, floor }); };
+  const room = (name, corners, floor) => { const p = thin(corners), area = free.get(key(name)); free.delete(key(name)); rooms.push({ id: "r" + (rooms.length + 1), ...(name ? { name } : {}), ...(area ? { area_id: area } : {}), p, floor }); };
   for (const q of of("room")) { const floor = floorOf(q); if (floor >= 0) room(String(q.a.name || "").trim().slice(0, LIMIT.nameLabel), q.kids.filter((x) => x.tag === "point").map((x) => [m3(num(x.a.x) / 100), m3(num(x.a.y) / 100)]), floor); }
   floors.forEach((f, floor) => {   // nobody has drawn the rooms: what the walls close in
     if (rooms.some((r) => r.floor === floor)) return;
-    const found = closed(walls.filter((w) => w.floor === floor).flatMap((w) => { const l = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), x = -(w.b[1] - w.a[1]) / l * w.t / 2, y = (w.b[0] - w.a[0]) / l * w.t / 2, c = [[w.a[0] + x, w.a[1] + y], [w.b[0] + x, w.b[1] + y], [w.b[0] - x, w.b[1] - y], [w.a[0] - x, w.a[1] - y]]; return c.map((p, i) => [...p, ...c[(i + 1) % 4]]); }));
+    const found = closed(straight(walls.filter((w) => w.floor === floor)).walls.flatMap((w) => { const l = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), x = -(w.b[1] - w.a[1]) / l * w.t / 2, y = (w.b[0] - w.a[0]) / l * w.t / 2, c = [[w.a[0] + x, w.a[1] + y], [w.b[0] + x, w.b[1] + y], [w.b[0] - x, w.b[1] - y], [w.a[0] - x, w.a[1] - y]]; return c.map((p, i) => [...p, ...c[(i + 1) % 4]]); }));
     for (const r of found) room("", r.p, floor); if (found.length) notes.push(["No rooms were drawn on floor {a}. {n} were found between its walls.", { a: f.name || floor, n: found.length }]);
   });
 
   const ground = max(0, floors.findIndex((f) => f.y > -1)), roof = min(5, max(2, m2(floors[ground].ids[0].h)));   // one height for the whole house
   // ---- doors and windows, each on the wall it stands in
   let cut = 0;
-  const openings = [], passages = [], loose = [], shut = (list) => list.flatMap((q) => (q.tag === "doorOrWindow" ? [q] : q.tag === "furnitureGroup" ? shut(q.kids.map((k) => ({ ...k, a: { level: q.a.level, ...k.a } }))) : []));
+  let openings = []; const passages = [], loose = [], shut = (list) => list.flatMap((q) => (q.tag === "doorOrWindow" ? [q] : q.tag === "furnitureGroup" ? shut(q.kids.map((k) => ({ ...k, a: { level: q.a.level, ...k.a } }))) : []));
   for (const q of shut(root.kids)) {
     const floor = floorOf(q); if (floor < 0 || q.a.visible === "false") continue; const h = hole(q.a), name = String(q.a.name || "").trim(); let best = null;
     for (const w of walls) {
-      if (w.floor !== floor) continue; const l = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), ux = (w.b[0] - w.a[0]) / l, uy = (w.b[1] - w.a[1]) / l; if (abs(cos(h.turn) * uy - sin(h.turn) * ux) > 0.2) continue;
-      const u = (h.x - w.a[0]) * ux + (h.y - w.a[1]) * uy, out = abs((h.y - w.a[1]) * ux - (h.x - w.a[0]) * uy), past = max(0, -u, u - l), far = out + past; if (out > w.t / 2 + 0.12 || past > h.width / 2) continue; if (!best || far < best.far - 1e-6) best = { w, l, u, far };
+      if (w.floor !== floor) continue; const { s: u, u: [ux, uy], off, past } = nearest(w, [h.x, h.y]); if (abs(cos(h.turn) * uy - sin(h.turn) * ux) > 0.2) continue;
+      const out = abs(off), far = out + past; if (out > w.t / 2 + 0.12 || past > h.width / 2) continue; if (!best || far < best.far - 1e-6) best = { w, l: curveOf(w).chord, u, far };
     }
     if (!best || best.l < 0.45) { loose.push(name || "?"); continue; }
-    const width = max(0.3, min(h.width, best.l - 0.1)), sill = max(0, num(q.a.elevation) / 100 + num(q.a.wallTop) * num(q.a.height) / 100), tall = max(0.3, num(q.a.height) * min(1, num(q.a.wallHeight, 1)) / 100), room = roof - 0.05 - sill, height = tall > room && room >= 0.3 ? room : tall, kind = kindOfHole(q.a, sill, height, width), id = "o" + (openings.length + 1);
+    const width = max(0.3, min(h.width, best.l - 0.1)), sill = max(0, num(q.a.elevation) / 100 + num(q.a.wallTop) * num(q.a.height) / 100), tall = max(0.3, num(q.a.height) * min(1, num(q.a.wallHeight, 1)) / 100), room = roof - 0.05 - sill, height = tall > room && room >= 0.3 ? room : tall, kind = kindOfHole(q.a, sill, height, width), id = "o" + (openings.length + 1), [least, most] = (best.w.arc && reach(best.w, width - 1e-6)) || [width / 2, best.l - width / 2];
     if (height < tall - 0.005) cut++; if (kind === "passage") passages.push(id);
-    openings.push({ id, wall: best.w.id, type: kind === "passage" ? "door" : kind, pos: m3(min(best.l - width / 2, max(width / 2, best.u))), width: m3(width), height: m3(min(5, height)), ...(kind === "window" ? { sill: m3(min(4, sill)) } : {}) });
+    openings.push({ id, wall: best.w.id, type: kind === "passage" ? "door" : kind, pos: m3(min(most, max(least, best.u))), width: m3(width), height: m3(min(5, height)), ...(kind === "window" ? { sill: m3(min(4, sill)) } : {}) });
   }
+  if (bent && !asRound) { const v = straight(walls, openings, rooms); walls = v.walls; openings = v.openings; rooms.splice(0, rooms.length, ...v.rooms); }
+  if (asRound) openings = toFile({ wallList: walls, openings }).openings;
   if (cut) notes.push(["Doors and windows made lower to go under the ceiling: {n}.", { n: cut }]);
   if (loose.length) left.push(["Doors and windows that stand in no wall ({n}): {a}.", { n: loose.length, a: counted(loose) }]);
 

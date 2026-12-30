@@ -152,6 +152,7 @@ const reviewed = {
   "fn/energy-cost-view.js": {"navigation": 1},
   "fn/energy.js": {"control": 1},
   "fn/extension.js": {"navigation": 1},
+  "fn/field-walk.js": {"navigation": 1},
   "fn/find.js": {"control": 4, "presence": 1, "navigation": 2},
   "fn/fine-tune.js": {"navigation": 1},
   "fn/flag-place.js": {"navigation": 1},

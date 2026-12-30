@@ -3,15 +3,21 @@
 import { leftRows } from "./label-order.js";
 import { say } from "./lang.js";
 
+const PART = 0.6, CLOSEST = 400;   // a room that is chosen in the list takes up this much of the drawing, and pixels per metre as in zoomTo of drawer.js
+
 export function finish(rt, x, label, size, colours, host) {
   const { shown, left } = label.place(size); x.save(); x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 4; x.strokeStyle = colours.bg;
   for (const { rows, text, at: [a, b], colour } of shown) for (const r of rows || [{ text, px: 13, y: 0 }]) { x.font = `600 ${r.px}px system-ui, sans-serif`; x.strokeText(r.text, a, b + r.y); x.fillStyle = colour || "#fff"; x.fillText(r.text, a, b + r.y); }
   x.restore(); list(rt, leftRows(left), host); return left;
 }
-/** Chooses the thing of a row and puts it in the middle. */
+/** Chooses the thing of a row and puts it in the middle. A room comes closer when it is small on the screen, so that its name and area have room: the measure of a chosen wall is always shown. */
 export function choose(rt, row) {
   const wall = row.type === "wall" && rt.plan.wallList.find((w) => w.id === row.id), room = row.type === "room" && rt.plan.room.find((r) => r.id === row.id), P = wall ? [wall.a, wall.b] : room ? room.p : null; if (!P) return;
-  rt.selected = { type: row.type, id: row.id }; if (rt.view) [rt.view.cx, rt.view.cz] = [0, 1].map((k) => (Math.min(...P.map((p) => p[k])) + Math.max(...P.map((p) => p[k]))) / 2);
+  rt.selected = { type: row.type, id: row.id }; const v = rt.view, [x, z] = [0, 1].map((k) => { const l = P.map((p) => p[k]); return [Math.min(...l), Math.max(...l)]; });
+  if (v) {
+    v.cx = (x[0] + x[1]) / 2; v.cz = (z[0] + z[1]) / 2;
+    if (room) { const s = rt.size(); v.s = Math.max(v.s, Math.min(CLOSEST, (PART * s.w) / Math.max(x[1] - x[0], 0.5), (PART * s.h) / Math.max(z[1] - z[0], 0.5))); }
+  }
   rt.drawSide(); rt.draw();
 }
 export function list(rt, rows, host) {

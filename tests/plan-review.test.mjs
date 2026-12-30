@@ -140,7 +140,7 @@ test("a device that is gone from Home Assistant is found wherever the drawing na
 test("what is meant is not asked about again, also after the drawing is saved, until it is another gap or somebody asks", () => {
   const p = changed({ m: { b: [4, 4.9] } }), r = only(p), q = does(p, {}, r, "fine"); none(q); const saved = stored(q); none(saved); assert.equal(review(saved, {}, { all: true })[0].meant, true);
   assert.equal(review({ ...saved, wallList: saved.wallList.map((w) => (w.id === "m" ? { ...w, b: [4, 4.8] } : w)) }).length, 1); const again = mend(saved, {}, r.key, "ask").plan; assert.equal(review(again).length, 1); assert.ok(!again.kept);
-  assert.deepEqual(mend(p, {}, "gap:x", "join"), { ok: false, why: "gone" }); assert.deepEqual(mend(p, {}, r.key, "x"), { ok: false, why: "no" });
+  const clear = { walls: [], rooms: [], openings: [] }; assert.deepEqual(mend(p, {}, "gap:x", "join"), { ok: false, why: "gone", ...clear }); assert.deepEqual(mend(p, {}, r.key, "x"), { ok: false, why: "no", ...clear });
 });
 
 test("a wall is cut before and after a door and never through it, straight or round", () => {
@@ -163,4 +163,17 @@ test("200 walls are looked through in less than 100 ms", () => {
   // Every wall 6 cm too short: as bad as it gets.
   const bad = { ...p, wallList: p.wallList.map((w, i) => (i % 2 ? { ...w, b: [w.b[0] - (w.b[0] > w.a[0] ? 0.06 : 0), w.b[1] - (w.b[1] > w.a[1] ? 0.06 : 0)] } : w)) }; review(p); const best = (q) => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); review(q); return performance.now() - t; }));
   none(p); const right = best(p), wrong = best(bad); assert.ok(right < 100, `${right} ms`); assert.ok(wrong < 100, `${wrong} ms`); console.log(`# 200 walls: ${right.toFixed(1)} ms, with ${review(bad).length} faults ${wrong.toFixed(1)} ms`);
+});
+
+test("a row is put right with the same answer as every other change: the new drawing, what goes along, or why not", () => {
+  const p = changed({ m: { b: [4, 4.9] } }), r = review(p).find((q) => q.sort === "gap"); assert.ok(r?.fix, "the wall in the middle has come loose");
+  const x = mend(p, {}, r.key, r.fix.id); assert.equal(x.ok, true); assert.equal(x.walls, x.plan.wallList); assert.equal(x.rooms, x.plan.room); assert.equal(x.openings, x.plan.openings);
+  for (const k of ["rooms", "openings"]) assert.ok(Array.isArray(x.follows[k])); for (const k of ["sizes", "breaks", "mends"]) assert.ok(Array.isArray(x[k]));
+  // A wall whose length is locked is not made longer by a press in the list either.
+  const held = { ...p, wallList: p.wallList.map((w) => (w.id === "m" ? { ...w, locked: true } : w)) }, no = mend(held, {}, r.key, r.fix.id);
+  assert.deepEqual(no, { ok: false, why: "locked", walls: ["m"], rooms: [], openings: [] });
+});
+
+test("a door whose wall is gone can be taken away, and nothing goes along", () => {
+  const p = { ...house(), openings: [door("o1", "lost", 2)] }, r = review(p).find((q) => q.sort === "outside"), x = mend(p, {}, r.key, "away"); assert.ok(x.ok); assert.deepEqual(x.follows, { rooms: [], openings: [] });
 });

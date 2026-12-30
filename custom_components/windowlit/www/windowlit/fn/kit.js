@@ -9,6 +9,7 @@ import { outdoorTemplates } from "./outdoor-templates.js";
 import { validSeason } from "./seasonal-objects.js";
 import { validSecond } from "./two-places.js";
 import { insetPools } from "./deck-pools.js";
+import { validRow } from "./spot-row-rule.js";
 
 export const FM_KEY = "sg_foremal", CAT_KEY = "sg_katalog";
 export const FM_ID = /^fm_[a-z0-9]{4,24}$/, CAT_ID = /^kat_[a-z0-9]{4,24}$/;
@@ -121,7 +122,7 @@ export const nameError = (x) => (typeof x.nameLabel !== "string" || !x.nameLabel
 /** What can stand in one of two places: a thing on the floor or the ground. A lamp shines where it is, what hangs has its wall or its ceiling, and a plant is drawn again with the season. */
 const ONE_PLACE = /^(robotMower|mowZone|curtain|openCurtain|pool|groundSourceHeatPump|fence|plankDeck|deckStep|deckRail|yardManhole)$|stair/i;
 export const canStandInTwo = (type) => { const t = TYPES[type]; return !!t && !ONE_PLACE.test(type) && !t.lm && !t.seasons && !t.line && !t.mount && t.group !== "Lighting" && !["roof", "height"].includes(t.modeKey); };
-const FIELDS = new Set(["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", "season", "second", ...LAMP_FIELD]);
+const FIELDS = new Set(["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", "season", "second", "row", ...LAMP_FIELD]);
 /** A thing without the fields that are not known here, from a script or a newer version: it is drawn as far as it is understood. The saved thing is not touched. */
 export const understood = (x) => (x && typeof x === "object" && x.type ? Object.fromEntries(Object.entries(x).filter(([k]) => FIELDS.has(k) || k === "open" || k === "ground" || k === "entity")) : x);
 
@@ -159,6 +160,7 @@ export function validItems(id, x) {
   if ("season" in x && !validSeason(x.season)) return "invalid months";
   if ("second" in x && !(validSecond(x.second) && canStandInTwo(x.type))) return "invalid second place";
   if ("pot" in x && !(x.pot === true && POTTED.has(x.type))) return "invalid pot";
+  if ("row" in x && !validRow(x.type, x.row)) return "invalid row of spotlights";
   const curtain = ["curtain", "openCurtain", "hotTub"].includes(x.type) && typeof x.open === "boolean", ground = x.type === "groundSourceHeatPump" && "ground" in x;
   if (ground && !validGround(x.ground)) return "invalid choice of what is in the ground";
   if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !FIELDS.has(k))) return "unknown field";

@@ -159,6 +159,7 @@ export function normPlan(v) {
     if (w.inside) insideFields(w, nw);
     const glass = glassFields(w.glass); if (glass) nw.glass = glass;
     const joints = wallJoints(w.joints); if (joints) nw.joints = joints;
+    if (w.locked === true) nw.locked = true;   // its length is not changed by another change (wall-many.js)
     p.wallList.push(keepOn(w, nw, "wall"));
   }
   for (const r of Array.isArray(v.room) ? v.room.slice(0, LIMIT.room) : []) {
@@ -174,6 +175,9 @@ export function normPlan(v) {
     if (text(r.group)) nr.group = text(r.group);
     if (/^(tile|slate|slate_square|concrete|paint|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
     if (r.floor_colour || r.floors) floorFields(r, nr, pkt);
+    if (Array.isArray(r.measured) && r.measured.length) nr.measured = r.measured.slice(0, 40);   // read by measure-check.js
+    for (const k of ["written", "accepted"]) if (Array.isArray(r[k]) && r[k].length) nr[k] = r[k].slice(0, 40);   // read by measure-source.js
+    if (typeof r.size_from === "string" && /^[a-z_]{1,20}$/.test(r.size_from)) nr.size_from = r.size_from;
     p.room.push(keepOn(r, nr, "room"));
   }
   insideRooms(p);
@@ -215,8 +219,9 @@ export function normPlan(v) {
     if (b < 1 || h < 1 || p.underlay.some(x => x.storey === vn)) continue;
     const rotation = ((number(u.rotation, -720, 720, 0) + 180) % 360 + 360) % 360 - 180;
     p.underlay.push({ storey: vn, media: u.media, b, h, x: number(u.x, -LIMIT.coord, LIMIT.coord, 0), z: number(u.z, -LIMIT.coord, LIMIT.coord, 0),
-      mpp: number(u.mpp, 1e-4, 1, 0.01), rotation: round(rotation * 10) / 10, op: round(number(u.op, 0.1, 1, 0.5) * 100) / 100, isVisible: u.isVisible !== false });
+      mpp: number(u.mpp, 1e-4, 1, 0.01), rotation: round(rotation * 10) / 10, op: round(number(u.op, 0.1, 1, 0.5) * 100) / 100, isVisible: u.isVisible !== false, ...(Array.isArray(u.measures) && u.measures.length ? { measures: u.measures.slice(0, 8) } : {}) });   // read by picture-scale.js
   }
+  for (const u of p.underlay) { const t = Number(v.underlay.find((x) => x && x.media === u.media && (x.storey === -1 ? -1 : storey(x.storey)) === u.storey)?.thick); if (t >= 0.05 && t <= 1) u.thick = t; }   // how thick the walls in the picture are: drawer-exact.js
   if (v.regions && typeof v.regions === "object" && !Array.isArray(v.regions)) {
     p.regions = {};
     for (const [k, x] of Object.entries(v.regions)) if (ident(k) && ident(x)) p.regions[k] = x;

@@ -249,10 +249,39 @@ export function places(plan, from, there, { TYPES, newItemId, needsPot = () => f
   }
   return { fresh, kept };
 }
+// ---- the furniture of a home that Windowlit itself saved in a file (drawer-file.js): the same things, with the points in the metres of the drawing
+const shifted = (f, dx, dz, n) => { const to = (q) => ({ ...q, ...(Number.isFinite(q.x) ? { x: round((q.x + dx) * n) / n } : {}), ...(Number.isFinite(q.z) ? { z: round((q.z + dz) * n) / n } : {}) }), u = to(f); if (obj(f.second)) u.second = to(f.second); return u; };
+/** What the file has beside the drawing. things: the furniture of the home, painted: its surfaces. A photo on a surface lies in the home's own folder and cannot come along: photos says how many. */
+export function packed(plan, things, painted) {
+  const { dx, dz } = planMode(plan), own = Object.entries(things || {}).filter(([, f]) => obj(f)), all = Object.entries(painted?.surfaces || {}).filter(([, e]) => obj(e)), bib = all.filter(([, e]) => e.type === "bib");
+  return { ...(own.length ? { furniture: Object.fromEntries(own.map(([id, f]) => [id, shifted(f, -dx, -dz, 1e4)])) } : {}), ...(bib.length ? { surfaces: Object.fromEntries(bib) } : {}), photos: all.length - bib.length };
+}
+/** The same out of a file, or null. A list is furniture that somebody else wrote. */
+export function ownThings(file) {
+  const some = (v) => obj(v) && Object.keys(v).length > 0, furniture = some(file.furniture) && Object.values(file.furniture).every(obj) ? file.furniture : null, surfaces = some(file.surfaces) ? file.surfaces : null;
+  return furniture || surfaces ? { furniture: furniture || {}, surfaces: surfaces || {} } : null;
+}
+async function placeOwn(k, plan, from, K) {
+  const still = plan.wallList.filter((w) => from.walls.has(JSON.stringify([w.a, w.b]))).length; if (!plan.wallList.length || still * 2 < plan.wallList.length) return "";   // undone, or drawn over
+  const { dx, dz } = planMode(plan); let n = 0, kept = 0, unknown = 0;
+  if (Object.keys(from.own.furniture).length) k._fmStorage = await k._others(K.FM_KEY, (v) => {
+    const there = { ...plan.items, ...v }, stands = Object.values(there); n = kept = unknown = 0; let written = 0;
+    for (const [id, q] of Object.entries(from.own.furniture).slice(0, 2000)) {
+      const f = shifted(q, dx, dz, 1e3);
+      if (!f.type && !f.copyOf) { if (!(id in there) && K.validItems(id, f) === true) { v[id] = f; written++; } continue; }   // a thing of the house that was moved or hidden
+      if (stands.some((o) => o && o.type === f.type && hypot(o.x - f.x, o.z - f.z) < 0.3 && abs(o.y - f.y) < 0.5)) { kept++; continue; }
+      if (K.validItems(id, f) !== true) { unknown++; continue; }
+      v[id in there ? K.newItemId() : id] = f; n++; written++;
+    }
+    return written ? null : { write: null };
+  });
+  if (Object.keys(from.own.surfaces).length) { const { norm } = await import("./surfaces.js"); await k._others("sg_ytor", (v) => { v.surfaces = { ...norm({ surfaces: from.own.surfaces }).surfaces, ...v.surfaces }; }, norm); }   // what is painted here already stays
+  return [n && say("Pieces of furniture placed: {n}.", { n }), kept && say("Left out, because something of yours stands there: {n}.", { n: kept }), unknown && say("Furniture that this Windowlit does not know was left out: {n}.", { n: unknown })].filter(Boolean).join(" ");
+}
 /** Puts them in the home as furniture that somebody has added there. What is there already stays as it is. Gives what to say about it. */
 export async function place(k, plan, from) {
   try {
-    const K = await import("./kit.js"); await K.types(); let n = 0, kept = 0;
+    const K = await import("./kit.js"); await K.types(); if (from.own) return await placeOwn(k, plan, from, K); let n = 0, kept = 0;
     k._fmStorage = await k._others(K.FM_KEY, (v) => { const r = places(plan, from, { ...plan.items, ...v }, K); n = 0; kept = r.kept; for (const [id, f] of Object.entries(r.fresh)) if (K.validItems(id, f) === true) { v[id] = f; n++; } return n ? null : { write: null }; });
     return [n && say("Pieces of furniture placed: {n}.", { n }), kept && say("Left out, because something of yours stands there: {n}.", { n: kept })].filter(Boolean).join(" ");
   } catch (e) { k._error("the furniture of the file", e); return say("The furniture could not be placed. Open the answer again to try once more."); }

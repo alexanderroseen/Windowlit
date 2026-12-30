@@ -78,9 +78,9 @@ export const outdoorMethods = {
         ${corner(m.id, m.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(m.id)}">${esc(tell("Remove ground surface {n}", { n: i + 1 }))}</button></div>`).join("")}
       ${deck.map((d, i) => `<div class="rtpost" role="group" aria-label="${esc(tell("Deck {n}", { n: i + 1 }))}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">${esc(tell("Deck {n}: height (m)", { n: i + 1 }))}<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
-        <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>${esc(tell("Edge {n} ({a} m)", { n: k + 1, a: number(lengthM(q, d.p[(k + 1) % d.p.length]), 1) }))}</option>`).join("")}</select></label>
+        <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>${esc(tell("Edge {n} ({a} m)", { n: k + 1, a: number(this.deckLength(d, k), 1) }))}</option>`).join("")}</select></label>
         <label for="rtuc-${esc(d.id)}">Colour<input type="color" style="min-height:44px" id="rtuc-${esc(d.id)}" data-ute="colour:${esc(d.id)}" value="${esc(d.colour || MATERIAL.wood.c)}"></label>
-        ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">${esc(tell("Remove deck {n}", { n: i + 1 }))}</button></div>`).join("")}</div></details>
+        ${this.deckSideHtml(d)}${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">${esc(tell("Remove deck {n}", { n: i + 1 }))}</button></div>`).join("")}</div></details>
       <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this.neighbourHtml()}
       ${this.outdoorRoadPanel()}</div></details></div>`;
   },
@@ -212,6 +212,7 @@ export const outdoorMethods = {
     if (a === "road") return this.outdoorRoadOther(id, t);
     const pl = this.plan, x = id === "plot" ? pl.plot : [...(pl.mark || []), ...(pl.deck || [])].find((q) => q.id === id); if (!x) return true;
     const error = (s) => { this.notify(s, true); this.drawSide(); return true; };
+    if (a === "side") return this.deckSideWrite(x, t);
     if (a === "p") { const p = readLine(t.value, 3); if (!p) return error("Enter at least three corners, one per line, as x; y in metres."); this.before(); x.p = p; if (x.stairs && x.stairs.edge >= p.length) x.stairs = null; }
     else if (a === "h") { const n = num(t.value); if (!(n >= 0 && n <= 3)) return error("The height must be between 0 and 3 metres."); this.before(); x.h = r2(n); }
     else if (a === "area") {
@@ -309,6 +310,7 @@ export const outdoorMethods = {
     }
     for (const m of pl.mark || []) label(tell(sortName(m.sort)), m.p.slice(0, 2));
     for (const d of pl.deck || []) label(tell("Deck {a} m", { a: number(d.h == null ? 0.3 : d.h, 1) }), d.p);
+    this.deckEdgesDraw(label);
     this.greeneryDraw(x, label);
     this.bedDraw(x, label);
     const t = pl.plot && pl.plot.p; if (!t) return;

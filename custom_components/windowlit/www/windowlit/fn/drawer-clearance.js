@@ -50,7 +50,7 @@ export function mark(h, x, toScreen) {
   x.font = "bold 1rem sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
   const width = x.measureText(text).width + 16;
   x.fillStyle = "#101820"; x.fillRect(u-width/2,v-36,width,28);
-  x.fillStyle = "#fff"; x.fillText(text,u,v-22); x.restore();
+  x.fillStyle = "#fff"; x.fillText(text,u,v-22); x.restore(); return [u-width/2,v-36,u+width/2,v-8];
 }
 
 function detail(h, plan, furniture) {

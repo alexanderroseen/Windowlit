@@ -4,8 +4,15 @@ import { esc, number } from "../overview.js";
 import { LIMIT, bodyOf, normBody, inside } from "./planbuild.js";
 import { say } from "./lang.js";
 import { isBroken } from "./roof-form.js";
+import { arcOf, lengthOf, pieces } from "./round-wall.js";
+import { splitWall } from "./wall-split.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
+/** How far along a wall it goes over the line where coordinate a is c. Its ends are on either side of it. */
+function crossing(w, a, c) {
+  if (!arcOf(w)) return (c - w.a[a]) / (w.b[a] - w.a[a]) * lengthOf(w);
+  const p = pieces(w, { mm: 1 }).find((q) => (q.a[a] - c) * (q.b[a] - c) <= 0); return p.s0 + (c - p.a[a]) / (p.b[a] - p.a[a] || 1) * (p.s1 - p.s0);
+}
 
 export const shareMethods = {
 
@@ -40,16 +47,18 @@ export const shareMethods = {
   krShare(k) {
     const L = this.krL(k), pl = this.plan; if (!L) return;
     const { axisLine: a, c, side } = L, v = this.krValues(k), fresh = (p) => (p[a] - c) * side > 0.05;
-    this.before();
+    // First every wall over the line is cut beside the drawing. When a door or a window stands there nothing is done, and it is said which one and how far it has to go.
+    let cutUp = { walls: pl.wallList, openings: pl.openings };
+    for (const w of this.krMin(k)) {
+      if ((w.a[a] - c) * (w.b[a] - c) >= -0.0025) continue;
+      const at = crossing(w, a, c), x = splitWall(cutUp, w.id, at, this.newItemId("v", cutUp.walls)); if (x.ok) { cutUp = x; continue; } if (x.why !== "opening") continue;   // so near its end that all of it goes to one side
+      const n = Math.ceil(Math.min(...x.near.map((q) => Math.abs(q - at))) * 100 - 0.01), name = x.openings.map((q) => this.openingName(pl.openings.find((o) => o.id === q))).join(", ");
+      return this.notify(Number.isFinite(n) ? say("Not split: {a} is where the house would be divided. Move it at least {n} cm along the wall and try again.", { a: name, n }) : say("Not split: {a} is where the house would be divided. Move it and try again.", { a: name }), true);
+    }
+    this.before(); pl.wallList = cutUp.walls; pl.openings = cutUp.openings;
     const id = this.newItemId("k", pl.bodyList), parts = v.roof.parts || [];
     const nyk = normBody({ type: "extension", storeys: v.storeys, ceilHeight: v.ceilHeight, ceilings: v.ceilings, floor: k.floor, roof: { ...v.roof, ridge: "auto", parts: parts.filter((d) => fresh([d.x, d.z])) } }, id);
     this.krAssignRoof(k, "ridge", "auto"); if (parts.length) this.krAssignRoof(k, "parts", parts.filter((d) => !fresh([d.x, d.z])));
-    for (const w of this.krMin(k)) {
-      if ((w.a[a] - c) * (w.b[a] - c) >= -0.0025) continue;
-      const t = (c - w.a[a]) / (w.b[a] - w.a[a]), middle = [r2(w.a[0] + t * (w.b[0] - w.a[0])), r2(w.a[1] + t * (w.b[1] - w.a[1]))], s = t * this.lengthM(w);
-      const w2 = { ...w, id: this.newItemId("v", pl.wallList), a: middle, b: w.b.slice() }; w.b = middle.slice(); pl.wallList.push(w2);
-      for (const o of pl.openings) if (o.wall === w.id && o.pos > s) { o.wall = w2.id; o.pos = r2(o.pos - s); }
-    }
     const wallList = this.krMin(k).filter((w) => fresh([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]));
     const room = pl.room.filter((r) => bodyOf(pl, r) === k && r.p.every((p) => (p[a] - c) * side > -0.3));
     pl.bodyList = [...pl.bodyList, nyk];

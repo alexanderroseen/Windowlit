@@ -143,9 +143,8 @@ export function readAndWrite(source, keyName, others, form = (v) => v || {}, met
     let out = r && typeof r === "object" && "write" in r ? r.write : v;
     if (!out && first) out = onlyMine(first, clone(before));
     if (out && version && !first && before !== undefined && !DOC_FILE.includes(keyName)) first = { before, after: clone(out) };
-    if (out) out = persist(out);
-    if (out) { await source.writeTo(keyName, out, version); if (before !== undefined) point = { keyName, before: persist(before), after: clone(out) }; }
-    return out || v;
+    if (out) { const saved = persist(out); await source.writeTo(keyName, saved, version); if (before !== undefined) point = { keyName, before: persist(before), after: clone(saved) }; }
+    return out || v;   // in the form it is used in: a small drawing is saved with the names of before
   };
   const doIt = async () => {
     for (let n = 0; ; n++) {

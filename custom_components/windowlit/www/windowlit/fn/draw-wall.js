@@ -132,7 +132,7 @@ export const rvMethods = {
       if (!dr) return; const d = dr; dr = null;
       if (!d.move) return;
       const o = this.plan.openings.find((x) => x.id === d.id);
-      if (!o || ["pos", "height", "sill"].every((q) => Math.abs(o[q] - d.start[q]) < 0.005)) { this.hist.pop(); this.updTools(); return; }
+      if (!o || ["pos", "height", "sill"].every((q) => Math.abs(o[q] - d.start[q]) < 0.005)) return this.undoQuiet();
       this.after(""); this.modeKey(this.rvText(o, d.field), true);
     };
     f.addEventListener("pointerup", end); f.addEventListener("pointercancel", end);

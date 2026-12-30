@@ -9,17 +9,9 @@ const CHANGES = Number(process.env.PROMISES_CHANGES) || 1000, SEED = Number(proc
 
 /* What is known to be wrong and not mended yet: [what, the step it is seen after, how it is told, the steps that show it]. A fault that is not here is red, and so is one here that is mended: take it out then. */
 const KNOWN = [
-  ['a wall between two corners that became one goes away with its doors, and a room of nothing, and it is not said', /drag|angle|length/, /^(wall|room|opening) .* went away, and what was said/, 'show-home', [['drag a corner', 0.266, 0.978, 0.059, 0.092, 0.684, 0.317]]],
-  ['a room that became smaller than 0.25 m² is in the drawing, but not when it has been saved', /./, /^room [^,]*(, room [^,]*)* is in the drawing but goes away/, 'show-home', [['write an angle', 0.076, 0.701, 0.725, 0.626, 0.611, 0.311]]],
-  ['the walls that go when a room becomes a balcony are not told', /balcony/, /^wall .* went away/, 'villa-1-storey', [['add a rectangle', 0.203, 0.663, 0.091, 0.964, 0.377, 0.83], ['make a balcony', 0.89, 0.323, 0.93, 0.619, 0.588, 0.784]]],
-  ['a sensor is in another room when a wall has been moved past its door, and it is not said', /./, /^the sensor of/, 'show-home', [['write an angle', 0.336, 0.251, 0.248, 0.048, 0.525, 0.173]]],
-  ['a garage door that becomes another door loses what opens it, and it is not said', /change a door/, /had the sensor cover\.\w+ and has none/, 'show-home', [['change a door', 0.195, 0.678, 0.051, 0.778, 0.912, 0.827]]],
-  ['a lower ceiling does not lower the doors until something else is changed, so Undo gives them another height', /ceiling/, /^(Undo|Redo).* gave another drawing: openings/, 'show-home', [['change the ceiling', 0.005, 0.885, 0.367, 0.305, 0.596, 0.88]]],
-  ['a wall that is pulled and put back can be a centimetre off, and Undo does not know of it', /drag/, /there is nothing to undo/, 'flat-two-levels', [['drag a corner', 0.144, 0.378, 0.501, 0.356, 0.376, 0.424], ['write a length', 0.046, 0.055, 0.941, 0.491, 0.25, 0.204], ['drag a wall', 0.037, 0.654, 0.222, 0.968, 0.891, 0.861]]],
 ];
 /* The same for fields of older drawings. */
 const KNOWN_LOST = [
-  ['how wide the posts of a glass wall are: "post" is read as an old name for something else', /\.glass\.post: /],
 ];
 const allow = (f, list) => KNOWN.some(([, step, told]) => told.test(f.text) && (step.test(f.step) || (step.source.includes('ceiling') && list.some(([s]) => step.test(s)))));
 
@@ -60,6 +52,13 @@ function lost(a, b, path = '') {
   if (a && typeof a === 'object') return Object.keys(a).flatMap((k) => (b && typeof b === 'object' && k in b ? lost(a[k], b[k], `${path}.${k}`) : a[k] == null || (Array.isArray(a[k]) && !a[k].length) ? [] : [`${path}.${k}`]));
   const x = a === b ? [] : [`${path}: ${JSON.stringify(a)} is ${JSON.stringify(b)}`]; if (KNOWN_LOST.some(([what, told]) => told.test(x[0]) && seen.add(what))) return []; return x;
 }
+/* The other tests see all that was written. Here it is what is left on the screen when the finger is up: "Corner moved." once took the place of the rest. */
+test('what went away when two corners met is still on the screen after the drag, and Undo brings it back', async () => {
+  const T = new Tool('studio-stairs'), { rt } = T, line = () => ({ classList: { toggle() {} }, textContent: '' }), w = rt.vg().find((x) => rt.plan.openings.some((o) => o.wall === x.id)), walls = rt.plan.wallList.length, was = T.text();
+  rt.statusEl = line(); rt.modeEl = line(); T.finger('choose', w.a, w.b); await null; T.stop();
+  assert.ok(rt.plan.wallList.length < walls, 'the wall is gone'); assert.match(rt.statusEl.textContent, /Too small after the change and removed: walls: 1.*doors and windows: \d.*Undo brings it back/); assert.equal(rt.modeEl.textContent, 'Corner moved.');
+  rt.undo(); T.stop(); assert.equal(T.text(), was);
+});
 /** The tool on top of a saved text, as Home Assistant has it. */
 async function opened(text) {
   const S = { text, async read() { return asNew(JSON.parse(this.text)); } }, T = new Tool('studio-stairs'), { rt } = T, saved = await S.read();

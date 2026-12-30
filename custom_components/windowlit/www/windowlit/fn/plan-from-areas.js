@@ -87,7 +87,7 @@ export function planOf(rows, { cellar = false, apartment = false } = {}) {
     const B = boxes(list, W, D), walls = wallsOf(B), hole = (w, type, width, extra) => { if (w.long >= width + 0.3) d.openings.push({ id: `o${d.openings.length + 1}`, wall: w.id, type, pos: r2(w.long / 2), width, ...extra }); };
     for (const w of walls) { w.id = `w${d.walls.length + 1}`; d.walls.push({ id: w.id, a: w.a, b: w.b, t: w.in.length > 1 ? IN : OUT, floor }); }
     B.forEach((b) => {
-      d.rooms.push({ id: `r${d.rooms.length + 1}`, name: b.r.name, area_id: b.r.id, floor, p: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] });
+      d.rooms.push({ id: `r${d.rooms.length + 1}`, name: b.r.name, area_id: b.r.id, floor, size_from: "guess", p: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] });
       spread(b, b.r.lamps.length).forEach(([x, y], i) => d.lights.push({ entity: b.r.lamps[i], x, y, floor }));
     });
     // Every room is reached: from the hall when there is one, else from a room that is reached already, by the longest wall they share.

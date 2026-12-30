@@ -1,5 +1,31 @@
 # Windowlit changelog
 
+## 1.0.15
+
+- **The picture under a small drawing stays** when the drawing is saved. Before, it was removed.
+- **A drawing saved as a file has the furniture too**, with the painted surfaces and the marks of the measuring guide.
+- **A curved wall from Sweet Home 3D** stands out to the right side, and a door in it keeps its width.
+- **Check a room with a tape measure**: write the width, the depth or a measure from corner to corner, and the drawing tool says "Drawn 4 cm too wide", whether the room is crooked or a measure is wrong, and what to measure next.
+- **Tab and a tap go to the next field** in the panel of the drawing tool, also after a measure is changed. Before, you stayed in the field you had just written.
+- **Several walls at once** in the drawing tool: tap them, or press Ctrl and click, and move, copy or mirror them or give them another thickness in one step. Rooms, doors and windows follow.
+- **Lock the length of a wall**, and nothing else in the drawing changes it.
+- **The drawing tool knows which sizes are guesses**: a room made from your areas has ≈ before its area until you have measured it or written its measures.
+- **When a measure and the drawing differ you choose**: move one wall, move the other or keep the difference with a note, and you see what goes along first.
+- **A second measure in the picture** tells whether it is stretched or slanted.
+- **Check the drawing** is a new list in the drawing tool. It finds gaps, walls and rooms on top of each other, doors outside their wall and devices that are missing, and puts right what has one answer. It says what goes along, and leaves a wall alone when its length is locked.
+- **A house is no longer split through a door.** You are told which door is in the way and how far to move it.
+- **Two example homes** are linked to the right garage door and window sensor.
+- **The drawing tool says what goes away** when corners meet: a wall, a room or a door, and when a sensor ends up in another room.
+- **A lower ceiling lowers the doors at once**, and Undo gives them back the height they had.
+- **The posts of a glass wall** keep the width you chose.
+- **Several recessed spotlights at once**: choose how many, in the whole room, along a wall or along a worktop, and they are spread evenly. Move, turn or change the number of the whole row in one step, or take one out. One lamp for all, or one for each.
+- **The receipt of the home**: outer measures, every room, how much is measured, what to measure next and what is linked, to look at, save or print.
+- **A deck is measured from the outside of the house**, and a side of it can be written: "2.00 m" is 2 metres of deck. Before, half the wall was counted in.
+- **A room drawn on a picture gets its right size inside.** The drawing tool asks once how thick the walls in the picture are, and suggests it when the picture shows it.
+- **Split a wall** where you want: write the place or press S.
+- **The handle on a question** on the phone no longer lies on its title.
+- **Texts in the drawing tool no longer lie on each other.** What has no room is in a list, and a tap on a wall there shows its measure.
+
 ## 1.0.14
 
 - **A lamp lights its own room**, and no longer the floor and the walls of the room behind the wall. Through a doorway the light goes on over the floor, and rooms with no wall between them share their light.

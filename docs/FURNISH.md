@@ -90,6 +90,12 @@ Is there more than one, such as a worktop and an island? Press again for the nex
 
 For a part of an edge, choose **Draw along an edge**. The edges are shown as lines in the picture. Press on one and drag along it, or tap where the strip starts and then where it ends. The strip stays in its room, and never goes through a wall, a door or a window.
 
+## Several spotlights at once
+
+Place a **Recessed spotlight** from the catalogue in a room, and open **Several at once** in its box. Choose how many, and whether they go in the whole room, along a wall or along a worktop. They are spread evenly, with half the distance to the wall, and never in a wall or a roof window. The number is only suggested from the size of the room: how much light you get depends on the lamps.
+
+The row is one thing: move it, turn it or change the number, and one **Undo** takes it back. **Take this one out of the row** frees a single spotlight. You also choose whether they are one lamp together or one lamp each.
+
 ## Only a part of the year
 
 Sun loungers in summer, a sledge in winter: [tap the thing](#move-copy-or-remove-it), and under **When it stands there** choose **In summer**, **In winter** or **In months I choose**. The rest of the year it is put away, and you find it in the list of added items. Chairs that come along with their table can follow it: tick **The same for the … that come along**.

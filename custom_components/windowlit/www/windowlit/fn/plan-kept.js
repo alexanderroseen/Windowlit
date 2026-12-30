@@ -7,12 +7,12 @@ const words = (s) => new Set(s.split(" "));
 const KNOWN = {
   plan: words("v nameLabel use items north roof roofPitch ridge ceilHeight storeys building trim bodyList wallList room openings underlay regions plot mark deck lines tree height beds yard shell measure kept groundLevel origin"),
   body: words("id nameLabel type storeys ceilHeight ceilings floor roof open"),
-  wall: words("id a b t storey body facade colour side inside glass joints"),
-  room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors"),
+  wall: words("id a b t storey body facade colour side inside glass joints locked"),
+  room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors measured written accepted size_from"),
   opening: words("id wall type pos width height sill hingeSide out ent muntins passage trim form panels flush lock down look colour frame_colour handle grip tint thickness"),
 };
 /** The wrapping of a file, or something that is read in another way (plan-check.js). Not a part of the house. */
-const WRAP = words("type version created units unit lights furniture");
+const WRAP = words("type version created units unit lights furniture surfaces");
 const NAME = /^[$A-Za-z_][\w-]{0,59}$/, NEVER = /^(__proto__|constructor|prototype)$/;
 const empty = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
 const strange = (from, kind) => Object.keys(from).filter((k) => !KNOWN[kind].has(k) && !(kind === "plan" && WRAP.has(k)) && NAME.test(k) && !NEVER.test(k) && !empty(from[k]));
@@ -29,7 +29,8 @@ const LISTS = [["bodyList", "body"], ["wallList", "wall"], ["room", "room"], ["o
 /** True when there is something that the older form of the file has no place for. */
 export const hasKept = (p) => !!p.kept || LISTS.some(([k, kind]) => (p[k] || []).some((x) => strange(x, kind).length));
 /** The names of what is kept without being drawn, each once. */
-export const keptNames = (p) => [...new Set([...Object.keys(p.kept || {}), ...LISTS.flatMap(([k, kind]) => (p[k] || []).flatMap((x) => strange(x, kind)))])];
+export const keptNames = (p) => [...new Set([...Object.keys(p.kept || {}).filter((k) => k !== "meant"),   // what somebody has said is meant, in the list Check the drawing
+  ...LISTS.flatMap(([k, kind]) => (p[k] || []).flatMap((x) => strange(x, kind)))])];
 
 /** One of each, and more of them: whole texts, since they are translated. */
 const COUNTED = [["wallList", "walls", "walls: {n}"], ["room", "rooms", "rooms: {n}"], ["openings", "openings", "doors and windows: {n}"], ["bodyList", "bodies", "buildings: {n}"], ["underlay", "underlays", "underlays: {n}"], ["mark", "ground", "ground surfaces: {n}"],

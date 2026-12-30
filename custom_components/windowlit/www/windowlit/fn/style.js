@@ -383,10 +383,11 @@ const ASK_CSS = `
     border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;color-scheme:var(--sg-schema)}
   .sg-fraga::backdrop{background:rgba(15,13,11,calc(.6*var(--veil,1)))}
   @media (max-width:600px){.sg-fraga{width:100%;max-width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}.sg-fraga-knappar button{flex:1 1 auto}}
-  @media (max-width:600px){${grip(".sg-fraga", "var(--sg-text-3)")}${rise(".sg-fraga[open]")}}
+  @media (max-width:600px){${grip(".sg-fraga", "var(--sg-text-3)")}${rise(".sg-fraga[open]")}@media (pointer:coarse){.sg-fraga::before{margin:-8px auto 8px}}}
   .sg-fraga h2{margin:0 0 8px;font-size:var(--sg-fs-l);overflow-wrap:anywhere}
   .sg-fraga h2:focus{outline:none}
   .sg-fraga p{margin:0 0 16px;color:var(--sg-text-2);overflow-wrap:anywhere}
+  .sg-fraga-falt{display:grid;gap:4px;margin:0 0 16px;font-weight:600}.sg-fraga-falt input{min-height:44px;box-sizing:border-box;width:100%;padding:0 8px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit}.sg-fraga-falt input:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sg-fraga-knappar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   .sg-fraga button{min-height:44px;min-width:44px;padding:6px 16px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
   .sg-fraga button.sg-ja{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
@@ -420,7 +421,7 @@ export function ask(var_, o = {}) {
   const d = document.createElement("dialog");
   d.className = "sg-fraga"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
   d.setAttribute("aria-labelledby", time); if (o.text) d.setAttribute("aria-describedby", xid);
-  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Are you sure?")}</h2>${o.text ? `<p id="${xid}"${/\n/.test(o.text) ? ' style="white-space:pre-line"' : ""}>${escH(o.text)}</p>` : ""}
+  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Are you sure?")}</h2>${o.text ? `<p id="${xid}"${/\n/.test(o.text) ? ' style="white-space:pre-line"' : ""}>${escH(o.text)}</p>` : ""}${o.inner || ""}
     <div class="sg-fraga-knappar">${choice.map((v, i) => `<button type="button" data-i="${i}" class="${v.dangerous ? "sg-fara" : v.ja ? "sg-ja" : ""}">${escH(v.text)}</button>`).join("")}</div>`;
   fixed.appendChild(d);
   return new Promise((done) => {
@@ -440,5 +441,6 @@ export function ask(var_, o = {}) {
     d.showModal();
     const f = choice.findIndex((v) => v.id === focusId);
     (d.querySelector(`button[data-i="${f < 0 ? choice.length - 1 : f}"]`) || d.querySelector("h2")).focus();
+    if (o.opened) o.opened(d, (id) => { reply = id; closeDialog(d); });   // inner: a field of its own, which who asks reads. The second one answers, as a button does
   });
 }

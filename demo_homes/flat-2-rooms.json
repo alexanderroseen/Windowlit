@@ -254,7 +254,8 @@
    "id": "f3",
    "wall": "vs",
    "type": "windowPane",
-   "pos": 2
+   "pos": 2,
+   "ent": "binary_sensor.demo_bedroom_window_contact"
   },
   {
    "id": "d1",

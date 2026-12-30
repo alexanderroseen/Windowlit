@@ -213,8 +213,9 @@ export const openingMethods = {
       if (n && f === "type" && this.collision(n)) n = this.normOpening({ ...fresh, width: o.width, pos: o.pos }, w);   // the usual width of the new type has no room here: it keeps the one it has
       if (!n || this.collision(n)) { this.drawSide(); return this.notify(n ? "The opening would then run into another door or window on the same wall. The measurement is unchanged." : "The wall is too short for that size.", true); }
       const size = f === "start" || f === "end" ? "pos" : f, just = ["width", "height", "sill", "pos"].includes(size) && Math.abs(n[size] - fresh[size]) > 0.005, why = whyLower(pl, fresh, n, w);
+      const gone = f === "type" && o.ent && !n.ent ? o.ent : "";   // what opened a garage door does not open a door
       this.before(); if (f === "type") clearLook(o); Object.assign(o, n); if (!n.passage) delete o.passage; this.after("");
-      this.notify(this.openingText(o) + "." + (why ? " " + say(why) : just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
+      this.notify(this.openingText(o) + "." + (gone ? " " + say("It is no longer linked to {a}.", { a: gone }) : "") + (why ? " " + say(why) : just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
       return;
   },
   /** The casing beside the opening, and the sills, seen from above. */

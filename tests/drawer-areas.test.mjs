@@ -127,3 +127,11 @@ test('the names in the tab Rooms, for the house that is shown, keep the areas to
   await rt.roomSave(false);
   assert.deepEqual(d.regions, { hall: 'r1', kitchen: 'r2' }); assert.deepEqual(await built(S.read()), { hall: 'Entrance', kitchen: 'Kitchen' }); assert.equal(rt.changed(), false); assert.match(A.last, /The rooms are saved.*Entrance keeps the lights in the area Hall/);
 });
+test('several walls moved in one step write down the areas in that same step, a copy gets none, and undo takes it all back', async () => {
+  const S = await store({ ...HOUSE, room: HOUSE.room.map((r, i) => (i ? r : { ...r, measured: [{ what: 'width', m: 3.8 }] })) }), A = new Screen(S), rt = A.rt, M = rt._many = await import(F + 'drawer-many.js'), was = JSON.stringify(rt.drawingPart(rt.plan));
+  rt.many = new Set(rt.plan.wallList.map((w) => w.id)); assert.equal(M.step(rt, [1, 0]), true); assert.deepEqual(A.room('r1').p[0], [1, 0]); assert.deepEqual(rt.plan.room.map((r) => r.areaByName), ['hall', 'kitchen']); assert.match(A.last, /^Moved: 7 walls\. Rooms linked to the area with the same name: 2\./);
+  rt.undo(); assert.equal(JSON.stringify(rt.drawingPart(rt.plan)), was); assert.equal(rt.many.size, 7, 'still selected');
+  rt.dlg.querySelector = (s) => (/^#rtmn-[xz]$/.test(s) ? { value: s === '#rtmn-x' ? '20' : '0', setAttribute() {}, removeAttribute() {} } : null); M.click(rt, 'copy');
+  assert.equal(rt.plan.room.length, 4); assert.deepEqual(rt.plan.room.map((r) => r.area_id), ['hall', 'kitchen', null, null]); assert.deepEqual(rt.plan.room.map((r) => !!r.measured), [true, false, false, false]);
+  A.rt.dlg.querySelector = () => null; await A.save(); assert.deepEqual(await built(S.read()), { hall: 'Hall', kitchen: 'Kitchen' }); assert.deepEqual(planForm(S.read()).room[0].measured, [{ what: 'width', m: 3.8 }]);
+});

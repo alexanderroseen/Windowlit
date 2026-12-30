@@ -28,10 +28,10 @@ export function drawings(w, shown) {
   return [...all.values()];
 }
 /** The same file as File → Save as file in the drawing tool gives (fn/drawer-file.js). It is made here so that it can be had when the house cannot be shown too. */
-export function fileOf(w, { home, plan }, planForm, now = new Date()) {
-  const { v, use, regions, items, measure, ...drawing } = planForm(plan); let lost = 0;
+export function fileOf(w, { home, id, plan }, planForm, packed = () => ({}), now = new Date()) {
+  const { v, use, regions, items, ...drawing } = planForm(plan), of = (key) => read(w, `sg_demohus_${home}_${key}${id ? "__" + id : ""}`), { photos = 0, ...more } = packed(drawing, of("sg_foremal"), of("sg_ytor")); let lost = photos;
   const underlay = (drawing.underlay || []).flatMap(({ media, ...u }) => { const data = read(w, `sg_demohus_${home}_media_${String(media).split("/").pop()}`); if (data) return [{ ...u, data }]; lost++; return []; });
-  return { name: (String(drawing.nameLabel || "").replace(/[^\p{L}\p{N}_ -]/gu, "").trim().replace(/\s+/g, "-") || (home === EMPTY ? "my-home" : home)) + ".json", lost, text: JSON.stringify({ type: "sg-husritning", version: 1, created: now.toISOString(), ...drawing, underlay }, null, 1) };
+  return { name: (String(drawing.nameLabel || "").replace(/[^\p{L}\p{N}_ -]/gu, "").trim().replace(/\s+/g, "-") || (home === EMPTY ? "my-home" : home)) + ".json", lost, text: JSON.stringify({ type: "sg-husritning", version: 1, created: now.toISOString(), ...drawing, underlay, ...more }, null, 1) };
 }
 
 /** The language: the one chosen in the card, the one in the address, or the first of the browser's that there are texts in. */
@@ -93,12 +93,12 @@ export async function start(w, load = (address) => import(address)) {
   const save = async (list, place) => {
     if (!list.length) { place.textContent = t("Nothing is drawn yet. Choose Draw, and save the drawing."); return; }
     try {
-      const { planForm } = await part("fn/planbuild-format.js"), names = []; let lost = 0;
+      const { planForm } = await part("fn/planbuild-format.js"), { packed } = await part("fn/plan-furniture.js"), names = []; let lost = 0;
       for (const x of list) {
-        const f = fileOf(w, x, planForm), url = w.URL.createObjectURL(new w.Blob([f.text], { type: "application/json" })), a = d.createElement("a");
+        const f = fileOf(w, x, planForm, packed), url = w.URL.createObjectURL(new w.Blob([f.text], { type: "application/json" })), a = d.createElement("a");
         a.href = url; a.download = f.name; place.after(a); a.click(); a.remove(); w.setTimeout(() => w.URL.revokeObjectURL(url), 5000); names.push(f.name); lost += f.lost;
       }
-      place.textContent = t("Sent to the browser, usually to Downloads:") + " " + names.join(", ") + (lost ? ". " + t("A picture under the drawing could not be read and is not in the file.") : "");
+      place.textContent = t("Sent to the browser, usually to Downloads:") + " " + names.join(", ") + (lost ? ". " + t("Some pictures could not come along and are not in the file.") : "");
     } catch (e) { console.error("Windowlit", e); place.textContent = t("The file could not be made. Reload the page and try again. Your drawing is still in this browser."); }
   };
   const box = $("ask");

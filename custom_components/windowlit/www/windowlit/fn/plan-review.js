@@ -19,7 +19,8 @@ import { drawingItems } from "./drawing-items.js";
 import { bodyIn, storeyAt } from "./storey-heights.js";
 import { doorLik } from "./opening-type.js";
 import { insideRooms } from "./surface-fields.js";
-import { move } from "./wall-many.js";
+import { lockedHurt, move, no } from "./wall-many.js";
+import { differences } from "./measure-choice.js";
 import { partLight } from "./light-parts.js";
 import { useByName } from "./room-use.js";
 import { unlinked } from "./unlinked.js";
@@ -105,13 +106,15 @@ function shared(A, B) {
 export function review(plan, home = {}, { all = false } = {}) { return build(plan, home).filter((r) => all || !r.meant).map(({ acts, ...r }) => r); }
 
 /** Does what a row offers. choice: the id of its fix or of one of its choices, or "ask" for a row that was meant and is to be asked about again.
-    { ok: true, plan, fresh: rows that are there since then }, or { ok: false, why }: "gone" the row is not there any more, "no" it has no such answer, "worse" it would break something else. */
+    The answer is as in wall-many.js and measure-choice.js: { ok: true, walls, rooms, openings, follows, sizes, breaks, mends }, and here also plan: the whole drawing, and fresh: rows that are there since then.
+    Or { ok: false, why, walls, rooms, openings } with what is in the way: "gone" the row is not there any more, "no" it has no such answer, "worse" it would break something else, "locked" a wall with a locked length would get another one. */
 export function mend(plan, home, key, choice) {
-  const was = build(plan, home), row = was.find((r) => r.key === key); if (!row) return { ok: false, why: "gone" };
-  const meant = plan.kept?.meant || []; if (choice === "fine" || choice === "ask") return row.choices.some((c) => c.id === "fine") ? { ok: true, plan: keepMeant(plan, choice === "fine" ? [...new Set([...meant, key])] : meant.filter((k) => k !== key)), fresh: [] } : { ok: false, why: "no" };
-  const act = row.acts[choice ?? row.fix?.id], next = act && act(); if (!next) return { ok: false, why: "no" };
+  const was = build(plan, home), row = was.find((r) => r.key === key); if (!row) return no("gone"); const parts = (q) => ({ walls: q.wallList || [], rooms: q.room || [], openings: q.openings || [] }), yes = (next, fresh = []) => ({ ok: true, ...parts(next), ...differences(parts(plan), parts(next)), plan: next, fresh });
+  const meant = plan.kept?.meant || []; if (choice === "fine" || choice === "ask") return row.choices.some((c) => c.id === "fine") ? yes(keepMeant(plan, choice === "fine" ? [...new Set([...meant, key])] : meant.filter((k) => k !== key))) : no("no");
+  const act = row.acts[choice ?? row.fix?.id], next = act && act(); if (!next) return no("no"); const held = lockedHurt(parts(plan).walls, parts(next).walls); if (held.length) return no("locked", { walls: held });
   insideRoomsOf(next, plan); const had = new Set(was.map((r) => r.key)), fresh = build(next, home).filter((r) => !had.has(r.key) && !r.meant);
-  return fresh.some((r) => ["outside", "double", "overlap"].includes(r.sort)) ? { ok: false, why: "worse" } : { ok: true, plan: next, fresh: fresh.map(({ acts, ...r }) => r) };
+  const bad = fresh.filter((r) => ["outside", "double", "overlap"].includes(r.sort)), every = (k) => [...new Set(bad.flatMap((r) => r[k]))];
+  return bad.length ? no("worse", { walls: every("walls"), rooms: every("rooms"), openings: every("openings") }) : yes(next, fresh.map(({ acts, ...r }) => r));
 }
 function keepMeant(plan, list) { const { meant, ...kept } = plan.kept || {}; if (list.length) kept.meant = list; const next = { ...plan, kept }; if (!Object.keys(kept).length) delete next.kept; return next; }
 /** A side of a wall that was painted for a room that is gone. The walls are new objects first: the old drawing is left alone. */
