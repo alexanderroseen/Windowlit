@@ -129,7 +129,7 @@ export class AreaRain {
     if (waits) { this.pickEl.hidden = this.strip.hidden = true; this.el.classList.remove("bare"); this.el.querySelector("b").textContent = say("Fetching the rain radar …"); this.el.querySelector("span").textContent = ""; return this.changed?.(); }
     this.pickEl.hidden = !may; if (this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
     if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
-    const w = words(h, s, this.now, this.kind()); this.el.querySelector("b").textContent = w?.head || ""; this.el.querySelector("span").textContent = w?.more || "";
+    const w = words(h, s, this.now, this.kind()); this.el.querySelector("b").textContent = w?.head || ""; this.el.querySelector("span").textContent = [w?.more, this.sky?.said?.()].filter(Boolean).join(" ");
     this.strip.hidden = !!w?.down; this.bars = barsOf(s, this.now); const box = this.el.querySelector(".ambars");
     box.replaceChildren(...this.bars.map((b) => { const e = document.createElement("i"); e.className = `l${b.level ?? "x"}${b.sure ? "" : " maybe"}`; return e; }));
     this.strip.setAttribute("aria-valuemin", "0"); this.strip.setAttribute("aria-valuemax", String(this.bars.length - 1)); this.mark(); this.changed?.();

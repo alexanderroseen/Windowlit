@@ -399,7 +399,7 @@ export class Away {
     else if (!r || !r.history || !r.covered) lines.push(`${period} · ${T("Home Assistant has no history for this period.")}`);
     else {
       lines.push(`${period} · ${T("According to {n} sensors", { n: r.covered })}`);
-      if (r.silent.length) lines.push(T("Not known for the whole time: {a}.", { a: listCard(h, r.silent.map((id) => this.o.name(id))) }));
+      if (r.silent.length) lines.push(T("Did not answer the whole time: {a}.", { a: listCard(h, r.silent.map((id) => this.o.name(id))) }));
       lines.push(admin && r.ordinary ? T("Doors and locks used by somebody at home are not counted ({n} times).", { n: r.ordinary }) : T("Doors and locks used by somebody at home are not counted."));
     }
     if (p.cut && ready && !this.error) lines.push(T("There is no history before {a}. What happened earlier is not known.", { a: this.time(p.from) }));

@@ -233,9 +233,11 @@ export const picture = (list, storey) => list.filter((f) => f.storey === storey)
 
 /** What is saved for each piece, { id: value }, in the metres of the card, and how many were left out because something of the home's own stands there.
     from: { list, walls } as for the lamps of a file. there: the furniture of the home, { id: value }. */
+/** Whether the drawing is still the house the furniture came with: not after Undo, and not when it is drawn over. */
+export const sameHouse = (plan, from) => { const still = plan.wallList.filter((w) => from.walls.has(JSON.stringify([w.a, w.b]))).length; return !!plan.wallList.length && still * 2 >= plan.wallList.length; };
 export function places(plan, from, there, { TYPES, newItemId, needsPot = () => false }) {
-  const still = plan.wallList.filter((w) => from.walls.has(JSON.stringify([w.a, w.b]))).length, fresh = {}; let kept = 0;
-  if (!plan.wallList.length || still * 2 < plan.wallList.length) return { fresh, kept };   // undone, or drawn over: the furniture belongs to another house
+  const fresh = {}; let kept = 0;
+  if (!sameHouse(plan, from)) return { fresh, kept };   // undone, or drawn over: the furniture belongs to another house
   const { dx, dz } = planMode(plan), box = (f, t, low) => ({ ...f, w: f.m[0] / 100, d: f.m[1] / 100, y1: low, y2: low + f.m[2] / 100, on: t.modeKey === "surface" && t.mount !== "wall" });
   const theirs = Object.values(there).filter((f) => f && TYPES[f.type] && Array.isArray(f.m)).map((f) => box(f, TYPES[f.type], f.y + (TYPES[f.type].modeKey === "roof" ? 2 : (TYPES[f.type].upDrawn || 0) / 100))), mine = [];
   for (const q of from.list) {
@@ -262,7 +264,7 @@ export function ownThings(file) {
   return furniture || surfaces ? { furniture: furniture || {}, surfaces: surfaces || {} } : null;
 }
 async function placeOwn(k, plan, from, K) {
-  const still = plan.wallList.filter((w) => from.walls.has(JSON.stringify([w.a, w.b]))).length; if (!plan.wallList.length || still * 2 < plan.wallList.length) return "";   // undone, or drawn over
+  if (!sameHouse(plan, from)) return "";   // undone, or drawn over
   const { dx, dz } = planMode(plan); let n = 0, kept = 0, unknown = 0;
   if (Object.keys(from.own.furniture).length) k._fmStorage = await k._others(K.FM_KEY, (v) => {
     const there = { ...plan.items, ...v }, stands = Object.values(there); n = kept = unknown = 0; let written = 0;
@@ -277,6 +279,12 @@ async function placeOwn(k, plan, from, K) {
   });
   if (Object.keys(from.own.surfaces).length) { const { norm } = await import("./surfaces.js"); await k._others("sg_ytor", (v) => { v.surfaces = { ...norm({ surfaces: from.own.surfaces }).surfaces, ...v.surfaces }; }, norm); }   // what is painted here already stays
   return [n && say("Pieces of furniture placed: {n}.", { n }), kept && say("Left out, because something of yours stands there: {n}.", { n: kept }), unknown && say("Furniture that this Windowlit does not know was left out: {n}.", { n: unknown })].filter(Boolean).join(" ");
+}
+/** The furniture that waits for Save, in the points of the home as what is there already: { id: value }. there: that, and what stands in the same place in both is left out. */
+export function waiting(plan, from, there = {}) {
+  if (!from?.own || !sameHouse(plan, from)) return {}; const { dx, dz } = planMode(plan), stands = Object.values(there), out = {};
+  for (const [id, q] of Object.entries(from.own.furniture)) { const f = shifted(q, dx, dz, 1e3); if (f.type && !stands.some((o) => o && o.type === f.type && hypot(o.x - f.x, o.z - f.z) < 0.3 && abs((o.y || 0) - (f.y || 0)) < 0.5)) out["file:" + id] = f; }
+  return out;
 }
 /** Puts them in the home as furniture that somebody has added there. What is there already stays as it is. Gives what to say about it. */
 export async function place(k, plan, from) {

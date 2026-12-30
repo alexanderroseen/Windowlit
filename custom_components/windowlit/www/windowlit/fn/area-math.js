@@ -2,7 +2,7 @@
 const R = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const AROUND = 40075.017;   // km round the equator
 export const EXTENT = 4096;        // steps across one tile
-export const SCALE = { least: 2048, most: 128 * 1400, home: 0.33 };   // pixels across the world, and how many km one pixel is when the map opens
+export const SCALE = { least: 2048, most: 128 * 5600, home: 30 };   // pixels across the world, and how many km the window is wide when the map opens: the town and what is beside it, as when one has just come up through the clouds
 
 export const worldOf = (lat, lon) => ({ x: (lon + 180) / 360, y: (1 - Math.asinh(Math.tan(clamp(lat, -85, 85) * R)) / Math.PI) / 2 });
 export const placeOf = ({ x, y }) => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / R, lon: x * 360 - 180 });

@@ -82,9 +82,9 @@ export function planOf(rows, { cellar = false, apartment = false } = {}) {
   const picked = rows.filter((r) => r.floor != null).slice(0, LIMIT.room), used = [...new Set(picked.map((r) => r.floor))].sort((a, b) => a - b); if (!picked.length) return null;
   const floors = used.map((f) => picked.filter((r) => r.floor === f)), size = Math.max(...floors.map((l) => sum(l, sizeOf))) * (floors.some((l) => l.length > 3) ? 1.08 : 1);
   const widest = Math.max(...floors.map((l) => (l.length > 3 ? Math.ceil(l.length / 2) : l.length))), W = r1(Math.max(Math.sqrt(size * 1.5), widest * (NARROW + 0.6))), D = r1(Math.max(size / W, 3)), below = cellar && used[0] === 0 && used.length > 1, entry = below ? 1 : 0;
-  const d = { v: 2, bodies: [{ id: "k1", floors: floors.length, ceiling: CEILING, ...(below ? { base: -CEILING } : {}), roof: apartment ? { shape: "none" } : { shape: "gable", pitch: 27, ridge: "x" } }], walls: [], rooms: [], openings: [], lights: [] };
+  const d = { v: 2, bodies: [{ id: "k1", floors: floors.length, ceiling: CEILING, ceiling_from: "guess", ...(below ? { base: -CEILING } : {}), roof: apartment ? { shape: "none" } : { shape: "gable", pitch: 27, ridge: "x" } }], walls: [], rooms: [], openings: [], lights: [] };
   floors.forEach((list, floor) => {
-    const B = boxes(list, W, D), walls = wallsOf(B), hole = (w, type, width, extra) => { if (w.long >= width + 0.3) d.openings.push({ id: `o${d.openings.length + 1}`, wall: w.id, type, pos: r2(w.long / 2), width, ...extra }); };
+    const B = boxes(list, W, D), walls = wallsOf(B), hole = (w, type, width, extra) => { if (w.long >= width + 0.3) d.openings.push({ id: `o${d.openings.length + 1}`, wall: w.id, type, pos: r2(w.long / 2), width, size_from: "guess", ...extra }); };
     for (const w of walls) { w.id = `w${d.walls.length + 1}`; d.walls.push({ id: w.id, a: w.a, b: w.b, t: w.in.length > 1 ? IN : OUT, floor }); }
     B.forEach((b) => {
       d.rooms.push({ id: `r${d.rooms.length + 1}`, name: b.r.name, area_id: b.r.id, floor, size_from: "guess", p: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] });

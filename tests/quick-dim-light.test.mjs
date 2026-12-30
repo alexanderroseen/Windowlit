@@ -61,7 +61,10 @@ test('a line round the lit rooms tells them without the colour, on a black floor
   const s = file(Q.litEdge([lit(1), { ...lit(0), area: '0.6,0.6 0.7,0.6 0.7,0.7' }])), col = [...s.matchAll(/stroke='#(\w{6})' stroke-width='(\d+)'/g)].map((m) => [m[1].match(/../g).map((x) => parseInt(x, 16)), Number(m[2])]); assert.equal(col.length, 2);
   assert.ok(col[0][1] > col[1][1], 'the dark one is wider, or it would not be seen'); assert.ok(contrast(col[0][0], col[1][0]) >= 3);
   for (let v = 0; v < 256; v++) assert.ok(Math.max(...col.map((c) => contrast(c[0], [v, v, v]))) >= 3, `a floor of ${v}`);
-  assert.ok(s.includes('M0.2 0.2L0.4 0.2L0.4 0.5L0.2 0.5Z')); assert.ok(!s.includes('0.6'), 'none round a dark room'); assert.equal(Q.litEdge([lit(0)]), ''); assert.equal(Q.litEdge([]), '');
+  assert.ok(s.includes('M200 200L400 200L400 500L200 500Z')); assert.ok(!s.includes('600'), 'none round a dark room'); assert.equal(Q.litEdge([lit(0)]), ''); assert.equal(Q.litEdge([]), '');
+});
+test('the line is thin also in a browser that lets it grow with the picture: it never covers the house', () => {
+  const s = file(Q.litEdge([lit(5)], [[0.95, 0.9]])), side = Number(/viewBox='0 0 (\d+) \1'/.exec(s)[1]); for (const [, w] of s.matchAll(/stroke-width='(\d+)'/g)) assert.ok(w / side < 0.02, `${w} of ${side}`);
 });
 test('an open floor: two lit rooms side by side get one line round both, and the line is one layer', () => {
   const e = Q.litEdge([lit(5), { ...lit(100), area: '0.4,0.2 0.6,0.2 0.6,0.5 0.4,0.5' }]), s = file(e); assert.equal(e.match(/<i /g).length, 1);
@@ -93,7 +96,7 @@ const run = async (on, o, f) => { const k = await card(on, o); try { return f(k)
 const pool = (css) => /ellipse [\d.]+% [\d.]+% at ([\d.]+)% ([\d.]+)%/.exec(css)?.slice(1).map(Number);
 
 for (const evening of [false, true]) test(`${evening ? 'evening' : 'day'}: the light lies on its lamp also when the picture does not fill its frame`, () => run({ a: 5 }, { evening }, (k) => {
-  assert.ok(Math.abs(k._bestF.oy) > 0.05 || Math.abs(k._bestF.ox) > 0.05, 'the picture has a margin in this frame'); const l = k.light(); assert.deepEqual(l.map(pool).find(Boolean), [15, 40]); assert.ok(l.map(file).some((s) => s.includes('M0.1 0.3L0.5 0.3L0.5 0.7L0.1 0.7Z')), 'and so does the line');
+  assert.ok(Math.abs(k._bestF.oy) > 0.05 || Math.abs(k._bestF.ox) > 0.05, 'the picture has a margin in this frame'); const l = k.light(); assert.deepEqual(l.map(pool).find(Boolean), [15, 40]); assert.ok(l.map(file).some((s) => s.includes('M100 300L500 300L500 700L100 700Z')), 'and so does the line');
 }));
 for (const evening of [false, true]) test(`${evening ? 'evening' : 'day'}: a lamp at one per cent gives light, a warm tone and a line; more lit rooms cost one picture each and nothing more`, async () => {
   const count = async (on) => run(on, { evening }, (k) => { const l = k.light(); assert.ok(l.some((s) => /rgba\(255,176,72/.test(s))); assert.ok(l.some((s) => file(s).includes('non-scaling-stroke'))); const lit = l.filter((s) => /[kh]\.png/.test(s)); for (const s of lit) assert.ok(opacity(s) >= 0.2); return [l.length, lit.length]; });
@@ -118,7 +121,7 @@ test('the line is no button and lies under the dots, which are the same as befor
   const p = k.shadowRoot.querySelector('.bild'), c = p.childNodes.filter((x) => x.nodeType === 1).map((x) => x.className || x.tag), e = k.shadowRoot.querySelector('.edge'); assert.ok(c.indexOf('ljus') < c.indexOf('prick')); assert.equal(e.tag, 'i'); assert.equal(e.parentNode.getAttribute('aria-hidden'), 'true');
   assert.equal(k.shadowRoot.querySelectorAll('.prick button').length, 5); assert.ok(!file(e.getAttribute('style')).includes('h0'), 'a lamp outside that has its dot gets no second one');
 }));
-test('without the dots a lit lamp outside still has a point where it stands', () => run({ o: 1 }, { hide: ['lamp_dots'] }, (k) => assert.match(file(k.shadowRoot.querySelector('.edge').getAttribute('style')), /M0\.95 0\.9h0/)));
+test('without the dots a lit lamp outside still has a point where it stands', () => run({ o: 1 }, { hide: ['lamp_dots'] }, (k) => assert.match(file(k.shadowRoot.querySelector('.edge').getAttribute('style')), /M950 900h0/)));
 test('the plan that is drawn when there are no pictures: a weak room is paler than a strong one, and has a thicker line', async () => {
   const plan = { format: 2, box: [0, 0, 10, 5], groups: ['a', 'b', 'c'].map((n, i) => ({ id: n, nameLabel: n, light: ['light.' + n], room: [[i * 3, 0, i * 3 + 3, 5]] })) }; body.replaceChildren(); globalThis.fetch = async (u) => ({ ok: /quick-plan\.json|plan\.json/.test(String(u)), json: async () => structuredClone(plan) });
   const k = Object.assign(new Card(), { tag: 'quick' }); k.setConfig({ type: 'x', model: `/dim${++turn}/house.json`, layout: 'image_only' }); body.append(k); k.hass = home({ 'light.a': ['on', { brightness: 3 }], 'light.b': ['on', { brightness: 255 }], 'light.c': ['off', {}] }); clearInterval(k._tick); for (let i = 0; i < 6; i++) { await wait(); k._about(); }

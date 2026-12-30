@@ -71,7 +71,7 @@ import { middle, startView, panLimit } from "./fn/house-frame.js";
 import { refit, startFor } from "./fn/plot-fit.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
-import { roomAt, storeyNow } from "./fn/room-at.js";
+import { roomAt, roomFirst, storeyNow } from "./fn/room-at.js";
 import { frontDoor, frontLock, lockText, LOCKS } from "./fn/outer-doors.js";
 import { listsOf } from "./fn/home-lists.js";
 import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
@@ -1849,13 +1849,21 @@ class SgHouse3d extends HTMLElement {
     if (en) return this._entMove ? this._showEnt(en) : this._control.press(en);
     const al = this._pickUpAlways(e);
     if (al) return this._showAlways(al);
-    const ent = this._pickUpEntity(e);
+    const ent = this._pickUpEntity(e), first = ent && this._roomBefore(ent);
+    if (first) return this._chooseGroup(first, true);
     if (ent) return this._control.press(ent);
     const tr = this._pickUp(e), tm = tr && /^trad_(\d+)_/.exec(tr.object.name);
     if (tm) return this._showTree(Number(tm[1]));
     const g = this._group(this._pickUp(e));
     if (g) this._chooseGroup(g, true);
     else if (this._selected) this._closePanel(false);
+  }
+
+  /** The room to choose when a lamp in it is tapped from afar, or null when the lamp is the button (fn/room-at.js). */
+  _roomBefore(ent) {
+    const g = String(ent).startsWith("light.") && this._data.roomGroups.find((q) => q.light.includes(ent)); if (!g || g.id === this._selected) return null;
+    const r = this._canvas.getBoundingClientRect(), v = new THREE.Vector3();
+    return roomFirst(this._room.filter((x) => g.room.includes(x.id)), (x, y, z) => { v.set(x, y, z).project(this._cam); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; }) ? g.id : null;
   }
 
   _chooseGroup(id, fly) {

@@ -1,5 +1,21 @@
 # Windowlit changelog
 
+## 1.0.16
+
+- **The drawing shows where a door hits something** and where a passage is too narrow, with a yellow mark. Tap it for advice and to turn or hang the door the other way, and tap again to go back to where you were.
+- **Undo and Redo say what they changed**, for example "Undone: wall 5 moved 30 cm.", and select it.
+- **Doors, windows and the ceiling height that were guessed** from your areas have ≈ before them until you write the measure or say that it is right.
+- **A tap on a room from afar opens the room**, also when a lamp is in the way. In the chosen room, and when you have zoomed in, the lamps are the buttons.
+- **The map of the area opens nearer the home**, and you can zoom in four times as far. Aircraft are white badges with a trail, and the map says how many aircraft there are nearby, also when there are none.
+- **The scenes of a room** are even buttons without the name of the room in front, and the one that is on has a tick.
+- **The headline says what is missing** instead of that the state is unknown.
+- **The hall is found in more languages**, so the front door is the right one, and the search no longer hides a solar panel or a shopping list because of its name.
+- **A table you place in Furnish** gets light on its top and a shadow on the floor, as one in the drawing does.
+- **An AI assistant can change a part of your drawing**: copy your home for it, paste its answer, and see before and after. Nothing is changed until you say yes, and it is one step back with Undo.
+- **Start a drawing from the map**: the outline of your house on OpenStreetMap becomes its outside walls, with size, place and north. You see what is sent before anything is fetched, and one measure corrects all of it.
+- **The plan of the house is no longer covered in yellow** on some tablets when a room is lit.
+- **A tablet that runs out of memory** with the living 3D house in the full picture keeps the finished picture instead, after the page has been loaded again twice. An iPad from 2018 or before always does, and going between the plan and the section no longer builds a new house every time.
+
 ## 1.0.15
 
 - **The picture under a small drawing stays** when the drawing is saved. Before, it was removed.

@@ -1,5 +1,5 @@
 /* Which texts get a place when a drawing is crowded, and which have to stand in a list instead.
-   The order: what somebody has chosen, the names of the rooms, a question ("Area 2 – room?"), the areas, all other measures. A text never lies on another one: it goes to the first of its spots that is
+   The order: what somebody has chosen, the names of the rooms, a question ("Area 2 – room?"), the mark where a door hits something (clash-marks.js), the areas, all other measures. A text never lies on another one: it goes to the first of its spots that is
    free and whole on the screen, or it is left over. Only counts: nothing here knows about the page. drawer.js fills it, label-list.js writes it.
 
    A text: { kind, text, w, h, spots: [[x, y]] of its middle, or (box of the text called after, or undefined) => spots,
@@ -7,7 +7,7 @@
      cut: it is shown, but not all of it · small: there is no room for it whatever else is there · of: { type, id, title }, the thing it tells about } */
 import { freeSpot } from "./drawer-numbers.js";
 
-export const ORDER = ["chosen", "name", "question", "area", "measure"];
+export const ORDER = ["chosen", "name", "question", "clash", "area", "measure"];
 const LINE = 16, AIR = 6, AWAY = [0, 18, -18, 36, -36, 54, -54];
 
 /** texts on a screen of w × h pixels. taken: boxes [x0, y0, x1, y1] that something else has.

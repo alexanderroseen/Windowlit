@@ -115,8 +115,10 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
   }
 
   if (!includeLights) {
-    const unknown = !hasReadDoor || h?.connected === false || !give.tot || give.responding !== give.tot;
-    return { level: "lugnt", sentence: esc(safe) || tt(unknown ? "The state is <em>unknown</em>." : "Nothing needs you right now."),
+    // Never that all is well when something cannot be seen, and never only that it is unknown: what is missing is said.
+    const calm = h?.connected === false ? tt("No connection to <em>Home Assistant</em>.") : give?.tot && !give.responding ? tt("No sensor <em>answers</em>.") : give?.tot && give.responding !== give.tot ? tt("All is calm according to the sensors that <em>answer</em>.")
+      : !hasReadDoor || !give?.tot ? tt("Nothing needs you, but the doors are <em>not measured</em>.") : tt("Nothing needs you right now.");
+    return { level: "lugnt", sentence: esc(safe) || calm,
       under: under(safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
   }
 

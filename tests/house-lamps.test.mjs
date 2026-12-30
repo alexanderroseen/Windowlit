@@ -146,7 +146,7 @@ for (const name of HOMES) test(`${name}: the panel under Control counts the same
 });
 test('when no sensor answers the panel says that the state is unknown, not that all is calm', () => {
   const { k } = homes['villa-1-storey'], before = k._fn; light(k);
-  try { assert.match(panel(k, { poster: [], give: { tot: 3, responding: 0, read: 0, opened: 0, latest: 0 } }).page, /The state is unknown/);
+  try { assert.match(panel(k, { poster: [], give: { tot: 3, responding: 0, read: 0, opened: 0, latest: 0 } }).page, /No sensor answers/);
     const calm = panel(k, { poster: [], give: { tot: 3, responding: 3, read: 1, opened: 2, latest: 0 } });
     assert.equal(calm.B.sentence, 'Everything is locked and closed.');
     assert.match(calm.page, /On now.*All off/); } finally { k._fn = before; }

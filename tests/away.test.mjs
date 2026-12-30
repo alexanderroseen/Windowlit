@@ -143,7 +143,7 @@ test('Home: a short walk, a home long since, a wall tablet and "away: false" sho
   const off = await open({ config: { away: false } }); assert.equal(line(off.k), null); assert.equal(off.asked.length, 0);
 });
 test('Home: a hole in the history is said, and a history that cannot be fetched is asked for again only by a press', async () => {
-  const p = await open({ hist: HIST({ 'binary_sensor.d': null }) }); assert.match(line(p.k).textContent, /Nothing has happened according to \d+ of \d+ sensors/); line(p.k).click(); assert.match(sheet(p.k).textContent, /Not known for the whole time/); clean();
+  const p = await open({ hist: HIST({ 'binary_sensor.d': null }) }); assert.match(line(p.k).textContent, /Nothing has happened according to \d+ of \d+ sensors/); line(p.k).click(); assert.match(sheet(p.k).textContent, /Did not answer the whole time|Not known for the whole time/); clean();
   const cut = await open({ hist: HIST({ 'person.me': [['not_home', -1], ['home', 9]] }) }); assert.doesNotMatch(line(cut.k).textContent, /worry/); clean();
   let down = true; const e = await open({ fail: () => down }); assert.match(line(e.k).textContent, /Cannot tell whether anything has happened/); await e.k.next(later(e.h, {})); assert.equal(e.asked.length, 1);
   down = false; line(e.k).click(); e.k.$('[data-away=again]').click(); await ticks(80); assert.equal(e.asked.length, 2); assert.match(sheet(e.k).textContent, /Nothing/);

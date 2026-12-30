@@ -8,6 +8,7 @@ import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
 import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
 import { cornersAlong } from "./room-inside.js";
+import { noted, openingHtml, sign, words } from "./drawer-told.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
 const m2 = (v) => number(v, 2);
@@ -98,7 +99,7 @@ export const openingMethods = {
     return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: r.nameLabel });
   },
   openingText(o) {
-    return `${this.openingName(o)}: ${m2(o.width)} × ${m2(o.height)} m` + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "");
+    return `${this.openingName(o)}: ${m2(o.width)} × ${m2(o.height)} m` + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "") + words(o);
   },
   sensorChoice(picked, port) {
     const h = this.k._hassLive || this.k._hass, S = (h && h.states) || {};
@@ -138,7 +139,7 @@ export const openingMethods = {
       if (c[k] < 0.005) continue;
       x.strokeStyle = colour; x.lineWidth = 1.5;   // put() writes with other ones
       line(at(from, 10), at(to, 10)); for (const s of [from, to]) line(at(s, 4), at(s, 16));
-      const t = `${m2(c[k])} m`, out = 18 + Math.abs(n[0]) * x.measureText(t).width / 2 + Math.abs(n[1]) * 6; put(t, [0.5, 0.3, 0.7].map((q) => at(from + (to - from) * q, out)));
+      const t = `${sign(o, "pos")}${m2(c[k])} m`, out = 18 + Math.abs(n[0]) * x.measureText(t).width / 2 + Math.abs(n[1]) * 6; put(t, [0.5, 0.3, 0.7].map((q) => at(from + (to - from) * q, out)));
     }
     x.restore();
   },
@@ -152,7 +153,7 @@ export const openingMethods = {
         <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <label for="rtop">${esc(say("To the middle of {a} (m)", { a: thing }))}<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
-        ${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
+        ${openingHtml(o)}${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
         ${o.passage ? "" : `<label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>${into ? esc(into[0]) : "Right of the wall"}</option><option value="-1"${o.out === -1 ? " selected" : ""}>${into ? esc(into[1]) : "Left of the wall"}</option></select></label>
         <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>`}
@@ -214,7 +215,7 @@ export const openingMethods = {
       if (!n || this.collision(n)) { this.drawSide(); return this.notify(n ? "The opening would then run into another door or window on the same wall. The measurement is unchanged." : "The wall is too short for that size.", true); }
       const size = f === "start" || f === "end" ? "pos" : f, just = ["width", "height", "sill", "pos"].includes(size) && Math.abs(n[size] - fresh[size]) > 0.005, why = whyLower(pl, fresh, n, w);
       const gone = f === "type" && o.ent && !n.ent ? o.ent : "";   // what opened a garage door does not open a door
-      this.before(); if (f === "type") clearLook(o); Object.assign(o, n); if (!n.passage) delete o.passage; this.after("");
+      this.before(); if (f === "type") clearLook(o); Object.assign(o, just ? n : noted(n, [size])); if (!n.passage) delete o.passage; this.after("");
       this.notify(this.openingText(o) + "." + (gone ? " " + say("It is no longer linked to {a}.", { a: gone }) : "") + (why ? " " + say(why) : just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
       return;
   },

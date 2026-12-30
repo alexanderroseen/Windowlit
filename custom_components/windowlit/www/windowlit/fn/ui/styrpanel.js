@@ -133,7 +133,7 @@ export class ControlPanel {
     const B = story(input), spoken = isLit.length ? story({ ...input, includeLights: true }) : B;
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
-    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
+    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "No sensor <em>answers</em>."), under: "" });
     return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }

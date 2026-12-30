@@ -1,10 +1,11 @@
-import { sceneLamps } from "./scene-lights.js";
+import { sceneLamps, sceneShort } from "./scene-lights.js";
 import { openPreview } from "./favorites.js";
 import { houseLamps } from "./house-lamps.js";
 
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
 import { t as T, say, byName } from "./lang.js";
+import { icon } from "./icons.js";
 import { dial, goalNumbers, goalOf, tempHome, tempUnit, tempWords, told } from "./home-units.js";
 import { lampOrder } from "./order.js";
 import { Announcer, plain } from "./announce.js";
@@ -65,8 +66,11 @@ const MODES_CSS = `
   .kort[data-lage=utforska][data-admin] .ovvi>.ovrad:not(${UTF}){display:none}
   .kort[data-lage=planera] .ovvi>:is(${UTF}){display:none}
   
-  .sgscn{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-  .sgscn button,.sgrum .allt,.sgrum .klim button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 14px}
+  .sgscn{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.75rem),1fr));gap:8px;margin:4px 0 12px}
+  .sgscn button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:60px;min-width:0;padding:8px 12px;text-align:start;overflow-wrap:anywhere;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}
+  .sgscn b{display:flex;align-items:center;gap:6px;font-weight:600}.sgscn small{color:var(--sg-text-2)}
+  .sgscn button[aria-current]{border:2px solid var(--sg-text);padding:7px 11px}
+  .sgrum .allt,.sgrum .klim button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 14px}
   .sgrum .allt{display:block;width:100%;margin:2px 0 6px}
   .sgrum .klim button{width:48px;padding:0;font-size:var(--sg-fs-l)}
   .sgmer{margin-top:8px;border-top:1px solid var(--sg-linje)}
@@ -282,7 +286,9 @@ export class StatusRow {
     const count = g.light.filter((e) => k._on(e)).length;
     const ir = this.iTheRoom(g);
     const unlocked = this.lockHere(g);
-    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgscn" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
+    if (ir.scener.length && !this.sceneOn) { this.sceneOn = () => null; import("./dashboard-scene.js").then((m) => { this.sceneOn = m.activeScene; this.show(); }).catch((e) => k._error("the scene that is on", e)); }
+    const isOnNow = ir.scener.length ? this.sceneOn(k._hass, ir.scener.map((entity) => ({ entity, name: k._name(entity) })))?.entity : null;
+    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgscn" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}"${e === isOnNow ? ' aria-current="true"' : ""} title="${esc(k._name(e))}"><b>${e === isOnNow ? icon("tick", { label: say("The scene is on") }) : ""}${esc(sceneShort(k._name(e), g.nameLabel))}</b>${((n) => n ? `<small>${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
     const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${say(count ? "Turn off all ({n})" : "Turn on all ({n})", { n: count || g.light.length })}</button>` : "";
     const climate = ir.climate.map((e) => {
       const s = k._stat(e), a = (s && s.attributes) || {}, g = goalOf(s), goal = g?.t, now = told(a.current_temperature) ?? NaN, n = esc(k._name(e)), does = a.hvac_action;

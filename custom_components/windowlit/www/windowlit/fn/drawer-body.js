@@ -9,6 +9,7 @@ import { shareMethods } from "./drawer-split.js";
 import { edgeChange } from "./drawer-edges.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 import { say } from "./lang.js";
+import { ceilingHtml } from "./drawer-told.js";
 import { BREAK, WALL, isSloping, measures, usualSlope } from "./roof-form.js";
 import { ceilingOf, floorOf, normCeilings, riseOf, topCeiling, withCeiling } from "./storey-heights.js";
 import { nearestGround, plainName, planLevel } from "./storey-name.js";
@@ -64,7 +65,7 @@ export const krMethods = {
     const p = this.plan; return { ...k, storeys: p.storeys || 1, ceilHeight: p.ceilHeight, roof: { ...k.roof, form: p.roof, slope: p.roofPitch, ridge: p.ridge } };
   },
   krAssign(k, field, v) {
-    const p = this.plan; k[field] = v;
+    const p = this.plan; k[field] = v; if (field === "ceilHeight") delete k.ceiling_from;
     if (k.id === "k1" && (field === "storeys" || field === "ceilHeight")) p[field] = v;
   },
   krAssignRoof(k, field, v) {
@@ -144,7 +145,7 @@ export const krMethods = {
       ${several ? `<label for="rtkr">Drawing in<select id="rtkr">${pl.bodyList.map((q) => `<option value="${esc(q.id)}"${q === k ? " selected" : ""}>${esc(this.krName(q))}</option>`).join("")}</select></label>` : ""}
       ${k.id !== "k1" ? `<label for="rtkn">Name<input id="rtkn" data-krf="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(k.nameLabel || "")}" placeholder="${esc(this.krName({ ...k, nameLabel: "" }))}" autocomplete="off"></label>
       <div class="rtpar"><label for="rtkv">Floors<select id="rtkv" data-krf="storeys">${[1, 2, 3, 4].map((n) => `<option${n === x.storeys ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>${x.storeys > 1 ? `<fieldset class="rtvanh">${this.krCeilings(k)}</fieldset>` : ""}` : ""}
+      <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>${ceilingHtml(k)}${x.storeys > 1 ? `<fieldset class="rtvanh">${this.krCeilings(k)}</fieldset>` : ""}` : ""}
       <div class="rtpar"><label for="rtkg">The floor is<select id="rtkg" data-krf="golvval">${FLOOR.map(([v, t]) => `<option value="${v}"${v === gv ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <label for="rtkm">Floor above ground (m)<input id="rtkm" data-krf="floor" inputmode="decimal" value="${esc(number(g, 2))}" autocomplete="off"></label></div>
       ${k.id !== "k1" ? `<button type="button" class="rtk" data-kr="away">${esc(say("Remove {a}", { a: this.krName(k).toLowerCase() }))}</button>` : ""}

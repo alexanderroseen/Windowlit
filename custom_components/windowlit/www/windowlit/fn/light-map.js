@@ -152,14 +152,21 @@ export function evenLine(p) {
 }
 
 
+/** The kind and the size of a thing: from the drawing, or from Furnish (layer: card._fmStorage), where a copy has them from what it is a copy of. drawn: the
+ *  things of the drawing as they were, for data.planItems has not got the hidden ones. The shape itself is in data.object for both. */
+function itemOf(data, n, layer, drawn) {
+  const f = data.planItems?.[n] || layer?.[n]; if (!f || f.type || !f.copyOf) return f;
+  const of = data.furnishings?.[f.copyOf]?.[0] || f.copyOf, from = data.planItems?.[of] || layer?.[of] || drawn?.[of];
+  return from?.type ? {...from, y: f.y} : f;
+}
 // Use the horizontal faces of the actual furniture, including rotated and round tops.
-export function receivers(data, grid, floor) {
+export function receivers(data, grid, floor, layer, drawn) {
   const walls = (data.lightWalls || []).filter(w => w[4] <= floor + .3 && w[5] > floor + 1.2);
   const {x0,z0,nx,nz,step} = grid, faces = [];
   let desk;
   for (const obj of data.object || []) {
-    const item = data.planItems?.[obj.n];
-    if (!item || !/Table$|^kitchenIsland$|^desk$/i.test(item.type) || Math.abs(item.y - floor) > .25) continue;
+    const item = itemOf(data, obj.n, layer, drawn);
+    if (!item?.type || !item.m || !/Table$|^kitchenIsland$|^desk$/i.test(item.type) || Math.abs(item.y - floor) > .25) continue;
     const target = item.y + item.m[2] / 100;
     for (const {p,i} of obj.d || []) for (let j=0; j<i.length; j+=3) {
       const a=i[j]*3,b=i[j+1]*3,c=i[j+2]*3, y=p[a+1]/100;
@@ -321,8 +328,8 @@ export class LightMap {
   update(light, room, floor, night) {
     const keyName = JSON.stringify([this.k._lightShadow, onPaper(this.k), light.map((l) => [l.spill, l.ent, +l.f.toFixed(3), l.c.map((v) => +v.toFixed(2)), l.p.length, l.p[0]]), floor, room.length]);
     this.night = night; this._tone();
-    if (keyName === this.keyName) return;
-    this.keyName = keyName;
+    if (keyName === this.keyName && this.of === this.k._data) return;   // built again, as after a change in Furnish: the same lamps shine on other things
+    this.keyName = keyName; this.of = this.k._data;
     clearTimeout(this.time);
     this.time = setTimeout(() => this._send(light, room, floor), 100);
   }
@@ -335,7 +342,7 @@ export class LightMap {
       const keyName = maps[0].nx + "x" + maps[0].nz + "@" + floor.toFixed(2);
       if (!this._back || this._back.d !== this.k._data || this._back.keyName !== keyName) this._back = { d: this.k._data, keyName, h: floorShare(this.k._data, maps[0], floor) };
       if (!this._receivers || this._receivers.data !== this.k._data || this._receivers.key !== keyName) {
-        this._receivers = {data:this.k._data, key:keyName, ...receivers(this.k._data, maps[0], floor)};
+        this._receivers = {data:this.k._data, key:keyName, ...receivers(this.k._data, maps[0], floor, this.k._fmStorage, this.k._plan?.items)};
       }
       maps[0].walls = this._receivers.walls;
       maps[0].desk = this._receivers.desk;

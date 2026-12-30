@@ -53,6 +53,11 @@ How the file is written:
   ${KINDS}
 - At most 400 walls, 100 rooms, 4 floors and 300 pieces of furniture.
 
+Changing a part of a home that is drawn already:
+- I can give you a text that begins with "This is my home as it is drawn in Windowlit now". Then follow that text: answer with the few changes it describes, never with the whole file.
+- If I ask for a change and have not given you that text, ask me for it. I get it with "Copy my home for a change", beside these instructions.
+
+
 Example:
 {
   "v": 2, "name": "Example", "north": 0,
@@ -111,16 +116,18 @@ export const CSS = `
   .ppruta :is(button,textarea):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .ppruta ul{margin:0 0 8px;padding:0 0 0 20px} .ppruta li{margin:0 0 4px;overflow-wrap:anywhere}
   .ppbild{display:flex;flex-wrap:wrap;gap:12px} .ppbild figure{flex:1 1 240px;margin:0;max-width:100%} .ppbild svg{display:block;width:100%;max-height:300px;background:var(--sg-kontroll);border-radius:var(--sg-r)} .ppbild figcaption{color:var(--sg-text-2);text-align:center}
+  .ppsida{flex:1 1 280px;min-width:0} .ppsida h3{margin-top:0}
   .ppr{fill:var(--sg-text);fill-opacity:.07} .ppv{stroke:var(--sg-text);stroke-linecap:square} .ppd{stroke:var(--sg-yta-panel)} .ppf{stroke:var(--sg-info)} .ppm{fill:none;stroke:var(--sg-text-2);stroke-width:.04} .ppbild text{fill:var(--sg-text);text-anchor:middle;dominant-baseline:middle}
   @media (max-width:600px){.ppruta{width:100%;max-width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}.pprad button{flex:1 1 auto}}`;
 
-/** Opens the box. o: { root, home, text, name, replaces, own }, own = how many pieces of furniture the home has. The catalogue is read when there is furniture in the answer. Resolves to what check() gave when the drawing is to be used, else null. */
-export function paste({ root, home = {}, text = "", replaces = false, own = 0 }) {
-  const before = root.getRootNode().activeElement, d = document.createElement("dialog"); let result = null, used = null, timer = 0, kinds, withThem = true;
+/** Opens the box. o: { root, home, text, name, replaces, own }, own = how many pieces of furniture the home has, plan = the drawing as it is, to change a part of it, with nameOf and kindOf in home (plan-edit-view.js). The catalogue is read when there is furniture in the answer. Resolves to what check() gave when the drawing is to be used, or to { edit, text, storey } for a change of it, else null. */
+export function paste({ root, home = {}, text = "", replaces = false, own = 0, plan = null }) {
+  const before = root.getRootNode().activeElement, d = document.createElement("dialog"); let result = null, used = null, timer = 0, kinds, withThem = true, E = null; const drawn = !!plan && !!(plan.wallList.length || plan.room.length), part = () => import("./plan-edit-view.js").then((m) => (E = m)); if (drawn) part().catch(() => {});   // before the button is pressed: the clipboard does not wait
   d.className = "ppruta"; d.setAttribute("aria-labelledby", "pp-h");
   d.innerHTML = `<style>${CSS}</style><h2 id="pp-h" tabindex="-1">${esc(say("A drawing from an AI assistant"))}</h2>
     <p>${esc(say("Give the instructions and your floor plan to an assistant, such as Claude or ChatGPT. Cover your name and address in the picture first. The assistant lists what it sees and asks about the rest. When you have answered, paste the drawing here, or open its file. The names of your areas are in the instructions. Windowlit sends nothing."))}</p>
     <div class="pprad"><button type="button" data-pp="how">${esc(say("Copy the instructions"))}</button><button type="button" data-pp="file">${esc(say("Open file"))}</button><input type="file" accept=".json,.txt,.md,application/json,text/plain" aria-label="${esc(say("Open file"))}" hidden></div>
+    ${drawn ? `<p>${esc(say("Is something in your drawing to be another way? Copy your home as it is drawn, give it to the assistant and say what you want, such as a kitchen that is 30 cm wider. The names of your rooms come along, but no lights, locks, sensors or addresses."))}</p><div class="pprad"><button type="button" data-pp="home">${esc(say("Copy my home for a change"))}</button></div>` : ""}
     <label for="pp-t">${esc(say("The answer from the assistant"))}</label><textarea id="pp-t" spellcheck="false" autocomplete="off" aria-describedby="pp-s"></textarea>
     <p class="pps" id="pp-s" role="status"></p><div class="pput"></div>
     <div class="pprad ppslut"><button type="button" data-pp="faults" hidden>${esc(say("Copy what is wrong"))}</button><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use" hidden>${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
@@ -128,6 +135,11 @@ export function paste({ root, home = {}, text = "", replaces = false, own = 0 })
   const rows = (title, notes) => (notes.length ? `<h3>${esc(title)}</h3><ul>${told(notes, say).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "");
   const show = () => {
     clearTimeout(timer); result = null; out.innerHTML = ""; const s = area.value.trim();
+    button("use").textContent = say(replaces ? "Replace the drawing" : "Use the drawing");
+    if (plan && /"(changes|drawing)"\s*:/.test(s)) {
+      if (!E) { button("use").hidden = button("faults").hidden = true; status.textContent = say("Reading …"); part().then(() => { if (d.isConnected) show(); }, () => { if (d.isConnected) status.textContent = say("The drawing could not be read."); }); return; }
+      const x = E.look(plan, s, home, picture); if (x) { result = { ...x, error: !x.edit.ok, wrong: [] }; status.textContent = x.status; out.innerHTML = x.html; button("use").textContent = say("Make the change"); button("use").hidden = !x.edit.ok; button("faults").hidden = x.edit.ok; return; }
+    }
     if (kinds === undefined && /"(furniture|items)"/.test(s)) {
       button("use").hidden = button("faults").hidden = true; status.textContent = say("Reading the furniture catalogue …");
       readKinds(home).catch(() => null).then((v) => { kinds = v; if (d.isConnected) show(); if (!v) kinds = undefined; }); return;   // read again the next time, if it could not be
@@ -154,8 +166,8 @@ export function paste({ root, home = {}, text = "", replaces = false, own = 0 })
     file.addEventListener("change", async () => { const f = file.files[0]; if (!f) return; if (f.size > 25e6) { status.textContent = say("the file is larger than 25 MB"); return; } area.value = await f.text(); show(); });
     d.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-pp]"); if (!b) return; const a = b.dataset.pp;
-      if (a === "how") copy(b, instructions(home.areas)); else if (a === "faults") copy(b, reply(result)); else if (a === "file") { file.value = ""; file.click(); }
-      else { if (a === "use") used = withThem ? result : { ...result, furniture: undefined }; closeDialog(d); }
+      if (a === "how") copy(b, instructions(home.areas)); else if (a === "home") (E ? Promise.resolve() : part()).then(() => copy(b, E.homeText(plan)), () => { status.textContent = say("The drawing could not be read."); }); else if (a === "faults") copy(b, result.edit ? E.replyEdit(result.edit, plan) : reply(result)); else if (a === "file") { file.value = ""; file.click(); }
+      else { if (a === "use") used = withThem || result.edit ? result : { ...result, furniture: undefined }; closeDialog(d); }
     });
     out.addEventListener("change", (e) => { if (e.target.matches("[data-med]")) withThem = e.target.checked; });
     d.addEventListener("cancel", (e) => { if (e.target !== d) return; e.preventDefault(); closeDialog(d); });

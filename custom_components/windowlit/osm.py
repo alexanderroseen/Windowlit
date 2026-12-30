@@ -23,12 +23,41 @@ def bbox(lat, lon, radius):
 
 def query(b):
     a = "(%s,%s,%s,%s)" % tuple(b)
-    return ('[out:json][timeout:20];(way[building]%s;way[highway~"^(%s)$"]%s;way[natural=wood]%s;way[landuse=forest]%s;);out geom;'
-            % (a, ROAD_TYPES, a, a, a))
+    return ('[out:json][timeout:20];(way[building]%s;relation[building][type=multipolygon]%s;way[highway~"^(%s)$"]%s;way[natural=wood]%s;way[landuse=forest]%s;);out geom;'
+            % (a, a, ROAD_TYPES, a, a, a))
 
 
-def _points(w):
-    return [[round(g["lat"], 6), round(g["lon"], 6)] for g in w.get("geometry", []) if "lat" in g and "lon" in g]
+def _points(w, decimals=6):
+    return [[round(g["lat"], decimals), round(g["lon"], decimals)] for g in w.get("geometry") or [] if g and "lat" in g and "lon" in g]
+
+
+def _rings(members, role):
+    """The closed rings of a building that the map has as a relation, such as one round a courtyard: its ways are put end to end."""
+    left = [p for p in (_points(m, 7) for m in members if m.get("type") == "way" and (m.get("role") or "outer") == role) if len(p) > 1]
+    rings = []
+    while left:
+        ring = left.pop(0)
+        while ring[0] != ring[-1]:
+            i = next((i for i, p in enumerate(left) if ring[-1] in (p[0], p[-1])), None)
+            if i is None:
+                break
+            p = left.pop(i)
+            ring += (p if p[0] == ring[-1] else p[::-1])[1:]
+        if ring[0] == ring[-1] and len(ring) > 3:
+            rings.append(ring)
+    return rings
+
+
+def _whole(elements):
+    """The elements with every building as one ring. An outside way of a relation is not given twice."""
+    for e in elements:
+        t = e.get("tags") or {}
+        if e.get("type") == "way":
+            yield e, _points(e, 7 if "building" in t else 6), []
+        elif e.get("type") == "relation" and "building" in t:
+            holes = _rings(e.get("members") or [], "inner")
+            for ring in _rings(e.get("members") or [], "outer"):
+                yield e, ring, [h for h in holes if _inside(h[0][0], h[0][1], ring)]
 
 
 def _inside(lat, lon, p):
@@ -43,14 +72,16 @@ def _inside(lat, lon, p):
 
 def parse(reply, lat, lon, b, now=None):
     buildings, roads, forest, own = [], [], [], None
-    for e in reply.get("elements", []):
-        if e.get("type") != "way":
-            continue
-        t, p = e.get("tags", {}), _points(e)
-        if len(p) < 2:
+    elements = reply.get("elements", [])
+    parts = {m.get("ref") for e in elements if e.get("type") == "relation" for m in e.get("members") or [] if m.get("role") != "inner"}
+    for e, p, holes in _whole(elements):
+        t = e.get("tags") or {}
+        if len(p) < 2 or ("building" in t and e.get("type") == "way" and e.get("id") in parts):
             continue
         if "building" in t and len(p) >= 4:
             h = {"id": e["id"], "p": p, "type": t.get("building", "yes")}
+            if holes:
+                h["holes"] = holes
             try:
                 if "building:levels" in t:
                     h["levels"] = float(t["building:levels"])
@@ -58,7 +89,7 @@ def parse(reply, lat, lon, b, now=None):
                     h["h"] = float(str(t["height"]).replace("m", "").strip())
             except ValueError:
                 pass
-            if _inside(lat, lon, p):
+            if _inside(lat, lon, p) and not any(_inside(lat, lon, q) for q in holes):
                 own = h     # the home's own building: a house is drawn by hand, a flat lies in it
                 continue
             buildings.append(h)

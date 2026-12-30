@@ -54,9 +54,9 @@ test('Control reserves both lines for security and attention, in English and Swe
       check({ poster: [{ type: 'door', nameLabel: '<Hall>'.repeat(20) }] }, /… (stands open|står öppen|står öppet)/);
       check({ poster: [{ order: 5, text: 'Battery A' }] }, /battery|batteri/);
       check({ alarm: [{ type: 'Smoke', nameLabel: 'A'.repeat(90) }] }, /Smoke.*…/);
-      for (const args of [{ poster: null }, { give: null }, { give: { tot: 0, responding: 0 } },
-        { give: { ...give, responding: 0 } }, { give: { ...give, responding: 1 } }, { h: { ...home, connected: false } }])
-        check(args, /unknown|okänt/);
+      // What is missing is said, and never that all is well.
+      for (const args of [{ poster: null }, { give: null }, { give: { tot: 0, responding: 0 } }]) check(args, /not measured|mäts inte/);
+      check({ give: { ...give, responding: 0 } }, /No sensor answers|Ingen sensor svarar/); check({ give: { ...give, responding: 1 } }, /sensors that answer|sensorerna som svarar/); check({ h: { ...home, connected: false } }, /No connection|Ingen kontakt|Ingen anslutning/);
       check({ hiddenOnes: [{ type: 'read' }] }, /Nothing|Inget/);
     }
   } finally { globalThis.fetch = old; }

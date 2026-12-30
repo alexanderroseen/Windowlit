@@ -17,6 +17,11 @@ const project = (p, a, b) => {
 };
 const edges = p => p.map((a, i) => [a, p[(i + 1) % p.length]]);
 const origin = [0, 0];
+/** inRing, but what is outside the box round the room is not counted corner by corner. */
+function ring(p) {
+  const [x0, z0] = [0, 1].map(k => Math.min(...p.map(v => v[k])) - 1e-6), [x1, z1] = [0, 1].map(k => Math.max(...p.map(v => v[k])) + 1e-6);
+  return (x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && inRing(p, x, z);
+}
 
 function pieces(plan, types) {
   return (plan.furniture || []).flatMap((f, index) => {
@@ -32,7 +37,7 @@ function pieces(plan, types) {
       const p = /^(round|ball)/i.test(f.type)
         ? Array.from({ length: 32 }, (_, i) => point(Math.cos(i * Math.PI / 16), Math.sin(i * Math.PI / 16)))
         : [point(-1,-1), point(1,-1), point(1,1), point(-1,1)];
-      return { p, centre, index, item: f, storey, low, high: low + (h || 1), pad: 0,
+      return { p, centre, reach: Math.max(...p.map(v => length(sub(v, centre)))), index, item: f, storey, low, high: low + (h || 1), pad: 0,
         landing: f.type === "stairs" ? add(point(0, 1), az, .02) : null };
     });
   });
@@ -79,6 +84,7 @@ function gap(x, y) {
 // it closes a loop around some but not all entrances. Track ray crossing parity
 // to each entrance along the union forest. The first such loop gives the width
 // of the widest remaining route, including detours, without a raster tolerance.
+// The next loop counts when it parts entrances that still could reach each other.
 function bottleneck(nodes, targets) {
   const links = [], parent = nodes.map((_, i) => i), bits = nodes.map(() => 0n);
   for (const [i, x] of nodes.entries()) {
@@ -94,7 +100,8 @@ function bottleneck(nodes, targets) {
     if (up !== i) { parent[i] = root(up); bits[i] ^= bits[up]; }
     return parent[i];
   }
-  const all = (1n << BigInt(targets.length)) - 1n;
+  const all = (1n << BigInt(targets.length)) - 1n, out = [];
+  let together = targets.map(() => "");
   for (const link of links.sort((a, b) => a.width - b.width)) {
     const { i, j, a, b } = link, x = nodes[i], y = nodes[j], l = root(i), r = root(j);
     let mask = bits[i] ^ bits[j];
@@ -107,13 +114,17 @@ function bottleneck(nodes, targets) {
       }
     }
     if (l !== r) { parent[l] = r; bits[l] = mask; }
-    else if (mask && mask !== all) return { a, b, width: link.width, between: [x.item, y.item] };
+    else if (mask && mask !== all) {
+      const apart = together.map((t, k) => t + ((mask >> BigInt(k)) & 1n));
+      if (new Set(apart).size > new Set(together).size) { together = apart; out.push({ a, b, width: link.width, between: [x.item, y.item] }); }
+    }
   }
+  return out;
 }
 
 export function roomToMove(plan, types = {}) {
   const out = [], walls = plan.wallList || [], rooms = plan.room || [], items = pieces(plan, types);
-  const doors = [];
+  const doors = [], rings = new Map(rooms.map(r => [r, ring(r.p)]));
   for (const o of plan.openings || []) {
     const w = walls.find(v => v.id === o.wall);
     if (!w || !doorLik(o.type)) continue;
@@ -121,19 +132,19 @@ export function roomToMove(plan, types = {}) {
     const u = o.handle === "start" ? axis.map(v => -v) : axis;
     const n = [-axis[1], axis[0]].map(v => v * (o.out === -1 ? -1 : 1));
     const a = add(centre, u, -o.width / 2), sweep = { a, u, n, width: o.width };
-    const near = rooms.filter(r => level(r) === storey && [1,-1].some(s => inRing(r.p, ...add(centre, n, s * ((w.t || 0) / 2 + .03)))));
+    const near = rooms.filter(r => level(r) === storey && [1,-1].some(s => rings.get(r)(...add(centre, n, s * ((w.t || 0) / 2 + .03)))));
     doors.push({ o, centre, near, n });
     if (o.type !== "door" || o.passage || o.hingeSide === "slide") continue;
     const hit = new Set();
     for (const q of items) {
-      if (q.storey !== storey || q.low >= (o.height || 2.1) || q.high <= 0 || hit.has(q.index) || !strikes(q.p, sweep)) continue;
+      if (q.storey !== storey || q.low >= (o.height || 2.1) || q.high <= 0 || hit.has(q.index) || Math.hypot(q.centre[0] - a[0], q.centre[1] - a[1]) > o.width + q.reach || !strikes(q.p, sweep)) continue;
       hit.add(q.index);
       const room = near.find(r => inRing(r.p, ...q.centre));
       out.push({ kind: "swing", storey, door: o, item: q.item, room: near.find(r => r !== room) || room, ...sweep });
     }
   }
   for (const room of rooms) {
-    const storey = level(room), here = items.filter(q => q.storey === storey && q.low < 1.9 && q.high > 0 && inRing(room.p, ...q.centre));
+    const storey = level(room), here = items.filter(q => q.storey === storey && q.low < 1.9 && q.high > 0 && rings.get(room)(...q.centre));
     const entries = doors.filter(d => d.near.includes(room));
     if (!entries.length) continue;
     const targets = here.filter(q => q.landing && inRing(room.p, ...q.landing)).map(q => q.landing);
@@ -153,8 +164,7 @@ export function roomToMove(plan, types = {}) {
     const fixed = here.filter(q => !/^(?!arm).*chair$|^barstool$/i.test(q.item.type) ||
       !here.some(t => /table|desk|island/i.test(t.item.type) && edges(t.p).some(([a,b]) =>
         length(sub(q.centre, project(q.centre, a, b))) <= Math.max(...q.item.m.slice(0,2)) / 200 + .2)));
-    const g = bottleneck([...border, ...fixed], targets);
-    if (g) out.push({ kind: "passage", storey, room, doors: entries.map(d => d.o), ...g });
+    for (const g of bottleneck([...border, ...fixed], targets)) out.push({ kind: "passage", storey, room, doors: entries.map(d => d.o), ...g });
   }
   return out;
 }

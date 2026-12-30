@@ -1,6 +1,7 @@
 
 
 import { esc } from "../overview.js";
+import { furnitureOf } from "./kit.js";
 import { hhmm, shortDate, say, byName, zoneOf } from "./lang.js";
 import { sameDay } from "./night-hours.js";
 import { pictureHtml, mount } from "./person-picture.js";
@@ -23,7 +24,6 @@ export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8
   .hittaf .hstat{flex:1 1 100%;margin:0;font-size:var(--sg-fs);color:var(--sg-text-2);min-height:0}
   .hittaf .hstat:empty{display:none}`;
 
-const PART = /(^|\s)(golv|plattor|tegel|staket|skiva|handtag|list|ben|karm|ram|sockel|vägg|vagg|tak|bank|kant|stolpe|regel|panel|fot|lock)(\s|\d|$)/i;
 const TYPE = { light: "lampItem", switch: "breaker", fan: "fan", cover: "garage door or blind", lock: "lock", binary_sensor: "sensor", sensor: "sensor",
   climate: "heating", media_player: "player", camera: "camera", vacuum: "robot", lawn_mower: "robot", alarm_control_panel: "alarm", person: "person" };
 
@@ -31,6 +31,13 @@ const SENSITIVE = new Set(["lock", "camera", "alarm_control_panel", "cover", "pe
 const SENSOR_CLS = ["temperature", "humidity", "carbon_dioxide", "power"];
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const PERSON = { home: "home", not_home: "away", unknown: "unknown", unavailable: "unknown" };
+
+/** What a mesh is a piece of: the thing the model lists it under, or the mesh that has the name without the last words. null when it is a thing of its own, as a
+    webcam is that stands in the list of its desk. What it is called says nothing: a rail is a piece, a clothes rail is not. */
+function wholeOf(k, n) {
+  const g = furnitureOf(k._data, n); if (g === n || !n.startsWith(g + "_")) return null;
+  return Object.hasOwn(k._data.furnishings || {}, g) || k._isItems(g) ? g : null;
+}
 
 export function candidates(k) {
   const h = k._hass, sig = `${Object.keys((h && h.states) || {}).length}|${!!k._entBuilt}|${k.profileAllows("lock.x")}${k.profileAllows("person.x")}${k.profileAllows("switch.x")}|${k.isAdmin()}`;
@@ -41,10 +48,11 @@ export function candidates(k) {
     if (!k._isItems(n)) continue;
     const thing = k._plotItem(n);
     if (thing) { if (!things.has(thing)) { things.add(thing); itemList.push({ type: "items", id: n, nm: k._itemsName(thing), label: "object" }); } continue; }
-    const nm = k._itemsName(n); if (!nm) continue;
+    const whole = wholeOf(k, n), nm = k._itemsName(whole || n); if (!nm) continue;
+    if (whole) { const x = per.get(nm) || { nm, n, count: 0 }; (x.parts ||= new Set()).add(k._itemsName(n)); per.set(nm, x); continue; }
     const x = per.get(nm) || { nm, n, count: 0 }; x.count++; per.set(nm, x);
   }
-  for (const x of per.values()) if (x.count <= 2 && !PART.test(x.nm) && ![...per.keys()].some((m) => m !== x.nm && x.nm.startsWith(m + " "))) itemList.push({ type: "items", id: x.n, nm: x.nm, label: "object" });
+  for (const x of per.values()) if (x.count <= 2 && ![...per.values()].some((m) => m.count && m !== x && x.nm.startsWith(m.nm + " "))) itemList.push({ type: "items", id: x.n, nm: x.nm, label: "object", ...(x.parts ? { parts: [...x.parts] } : {}) });
   if (h && h.states) {
     let ank = {}; try { ank = k._entAnchor(); } catch (e) { k._error("search: anchors", e); }
     const finns = new Set(itemList.map((x) => norm(x.nm)));
@@ -65,7 +73,7 @@ export function candidates(k) {
 export function search(k, q, max = 8) {
   const n = norm(q).trim(); if (n.length < 2) return [];
   const ex = String(q).toLowerCase().trim(), e = (x) => (String(x.nm || "").toLowerCase().includes(ex) ? 0 : 1);
-  const p = (x) => { const t = norm(x.nm); return t.startsWith(n) ? 0 : (" " + t).includes(" " + n) ? 1 : t.includes(n) ? 2 : 9; };
+  const p = (x) => { const t = norm(x.nm); return t.startsWith(n) ? 0 : (" " + t).includes(" " + n) ? 1 : t.includes(n) ? 2 : (x.parts || []).some((q) => norm(q).includes(n)) ? 3 : 9; };   // 3: only a piece of it is called so, as the pot of a plant
   return candidates(k).map((x) => [p(x), x]).filter(([v]) => v < 9)
     .sort((a, b) => a[0] - b[0] || e(a[1]) - e(b[1]) || (a[1].type === "room" ? 0 : 1) - (b[1].type === "room" ? 0 : 1) || byName(a[1].nm, b[1].nm))
     .slice(0, max).map(([, x]) => x);

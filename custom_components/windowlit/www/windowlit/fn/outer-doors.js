@@ -9,11 +9,16 @@ import { hidden, nameLabel } from "./entity-names.js";
 import { listsOf } from "./home-lists.js";
 import { notHouse } from "./house-openings.js";
 import { say } from "./lang.js";
-import { notADoor, thingIn } from "./name-words.js";
+import { said } from "./home-words.js";
+import { PLACES, named as saysOne, notADoor, thingIn } from "./name-words.js";
 import { groundStorey } from "./storey-name.js";
 
 const NAMED = /^(ytterdorr$|entre_?dorr|altandorr_|dorr_ute_)/, OTHER = /^(fonster_|garageport_)/, FRONT = /^(ytterdorr$|entre_?dorr)/;
-const ENTRANCE = /(^|[^a-zåäöé])(entr[eéya]|hall|foyer|foaj|farstu|förstu|tambur|vestibul|diele|flur|windfang|vindf|mudroom|porch)/i;
+const ENTRANCE = /(^|[^a-zåäöé])(entr(?!e(?:p[oô]t|sol))[eéya]|hall|foyer|foaj|farstu|förstu|tambur|vestibul|diele|flur|windfang|vindf|mudroom|porch)/i;
+const ENTRY = saysOne(PLACES.entry), HALL = saysOne(PLACES.hall), BACK_WAY = saysOne(PLACES.backWay);
+/* How well the name of a room fits the one inside the front door, the best first: the hall itself, a passage, the room for boots and washing. room-use.js knows every
+   room but is not here when the page starts, so this asks the same words. In a language with a file of its own (home-words.js) that file has the last word. */
+const own = (name) => said("rooms", name)?.kind, INSIDE = [(s, name) => (own(name) ? own(name) === "hall" : ENTRANCE.test(s) || ENTRY(s)), (s, name) => !own(name) && HALL(s), (s, name) => !own(name) && BACK_WAY(s)];
 const SIDE = [0.6, 0.35], SHARED = 0.3, CLEAR = 1;   // metres: how far from the leaf the rooms are looked for, how much of the height a door shares with a room beside it, how much nearer the street the front door must be
 
 export const cornersOf = (r) => (Array.isArray(r.poly) && r.poly.length > 2 && Array.isArray(r.poly[0]) ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]]);
@@ -122,7 +127,8 @@ export function frontDoor(k, byLock = true) {
   keep((o) => !ents(o).some((e) => type[e] === "indoor" || type[e] === "windowPane"));
   const ground = keep((o) => !(o.outside && isBalcony(o.outside))), lock = byLock && keep((o) => ents(o).some((e) => e.startsWith("lock."))), chosen = keep((o) => ents(o).some((e) => type[e] === "outdoor"));
   const level = (o) => (o.room && o.room.storey) || 0, low = Math.min(...D.map(level)), g = groundStorey(d); if (!keep((o) => level(o) === g)) keep((o) => level(o) === low); if (D.length === 1) return tell(D[0], !!(ground || lock || chosen));
-  keep((o) => ENTRANCE.test(o.n.replace(/^dorr_/, "")) || (o.room && ENTRANCE.test(`${o.room.id} ${o.room.nameLabel || ""}`))); if (D.length === 1) return tell(D[0], true);
+  for (const fits of INSIDE) if (keep((o) => fits(o.n.replace(/^dorr_/, "")) || (o.room && fits(`${o.room.id} ${o.room.nameLabel || ""}`, o.room.nameLabel)))) break;
+  if (D.length === 1) return tell(D[0], true);
   const way = D.map((o) => [toStreet(d, o.x, o.z), o]).sort((a, b) => a[0] - b[0]); if (way[1][0] - way[0][0] >= CLEAR) return tell(way[0][1], true);
   return tell(D.find((o) => ents(o).length) || D[0], false);
 }

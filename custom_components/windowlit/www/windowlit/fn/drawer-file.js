@@ -1,12 +1,13 @@
 
 import { ask } from "./style.js";
 import { block } from "./quick-morph.js";
-import { isApartment, normPlan } from "./planbuild.js";
+import { houseId, isApartment, normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
 import { goneText, keptText } from "./plan-kept.js";
 import { say, why } from "./lang.js";
 import { groundStorey } from "./storey-name.js";
 import { asNew } from "./old-words.js";
+import { OPENING_NAME } from "./drawer-openings.js";
 
 export const filMethods = {
   async exportAll() {
@@ -84,10 +85,17 @@ export const filMethods = {
   /** A drawing that an assistant wrote, checked before it is used (plan-paste.js, plan-check.js). */
   async importAnswer(text = "") {
     const { paste } = await import("./plan-paste.js"), h = this.k._hassLive || this.k._hass || {}, areas = h.areas || {};
-    const r = await paste({ root: this.dlg, home: { areas, states: h.states, locale: h.locale, language: h.language }, text, replaces: !!(this.plan.wallList.length || this.plan.room.length), own: Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length });
-    if (!r || !this.plan) return;
+    const r = await paste({ root: this.dlg, home: { areas, states: h.states, locale: h.locale, language: h.language, ...filMethods.namesFor.call(this) }, text, plan: this.plan, replaces: !!(this.plan.wallList.length || this.plan.room.length), own: Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length });
+    if (!r || !this.plan) return; if (r.edit) return filMethods.useEdit.call(this, r);
     await filMethods.useChecked.call(this, r);
     this.adapt(); this.after(say("{a} walls, {b} rooms and {c} doors and windows are in the drawing.", { a: r.count.walls, b: r.count.rooms, c: r.count.openings }) + " " + (this.newFurniture ? say("The furniture is placed when you save ({n}).", { n: r.furniture.length }) + " " : "") + say("Save to use it."));
+  },
+  /** What doors and windows are called in any drawing, as in the panel. */
+  namesFor() { return { nameOf: (plan, o) => Object.assign(Object.create(this), { plan }).openingName(o), kindOf: (o) => say(o.passage ? "Passage" : OPENING_NAME[o.type]) }; },
+  /** A part of the drawing changed by an assistant and agreed to (plan-edit.js): one step of Undo, however many changes there are. */
+  useEdit({ edit, text, storey }) {
+    this.before(); for (const k of ["wallList", "room", "openings", "ceilHeight", "bodyList"]) this.plan[k] = edit.plan[k]; this.selected = null; this.chain = null; this.roomP = null; if (storey != null && storey !== this.storey) this.swapStorey(storey);
+    this.after(say("Changed: {a}.", { a: text }) + " " + say("Undo takes back all of it.") + " " + say("Save to use it."));
   },
   /** Puts a drawing that plan-check.js has read in the place of the one that is shown. */
   async useChecked(r) {
@@ -105,6 +113,16 @@ export const filMethods = {
     const building = this.plan.building; await filMethods.useChecked.call(this, r); if (building) this.plan.building = building;
     this.newLamps = null;   // no places are saved: a lamp without one stands in the room of its area, also after the walls are pulled
     this.adapt(); this.chooseTools("choose"); this.after(say("{n} rooms are drawn. Drag a wall and the rooms beside it follow. Then save.", { n: r.count.rooms }) + " " + say("Sizes with ≈ are guesses until somebody has measured the room or written its measures."));
+  },
+  /** The house on the map becomes the outside walls (map-start.js, map-outline.js). Nothing is fetched there before a yes, and what is drawn is replaced only by a button that says so. */
+  async fromMap() {
+    const { start } = await import("./map-start.js"), { intoDrawing } = await import("./map-outline.js"), k = this.k, h = k._hassLive || k._hass || {}, C = h.config || {}, number = (v) => (v == null || v === "" ? NaN : Number(v)), other = !!(k._source && houseId(await k._source()));
+    const saved = async () => { const g = await k._readOut("sg_grannskap"); return g && (g.house ?? "#") === "#" ? g : null; };
+    const r = await start({ root: this.dlg, at: { lat: number(C.latitude), lon: number(C.longitude) }, osm: other ? null : await saved().catch(() => null), other, apartment: isApartment(this.plan), replaces: !intoDrawing(this.plan, {}).ok,
+      fetch: async () => { await (await import("./commands.js")).command(h, "fetch_neighbourhood"); this._neighbourLast = false; return saved(); } });
+    if (!r || !this.plan) return; const x = intoDrawing(this.plan, r.plan, r.replace); if (!x.ok) return this.notify(say("Nothing is replaced: something is drawn already."), true);
+    await filMethods.useChecked.call(this, { plan: normPlan(x.plan), lights: [] });
+    this.adapt(); this.chooseTools("choose"); this.after(say("The outside walls are drawn, {n} of them. Measure one side, then draw the rooms.", { n: this.plan.wallList.length }) + " " + say("Outline © OpenStreetMap contributors (ODbL)."));
   },
   async importAll(inp) {
     const fil = inp.files && inp.files[0]; if (!fil) return;

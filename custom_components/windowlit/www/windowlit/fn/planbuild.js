@@ -9,6 +9,7 @@ import { glassFields, hasLooks, lookFields } from "./opening-look.js";
 import { floorFields, insideFields, insideRooms, hasSurfaces } from "./surface-fields.js";
 import { FLAT_UP, hasEdges, roofEdge, roofUp, wallJoints } from "./edge-fields.js";
 import { keepOn, keptOf } from "./plan-kept.js";
+import { sourceFields } from "./opening-source.js";
 import { SLOPING, brokenFields, isBroken, usualSlope, wallUnder } from "./roof-form.js";
 import { convex, lofts, lowerPart, openAbove } from "./over-rooms.js";
 import { SLAB, ceilingOf, normCeilings, riseOf } from "./storey-heights.js";
@@ -84,6 +85,7 @@ export function normBody(k, id) {
   const u = { id, nameLabel: text(k.nameLabel), type, storeys: round(number(k.storeys, 1, LIMIT.storeys, 1)), ceilHeight: number(k.ceilHeight, 2, 5, 2.4), floor: number(k.floor, -3, 3, 0),
     roof: normRoof(k.roof && typeof k.roof === "object" ? k.roof : {}) };
   if (k.open === true) u.open = true;
+  if (k.ceiling_from === "guess") u.ceiling_from = "guess";   // nobody has measured it: opening-source.js
   keepOn(k, u, "body"); const ceilings = normCeilings(k.ceilings, u.storeys); if (ceilings) u.ceilings = ceilings; else delete u.ceilings;
   return u;
 }
@@ -206,7 +208,7 @@ export function normPlan(v) {
       const down = r2(number(o.down, 0, GATE_MAX.down, 0)); if (down) fresh.down = down;
     }
     if (o.height != null && wantsUp(p, { type, sill: doorLik(type) ? 0 : o.sill ?? s.sill, height: o.height }, w)) high.push([fresh, w, { height: Number(o.height), sill: Number(o.sill ?? s.sill) || 0 }, o.form]);
-    keepOn(o, fresh, "opening");
+    keepOn(o, Object.assign(fresh, sourceFields(o)), "opening");
   }
   for (const [o, w, want, form] of high) {   // when all are there: one that goes up through the floor above must not meet another one there
     const size = tallSize(p, o, w, want); if (!size) continue;
@@ -385,7 +387,7 @@ export async function buildHouseEverything(planIn, opt = {}) {
   if (hasEdges(plan) && !plan.shell && !isApartment(plan)) (await import("./edge-build.js")).buildEdges(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
-  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads });
+  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads, placed: !!plan.origin });
   return d;
 }
 

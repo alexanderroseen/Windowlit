@@ -34,7 +34,7 @@ export function advice(h) {
   return room ? say("The door to {room} hits {item}.", { room,item }) : say("The door hits {item}.", { item });
 }
 export const fingerprint = h => JSON.stringify([h.kind,h.storey,h.a,h.b,h.u,h.n,h.width,h.items || h.item,h.between,h.door,h.doors]);
-const measure = h => say(h.kind === "swing" ? "Door swing · {n} cm" : "Clear passage · {n} cm", { n: Math.round(h.width*100) });
+export const measure = h => say(h.kind === "swing" ? "Door swing · {n} cm" : "Clear passage · {n} cm", { n: Math.round(h.width*100) });
 function points(h) {
   if (h.b) return [h.a,h.b];
   const arc = Array.from({length:33}, (_,i) => h.a.map((v,k) => v+h.width*(h.u[k]*Math.cos(i*Math.PI/64)+h.n[k]*Math.sin(i*Math.PI/64))));
@@ -53,7 +53,7 @@ export function mark(h, x, toScreen) {
   x.fillStyle = "#fff"; x.fillText(text,u,v-22); x.restore(); return [u-width/2,v-36,u+width/2,v-8];
 }
 
-function detail(h, plan, furniture) {
+export function detail(h, plan, furniture) {
   const [x,z] = h.a, r = Math.max(2,h.width*1.6);
   const walls = plan.wallList.filter(w => (w.storey || 0) === h.storey).map(w =>
     `<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" stroke-width="${w.t || .06}"/>`).join("");
@@ -96,20 +96,6 @@ export function showAdvice(owner, host, plan, furniture, types, onSelect) {
       button(say("Hide this advice"), () => { hidden.add(key); owner.clearanceKey = null; update(); });
     }
   }
-}
-
-export async function inDrawer(d, host) {
-  const kit = await import("./kit.js");
-  const layer = kit.normLayer(d.k._fmStorage);
-  if (!d.newFurniture && !d.plan.items && !Object.keys(layer).length && !d.k._data?.planItems) return;
-  await kit.types();
-  if (!host.isConnected || !d.plan) return;
-  const items = drawingItems(d.plan,layer,d.k._data).concat(d.newFurniture?.list || []);
-  d.markClearance = mark;
-  showAdvice(d,host,d.plan,items,kit.TYPES,h => {
-    if (h && d.view) { d.view.cx = h.a[0]; d.view.cz = h.a[1]; }
-    d.draw();
-  });
 }
 
 export function furnishing(m, types) {

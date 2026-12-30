@@ -9,6 +9,7 @@ import { choices } from "./measure-choice.js";
 import { checkPicture, readScale } from "./picture-scale.js";
 import { insideSize } from "./room-inside.js";
 import { whyText } from "./drawer-many.js";
+import { allKnown, leftText } from "./drawer-told.js";
 
 const m2 = (v) => number(v, 2), key = (w) => (Array.isArray(w) ? w.join("-") : w), what = (k) => (k.includes("-") ? k.split("-").map(Number) : k), nameOf = (r) => r?.nameLabel || say("a room without a name");
 /** What is measured, inside a sentence. */
@@ -32,13 +33,23 @@ export function guessHtml(rt, r) {
   return `<p class="rthj"><span aria-hidden="true">≈ </span>${esc(say("Guessed: {a}. Measure it and write it here. Pulling a wall does not make it known.", { a: few(G.map(thing)) }))}</p>`;
 }
 /** In the measuring guide. */
-export function houseText(rt) { const S = known(rt); return !S || !S.all ? "" : S.left ? say("Guessed measures left: {n} of {m}. Rooms with ≈ in the drawing have a guessed size.", { n: S.left, m: S.all }) : say("No measure is a guess any longer."); }
+export function houseText(rt) { const S = known(rt), t = roomsText(S, allKnown(rt.plan)); return [t, leftText(rt.plan)].filter(Boolean).join(" "); }
+function roomsText(S, rest) { return !S || !S.all ? "" : S.left ? say("Guessed measures left: {n} of {m}. Rooms with ≈ in the drawing have a guessed size.", { n: S.left, m: S.all }) : rest ? say("No measure is a guess any longer.") : ""; }
 /** Somebody wrote a measure: the room, the wall or the corners it was written for. Before rt.after(). */
 const put = (rt, id, f) => { rt.plan.room = rt.plan.room.map((r) => (r.id === id ? f(r) : r)); };
 const wallsOf = (rt, r) => rt.plan.wallList.filter((w) => (w.storey || 0) === (r.storey || 0));
 export function wrote(rt, id, w) { put(rt, id, (r) => (readMeasured(r).some((x) => same(x.what, w)) ? r : noteWritten(r, wallsOf(rt, r), [w]))); }
 export function wroteWall(rt, id) { rt.plan.room = noteWall(rt.plan.room, rt.plan.wallList, id); }
 export function wroteCorners(rt, was, id) { put(rt, id, (r) => noteCorners({ ...r, p: was }, r, wallsOf(rt, r))); }
+
+// ---------- the outline from the map ----------
+let Outline = null;
+/** One measure corrects all of an outline from the map, while it is all that is drawn: { ok, plan, way, by }, or null. map-outline.js is fetched for such a drawing only. */
+function outlineBy(rt, r, w) {
+  if (!rt.plan.kept?.outline) return null; if (!Outline) { import("./map-outline.js").then((m) => { Outline = m; if (rt.plan && rt.dlg) rt.drawSide(); }, () => {}); return null; }
+  const m = readMeasured(r).find((x) => same(x.what, w)), x = m && Outline.refit(rt.plan, r.id, w, m.m); return x?.ok && x.way !== "none" ? x : null;
+}
+const outlineText = (x) => (x.way === "eaves" ? say("The outline is from the map and seems to show the roof. Every outside wall is moved in {n} cm.", { n: Math.max(1, Math.round(x.by * 100)) }) : say(x.by > 1 ? "The outline is from the map. All of it is made {n} % larger." : "The outline is from the map. All of it is made {n} % smaller.", { n: number(Math.abs(x.by - 1) * 100, 1) }));
 
 // ---------- three answers ----------
 const state = (rt) => ({ walls: rt.plan.wallList, rooms: rt.plan.room, openings: rt.plan.openings });
@@ -61,12 +72,13 @@ export function answersHtml(rt, r, w) {
   const W = wallsOf(rt, r), kept = acceptedOf(r, W, w), k = key(w), id = "rtmn-" + k;
   if (kept) return `<p>${esc(say("The difference is kept."))}${kept.note ? " " + esc(kept.note) : ""}</p><button type="button" class="rtk" data-mcb="unkeep" data-what="${k}">${esc(say("Choose again"))}</button>`;
   const x = choices(state(rt), r.id, w); if (!x) return ""; const walls = x.answers.slice(0, 2), one = walls.every((a) => a.why === "across") ? walls.slice(0, 1) : walls;
-  return `<div role="group" aria-label="${esc(say("What should be changed?"))}">${one.map((a) => (a.ok ? `<button type="button" class="rtk" data-mcb="move" data-way="${a.way}" data-what="${k}" aria-describedby="${id}-${a.way}">${esc(say("{a} {n} cm", { a: say(MOVE[a.side]), n: Math.max(1, Math.round(Math.hypot(...a.by) * 100)) }))}</button><p class="rthj" id="${id}-${a.way}">${esc(alongText(rt, a))}</p>` : `<p class="rthj">${esc(cannotText(rt, a))}</p>`)).join("")}
+  const map = outlineBy(rt, r, w); return `<div role="group" aria-label="${esc(say("What should be changed?"))}">${map ? `<button type="button" class="rtk" data-mcb="outline" data-what="${k}" aria-describedby="${id}-map">${esc(say("Correct the whole outline"))}</button><p class="rthj" id="${id}-map">${esc(outlineText(map))}</p>` : ""}${one.map((a) => (a.ok ? `<button type="button" class="rtk" data-mcb="move" data-way="${a.way}" data-what="${k}" aria-describedby="${id}-${a.way}">${esc(say("{a} {n} cm", { a: say(MOVE[a.side]), n: Math.max(1, Math.round(Math.hypot(...a.by) * 100)) }))}</button><p class="rthj" id="${id}-${a.way}">${esc(alongText(rt, a))}</p>` : `<p class="rthj">${esc(cannotText(rt, a))}</p>`)).join("")}
     <label for="${id}">${esc(say("Why it differs (if you like)"))}<input id="${id}" data-mcnote maxlength="${NOTE}" autocomplete="off"></label><button type="button" class="rtk" data-mcb="keep" data-what="${k}">${esc(say("Keep the difference"))}</button></div>`;
 }
 /** One of the buttons above. false: it is not one of them. */
 export function click(rt, b, r) {
-  const act = b.dataset.mcb; if (!/^(move|keep|unkeep)$/.test(act)) return false; const w = what(b.dataset.what), W = wallsOf(rt, r);
+  const act = b.dataset.mcb; if (!/^(move|keep|unkeep|outline)$/.test(act)) return false; const w = what(b.dataset.what), W = wallsOf(rt, r);
+  if (act === "outline") { const x = outlineBy(rt, r, w); if (!x) { rt.drawSide(); return true; } rt.before(); for (const n of ["wallList", "room", "openings", "kept", "origin"]) rt.plan[n] = x.plan[n]; rt.after(""); rt.notify(say("The whole outline is corrected.") + " " + outlineText(x)); rt.dlg.querySelector(`[data-mc="${key(w)}"]`)?.focus(); return true; }
   if (act === "unkeep") { rt.before(); put(rt, r.id, (q) => withAccepted(q, W, w, null)); rt.after(""); rt.notify(say("The difference is not kept any longer.")); }
   else {
     const x = choices(state(rt), r.id, w, rt.dlg.querySelector("#rtmn-" + key(w))?.value || ""), a = x?.answers.find((q) => q.way === (act === "keep" ? "keep" : b.dataset.way)); if (!a) { rt.drawSide(); return true; }

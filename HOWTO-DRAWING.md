@@ -2,7 +2,7 @@
 
 New here? First [draw one room and link a light](README.md#draw-your-first-room). This guide continues from there. You need an administrator account.
 
-**On this page:** [the drawing tool](#the-drawing-tool) · [start from your areas](#start-from-your-areas) · [start from a file](#start-from-something-you-have) · [a larger home](#draw-a-larger-home) · [several houses](#several-houses) · [a drawing on paper](#a-drawing-with-measures-on-paper) · [an AI assistant](#let-an-ai-assistant-draw-it)
+**On this page:** [the drawing tool](#the-drawing-tool) · [start from your areas](#start-from-your-areas) · [start from the map](#start-from-the-map) · [start from a file](#start-from-something-you-have) · [a larger home](#draw-a-larger-home) · [several houses](#several-houses) · [a drawing on paper](#a-drawing-with-measures-on-paper) · [an AI assistant](#let-an-ai-assistant-draw-it)
 
 **On pages of their own:** [walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [the plot](docs/PLOT.md) · [furniture and things](docs/FURNISH.md) · [a finished 3D model](docs/3D-MODEL.md)
 
@@ -18,7 +18,7 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 | **Room** | Drag from one corner to the opposite one: the room gets its walls at once. For other shapes, tap the corners one at a time and then the first one again. |
 | **Door**, **Window** | Tap a wall. Beside another door or window the new one moves aside or becomes narrower. They can stand edge to edge. |
 | **Select and move** | Tap a wall, room, door or window to change it under **Selected**. Drag a wall and the rooms beside it follow. Drag a corner to move only the corner. |
-| **Undo**, **Redo** | Go back or forward one step. |
+| **Undo**, **Redo** | Go back or forward one step. The tool says what it took back, for example "Undone: wall 3 moved 30 cm." |
 | **Floors** | Choose which floor you draw. |
 | **3D side by side** | See the result while you draw. |
 
@@ -37,6 +37,8 @@ When walls enclose an area, the tool lists it under **Suggested rooms**. Choose 
 **Do you want to know whether the room is square?** Select it and open **Check with a tape measure**. The corners have letters in the drawing. Measure both ways across: that tells whether the room is square. The measuring guide shows how much of your home is measured, and what to measure next.
 
 A room that is made from your areas has ≈ before its area as long as its size is a guess. It goes away when you have measured the room or written its measures.
+
+The doors, the windows and the ceiling height in such a drawing are guesses too, and their measures have ≈. Write the right measure, or press **It is right**.
 
 Does a measure not agree with the drawing? You see what goes along with each wall, and then you choose which one to move. Is the drawing right as it is, choose **Keep the difference** and write why, if you like.
 
@@ -73,7 +75,21 @@ In a house on a slope both floors can have a door to the ground. Draw a level ar
 
 **Are you done?** Open **Check the drawing**. It lists what has to be put right, what is probably a mistake and what is perhaps meant, such as a gap between two walls or a door that is not in its wall. A tap shows the place. What has one answer is put right with a button, and **Undo** takes it back.
 
+A yellow mark with an exclamation mark shows where a door hits something or where it is hard to get through. Tap it to see what is in the way. The same rows are in **Check the drawing**.
+
 **Is a name or a measure missing in the picture?** Where it is crowded, the texts that have no room are left out. Open **Not shown in the drawing** to see them, and tap a wall there to see its measure. They come back when you zoom in.
+
+## Start from the map
+
+Under **Start from … → From the map**, choose **Start from the map …**. The outline of your house on OpenStreetMap becomes its outside walls, with their size, their place and north. A flat cannot start this way: the map has the whole building.
+
+1. Read what is sent, then choose **Yes, fetch from the map**. A square of about 300 m round your home, rounded to about 100 m, goes to overpass-api.de. Your name, address and drawing are not sent. Is the neighbourhood fetched already? Then nothing is sent.
+2. Check that the right building is chosen. The dot is the place of your home in Home Assistant.
+3. Do you live in a terraced or semi-detached house that the map has as one building? Open **The building has several homes, or a garage**, and enter how many homes there are and which is yours.
+4. Have you measured a side on the outside? Choose the side and enter its length. All of the outline is corrected with it.
+5. Choose **Draw the walls**. If something is drawn already the button says **Replace the drawing**, and **Undo** takes it back.
+
+Every size is a guess and has ≈: the map is often some decimetres off, and can show the edge of the roof instead of the wall. If you measure inside later, enter it under **Check with a tape measure** and choose **Correct the whole outline**. That works until you have drawn more walls. The outline is © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
 
 ## Start from something you have
 
@@ -213,6 +229,8 @@ Can an assistant such as Claude or ChatGPT read your floor plan? Let it write th
 
 Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Design → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
 
+**To change a part of a home that is drawn**, choose **Copy my home for a change** in the same box. Give the text to the assistant and say what you want, such as a kitchen that is 30 cm wider. Paste the answer: you see the drawing before and after, what is changed and what follows. **Make the change** does it, and Undo takes back all of it. The names of your rooms come with the text, but no lights, locks, sensors or addresses.
+
 Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. **Compare with the original** lays the drawing over your picture of the floor plan: choose the picture, mark where one wall starts and ends, and drag **Drawing opacity**. The picture stays on your device. Windowlit has no AI of its own and sends nothing.
 
 <details>
@@ -267,6 +285,11 @@ How the file is written:
   toilet 0.36x0.66, washbasin 0.6x0.45, vanityUnit 1x0.5, shower 0.9x0.9, bathtub 1.7x0.75, mirror 0.6x0.03, washer 0.6x0.6, dryer 0.6x0.65, laundryCounter 1.4x0.65,
   hallBench 1.2x0.4, shoerack 0.8x0.3, hooks 1x0.16, stairs 0.9x2.6, returnStairs 2x3.1, treadmill 1.84x0.87, workbench 1.62x0.62
 - At most 400 walls, 100 rooms, 4 floors and 300 pieces of furniture.
+
+Changing a part of a home that is drawn already:
+- I can give you a text that begins with "This is my home as it is drawn in Windowlit now". Then follow that text: answer with the few changes it describes, never with the whole file.
+- If I ask for a change and have not given you that text, ask me for it. I get it with "Copy my home for a change", beside these instructions.
+
 
 Example:
 {

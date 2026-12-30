@@ -7,7 +7,7 @@ const PART = 0.6, CLOSEST = 400;   // a room that is chosen in the list takes up
 
 export function finish(rt, x, label, size, colours, host) {
   const { shown, left } = label.place(size); x.save(); x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 4; x.strokeStyle = colours.bg;
-  for (const { rows, text, at: [a, b], colour } of shown) for (const r of rows || [{ text, px: 13, y: 0 }]) { x.font = `600 ${r.px}px system-ui, sans-serif`; x.strokeText(r.text, a, b + r.y); x.fillStyle = colour || "#fff"; x.fillText(r.text, a, b + r.y); }
+  for (const { rows, text, at: [a, b], colour, draw } of shown) if (draw) draw(x, a, b); else for (const r of rows || [{ text, px: 13, y: 0 }]) { x.font = `600 ${r.px}px system-ui, sans-serif`; x.strokeText(r.text, a, b + r.y); x.fillStyle = colour || "#fff"; x.fillText(r.text, a, b + r.y); }
   x.restore(); list(rt, leftRows(left), host); return left;
 }
 /** Chooses the thing of a row and puts it in the middle. A room comes closer when it is small on the screen, so that its name and area have room: the measure of a chosen wall is always shown. */

@@ -13,9 +13,14 @@ export function named(list, machines) {
   return (text) => (re ||= new RegExp("(?:^|[^a-z])(?:" + letters(list).replace(/\\w\*|([a-z)]?)\*/g, (all, c) => (c === undefined ? all : c + (machines && c ? ROOM : "") + "[a-z]*")) + ")(?![a-z])")).test(plainName(text));
 }
 
-/** Places that more than the light asks about: light-level.js, room-use.js, motion.js and idle-board.js. */
+// The hall inside the front door, and what only leads from one room to another.
+const ENTRY = "foyer|lobby|mud ?room|boot ?room|farstu*|förstuga*|kapprum*|*flur|diele|*eingang|eingangsbereich|windfang|vorzimmer|vorraum|(?:voor)?hal|inkomhal|ingang|voorportaal|yttergang|vindfang|forstue|indgang*|inngang*|*eteinen|eteis*|aula|tuulikaappi|vestibule|recibidor|zaguán|vestíbulo|ingresso|anticamera|przedpok(?:ó|o)j|hol|wiatrołap|przedsionek|sień|wejście";
+const PASSAGE = "korridor*|corridor|passage|(?:achter|tussen)hal|gang|gangen|overloop|(?:fordelings|mellem|bag)gang|käytävä*|couloirs?|dégagement|palier|pasillo|distribuidor|corridoio|disimpegno|korytarz*";
+/** Places that more than the light asks about: light-level.js, room-use.js, motion.js, idle-board.js and outer-doors.js. */
 export const PLACES = {
-  hall: "foyer|lobby|mud ?room|boot ?room|farstu*|förstuga*|kapprum*|*flur|diele|*eingang|eingangsbereich|windfang|vorzimmer|vorraum|(?:voor|achter|tussen)?hal|inkomhal|ingang|voorportaal|gang|gangen|yttergang|overloop|vindfang|forstue|(?:fordelings|mellem|bag)gang|indgang*|inngang*|*eteinen|eteis*|käytävä*|aula|tuulikaappi|couloirs?|vestibule|dégagement|palier|pasillo|recibidor|zaguán|vestíbulo|distribuidor|ingresso|corridoio|disimpegno|anticamera|korytarz*|przedpok(?:ó|o)j|hol|wiatrołap|przedsionek|sień",
+  hall: ENTRY + "|" + PASSAGE,
+  entry: ENTRY,
+  backWay: "bryggers*|grovkjøkken*|bijkeuken|groventré*",   // where the washing is done, and the door people use every day in some countries
   garage: "*garasje(?:n|r)?|autohalli|garaje|garaż*|autotalli*|autorimessa|box auto|cochera",
   patio: "terras|terassi*|terra[sz]a|terrazza|terrazzo|taras*",
 };

@@ -44,7 +44,12 @@ function clear(d, p) {
   return Math.round(far * 5) / 10;
 }
 
-/** ref: { lat, lon, north, places } – places are the distances set in the house planner (the drawing's plot.roads). */
+/** The building on the map that the drawn house stands in: somebody chose another one than where the home's place is, and then it is not a neighbour. */
+function standsIn(d, p) {
+  const b = (d.room || []).map((r) => r.box).filter(Boolean); if (!b.length) return false; const mid = (i) => (Math.min(...b.map((q) => q[i])) + Math.max(...b.map((q) => q[i + 2]))) / 2; return inside(mid(0), mid(1), p);
+}
+
+/** ref: { lat, lon, north, places, placed: the drawing has the place it has on the map } – places are the distances set in the house planner (the drawing's plot.roads). */
 export function buildNeighbour(d, osm, ref) {
   if (!osm || osm.v !== 1) return;
   const about = d.surroundings = d.surroundings || {};
@@ -53,7 +58,7 @@ export function buildNeighbour(d, osm, ref) {
   if (flat && osm.own) { const p = ringOf(osm.own); if (p.length > 2) about.own = [p, ...(about.own || [])]; }
   for (const b of osm.buildings || []) {
     const p = (b.p || []).map(([la, lo]) => toXZ(la, lo, ref));
-    if (p.length < 4) continue;
+    if (p.length < 4 || (ref.placed && !flat && standsIn(d, p))) continue;
     const r = rectangleShape(p.slice(0, -1));
     if (r[2] < 1.5 || r[3] < 1.5) continue;
     const map = b.h || (b.levels ? b.levels * STOREY : b.type === "apartments" ? (flat ? low + 1 : 3) * STOREY : 0);

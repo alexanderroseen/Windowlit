@@ -123,13 +123,15 @@ export function maskCss(h, r, fa, url, daylight = false) {
 /** Has a lit lamp of the room a dot in the picture? Then that says that the room is lit. */
 export const hasLitDot = (h, r) => r.lights.filter((e) => isOn(h.states[e])).some((e) => lampsAt(h, e, (r.lamps || []).filter((l) => l && isAt(l.xy))).length > 0);
 
+const SIDE = 1000, onSide = (v) => Math.round(v * SIDE * 10) / 10;
 /** A line round the lit rooms, amber with a dark one outside it, so that a weak light is told from none without the colour and on any floor. One layer for the whole picture. Two lit rooms on one
- *  open floor get one line round both: what falls inside a lit room is taken away. spots: lit lamps that have no dot and no room, as points. All of it as it lies in the picture. */
+ *  open floor get one line round both: what falls inside a lit room is taken away. spots: lit lamps that have no dot and no room, as points. All of it as it lies in the picture.
+ *  The drawing is SIDE units wide and high, so that a line is thin also in a browser that lets it grow with the picture: in a drawing 1 unit wide it covered the whole house (Safari on an iPad). */
 export function litEdge(rooms, spots = []) {
-  const d = rooms.filter((r) => r.turnedOn).map((r) => String(r.area || r.poly || "").trim().split(/\s+/)).filter((p) => p.length > 2).map((p) => `M${p.map((q) => q.replace(",", " ")).join("L")}Z`).join(""), s = spots.map((q) => `M${q[0]} ${q[1]}h0`).join("");
+  const d = rooms.filter((r) => r.turnedOn).map((r) => String(r.area || r.poly || "").trim().split(/\s+/)).filter((p) => p.length > 2).map((p) => `M${p.map((q) => q.split(",").map(onSide).join(" ")).join("L")}Z`).join(""), s = spots.map((q) => `M${onSide(q[0])} ${onSide(q[1])}h0`).join("");
   if (!d && !s) return "";
   const line = (p, dark, light) => `<path d='${p}' stroke='#14161a' stroke-width='${dark}'/><path d='${p}' stroke='#ffc23d' stroke-width='${light}'/>`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none' fill='none' stroke-linejoin='round' stroke-linecap='round'><style>path{vector-effect:non-scaling-stroke}</style>${d ? `<mask id='m' maskUnits='userSpaceOnUse' x='-1' y='-1' width='3' height='3'><path d='M-1 -1H2V2H-1Z' fill='#fff'/><path d='${d}' fill='#000'/></mask><g mask='url(#m)'>${line(d, 7, 4)}</g>` : ""}${s ? line(s, 11, 7) : ""}</svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${SIDE} ${SIDE}' preserveAspectRatio='none' fill='none' stroke-linejoin='round' stroke-linecap='round'><style>path{vector-effect:non-scaling-stroke}</style>${d ? `<mask id='m' maskUnits='userSpaceOnUse' x='-${SIDE}' y='-${SIDE}' width='${3 * SIDE}' height='${3 * SIDE}'><path d='M-${SIDE} -${SIDE}H${2 * SIDE}V${2 * SIDE}H-${SIDE}Z' fill='#fff'/><path d='${d}' fill='#000'/></mask><g mask='url(#m)'>${line(d, 7, 4)}</g>` : ""}${s ? line(s, 11, 7) : ""}</svg>`;
   return `<i class="lj edge" style="background:url(&quot;data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}&quot;) 0 0/100% 100% no-repeat"></i>`;
 }
 

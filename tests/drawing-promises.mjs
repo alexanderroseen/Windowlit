@@ -12,6 +12,7 @@ globalThis.fetch = async (u) => new Response(fs.readFileSync(new URL(String(u).s
 const F = '../custom_components/windowlit/www/windowlit/fn/';
 const { default: designer } = await import(F + 'drawer.js'), { krMethods } = await import(F + 'drawer-body.js'), { openingMethods } = await import(F + 'drawer-openings.js'), { rvMethods } = await import(F + 'draw-wall.js');
 const { planForm, planToStorage } = await import(F + 'planbuild-format.js'), { linkedPlan } = await import(F + 'room-areas.js'), { normPlan } = await import(F + 'planbuild.js'), { asNew } = await import(F + 'old-words.js');
+const { filMethods } = await import(F + 'drawer-file.js'), { look: lookAt } = await import(F + 'plan-edit-view.js'), { seen, stamp } = await import(F + 'plan-edit.js'), { homeOf } = await import(F + 'plan-home-text.js');
 
 export const HOMES = ['show-home', 'villa-1-storey', 'flat-2-rooms', 'flat-two-levels', 'studio-stairs'];
 const FILES = Object.fromEntries(HOMES.map((n) => [n, fs.readFileSync(new URL(`../demo_homes/${n}.json`, import.meta.url), 'utf8')]));
@@ -101,6 +102,15 @@ const CHANGES = {
   'add a building': [2, (T, r) => { const p = place(T.rt, r[0], r[1], r[2]), type = pick(['garage', 'shed', 'carport', 'extension'], r[3]); T.rt.krNew = { type }; T.rt.krPutAt(p); T.rt.krNew = null; return `a ${type} is put at ${at(p)}`; }],
   'split the building': [2, (T, r) => { const k = pick(T.rt.plan.bodyList, r[0]); if (!T.rt.krL(k)) return ''; T.rt.kr = k.id; T.rt.krShare(k); T.split = true; return `the building ${k.id} is split`; }],
   'remove a building': [1, async (T, r) => { const P = T.rt.plan, k = pick(P.bodyList.slice(1), r[0]); if (!k) return ''; const own = (x) => x.body === k.id, w = P.wallList.filter(own).map((x) => x.id), gone = [k.id, ...w, ...P.room.filter(own).map((x) => x.id), ...P.openings.filter((o) => w.includes(o.wall)).map((o) => o.id)]; await T.rt.krTakeAway(k); return [`the building ${k.id} is removed`, gone]; }],
+  // Never by itself in the random runs (0), so that their steps stay the same: plan-edit-drawn.test.mjs mixes it with the others.
+  'a change from an assistant': [0, (T, r) => {
+    const { rt } = T, P = rt.plan, h = homeOf(P), w = pick(h.walls, r[1]), q = pick(h.rooms, r[1]), o = pick(h.openings, r[1]), way = pick(['right', 'left', 'up', 'down'], r[2]), by = round(0.05 + r[3] * 1.2, 2), what = pick(['width', 'depth'], r[4]), now = q?.inside[what]?.m, out = [];
+    const all = [w && { do: 'move_wall', wall: w.id, by, towards: way }, now && { do: 'size_room', room: q.id, [what]: round(now + by - 0.6, 2), moves: pick(what === 'width' ? ['left', 'right'] : ['up', 'down'], r[5]) }, w && { do: 'add_opening', wall: w.id, type: pick(['door', 'window', 'passage'], r[4]), pos: round(w.length * r[5], 2) }, o && { do: 'change_opening', opening: o.id, by, towards: way }, o && { do: 'remove_opening', opening: o.id },
+      q && { do: 'name_room', room: q.id, name: pick(NAMES.filter(Boolean), r[3]) }, q && { do: 'area_of_room', room: q.id, area: pick([null, ...Object.keys(T.areas)], r[4]) }, { do: 'ceiling_height', height: round(2 + r[3] * 1.5) }, w && { do: 'split_wall', wall: w.id, at: round(w.length * r[5], 2) }].filter(Boolean), first = Math.floor(r[0] * all.length);
+    const changes = [all[first], ...(r[2] < 0.4 && all.length > 1 ? [all[(first + 1 + Math.floor(r[5] * (all.length - 1))) % all.length]] : [])], was = T.text(), x = lookAt(P, JSON.stringify({ drawing: stamp(seen(P)), changes }), { areas: T.areas, ...filMethods.namesFor.call(rt) }, () => '');
+    if (T.text() !== was) throw new Error('the drawing changed before anybody said yes: ' + JSON.stringify(changes)); if (!x.edit.ok) return ''; T.edits = (T.edits || 0) + 1; for (const c of changes) if (c.do === 'remove_opening') out.push(c.opening);
+    T.split = changes.some((c) => c.do === 'split_wall'); filMethods.useEdit.call(rt, x); return [JSON.stringify(changes), out];
+  }],
 };
 export const CHANGE_NAMES = Object.keys(CHANGES), OFTEN = Object.entries(CHANGES).flatMap(([n, [often]]) => Array(often).fill(n));
 /** n steps that belong to a seed. */
@@ -133,7 +143,7 @@ function broken(T, was, now, gone) {
   if (unsaved.length) no('id', `${unsaved.join(', ')} is in the drawing but goes away when it is saved`);
   // link
   const many = Number((text.match(/area with the same name: (\d+)/) || [])[1] || 0), moved = [...now.areas].filter(([id, a]) => (was.areas.has(id) ? was.areas.get(id) !== a : a)), area = (a) => T.areas[a]?.name || a;
-  for (const [id, a] of moved) { const said = a ? text.includes(area(a)) && text.includes(now.names.get(id) || 'The room') : /has no area|already linked/.test(text); if (!said && many < moved.length) no('link', `${id} (${now.names.get(id)}) had the area ${area(was.areas.get(id)) || 'none'} and has ${area(a) || 'none'}, and what was said is ${JSON.stringify(text)}`); }
+  for (const [id, a] of moved) { const said = a ? text.includes(area(a)) && (text.includes(now.names.get(id) || 'The room') || (!now.names.get(id) && text.includes('the room without a name'))) : /has no area|already linked/.test(text) || text.includes(`the room ${now.names.get(id)} no longer linked to an area`); if (!said && many < moved.length) no('link', `${id} (${now.names.get(id)}) had the area ${area(was.areas.get(id)) || 'none'} and has ${area(a) || 'none'}, and what was said is ${JSON.stringify(text)}`); }
   for (const [id, d] of now.doors) {
     const b = was.doors.get(id); if (!b) continue; if (b.ent !== d.ent && T.sensor !== id && !(b.ent && text.includes('no longer linked to ' + b.ent))) no('link', `${id} had the sensor ${b.ent || 'none'} and has ${d.ent || 'none'}`);
     if (d.ent && b.room !== d.room && d.room && b.room && now.names.has(b.room) && was.names.has(d.room) && !text.includes(now.names.get(d.room) || 'another room')) no('link', `the sensor of ${id} was in ${b.room} and is in ${d.room}, and what was said is ${JSON.stringify(text)}`);

@@ -176,13 +176,13 @@ export const greeneryMethods = {
       const [nameLabel, , colour, dash] = LINE[l.sort] || LINE.fence;
       x.strokeStyle = colour; x.lineWidth = l.sort === "hedge" ? Math.max(8, 0.6 * s) : l.sort === "masonry" ? 7 : l.sort === "kerb" ? Math.max(3, (l.w || 0.12) * s) : 4; x.setLineDash(dash); if (l.colour) x.strokeStyle = l.colour;
       x.beginPath(); l.p.forEach((q, i) => { const [a, b] = this.toSk(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); x.setLineDash([]);
-      label(nameLabel, l.p.slice(0, 2));
+      label(say(nameLabel), l.p.slice(0, 2));
     }
     for (const t of pl.tree || []) {
       const species = SPECIES[t.species] || SPECIES.young, [a, b] = this.toSk([t.x, t.z]), r = Math.max(7, (t.r || crownRadius(t.species === "shrub" ? "young" : t.species, t.h)) * s);
       x.globalAlpha = 0.7; x.fillStyle = MATERIAL.hedge.c; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.globalAlpha = 1;
       x.strokeStyle = RF.text; x.lineWidth = 1.5; x.beginPath(); x.arc(a, b, r, 0, 7); x.stroke(); x.beginPath(); x.arc(a, b, 2, 0, 7); x.stroke();
-      if (r > 14) label(species[0], [[t.x, t.z]]);
+      if (r > 14) label(say(species[0]), [[t.x, t.z]]);
     }
     this.heightDraw(x, label);
   },

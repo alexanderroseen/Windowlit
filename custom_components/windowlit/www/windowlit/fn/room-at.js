@@ -53,6 +53,14 @@ export function floorTop(d, r) {
   y = Number.isFinite(y) ? y / 100 : floorOf(r) + 0.04; m.set(r.id, y); return y;
 }
 
+/** Whether a tap on a lamp in this room is meant for the room: from afar the lamps cover it, and a finger cannot choose between them. rooms: those of the group, at: a point in the house to [x, y] on the screen in pixels.
+ *  Near enough, or in the room that is chosen already, the lamp itself is the button. */
+export const ROOM_FIRST = 220;
+export function roomFirst(rooms, at) {
+  const P = rooms.filter((r) => r.box).flatMap((r) => [[0, 1], [2, 1], [2, 3], [0, 3]].map(([i, j]) => at(r.box[i], floorOf(r), r.box[j]))); if (!P.length) return false;
+  const wide = (k) => Math.max(...P.map((p) => p[k])) - Math.min(...P.map((p) => p[k])); return Math.max(wide(0), wide(1)) < ROOM_FIRST;
+}
+
 /* What fn/planbuild-roof.js builds: it is over the floors, also when it is low, as the chimney of a garage beside the house. */
 export const OF_ROOF = /^(tak|(roof|gable|chimney|skylight|dormer)_)/;
 

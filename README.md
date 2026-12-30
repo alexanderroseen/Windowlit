@@ -214,7 +214,7 @@ To delete your home for good, make a backup, follow the steps above, restart Hom
 - Only administrators can change the drawing, objects and shared settings.
 - **Map** over the house shows the area around it. An administrator is asked first, then Home Assistant fetches the map once from OpenFreeMap and keeps it. The map server is told roughly where the home is, within about 150 km. The screens never ask it themselves.
 - **Rain radar** and lightning on the map are fetched by Home Assistant after the same yes, and only while somebody looks. SMHI, EUMETNET OPERA, NOAA and DMI are asked for a whole country or continent and not told where the home is. MET Norway is told it to about a kilometre, in the Nordic countries only. RainViewer is asked only if an administrator chooses it.
-- **Fetch the neighbourhood** in the drawing tool is optional. It sends a rounded map area around your Home Assistant location to an external OpenStreetMap service. Nothing is sent until an administrator confirms.
+- **Fetch the neighbourhood** and **Start from the map** in the drawing tool are optional. They send a rounded map area around your Home Assistant location to an external OpenStreetMap service. Nothing is sent until an administrator confirms.
 - Everything in `www` can be read without signing in. Keep personal files in `/config/windowlit/data` instead.
 - Files in that folder have a secret address that every signed-in user can get. Anyone with the address can read the files without signing in, so keep it out of logs and screenshots. To change the address, delete `/config/windowlit/.data_key` and restart Home Assistant.
 - MQTT passwords in dashboard YAML can be read by anyone who can see that dashboard. Use a separate account with few rights. See [MQTT.md](MQTT.md).
