@@ -9,6 +9,7 @@ import { THREE, release } from "../overview.js";
 import { glow } from "./surroundings.js";
 import { flag, flagOf, landOf } from "./idle-flag.js";
 import { FLAGS } from "./flag-drawings.js";
+import { MAX_VIEWS, normViews } from "./saved-parts.js";
 import { partOn } from "./part-on.js";
 import { cursorsOf } from "./idle-camera.js";
 import { sopCursor, sopOf } from "./idle-bin.js";
@@ -22,7 +23,7 @@ import { roomUses } from "./room-use.js";
 import { PLACES, named } from "./name-words.js";
 const GARAGE = named(PLACES.garage);
 
-export const KEY = "sg_vila_vy", SWAP_MS = 15 * 60e3, MAX_VIEWS = 4;
+export const KEY = "sg_vila_vy", SWAP_MS = 15 * 60e3;
 const H = 22 * Math.PI / 180, TURN = 30 * Math.PI / 180, PENDANT = Math.PI / 6, DIST = 0.86, REAR_H = 24 * Math.PI / 180;
 const EDGE = 0.4, TILE = 0.55, SKY_DOME_DIST = 70, SKY_DOME_Y = 25;
 const FROM_ABOVE = 52 * Math.PI / 180, FILL = [0.92, 0.64];   // a home without ground is seen from above; a drawn home without a plot line takes at most this share of the width and the height
@@ -123,7 +124,7 @@ export function nowView(k) {
   const r = (n) => Math.round(n * 1000) / 1000;
   return { a: r(Math.atan2(v.x, v.z)), e: r(Math.max(0.1, Math.min(1.35, Math.asin(v.y / l)))), f: r(h ? (l * ball(k)) / h.w : 1), l: r(l), t: [r(t.x), r(t.y), r(t.z)] };
 }
-export const normViews = (v) => ({ views: ((v && v.views) || []).filter((x) => x && isFinite(x.a) && isFinite(x.e) && Array.isArray(x.t)).slice(0, MAX_VIEWS), toggle: !!(v && v.toggle), ...(v && Array.isArray(v.flag) && v.flag.length === 2 && v.flag.every(Number.isFinite) ? { flag: v.flag } : {}) });   // flag: where it stands on flag days, when somebody has chosen
+export { normViews };
 
 export const viewNr = (wasSaved, c, now = Date.now()) => (wasSaved && wasSaved.toggle && wasSaved.views.length > 1 ? Math.floor(now / SWAP_MS) % wasSaved.views.length : !(wasSaved && wasSaved.views.length) && partOn(c || {}, "tradgard") ? Math.floor(now / SWAP_MS) % 2 : 0);
 export function selectedView(k, wasSaved) {
@@ -478,14 +479,14 @@ export class Picture {
       const b = new THREE.Box3(); for (const m of glass) b.expandByObject(m);
       const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), nx = s.x < s.z ? 1 : 0, t = Math.sign(nx ? c.x - middle.m.x : c.z - middle.m.z) || 1;
 
-      const sp = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(s.x, s.z) * 1.7, s.y * 1.9), new THREE.MeshBasicMaterial({ map: this.tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide }));
-      sp.position.set(c.x + nx * t * 0.25, c.y, c.z + (1 - nx) * t * 0.25); sp.rotation.y = nx ? (t * Math.PI) / 2 : t < 0 ? Math.PI : 0;
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(nx ? s.z : s.x, s.y), new THREE.MeshBasicMaterial({ map: this.tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide }));   // on the glass and no larger: in front of it the light lay on the wall and the frame, as if it shone through them
+      const out = t * ((nx ? s.x : s.z) / 2 + 0.01); sp.position.set(c.x + nx * out, c.y, c.z + (1 - nx) * out); sp.rotation.y = nx ? (t * Math.PI) / 2 : t < 0 ? Math.PI : 0;
       sp.name = "vilo_sken"; sp.raycast = () => {}; k._scen.add(sp); this.sheen.push({ sp, f: of.get(glass[0].material), roof: (() => { for (let p = glass[0]; p; p = p.parent) if (p === k._roof) return true; return false; })() });
     }
   }
   sheenVision() {
     const night = this.k._night || 0;
-    for (const s of this.sheen) { s.sp.visible = s.f.m.emissiveIntensity > 0 && !(s.roof && this.k._displayMode === 1) && (this.k._config || {}).vila_windowPane !== false; if (s.sp.visible) { s.sp.material.color.copy(s.f.m.color); s.sp.material.opacity = 0.3 + 0.4 * night; } }
+    for (const s of this.sheen) { s.sp.visible = s.f.m.emissiveIntensity > 0 && !(s.roof && this.k._displayMode === 1) && (this.k._config || {}).vila_windowPane !== false; if (s.sp.visible) { s.sp.material.color.copy(s.f.m.color); s.sp.material.opacity = 0.12 + 0.18 * night; } }
   }
   flatColor() {
     if (!this.grp || this.U) return;

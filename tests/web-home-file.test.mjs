@@ -48,7 +48,7 @@ test('a file with a part that cannot be used says which, and a picture that is n
 });
 
 test('a drawing is only replaced after a question, and undo gives it back', async () => {
-  const { n, before } = await mine(); answer(false); try { await openFile(n, JSON.stringify(HOME())); } finally { answer(true); } assert.equal(asked.length, 1); assert.match(asked[0], /^Replace the drawing with home\.json\?.*4 walls and 1 rooms/); assert.equal(JSON.stringify(n.drawingPart(n.plan)), before);
+  const { n, before } = await mine(); answer(false); try { await openFile(n, JSON.stringify(HOME())); } finally { answer(true); } assert.equal(asked.length, 1); assert.match(asked[0], /^Replace the drawing with home\.json\?.*walls 4, rooms 1/); assert.equal(JSON.stringify(n.drawingPart(n.plan)), before);
   await openFile(n, JSON.stringify(HOME())); assert.equal(n.plan.room[0].nameLabel, 'Den'); n.undo(); assert.equal(JSON.stringify(n.drawingPart(n.plan)), before);
 });
 

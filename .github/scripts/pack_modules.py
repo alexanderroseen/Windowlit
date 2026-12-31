@@ -189,8 +189,12 @@ put("features", own); put("admin", admin);
 // Fetched by a home that has an edge round a roof, joints in a facade, a door with a look or a wall of glass, and by the house planner.
 put("shapes", ["fn/edge-build.js", "fn/door-build.js"]);
 // The house planner: what it fetches when somebody opens it. English texts and the like that others fetch too keep their own file.
+// A light card can also draw round walls. Leave those dependencies independent.
+const independent = [...light].filter(f => !taken.has(f));
+for (const f of independent) taken.add(f);
 put("drawing", lazy("fn/drawer.js").filter((f) => /^fn\/(draw|measure-guide|vector-import|lang-en-drawer|plan-furniture|lamps-in-file)/.test(f)));
 // The catalogue. A home fetches the parts it needs: the common ones together, then indoors and garden. The rest, and new ones, keep their own file.
+for (const f of independent) taken.delete(f);
 put("catalogue", parts("simple potted lighting heating textiles bathroom garden kitchen storage").filter(has));
 put("catalogue-indoors", parts("furniture beds seating office kids play worktop media other power smart fitness rooms laundry hobby mixed").filter(has));
 put("catalogue-garden", parts("gardening sheds yard plants cycles energy grounds outdoor suv").filter(has));

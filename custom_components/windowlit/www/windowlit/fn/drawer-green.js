@@ -11,14 +11,14 @@ import { lengthM, num, one, r2, readLine, text } from "./drawer-numbers.js";
 import { KERB_LINE, kerbChange, kerbHtml, newKerb } from "./drawer-edges.js";
 import { crownRadius } from "./tree-shapes.js";
 
-const LINE = {
+export const LINE = {
   fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Garden wall", 0.6, MATERIAL.masonry.c, []],
   privacyScreen: ["Privacy screen", 1.8, MATERIAL.wood.c, [20, 3]], lightString: ["Light string", 2.3, "#d9a21b", [2, 7]],
   kerb: KERB_LINE,
 };
 
 const CIRCULAR = '<circle cx="12" cy="9" r="7"/><path d="M11 15h2v7h-2z"/>', TIP = '<path d="M12 2l7 15H5z"/><path d="M11 17h2v5h-2z"/>';
-const SPECIES = {
+export const SPECIES = {
   pine: ["Pine", 12, TIP], spruce: ["Spruce", 10, TIP], birch: ["Birch", 12, CIRCULAR], rowan: ["Rowan", 6, CIRCULAR], maple: ["Maple", 9, CIRCULAR],
   young: ["Young tree", 3, CIRCULAR], thuja: ["Thuja", 2, TIP], shrub: ["Shrub", 1.2, '<ellipse cx="12" cy="15" rx="9" ry="7"/>'],
 };
@@ -44,7 +44,7 @@ export const greeneryMethods = {
     if (v === "tlinje") {
       const s = this.greeneryLine();
       return `<div class="rtsorter" role="group" aria-label="Kind of line">${chips(s, Object.entries(LINE).map(([x, l]) => [x, l[0], `<i style="background:${l[2]}"></i>`]), "line")}</div>
-        <p class="rthj">Tap along the line, point by point. Finish with Enter or tap the last point again.</p>
+        <p class="rthj">Tap along the line, point by point, or drag each part of it. Finish with Enter or tap the last point again.</p>
         ${s === "lightString" ? `<p class="rthj">Pick the lamp in the list afterwards. Without a lamp the string is not shown in 3D.</p>` : ""}`;
     }
     if (v === "ttrad") {
@@ -136,20 +136,20 @@ export const greeneryMethods = {
     const pl = this.plan, itemList = pl.lines || [], sort = this.greeneryLine();
     if (itemList.length >= OUTDOOR.lines) { this.modeKey(say("At most {n} lines.", { n: OUTDOOR.lines }), true); return; }
     this.before(); this.roomP = null;
-    pl.lines = [...itemList, { id: this.newItemId("l", itemList), sort, p, h: LINE[sort][1], ent: null, ...(sort === "kerb" ? newKerb() : {}) }];
+    pl.lines = [...itemList, { id: this.newItemId("l", itemList), sort, p, h: LINE[sort][1], ent: null, ...(sort === "kerb" ? newKerb() : {}) }]; this.plotPick = { kind: "lines", id: pl.lines.at(-1).id };
     const m = p.slice(1).reduce((n, q, i) => n + lengthM(p[i], q), 0);
     this.outdoorNewItem(); this.modeKey(`${say(LINE[sort][0])}: ${number(m, 1)} m.`, true);
   },
   greeneryAddTree([x, z]) {
     const pl = this.plan, itemList = pl.tree || [], species = this.greenerySpecies();
     if (itemList.length >= OUTDOOR.tree) { this.modeKey(say("At most {n} trees.", { n: OUTDOOR.tree }), true); return; }
-    this.before(); pl.tree = [...itemList, { species, x, z, h: SPECIES[species][1], r: 0, nameLabel: "", ent: null }];
+    this.before(); pl.tree = [...itemList, { species, x, z, h: SPECIES[species][1], r: 0, nameLabel: "", ent: null }]; this.plotPick = { kind: "tree", id: String(itemList.length) };
     this.outdoorNewItem(); this.modeKey(say("{a} at {b}.", { a: say(SPECIES[species][0]), b: `${number(x, 1)}; ${number(z, 1)}` }), true);
   },
   greeneryAddHeight([x, z]) {
     const pl = this.plan, itemList = pl.height || [], h = this._groundH == null ? 0.5 : this._groundH, i = itemList.findIndex((q) => !q.p && lengthM([q.x, q.z], [x, z]) < 0.5);
     if (i < 0 && itemList.length >= OUTDOOR.height) { this.modeKey(say("At most {n} heights.", { n: OUTDOOR.height }), true); return; }
-    this.before(); pl.height = i < 0 ? [...itemList, { x, z, h }] : itemList.map((q, k) => (k === i ? { ...q, h } : q));
+    this.before(); pl.height = i < 0 ? [...itemList, { x, z, h }] : itemList.map((q, k) => (k === i ? { ...q, h } : q)); this.plotPick = { kind: "height", id: String(i < 0 ? itemList.length : i) };
     this.outdoorNewItem(); this.modeKey(say("The ground at {a} lies {b} m above the house.", { a: `${number(x, 1)}; ${number(z, 1)}`, b: number(h, 2) }), true);
   },
   greeneryPoint(p) {

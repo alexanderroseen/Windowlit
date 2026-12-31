@@ -1,5 +1,5 @@
 /* Catalogue drawings: bathroom. */
-import { N, curve, frame, model, ref, wheel } from "./home-templates-base.js";
+import { N, few, curve, frame, model, ref, wheel } from "./home-templates-base.js";
 
 const { PI, sin, cos, abs, min, max, round } = Math;
 
@@ -21,7 +21,9 @@ export const drawings = () => ({
   }),
   /* The height of a washbasin includes its tap (TAP). */
   vanityUnit: model((f, b, d, H) => {
-    const h = H - TAP, y = h - 0.055; f.box("b", 0.012, b - 0.012, 0.024, d, 0, y); f.box("a", 0.01, b - 0.01, 0.002, 0.024, 0, y - 0.006); for (const u of [0.01, b - 0.016]) f.box("a", u, u + 0.006, 0.01, d, 0, y);
+    const h = H - TAP, y = h - 0.055, z = max(0, h - 0.092), B = d - 0.004, [q1, q2, r1, r2] = [b * 0.2 + 0.03, b * 0.8 - 0.03, 0.08, d - 0.16]; f.box("b", 0.012, b - 0.012, 0.024, B, 0, z);
+    for (const [p, q, r, s] of [[0.012, q1, 0.024, B], [q2, b - 0.012, 0.024, B], [q1, q2, 0.024, r1], [q1, q2, r2, B]]) f.box("b", p, q, r, s, z, y);   // room for the basin: the cabinet is not seen in it
+    f.box("a", 0.01, b - 0.01, 0.002, 0.024, 0, y - 0.006); for (const u of [0.01, b - 0.016]) f.box("a", u, u + 0.006, 0.01, B, 0, y);
     basin(f, b, d, "basin", b * 0.2, b * 0.8, 0.05, d - 0.13, h, 0.09); tap(f, "metal", b / 2, d - 0.07, h);
   }),
   mirrorLightShelf: model((f, b, d, h) => {
@@ -34,7 +36,7 @@ export const drawings = () => ({
     f.rings("a", [[u, r, r, r, h - 0.05], [u, r, r, r, h - 0.035], [u, r, 0.02, 0.02, h - 0.01]], 16); f.box("a", 0, b, d - 0.06, d, 0, 0.04); f.box("b", u - 0.02, u + 0.02, d - 0.1, d - 0.04, h * 0.66, h * 0.69); f.tube("b", [[u + 0.03, d - 0.05, 0.04], [u + 0.09, d - 0.07, h * 0.3], [u + 0.02, d - 0.07, h * 0.67]], 0.006, 5);
   }),
   mosaicPanel: model((f, b, d, h) => {
-    const n = max(2, round(b / 0.06)), m = max(2, round(h / 0.06)), p = b / n, q = h / m, key = ["a", "a", "grey", "light", "b", "a", "a"]; f.box("grout", 0, b, d * 0.4, d, 0, h);
+    const [n, m] = few(5000, max(2, round(b / 0.06)), max(2, round(h / 0.06))), p = b / n, q = h / m, key = ["a", "a", "grey", "light", "b", "a", "a"]; f.box("grout", 0, b, d * 0.4, d, 0, h);
     for (const c of ["a", "grey", "light", "b"]) f.out.push(...(() => { const g = frame(b, d); g.sheet(c, N(n * m, (k) => k).filter((k) => key[((k % n) * 5 + ((k / n) | 0) * 3 + (k % n) * ((k / n) | 0)) % 7] === c).map((k) => { const u = (k % n) * p, y = ((k / n) | 0) * q; return [[u + 0.002, 0, y + 0.002], [u + p - 0.002, 0, y + 0.002], [u + p - 0.002, 0, y + q - 0.002], [u + 0.002, 0, y + q - 0.002]]; })); return g.out.filter((x) => x.p.length); })());
   }),
   compactBasin: model((f, b, d, H) => { const h = H - TAP; f.box("b", 0.02, b - 0.02, 0.03, d, 0, h - 0.14); f.box("a", 0, b, 0, d, h - 0.14, h - 0.105); basin(f, b, d, "a", 0.05, b - 0.05, 0.03, d - 0.07, h, 0.1); tap(f, "metal", b / 2, d - 0.035, h); }),

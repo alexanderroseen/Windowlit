@@ -8,6 +8,7 @@ import { sinceTxt } from "./summary.js";
 import { changedAt } from "./restart-time.js";
 import { t, itemList, listCard as card } from "./lang.js";
 import { WAIT_MS } from "./quiet-sensors.js";
+import { silentWords } from "./silent-words.js";
 
 const picked = (a) => a && a.length ? a : null;
 const ms = (iso) => Date.parse(iso || 0) || 0;
@@ -23,15 +24,15 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const pers = (picked(c.persons) || alla.filter((e) => dom(e) === "person" && !NOT_PERSON.test(e + " " + nameLabel(h, e)))).filter((e) => st[e]);
   const atHome = pers.filter((e) => st[e].state === "home"), gone = pers.filter((e) => st[e].state !== "home" && !DEAD.has(st[e].state));
   const laterP = Math.max(0, ...pers.map((e) => changedAt(h, e, now)));
-  const home = !atHome.length && guestOn(st, c) ? { level: "info", text: t(h, "Guests at home"), under: "" }
+  const home = !atHome.length && guestOn(st, c, alla) ? { level: "info", text: t(h, "Guests at home"), under: "" }
     : !pers.length ? { level: "info", text: t(h, "No person linked"), under: t(h, "add people in Home Assistant") }
     : !atHome.length && gone.length !== pers.length ? { level: "info", text: t(h, "Unknown"), under: "" }
     : !atHome.length ? { level: "info", text: t(h, "Nobody is home"), under: sinceTxt(laterP, now, h) }
-    : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · "), people: atHome };
+    : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c, alla) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · "), people: atHome };
 
   const other = notHouse(h);   // the car and the freezer have doors too, but they are not the doors of the house
   const by = { lock: [], opening: [], alarm: [], siren: [], cold: [], battery: [] }; for (const e of alla) { const k = kindOf(e, st[e]); if (k) by[k].push(e); }
-  const doors = houseDoors(h, { indoor: c.indoor });   // hidden in Home Assistant: not counted, unless it is chosen in the settings
+  const doors = houseDoors(h, { indoor: c.indoor, ids: by.lock.concat(by.opening) });   // hidden in Home Assistant: not counted, unless it is chosen in the settings
   const read = (picked(c.read) || doors.locks).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const opening = (picked(c.openings) || doors.openings).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => amiss(e, st[e], 0, "lock"));
@@ -41,7 +42,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e].last_changed) < WAIT_MS)), mute = told.length;
   const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} open", { a: nameLabel(h, e) }))];
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => changedAt(h, e, now)));   // 0 when one of them has been open since before a restart
-  const silent = [mute === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, told[0]) }) : mute ? t(h, "{n} sensors not responding", { n: mute }) : "", hushed.length ? t(h, "{n} silenced", { n: hushed.length }) : ""].filter(Boolean).join(" · ");
+  const silent = [silentWords(h, told), hushed.length ? t(h, "{n} silenced", { n: hushed.length }) : ""].filter(Boolean).join(" · ");
   const quietly = { mute, missing: silents.length, told, hushed };   // missing: how many gave no answer, whether they are told about or not
   const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
     : silents.length === total ? { ...quietly, unheard: true, level: "info", text: t(h, "No lock or door sensor is responding"), under: silent }

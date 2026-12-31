@@ -1,13 +1,15 @@
 /* What is different between two drawings, in words: difference(was, now, home) → { text: "wall 3 moved 30 cm", at: [{ type, id, storey }] }, or null when nothing is.
    Undo and Redo say it, so no button has to write what it did: the two drawings do. Only counts: nothing here knows about the page, and what it is given is left alone.
    What follows from something else is not told: a wall that is moved makes others longer, rooms larger, and the place of a door in its wall another one.
-   home: { nameOf: (plan, opening) => "Door to Hall", kindOf: (opening) => "Sliding door", areaOf: (area id) => its name }. at: the walls, rooms, doors and windows it is about, the first one first. */
+   home: { nameOf: (plan, opening) => "Door to Hall", kindOf: (opening) => "Sliding door", areaOf: (area id) => its name }. at: the walls, rooms, doors and windows it is about, the first one first.
+   parts: everything that is said, one row each, however many there are: [{ t, at, out }]. out: { list, was, now } for what is outdoors, the things that are not the same. The picture of it is plan-diff-picture.js. */
 import { doorLik } from "./opening-type.js";
 import { say } from "./lang.js";
+import { arcOf, curveOf, lengthOf } from "./wall-arc.js";
 import { number } from "../overview.js";
 
 const { abs, hypot, round, max, min } = Math, STILL = 0.004, level = (x) => x.storey || 0, text = JSON.stringify, body = (x) => x.body || "k1";
-const far = (p, q) => hypot(q[0] - p[0], q[1] - p[1]), minus = (p, q) => [q[0] - p[0], q[1] - p[1]], alike = (u, v) => hypot(u[0] - v[0], u[1] - v[1]) < 0.0061, long = (w) => far(w.a, w.b);
+const far = (p, q) => hypot(q[0] - p[0], q[1] - p[1]), minus = (p, q) => [q[0] - p[0], q[1] - p[1]], alike = (u, v) => hypot(u[0] - v[0], u[1] - v[1]) < 0.0061, long = lengthOf;
 const area = (P) => { let s = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; }); return abs(s) / 2; };
 const metres = (v) => `${number(v, 2)} m`, dist = (v) => (v < 0.995 ? say("{n} cm", { n: number(max(v * 100, 0.1), v * 100 % 1 > 0.05 && v < 0.1 ? 1 : 0) }) : metres(v)), degrees = (v) => `${number(v, 1)}°`;
 const fromTo = (a, b, c) => say("{a} from {b} to {c}", { a, b, c }), and = (l) => (l.length > 1 ? say("{a} and {b}", { a: l.slice(0, -1).join(", "), b: l[l.length - 1] }) : l.join(""));
@@ -15,7 +17,7 @@ const fromTo = (a, b, c) => say("{a} from {b} to {c}", { a, b, c }), and = (l) =
 /** A name inside a sentence: "door to Hall". German writes its nouns with a capital there too, and "TV" stays as it is. */
 const inside = (s) => (/^\p{Lu}/u.test(say("wall {n}")) || /^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 /** The things of one list: { added, gone, changed: [[was, now]] }. */
-function compare(a = [], b = []) {
+export function compare(a = [], b = []) {
   const A = new Map(a.map((x, i) => [x.id ?? i, x])), B = new Map(b.map((x, i) => [x.id ?? i, x]));
   return { added: b.filter((x, i) => !A.has(x.id ?? i)), gone: a.filter((x, i) => !B.has(x.id ?? i)), changed: b.flatMap((x, i) => { const w = A.get(x.id ?? i); return w && w !== x && text(w) !== text(x) ? [[w, x]] : []; }) };
 }
@@ -28,7 +30,7 @@ const LISTS = {
 };
 
 export function difference(was, now, home = {}) {
-  const loud = [], quiet = [], tell = (t, ...at) => { loud.push({ t, at }); }, whisper = (t, ...at) => { quiet.push({ t, at }); };
+  const loud = [], quiet = [], outdoors = (list, was, now) => { loud.at(-1).out = { list, was, now }; }, tell = (t, ...at) => { loud.push({ t, at }); }, whisper = (t, ...at) => { quiet.push({ t, at }); };
   const W = compare(was.wallList, now.wallList), R = compare(was.room, now.room), O = compare(was.openings, now.openings), K = compare(was.bodyList, now.bodyList);
   const nr = (w) => { const i = was.wallList.findIndex((x) => x.id === w.id); return (i < 0 ? now.wallList.findIndex((x) => x.id === w.id) : i) + 1; }, wall = (w) => ({ type: "wall", id: w.id, storey: level(w) }), room = (r) => ({ type: "room", id: r.id, storey: level(r) });
   const door = (plan, o) => ({ type: "opening", id: o.id, storey: level(plan.wallList.find((w) => w.id === o.wall) || {}) }), named = (r) => r.nameLabel || say("without a name"), name = (plan, o) => inside(home.nameOf?.(plan, o) || say(doorLik(o.type) ? "Door {n}" : "Window {n}", { n: plan.openings.indexOf(o) + 1 }));
@@ -42,7 +44,7 @@ export function difference(was, now, home = {}) {
     const s0 = was.storeys || 1, s1 = now.storeys || 1, B = { added: K.added, gone: K.gone }, taken = new Set([...B.added, ...B.gone].map((k) => k.id)), inIt = (x) => taken.has(body(x)) || (s0 !== s1 && level(x) >= min(s0, s1));
     if (s1 > s0) tell(say("a floor added")); if (s1 < s0) tell(say("a floor removed"));
     for (const k of B.added) tell(k.nameLabel ? say("the building {a} added", { a: k.nameLabel }) : say("a building added")); for (const k of B.gone) tell(k.nameLabel ? say("the building {a} removed", { a: k.nameLabel }) : say("a building removed"));
-    const added = W.added.filter((w) => !inIt(w)), gone = W.gone.filter((w) => !inIt(w)), newRooms = R.added.filter((r) => !inIt(r)), oldRooms = R.gone.filter((r) => !inIt(r)), shaped = W.changed.filter(([a, b]) => far(a.a, b.a) > STILL || far(a.b, b.b) > STILL);
+    const added = W.added.filter((w) => !inIt(w)), gone = W.gone.filter((w) => !inIt(w)), newRooms = R.added.filter((r) => !inIt(r)), oldRooms = R.gone.filter((r) => !inIt(r)), shaped = W.changed.filter(([a, b]) => far(a.a, b.a) > STILL || far(a.b, b.b) > STILL), bent = W.changed.filter(([a, b]) => arcOf(a) !== arcOf(b) && far(a.a, b.a) <= STILL && far(a.b, b.b) <= STILL);
 
     // rooms that come. The walls that come with one follow from it
     const parts = newRooms.length && !oldRooms.length && R.changed.find(([a, b]) => { const less = area(a.p) - area(b.p); return less > 0.1 && abs(less - newRooms.reduce((n, r) => n + area(r.p), 0)) < 0.1 + 0.02 * area(a.p); });
@@ -58,7 +60,8 @@ export function difference(was, now, home = {}) {
         const ids = new Set(gone.map((w) => w.id)), m = O.gone.filter((o) => ids.has(o.wall)).length;
         tell(gone.length > 1 ? say("{n} walls removed", { n: gone.length }) : m > 1 ? say("wall {n} removed with {m} doors and windows", { n: nr(gone[0]), m }) : m ? say("wall {n} removed with a door or window", { n: nr(gone[0]) }) : say("wall {n} removed", { n: nr(gone[0]) }), ...gone.map(wall));
       }
-      if (shaped.length) moved(shaped);
+      if (bent.length) tell(bent.length > 1 ? say("{n} walls got another shape", { n: bent.length }) : arcOf(bent[0][1]) ? say("wall {n} bent, {a} deep", { n: nr(bent[0][0]), a: dist(abs(curveOf(bent[0][1]).height)) }) : say("wall {n} made straight", { n: nr(bent[0][0]) }), ...bent.map(([, w]) => wall(w)));
+      else if (shaped.length) moved(shaped);
       if (gone.length && shaped.length) tell(gone.length === 1 ? say("wall {n} removed", { n: nr(gone[0]) }) : say("{n} walls removed", { n: gone.length }), ...gone.map(wall));
     }
     if (oldRooms.length) tell(oldRooms.length === 1 ? say("the room {a} removed", { a: named(oldRooms[0]) }) : say("{n} rooms removed", { n: oldRooms.length }), ...oldRooms.map(room));
@@ -68,7 +71,7 @@ export function difference(was, now, home = {}) {
     const goneWalls = new Set(W.gone.map((w) => w.id)), newWalls = new Set(W.added.filter(inIt).map((w) => w.id)), here = O.added.filter((o) => !newWalls.has(o.wall)), away = O.gone.filter((o) => !goneWalls.has(o.wall)), lower = was.ceilHeight !== now.ceilHeight || K.changed.some(([a, b]) => differs(a, b, "ceilHeight", "ceilings")) || R.changed.some(([a, b]) => differs(a, b, "ceilHeight", "floor"));
     if (here.length) tell(here.length === 1 ? say("{a} was added", { a: name(now, here[0]) }) : say("{n} doors and windows added", { n: here.length }), ...here.map((o) => door(now, o)));
     if (away.length) tell(away.length === 1 ? say("{a} was removed", { a: name(was, away[0]) }) : say("{n} doors and windows removed", { n: away.length }), ...away.map((o) => door(was, o)));
-    const told = O.changed.flatMap(([a, b]) => { const l = openingFields(a, b, shaped.length || cut || goneWalls.size, lower); return l.map((x) => ({ ...x, o: b })); }), own = told.filter((x) => !x.quiet), many = new Set(own.map((x) => x.o.id));
+    const told = O.changed.flatMap(([a, b]) => { const l = openingFields(a, b, shaped.length || bent.length || cut || goneWalls.size, lower); return l.map((x) => ({ ...x, o: b })); }), own = told.filter((x) => !x.quiet), many = new Set(own.map((x) => x.o.id));
     if (many.size > 2) tell(say("{n} doors and windows changed", { n: many.size }), ...own.map((x) => door(now, x.o))); else for (const x of own) tell(x.t, door(now, x.o));
     for (const x of told) if (x.quiet) whisper(x.t, door(now, x.o));
   }
@@ -91,8 +94,9 @@ export function difference(was, now, home = {}) {
     };
     by(["t"], (n) => say("the thickness of wall {n}", { n }), (n) => say("the thickness of {n} walls", { n }), (w) => say("{n} cm", { n: number(w.t * 100, 1) }));
     by(["locked"], (n, a, b) => say(b.locked ? "the length of wall {n} locked" : "the length of wall {n} unlocked", { n }), (n, a, b) => say(b.locked ? "the lengths of {n} walls locked" : "the lengths of {n} walls unlocked", { n }));
+    by(["tops"], (n, a, b) => say(b.tops ? "the height at the ends of wall {n}" : "wall {n} as high as the ceiling again", { n }), (n) => say("the height at the ends of {n} walls", { n }));
     by(["side"], (n) => say("what wall {n} faces changed", { n }), (n) => say("what {n} walls face changed", { n }));
-    const plain = W.changed.filter(([a, b]) => others(a, b, new Set(["a", "b", "t", "locked", "side", "inside"]))); if (plain.length) tell(plain.length === 1 ? say("the surface of wall {n} changed", { n: nr(plain[0][0]) }) : say("the surface of {n} walls changed", { n: plain.length }), ...plain.map(([, w]) => wall(w)));
+    const plain = W.changed.filter(([a, b]) => others(a, b, new Set(["a", "b", "arc", "t", "locked", "side", "inside", "tops"]))); if (plain.length) tell(plain.length === 1 ? say("the surface of wall {n} changed", { n: nr(plain[0][0]) }) : say("the surface of {n} walls changed", { n: plain.length }), ...plain.map(([, w]) => wall(w)));
     const painted = W.changed.filter(([a, b]) => differs(a, b, "inside")); if (painted.length && !plain.length) (R.added.length || R.gone.length ? whisper : tell)(painted.length === 1 ? say("the surface of wall {n} changed", { n: nr(painted[0][0]) }) : say("the surface of {n} walls changed", { n: painted.length }), ...painted.map(([, w]) => wall(w)));
   }
   function roomFields(follows) {
@@ -105,6 +109,7 @@ export function difference(was, now, home = {}) {
       if (differs(a, b, "ceilHeight")) tell(fromTo(say("the ceiling height in {a}", { a: n }), usual(a.ceilHeight), usual(b.ceilHeight)), at);
       if (differs(a, b, "floor")) tell(fromTo(say("the floor level in {a}", { a: n }), metres(a.floor || 0), metres(b.floor || 0)), at);
       if (differs(a, b, "floor_mat", "floor_colour") || (differs(a, b, "floors") && !(follows && a.floors?.length === b.floors?.length))) tell(say("the floor of the room {a} changed", { a: n }), at);
+      if (differs(a, b, "holes") && !(follows && a.holes?.length === b.holes?.length)) { const p = a.holes?.length || 0, q = b.holes?.length || 0; tell(q > p ? say("a hole in the floor of {a}", { a: n }) : q < p ? say("a hole in the floor of {a} removed", { a: n }) : say("the hole in the floor of {a} changed", { a: n }), { ...at, hole: true }); }
       if (differs(a, b, "group")) tell(say("the group of the room {a} changed", { a: n }), at);
       if (differs(a, b, "p")) (follows ? whisper : tell)(abs(size[0] - size[1]) > 0.005 ? fromTo(say("the room {a}", { a: n }), `${number(size[0], 2)} m²`, `${number(size[1], 2)} m²`) : say("the corners of the room {a} changed", { a: n }), at);
       if (differs(a, b, "measured", "accepted")) (follows ? whisper : tell)(say("the measures of the room {a} changed", { a: n }), at);
@@ -139,13 +144,14 @@ export function difference(was, now, home = {}) {
     }
     for (const [k, words] of Object.entries(LISTS)) {
       if (!differs(was, now, k)) continue; const [added, gone, other] = words(), D = compare(was[k], now[k]), one = k === "underlay" && !D.added.length && !D.gone.length && D.changed.length === 1 && D.changed[0], by = one && hypot(one[1].x - one[0].x, one[1].z - one[0].z);
-      tell(by && !others(one[0], one[1], new Set(["x", "z"])) ? say("the picture moved {a}", { a: dist(by) }) : D.added.length && !D.gone.length ? added : D.gone.length && !D.added.length ? gone : other);
+      tell(by && !others(one[0], one[1], new Set(["x", "z"])) ? say("the picture moved {a}", { a: dist(by) }) : D.added.length && !D.gone.length ? added : D.gone.length && !D.added.length ? gone : other); outdoors(k, [...D.gone, ...D.changed.map((x) => x[0])], [...D.added, ...D.changed.map((x) => x[1])]);
     }
-    if (differs(was, now, "plot")) tell(say(!was.plot ? "the plot boundary drawn" : !now.plot ? "the plot boundary removed" : "the plot boundary changed"));
+    if (differs(was, now, "plot")) { tell(say(!was.plot ? "the plot boundary drawn" : !now.plot ? "the plot boundary removed" : "the plot boundary changed")); outdoors("plot", was.plot ? [was.plot] : [], now.plot ? [now.plot] : []); }
     if (differs(was, now, "trim")) tell(say("the casings and sills changed")); if (differs(was, now, "measure")) tell(say("a tick in the measuring guide changed"));
     if (differs(was, now, "shell")) tell(say("the 3D model changed")); const own = (p) => { const { home, left, withoutDevice, linkEdits, ...kept } = p.kept || {}; return { kept, withoutDevice, linkEdits }; }, [a, b] = [own(was), own(now)];   // where the house stands follows from the walls
     if (differs(a, b, "withoutDevice")) tell(say("what is meant to be without a device changed")); if (differs(a, b, "linkEdits")) tell(say("a link to a device changed")); if (differs(a, b, "kept")) tell(say("an answer in Check the drawing changed"));
   }
-  const all = loud.length ? loud : quiet.slice(0, 1); if (!all.length) return text(was) === text(now) ? null : { text: say("the drawing changed"), at: [] };
-  const T = [...new Set(all.map((x) => x.t))]; return { text: T.length > 3 ? say("{a} and {n} more", { a: T.slice(0, 2).join(", "), n: T.length - 2 }) : T.join(", "), at: all.flatMap((x) => x.at) };
+  const all = loud.length ? loud : quiet.slice(0, 1); if (!all.length) return text(was) === text(now) ? null : { text: say("the drawing changed"), at: [], parts: [{ t: say("the drawing changed"), at: [] }] };
+  const by = new Map(); for (const x of all) { const p = by.get(x.t); if (p) p.at = [...p.at, ...x.at]; else by.set(x.t, { ...x }); }
+  const T = [...by.keys()]; return { parts: [...by.values()], text: T.length > 3 ? say("{a} and {n} more", { a: T.slice(0, 2).join(", "), n: T.length - 2 }) : T.join(", "), at: all.flatMap((x) => x.at) };
 }

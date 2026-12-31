@@ -1,5 +1,6 @@
 /* The drawing tool: the colour of a floor, another floor in a part of a room, and the sides of a wall towards the rooms. Fields and buttons come here through
  * drawer-materials.js (data-fas and data-fasc), and the same shapes as in the house are seen in the drawing and in its 3D preview. */
+import { curveOf, on } from "./wall-arc.js";
 import { esc, number } from "../overview.js";
 import { say } from "./lang.js";
 import { num } from "./opening-type.js";
@@ -8,6 +9,8 @@ import { FLOOR_MAT } from "./planbuild-materials.js";
 import { BOARD, MAX, TRIM } from "./surface-fields.js";
 import { floorOf, insideOf } from "./surface-build.js";
 import { inRing } from "./room-at.js";
+import { cutPart, halfPart } from "./planbuild-roof.js";
+import { outline } from "./drawer-tops.js";
 
 const PLAIN = { parquet: "#dcbd90", concrete: "#c8c5bc" }, WALL = "#f6f1e8", UNUSUAL = /[^0-9a-f#]/i;
 const usual = (mat) => (FLOOR_MAT[mat] || FLOOR_MAT.parquet)[2] || PLAIN[mat] || PLAIN.parquet, m2 = (v) => number(v, 2), r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
@@ -33,8 +36,8 @@ export function floorHtml(r, picking = false) {
 
 /** The rooms that lie along a wall. */
 export function roomsBeside(plan, w) {
-  const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], d = w.t / 2 + 0.15, at = [];
-  for (let i = 0; i < 12; i++) for (const side of [d, -d]) { const s = (L * (i + 0.5)) / 12; at.push([w.a[0] + u[0] * s - u[1] * side, w.a[1] + u[1] * s + u[0] * side]); }
+  const c = curveOf(w), d = w.t / 2 + 0.15, at = [];
+  for (let i = 0; i < 12; i++) for (const side of [d, -d]) { const { p, n } = on(c, (c.length * (i + 0.5)) / 12); at.push([p[0] + n[0] * side, p[1] + n[1] * side]); }
   return plan.room.filter((r) => (r.storey || 0) === (w.storey || 0) && r.type !== "balcony" && at.some((q) => inRing(r.p, q[0], q[1])));
 }
 const nameOf = (r) => r.nameLabel || say("room");
@@ -138,9 +141,12 @@ export function preview(rt, THREE, group, rooms, walls, high) {
   }
   for (const w of walls) {
     if (!w.inside || (w.storey || 0) !== storey) continue;
-    const L = rt.lengthM(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], H = plan.ceilHeight * 100, h = w.t / 2, parts = [], extraMat = {};
+    const L = rt.lengthM(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], top = outline(plan, w, L), H = (top ? Math.max(...top.map((q) => q[1])) : plan.ceilHeight) * 100, h = w.t / 2, parts = [], extraMat = {};
     const bit = (s0, s1, y0, y1) => { if (s1 - s0 > 0.005 && y1 - y0 > 0.5) parts.push(drawerY([[s0, h], [s0, -h], [s1, -h], [s1, h]].map(([s, o]) => [(w.a[0] + u[0] * s - u[1] * o) * 100, (w.a[1] + u[1] * s + u[0] * o) * 100]), y0, y1)); };
     let s = 0; for (const o of plan.openings.filter((q) => q.wall === w.id).sort((p, q) => p.pos - q.pos)) { const s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2; bit(s, s0, 0, H); bit(s0, s1, 0, o.sill * 100); bit(s0, s1, (o.sill + o.height) * 100, H); s = Math.max(s, s1); }
-    bit(s, L, 0, H); const side = insideOf(w, parts, plan, { m: (q) => q, a: w.a, u, base: () => 0, extraMat }); if (side) add(side.d, extraMat, storey * high);
+    bit(s, L, 0, H); const side = insideOf(w, parts, plan, { m: (q) => q, a: w.a, u, base: () => 0, extraMat }); if (!side) continue;
+    // a wall whose top leans: each stretch between two bends is cut along its own line
+    if (top) side.d = top.slice(1).flatMap((q, i) => { const p = top[i], along = (x, z) => (x / 100 - w.a[0]) * u[0] + (z / 100 - w.a[1]) * u[1], first = !i, last = i === top.length - 2; return side.d.map((d) => { let c = cutPart(d, (x, z) => (p[1] + (q[1] - p[1]) * (along(x, z) - p[0]) / (q[0] - p[0])) * 100); if (c && !first) c = halfPart(c, (v) => (p[0] - along(v[0], v[2])) * 100); if (c && !last) c = halfPart(c, (v) => (along(v[0], v[2]) - q[0]) * 100); return c; }).filter(Boolean); });
+    add(side.d, extraMat, storey * high);
   }
 }

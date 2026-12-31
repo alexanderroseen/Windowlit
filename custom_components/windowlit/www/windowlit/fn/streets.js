@@ -39,7 +39,7 @@ export function showStreets(k, who, roads) {
   if (round) field.computeVertexNormals();
   const plane = new THREE.Mesh(field, ground); plane.position.set(5, g0 - 0.16, -5); plane.name = "omgivning_mark";
   const { pos, idx } = streetShape(list, g0 - 0.12), geo = geom(pos, idx); geo.computeVertexNormals();
-  const street = new THREE.Mesh(geo, asphalt); street.name = "omgivning_vag";
+  const street = new THREE.Mesh(geo, asphalt); street.name = "omgivning_vag"; street.material.transparent = true; street.renderOrder = 1.5;   // after the soft edge of the plot (scene.js), which would fade out over the road
   const own = d.surroundings?.own, high = own ? under(d) - 0.03 - g0 : 0;   // the rest of the building a flat lies in: muted, and only up to its floor, so it never stands before the rooms
   const rest = high > 0.05 ? new THREE.Mesh(upright(own, high), mat(MUTED)) : null; if (rest) { rest.position.y = g0; rest.name = "own_building"; rest.castShadow = shadows; rest.raycast = () => {}; }
   for (const m of [plane, street, rest].filter(Boolean)) { m.receiveShadow = shadows; grp.add(m); }

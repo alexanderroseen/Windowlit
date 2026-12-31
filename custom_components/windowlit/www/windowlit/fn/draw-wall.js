@@ -5,6 +5,9 @@ import { say } from "./lang.js";
 import { touchOnly } from "./text.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { LINTEL, tallLimit, wantsUp } from "./tall-windows.js";
+import { bodyOf } from "./planbuild.js";
+import { outline } from "./drawer-tops.js";
+import { THICK, roofOver } from "./roof-reach.js";
 
 const VB = 300, PAD = 22, m2 = (v) => number(v, 2), FIELD = { pos: "rtop", height: "rtoh", sill: "rtos" };
 
@@ -39,14 +42,14 @@ export const rvMethods = {
       <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Show the back</button></div>`;
   },
   rvSvg(w) {
-    const pl = this.plan, L = this.lengthM(w), own = ceilingOf(bodyIn(pl, w), w.storey), th = Math.max(own, ...pl.openings.filter((o) => o.wall === w.id && wantsUp(pl, o, w)).map((o) => tallLimit(pl, o, w).top)), v = this.selected, rear = this.rvRear(w);
+    const pl = this.plan, L = this.lengthM(w), R = !w.arc && roofOver(pl, bodyOf(pl, w)), top = w.arc ? null : outline(pl, w, L, R && R.goesUp(w) ? R : null, THICK), own = ceilingOf(bodyIn(pl, w), w.storey), th = Math.max(own, ...pl.openings.filter((o) => o.wall === w.id && wantsUp(pl, o, w)).map((o) => tallLimit(pl, o, w).top), ...(top || []).map((q) => q[1])), v = this.selected, rear = this.rvRear(w);
     const k = Math.min((VB - 2 * PAD) / Math.max(L, 0.1), 130 / th), x0 = PAD + (VB - 2 * PAD - L * k) / 2, gy = 30 + th * k, H = gy + 44;
     this.rvGeo = { k, rear };
     const X = (s) => x0 + (rear ? L - s : s) * k, Y = (h) => gy - h * k;
     const op = pl.openings.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos);
     const nr = (o) => pl.openings.filter((x) => x.type === o.type).findIndex((x) => x.id === o.id) + 1;
     let s = `<svg viewBox="0 0 ${VB} ${H}" role="group" aria-labelledby="rvrub">
-      <rect class="vagg" x="${x0}" y="${Y(th)}" width="${L * k}" height="${th * k}"/>
+      ${top ? `<path class="vagg" d="M${[[0, 0], ...top, [L, 0]].map(([s, h]) => `${+X(s).toFixed(2)} ${+Y(h).toFixed(2)}`).join("L")}Z"/>` : `<rect class="vagg" x="${x0}" y="${Y(th)}" width="${L * k}" height="${th * k}"/>`}
       <line class="golv" x1="${x0 - 8}" y1="${gy}" x2="${x0 + L * k + 8}" y2="${gy}"/>
       <text x="${X(L / 2)}" y="${Y(th) - 6}" text-anchor="middle">${m2(L)} m</text>
       <text class="sv" x="${x0 - 4}" y="${Y(th / 2)}" text-anchor="end" dominant-baseline="middle">${m2(th)}</text>`;
@@ -63,8 +66,8 @@ export const rvMethods = {
         const hand = (field, y, label, varde, max) => `<g data-rvh="${field}" id="rvh-${field}" tabindex="0" role="slider" aria-orientation="vertical"
           aria-label="${esc(`${label}, ${nameLabel}`)}" aria-valuemin="${field === "height" ? 0.3 : 0}" aria-valuemax="${m2(max).replace(",", ".")}" aria-valuenow="${varde}" aria-valuetext="${esc(`${m2(varde)} m`)}">
           <rect class="rvyta" x="${X(o.pos) - 28}" y="${y - 28}" width="56" height="56"/><rect class="rvgrep" x="${X(o.pos) - 12}" y="${y - 5}" width="24" height="10" rx="5"/></g>`;
-        const most = tallLimit(pl, o, w).top - 0.05; grip += hand("height", Y(y1), "Height", o.height, most - (fo ? o.sill : 0));
-        if (fo) grip += hand("sill", Y(y0), "Sill", o.sill, Math.max(0, Math.min(most - o.height, wantsUp(pl, o, w) ? own - LINTEL : Infinity)));
+        const { top: limit, why } = tallLimit(pl, o, w), most = limit - 0.05; grip += hand("height", Y(y1), "Height", o.height, most - (fo ? o.sill : 0));
+        if (fo) grip += hand("sill", Y(y0), "Sill", o.sill, Math.max(0, Math.min(most - o.height, wantsUp(pl, o, w) && why !== "roof" && why !== "top" ? own - LINTEL : Infinity)));
       }
       chain.push(b0, b1);
     }
@@ -84,12 +87,15 @@ export const rvMethods = {
     if (!(this.selected && this.selected.type === "opening" && this.selected.id === id)) { this.selected = { type: "opening", id }; this.drawSide(); this.draw(); this.modeKey(this.pickedText(this.selected), true); }
     return o;
   },
-  rvAssign(o, field, varde) {
+  /** start: the sizes it had when it was taken hold of. A window that is pulled along under a sloping roof gets them back where there is room for them. */
+  rvAssign(o, field, varde, start = null) {
     const w = this.plan.wallList.find((x) => x.id === o.wall); if (!w) return false;
-    const n = this.normOpening(Object.assign({}, o, { [field]: Math.max(0, varde) }), w);
+    const n = this.normOpening(Object.assign({}, o, field === "pos" && start ? { height: start.height, sill: start.sill } : {}, { [field]: Math.max(0, varde) }), w);
     if (!n || this.collision(n) || Math.abs(n[field] - o[field]) < 0.001) return false;
     Object.assign(o, n); return true;
   },
+  /** Said after a window was moved along its wall to a place where the roof or the wall is lower. */
+  rvLower(o, field, start) { return field === "pos" && (o.height < start.height - 0.005 || (o.sill || 0) < (start.sill || 0) - 0.005) ? " " + say("The wall is lower there, so it was moved down or made lower.") : ""; },
   rvText(o, field) {
     const nameLabel = this.openingName(o);
     return field === "pos" ? say("{a}: {b} m from the start of the wall.", { a: nameLabel, b: m2(o.pos) }) : field === "height" ? say("{a}: height {b} m.", { a: nameLabel, b: m2(o.height) }) : say("{a}: sill {b} m.", { a: nameLabel, b: m2(o.sill) });
@@ -123,7 +129,7 @@ export const rvMethods = {
         dr.field ||= dr.fo && Math.abs(dy) > Math.abs(dx) ? "sill" : "pos";
       }
       const step = e.altKey ? 0.01 : 0.1, k = this.rvGeo.k, d = dr.field === "pos" ? (this.rvGeo.rear ? -dx : dx) / k : -dy / k;
-      if (this.rvAssign(o, dr.field, Math.round((dr.start[dr.field] + d) / step) * step)) {
+      if (this.rvAssign(o, dr.field, Math.round((dr.start[dr.field] + d) / step) * step, dr.start)) {
         this.rvDraw(f); this.draw(); this.rvField(f, o); this.modeKey(this.rvText(o, dr.field));
         const ng = f.querySelector(dr.field === "pos" ? `#rvo-${CSS.escape(dr.id)}` : `#rvh-${dr.field}`); if (ng) ng.focus({ preventScroll: true });
       }
@@ -133,7 +139,7 @@ export const rvMethods = {
       if (!d.move) return;
       const o = this.plan.openings.find((x) => x.id === d.id);
       if (!o || ["pos", "height", "sill"].every((q) => Math.abs(o[q] - d.start[q]) < 0.005)) return this.undoQuiet();
-      this.after(""); this.modeKey(this.rvText(o, d.field), true);
+      this.after(""); this.modeKey(this.rvText(o, d.field) + this.rvLower(o, d.field, d.start), true);
     };
     f.addEventListener("pointerup", end); f.addEventListener("pointercancel", end);
     f.addEventListener("keydown", (e) => {
@@ -147,9 +153,9 @@ export const rvMethods = {
       if (!field || (h && sid)) { if (!field) { e.preventDefault(); this.modeKey("A door is on the floor. Change the height with the handle on the top edge.", true); } return; }
       e.preventDefault(); e.stopPropagation();
       const character = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 1, mirror = field === "pos" && this.rvGeo && this.rvGeo.rear ? -1 : 1;
-      this.before();
+      this.before(); const was = { height: o.height, sill: o.sill };
       if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(say("{a} cannot be changed any further in that direction.", { a: this.openingName(o) }), true); }
-      this.after(""); this.modeKey(this.rvText(o, field), true);
+      this.after(""); this.modeKey(this.rvText(o, field) + this.rvLower(o, field, was), true);
     });
   },
 };

@@ -7,6 +7,7 @@ import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, NOT_PERSON, nameLabel } from "./home-status.js";
 import { amiss, isPhone, kindOf } from "./entity-names.js";
 import { houseDoors, notHouse } from "./house-openings.js";
+import { allAnswer } from "./silent-words.js";
 import { weatherSource } from "./weather-state.js";
 import { deviceLabel } from "./dashboard-names.js";
 import { guestOn, isSitter } from "./home-state.js";
@@ -85,7 +86,7 @@ export function clock(h, at, now = Date.now()) {
 
 /** What is watched: what is chosen, or every lock, door and window of the house. The car, the fridge and the like (notHouse) are listed with every = true, and are never what the house needs. */
 export function watched(h, c, indoor = new Set(), every = false) {
-  const all = Object.keys(h.states), house = every ? null : houseDoors(h, { indoor });
+  const all = Object.keys(h.states), house = every ? null : houseDoors(h, { indoor, ids: all });
   const pick = (own, auto) => { const l = entries(own); return l.length ? l : (every ? auto().filter((e) => !indoor.has(e)) : auto()).map((entity) => ({ entity })); };
   return {
     locks: pick(c.locks, () => (house ? house.locks : all.filter((e) => isLock(h, e)))),
@@ -137,7 +138,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   ];
 
   const silent = quietLocks.length + quietDoors.length, others = urgent.length - (quietLocks.length || quietDoors.length || 1);
-  const more = (n) => (n > 0 ? T("And {n} more to take care of", { n }) : ""), first = urgent[0];
+  const more = (n) => (n > 0 ? T("{n} more to take care of", { n }) : ""), first = urgent[0];
   let tone = "calm", title, under;
   if (first && /^(alarm$|waits:)/.test(first.id)) { tone = "todo"; title = first.title; under = more(urgent.length - 1); }
   else if (wait) { tone = "start"; title = T("Home Assistant is starting"); under = T("The locks and sensors have not all answered yet."); }
@@ -146,10 +147,10 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   else if (mute.length && first.kind === "alarm") { tone = "silent"; title = mute.length > 1 ? T("{n} alarms are not responding", { n: mute.length }) : T("{a} is not responding", { a: first.name }); under = more(urgent.length - mute.length); }
   else if (first) { tone = "todo"; title = first.title; under = more(urgent.length - 1); }
   else {
-    const heard = locks.length + openings.length, own = entry(c.silent), gone = own && !dead(h, own.entity) ? Number(state(h, own.entity)) || 0 : 0;
+    const own = entry(c.silent), gone = own && !dead(h, own.entity) ? Number(state(h, own.entity)) || 0 : 0;
     title = T(locks.length + openings.length ? "Everything is calm" : "Nothing to take care of");
     if (c.hides === "guest") title = T("Nothing to take care of");   // the locks are left out, so nothing is promised about them
-    under = [c.hides === "guest" ? T("Locks are not shown in guest mode") : locks.length + openings.length ? T("According to {n} sensors", { n: heard }) : T("No locks or door sensors"), gone ? T("{n} devices are not responding", { n: gone }) : own && dead(h, own.entity) ? T("{a} is not responding", { a: nameOf(h, own) }) : ""].filter(Boolean).join(". ") + ".";
+    under = [c.hides === "guest" ? T("Locks are not shown in guest mode") : locks.length + openings.length ? allAnswer(h, locks.length + openings.length) : T("No locks or door sensors"), gone ? T("{n} devices are not responding", { n: gone }) : own && dead(h, own.entity) ? T("{a} is not responding", { a: nameOf(h, own) }) : ""].filter(Boolean).join(". ") + ".";
   }
 
   // A lock can be locked in a door that stands open: the bolt is out and nothing is shut. That is never a green tick.

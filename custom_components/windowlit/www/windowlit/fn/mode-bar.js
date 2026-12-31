@@ -13,6 +13,7 @@ import { right } from "./ui/ui.js";
 import { curveRoom } from "./ui/kurva.js";
 import { Adjust, ADJUST_CSS } from "./adjust.js";
 import { frontLock, lockText } from "./outer-doors.js";
+import { backInRow } from "./back.js";
 
 const NAME = { styr: "Control", koll: "Check", utforska: "Explore", planera: "Design" };
 const EXPLORE = ["ga", "time", "photo", "season", "sun"];
@@ -30,6 +31,7 @@ const MODES_CSS = `
   .sglr button{flex:1 1 0;min-width:min-content;display:inline-flex;align-items:center;align-content:flex-start;justify-content:center;flex-wrap:wrap;gap:2px 8px;padding:12px 10px 4px;
     border-radius:var(--sg-r) var(--sg-r) 0 0;border-bottom:3px solid transparent;color:var(--sg-text-2);font-weight:600}
   .sglr button[aria-selected="true"]{color:var(--sg-text);background:var(--sg-kontroll);border-bottom-color:var(--sg-aktiv);font-weight:700}
+  .kort:has(.fnk[aria-expanded="true"]) .sglr button[aria-selected="true"]{background:none;border-bottom-color:transparent}.kort:has(.fnk[aria-expanded="true"]) .sglr .sg-seg-mark{visibility:hidden}   /* the settings are open: one place is marked, the gear */
   .sglr button[hidden]{display:none}
   .sglr .mrk{display:inline-flex;white-space:nowrap;align-items:center;gap:5px;font-size:var(--sg-fs-s);font-weight:600;color:var(--sg-text-2)}
   .sglr .mrk[hidden]{display:none}.mrkn{display:none;font-style:normal}:is(.smal,.sgsida,.sgdator) .mrkn{display:inline}:is(.smal,.sgsida,.sgdator) .mrkt{position:absolute;clip-path:inset(50%)}
@@ -128,7 +130,8 @@ export class StatusRow {
     const building = (this.building = document.createElement("div"));
     building.className = "sgverk"; building.setAttribute("role", "group"); building.setAttribute("aria-label", "Tools in this mode");
     const peak = s.querySelector(".topp");
-    for (const el of [...peak.children]) if (!el.classList.contains("rad")) building.appendChild(el);
+    for (const el of [...peak.children]) if (!el.matches(".rad,.tbk,.tillbaka")) building.appendChild(el);   // the view and Back stay over the picture
+    backInRow(s);
     frame.after(lr, building);
 
     const room = k._chipsEl; room.classList.add("rum");

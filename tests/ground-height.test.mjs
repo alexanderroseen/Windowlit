@@ -220,9 +220,18 @@ test('the light outside lies on the slope and on a deck, also a deck in a hollow
   for (let i = 0; i < P.count; i++) {
     m.localToWorld(v.fromBufferAttribute(P, i)); const y = v.y - data.mark.level, r = rise(v.x, v.z), near = decks.findIndex((d) => Math.abs(v.x - d.x) <= 1 + cell / 2 && Math.abs(v.z - d.z) <= 1 + cell / 2);
     assert.ok(y > r + 0.04, `the light is ${y - r} from the ground at ${v.x}, ${v.z}`);
-    if (near >= 0) { seen[near]++; assert.ok(y > decks[near].y + 0.04, `the light at the edge of ${decks[near].n} is under the boards`); }
+    if (near >= 0) assert.ok(y < r + 0.12, `the sheet is bent up to ${decks[near].n}`);
     else if (lawn.some((q) => far(q, [v.x, v.z]) < 0.4) && decks.every((d) => far([d.x, d.z], [v.x, v.z]) > 4)) { grass++; assert.ok(y < r + 0.08, `the light floats ${y - r} over the grass at ${v.x}, ${v.z}`); }
   }
+  const T = m.userData.top.geometry.attributes.position; m.userData.top.updateMatrixWorld(true);   // the light on a deck lies on its own boards
+  for (let i = 0; i < T.count; i++) { m.userData.top.localToWorld(v.fromBufferAttribute(T, i)); decks.forEach((d, q) => { if (Math.abs(v.x - d.x) < 1.01 && Math.abs(v.z - d.z) < 1.01 && Math.abs(v.y - data.mark.level - d.y - 0.008) < 1e-3) seen[q]++; }); }
   assert.ok(seen[0] > 3 && seen[1] > 3 && grass > 50, `${seen} ${grass}`);
   const K = map._maps.outdoor; assert.equal(deckNear({ ...K, top: null }, 0, 0, 1, 0.6, data), -Infinity); assert.ok(deckMap(data, K, K.y).some((t) => t < 0));
+});
+
+test('sloping ground is one soft surface: corners in the same place lean alike, and walls keep their own', async () => {
+  const { softSlope } = await import(W + 'fn/ground-height.js'), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0.3, 1, 0, 0, 0, 1, 0, 0, 1, -1, 0], 3)); g.computeVertexNormals();
+  const n = g.attributes.normal, at = (i) => [n.getX(i), n.getY(i), n.getZ(i)], wall = at(6); assert.notDeepEqual(at(1), at(4)); softSlope(g);
+  assert.deepEqual(at(1), at(4)); assert.deepEqual(at(2), at(3)); assert.ok(Math.abs(Math.hypot(...at(1)) - 1) < 1e-6); assert.deepEqual(at(6), wall);
 });

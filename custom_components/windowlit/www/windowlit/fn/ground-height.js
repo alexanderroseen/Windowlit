@@ -166,6 +166,15 @@ export function drape(THREE, shape, data, { x = 0, z = 0, max = 2 } = {}) {
   shape.boundingBox = shape.boundingSphere = null; return shape;
 }
 
+/** Sloping ground is one soft surface: each corner on top of it leans as the triangles that meet there do together. With a lean for each triangle a lamp beside it drew their edges on the snow. */
+export function softSlope(geometry) {
+  const p = geometry.attributes.position, n = geometry.attributes.normal; if (!p || !n) return geometry;
+  const sum = new Map(), key = (i) => `${Math.round(p.getX(i) * 1e3)},${Math.round(p.getY(i) * 1e3)},${Math.round(p.getZ(i) * 1e3)}`;
+  for (let i = 0; i < p.count; i++) if (n.getY(i) > 0.5) { const k = key(i), s = sum.get(k); if (s) { s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); } else sum.set(k, [n.getX(i), n.getY(i), n.getZ(i)]); }
+  for (let i = 0; i < p.count; i++) if (n.getY(i) > 0.5) { const [x, y, z] = sum.get(key(i)), l = Math.hypot(x, y, z); n.setXYZ(i, x / l, y / l, z / l); }
+  n.needsUpdate = true; return geometry;
+}
+
 /** A line along the ground: the points with more between them where the ground bends, each [x, z, height above the level]. Closed = back to the start. */
 export function along(data, line, { closed = false, step = 1 } = {}) {
   const on = slopes(data), out = [], n = line.length;

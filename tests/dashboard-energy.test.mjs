@@ -49,3 +49,10 @@ test('a home with only electricity, and one without the Energy dashboard, say no
     const el = k._views.more.power.el; assert.equal(el.querySelector('h1').textContent, 'Electricity'); assert.doesNotMatch(el.textContent, /Gas|Water|Hot water|Solar/); assert.ok(el.querySelector('[role=slider]')); clean();
   }
 });
+
+test('without a meter the page begins with what is used now, and nothing stands empty beside it', async () => {
+  const none = async (m) => { if (m.type === 'energy/get_prefs') return { energy_sources: [], device_consumption: [] }; return callWS(m); };
+  const h = house({ 'sensor.charger': W(3700, 'Car charger') }, { callWS: none, connection: {} }), k = await page(h, {}, '#more'); await wait(); [...k.shadowRoot.querySelectorAll('.r')].find((x) => /Electricity/.test(x.textContent)).click(); await wait();
+  const el = k._views.more.power.el, s = el.textContent, charger = s.indexOf('Car charger'), meter = s.indexOf('No electricity meter found'); assert.ok(charger > 0 && meter > charger, s.slice(0, 400)); assert.equal(s.split('Uses the most right now').length, 2);
+  for (const c of el.querySelectorAll('.card')) assert.ok(c.textContent.trim(), 'an empty card');
+});

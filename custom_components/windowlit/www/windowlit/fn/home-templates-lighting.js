@@ -144,7 +144,7 @@ export const drawings = () => ({
     const C = [[-0.075, -0.02, 0.06], [0, 0.025, 0.085], [0.075, -0.015, 0.065]], line = N(28, (k) => 2 * PI * k / 28).map((v) => {
       const x = cos(v), y = sin(v), r = C.reduce((m, [p, q, e]) => { const s = p * x + q * y, t = s * s - (p * p + q * q - e * e); return t >= 0 ? max(m, s + sqrt(t)) : m; }, 0), l = y < 0 ? min(r, 0.075 / -y) : r; return [l * x, l * y];
     });
-    for (const [u, y] of [[0.226, 0.6], [0.774, 0.23]]) { const cloud = (c, w1, w2, q) => f.loft(c, [w1, w2].map((w) => line.map(([p, r]) => [b * u + p * q * b / 0.62, w * d, h * y + r * q * h / 0.325]))); cloud("l", 0, 0.3, 0.98); cloud("a", 0.3, 0.75, 1); cloud("b", 0.75, 1, 0.8); }
+    for (const [u, y] of [[0.226, 0.6], [0.774, 0.23]]) { const cloud = (c, w1, w2, q) => f.loft(c, [w1, w2].map((w) => line.map(([p, r]) => [b * u + p * q * b / 0.62, w * d, h * y + r * q * h / 0.325]))); cloud("l", 0, 0.45, 0.98); cloud("a", 0.3, 0.75, 1); cloud("b", 0.75, 1, 0.8); }
   }),
   /* Ceiling fitting with a round cup, a short rail and two spotlights. */
   twinSpotRail: model((f, b, d, h, roof) => {

@@ -1,5 +1,6 @@
 // What the home measures: each room between its walls, each building over its outer walls, and outdoors the decks, the sides of the plot and the way from a building to its boundary. The only place that works it out; the measures in 3D and the drawing to save both ask here.
 // A room in the drawing goes to the middle of its walls, or to where two open rooms meet. Here its sides are moved to the face of the wall, so the numbers are those of a tape measure. Metres; nothing is saved.
+import { floorArea, partsOf, ringOf } from "./floor-holes.js";
 import { number } from "../overview.js";
 import { inMiles } from "./home-units.js";
 import { groundAt, within } from "./ground-height.js";
@@ -8,7 +9,7 @@ import { groundStorey } from "./storey-name.js";
 const WALL = /^(vagg|wall)/, SPOTS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92], INWARD = 0.4, PAST = 0.15, OUTWARD = 0.7;
 const middle = (l) => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1]; };
 export const ringArea = (P) => Math.abs(P.reduce((s, [a, b], i) => { const [c, d] = P[(i + 1) % P.length]; return s + a * d - c * b; }, 0)) / 2;
-export const outlineOf = (r) => { const b = r.box, P = r.poly && r.poly.length > 2 ? r.poly : [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; return P.filter(([x, z], i) => { const [c, d] = P[(i + 1) % P.length]; return Math.hypot(c - x, d - z) > 0.02; }); };
+export const outlineOf = (r) => { const b = r.box, P = r.whole || r.poly && r.poly.length > 2 ? r.whole || r.poly : [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; return P.filter(([x, z], i) => { const [c, d] = P[(i + 1) % P.length]; return Math.hypot(c - x, d - z) > 0.02; }); };
 
 /** Every wall between y0 and y1 seen from above, as the lines of its sides: [x, z, x, z]. */
 export function wallLines(d, y0, y1) {
@@ -134,7 +135,8 @@ export function dimensionsOf(data, storey) {
   for (const r of here) { const id = r.body || ""; if (!groups.has(id)) groups.set(id, []); groups.get(id).push(r); }
   for (const [id, list] of groups) {
     const rings = list.map(outlineOf), way = wayOf(rings), x = [Math.cos(way), Math.sin(way)], z = [-Math.sin(way), Math.cos(way)];
-    list.forEach((r, i) => { const ring = clearOutline(rings[i], lines), [a, b] = extent(ring, x), [c, e] = extent(ring, z); rooms.push({ id: r.id, name: r.nameLabel || r.id, y: r.y || 0, body: id, ring, area: ringArea(ring), w: b - a, d: e - c, box: [a, c, b, e], x, z }); });
+    list.forEach((r, i) => { const ring = clearOutline(rings[i], lines), [a, b] = extent(ring, x), [c, e] = extent(ring, z); const floor = r.holes && { storey: 1, p: ring, holes: r.holes.map((p) => ({ p })) };   // a hole in the floor (floor-holes.js) takes from the area, not from the walls
+      rooms.push({ id: r.id, name: r.nameLabel || r.id, y: r.y || 0, body: id, ring, ...(floor ? { floor: ringOf(floor), loops: partsOf(floor).flatMap((q) => [q.p, ...q.holes]) } : {}), area: floor ? floorArea(floor) : ringArea(ring), w: b - a, d: e - c, box: [a, c, b, e], x, z }); });
     const [a, b] = extent(rings.flat(), x), [c, e] = extent(rings.flat(), z), out = { [-1]: {}, 1: {} };
     for (const [n, at, k] of [[x, a, -1], [x, b, 1], [z, c, -1], [z, e, 1]]) {   // the outer face: the rooms that lie at this side of the building tell it, the longest of them first
       const v = [n[0] * k, n[1] * k], sides = rings.flatMap((P) => P.map((p, i) => [p, P[(i + 1) % P.length]])).filter((s) => s.every((p) => Math.abs(p[0] * n[0] + p[1] * n[1] - at) < 0.05)).sort((s, t) => Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) - Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]));

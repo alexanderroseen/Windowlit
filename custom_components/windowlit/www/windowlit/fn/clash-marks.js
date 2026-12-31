@@ -7,6 +7,7 @@
 import { roomToMove } from "./room-to-move.js";
 import { advice, byDoor } from "./drawer-clearance.js";
 import { say } from "./lang.js";
+import { arcOf, openingAt } from "./wall-arc.js";
 
 export const CLASHES = new Set(["swing", "passage"]);
 /** In metres: a passage under TIGHT is probably a mistake, a wider one may be meant. The mark is SIZE pixels wide, and a finger may miss it by a little. */
@@ -18,7 +19,7 @@ export function source(itemsOf, types) {
   return {
     items: of, hits: (p) => byDoor(roomToMove({ ...p, furniture: of(p) }, types)),
     free(p, o) {
-      const w = p.wallList.find((x) => x.id === o.wall), L = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, at = [0, 1].map((k) => w.a[k] + (w.b[k] - w.a[k]) * o.pos / L);
+      const w = p.wallList.find((x) => x.id === o.wall), L = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, at = arcOf(w) ? openingAt(w, o).p : [0, 1].map((k) => w.a[k] + (w.b[k] - w.a[k]) * o.pos / L);
       const near = of(p).filter((f) => isItem(f) && hypot(f.x - at[0], f.z - at[1]) < 2 * o.width + hypot(f.m[0], f.m[1]) / 200); return !roomToMove({ ...p, room: [], openings: [o], furniture: near }, types).length;
     },
   };
@@ -27,7 +28,7 @@ export function source(itemsOf, types) {
 /** The door and its wall, or the room, as they were when the row was counted. */
 function seenIn(plan, h) {
   if (h.kind === "passage") { const r = plan.room.find((x) => x.id === h.room.id); return r ? JSON.stringify(r.p) : ""; }
-  const o = plan.openings.find((x) => x.id === h.door.id), w = o && plan.wallList.find((x) => x.id === o.wall); return w ? JSON.stringify([o.pos, o.width, o.out, o.handle || "", w.a, w.b]) : "";
+  const o = plan.openings.find((x) => x.id === h.door.id), w = o && plan.wallList.find((x) => x.id === o.wall); return w ? JSON.stringify([o.pos, o.width, o.out, o.handle || "", w.a, w.b, ...(w.arc ? [w.arc] : [])]) : "";
 }
 /** The mark belongs to the drawing as it is: false while the door or the room is being moved, until it is counted again. */
 export const holds = (row, plan) => !!row.seen && row.seen === seenIn(plan, row.hit);

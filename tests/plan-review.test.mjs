@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL("http://localhost/"); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+// The work of a review is counted, not timed: every sum with these four, wherever it is made. The modules take them when they are read, so they are changed before that.
+let sums = 0; for (const k of ["abs", "hypot", "min", "max"]) { const f = Math[k]; Math[k] = (...a) => { sums++; return f(...a); }; }
 const W = "../custom_components/windowlit/www/windowlit/", F = W + "fn/", { review, mend } = await import(F + "plan-review.js"), { splitWall, closedTo } = await import(F + "wall-split.js"), { lengthOf, nearest, openingAt, pointAt } = await import(F + "round-wall.js");
 const { asNow, ready } = await import(F + "old-words.js"), { planForm, planToStorage } = await import(F + "planbuild-format.js"), { normPlan } = await import(F + "planbuild.js"), { demoSource, houseOutOfPlan } = await import(W + "datasource/demo.js");
 
@@ -157,12 +159,14 @@ test("a wall is cut before and after a door and never through it, straight or ro
   assert.deepEqual(closedTo(wall("v", [0, 0], [10, 0]), [door("a", "v", 2), door("b", "v", 2.92), door("c", "v", 6)]).map((x) => x.openings), [["a", "b"], ["c"]]);
 });
 
-test("200 walls are looked through in less than 100 ms", () => {
+test("200 walls are looked through without more work than is needed", () => {
   const N = 9, walls = [], rooms = []; for (let i = 0; i <= N; i++) for (let j = 0; j < N; j++) { walls.push(wall(`h${i}_${j}`, [j * 3, i * 3], [j * 3 + 3, i * 3]), wall(`v${i}_${j}`, [i * 3, j * 3], [i * 3, j * 3 + 3])); if (i < N) rooms.push(room(`r${i}_${j}`, `Room ${i} ${j}`, box(j * 3, i * 3, 3, 3))); }
   walls.push(...Array.from({ length: 200 - walls.length }, (_, i) => wall("x" + i, [40 + i, 0], [40 + i, 4]))); const p = house({ wallList: walls, room: rooms, openings: walls.slice(0, 150).map((w, i) => door("o" + i, w.id, 1.5)) }); assert.deepEqual([p.wallList.length, p.room.length, p.openings.length], [200, 81, 150]);
   // Every wall 6 cm too short: as bad as it gets.
-  const bad = { ...p, wallList: p.wallList.map((w, i) => (i % 2 ? { ...w, b: [w.b[0] - (w.b[0] > w.a[0] ? 0.06 : 0), w.b[1] - (w.b[1] > w.a[1] ? 0.06 : 0)] } : w)) }; review(p); const best = (q) => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); review(q); return performance.now() - t; }));
-  none(p); const right = best(p), wrong = best(bad); assert.ok(right < 100, `${right} ms`); assert.ok(wrong < 100, `${wrong} ms`); console.log(`# 200 walls: ${right.toFixed(1)} ms, with ${review(bad).length} faults ${wrong.toFixed(1)} ms`);
+  const bad = { ...p, wallList: p.wallList.map((w, i) => (i % 2 ? { ...w, b: [w.b[0] - (w.b[0] > w.a[0] ? 0.06 : 0), w.b[1] - (w.b[1] > w.a[1] ? 0.06 : 0)] } : w)) };
+  // A place that is compared is read: q[0], q[1]. Reads and sums are the work, and are the same on a computer that is busy with something else.
+  let reads = 0; const seen = (q) => new Proxy(q, { get(o, k) { if (k === "0" || k === "1") reads++; return Reflect.get(o, k); } }), work = (q) => { const own = { ...q, wallList: q.wallList.map((w) => ({ ...w, a: seen(w.a), b: seen(w.b) })) }; reads = sums = 0; const n = review(own).length; return { n, work: reads + sums }; };
+  none(p); const right = work(p), wrong = work(bad); console.log(`# 200 walls: ${right.work} steps, with ${wrong.n} faults ${wrong.work} steps`); assert.ok(right.work > 0 && right.work < 200000, `${right.work} steps`); assert.ok(wrong.n > 50 && wrong.work < 600000, `${wrong.work} steps`);
 });
 
 test("a row is put right with the same answer as every other change: the new drawing, what goes along, or why not", () => {

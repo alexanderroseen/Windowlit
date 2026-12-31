@@ -6,21 +6,22 @@
 
 import { esc } from "../overview.js";
 import { say } from "./lang.js";
+import { kindNow, kindsNow } from "./saved-parts.js";
 import { alternating } from "./edit.js";
 import { axes } from "./wall-surfaces.js";
 import { cornerCells } from "./lamp-bend.js";
 
 export const READ_KEY = "sg_las";
-const ID_RE = /^(lamp|ent|zb|vaxt|nat|fm):[\w.:#-]{1,190}$/;
+const ID_RE = /^(lamp|ent|zb|plantItem|network|fm):[\w.:#-]{1,190}$/;
 export function validRead(id, x) {
-  if (!ID_RE.test(id)) return "unknown variety or incorrect id";
+  if (!ID_RE.test(kindNow(id))) return "unknown variety or incorrect id";
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
   if (x.nameLabel !== undefined && (typeof x.nameLabel !== "string" || x.nameLabel.length > 80)) return "the name is not a string (max 80 characters)";
   if (x.t !== undefined && !Number.isFinite(x.t)) return "the time is not a number";
   return true;
 }
 
-const clear = (v) => { const out = {}; if (v && typeof v === "object" && !Array.isArray(v)) for (const [n, x] of Object.entries(v)) if (validRead(n, x) === true) out[n] = { ...(x.nameLabel !== undefined ? { nameLabel: x.nameLabel } : {}), ...(x.t !== undefined ? { t: x.t } : {}) }; return out; };
+const clear = (v) => { const out = {}; if (v && typeof v === "object" && !Array.isArray(v)) for (const [n, x] of Object.entries(kindsNow(v))) if (validRead(n, x) === true) out[n] = { ...(x.nameLabel !== undefined ? { nameLabel: x.nameLabel } : {}), ...(x.t !== undefined ? { t: x.t } : {}) }; return out; };
 const SELECTED = { lamp: "_lampSelected", ent: "_entSelected", zb: "_zbSelected", plantItem: "_plantSelected" };
 const INTERLOCK = { _lampStep: "lamp", _lampAssignMode: "lamp", _lampAssignHeight: "lamp", _lampReset: "lamp", _lampTurn: "lamp", _lampModCurrent: "lamp", _entStep: "ent", _entAssignMode: "ent", _entAssignHeight: "ent", _entReset: "ent", _entTurn: "ent", _entConnect: "ent", _zbStep: "zb", _plantStep: "plantItem" };
 /* What may be in the same place: a seat under a table, and what lies on the floor or hangs like cloth. The Swedish words are for things that a house was imported with, whose

@@ -1,19 +1,30 @@
 /* Catalogue drawings: kitchen. */
-import { N, curve, model, cabinet, disc, bar, ell, ref } from "./home-templates-base.js";
+import { N, few, curve, model, cabinet, disc, bar, ell, ref } from "./home-templates-base.js";
+import { BOWLS, insetSinks, whole } from "./worktop-sinks.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
 function island(f, b, d, h, sunk) {
-  const t = min(0.06, h * 0.07), p = min(0.18, h * 0.2), H = h - 0.007, y0 = H - t, i = 0.055, e = 0.07, w1 = e, w2 = d - e, B = y0 - p, k = b - 2 * i; f.box("a", i + 0.12, b - i - 0.12, w1 + 0.12, w2 - 0.12, 0, p); f.box("b", i + 0.02, b - i - 0.02, w1 + 0.004, w2 - 0.004, p, y0 - 0.004); for (const u of [i, b - i - 0.02]) f.box("a", u, u + 0.02, w1, w2, p, y0);
+  const t = min(0.06, h * 0.07), p = min(0.18, h * 0.2), H = h - 0.007, y0 = H - t, i = 0.055, e = 0.07, w1 = e, w2 = d - e, B = y0 - p, k = b - 2 * i; f.box("a", i + 0.12, b - i - 0.12, w1 + 0.12, w2 - 0.12, 0, p); const sw = sunk ? min(0.56, b * 0.3) : 0, sd = min(0.42, d * 0.5), s2 = b - 0.16, s1 = s2 - sw, wa = (d - sd) / 2, wb = d - wa, yb = max(p + 0.02, H - 0.16);   // yb: the bottom of the bowl
+  if (sunk) { f.box("b", i + 0.02, b - i - 0.02, w1 + 0.004, w2 - 0.004, p, yb - 0.002); for (const [p1, p2, q1, q2] of [[i + 0.02, s1, w1 + 0.004, w2 - 0.004], [s2, b - i - 0.02, w1 + 0.004, w2 - 0.004], [s1, s2, w1 + 0.004, wa], [s1, s2, wb, w2 - 0.004]]) f.box("b", p1, p2, q1, q2, yb - 0.002, y0 - 0.004); } else f.box("b", i + 0.02, b - i - 0.02, w1 + 0.004, w2 - 0.004, p, y0 - 0.004);
+  for (const u of [i, b - i - 0.02]) f.box("a", u, u + 0.02, w1, w2, p, y0);
   const l = k - 0.05, n = max(1, round(l / 0.8)), s = l / n, u0 = i + 0.025; for (const c of N(n, (c) => c)) { let y = p; for (const q of [0.4, 0.36, 0.24]) { const g = B * q, u = u0 + (c + 0.5) * s, a = min(0.34, s * 0.45), z = y + g - min(0.07, g * 0.36); f.box("a", u0 + c * s + 0.0055, u0 + (c + 1) * s - 0.0055, w1, w1 + 0.004, y + 0.0055, y + g - 0.0055); f.box("metal", u - a / 2, u + a / 2, w1 - 0.03, w1 - 0.018, z - 0.006, z + 0.006); for (const x of [-1, 1]) f.box("metal", u + x * (a / 2 - 0.02) - 0.006, u + x * (a / 2 - 0.02) + 0.006, w1 - 0.018, w1, z - 0.006, z + 0.006); y += g; } }
   const m = max(1, round(l / 0.6)), q = l / m; for (const c of N(m, (c) => c)) { const u = u0 + (c + 0.5) * q + (c % 2 ? -1 : 1) * (q / 2 - 0.05), y = p + B * 0.78; f.box("a", u0 + c * q + 0.0055, u0 + (c + 1) * q - 0.0055, w2 - 0.004, w2, p + 0.0055, y0 - 0.0055); f.box("metal", u - 0.006, u + 0.006, w2 + 0.018, w2 + 0.03, y - 0.09, y + 0.09); for (const x of [-0.07, 0.07]) f.box("metal", u - 0.006, u + 0.006, w2, w2 + 0.018, y + x - 0.006, y + x + 0.006); }
-  const sw = sunk ? min(0.56, b * 0.3) : 0, sd = min(0.42, d * 0.5), s2 = b - 0.16, s1 = s2 - sw, wa = (d - sd) / 2, wb = d - wa;
-  if (sunk) { f.box("b", 0, s1, 0, d, y0, H); f.box("b", s2, b, 0, d, y0, H); f.box("b", s1, s2, 0, wa, y0, H); f.box("b", s1, s2, wb, d, y0, H); const R = (g, y) => [[s1 + g, wa + g, y], [s2 - g, wa + g, y], [s2 - g, wb - g, y], [s1 + g, wb - g, y]], T = R(-0.015, H + 0.003), Q = R(0.03, y0); f.sheet("metal", [...N(4, (c) => [T[c], T[(c + 1) % 4], Q[(c + 1) % 4], Q[c]]), Q]); const u = (s1 + s2) / 2, w = wb + 0.05; f.pipe("metal", curve([[u, w, H], [u, w, H + 0.27], [u, w - 0.08, H + 0.33], [u, w - 0.18, H + 0.31], [u, w - 0.22, H + 0.25]], 2), 0.011, 6); } else f.box("b", 0, b, 0, d, y0, H);
+  if (sunk) { f.box("b", 0, s1, 0, d, y0, H); f.box("b", s2, b, 0, d, y0, H); f.box("b", s1, s2, 0, wa, y0, H); f.box("b", s1, s2, wb, d, y0, H); const R = (g, y) => [[s1 + g, wa + g, y], [s2 - g, wa + g, y], [s2 - g, wb - g, y], [s1 + g, wb - g, y]], T = R(-0.015, H + 0.003), Q = R(0.03, yb); f.sheet("metal", [...N(4, (c) => [T[c], T[(c + 1) % 4], Q[(c + 1) % 4], Q[c]]), Q]); f.rings("b", [[(s1 + s2) / 2, d / 2, 0.045, 0.045, yb], [(s1 + s2) / 2, d / 2, 0.045, 0.045, yb + 0.004]], 20); const u = (s1 + s2) / 2, w = wb + 0.05; f.pipe("metal", curve([[u, w, H], [u, w, H + 0.27], [u, w - 0.08, H + 0.33], [u, w - 0.18, H + 0.31], [u, w - 0.22, H + 0.25]], 3), 0.011, 12); } else f.box("b", 0, b, 0, d, y0, H);
   const room = sunk ? s1 : b, hu = room / 2, gw = min(0.8, room - 0.2) / 2, gd = min(0.52, d - 0.24) / 2, z = min(gw / 0.4, gd / 0.26), r = 0.012, c = d / 2; f.box("b", hu - gw + r, hu + gw - r, c - gd + r, c + gd - r, H, H + 0.005); for (const x of [-1, 1]) { f.box("metal", hu - gw, hu + gw, c + x * (gd - r / 2) - r / 2, c + x * (gd - r / 2) + r / 2, H, h); f.box("metal", hu + x * (gw - r / 2) - r / 2, hu + x * (gw - r / 2) + r / 2, c - gd + r, c + gd - r, H, h); }
   for (const [u, w, q] of [[-0.245, 0.115, 0.08], [-0.24, -0.125, 0.095], [0, -0.005, 0.135], [0.245, 0.115, 0.08], [0.24, -0.125, 0.095]]) f.sheet("metal", N(16, (j) => { const V = (g, o) => [hu + u * z + g * z * cos(PI * o / 8), c + w * z + g * z * sin(PI * o / 8), H + 0.0065]; return [V(q, j), V(q, j + 1), V(q - 0.006, j + 1), V(q - 0.006, j)]; }), [0]);
 }
 const KITCHEN = (h) => ({ p: min(0.1, h * 0.12), t: min(0.04, h * 0.06), e: 0.03 });
 const kitchenBody = (f, b, d, h) => { const { p, t, e } = KITCHEN(h); f.box("a", 0, b, e + 0.018, d, p, h - t); f.box("plinth", 0.004, b - 0.004, e + 0.06, d, 0, p); f.box("b", 0, b, 0, d, h - t, h); return { p, t, e, y: h - t }; };
+
+/** kit.js lets the sinks down into their worktops when the kitchen is fetched. */
+export const sinks = { insetSinks, whole };
+const LIP = 0.015;   // how far the rim is folded down into the bowl
+/* A bowl in a worktop: its sides lean in a little, and it is closed all round, so that nothing of the cabinet is seen in it. */
+const bowl = (f, [u1, u2, w1, w2], y, deep) => {
+  const i = 0.02, T = [[u1, w1, y], [u2, w1, y], [u2, w2, y], [u1, w2, y]], B = [[u1 + i, w1 + i, -deep], [u2 - i, w1 + i, -deep], [u2 - i, w2 - i, -deep], [u1 + i, w2 - i, -deep]];
+  f.sheet("bowl", [...N(4, (k) => [T[k], T[(k + 1) % 4], B[(k + 1) % 4], B[k]]), B]);
+};
 
 export const drawings = () => ({
   handlelessCabinet: cabinet(false),
@@ -22,10 +33,10 @@ export const drawings = () => ({
     for (const u of [b * 0.2, b * 0.8]) f.knob("metal", u, h - 0.032, 0.018); f.part("down", () => f.pull("metal", b / 2, h - 0.11, b * 0.82, true));
   }),
   builtInMicrowave: model((f, b, d, h) => { f.box("a", 0, b, 0, d, 0, h); f.part("left", () => f.box("b", 0.03, b * 0.72, -0.004, 0, 0.03, h - 0.03)); f.box("screen", b * 0.77, b - 0.03, -0.004, 0, h - 0.09, h - 0.04); f.part("left", () => f.pull("metal", b * 0.745, h / 2, h * 0.7, false, 0.018)); f.knob("metal", b * 0.87, h * 0.25, 0.02); }),
-  photoFridge: model((f, b, d, h) => {
+  photoFridge: model((f, b, d, h, _roof, _letter, _sunk, v) => {   // v: the notes on a fridge beside another one hang differently
     const w = 0.048, t = min(0.04, (d - w) / 2), y0 = h * 0.44; f.box("a", 0, b, w + t, d, 0, h); f.box("a", 0, b, w, w + t, 0, y0);   // the upper door is a part of its own; the handle is part of the depth
     const keys = ["light", "p1", "p2", "p3", "light", "p4"], n = max(1, Math.floor((b - 0.2) / 0.105));
-    f.part("left", () => { f.box("a", 0, b, w, w + t, y0, h); bar(f, "b", b - 0.05, h * 0.68, h * 0.42, w, true); for (const k of N(4 * n, (k) => k)) { const u = 0.07 + 0.105 * (k % n) + 0.012 * (k % 3), y = h * 0.58 + 0.145 * ((k / n) | 0) + 0.02 * ((k * 5) % 3), wide = k % 3 === 1; f.box(keys[(k * 5 + 1) % 6], u, u + (wide ? 0.09 : 0.07), w - 0.003, w, y, y + (wide ? 0.07 : 0.1)); } });
+    f.part("left", () => { f.box("a", 0, b, w, w + t, y0, h); bar(f, "b", b - 0.05, h * 0.68, h * 0.42, w, true); for (const k of N(4 * n, (k) => k).filter((k) => !v || (k * 7 + v * 5) % 6)) { const row = (k / n) | 0, u = 0.07 + 0.105 * (k % n) + 0.012 * ((k + v) % 3), y = h * 0.58 + 0.145 * row + 0.02 * ((k * 5 + v * 2) % 3), wide = (k + v * 2) % 3 === 1; f.box(keys[(k * 5 + 1 + v * (1 + row)) % 6], u, u + (wide ? 0.09 : 0.07), w - 0.003, w, y, y + (wide ? 0.07 : 0.1)); } });
   }),
   chimneyHood: model((f, b, d, h) => {
     const p = min(0.187, b / 3), q = min(0.115, d / 3), t = min(0.055, h * 0.2); f.box("a", 0, b, 0, d, 0.004, t); f.box("a", b / 2 - p, b / 2 + p, d / 2 - q, d / 2 + q, t, h); f.box("b", 0.14, b - 0.14, 0.07, d - 0.07, 0, 0.004);
@@ -56,28 +67,29 @@ export const drawings = () => ({
     for (const k of N(9, (k) => k)) { const u = t + (b - 2 * t) * (k + 1) / 10; f.pipe("a", [[u, d * 0.27, 0.02], [u, d * 0.27, h * 0.2], [u, d * 0.75, h * 0.2], [u, d * 0.75, 0.02]], 0.003, 3); }
   }),
   /* Tall cabinet with a white side by side fridge and freezer, long handles and magnets on one door. */
-  twinDoorFridge: model((f, b, d, h) => {
+  twinDoorFridge: model((f, b, d, h, _roof, _letter, _sunk, v) => {
     const w = 0.055, m = b / 2, t = min(0.04, (d - w) / 2), y1 = h * 0.033, y2 = h * 0.945; f.box("a", 0, b, w + t, d, 0, h); f.box("a", 0, m, w, w + t, 0, h); f.box("a", m, b, w, w + t, 0, y1); f.box("a", m, b, w, w + t, y2, h);
     f.box("gap", m - 0.002, m + 0.002, w - 0.002, w, y1, h); f.box("gap", 0, b, w - 0.003, w, y2, h * 0.948); const handle = (s) => f.pipe("b", curve([[m + s * 0.05, w, h * 0.5], [m + s * 0.05, 0.008, h * 0.52], [m + s * 0.05, 0.008, h * 0.62], [m + s * 0.05, w, h * 0.64]], 2), 0.008, 6);
-    handle(-1); const c = ["m1", "m2", "m3", "m4"]; f.part("right", () => { f.box("a", m, b, w, w + t, y1, y2); handle(1); for (const i of N(5, (i) => i)) for (const j of N(9, (j) => j)) { const u = m + m * (0.17 + 0.155 * i), y = h * (0.25 + 0.068 * j + 0.02 * (i % 3)); f.box(c[(i * 2 + j * 3) % 4], u, u + 0.06, w - 0.002, w, y, y + 0.05); } });
+    handle(-1); const c = ["m1", "m2", "m3", "m4"]; f.part("right", () => { f.box("a", m, b, w, w + t, y1, y2); handle(1); for (const i of N(5, (i) => i)) for (const j of N(9, (j) => j)) if (!v || (i * 3 + j + v) % 4) { const u = m + m * (0.17 + 0.155 * i), y = h * (0.25 + 0.068 * j + 0.02 * ((i + v) % 3)); f.box(c[(i * 2 + j * 3 + v * (1 + i)) % 4], u, u + 0.06, w - 0.002, w, y, y + 0.05); } });
   }),
   /* Kitchen island: drawers on the front, cupboards on the back, an overhanging worktop and a hob. */
   islandHob: model((f, b, d, h) => island(f, b, d, h, false)),
   /* The same island with a sunk sink at the right end. The height includes the tap. */
   islandHobSink: model((f, b, d, h) => island(f, b, d, h - 0.332, true)),
   /* Sink for a worktop: a thin rim, a bowl and a half bowl, draining grooves and a tap at the back. */
-  insetSink: model((f, b, d, h) => {
-    const l = 0.014, w1 = d * 0.09, w2 = d * 0.81, x1 = b - 0.03, x2 = x1 - b * 0.42, x3 = x2 - 0.03, x4 = x3 - b * 0.18; f.box("a", 0, b, 0, d, 0, 0.003); f.box("bowl", x4, x1, w1, w2, 0.003, 0.007); for (const [p, q] of [[x1, b], [x3, x2], [x4 - 0.03, x4]]) f.box("a", p, q, w1, w2, 0.003, l); f.box("a", x4 - 0.03, b, 0, w1, 0.003, l); f.box("a", x4 - 0.03, b, w2, d, 0.003, l);
-    const n = max(3, round((x4 - 0.03) / 0.05)), s = (x4 - 0.03) / n; for (const k of N(n, (k) => (k + 0.5) * s)) f.box("a", k - 0.009, k + 0.009, d * 0.07, d * 0.93, 0.003, l * 0.7); for (const u of [(x1 + x2) / 2, (x3 + x4) / 2]) f.rings("b", [[u, d * 0.45, 0.035, 0.035, 0.007], [u, d * 0.45, 0.035, 0.035, 0.011]], 16);
-    const u = (x2 + x3) / 2, H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.pipe("b", curve([[u, w, l], [u, w, l + H * 0.8], [u, w - r * 0.35, l + H], [u, w - r * 0.8, l + H * 0.94], [u, w - r, l + H * 0.76]], 2), 0.011, 6); f.box("b", u + 0.015, u + 0.085, w - 0.009, w + 0.009, l + 0.02, l + 0.038);
+  insetSink: model((f, b, d, h, _roof, _letter, sunk) => {
+    const l = 0.014, [[x2, x1, w1, w2], [x4, x3]] = BOWLS.insetSink(b, d), e = x4 - 0.03, y = sunk ? -LIP : 0.003, g = sunk ? -sunk : 0.007; f.box("a", 0, sunk ? e : b, 0, d, 0, 0.003); if (sunk) for (const q of BOWLS.insetSink(b, d)) bowl(f, q, -LIP, sunk); else f.box("bowl", x4, x1, w1, w2, 0.003, 0.007);
+    for (const [p, q] of [[x1, b], [x3, x2], [e, x4]]) f.box("a", p, q, w1, w2, y, l); f.box("a", e, b, 0, w1, y, l); f.box("a", e, b, w2, d, y, l);
+    const n = max(3, round((x4 - 0.03) / 0.05)), s = (x4 - 0.03) / n; for (const k of N(n, (k) => (k + 0.5) * s)) f.box("a", k - 0.009, k + 0.009, d * 0.07, d * 0.93, 0.003, l * 0.7); for (const u of [(x1 + x2) / 2, (x3 + x4) / 2]) f.rings("b", [[u, d * 0.45, 0.035, 0.035, g], [u, d * 0.45, 0.035, 0.035, g + 0.004]], 20);
+    const u = (x2 + x3) / 2, H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.pipe("b", curve([[u, w, l], [u, w, l + H * 0.8], [u, w - r * 0.35, l + H], [u, w - r * 0.8, l + H * 0.94], [u, w - r, l + H * 0.76]], 4), 0.011, 12); f.box("b", u + 0.015, u + 0.085, w - 0.009, w + 0.009, l + 0.02, l + 0.038);
   }),
   /* Sink for a worktop with two bowls of the same size, a wide ledge at the back and the tap in the middle of it. */
-  doubleInsetSink: model((f, b, d, h) => {
-    const l = 0.014, g = min(0.035, b * 0.05), m = b / 2, w1 = min(0.04, d * 0.09), w2 = d - min(0.085, d * 0.18), c = (w1 + w2) / 2; f.box("a", 0, b, 0, d, 0, 0.003);
-    for (const [p, q] of [[0, g], [m - g / 2, m + g / 2], [b - g, b]]) f.box("a", p, q, w1, w2, 0.003, l); f.box("a", 0, b, 0, w1, 0.003, l); f.box("a", 0, b, w2, d, 0.003, l);
-    for (const [p, q] of [[g, m - g / 2], [m + g / 2, b - g]]) { f.box("bowl", p, q, w1, w2, 0.003, 0.007); f.rings("b", [[(p + q) / 2, c, 0.045, 0.045, 0.007], [(p + q) / 2, c, 0.045, 0.045, 0.011]], 16); }
-    const H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.rings("b", [[m, w, 0.024, 0.024, l], [m, w, 0.024, 0.024, l + 0.03]], 12);
-    f.pipe("b", curve([[m, w, l], [m, w, l + H * 0.8], [m, w - r * 0.35, l + H], [m, w - r * 0.8, l + H * 0.94], [m, w - r, l + H * 0.76]], 2), 0.011, 6); f.box("b", m + 0.015, m + 0.085, w - 0.009, w + 0.009, l + 0.035, l + 0.053);
+  doubleInsetSink: model((f, b, d, h, _roof, _letter, sunk) => {
+    const l = 0.014, two = BOWLS.doubleInsetSink(b, d), g = two[0][0], m = b / 2, [, , w1, w2] = two[0], c = (w1 + w2) / 2, y = sunk ? -LIP : 0.003, low = sunk ? -sunk : 0.007; if (!sunk) f.box("a", 0, b, 0, d, 0, 0.003);
+    for (const [p, q] of [[0, g], [m - g / 2, m + g / 2], [b - g, b]]) f.box("a", p, q, w1, w2, y, l); f.box("a", 0, b, 0, w1, y, l); f.box("a", 0, b, w2, d, y, l);
+    for (const q of two) { const u = (q[0] + q[1]) / 2; if (sunk) bowl(f, q, -LIP, sunk); else f.box("bowl", q[0], q[1], w1, w2, 0.003, 0.007); f.rings("b", [[u, c, 0.045, 0.045, low], [u, c, 0.045, 0.045, low + 0.004]], 20); }
+    const H = h - l - 0.011, w = d - 0.045, r = d * 0.42; f.rings("b", [[m, w, 0.024, 0.024, l], [m, w, 0.024, 0.024, l + 0.03]], 20);
+    f.pipe("b", curve([[m, w, l], [m, w, l + H * 0.8], [m, w - r * 0.35, l + H], [m, w - r * 0.8, l + H * 0.94], [m, w - r, l + H * 0.76]], 4), 0.011, 12); f.box("b", m + 0.015, m + 0.085, w - 0.009, w + 0.009, l + 0.035, l + 0.053);
   }),
   doorBaseCabinet: model((f, b, d, h) => {
     const { p, e, y } = kitchenBody(f, b, d, h), n = max(1, round(b / 0.5)), s = b / n;
@@ -113,7 +125,7 @@ export const drawings = () => ({
   wineFridge: model((f, b, d, h) => {
     const w = 0.065, t = 0.028, s = min(0.035, b * 0.07), q = 0.055, y0 = min(0.1, h * 0.13), y1 = h - q, m = y0 + (y1 - y0) * 0.6, i = b - 2 * s, g = 0.03;
     f.box("a", 0, b, w, d, 0, y0); f.box("a", 0, b, w, d, y1, h); for (const u of [0, b - s]) f.box("a", u, u + s, w, d, y0, y1); f.box("dark", s, b - s, d - 0.03, d, y0, y1); f.box("dark", s, b - s, w + 0.02, d - 0.03, m - g / 2, m + g / 2); f.box("led", b / 2 - 0.03, b / 2 + 0.03, w + 0.018, w + 0.02, m - 0.007, m + 0.007);
-    for (const [low, high, k] of [[y0, m - g / 2, 1], [m + g / 2, y1, 0]]) { const n = max(1, round((high - low) / 0.11)), z = (high - low) / n, c = max(2, Math.floor(i / 0.095)); for (const j of N(n, (j) => j)) { const y = low + j * z + 0.012; f.box("b", s, b - s, w + 0.02, w + 0.038, y - 0.012, y + 0.012); f.box("b", s, b - s, w + 0.038, d - 0.03, y - 0.004, y + 0.004); if ((j + k) % 2) for (const v of N(c, (v) => v)) disc(f, "bottle", s + (v + 0.5) * i / c, w + 0.05, d - 0.08, y + 0.004 + min(0.037, z * 0.36), min(0.037, z * 0.36), h > 1.2 ? 6 : 8); } }
+    for (const [low, high, k] of [[y0, m - g / 2, 1], [m + g / 2, y1, 0]]) { const [n, c] = few(300, max(1, round((high - low) / 0.11)), max(2, Math.floor(i / 0.095))), z = (high - low) / n; for (const j of N(n, (j) => j)) { const y = low + j * z + 0.012; f.box("b", s, b - s, w + 0.02, w + 0.038, y - 0.012, y + 0.012); f.box("b", s, b - s, w + 0.038, d - 0.03, y - 0.004, y + 0.004); if ((j + k) % 2) for (const v of N(c, (v) => v)) disc(f, "bottle", s + (v + 0.5) * i / c, w + 0.05, d - 0.08, y + 0.004 + min(0.037, z * 0.36), min(0.037, z * 0.36), h > 1.2 ? 6 : 8); } }
     f.part("left", () => { const v = w - t, k = 0.045; f.box("a", 0, b, v, w - 0.002, y0 - 0.02, y0 - 0.02 + k); f.box("a", 0, b, v, w - 0.002, h - k, h); for (const u of [0, b - k]) f.box("a", u, u + k, v, w - 0.002, y0 - 0.02 + k, h - k); f.box("glass", k, b - k, v + 0.008, v + 0.014, y0 - 0.02 + k, h - k); bar(f, "metal", b - k / 2, (y0 + h) / 2, (h - y0) * 0.62, v, true); });
   }),
   /* Filter coffee maker: a tall column with the water tank on top, an arm out over the filter, and a glass jug on a hot plate. */
@@ -148,8 +160,8 @@ export const rows = {
   twinDoorFridge: {"group":"Kitchen","m":[115,63.5,181],"f":["#fdfbf6","#c9ccd0"],"modeKey":"floor","linking":"binary_sensor","template":"twinDoorFridge","pal":{"gap":"#a9a69f","m1":"#c8574b","m2":"#5b83a8","m3":"#e0b64e","m4":"#6f9a62"}},
   islandHob: {"group":"Kitchen","m":[240,100,92],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHob","pal":{"metal":"#9aa0a8"}},
   islandHobSink: {"group":"Kitchen","m":[260,100,125],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHobSink","pal":{"metal":"#9aa0a8"}},
-  insetSink: {"group":"Kitchen","m":[100,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"floor","template":"insetSink","pal":{"bowl":"#1f2023"}},
-  doubleInsetSink: {"group":"Kitchen","m":[79,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"floor","template":"doubleInsetSink","pal":{"bowl":"#1f2023"}},
+  insetSink: {"group":"Kitchen","m":[100,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"surface","template":"insetSink","pal":{"bowl":"#1f2023"}},
+  doubleInsetSink: {"group":"Kitchen","m":[79,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"surface","template":"doubleInsetSink","pal":{"bowl":"#1f2023"}},
   doorBaseCabinet: {"group":"Kitchen","m":[80,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"doorBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","gap":"#8d8a83"}},
   ovenBaseCabinet: {"group":"Kitchen","m":[60,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"ovenBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","dark":"#1d1e21","pane":"#33363b"},"linking":"binary_sensor"},
   openBaseCabinet: {"group":"Kitchen","m":[30,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"openBaseCabinet","pal":{"plinth":"#4a4c52"}},

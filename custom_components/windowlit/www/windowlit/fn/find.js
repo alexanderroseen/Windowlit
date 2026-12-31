@@ -4,6 +4,7 @@ import { esc } from "../overview.js";
 import { furnitureOf } from "./kit.js";
 import { hhmm, shortDate, say, byName, zoneOf } from "./lang.js";
 import { sameDay } from "./night-hours.js";
+import { hidden, hushed, hushText, secret } from "./private-find.js";
 import { pictureHtml, mount } from "./person-picture.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -40,12 +41,12 @@ function wholeOf(k, n) {
 }
 
 export function candidates(k) {
-  const h = k._hass, sig = `${Object.keys((h && h.states) || {}).length}|${!!k._entBuilt}|${k.profileAllows("lock.x")}${k.profileAllows("person.x")}${k.profileAllows("switch.x")}|${k.isAdmin()}`;
+  const h = k._hass, why = hushed(k), sig = `${why}|${Object.keys((h && h.states) || {}).length}|${!!k._entBuilt}|${k.profileAllows("lock.x")}${k.profileAllows("person.x")}${k.profileAllows("switch.x")}|${k.isAdmin()}`;
   if (k._findKnown && k._findKnown.sig === sig) return k._findKnown.itemList;
   const itemList = [...(k._data.roomGroups || []).map((g) => ({ type: "room", id: g.id, nm: g.nameLabel, label: "room" }))];
   const per = new Map(), things = new Set();
   for (const n of new Set([...Object.keys(k._meshPerName || {}), ...k._objBox().keys()])) {
-    if (!k._isItems(n)) continue;
+    if (!k._isItems(n) || hidden(k, n, why)) continue;
     const thing = k._plotItem(n);
     if (thing) { if (!things.has(thing)) { things.add(thing); itemList.push({ type: "items", id: n, nm: k._itemsName(thing), label: "object" }); } continue; }
     const whole = wholeOf(k, n), nm = k._itemsName(whole || n); if (!nm) continue;
@@ -57,7 +58,7 @@ export function candidates(k) {
     let ank = {}; try { ank = k._entAnchor(); } catch (e) { k._error("search: anchors", e); }
     const finns = new Set(itemList.map((x) => norm(x.nm)));
     for (const [id, st] of Object.entries(h.states)) {
-      const dom = id.split(".")[0]; if (!TYPE[dom] || (SENSITIVE.has(dom) && !k.profileAllows(id))) continue;
+      const dom = id.split(".")[0]; if (!TYPE[dom] || (SENSITIVE.has(dom) && !k.profileAllows(id)) || secret(k, id, why)) continue;
       if (dom === "sensor" && !SENSOR_CLS.includes(st.attributes.device_class)) continue;
       const nm = String(st.attributes.friendly_name || id).trim();
       if (dom === "person") { itemList.push({ type: "person", id, nm, label: "person" }); continue; }
@@ -80,6 +81,7 @@ export function search(k, q, max = 8) {
 }
 
 export function ga(k, x) {
+  if (x.type === "items" ? hidden(k, x.id) : x.type !== "room" && secret(k, x.id)) return hushText();   // found before the guests came
   const fly = (c, dist) => { if (k._roomAt(c.x, c.z, c.y) && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); k._flyTo(c.x, c.z, dist, c.y); };
   const var_ = (c) => { const r = c && k._roomAt(c.x, c.z, c.y); return r && r.nameLabel ? ` ${say("is in {a}", { a: r.nameLabel.toLowerCase() })}` : ""; };
   if (x.type === "room") { k._chooseGroup(x.id, true); return say("Showing {a}.", { a: x.nm }); }
@@ -146,7 +148,8 @@ export class FindField {
       const g = new Map(); for (const x of t) { const n = card ? "Suggestions: rooms" : GROUP[x.label] || x.label[0].toUpperCase() + x.label.slice(1); (g.get(n) || g.set(n, []).get(n)).push(x); }
       this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul class="hrad" aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
     }
-    this.stat.textContent = card ? "" : t.length ? say(t.length === 1 ? "{n} hit." : "{n} hits.", { n: t.length }) : "Nothing found. Try another word, for example a room.";
+    this.stat.textContent = card ? "" : t.length ? say(t.length === 1 ? "{n} hit." : "{n} hits.", { n: t.length }) : say("Nothing found. Try another word, for example a room.") + (hushed(this.k) ? " " + hushText() : "");
+    this.why = hushed(this.k);
   }
   choose(i) {
     const x = this.hits[i]; if (!x) return;
@@ -154,11 +157,14 @@ export class FindField {
     this.stat.textContent = txt;
     this.k._message(txt); clearTimeout(this.withT); this.withT = setTimeout(() => this.k._message(""), 4000);
   }
+  /** The guests came or went while the results were on the screen. */
+  update() { if (hushed(this.k) !== this.why) this.draw(); }
   stop() { clearTimeout(this.withT); }
 }
 
 export default {
   start(ctx) { this.k = ctx.card; if (this.k._searchPanel) this.k._searchPanel.sync(); },
+  update() { const P = this.k && this.k._searchPanel; if (P && P.open && P.field) P.field.update(); },
   stop() {
     if (this.k) { this.k._highlight && this.k._highlight("selected", null); if (this.k._searchPanel) this.k._searchPanel.sync(); }
   },

@@ -15,6 +15,7 @@ const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const PLACES = {
   'fn/send.js': [2, 'the guard of the quick card, the dashboard and the light card'],
   'fn/control.js': [2, 'the guard of the 3D card: blocked() first, and callService is looked for before it is used'],
+  'fn/house-proposals.js': [1, 'the card while a proposal is open: takes the way out away'],
   'fn/adjust.js': [2, 'the text helper with the adjusted light: only from assign(), which asks the guard about the lamps first'],
   'fn/time.js': [4, 'time travel: takes the way out away'],
   'fn/quick-render.js': [2, 'a picture is drawn: takes the way out away'],

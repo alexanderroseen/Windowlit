@@ -66,7 +66,13 @@
 "metal": "metal*|teneke*",
 "glass": "cam|camlar"
 },
+"openings": {
+"none": "perde*|panjur*|jaluzi*|stor|robot*|temizl*|pervaz*",
+"window": "pencere(?:si|ler|leri)?",
+"door": "kapı(?:sı|lar|ları)?"
+},
 "home": {
+"sitter": "(?:bebek|çocuk) bakıcısı(?: (?:modu|evde))?|bakıcı (?:modu|evde)|dadı(?: (?:modu|evde))?",
 "guest": "(?:misafir|konuk|ziyaretçi) modu?|(?:misafir|konuk)(?:ler|lar)?(?: (?:evde|var|geldi))?",
 "today": "bugün",
 "tomorrow": "yarın",

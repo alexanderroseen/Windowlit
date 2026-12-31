@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "洗衣(?:机|機)?(?:房|间|間|室)|洗衣(?:液|粉)|洗衣(?:机|機)?(?:篮|籃)",
+"washer": "(?:滚筒|滾筒|全自动|全自動)?洗衣(?:机|機)|xi yi ji"
+},
+"signs": {
+"none": "手机|手機|电话|電話|静音|靜音|邮件|郵件|满|滿|满溢|盖|蓋|shou ji hao|dian hua|jing yin|you jian|man|gai",
+"ring": "(?:门|門)(?:铃|鈴)|men ling",
+"waste": "垃圾(?:收集|清运|清運|回收|收運|收运|收取|车|車)|倒垃圾|la ji (?:shou ji|qing yun|hui shou|shou yun|shou qu|che)|dao la ji"
+}
+}

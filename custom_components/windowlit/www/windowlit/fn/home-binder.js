@@ -57,20 +57,30 @@ export function nextService(record) {
   return year + "-" + two(month) + "-" + two(Math.min(d, days(year, month)));
 }
 
+function parseRow(row) {
+  only(row, ["kind", "id", "name", ...fields]);
+  const entry = target(row.kind, row.id);
+  if (!fields.some(field => Object.hasOwn(row, field))) invalid();
+  if (Object.hasOwn(row, "name")) entry.name = text(row.name, 160);
+  for (const field of fields) if (Object.hasOwn(row, field)) entry[field] = clean(field, row[field]);
+  nextService(entry);
+  return Object.freeze(entry);
+}
+const frame = (value) => { only(value, ["schema", "records"]); if (value.schema !== 1 || !Array.isArray(value.records)) invalid(); return value.records; };
 function parse(value) {
-  only(value, ["schema", "records"]);
-  if (value.schema !== 1 || !Array.isArray(value.records)) invalid();
   const seen = new Set();
-  return { schema: 1, records: value.records.map(row => {
-    only(row, ["kind", "id", "name", ...fields]);
-    const entry = target(row.kind, row.id), key = entry.kind + ":" + entry.id;
-    if (seen.has(key) || !fields.some(field => Object.hasOwn(row, field))) invalid();
+  return { schema: 1, records: frame(value).map(row => {
+    const entry = parseRow(row), key = entry.kind + ":" + entry.id;
+    if (seen.has(key)) invalid();
     seen.add(key);
-    if (Object.hasOwn(row, "name")) entry.name = text(row.name, 160);
-    for (const field of fields) if (Object.hasOwn(row, field)) entry[field] = clean(field, row[field]);
-    nextService(entry);
-    return Object.freeze(entry);
+    return entry;
   }) };
+}
+/** Row by row, for a file where one of them can be faulty: [{ id: "room:kitchen", row }] with row null for one that cannot be used. Null when it is not a binder of this kind. */
+export function binderRows(value) {
+  let rows; try { rows = frame(value); } catch { return null; }
+  const seen = new Set();
+  return rows.map((row, i) => { try { const { kind, id } = parseRow(row), key = kind + ":" + id; if (seen.has(key)) invalid(); seen.add(key); return { id: key, row }; } catch { return { id: "#" + i, row: null }; } });
 }
 
 /** A null field clears just that field. Removing the last field removes the entry. */

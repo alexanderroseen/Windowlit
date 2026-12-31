@@ -1,4 +1,4 @@
-// Intentionally unused until the 3D view provides the overlay and its controls.
+// Used by event-view.js, which has the picture and the text in the 3D view.
 // Feed a complete snapshot on every change (including permissions, visibility,
 // dismiss and doorbell), and again at picture.until. now is in milliseconds.
 // The doorbell owns its own camera. Only send the status keys to the text view.

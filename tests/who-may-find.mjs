@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url);
 export const read = (f) => readFileSync(new URL(f, W), 'utf8').replace(/\r\n/g, '\n');
 const all = (s, re) => [...s.matchAll(re)];
-export const PANELS = ['settings', 'theme-choice', 'night-mode', 'light-mode', 'sign-choice', 'idle-choice', 'idle-board', 'quick-render', 'system-list', 'person-picture-panel', 'screen-measure-list', 'layers', 'mode-sheet', 'dashboard-settings', 'idle-anywhere', 'screen-actions'];
+export const PANELS = ['settings', 'theme-choice', 'night-mode', 'light-mode', 'sign-choice', 'idle-choice', 'idle-board', 'quick-render', 'system-list', 'event-choice', 'person-picture-panel', 'screen-measure-list', 'layers', 'mode-sheet', 'dashboard-settings', 'idle-anywhere', 'screen-actions'];
 
 /** The controls that a file draws, by the attribute that says which one it is. */
 export function controls(text) {

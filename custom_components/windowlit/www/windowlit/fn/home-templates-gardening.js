@@ -103,7 +103,7 @@ export const drawings = () => ({
   extensionLadder: model((f, b, d, h) => {
     const L = Math.hypot(d, h), W = min(0.41, b), t = 0.055, [dw, dy] = [d / L, h / L], a = b / 2 - W / 2, e = b / 2 + W / 2, y0 = 0.04, P = (u, s, o) => [u, min(d, max(0, s * dw + o * dy)), max(0, s * dy - o * dw)], rail = (c, u, s1, s2, o) => f.loft(c, [s1, s2].map((s) => [P(u, s, o), P(u + 0.025, s, o), P(u + 0.025, s, o + t), P(u, s, o + t)]));
     const l1 = L * 0.63, s2 = L * 0.37, k = max(4, round(l1 / 0.28)), g = l1 / k; for (const [s, q, o, w] of [[0.02, l1, 0, 0], [s2, L, t + 0.006, 0.028]]) { for (const u of [a + w, e - 0.025 - w]) rail("a", u, s, q, o); for (const j of N(k, (j) => s + (j + 0.6) * g).filter((v) => v < q - 0.05)) f.pipe("rung", [P(a + w + 0.02, j, o + t / 2), P(e - w - 0.02, j, o + t / 2)], 0.014, 5); }
-    f.box("b", 0, b, 0, 0.055, 0, y0); for (const u of [0, b - 0.06]) f.box("grip", u, u + 0.06, 0, 0.06, 0, y0 + 0.004); for (const u of [a - 0.004, e - 0.024]) f.box("b", u, u + 0.028, 0, 0.05, 0.02, 0.16); for (const u of [a + 0.028, e - 0.053]) f.loft("grip", [L - 0.07, L].map((s) => [P(u - 0.003, s, t), P(u + 0.028, s, t), P(u + 0.028, s, 2 * t + 0.012), P(u - 0.003, s, 2 * t + 0.012)]));
+    f.box("b", 0.003, b - 0.003, 0.003, 0.055, 0, y0); for (const u of [0, b - 0.06]) f.box("grip", u, u + 0.06, 0, 0.06, 0, y0 + 0.004); for (const u of [a - 0.004, e - 0.024]) f.box("b", u, u + 0.028, 0, 0.05, 0.02, 0.16); for (const u of [a + 0.028, e - 0.053]) f.loft("grip", [L - 0.07, L].map((s) => [P(u - 0.003, s, t), P(u + 0.028, s, t), P(u + 0.028, s, 2 * t + 0.012), P(u - 0.003, s, 2 * t + 0.012)]));
   }),
 });
 

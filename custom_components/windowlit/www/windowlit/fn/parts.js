@@ -1,6 +1,7 @@
 
 import { hhmm, say } from "./lang.js";
 import { ON, USUAL } from "./part-on.js";
+import { choiceName } from "./idle-names.js";
 
 const R = [
   ["vecka", "Veckonummer", "Week number", "Efter datumet.", "After the date.", null],
@@ -82,3 +83,18 @@ export const CHOICE = [
   ["vila_rorelse", "Camera movement", "Camera movement", "Small jumps still protect the screen against burn-in, Off does not. Empty = oscillates.", "Small jumps still protect the screen from burn-in, Off does not. Empty = swings.",
     [["pendant", "Swings calmly back and forth", "Swings gently back and forth"], ["varv", "Hela varv", "Full turns"], ["stilla", "Still, small jumps", "Still, small jumps"], ["of", "Av, helt stilla", "Off, completely still"]]],
 ];
+
+const KNOWN = new Set(PARTS.map((d) => `vila_${d.id}`)), LOOKS = new Map(CHOICE.map((f) => [f[0], null])), ENT = /^[a-z_]+\.[a-z0-9_]+$/;
+/** The words that can be saved for a look: the lists of hours are written in the language of the home each time they are asked for, so once is enough. */
+const wordsOf = (key) => LOOKS.get(key) || LOOKS.set(key, new Set(CHOICE.find((f) => f[0] === key)[5].map((l) => l[0]))).get(key);
+/** Can this be saved as a choice for the screensaver? A part that is on or off, a look from its list, a sensor, or the colour and the text of the bus. A choice that is no longer in the list is left alone. */
+export function validIdle(saved, x) {
+  const key = choiceName(saved);
+  const one = (v) => typeof v === "string" && ENT.test(v);
+  if (KNOWN.has(key)) return typeof x === "boolean" ? true : "the choice is not on or off";
+  if (LOOKS.has(key)) return wordsOf(key).has(String(x)) ? true : "unknown choice";
+  if (key === "kamera_styr" || /^[a-zA-Z]{1,40}_ent$/.test(key)) return one(x) || (Array.isArray(x) && x.length <= 200 && x.every(one)) ? true : "invalid entity id";
+  if (key === "bussfarg") return Array.isArray(x) && x.length === 3 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= 255) ? true : "the colour is not three numbers 0–255";
+  if (key === "busstext") return typeof x === "string" && x.length <= 60 ? true : "the text is too long";
+  return /^(vila|idle)_\w{1,40}$/.test(key) && (typeof x === "boolean" || Number.isFinite(x) || (typeof x === "string" && x.length <= 60)) ? true : "unknown choice";
+}

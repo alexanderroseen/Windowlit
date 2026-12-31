@@ -3,6 +3,7 @@
 import { esc } from "../overview.js";
 import { normPlan, PLAN_KEY } from "./planbuild.js";
 import { say, why } from "./lang.js";
+import { ceilingHere, openingHere } from "./land-sizes.js";
 
 export const LIST = "sg_hus_lista", MAX = 8, ID = /^[a-z0-9]{1,12}$/;
 const V = new URL(import.meta.url).search, SOURCE = () => import(new URL("../datasource.js" + V, import.meta.url).href);
@@ -15,7 +16,7 @@ export const newId = (nameLabel, itemList) => {
 };
 export const normList = (v) => (Array.isArray(v) ? v.filter((h) => h && isId(h.id) && typeof h.nameLabel === "string" && h.nameLabel.trim()).slice(0, MAX).map((h) => ({ id: h.id, nameLabel: h.nameLabel.trim().slice(0, 40) })) : []);
 
-export const startPlan = (nameLabel) => normPlan({ use: true, nameLabel, ceilHeight: 2.4, wallList: [["a", 0, 0, 6, 0], ["b", 6, 0, 6, 4], ["c", 6, 4, 0, 4], ["d", 0, 4, 0, 0]].map(([id, x1, z1, x2, z2]) => ({ id, a: [x1, z1], b: [x2, z2], t: 0.15, storey: 0, side: "outdoor" })), room: [{ id: "r1", nameLabel: say("Room {n}", { n: 1 }), p: [[0, 0], [6, 0], [6, 4], [0, 4]], storey: 0 }], openings: [{ id: "o1", wall: "a", type: "door", pos: 3 }] });
+export const startPlan = (nameLabel, h) => normPlan({ use: true, nameLabel, ceilHeight: ceilingHere(h), wallList: [["a", 0, 0, 6, 0], ["b", 6, 0, 6, 4], ["c", 6, 4, 0, 4], ["d", 0, 4, 0, 0]].map(([id, x1, z1, x2, z2]) => ({ id, a: [x1, z1], b: [x2, z2], t: 0.15, storey: 0, side: "outdoor" })), room: [{ id: "r1", nameLabel: say("Room {n}", { n: 1 }), p: [[0, 0], [6, 0], [6, 4], [0, 4]], storey: 0 }], openings: [{ id: "o1", wall: "a", type: "door", pos: 3, ...openingHere(h, "door") }] });
 export async function plotHouse() {
   const { buildHouseEverything } = await import("./planbuild.js"); return buildHouseEverything(startPlan("New house"), {});
 }
@@ -66,7 +67,7 @@ const markOld = (v, house) => { let n = 0; for (const x of [...v.points, ...v.ba
 export async function create(k, nameLabel) {
   const itemList = normList(await k._readOut(LIST)), full = () => new Error(say("At most {n} houses.", { n: MAX })); if (itemList.length >= MAX) throw full();
   const n = String(nameLabel).trim().slice(0, 40); if (!n) throw new Error("Give the house a name.");
-  const { planToStorage } = await import("./planbuild-format.js"), plan = planToStorage(startPlan(n)), taken = [...TAKEN, ...itemList];
+  const { planToStorage } = await import("./planbuild-format.js"), plan = planToStorage(startPlan(n, k._hassLive || k._hass)), taken = [...TAKEN, ...itemList];
   for (let left = 50; left; left--) {
     const id = newId(n, taken), key = PLAN_KEY + "__" + id; let free, state; taken.push({ id });
     if ((await leftOf(k, id)).length) continue;   // a house that was removed earlier left something under this id

@@ -2,6 +2,7 @@
    rt = the drawing tool, x = the canvas, colours: { bg }, host = the place of the list in the side panel. A row in the list chooses the wall or the room, so that a measure that had no room is shown first. */
 import { leftRows } from "./label-order.js";
 import { say } from "./lang.js";
+import { flat } from "./wall-arc.js";
 
 const PART = 0.6, CLOSEST = 400;   // a room that is chosen in the list takes up this much of the drawing, and pixels per metre as in zoomTo of drawer.js
 
@@ -12,7 +13,7 @@ export function finish(rt, x, label, size, colours, host) {
 }
 /** Chooses the thing of a row and puts it in the middle. A room comes closer when it is small on the screen, so that its name and area have room: the measure of a chosen wall is always shown. */
 export function choose(rt, row) {
-  const wall = row.type === "wall" && rt.plan.wallList.find((w) => w.id === row.id), room = row.type === "room" && rt.plan.room.find((r) => r.id === row.id), P = wall ? [wall.a, wall.b] : room ? room.p : null; if (!P) return;
+  const wall = row.type === "wall" && rt.plan.wallList.find((w) => w.id === row.id), room = row.type === "room" && rt.plan.room.find((r) => r.id === row.id), P = wall ? flat(wall).flatMap((w) => [w.a, w.b]) : room ? room.p : null; if (!P) return;
   rt.r3Aside?.(); rt.selected = { type: row.type, id: row.id }; const v = rt.view, [x, z] = [0, 1].map((k) => { const l = P.map((p) => p[k]); return [Math.min(...l), Math.max(...l)]; });
   if (v) {
     v.cx = (x[0] + x[1]) / 2; v.cz = (z[0] + z[1]) / 2;

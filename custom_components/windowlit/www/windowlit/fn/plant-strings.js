@@ -1,6 +1,7 @@
 import * as T from "../three.module.min.js";
 import { plantModelRef } from "../plant3d.js";
 import { STRING_KEY, bedKey, treeKey } from "./string-keys.js";
+import { only, validString } from "./saved-parts.js";
 import { groundUnder, slopes } from "./ground-height.js";
 import { crownRadius } from "./tree-shapes.js";
 import { say } from "./lang.js";
@@ -16,8 +17,7 @@ const tau = Math.PI * 2;
 const warm = [255, 183, 99];
 
 export function bindings(value) {
-  return Object.fromEntries(Object.entries(value || {}).filter(([key, id]) =>
-    /^(plant|tree|bed|item):.+/.test(key) && isLamp(id)));
+  return only(value, validString);
 }
 
 const label = v => [v.type, v.nameLabel].filter(Boolean).join(" ") || String(v.id);

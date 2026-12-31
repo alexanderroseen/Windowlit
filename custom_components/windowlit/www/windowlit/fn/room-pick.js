@@ -3,6 +3,7 @@
    Signs and the dots of the lamps are not touched: they tell which other rooms are lit. */
 import { THREE } from "../overview.js";
 import { shownStorey, floorOf, wallFit } from "./wall-light.js";
+import { loopsOf } from "./floor-holes.js";
 
 const MOST = 24, SIZE = (MOST + 2) * 4, HIGH = 2.6, BESIDE = 0.3;   // corners of the chosen rooms; metres: the part of a room that counts, and how far outside its rooms the house goes
 const NAMES = "defined( LOOK_FOCUS ) || defined( LOOK_FOCUSGREEN )", IN_USE = `( ${NAMES} ) && ( ! defined( NOT_LIT ) || defined( LIGHT_LAYER ) )`;
@@ -69,12 +70,12 @@ export function pickNumbers(rooms, house, much, to = new Float32Array(SIZE)) {
 /** The line round the chosen rooms, along the top of their walls, where nothing hides it from any side: green, and a dark one inside it, so that it is seen on a lit floor too. Not between two parts of the same room. */
 export function edgeOf(rooms, wide, colour, dark, high = 2.4) {
   const shapes = rooms.map((r) => ({ P: cornersOf(r), y: floorOf(r) + high + 0.02 })), pos = [], col = [];
-  for (const { P: raw, y } of shapes) {
+  for (const { P: whole, y } of shapes) for (const raw of loopsOf(whole)) {   // the outline, and a line round each hole in the floor
     const P = raw.filter(([a, b], i) => { const [c, d] = raw[(i + 1) % raw.length]; return Math.hypot(c - a, d - b) > 0.02; }); if (P.length < 3) continue;
-    const turn = Math.sign(P.reduce((q, [a, b], i) => { const [c, d] = P[(i + 1) % P.length]; return q + a * d - c * b; }, 0)) || 1, n = P.map(([a, b], i) => { const [c, d] = P[(i + 1) % P.length], l = Math.hypot(c - a, d - b); return [-(d - b) / l * turn, (c - a) / l * turn]; });
+    const turn = Math.sign(whole.reduce((q, [a, b], i) => { const [c, d] = whole[(i + 1) % whole.length]; return q + a * d - c * b; }, 0)) || 1, n = P.map(([a, b], i) => { const [c, d] = P[(i + 1) % P.length], l = Math.hypot(c - a, d - b); return [-(d - b) / l * turn, (c - a) / l * turn]; });
     const at = (t) => P.map(([x, z], i) => { const u = n[(i + P.length - 1) % P.length], v = n[i], s = t / Math.max(0.3, 1 + u[0] * v[0] + u[1] * v[1]); return [x + (u[0] + v[0]) * s, z + (u[1] + v[1]) * s]; }), rings = [0, wide, wide * 1.7].map(at);
     P.forEach(([a, b], i) => {
-      const j = (i + 1) % P.length, [c, d] = P[j]; if ([0.2, 0.5, 0.8].every((t) => shapes.some((s) => s.P !== raw && inside(s.P, a + (c - a) * t - n[i][0] * 0.25, b + (d - b) * t - n[i][1] * 0.25)))) return;
+      const j = (i + 1) % P.length, [c, d] = P[j]; if ([0.2, 0.5, 0.8].every((t) => shapes.some((s) => s.P !== whole && inside(s.P, a + (c - a) * t - n[i][0] * 0.25, b + (d - b) * t - n[i][1] * 0.25)))) return;
       [colour, dark].forEach((k, r) => { for (const [ring, q] of [[r, i], [r, j], [r + 1, j], [r, i], [r + 1, j], [r + 1, i]]) { pos.push(rings[ring][q][0], y, rings[ring][q][1]); col.push(k.r, k.g, k.b); } });
     });
   }

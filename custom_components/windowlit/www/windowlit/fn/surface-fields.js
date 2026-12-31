@@ -36,4 +36,4 @@ export function insideRooms(p) {
 export const hasSurfaces = (p) => [["room", "floor_colour"], ["room", "floors"], ["wallList", "inside"]].some(([l, k]) => Array.isArray(p?.[l]) && p[l].some((x) => x?.[k]));
 
 /** The corners of the parts of a floor go along when the outline of the room does: move(q) gives the new place of a point, or null when it stays. */
-export function carryFloors(rooms, move) { for (const r of rooms) for (const f of r.floors || []) f.p = f.p.map((q) => move(q, r) || q); }
+export function carryFloors(rooms, move) { for (const r of rooms) for (const f of [...(r.floors || []), ...(r.holes || [])]) f.p = f.p.map((q) => move(q, r) || q); }

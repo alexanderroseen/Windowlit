@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "洗濯(?:室|かご|カゴ|物|洗剤|機置(?:き)?場)",
+"washer": "(?:ドラム式|縦型|全自動)?洗濯(?:乾燥)?機|xi zhuo ji"
+},
+"signs": {
+"none": "学校|電話|携帯|無音|サイレント|満杯|蓋|フタ|迷惑*|xue xiao|dian hua|xi dai|wu yin|man bei",
+"ring": "(?:ドア|玄関)(?:ベル|チャイム)|呼び鈴|インターホン|toaheru|xuan guan (?:heru|tiyaimu)|hu hiling|intahon",
+"waste": "(?:燃える|可燃|不燃|資源)?(?:ごみ|ゴミ)(?:収集|回収|出し|の日)(?:日)?|komi ?(?:shou ji|hui shou|chu ?si|chu shi|nori)(?: ri)?|komishou ji(?: ri)?|komihui shou(?: ri)?|komichu si|kominori"
+}
+}

@@ -2,6 +2,7 @@
 
 import { THREE, release, geom } from "../overview.js";
 import { conflict, readVersion, write } from "./ha-storage.js";
+import { saveCollected } from "../datasource.js";
 
 const KEY = "sg_buss", CHANGED = "Not saved. The drawing has been changed on another screen since you opened this one. If you save yours, the other screen's changes are lost.", UNREAD = "Not saved. The route that is there now could not be read when you began. Save again to replace it.";
 
@@ -41,9 +42,9 @@ export async function click(mod, act) {
   else if (act === "rit-angra") { r.p.pop(); if (r.hold >= r.p.length) r.hold = null; r.text = "The last point was removed."; }
   else if (act === "rit-spara" || act === "rit-bort") {
     const from = mod.own && mod.o.sensor, v = act === "rit-bort" ? null : { route: r.p, hold: r.hold, ...(from && { sensor: from }) };   // a new route keeps its departures
-    try { await save(mod.k._hass, r, v); } catch (e) { r.text = e === UNREAD ? UNREAD : conflict(e) ? CHANGED : "Could not save. Try again."; return mod.text(); }
-    finish(mod);
-    return mod.assign(v);
+    let was; try { was = await save(mod.k._hass, r, v); } catch (e) { r.text = e === UNREAD ? UNREAD : conflict(e) ? CHANGED : "Could not save. Try again."; return mod.text(); }
+    finish(mod); mod.assign(v);
+    return undo(mod.k, was, v);
   }
   show(mod);
 }
@@ -61,7 +62,10 @@ async function save(h, r, v) {
     if (JSON.stringify(now.value ?? null) !== JSON.stringify(seen.value ?? null)) throw e;
     await write(h, key, v, now.version);
   }
+  return seen.value;
 }
+/** The route is saved: here it only gets a place in Undo changes, also when it was removed. */
+async function undo(k, before, after) { const source = await k._source?.(); if (source) await saveCollected(source, [{ keyName: KEY, before: before ?? {}, after: after ?? {} }], { display: k.displayName?.() }); }
 
 function show(mod) {
   const k = mod.k, r = mod.drawing, g0 = mark(k) + 0.1;

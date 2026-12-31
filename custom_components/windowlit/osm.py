@@ -110,13 +110,18 @@ def parse(reply, lat, lon, b, now=None):
     if own:
         result["own"] = own
     import json
-    while len(json.dumps(result)) > MAX_BYTES and (result["woods"] or result["roads"] or len(result["buildings"]) > 20):
+    size = len(json.dumps(result))
+    while size > MAX_BYTES:
         if result["woods"]:
-            result["woods"].pop()
+            items = result["woods"]
         elif len(result["buildings"]) > 20:
-            result["buildings"].pop()
+            items = result["buildings"]
+        elif result["roads"]:
+            items = result["roads"]
         else:
-            result["roads"].pop()
+            break
+        # Default JSON is ASCII. Only a non-final removal also takes away ", ".
+        size -= len(json.dumps(items.pop())) + (2 if items else 0)
     return result
 
 
@@ -162,7 +167,7 @@ def register(hass):
             limiter.latest = None
             connection.send_error(msg["id"], "fetch_failed", "Could not fetch the neighbourhood right now, try again later")
             return
-        result = parse(reply, lat, lon, b)
+        result = await hass.async_add_executor_job(parse, reply, lat, lon, b)
         await hass.data[DOMAIN]["lager"].write("sg_grannskap", result, True)
         connection.send_result(msg["id"], {"buildings": len(result["buildings"]), "roads": len(result["roads"]), "woods": len(result["woods"]), "fetched": result["fetched"]})
 

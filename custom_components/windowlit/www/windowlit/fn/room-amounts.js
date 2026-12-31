@@ -51,6 +51,7 @@ function ceiling(data, r, x, z) {
     const [a, b] = ring; let c = 2; const D = (k) => (b[0] - a[0]) * (ring[k][1] - a[1]) - (b[1] - a[1]) * (ring[k][0] - a[0]); for (let k = 3; k < ring.length; k++) if (Math.abs(D(k)) > Math.abs(D(c))) c = k;
     const d = D(c); if (Math.abs(d) < 1e-9) continue; const q = ring[c], u = ((x - a[0]) * (q[1] - a[1]) - (z - a[1]) * (q[0] - a[0])) / d, v = ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / d, t = h[0] + u * (h[1] - h[0]) + v * (h[c] - h[0]); y = y == null ? t : Math.min(y, t);
   }
+  for (const q of data.room) if (q.holes && q.storey > r.storey && (q.body || "") === (r.body || "") && q.holes.some((p) => within(x, z, p))) y = Math.min(y ?? Infinity, floorOf(q));   // through a hole in the floor above: from there on the wall is counted with that room
   return y ?? floorOf(r) + ceilOf(data, r);
 }
 /** The walls of one room: { wall, openings } in m². ring: its outline between the walls. A side without a wall, as between two open rooms, has none. */
@@ -103,19 +104,25 @@ const LINE = 6.2, TOP = 17;   // mm
 const cut = (s, w, size) => { let t = String(s); if (width(t, size) <= w) return t; while (t.length > 1 && width(t + "…", size) > w) t = t.slice(0, -1); return t.trimEnd() + "…"; };
 /** Text in lines that are no wider than w. */
 const lines = (s, w, size) => s.split(" ").reduce((l, word) => { const t = l.length ? `${l[l.length - 1]} ${word}` : word; if (l.length && width(t, size) <= w) l[l.length - 1] = t; else l.push(word); return l; }, []);
-/** The table on paper, upright, as many sheets as it takes: [{ svg, page }]. o as in amountsTable, and { name, date, paper }. */
-export function amountSheets(h, rooms, o) {
-  if (!rooms.length) return []; const T = amountsTable(h, rooms, o), [H, W] = PAPER[o.paper] || (inFeet(h) ? PAPER.letter : PAPER.a4), right = W - MARGIN, col = (right - MARGIN) * 0.17, at = [3, 2, 1, 0].map((n) => right - col * n), first = at[0] - col - MARGIN;
+/** A table on paper, upright, as many sheets as it takes: [{ svg, page }]. T: { title, head: [five], rows, sums, notes }, a row is { heading } or { name, small, cells: [four] }. o: { name, date, paper }. */
+export function tableSheets(h, T, o) {
+  const [H, W] = PAPER[o.paper] || (inFeet(h) ? PAPER.letter : PAPER.a4), right = W - MARGIN, col = (right - MARGIN) * 0.17, at = [3, 2, 1, 0].map((n) => right - col * n), first = at[0] - col - MARGIN;
   const text = (x, y, t, size = 3.2, more = "") => `<text x="${r2(x)}" y="${r2(y)}" font-size="${size}" ${more}>${esc(t)}</text>`, rule = (y, more = 'stroke="#bbb" stroke-width=".12"') => `<path d="M${MARGIN} ${r2(y)}H${r2(right)}" ${more}/>`, end = 'text-anchor="end"';
-  const cells = (y, r, bold = "") => { const wet = r.wet ? ` · ${say("wet room")}` : "", name = cut(r.name, first - width(wet, 2.6), 3.2); return text(MARGIN, y, name, 3.2, bold).replace("</text>", wet ? `<tspan font-size="2.6" fill="#444">${esc(wet)}</tspan></text>` : "</text>") + [r.floor, r.wall, r.openings, r.paint].map((t, i) => text(at[i], y, t, 3.2, `${end} ${bold}`)).join(""); };
+  const cells = (y, r, bold = "") => { const small = r.small ? ` · ${r.small}` : "", name = cut(r.name, first - width(small, 2.6), 3.2); return text(MARGIN, y, name, 3.2, bold).replace("</text>", small ? `<tspan font-size="2.6" fill="#444">${esc(small)}</tspan></text>` : "</text>") + r.cells.map((t, i) => text(at[i], y, t, 3.2, `${end} ${bold}`)).join(""); };
+  const lineOf = (y, r, bold) => (r.heading ? text(MARGIN, y, r.heading, 3.2, 'font-weight="600"') : cells(y, r, bold));
   const notes = [...T.notes, say("Worked out from the model of the home. Measure on site before you order or build.")].flatMap((n) => lines(n, right - MARGIN, 2.8)), foot = T.sums.length * LINE + 6 + notes.length * 4.2, room = Math.floor((H - 2 * MARGIN - TOP - LINE) / LINE), last = Math.floor((H - 2 * MARGIN - TOP - LINE - foot) / LINE);
   const pages = [[]]; T.rows.forEach((r, i) => { const page = pages[pages.length - 1]; if (page.length >= room - (r.heading ? 1 : 0)) pages.push([r]); else page.push(r); }); if (pages[pages.length - 1].length > last) pages.push([]);   // a heading is never last on its sheet
-  const title = [o.name, say("Areas and paint")].filter(Boolean).join(" · ");
+  const title = [o.name, T.title].filter(Boolean).join(" · ");
   return pages.map((rows, n) => {
     const s = [text(MARGIN, MARGIN + 5, cut(title, right - MARGIN, 4.6), 4.6, 'font-weight="600"'), text(MARGIN, MARGIN + 10.5, [o.date, pages.length > 1 && say("Sheet {a} of {b}", { a: n + 1, b: pages.length })].filter(Boolean).join(" · "), 2.8)]; let y = MARGIN + TOP + 3;
     s.push(text(MARGIN, y, T.head[0], 2.8, 'fill="#444"'), ...at.map((x, i) => text(x, y, T.head[i + 1], 2.8, `${end} fill="#444"`)), rule(y + 2, 'stroke="#111" stroke-width=".25"'));
-    for (const r of rows) { y += LINE; s.push(r.heading ? text(MARGIN, y, r.heading, 3.2, 'font-weight="600"') : cells(y, r), rule(y + 2)); }
-    if (n === pages.length - 1) { s.push(rule(y + 2, 'stroke="#111" stroke-width=".25"')); T.sums.forEach((r, i) => { y += LINE; s.push(cells(y, r, i ? "" : 'font-weight="600"')); }); y += 6; for (const t of notes) { y += 4.2; s.push(text(MARGIN, y, t, 2.8, 'fill="#444"')); } }
+    for (const r of rows) { y += LINE; s.push(lineOf(y, r), rule(y + 2)); }
+    if (n === pages.length - 1) { s.push(rule(y + 2, 'stroke="#111" stroke-width=".25"')); T.sums.forEach((r, i) => { y += LINE; s.push(lineOf(y, r, i ? "" : 'font-weight="600"')); }); y += 6; for (const t of notes) { y += 4.2; s.push(text(MARGIN, y, t, 2.8, 'fill="#444"')); } }
     return { page: [W, H], svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}" font-family="Geist,Roboto,Helvetica,Arial,sans-serif" fill="#111"><title>${esc(title)}</title><rect width="${W}" height="${H}" fill="#fff"/>${s.join("")}</svg>` };
   });
+}
+/** The table on paper. o as in amountsTable, and { name, date, paper }. */
+export function amountSheets(h, rooms, o) {
+  if (!rooms.length) return []; const T = amountsTable(h, rooms, o), row = (r) => (r.heading ? r : { name: r.name, small: r.wet ? say("wet room") : "", cells: [r.floor, r.wall, r.openings, r.paint] });
+  return tableSheets(h, { ...T, title: say("Areas and paint"), rows: T.rows.map(row), sums: T.sums.map(row) }, o);
 }

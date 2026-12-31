@@ -3,7 +3,8 @@
 import { partLight, asLight } from "./light-parts.js";
 import { byName, say } from "./lang.js";
 
-export const isLamp = (id) => typeof id === "string" && /^(light|switch)\.[a-z0-9_]+$/.test(id);
+import { isLamp } from "./saved-parts.js";
+export { isLamp };
 const nameOf = (h, id) => (h.states[id]?.attributes || {}).friendly_name || id;
 /** [[id, name], …]: the lights by name, then the switches, each said to be one. A switch that Home Assistant also shows as a light is there once, as the light. now: chosen already, so always there. */
 export function lampChoices(h, now) {

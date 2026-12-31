@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "세탁(?:실|소|물|바구니|세제)|식기*",
+"washer": "(?:드럼 ?|통돌이 ?)?세탁기|setaggi"
+},
+"signs": {
+"none": "학교*|전화*|휴대폰*|무음|가득|뚜껑|스팸|haggyo*|jeonhwa*|hyudaepon*|mueum|gadeug|ddukkeong|seupaem",
+"ring": "초인종|(?:현관 ?|도어 ?|문 ?)벨|coinjong|(?:hyeongwan ?|doeo ?|mun ?)bel",
+"waste": "(?:쓰레기|재활용(?:품)?|음식물) ?(?:수거|배출)(?:일)?|분리 ?(?:수거|배출)(?:일)?|(?:sseuregi|jaehwalyong(?:pum)?|eumsigmul) ?(?:sugeo|baecul)(?:il)?|bunri ?(?:sugeo|baecul)(?:il)?"
+}
+}

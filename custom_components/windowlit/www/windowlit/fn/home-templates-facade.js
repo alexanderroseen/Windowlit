@@ -23,9 +23,9 @@ export const drawings = () => ({
   crossBracedDoor: model((f, b, d, h) => { const t = min(.09, b * .1), e = d * .35; f.box("a", 0, t, e, d, 0, h - t); f.box("a", b - t, b, e, d, 0, h - t); f.box("a", 0, b, e, d, h - t, h); f.box("a", t, b - t, e, d, .005, h - t); cross(f, "b", t, b - t, .06, h - t - .02, .09, 0, e); }),
   /* Wall clad with lying boards: a thin surface with a joint every 21 cm. */
   lyingBoardCladding: model((f, b, d, h) => { const n = max(1, round(h / .21)), t = min(.004, d * .4), e = .015; f.box("a", 0, b, t, d, 0, h); f.sheet("b", N(n + 1, (k) => k * (h - e) / n).map((y) => [[0, 0, y], [b, 0, y], [b, 0, y + e], [0, 0, y + e]]), [0]); }),
-  /* Entrance porch: a floor with steps, two posts, railings with balusters and a flat roof. The steps are in the left part of the front. */
+  /* Entrance porch: a floor with steps, two posts, railings with balusters and a flat roof. The steps are in the left part of the front, equally wide, and the upper one is closed up to the floor. */
   entrancePorch: model((f, b, d, h) => {
-    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.3, 234.3, 60, 214, 32, 44); B("b", 32.7, 149.3, 30, 60, 0, 30); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); f.part("roof", () => B("a", 0, 270.4, 30, 214, 259, 279));
+    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.7, 234.3, 60.4, 214, 32, 44); B("b", 24.7, 157.3, 30, 60, 0, 30); B("b", 29.3, 157.3, 60, 62, 29, 32.5); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); f.part("roof", () => B("a", 0, 270.4, 30, 214, 259, 279));
     for (const u of [17.3, 228.3]) { B("a", u, u + 6, 60, 209, 129, 137); const n = max(4, round(d * .7 / .12)); for (const k of N(n, (k) => 64 + 139 * k / (n - 1) - 0)) B("a", u + 1, u + 5, k, k + 7, 44, 129); }
     B("a", 23.3, 32.7, 60, 66, 129, 137); B("a", 23.3, 30.3, 61, 65, 44, 129); B("a", 149.3, 228.3, 60, 66, 129, 137); const m = max(2, round(b * .29 / .12)); for (const k of N(m, (k) => 155.3 + 72 * k / m)) B("a", k, k + 7, 61, 65, 44, 129);
   }),
@@ -94,7 +94,7 @@ export const drawings = () => ({
   /* Garage door opener under the ceiling: a rail from the wall above the door to the motor, a trolley with its arm on the rail, and two straps that carry the motor. The rail follows the depth. */
   garageDoorOpener: model((f, b, d, h) => {
     const u = b / 2, L = min(0.36, d * 0.3), w = d - L, y = min(0.125, h * 0.62), r = min(0.02, b * 0.12), m = y * 0.62, t = w * 0.3;
-    f.plump("a", 0, b, w, d, 0, y, 0.02); f.soft("b", b * 0.14, b * 0.86, w - 0.004, w + L * 0.42, 0.004, y * 0.5, 0.012); f.box("dark", b * 0.2, b * 0.8, d - 0.002, d, y * 0.25, y * 0.7);
+    f.plump("a", 0, b, w, d - 0.003, 0, y, 0.02); f.soft("b", b * 0.14, b * 0.86, w - 0.004, w + L * 0.42, 0.004, y * 0.5, 0.012); f.box("dark", b * 0.2, b * 0.8, d - 0.002, d, y * 0.25, y * 0.7);
     f.box("steel", u - r, u + r, 0.012, w + 0.02, m, m + 0.03); f.box("dark", u - 0.004, u + 0.004, 0.02, w, m - 0.002, m); f.box("steel", u - 0.05, u + 0.05, 0, 0.012, m - 0.03, m + 0.06); f.box("steel", u - r * 1.4, u + r * 1.4, 0.004, 0.05, m - 0.006, m + 0.036);
     f.box("dark", u - r * 1.5, u + r * 1.5, t, t + 0.14, m - 0.012, m + 0.036); f.loft("steel", [u - 0.012, u + 0.012].map((v) => [[v, t + 0.09, m - 0.01], [v, t + 0.055, m - 0.01], [v, t - 0.2, 0], [v, t - 0.165, 0]]));
     for (const s of [0.14, 0.86]) { const v = b * s; f.box("steel", v - 0.012, v + 0.012, w + L * 0.5, w + L * 0.5 + 0.004, y * 0.8, h); f.box("steel", v - 0.012, v + 0.012, w + L * 0.5 - 0.03, w + L * 0.5 + 0.034, h - 0.004, h); }

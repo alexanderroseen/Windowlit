@@ -10,7 +10,7 @@
 
 import { THREE } from "../overview.js";
 import { kindOf } from "./item-state.js";
-import { buildObject, onFloor } from "./kit.js";
+import { asDrawn, buildObject, onFloor } from "./kit.js";
 import { geometry } from "./seasonal-items.js";
 import { binKey, showMarker, hideMarker } from "./bin-markers.js";
 
@@ -49,7 +49,7 @@ export function poseDoor(meshes, f, v, edge) {
 }
 /** The same thing with its door open, one shape for each mesh it already has. Null when it is not built from the same parts. */
 export function openShapes(k, n, item, count, edge) {
-  const f = onFloor(k._data, item), whole = buildObject(n, f).o.d, parts = buildObject(n, { ...f, ent: "binary_sensor.example_door" }).o.d;
+  const f = asDrawn(k._data, n, onFloor(k._data, item)), whole = buildObject(n, f).o.d, parts = buildObject(n, { ...f, ent: "binary_sensor.example_door" }).o.d;
   if (whole.length !== count || parts.some((p) => !whole.some((w) => w.m === p.m))) return null;
   const meshes = parts.map((p) => { const m = new THREE.Mesh(geometry(p)); m.userData.r = p.r; return m; });
   poseDoor(meshes, f, 1, edge);

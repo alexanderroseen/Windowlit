@@ -25,7 +25,7 @@ export const drawings = () => ({
   ladderBackChair: model((f, b, d, h) => {
     const t = .035, s = min(.46, h * .55);
     for (const u of [0, b - t]) { f.box("b", u, u + t, .02, .02 + t, 0, s - .04); f.box("b", u, u + t, d - t, d, 0, h); }
-    f.box("a", 0, b, 0, d, s - .04, s); for (const k of [.36, .63, .9]) f.box("a", t, b - t, d - .028, d - .008, s + (h - s) * k - .025, s + (h - s) * k + .025);
+    f.box("a", .003, b - .003, 0, d - .003, s - .04, s); for (const k of [.36, .63, .9]) f.box("a", t, b - t, d - .028, d - .008, s + (h - s) * k - .025, s + (h - s) * k + .025);
   }),
   /* Small round table on three splayed legs. */
   tripodSideTable: model((f, b, d, h) => {

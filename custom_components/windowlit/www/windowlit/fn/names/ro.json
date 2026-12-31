@@ -65,7 +65,13 @@
 "metal": "metal*|doze",
 "glass": "sticl*"
 },
+"openings": {
+"none": "jaluzel*|perde*|draperi*|rulo*|robot*|curăț*|pervaz*|glaf*",
+"window": "fereastr(?:a|ă)|ferestre(?:i|le|lor)?|geam(?:ul|uri|urile)?|luminator(?:ul)?",
+"door": "uș(?:a|ă|i|ile|ii)|poart(?:a|ă)|porți(?:i|le)?"
+},
 "home": {
+"sitter": "(?:mod(?:ul)? )?(?:bon(?:a|ă)|dădac(?:a|ă))(?: acasă)?|mod(?:ul)? (?:babysitter|baby sitter)",
 "guest": "mod(?:ul)? (?:de |pentru )?(?:oaspeți|oaspete|musafiri|vizitatori)|(?:avem )?(?:oaspeți|musafiri)(?: acasă)?",
 "today": "azi|astăzi",
 "tomorrow": "mâine",

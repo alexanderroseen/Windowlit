@@ -1,5 +1,5 @@
 /* Catalogue drawings: wardrobes, cabinets, shelves and the hall. */
-import { N, curve, model, cabinet, ref, bar } from "./home-templates-base.js";
+import { N, few, curve, model, cabinet, ref, bar } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -37,7 +37,7 @@ export const drawings = () => ({
   }),
   /* Flush chest of drawers without handles: a gap above each drawer; a tall one gets two small drawers at the top. */
   flushChest: model((f, b, d, h) => {
-    const base = min(.08, h * .2), top = h - .02, gap = .012, n = max(1, round((h - .1) / .22)), r = (top - base) / n, m = max(1, round(b / .8));
+    const base = min(.08, h * .2), top = h - .02, gap = .012, [n, m] = few(1200, max(1, round((h - .1) / .22)), max(1, round(b / .8))), r = (top - base) / n;
     f.box("a", 0, b, .025, d, 0, top); f.box("a", 0, b, 0, d, top, h); f.box("a", 0, b, .002, .025, 0, base);
     N(n, (k) => { const y = base + k * r, c = m * (n > 4 && k === n - 1 ? 2 : 1), s = (b - .001) / c; f.box("b", .012, b - .012, .02, .025, y + r - gap, y + r); N(c, (i) => f.box("front", .0005 + i * s + .0015, .0005 + (i + 1) * s - .0015, .002, .025, y, y + r - gap)); });
   }),
@@ -55,7 +55,7 @@ export const drawings = () => ({
   }),
   /* Wall shelf divided into cubbies with a loose box in each. */
   cubbyWallShelf: model((f, b, d, h) => {
-    const t = .015, n = max(1, round(b / .32)), m = max(1, round(h / .15)); f.box("a", 0, b, d - .01, d, 0, h); N(m + 1, (j) => f.box("a", 0, b, 0, d - .01, j * (h - t) / m, j * (h - t) / m + t)); N(n + 1, (i) => f.box("a", i * (b - t) / n, i * (b - t) / n + t, .001, d - .01, t, h - t));
+    const t = .015, [n, m] = few(1200, max(1, round(b / .32)), max(1, round(h / .15))); f.box("a", 0, b, d - .01, d, 0, h); N(m + 1, (j) => f.box("a", 0, b, 0, d - .01, j * (h - t) / m, j * (h - t) / m + t)); N(n + 1, (i) => f.box("a", i * (b - t) / n, i * (b - t) / n + t, .001, d - .01, t, h - t));
     N(n, (i) => { N(m, (j) => f.box("b", i * (b - t) / n + t + .006, (i + 1) * (b - t) / n - .006, .005, d * .8, j * (h - t) / m + t + .004, (j + 1) * (h - t) / m - .004)); });
   }),
   /* Shallow shoe cabinet with fronts that tip out. */
@@ -92,7 +92,7 @@ export const drawings = () => ({
   }),
   /* Small-parts organiser: many little drawers, larger ones at the top. */
   partsOrganiser: model((f, b, d, h) => {
-    const w = .006, y = h * .36; f.box("b", 0, b, w, d, 0, y); f.box("a", 0, b, w, d, y, h); const n = max(2, round(b / .083)), rows = (y1, y2, m, k) => { N(k, (i) => { N(m, (j) => f.box("face", b * .04 + i * b * .92 / k + .004, b * .04 + (i + 1) * b * .92 / k - .004, 0, w, y1 + .01 + j * (y2 - y1 - .02) / m + .004, y1 + .01 + (j + 1) * (y2 - y1 - .02) / m - .004)); }); };
+    const w = .006, y = h * .36; f.box("b", 0, b, w, d, 0, y); f.box("a", 0, b, w, d, y, h); const n = max(2, round(b / .083)), rows = (y1, y2, rows, columns) => { const [m, k] = few(700, rows, columns); N(k, (i) => { N(m, (j) => f.box("face", b * .04 + i * b * .92 / k + .004, b * .04 + (i + 1) * b * .92 / k - .004, 0, w, y1 + .01 + j * (y2 - y1 - .02) / m + .004, y1 + .01 + (j + 1) * (y2 - y1 - .02) / m - .004)); }); };
     rows(0, y, max(1, round(y / .047)), n); rows(y, h, max(1, round((h - y) / .05)), n);
   }),
   /* Clothes rail of black pipe with two round wall plates, full of coats on wire hangers. */

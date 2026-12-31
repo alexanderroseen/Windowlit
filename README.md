@@ -159,7 +159,7 @@ actions:
 
 The 3D buttons open the Windowlit page in the sidebar, `/windowlit`. Set `view3d` only if your 3D card is on another page.
 
-Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. A card added from the card picker shows a picture of the room above its lights; in YAML, add `image: { room_sheet: picture }`. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [DASHBOARD.md](DASHBOARD.md#quick-card-layout-and-sections).
+Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. Zoom in and the picture gets sharp where you look, when it has been drawn with version 1.0.19 or later. A card added from the card picker shows a picture of the room above its lights; in YAML, add `image: { room_sheet: picture }`. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [DASHBOARD.md](DASHBOARD.md#quick-card-layout-and-sections).
 
 ![The quick card in the evening: the house from above with its lit rooms and lamps, the rooms upstairs as buttons, the status of the home and three actions](images/quick-card.webp)
 

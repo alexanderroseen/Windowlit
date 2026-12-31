@@ -1,5 +1,5 @@
 /* Catalogue drawings: a child's room. */
-import { N, curve, model } from "./home-templates-base.js";
+import { N, few, curve, model } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -25,7 +25,7 @@ export const drawings = () => ({
     const t = h * .5, p = h * .07, s = .012, c = b * .49, y = t - h * .08, m = p + (y - p) * .44, top = t + .014, k = max(d * .6, d - .13), sink = [c + b * .06, b - b * .08, d * .2, d * .62], g = t - .05;
     for (const u of [0, b - s]) { f.box("a", u, u + s, .012, d, 0, t); f.box("a", u, u + s, k, d, t, h); } f.box("base", s, b - s, .02, .03, 0, p); f.box("base", s, b - s, d - .012, d - .004, p, t);
     f.box("a", s, c, .02, d - .012, p, t); f.box("a", c, b - s, .02, d - .012, m, g); f.box("b", c, b - s, .016, d - .012, p - .01, p); f.box("a", 0, b, .002, .02, y, t);
-    for (const [u1, u2, w1, w2] of [[-.006, sink[0], -.008, d], [sink[1], b + .006, -.008, d], [sink[0], sink[1], -.008, sink[2]], [sink[0], sink[1], sink[3], d]]) f.box("b", u1, u2, w1, w2, t, top);
+    for (const [u1, u2, w1, w2] of [[-.006, sink[0], -.008, d - .003], [sink[1], b + .006, -.008, d - .003], [sink[0], sink[1], -.008, sink[2]], [sink[0], sink[1], sink[3], d - .003]]) f.box("b", u1, u2, w1, w2, t, top);
     const [q, r, v, w] = sink, i = .02, rim = [[q, v], [r, v], [r, w], [q, w]], low = [[q + i, v + i], [r - i, v + i], [r - i, w - i], [q + i, w - i]];
     f.sheet("metal", [...N(4, (n) => { const e = (n + 1) % 4; return [[...rim[n], top + .002], [...rim[e], top + .002], [...low[e], g + .006], [...low[n], g + .006]]; }), low.map((e) => [...e, g + .006])]);
     for (const u of [b * .14, b * .36]) { const e = [u, d * .4], z = min(.058, b * .1); f.rings("metal", [[...e, z, z, top], [...e, z * .92, z * .92, top + .006]], 8); f.rings("dark", [[...e, z * .62, z * .62, top + .006], [...e, z * .62, z * .62, top + .008]], 12); f.rings("metal", [[...e, z * .28, z * .28, top + .008], [...e, z * .24, z * .24, top + .014]], 8); }
@@ -73,7 +73,7 @@ export const drawings = () => ({
     for (const w of [.01, d - .03]) { const q = w < .02 ? b * .5 : b - p; f.box("a", p, q, w, w + .02, h * .68, h * .76); f.box("a", q - .05, q, w, w + .02, y + .03, h * .68); }
   }),
   toyStorage: model((f, b, d, h) => {
-    const p = .022, m = max(2, round(h / .31)), n = max(2, round((b - 2 * p) / .3)), s = (b - 2 * p) / n, v = (h - .05) / m, tones = ["b", "binA", "binB"];
+    const p = .022, [m, n] = few(600, max(2, round(h / .31)), max(2, round((b - 2 * p) / .3))), s = (b - 2 * p) / n, v = (h - .05) / m, tones = ["b", "binA", "binB"];
     for (const u of [0, b - p]) f.box("a", u, u + p, 0, d, 0, h); f.box("a", p, b - p, d - .012, d, .05, h); f.box("a", p, b - p, 0, d, h - p, h); f.box("a", p, b - p, .03, d, .02, .04);
     N(m, (j) => { const y = .05 + j * v; for (const [w, q] of [[.05, 0], [d * .72, .07]]) f.box("a", p, b - p, w, w + .02, y + q, y + q + .02); N(n, (k) => {
       const u = p + k * s, g = .012, c = tones[(j + k * 2) % 3], H = min(.17, v * .6), w2 = d - .03, i = .018, low = y + .02, back = y + .09;

@@ -14,12 +14,13 @@ import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug, POTTED, needsPot } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, asDrawn, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug, POTTED, needsPot } from "./kit.js";
 import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
 import { settle } from "./ground-height.js";
 import { betterRoom } from "./furnish-suggestions.js";
+import { useOfRoom } from "./room-use.js";
 import { ceilOf, floorTop, looksIn, roomAt, viewRoom } from "./room-at.js";
 import { cornerWorld } from "./lamp-bend.js";
 import { FAMILIES } from "./lamp-models.js";
@@ -28,9 +29,12 @@ import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
 import { say, why, byName } from "./lang.js";
 import { HANG, canRaise, hangs } from "./wall-items.js";
+import { firstSocket } from "./sockets.js";
+import { sizeHere } from "./land-sizes.js";
 import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
 import { CatalogueDrag } from "./catalogue-drag.js";
+import { inHand } from "./worktop-sinks.js";
 import { hiddenText, seasonField, seasonHtml } from "./item-season.js";
 import { pose } from "./movable-thing.js";
 import { bothPlaces, oneIfItMust, placesClick, placesField, placesHtml, takeUp } from "./two-places-form.js";
@@ -597,13 +601,13 @@ export default {
     return bestOf ? { x: (bestOf[0] + bestOf[2]) / 2, z: (bestOf[1] + bestOf[3]) / 2, ...up(room) } : { x: t.x, z: t.z };
   },
   chooseType(type, keep, copyOf) {
-    const u = this.draft, t = TYPES[type]; if (!u || !t) return;
+    const u = this.draft; if (u && !keep && !copyOf) type = firstSocket(this.k._hass, type, u); const t = TYPES[type]; if (!u || !t) return;
     const first = u.fresh && !u.replaces && !copyOf && !u.previousType && t.lm;
     const previous = u.type ? TYPES[u.type] : null, s = u.fresh && !u.replaces && !copyOf && this.startedAt, rooms = this.k._data.room || [];
-    const better = s && s.x === u.x && s.z === u.z && betterRoom(type, rooms, roomAt(rooms, u.x, u.z, { y: u.y }));
+    const better = s && s.x === u.x && s.z === u.z && betterRoom(type, rooms, roomAt(rooms, u.x, u.z, { y: u.y }), (r) => useOfRoom(this.k, r));
     if (better) { const b = better.box; u.x = (b[0] + b[2]) / 2; u.z = (b[1] + b[3]) / 2; this.startedAt = { x: u.x, z: u.z }; }
     u.type = type; oneIfItMust(u);
-    if (!keep || !u.m) u.m = t.m.slice();
+    if (!keep || !u.m) u.m = u.fresh && !u.replaces && !copyOf ? sizeHere(this.k._hass, type, t.m) : t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();
     if (!u.nameLabel || (previous && [previous.nameLabel, say(previous.nameLabel)].includes(u.nameLabel)) || (!keep && this.lampAutoName(u))) u.nameLabel = say(t.nameLabel);   // the name is the home's own from now on, so it starts in its language
     if (this.roofFirst(u, t, !u.fresh || u.replaces || copyOf || u.previousType)) { /* it has a roof */ }
@@ -734,8 +738,10 @@ export default {
     k._scen.add(this.mark); k._drawNow();
   },
   buildRatio(u, rug, at = u) {
-    const { o, material } = buildObject(u.id, u, ceilingOver(this.k._data, at), rug), g = new THREE.Group();
+    const d = this.k._data, hand = at === u ? inHand(d, u) : {}, { o, material } = buildObject(u.id, asDrawn(d, u.id, hand.sunk ? { ...u, sunk: hand.sunk } : u), ceilingOver(d, at), rug), g = new THREE.Group();
     g.name = "fm_forhand";
+    // a sink on its way somewhere else: its hole in the worktop is covered until it is put down and the worktop is drawn anew
+    for (const q of hand.lids || []) for (const r of q.rings) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((j) => [r[j][0], q.top, r[j][1]]), 3)); geo.computeVertexNormals(); const lid = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: d.material[q.m]?.c || "#808080", side: THREE.DoubleSide })); lid.userData.lid = true; g.add(lid); }
     for (const part of o.d) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(part.p.map((v) => v / 100), 3)); geo.setIndex(part.i);
@@ -743,7 +749,7 @@ export default {
       g.add(new THREE.Mesh(ng, new THREE.MeshLambertMaterial(Object.assign({ color: material[part.m].c, side: THREE.DoubleSide }, material[part.m].o ? { transparent: true, opacity: material[part.m].o } : {}, part.po ? { polygonOffset: true, polygonOffsetFactor: -part.po, polygonOffsetUnits: -2 * part.po } : {}))));
       if (part.r) g.children.at(-1).userData.r = part.r;
     }
-    pose(this.k, u, g.children);   // open, shut or half way as it is at home, and not every way at once
+    pose(this.k, u, g.children.filter((m) => !m.userData.lid));   // open, shut or half way as it is at home, and not every way at once
     return g;
   },
   showRatio() {
@@ -937,6 +943,7 @@ export default {
     else if (f === "cat") u.iCatalog = el.checked;
     else if (f === "neighbour") { if (el.checked) u.neighbour = true; else delete u.neighbour; }
     else if (seasonField(this.k, u, f, el) || placesField(this.k, u, f, el)) { if (done) this.draw(); return; }
+    else if (f === "socket") { if (!done || !TYPES[el.value]) return; const own = u.f; this.chooseType(el.value); u.f = own; this.showRatio(); this.draw(); return this.notify(this.placeText()); }
     else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
     else if (this.lampOthers(f, el, done)) return;
     else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }

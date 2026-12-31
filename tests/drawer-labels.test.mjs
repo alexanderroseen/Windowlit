@@ -11,8 +11,8 @@ const tape = await import(F + "drawer-measure.js").catch(() => null);   // the l
 globalThis.window.devicePixelRatio = 2; globalThis.document ??= { activeElement: null };
 /** A canvas that remembers its texts as boxes, as wide as a heavy sans-serif writes them. feet: as feet.js turns them. */
 function paper(feet) {
-  const texts = [], turn = (t) => (feet ? inFeetWords(String(t)) : String(t)), state = { font: "600 13px system-ui", textAlign: "center", lineWidth: 1 }, stack = [], px = () => parseFloat(/([\d.]+)px/.exec(state.font)?.[1] || 16), wide = (t) => [...turn(t)].reduce((n, c) => n + (/[mwMW…]/.test(c) ? 0.9 : /[il.,′ ]/.test(c) ? 0.32 : 0.6), 0) * px();
-  const x = new Proxy(state, { get: (_, k) => (k in state ? state[k] : k === "measureText" ? (t) => ({ width: wide(t) }) : k === "canvas" ? { clientWidth: 390 } : k === "save" ? () => stack.push({ ...state }) : k === "restore" ? () => Object.assign(state, stack.pop()) : k === "fillText" ? (t, a, b) => { const w = wide(t), l = state.textAlign === "left" ? a : a - w / 2; texts.push({ text: turn(t), box: [l, b - px() / 2, l + w, b + px() / 2] }); } : () => {}), set: (_, k, v) => { state[k] = v; return true; } }); return { x, texts };
+  const texts = [], turn = (t) => (feet ? inFeetWords(String(t)) : String(t)), state = { font: "600 13px system-ui", textAlign: "center", lineWidth: 1, tx: 0, ty: 0, upright: false }, stack = [], px = () => parseFloat(/([\d.]+)px/.exec(state.font)?.[1] || 16), wide = (t) => [...turn(t)].reduce((n, c) => n + (/[mwMW…]/.test(c) ? 0.9 : /[il.,′ ]/.test(c) ? 0.32 : 0.6), 0) * px();
+  const x = new Proxy(state, { get: (_, k) => (k in state ? state[k] : k === "measureText" ? (t) => ({ width: wide(t) }) : k === "canvas" ? { clientWidth: 390 } : k === "save" ? () => stack.push({ ...state }) : k === "restore" ? () => Object.assign(state, stack.pop()) : k === "translate" ? (a, b) => { state.tx += a; state.ty += b; } : k === "rotate" ? (v) => { state.upright = Math.abs(Math.sin(v)) > 0.7; } : k === "fillText" ? (t, a, b) => { const w = wide(t), l = state.textAlign === "left" ? a : a - w / 2, { tx, ty } = state; texts.push({ text: turn(t), box: state.upright ? [tx - px() / 2, ty - w / 2, tx + px() / 2, ty + w / 2] : [tx + l, ty + b - px() / 2, tx + l + w, ty + b + px() / 2] }); } : () => {}), set: (_, k, v) => { state[k] = v; return true; } }); return { x, texts };
 }
 const over = (a, b) => a[0] < b[2] - 0.01 && a[2] > b[0] + 0.01 && a[1] < b[3] - 0.01 && a[3] > b[1] + 0.01;
 class El { constructor(tag, doc) { this.tag = tag; this.ownerDocument = doc; this.children = []; this.dataset = {}; this.style = {}; this.textContent = ""; } append(...l) { this.children.push(...l); } replaceChildren(...l) { this.children = l; } contains(q) { return this === q || this.children.some((c) => c.contains(q)); } focus() {} all(tag) { return this.children.flatMap((c) => [...(c.tag === tag ? [c] : []), ...c.all(tag)]); } }
@@ -48,9 +48,27 @@ for (const [language, length] of [["en", "km"], ["sv", "km"], ["en", "mi"]]) tes
 });
 test("many drawings were looked through", () => assert.ok(seen > 2500, String(seen)));
 
+for (const [language, length] of [["en", "km"], ["sv", "km"], ["en", "mi"]]) test(`no text lies on another at 390 px when a wall is round, in ${language}${length === "mi" ? " with feet and inches" : ""}: length and depth of the chosen one are there, and nothing is written on its handle`, async () => {
+  const h = await speak(language, length), feet = length === "mi", { bend } = await import(F + "bend-wall.js"), { lengthOf, pointAt } = await import(F + "wall-arc.js"), round = await import(F + "drawer-round.js"); let tried = 0, told = 0;
+  for (const home of HOMES) for (const size of language === "en" && !feet ? [[390, 420], [358, 260]] : [[358, 260]]) {
+    const P = phone(home, h, size, feet), { rt, draw } = P, was = { walls: rt.plan.wallList, rooms: rt.plan.room, openings: rt.plan.openings }; rt._round = round; rt.storey = 0; rt.krMode = null; rt.selected = null; rt.adapt(); const far = { ...rt.view };
+    for (const v of rt.vg()) for (const out of [-0.4, 1.5]) {
+      const y = bend(was, v.id, out); if (!y.ok) continue; tried++; [rt.plan.wallList, rt.plan.room, rt.plan.openings] = [y.walls, y.rooms, y.openings]; const w = y.walls.find((q) => q.id === v.id);
+      for (const k of [1, 2, 4]) for (const chosen of [null, { type: "wall", id: v.id }]) {
+        rt.view = { ...far, s: far.s * k }; if (k > 1) [rt.view.cx, rt.view.cz] = pointAt(w, lengthOf(w) / 2).p; rt.selected = chosen; rt.tools = "choose";
+        const texts = draw(), what = `${home}, ${size}, ×${k}, ${v.id} ${out} m out, ${chosen ? "chosen" : "not chosen"}`; apart(texts, what); if (!chosen) continue;
+        const m = round.label(rt, w), t = feet ? inFeetWords(m) : m, short = `${number(rt.lengthM(w), 2)} m`; const all = texts.some((q) => q.text === t); if (all) told++; assert.ok(all || (texts.some((q) => q.text === (feet ? inFeetWords(short) : short)) && listed(P.host).some((q) => q.includes(m))), `${what}: ${t} is not there: ${texts.map((q) => q.text)}`);
+        const g = round.knob(rt); if (g) for (const q of texts) assert.ok(!over(q.box, [g.at[0] - 10, g.at[1] - 10, g.at[0] + 10, g.at[1] + 10]), `${what}: "${q.text}" lies on the handle`);
+      }
+    }
+    P.T.stop();
+  }
+  assert.ok(tried > 40 && told > tried * 2.5, `${tried} ${told}`);   // of three each, the whole text nearly always
+});
+
 test("a row in the list chooses the wall, and then its measure is the first to get a place", async () => {
   const P = phone("show-home", await speak("en")), { rt, host, draw } = P; draw(); assert.equal(host.hidden, false); assert.equal(host.all("summary")[0].textContent, "Not shown in the drawing");
-  const b = host.all("button").find((q) => /^Wall \d+: /.test(q.textContent)), [, n, m] = /^Wall (\d+): (.*)$/.exec(b.textContent); b.onclick({ stopPropagation() {} }); assert.equal(rt.selected.id, rt.plan.wallList[n - 1].id); assert.ok(draw().some((t) => t.text === m)); assert.ok(!listed(host).some((t) => t.startsWith(`Wall ${n}: `))); P.T.stop();
+  const b = host.all("button").find((q) => /^Wall \d+: /.test(q.textContent)), [, n, m] = /^Wall (\d+): (.*)$/.exec(b.textContent); b.onclick({ stopPropagation() {} }); assert.equal(rt.selected.id, rt.plan.wallList[n - 1].id); const own = `${number(rt.lengthM(rt.plan.wallList[n - 1]), 2)} m`; assert.ok(draw().some((t) => t.text === own), own); assert.ok(parseFloat(m) <= parseFloat(own), "the row says the measure between the walls, the chosen wall the length in its field"); assert.ok(!listed(host).some((t) => t.startsWith(`Wall ${n}: `))); P.T.stop();
 });
 test("a row in the list with a room brings the room so close that its name and area are there in full, on every floor of every home", async () => {
   const h = await speak("en"); let tried = 0;

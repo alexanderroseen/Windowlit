@@ -38,7 +38,7 @@ export const STYLE_PARTS = `
   .sg-rad button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   
   button.sg-brytare{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:4px 8px;text-align:left;font:inherit;color:var(--sg-text);background:none;border:1px solid transparent;border-radius:var(--sg-r);cursor:pointer}
-  button.sg-brytare:hover{background:var(--sg-kontroll)}
+  @media (hover:hover){button.sg-brytare:hover{background:var(--sg-kontroll)}}
   .sg-brytare .sg-br-namn{flex:1 1 8ch;min-width:0;overflow-wrap:anywhere}
   .sg-brytare .sg-br-lage{flex:0 0 auto;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
   .sg-brytare .sg-br-spar{flex:0 0 auto;position:relative;width:46px;height:26px;box-sizing:border-box;border-radius:13px;border:2px solid var(--sg-kant);background:var(--sg-kontroll)}
@@ -150,9 +150,7 @@ export const CARD_CSS = `${FOLD_ARROW}
   button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--sg-fokus-inre)}
   .hoger{position:absolute;right:10px;top:10px;display:flex;gap:8px;align-items:flex-start}
   .hem,.sg-bildknapp{border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
-  .tbk{position:absolute;right:10px;top:62px;z-index:2;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta);display:inline-flex;align-items:center;gap:6px;padding:0 14px}
   .tbk[hidden]{display:none}
-  .tbk svg{width:20px;height:20px;fill:currentColor}
   .fnk{padding:0;width:44px;display:inline-flex;align-items:center;justify-content:center}
   .hem svg{display:none;width:24px;height:24px;fill:currentColor}
   .kort.smal :is(.hem,.lgk,.sgk,.angk){width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}

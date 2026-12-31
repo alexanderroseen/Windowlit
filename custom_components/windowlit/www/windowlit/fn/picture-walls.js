@@ -44,7 +44,16 @@ function stripes(rows, T, { step, every, first, M, px }) {
   const runs = [], tol = Math.max(0.75 * px, SAME), out = [];
   rows.forEach((row, i) => { let from = null; for (let k = 1; k < row.length; k++) { const was = row[k - 1], v = row[k]; if ((was < T) === (v < T)) continue; const e = (k - 1 + (T - was) / (v - was) - M) * step; if (v < T) from = e; else { if (from != null && e - from <= THICK) runs.push({ s: first + i * every, lo: from, hi: e }); from = null; } } });
   for (let left = runs.sort((a, b) => a.lo - b.lo); left.length * every >= SIDE;) {
-    let best = [], near = 0; for (const q of left) { while (left[near].lo < q.lo - tol) near++; const l = []; for (let j = near; j < left.length && left[j].lo <= q.lo + tol; j++) if (Math.abs(left[j].hi - q.hi) <= tol) l.push(left[j]); if (l.length > best.length) best = l; }
+    let best = [], near = 0, last;
+    for (const q of left) {
+      // Equal edges select exactly the same runs, including ties.
+      if (last && last.lo === q.lo && last.hi === q.hi) continue;
+      last = q;
+      while (left[near].lo < q.lo - tol) near++;
+      const l = [];
+      for (let j = near; j < left.length && left[j].lo <= q.lo + tol; j++) if (Math.abs(left[j].hi - q.hi) <= tol) l.push(left[j]);
+      if (l.length > best.length) best = l;
+    }
     if (best.length * every < SIDE) break; const lo = middle(best.map((r) => r.lo)), hi = middle(best.map((r) => r.hi)), mid = best.map((r) => (r.lo + r.hi) / 2), S = best.map((r) => r.s), s0 = S.reduce((a, b) => a + b, 0) / S.length, m0 = mid.reduce((a, b) => a + b, 0) / S.length;
     const lean = S.reduce((n, s, i) => n + (s - s0) * (mid[i] - m0), 0) / (S.reduce((n, s) => n + (s - s0) ** 2, 0) || 1);
     let solid = 0, piece = 0; S.sort((a, b) => a - b).forEach((s, i) => { piece = i && s - S[i - 1] < 1.6 * every ? piece + s - S[i - 1] : every; solid = Math.max(solid, piece); });   // the longest part of it without a gap
@@ -73,10 +82,31 @@ function wallAmong(S, reach, px) {
     { at: from o to the middle of the wall, across, along [-d[1], d[0]] · t: its thickness · from, to: the part of it that was seen } */
 export function wallNear(u, grey, o, d, { reach = 0.1, from = -SPAN, to = SPAN } = {}) {
   const px = u.mpp, n = [-d[1], d[0]], W = reach + THICK + SIDE, step = Math.max(px / 2, W / 400), M = Math.round(W / step), every = Math.max(px, (to - from) / 160), N = Math.floor((to - from) / every); if (N < 2 || px * 4 > THICK) return null;
-  const at = (x, y) => { x -= 0.5; y -= 0.5; const i = Math.floor(x), k = Math.floor(y), f = x - i, g = y - k; return (grey(i, k) * (1 - f) + grey(i + 1, k) * f) * (1 - g) + (grey(i, k + 1) * (1 - f) + grey(i + 1, k + 1) * f) * g; };
   const O = pixelOf(u, o), A = pixelOf(u, [o[0] + d[0], o[1] + d[1]]), B = pixelOf(u, [o[0] + n[0], o[1] + n[1]]), D = [A[0] - O[0], A[1] - O[1]], C = [B[0] - O[0], B[1] - O[1]], rows = [], first = from + every / 2;
-  for (let i = 0; i < N; i++) { const s = first + i * every, x = O[0] + D[0] * s, y = O[1] + D[1] * s, row = new Float32Array(2 * M + 1); for (let k = -M; k <= M; k++) row[k + M] = at(x + C[0] * k * step, y + C[1] * k * step); rows.push(row); }
-  const count = new Uint32Array(256); let all = 0; for (const r of rows) for (let k = 0; k < r.length; k += 2) { count[Math.max(0, Math.min(255, Math.round(r[k])))]++; all++; }
+  const count = new Uint32Array(256);
+  for (let i = 0; i < N; i++) {
+    const s = first + i * every, x = O[0] + D[0] * s, y = O[1] + D[1] * s, row = new Float32Array(2 * M + 1);
+    // Adjacent samples share a square or an edge. Keep interpolation and rounding order exact.
+    let col = NaN, line = NaN, tl, tr, bl, br;
+    for (let k = -M; k <= M; k++) {
+      const u = x + C[0] * k * step - 0.5, v = y + C[1] * k * step - 0.5;
+      const a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b;
+      if (a !== col || b !== line) {
+        if (a === col && b === line + 1) {
+          tl = bl; tr = br; bl = grey(a, b + 1); br = grey(a + 1, b + 1);
+        } else if (b === line && a === col - 1) {
+          tr = tl; br = bl; tl = grey(a, b); bl = grey(a, b + 1);
+        } else {
+          tl = grey(a, b); tr = grey(a + 1, b); bl = grey(a, b + 1); br = grey(a + 1, b + 1);
+        }
+        col = a; line = b;
+      }
+      row[k + M] = (tl * (1 - f) + tr * f) * (1 - g) + (bl * (1 - f) + br * f) * g;
+      if ((k + M) % 2 === 0) count[Math.max(0, Math.min(255, Math.round(row[k + M])))]++;
+    }
+    rows.push(row);
+  }
+  const all = N * (M + 1);
   const share = (f) => { let c = 0; for (let v = 0; v < 256; v++) { c += count[v]; if (c >= all * f) return v; } return 255; }, light = share(0.9), dark = share(0.005); if (light - dark < CLEAR) return null;
   const look = (T) => wallAmong(stripes(rows, T, { step, every, first, M, px }), reach, px);
   // Black walls are told from everything grey, and then once more with the grey: a wall that is black on one side and grey on the other is one wall

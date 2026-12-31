@@ -1,17 +1,25 @@
 /* The light of a room on the lower part of its walls, in the colour its lamps have together: strongest at the floor and gone before the height of a door handle and a half.
    Seen from far away the lamps are only dots, and this is what tells which rooms are lit. One mesh for the whole storey, seen from inside, in the dark and not on Low. */
 import { THREE } from "../overview.js";
-import { SIZE, cellsOf, darkShape, onWalls, shownStorey } from "./wall-light.js";
+import { fieldsOf } from "./room-flow.js";
+import { SIZE, lowCellsOf, darkShape, onWalls, shownStorey } from "./wall-light.js";
 
-const HIGH = 1.5, MUCH = 0.34, LEAST = 0.01;   // metres over the floor where nothing is left of it; its strength at the floor
+const HIGH = 1.5, MUCH = 0.34, LEAST = 0.01, OUT = 0.12;   // metres over the floor where nothing is left of it; its strength at the floor; how far out from the wall the light is read
 export const fades = (h) => { const t = Math.min(1, Math.max(0, 1 - h / HIGH)); return t * t * (3 - 2 * t); };
 
-/** The colour of each corner of each cell. lit: room id -> [r, g, b] in linear light, already as strong as the lamps are. Only cells in a lit room on this storey, low on the wall, are shown. */
-export function fillColours({ rooms, list }, lit, storey) {
-  const n = list.length / SIZE, show = new Uint8Array(n), colour = [];
+/** The colour of each corner of each cell. lit: room id -> [r, g, b] in linear light, already as strong as the lamps are. Only cells in a lit room on this storey, low on the wall, are shown.
+ *  fields: room id -> Field (room-flow.js). Between rooms that are open to each other the light runs out, as on the floor, so a lit wall has no end in the middle of itself. */
+export function fillColours({ rooms, list }, lit, storey, fields) {
+  const n = list.length / SIZE, show = new Uint8Array(n), colour = [], mixed = new Map();
+  const mixOf = (F) => { if (!mixed.has(F)) mixed.set(F, F.group.some((r) => lit.has(r.id)) ? F.mix(lit, 3) : null); return mixed.get(F); };
   for (let i = 0; i < n; i++) {
-    const at = i * SIZE, r = rooms[list[at + 5]], c = r.storey === storey && lit.get(r.id); if (!c) continue;
+    const at = i * SIZE, r = rooms[list[at + 5]]; if (r.storey !== storey) continue; const F = fields?.get(r.id), M = F && mixOf(F), c = lit.get(r.id); if (!c && !M) continue;
     const y = list[at + 1] - r.floor, half = list[at + 7] / 2, low = fades(y - half), top = fades(y + half); if (low < LEAST) continue;
+    if (M) {
+      const x = list[at] + list[at + 3] * OUT, z = list[at + 2] + list[at + 4] * OUT, h = list[at + 6] / 2, rx = list[at + 4] * h, rz = -list[at + 3] * h, mid = F.at(M, 3, x, z) || c; if (!mid) continue;
+      const left = F.at(M, 3, x - rx, z - rz) || mid, right = F.at(M, 3, x + rx, z + rz) || mid; if (Math.max(...left, ...right) < LEAST / 4) continue;
+      show[i] = 1; for (const [v, f] of [[left, low], [right, low], [right, top], [left, top]]) colour.push(v[0] * f, v[1] * f, v[2] * f, 1); continue;
+    }
     show[i] = 1; for (const f of [low, low, top, top]) colour.push(c[0] * f, c[1] * f, c[2] * f, 1);   // the corners in the order of darkShape
   }
   return { show, colour };
@@ -36,7 +44,7 @@ export class RoomFill {
     if (this.mesh) this.mesh.visible = true;
   }
   draw(lit, key) {
-    const k = this.k, C = cellsOf(k), { show, colour } = fillColours(C, lit, shownStorey(k)), F = darkShape(C.list, show);
+    const k = this.k, C = lowCellsOf(k, HIGH), { show, colour } = fillColours(C, lit, shownStorey(k), fieldsOf(k._data, k._room || [])), F = darkShape(C.list, show);
     this.away(); this.key = key; this.data = k._data; if (!F.idx.length) return;
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.defines = { LIGHT_LAYER: 1 };   // scene-look.js
     this.mesh = onWalls(k, { pos: F.pos, idx: F.idx, colour }, m, "room_fill"); this.mesh.renderOrder = 3;

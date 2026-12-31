@@ -1,4 +1,4 @@
-// Standalone until the Height tool patch is applied. All parsing runs in a module worker.
+// A file with heights of the ground becomes at most 64 heights on the plot. It runs in a worker (terrain-worker.js), for "Heights from a file" (terrain-file.js).
 import { within, away } from "./ground-height.js";
 const fail = code => { throw new Error(code); };
 const round = v => Math.round(v*100)/100;
@@ -101,8 +101,15 @@ function tiff(buffer,add) {
   }
 }
 
-// Easting and northing of drawing (0,0), in the source projected metre system.
+async function each(file,add) {
+  if(/\.tiff?$/i.test(file.name)) tiff(await file.arrayBuffer(),add);
+  else if(/\.(asc|csv|xyz)$/i.test(file.name)) await textGrid(file,/\.asc$/i.test(file.name),add);
+  else fail(bad);
+}
+// Easting and northing of drawing (0,0), in the source projected metre system. null: the middle of the file is the middle of the plot.
 export async function terrain(file,{plot,east=0,north=0,angle=0,unit="m",house=[],level=[]}) {
+  const guess=east===null && north===null;
+  if(guess) east=north=0;
   if(unit!=="m") fail("units");
   if(!plot?.length||plot.length<3||![east,north,angle].every(Number.isFinite)) fail("location");
   const limits=i=>[Math.min(...plot.map(q=>q[i])),Math.max(...plot.map(q=>q[i]))];
@@ -112,15 +119,21 @@ export async function terrain(file,{plot,east=0,north=0,angle=0,unit="m",house=[
   const nx=Math.max(2,Math.min(Math.floor(budget/2),Math.round(Math.sqrt(budget*w/d)))),nz=Math.floor(budget/nx);
   const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
   const grid=Array.from({length:nx*nz},(_,i)=>({x:round(x0+(i%nx+.5)*w/nx),z:round(z0+(Math.floor(i/nx)+.5)*d/nz),sum:0,n:0}));
+  if(guess) {
+    let e0=Infinity,e1=-Infinity,n0=Infinity,n1=-Infinity;
+    await each(file,(E,N)=>{e0=Math.min(e0,E);e1=Math.max(e1,E);n0=Math.min(n0,N);n1=Math.max(n1,N);});
+    if(!(e1>=e0)) fail(bad);
+    if(Math.max(e1-e0,n1-n0)>3*Math.hypot(w,d)+20) fail("large"); // a whole map sheet: its middle says nothing
+    const x=(x0+x1)/2,z=(z0+z1)/2;
+    east=(e0+e1)/2-(x*cs+z*sn);north=(n0+n1)/2-(x*sn-z*cs);
+  }
   function add(E,N,h) {
     const x=(E-east)*cs+(N-north)*sn,z=(E-east)*sn-(N-north)*cs;
     if(x<x0||x>x1||z<z0||z>z1||!within(x,z,plot)) return;
     const cell=grid[Math.min(nz-1,Math.floor((z-z0)*nz/d))*nx+Math.min(nx-1,Math.floor((x-x0)*nx/w))];
     cell.sum+=h;cell.n++;
   }
-  if(/\.tiff?$/i.test(file.name)) tiff(await file.arrayBuffer(),add);
-  else if(/\.(asc|csv|xyz)$/i.test(file.name)) await textGrid(file,/\.asc$/i.test(file.name),add);
-  else fail(bad);
+  await each(file,add);
   const valid=grid.filter(q=>q.n);
   if(valid.length<3) fail("location");
   // Fill missing bins and soften quantisation without letting distant samples dominate.

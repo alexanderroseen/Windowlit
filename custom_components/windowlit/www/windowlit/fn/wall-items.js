@@ -1,8 +1,9 @@
 /* What hangs on a wall: how high it starts, and that it is put away while the walls are lowered. */
 import { say } from "./lang.js";
 import { surfaceUnder } from "./placement.js";
+import { shapeHtml, startUp } from "./sockets.js";
 import { TYPES } from "./kit.js";
-import { ceilingY } from "./room-at.js";
+import { ceilAt, ceilingY } from "./room-at.js";
 
 /* Lowered walls have this much of their height left. */
 export const LOWERED = 0.5;
@@ -105,9 +106,10 @@ export const HANG = {
       if (u.replaces && !before) this.raiseFill(u, t);
       return;
     }
-    if (Number.isFinite(u.height) && (before === t || (hangs(before) && !(u.fresh && u.height === before.up)))) return;
+    if (Number.isFinite(u.height) && (before === t || (hangs(before) && !(u.fresh && u.height === startUp(this.k._hass, before))))) return;
+    t = { ...t, up: startUp(this.k._hass, t) };
     const was = u.replaces ? round((u.y - this.hangBase(u)) * 100) : 0, room = this.k._roomAt(u.x, u.z), d = this.k._data || {};
-    u.height = was > 30 ? was : room ? Math.max(0, Math.min(t.up, Math.round((room.ceilHeight || d.ceilHeight || 2.5) * 100 - u.m[2]))) : t.up;
+    u.height = was > 30 ? was : room ? Math.max(0, Math.min(t.up, Math.round(ceilAt(d, room, u.x, u.z) * 100 - u.m[2]))) : t.up;
   },
   hangLift(u, t) { return hangs(t) ? ((Number.isFinite(u.height) ? u.height : t.up) - (t.upDrawn || 0)) / 100 : 0; },
   /* The height of the lowest point in centimetres, whatever kind of thing it is. The model's own furniture counts in metres. */
@@ -131,5 +133,5 @@ export const HANG = {
       ${up ? `<button type="button" data-fm="setdown" style="align-self:flex-end">${say(t.modeKey === "roof" ? "Up to the ceiling" : "Set it down")}</button>` : ""}`;
   },
   setDown() { const u = this.draft; if (!u || this.busy()) return; delete u.height; this.land(true); this.showRatio(); this.draw(true); this.notify(this.placeText()); },
-  hangHtml(u, t) { return hangs(t) ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""; },
+  hangHtml(u, t) { return hangs(t) ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>${shapeHtml(this.k._hass, u, TYPES)}` : ""; },
 };

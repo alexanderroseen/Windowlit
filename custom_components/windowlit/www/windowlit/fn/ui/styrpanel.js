@@ -8,6 +8,7 @@ import { waiting } from "../lamps-waiting.js";
 import { outsideLamps } from "../house-lamps.js";
 import { esc, styleEl, nameOn } from "../../overview.js";
 import { story, litNote } from "../summary.js";
+import { kinds, silentWords } from "../silent-words.js";
 import { t as T } from "../lang.js";
 import { tempHome } from "../home-units.js";
 import { Announcer, levelKey, plain } from "../announce.js";
@@ -19,7 +20,7 @@ import { KOL_CSS } from "./tema-kol.js";
 import { lampImage, itemsIcon, needRoom } from "../item-names.js";
 import { statusMode, statusChipsHtml } from "./statusrad.js";
 
-const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn";
+const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn", PATIENCE = 5000;   // ms that "Loading status …" may stand before it says what is missing
 
 
 const represent = (h, ids) => { const st = (e) => (h && h.states && h.states[e]) || {}, br = (e) => Number((st(e).attributes || {}).brightness) || 0, t = (e) => Date.parse(st(e).last_changed) || 0; return ids.map((e, i) => [e, i]).sort((a, b) => br(b[0]) - br(a[0]) || t(b[0]) - t(a[0]) || a[1] - b[1]).map((x) => x[0]); };
@@ -54,9 +55,9 @@ const CSS = `
   .sgber li .lage{font-weight:var(--sg-vikt-fet)}
   .sgber li .lage.viktig{color:var(--sg-varning)}
   .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-fet)}
-  .sgber .lank{display:flex;flex-wrap:wrap;gap:4px 8px;margin-inline-start:0}
   .sgber .fler{margin:2px 0 0;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .sgber .genv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin-top:8px}
+  .sgber ul+.genv{margin-top:12px}.sgber .genv.ensam{margin-top:16px}
   .sgber .genv .sg-knapp{justify-content:flex-start;text-align:left}
   .sgber .rumrubrik{margin-bottom:0}
   :host([data-design="2"]) .chips.rum{gap:0 16px;margin:6px ${INSET} 14px;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
@@ -75,7 +76,7 @@ const CSS = `
   .sgsc{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--sg-r-pill,999px);border:1px solid var(--sg-kant);background:var(--sg-yta-svag);color:var(--sg-text);font:inherit;font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);cursor:pointer}
   .sgsc.varn{border-color:var(--sg-varning);box-shadow:inset 0 0 0 1px var(--sg-varning)}   
   .sgsc.tyst{background:transparent;border-color:transparent;color:var(--sg-text-2);font-weight:400;cursor:default;padding:0 8px}
-  button.sgsc:hover{background:var(--sg-kontroll)}
+  @media (hover:hover){button.sgsc:hover{background:var(--sg-kontroll)}}
   .kort.smal .sgber .mening{font-size:var(--sg-fs-xl)}   
 ${KOL_CSS}
   ${PANEL_ROWS}
@@ -116,7 +117,16 @@ export class ControlPanel {
   }
 
   /** The locks and the doors are on their way: the list in Is everything OK? has not been read yet. Nothing is said about them until it has. */
-  waits(ok, poster) { const fn = this.k._fn; if (poster) return false; return fn?.active ? !!ok || fn.active("everythingOk") : Date.now() - this.born < 20000; }
+  waits(ok, poster) { const fn = this.k._fn; if (poster) return false; return fn?.active ? !!ok || fn.active("everythingOk") || !!fn.error?.has?.("everythingOk") : Date.now() - this.born < 20000; }
+
+  /** What the locks, the doors and the batteries wait for, once it has taken a while: "" before that. */
+  missing(ok) {
+    const now = Date.now(), k = this.k, F = k._fn; this.waitFrom ??= now;
+    if (now - this.waitFrom < PATIENCE) { this.waitT ??= setTimeout(() => { this.waitT = null; this.update(); }, PATIENCE - (now - this.waitFrom) + 50); return ""; }
+    return !k._scen ? "Locks, doors and batteries are shown when the house has been drawn."
+      : F?.error?.has?.("everythingOk") ? (F.toFetch?.has("everythingOk") ? "The part that watches locks, doors and batteries could not be loaded. Trying again by itself." : "The part that watches locks, doors and batteries could not be loaded. Reload the page.")
+      : ok ? "Home Assistant has not told how the locks, doors and batteries are yet." : "The part that watches locks, doors and batteries has not been loaded yet.";
+  }
 
   modeKey() {
     const k = this.k, d = k._data; if (!d) return null;
@@ -137,8 +147,10 @@ export class ControlPanel {
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
     const all = (ok && ok.give && (ok.give.all || ok.give)) || { tot: 0 };
-    if (poster && all.tot && !all.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "No sensor <em>answers</em>."), under: "" });
-    return { loading: this.waits(ok, poster), lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: ((ok && ok.give && ok.give.silent) || []).length, status: statusMode(k, h, lit), came };
+    if (poster && all.tot && !all.responding && B.level === "lugnt") Object.assign(B, { sentence: T(h, "No sensor <em>answers</em>."), under: silentWords(h, ok.give.silent) });
+    if (!this.waits(ok, poster)) { this.waitFrom = null; clearTimeout(this.waitT); this.waitT = null; }
+    else if (B.level === "lugnt") { const why = this.missing(ok); if (why) Object.assign(B, { sentence: esc(T(h, why)), under: B.under }); }
+    return { loading: this.waits(ok, poster), lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, outside: outside.size, out, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, spoken, not: ((ok && ok.give && ok.give.silent) || []).length, dead: (ok && ok.give && ok.give.silent) || [], status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
   rooms(L) {
@@ -176,13 +188,14 @@ export class ControlPanel {
         attr: p.ent ? `data-b="show" data-e="${esc(p.ent)}" data-key="v-${n}" ${info}` : "", id: p.keyName, label: T(H, "More info about {a}", { a: p.text }), action: action + always + (this.hand ? this.hand.html(p) : "") });
     }).join("");
     if (L.not) {
-      const doors = (L.status || []).some((c) => c.id === "incomplete");
-      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.not }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="silent" data-key="not"' });
+      const dead = L.dead || [], h = H && H.states ? H : { ...H, states: {} };
+      rows += row({ icon: "noSignal", title: dead.length === 1 ? silentWords(h, dead) : T(H, "{n} sensors not responding", { n: L.not }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${dead.length ? " · " + esc(kinds(h, dead)) : ""}`, attr: 'data-b="silent" data-key="not"' });
     }
-    const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : L.loading ? "" : !L.poster ? T(H, "Unknown") : L.give && !(L.give.all || L.give).tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
-    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
-    const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
-    out += section("sgber-behov", T(H, "Needs you"), (rows ? `<ul class="behov">${rows}</ul>` : "") + (multi || thing ? `<div class="lank">${multi}${thing}</div>` : ""), { note: needNote });
+    const count = L.need.length + (L.not ? 1 : 0);
+    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { type: "sekundar", icon: "trestle", attr: 'data-b="koll" data-key="koll"' }) : "";
+    const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button(T(H, "Security overview"), { type: "sekundar", icon: "read", label: T(H, "Security overview: doors, windows, locks and cameras"), attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
+    const ways = multi || thing ? `<div class="genv${rows ? "" : " ensam"}">${multi}${thing}</div>` : "";
+    out += rows ? section("sgber-behov", T(H, "Needs you"), `<ul class="behov">${rows}</ul>${ways}`, { note: String(count) }) : ways;   // no heading over nothing: that all is well stands in the sentence at the top
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = L.isLit.length && en && en.h && en.perRoom ? en.perRoom() : null;
     const litRows = L.isLit.slice(0, MAX_IS_LIT).map(({ g, p }) => {
       const note = litNote(H, p.map((e) => k._stat(e)), per && per.get(g.id) ? per.get(g.id).w : 0), id = esc(g.id);

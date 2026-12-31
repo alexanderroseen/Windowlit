@@ -46,7 +46,7 @@ export const exactMethods = {
   /** Where a corner of a deck goes under the finger, or null when there is no house to measure from. */
   deckAt(p, step) {
     if (!this.isDeck()) return null;
-    const H = this.deckHome(), own = this.roomP || [], last = own[own.length - 1], near = Math.min((this.finger ? 12 : 8) / this.view.s, 0.15);
+    const H = this.deckHome(), own = this.roomP || (this.pull ? [this.pull.from] : []), last = own[own.length - 1], near = Math.min((this.finger ? 12 : 8) / this.view.s, 0.15);
     const start = deckStart(p, H.walls, WALL_NEAR, (v, k) => { const l = own.find((q) => Math.abs(q[k] - v) <= near); return l ? l[k] : (last ? last[k] : 0) + Math.round((v - (last ? last[k] : 0)) / step) * step; }); if (start) return start;
     const a = alignTo(p, [...this.corner(true), ...own], near, (v) => v), q = deckPoint(a ? a.p : p, { ...H, corners: own, step, fixed: [0, 1].map((k) => !!a && a.lines.some((l) => l[k] === a.p[k])) });
     if (q && a) this.guides = { at: q, lines: a.lines.filter((l) => !same(l, q)) }; return q;
@@ -57,6 +57,12 @@ export const exactMethods = {
     return deckStart(to, H.walls, step / 2 + 1e-6, (v) => v) || deckPoint(to, { ...H, corners: this.roomP || [], step, fixed: arrow.map((v) => !v) });
   },
   deckLength(d, k) { return deckSides(d.p, this.deckHome().walls)[k].length; },
+  /** Width and depth of an area that is being dragged out on the plot. A deck is measured from the outside of the house. null: it has no width yet. */
+  areaSize(P) {
+    const [a, , b] = P, w = Math.abs(b[0] - a[0]), d = Math.abs(b[1] - a[1]); if (Math.min(w, d) < 0.01) return null; if (!this.isDeck()) return { width: w, depth: d };
+    const L = deckSides(P, this.deckHome().walls).map((s) => s.length); return { width: Math.min(L[0], L[2]), depth: Math.min(L[1], L[3]) };
+  },
+  areaSaid(b) { return say("{a} × {b} m, {c} m².", { a: m2(b.width), b: m2(b.depth), c: number(b.width * b.depth, 1) }); },
   deckEdgeNow() { const l = this.isDeck() && this.roomP && this.roomP[this.roomP.length - 1]; return l && !same(l, this.mark) ? " " + say("The edge: {a} m.", { a: m2(deckSides([l, this.mark], this.deckHome().walls)[0].length) }) : ""; },
   deckSideHtml(d) {
     const S = deckSides(d.p, this.deckHome().walls), id = (k) => `rtue-${esc(d.id)}-${k}`;
@@ -183,13 +189,13 @@ export const exactMethods = {
     const pl = this.plan, v = this.selected, w = v && v.type === "wall" && pl.wallList.find((x) => x.id === v.id), field = this.dlg.querySelector("#rtsp"); if (!w) return this.modeKey("Select a wall first, and press S to split it.", true);
     if (at == null) { const c = nearest(w, this.mark); at = c.d <= Math.max(w.t / 2, 14 / this.view.s) ? c.s : field ? num(field.value) : this.splitPlace(w); }
     if (pl.wallList.length >= LIMIT.wallList) return this.notify(say("At most {n} walls.", { n: LIMIT.wallList }), true);
-    const id = this.newItemId("v", pl.wallList), r = splitWall({ walls: pl.wallList, openings: pl.openings }, w.id, at, id);
+    const id = this.newItemId("v", pl.wallList), r = splitWall({ walls: pl.wallList, openings: pl.openings, rooms: pl.room }, w.id, at, id);
     if (!r.ok) {
       const o = r.openings.map((x) => this.openingName(pl.openings.find((q) => q.id === x))).join(", "), [a, b] = r.near.map(m2);
       if (field && r.near.length) field.value = m2(r.near.reduce((x, y) => (Math.abs(y - at) < Math.abs(x - at) ? y : x)));
       return this.notify(r.why !== "opening" ? say("Enter a place that leaves at least 0.1 m of the wall on both sides.") : b ? say("Not split: {o} is there. The nearest places are {a} m and {b} m from the start.", { o, a, b }) : a ? say("Not split: {o} is there. The nearest place is {a} m from the start.", { o, a }) : say("Not split: {o} is there, and there is no room beside it.", { o }), true);
     }
-    this.before(); pl.wallList = r.walls; pl.openings = r.openings; for (const l of Object.values(this.cameWith || {})) if (l.includes(w.id)) l.push(id);   // a wall that came with a room goes away with it, both parts
+    this.before(); pl.wallList = r.walls; pl.openings = r.openings; pl.room = r.rooms; for (const l of Object.values(this.cameWith || {})) if (l.includes(w.id)) l.push(id);   // a wall that came with a room goes away with it, both parts
     const name = (x) => pl.wallList.findIndex((q) => q.id === x) + 1, long = (x) => m2(lengthOf(pl.wallList.find((q) => q.id === x)));
     this.after(""); this.modeKey(say("The wall is split: wall {a} is {b} m and wall {c} is {d} m.", { a: name(w.id), b: long(w.id), c: name(id), d: long(id) }), true);
   },

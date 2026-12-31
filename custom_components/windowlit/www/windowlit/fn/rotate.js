@@ -2,6 +2,7 @@
 
 import { THREE } from "../overview.js";
 import { say } from "./lang.js";
+import { kindBefore, kindsNow, only, validTurn } from "./saved-parts.js";
 
 const KEY = "sg_vrid", SORTER = ["plantItem", "zb", "network"], norm = (g) => ((Math.round(g) % 360) + 360) % 360;
 export function dependencies() {}
@@ -37,7 +38,7 @@ class Turn {
   }
   async _turnSave(type, id) {
     const k = `${type}:${id}`, g = this._turnOf(type, id);
-    try { await this._others(KEY, (v) => { if (g) v[k] = g; else delete v[k]; }); return true; } catch (e) { return false; }
+    try { await this._others(KEY, (v) => { delete v[kindBefore(k)]; if (g) v[k] = g; else delete v[k]; }); return true; } catch (e) { return false; }
   }
   _turnStepBy(type, id, degrees) {
     this._undoStep(type, id, "Rotated");
@@ -47,7 +48,7 @@ class Turn {
   }
   async _turnApply() {
     if (!this._hass) return;
-    try { const v = await this._readOut(KEY); if (!this._dragOngoing()) this._turnChoice = { ...(v || {}) }; } catch (e) { return; }
+    try { const v = await this._readOut(KEY); if (!this._dragOngoing()) this._turnChoice = only(kindsNow(v), validTurn); } catch (e) { return; }
     for (const k of Object.keys(this._turnChoice || {})) { const i = k.indexOf(":"); this._turnShow(k.slice(0, i), k.slice(i + 1)); }
     this._drawNow();
   }

@@ -2,6 +2,7 @@
 
 import { THREE } from "../overview.js";
 import { RoomFill } from "./room-fill.js";
+import { ASIDE } from "./room-flow.js";
 import { WallFocus } from "./wall-focus.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 import { isCut, paintTurf, plotCut } from "./plot-cut.js";
@@ -21,7 +22,7 @@ export const mistRange = (d) => [d * 0.45, d * 2.1 + 6];
 export const fogRange = (dist) => { const near = Math.max(FOG_NEAR, (dist || 0) + HOME_R); return [near, near + FOG_FAR - FOG_NEAR]; };
 const GRAPHITE_UP = new THREE.Color(0x0c0b0a), GRAPHITE_DOWNWARD = new THREE.Color(0x2b2520);
 const HEMI_NIGHT = new THREE.Color(0x6a655d), HEMI_GROUND_NIGHT = new THREE.Color(0x211c17);
-const GRAY = new THREE.Color(0x3a3631), LEG = new THREE.Color(0xd9c9ad), MOON = new THREE.Color(0xd2d4d6);
+const LEG = new THREE.Color(0xd9c9ad), MOON = new THREE.Color(0xd2d4d6);
 const CALC_UP = new THREE.Color(0xc3d2dc), CALC_DOWNWARD = new THREE.Color(0xf1ece3);
 const DAY_ELEV = 24, DAY_AZ = 215;
 const SHADOW = 0.42;
@@ -200,7 +201,7 @@ export class Scen {
     if (selected && !turnOn) return [LEG, Math.max(i, 0.45), dim];
     const f = this.focusGrad(selectedHas);
     if (f <= 0 || selected || hov || !g.group) return [c, i, dim];
-    return [new THREE.Color(c).lerp(GRAY, 0.6 * f), i * (1 - 0.7 * f), dim * (1 - 0.45 * f)];
+    return [new THREE.Color(c).lerp(ASIDE.gray, ASIDE.tint * f), i * (1 - ASIDE.light * f), dim * (1 - ASIDE.dim * f)];
   }
 
   /* Focus and Focus green show the chosen room in the surfaces themselves (room-pick.js) */

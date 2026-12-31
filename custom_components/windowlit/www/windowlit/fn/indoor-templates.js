@@ -20,7 +20,16 @@ export const indoorTemplates = ({ drawer, cyl }) => {
   };
   return {
     kitchenRow(b, d, h) {
-      const t = 0.035, out = [...foot(b, d, h - t, 0.1), ...fronter(b, d, 0.12, h - t - 0.015), drawer(0, h - t, 0, b, t - 0.005, d, "b")];
+      /* The sink is a bowl of its own in a hole through the worktop and into the cabinet. */
+      const t = 0.035, top = h - 0.005, x = b >= 1 ? b / 4 : 0, W = Math.min(0.56, b * 0.9), D = d * 0.75, e = 0.03, c = b >= 1 ? "a" : "b", w = W / 2 - e, q = D / 2 - e, low = Math.max(0.12, top - 0.16), out = [drawer(0, 0, -0.03, b - 0.02, 0.1, d - 0.06, "b"), ...fronter(b, d, 0.12, h - t - 0.015)];
+      const round = (y1, y2, bb, dd, z, col) => { for (const [p1, p2, q1, q2] of [[-bb / 2, x - w, z - dd / 2, z + dd / 2], [x + w, bb / 2, z - dd / 2, z + dd / 2], [x - w, x + w, z - dd / 2, -q], [x - w, x + w, q, z + dd / 2]]) if (p2 - p1 > 1e-4 && q2 - q1 > 1e-4) out.push(drawer((p1 + p2) / 2, y1, (q1 + q2) / 2, p2 - p1, y2 - y1, q2 - q1, col)); };
+      if (w > 0.05 && q > 0.05 && low < h - t - 0.02) {
+        const g = 0.004; out.push(drawer(0, 0.1, -0.01, b, low - 0.1, d - 0.02)); round(low, h - t, b, d - 0.02, -0.01); round(h - t, top, b, d, 0, "b"); out.push(drawer(x, low, 0, 2 * w, 0.004, 2 * q, c), cyl(x, low + 0.004, 0, 0.04, 0.04, 0.005, c === "a" ? "b" : "a", 20));
+        for (const s of [-1, 1]) out.push(drawer(x + s * (w - g / 2), low + 0.004, 0, g, h - low - 0.004, 2 * q, c), drawer(x, low + 0.004, s * (q - g / 2), 2 * (w - g), h - low - 0.004, g, c), drawer(x + s * (w + e / 2), top, 0, e, 0.005, D, c), drawer(x, top, s * (q + e / 2), 2 * w, 0.005, e, c));
+        if (b >= 1) out.push(drawer(-b / 4, top, 0, Math.min(0.5, b / 3), 0.005, d * 0.65, "a"));
+        return out;
+      }
+      out.push(...foot(b, d, h - t, 0.1).slice(1), drawer(0, h - t, 0, b, t - 0.005, d, "b"));
       if (b >= 1) out.push(drawer(-b / 4, h - 0.005, 0, Math.min(0.5, b / 3), 0.005, d * 0.65, "a"));
       out.push(drawer(b >= 1 ? b / 4 : 0, h - 0.005, 0, Math.min(0.56, b * 0.9), 0.005, d * 0.75, b >= 1 ? "a" : "b"));
       return out;
@@ -122,7 +131,7 @@ export const indoorTemplates = ({ drawer, cyl }) => {
     slidingPanel(b, d, h) {
       const pw = b * 0.55, out = [drawer(0, h - 0.03, 0, b, 0.03, d, "b")];
       out.push(drawer(-b / 2 + pw / 2, 0, d / 2 - 0.01, pw, h - 0.035, 0.02, "p1"), drawer(b / 2 - pw / 2, 0, -d / 2 + 0.01, pw, h - 0.035, 0.02, "p2"));
-      for (const [x, z] of [[-1, 1], [1, -1]]) out.push(drawer(x * (b / 2 - pw / 2), h - 0.07, z * (d / 2 - 0.01), pw, 0.04, 0.025, "b"));
+      for (const [x, z] of [[-1, 1], [1, -1]]) out.push(drawer(x * (b / 2 - pw / 2), h - 0.07, z * (d / 2 - 0.01), pw - 0.006, 0.04, 0.025, "b"));
       return out;
     },
     tvWall(b, d, h) {

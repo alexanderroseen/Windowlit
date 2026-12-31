@@ -28,8 +28,9 @@ export function hitAt(list, from, dir, far) {   // distance to the first surface
 
 const roomOf = (rooms, x, z, storey) => rooms.findIndex((r) => (r.storey || 0) === storey && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]);
 
-/* rooms: [{ box, poly?, floor, storey?, outdoor? }], occ from rays.js. Gives eight numbers a cell: the middle of it on the wall, the way into the room (x, z), the room, its width and its height. */
-export function wallCells(rooms, occ, height = HIGH) {
+/* rooms: [{ box, poly?, floor, storey?, outdoor? }], occ from rays.js. Gives eight numbers a cell: the middle of it on the wall, the way into the room (x, z), the room, its width and its height.
+   parts: a cell that is not all wall, as at a corner or beside a door, is tried again in so many upright strips. */
+export function wallCells(rooms, occ, height = HIGH, parts = 1) {
   const out = [], from = new THREE.Vector3(), dir = new THREE.Vector3(), slab = new THREE.Box3();
   rooms.forEach((r, i) => {
     if (r.outdoor) return;
@@ -47,8 +48,9 @@ export function wallCells(rooms, occ, height = HIGH) {
         const x = p[0] + ux * w * (s + 0.5), z = p[1] + uz * w * (s + 0.5);
         if (roomOf(rooms, x + nx * INSIDE, z + nz * INSIDE, r.storey || 0) !== i) continue;
         for (let k = 0; k < rows; k++) {
-          const y = y0 + (k + 0.5) * up, side = (e) => hitAt(near, from.set(x + nx * INSIDE + ux * w * e, y, z + nz * INSIDE + uz * w * e), dir, INSIDE + BEYOND);
-          const d = side(-0.4); if (d != null && side(0.4) != null) out.push(x + nx * (INSIDE - d), y, z + nz * (INSIDE - d), nx, nz, i, w, up);
+          const y = y0 + (k + 0.5) * up, hit = (e) => hitAt(near, from.set(x + nx * INSIDE + ux * w * e, y, z + nz * INSIDE + uz * w * e), dir, INSIDE + BEYOND);
+          const piece = (at, part) => { const d = hit(at - 0.4 * part); if (d == null || hit(at + 0.4 * part) == null) return false; const e = ux * w * at, f = uz * w * at; out.push(x + e + nx * (INSIDE - d), y, z + f + nz * (INSIDE - d), nx, nz, i, w * part, up); return true; };
+          if (!piece(0, 1) && parts > 1) for (let t = 0; t < parts; t++) piece((t + 0.5) / parts - 0.5, 1 / parts);
         }
       }
     });
@@ -73,11 +75,14 @@ export function darkShape(cells, cls, pattern = 0.4) {
 export const floorOf = (r) => (Number.isFinite(r.y) ? r.y : Number.isFinite(r.floor) ? r.floor : 0);   // in the model floor is the name of a mesh
 
 /* The cells of the house on a card, with the rooms they belong to: worked out once for a model, about 15 ms for a villa. */
-export function cellsOf(k) {
-  const C = k._wallCells; if (C && C.d === k._data) return C;
+export const cellsOf = (k) => cells(k, "_wallCells", k._data.ceilHeight);
+/* The low part of the walls all the way into the corners, for the light on them (room-fill.js). Light level counts whole cells and has the list above. */
+export const lowCellsOf = (k, height) => cells(k, "_lowCells", Math.min(height, k._data.ceilHeight || height), 6);
+function cells(k, name, height, parts) {
+  const C = k[name]; if (C && C.d === k._data) return C;
   const rooms = (k._data.room || []).filter((r) => Array.isArray(r.box) && r.box.length === 4).map((r) => ({ id: r.id, box: r.box, poly: r.poly, floor: floorOf(r), storey: r.storey || 0, outdoor: r.outdoor }));
-  let list = new Float32Array(0); try { list = wallCells(rooms, obstacle(k), k._data.ceilHeight); } catch (e) { console.error("windowlit: the walls of the rooms", e); }
-  return (k._wallCells = { d: k._data, rooms, list });
+  let list = new Float32Array(0); try { list = wallCells(rooms, obstacle(k), height, parts); } catch (e) { console.error("windowlit: the walls of the rooms", e); }
+  return (k[name] = { d: k._data, rooms, list });
 }
 
 export const shownStorey = (k) => k._storey ?? groundStorey(k._data);   // the storeys above lie with the roof until one of them is chosen

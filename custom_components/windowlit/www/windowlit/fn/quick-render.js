@@ -3,6 +3,7 @@ import { imageSet, pictureName, setKey } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
 import { asNew, asNow, ready } from "./old-words.js";
 import { PICTURE_LOOKS } from "./themes.js";
+import { WIDE, gridOf, pieceAt, pieceName } from "./quick-close.js";
 
 
 
@@ -132,20 +133,23 @@ export { planView };   // plan-camera.js: the 2D view of the 3D card has the sam
 const lensOf = (cam) => ({ aspect: cam.aspect, fov: cam.fov, near: cam.near, far: cam.far });
 function lens(cam, R) { cam.aspect = R.cw / R.ch; cam.fov = R.fov || 30; if (R.fov) { cam.near = 1; cam.far = 5000; } cam.updateProjectionMatrix(); }
 
-function capture(k, R) {
-  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam);
+const MARGIN = 64;   // points round a piece that are drawn and cut off: the glow of a lamp next to it reaches in
+/** part: [x, y, w, h] of the picture, 0 to 1, drawn wide points across. The lens and the place are those of the whole picture. */
+function capture(k, R, part = null, wide = 0) {
+  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam), was = cam.view;
+  const all = part && wide / part[2], w = part ? wide : R.w, h = part ? Math.round(part[3] * all * R.h / R.w) : R.h, W = part ? w + 2 * MARGIN : R.cw, H = part ? h + 2 * MARGIN : R.ch;
   try {
-    r.setPixelRatio(1); r.setSize(R.cw, R.ch, false);
-    if (c) { if (c.setPixelRatio) c.setPixelRatio(1); c.setSize(R.cw, R.ch); }
-    lens(cam, R);
+    r.setPixelRatio(1); r.setSize(W, H, false);
+    if (c) { if (c.setPixelRatio) c.setPixelRatio(1); c.setSize(W, H); }
+    lens(cam, R); if (part) cam.setViewOffset(all, all * R.h / R.w, part[0] * all - MARGIN, part[1] * all * R.h / R.w - MARGIN, W, H);
     if (c) c.render(); else r.render(k._scen, cam);
-    const out = document.createElement("canvas"); out.width = R.w; out.height = R.h;
-    out.getContext("2d").drawImage(r.domElement, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h);
+    const out = document.createElement("canvas"); out.width = w; out.height = h;
+    out.getContext("2d").drawImage(r.domElement, part ? MARGIN : R.x, part ? MARGIN : R.y, w, h, 0, 0, w, h);
     return out;
   } finally {
     r.setPixelRatio(pr); r.setSize(st.x, st.y, false);
     if (c) { if (c.setPixelRatio) c.setPixelRatio(pr); c.setSize(st.x, st.y); }
-    Object.assign(cam, fa); cam.updateProjectionMatrix();
+    if (part) cam.view = was; Object.assign(cam, fa); cam.updateProjectionMatrix();
   }
 }
 
@@ -396,11 +400,11 @@ export async function render(k, set = "house", o = {}) {
   const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? PICTURE_LOOKS : []; SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch, roundOf(orient)) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
-  let i = 0, unlit = null, within = null;
+  let i = 0, unlit = null, within = null, close = null;   // close: the pieces for somebody who zooms in, once it is known where the house lies
   // the glow of a lamp is a sprite like the signs, but on the plan a lit lamp in the garden has to shine as it does when the 3D card draws the plan live
   const hideSigns = () => { const own = new Set(flat ? (k._glowL || []).map((g) => g.halo) : []); k._scen.traverse((x) => { const nm = x.name || ""; if (own.has(x)) return;
       if (x.visible && (x.isSprite || nm === "thing_sign" || HOUR.test(nm) || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always|street_light_pool)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
-  const modeKey = async (turnedOn, t, text, car = null) => {
+  const modeKey = async (turnedOn, t, text, car = null, pieces = false) => {   // pieces: the same once more in pieces, in .pieces of the answer
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     step(++i, n, text);
@@ -417,18 +421,20 @@ export async function render(k, set = "house", o = {}) {
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     const quiet = calm && !k._lookPause && t !== TIME[set] && k._dygnGrad !== GRADE.skymning && k._dygnGrad !== GRADE["skymning-sno"];   // the dusk has an evening sky of its own
     try {
-      hideSigns(); const cv = capture(k, R); if (!quiet) return cv;
-      const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height); if (!turnedOn.length && t === TIME.evening) unlit = im.data.slice();
-      calmDark(im.data, turnedOn.length && unlit ? unlit : im.data, within); x.putImageData(im, 0, 0); return cv; } finally { k._floorExtra = glow; k._floorColor?.(); }
+      hideSigns(); const cv = capture(k, R), more = pieces && close ? close.at.map((p) => capture(k, R, p, close.wide)) : null; if (more) cv.pieces = more; if (!quiet) return cv;
+      const still = (cv, was, inside) => { const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), dark = !turnedOn.length && t === TIME.evening ? im.data.slice() : was;
+        calmDark(im.data, turnedOn.length && dark ? dark : im.data, inside); x.putImageData(im, 0, 0); return dark; };
+      unlit = still(cv, unlit, within); if (more) more.forEach((c, j) => { close.unlit[j] = still(c, close.unlit[j], close.within[j]); });
+      return cv; } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
   const fewer = morePoints(k);
   // everything on: the rooms that found no light left get it in pictures of their own, laid on top where they are lighter. plain is the first of them, which the car is compared with.
   const units = [...lit.map((g) => g.light), ...lampsOut.map((e) => [e])].map((l) => lampsOf(l, ST));
-  const allLit = async () => {
-    const plain = await modeKey(allSeen, TIME.evening, "everything on"), F = k._lightFord, turns = F ? inTurns(units, F.asked, F.missed) : []; if (!turns.length) return { plain, sum: plain };
-    const sum = document.createElement("canvas"), x = sum.getContext("2d"); sum.width = plain.width; sum.height = plain.height; x.drawImage(plain, 0, 0); x.globalCompositeOperation = "lighten"; n += turns.length;
-    for (const t of turns) x.drawImage(await modeKey(t, TIME.evening, "everything on"), 0, 0);
-    x.globalCompositeOperation = "source-over"; return { plain, sum };
+  const allLit = async (near = false) => {
+    const plain = await modeKey(allSeen, TIME.evening, "everything on", null, near), F = k._lightFord, turns = F ? inTurns(units, F.asked, F.missed) : []; if (!turns.length) return { plain, sum: plain };
+    const copy = (cv) => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = cv.width; c.height = cv.height; x.drawImage(cv, 0, 0); x.globalCompositeOperation = "lighten"; return c; }, sum = copy(plain); n += turns.length; if (plain.pieces) { sum.pieces = plain.pieces.map(copy); plain.pieces = null; }
+    for (const t of turns) { const cv = await modeKey(t, TIME.evening, "everything on", null, near); sum.getContext("2d").drawImage(cv, 0, 0); (sum.pieces || []).forEach((c, j) => c.getContext("2d").drawImage(cv.pieces[j], 0, 0)); }
+    for (const c of [sum, ...(sum.pieces || [])]) c.getContext("2d").globalCompositeOperation = "source-over"; return { plain, sum };
   };
   const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
   try {
@@ -442,19 +448,21 @@ export async function render(k, set = "house", o = {}) {
     let cutOn = false;
     const f = flat && SN.frame(rooms, orient), S = flat ? { r: SN.snitt(k, { h: CUT, hus: f.box }), view: { pos: view.pos, mal: view.goal } } : SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, margin: roundOf(orient), assign: (v) => aim({ pos: v.pos, goal: v.mal }) });
     cutOn = !!S; const fitted = !!(S && S.view);
-    const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); } };
-    const day = await modeKey([], TIME[set], "day picture"); await add(P + "-dag", day);
-    if (calm) { const c = document.createElement("canvas"), g = c.getContext("2d"), P1 = projector(k, R); c.width = day.width; c.height = day.height; g.fillStyle = "#fff";
-      for (const q of groups) { const h = casing(roomPoints(k, q, P1, cutOn ? CUT : 0).pts); g.beginPath(); h.forEach(([a, b]) => g.lineTo(a * c.width, b * c.height)); g.fill(); }
-      P1.done(); within = pixels(c); }
-    const dark = await modeKey([], TIME.evening, "evening picture without lights");
+    const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); }
+      if (cv.pieces) { for (const [j, c] of cv.pieces.entries()) { const [bl, ext] = await webp(c); filer.set(pieceName(nameLabel, j).replace(/webp$/, ext), bl); } close.pictures.push(nameLabel); cv.pieces = null; } };
+    if (o.close && calm) { const P1 = projector(k, R), g = gridOf(groups.map((q) => roomPoints(k, q, P1, cutOn ? CUT : 0).pts), orient); P1.done(); if (g) close = { grid: g, wide: o.close === true ? WIDE : o.close, at: Array.from({ length: g.cols * g.rows }, (_, j) => pieceAt(g, j, R.w / R.h)), unlit: [], within: [], pictures: [] }; }
+    const day = await modeKey([], TIME[set], "day picture", null, true); await add(P + "-dag", day);
+    if (calm) { const P1 = projector(k, R), hulls = groups.map((q) => casing(roomPoints(k, q, P1, cutOn ? CUT : 0).pts)); P1.done();
+      const white = (w, h, [x, y, dx, dy] = [0, 0, 1, 1]) => { const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = w; c.height = h; g.fillStyle = "#fff"; for (const p of hulls) { g.beginPath(); p.forEach(([a, b]) => g.lineTo((a - x) / dx * w, (b - y) / dy * h)); g.fill(); } return pixels(c); };
+      within = white(day.width, day.height); if (close) close.within = close.at.map((p) => white(close.wide, Math.round(p[3] / p[2] * close.wide * R.h / R.w), p)); }
+    const dark = await modeKey([], TIME.evening, "evening picture without lights", null, true);
     await add(P + "-kvall-av", dark);
     // the house and the plan: the lamps outside that shine in the picture. The plot has them as a place of their own.
     const P0 = projector(k, R), outside = set === "plot" ? [] : outsideLamps({ outdoorLamps: allOut }, every, P0, ST); P0.done(); n += outside.length;
     const masks = {};
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark, maskWidth(MASK, orient));
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark, maskWidth(MASK, orient)); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
-    const { plain: onePass, sum: allOn } = await allLit(); await add(P + "-kvall-pa", allOn);
+    const { plain: onePass, sum: allOn } = await allLit(true); await add(P + "-kvall-pa", allOn);
     for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [R.w] : [maskWidth(FINE_MASK, orient), 5])); delete u.points; if (m.share > 0) u.m = m; }
     const proj = projector(k, R), room = [], centres = lampCentres(k), lines = lampLines(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
@@ -478,7 +486,7 @@ export async function render(k, set = "house", o = {}) {
       shapesOf.push({ group, at: c.at, body }); n += 2 * LOOKS.length;
       cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === asNow(c.room))) || {}).id || "" });
     }
-    for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m])); }
+    for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m], null, true)); }
     k._dygnGrad = save.grade;
     // Focus and Neon: the evening, without lights and with all of them. The rooms and the lamps are where they are in the ordinary picture, so its masks fit here too.
     const looks = [];
@@ -498,7 +506,7 @@ export async function render(k, set = "house", o = {}) {
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, orient, room: { format: 2, orient, looks, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(elsewhere.length ? { elsewhere: elsewhere.map((g) => ({ id: g.id, nameLabel: g.nameLabel, light: g.light })) } : {}), ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}), ...(tracked.length ? { tracked } : {}) } };
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(elsewhere.length ? { elsewhere: elsewhere.map((g) => ({ id: g.id, nameLabel: g.nameLabel, light: g.light })) } : {}), ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}), ...(close ? { close: { ...close.grid, pictures: close.pictures } } : {}), ...(tracked.length ? { tracked } : {}) } };
   } finally {
     Object.assign(k._controls || {}, save.limits);
     if (k._snitt) SN_OFF(k); fewer();
@@ -548,7 +556,7 @@ export async function renderAll(k, o = {}) {
   const p = await published(k), out = o.step || (() => {}), list = [], rooms = ((k._modelRefData || k._data || {}).room || []).some((r) => r.box);
   for (const [set, orient, nameLabel] of o.sets || SETS) {
     if (set === "plan" && !rooms) continue;
-    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws picture {b} of {c} – {d} …", { a: say(nameLabel), b: i, c: n, d: say(t) })) })) });
+    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, close: o.close, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws picture {b} of {c} – {d} …", { a: say(nameLabel), b: i, c: n, d: say(t) })) })) });
   }
   if (rooms && !o.sets) list.unshift(await renderRooms(k, { signal: o.signal, step: out, modelRef: (p && p.modelRef) || null }));   // saved first: the card reads the rooms again when the house has changed
   return list;

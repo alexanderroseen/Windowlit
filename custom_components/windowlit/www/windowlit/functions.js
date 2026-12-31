@@ -4,6 +4,7 @@ import { adaptSource } from "./fn/new-source.js";
 import { asNow, ready } from "./fn/old-words.js";
 
 import { hasMowerMap } from "./fn/device-maps.js";
+import { irrigation, valveAreas } from "./fn/water-day.js";
 import { GUESTS, sitterOn } from "./fn/home-state.js";
 import { listsOf } from "./fn/home-lists.js";
 
@@ -64,6 +65,7 @@ export const FEATURES = [
   { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Design → File and export." },
   { id: "tips", nameLabel: "Help text", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The line below the view about how to rotate and zoom." },
   { id: "idle", nameLabel: "Idle and doorbell", group: "Overview", cost: "low", standard: [0, 1, 0], description: "For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds." },
+  { id: "event-view", nameLabel: "When something happens", group: "Overview", cost: "low", standard: [1, 1, 1], description: "The camera in the corner for 15 seconds when a gate opens, the car comes home or a parcel lies outside, and a line of text for as long as it is so. What is shown is chosen for the whole home under Your home." },
   { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The usual 3D view turns slowly, one lap in 8 minutes, when nobody touches the screen. Needs Idle and doorbell. The screensaver has its own: Camera movement. Still at night and with reduced motion." },
   { id: "roomName", nameLabel: "Room names in the view", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The rooms' names, how many lights are on and the temperature as text in the 3D view. Outdoors one line for the whole house. At most eight at a time." },
   { id: "isOpen", nameLabel: "Open doors and windows", group: "Overview", cost: "low", standard: [1, 1, 1], description: "An open door or window gets a coloured surface in the opening and the sign Open. Only in the new design." },
@@ -74,6 +76,7 @@ export const FEATURES = [
   { id: "barnvakt", nameLabel: "Babysitter panel", group: "Overview", cost: "low", standard: [0, 0, 0], profile: true, description: "Big buttons for the rooms' lights, the TV and Find. Started by the Babysitter profile." },
   { id: "plotBoundary", modelRef: true, nameLabel: "Plot boundary", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The plot boundary with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign." },
   { id: "lawn", modelRef: true, nameLabel: "The lawn", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The robot mower's map: where the lawn actually is and the exclusions the mower drives around – the same map as in the garden map." },
+  { id: "watering", requires: ["plot"], nameLabel: "Watering zones", group: "Garden", cost: "low", standard: [0, 0, 1], description: "Where your irrigation valves water, as surfaces on the plot, and which one runs. A place that is only guessed is dashed. Is there only when Home Assistant has such a valve." },
   { id: "surroundings", modelRef: true, nameLabel: "The neighbourhood", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The neighbouring houses with facades, roofs and hedges as in reality, and street lights that turn on at dusk." },
   { id: "tree", modelRef: true, nameLabel: "Trees and bushes", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The garden's trees and hedges with real shapes, and the forest around the plot. The leaves follow the season and the conifers get snow on their branches." },
   { id: "photo", nameLabel: "Photo mode", group: "Appearance", cost: "average", standard: [0, 0, 1], description: "A view for sharing: free camera, focal length, depth of field, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture." },
@@ -85,9 +88,9 @@ export const FEATURES = [
 const KIND = {
   koll: ["everythingOk", "atHome", "bus", "climate", "energy", "cameras", "robots"],
   tools: ["find", "ga", "time", "pattern", "places", "relocateLamps", "planera", "items", "designer", "export", "photo", "surfaces"],
-  display: ["visanar", "tips", "idle", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage", "point-automation"],
+  display: ["visanar", "tips", "idle", "event-view", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage", "point-automation"],
 };
-const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", aircraft: "time", zigbee: "planera", network: "planera", "lamp-trail": "planera", "motion-trail": "planera", sensors: "planera" };
+const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", watering: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", aircraft: "time", zigbee: "planera", network: "planera", "lamp-trail": "planera", "motion-trail": "planera", sensors: "planera" };
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
@@ -107,6 +110,7 @@ export const LAYER_TEXT = {
   throughWall: ["See through walls", "The walls in front of the room fade away when you are close."],
   plotBoundary: ["Plot boundary", "The plot boundary with boundary markers in the corners."],
   lawn: ["Mowing border", "The lawn the robot mower covers, with exclusions."],
+  watering: ["Watering zones", "Where the irrigation valves water, and which one runs."],
   plants: ["Plants – names and info", "Plants on the map: trees, shrubs and beds with names, rings, info and moving."],
   sun: ["Real sun", "Light and shadows from where the sun is now."],
   season: ["Season", "Grass, leaves and snow for the chosen season."],
@@ -228,6 +232,8 @@ export class Features {
     const d = this.card._data;
 
     if (f.id === "plotBoundary") return !!(d && d.plotBoundary);
+    if (f.id === "event-view") return Array.isArray(this.data?.events) && this.data.events.length > 0;   // without a choice for the home nothing is there and no file is fetched
+    if (f.id === "watering" && !irrigation(this.card._hass?.states, 0, valveAreas(this.card._plan)).length) return false;
     if (f.modelRef && d && d.drawn && !(f.id === "lawn" && hasMowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files || plantsOfExample(this.card))) return false;
     if ((f.requires || []).includes("plot") && d && d.type === "apartment") return false;
 
@@ -337,13 +343,14 @@ export class Features {
 
   async retrieve() {
     if (!this.hass || !this.hass.callWS) return;
+    const system = this.loadSystem();   // another key: read at the same time, one wait less at the start
     try {
       this.data = Object.assign({ standard: {}, displays: {} }, (await (await import(new URL("./fn/ha-storage.js" + new URL(import.meta.url).search, import.meta.url).href)).read(this.hass, KEY)) || {});
       ls.set(LS_CACHE, JSON.stringify(this.data));
       this.retrieved = true;
       if (this.admin) await this._register();
     } catch (e) { console.warn("sg-hus-3d: could not read the feature choices from HA, using the latest copy", e); }
-    await this.loadSystem();
+    await system;
     await this.apply();
   }
 

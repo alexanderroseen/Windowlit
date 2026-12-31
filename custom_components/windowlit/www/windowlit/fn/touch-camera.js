@@ -30,12 +30,6 @@ export function wish(a, b) {
   return straight(A) && straight(B) && A[1] * B[1] > 0 && least > 0.35 * most ? "tilt" : "map";
 }
 
-/** Where "Back" stands: on top of the buttons that move the view, open or closed, or to the left of them where the picture is too low for that. */
-export function backPlace(frame, box, height, gap = 8) {
-  const over = frame.bottom - box.top + gap;
-  return over + height + gap <= frame.bottom - frame.top ? { right: `${Math.round(frame.right - box.right)}px`, bottom: `${Math.round(over)}px` } : { right: `${Math.round(frame.right - box.left + gap)}px`, bottom: `${Math.round(frame.bottom - box.bottom)}px` };
-}
-
 export class TouchCamera {
   constructor(k) { this.k = k; this.fingers = new Map(); this.mode = null; this.twist = true; this.track = []; this.many = -1e9; }
 
@@ -186,7 +180,6 @@ export class TouchCamera {
     const F = this.k._frame_el.getBoundingClientRect(); this.box.classList.toggle("low", F.height < 360); const left = this.box.getBoundingClientRect().left; let up = 0;
     for (const e of this.k._frame_el.querySelectorAll(BARS)) { const r = e.getBoundingClientRect(); if (r.height && r.right > left) up = Math.max(up, F.bottom - r.top); }
     if (up > F.height * 0.7) up = 0; if (up !== this.raised) { this.raised = up; this.box.style.bottom = up ? `${Math.round(up + 8)}px` : ""; }
-    const back = this.k._skBack, r = this.box.getBoundingClientRect(), at = back && r.height ? backPlace(F, r, back.offsetHeight || 44) : null; if (at) Object.assign(back.style, at);
   }
   words() {
     const h = this.k._hass, name = (e, s) => { e.setAttribute("aria-label", s); e.title = s; };

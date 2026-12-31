@@ -31,7 +31,7 @@ export const drawings = () => ({
   /* Panel curtain drawn to the right on a track: bars at the top and bottom, a pull rod and thin leaf lines in the cloth. The track has a colour of its own: Walk around measures each colour as one box, and the way beside the panel must stay open. */
   panelCurtainTrack: model((f, b, d, h) => {
     const W = min(0.62, b * 0.5), u1 = b - W, w = d / 2, y = h - 0.055, t = 0.008; f.box("track", 0, b, d * 0.12, d * 0.84, y, h - 0.015); f.pipe("track", [[0, w, h - 0.01], [b, w, h - 0.01]], 0.01, 8); for (const u of [b * 0.12, b * 0.88]) f.box("track", u - 0.02, u + 0.02, 0, d, h - 0.03, h - 0.005);
-    f.box("b", u1, b, w - t, w + t, 0.02, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, y - 0.03, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, 0, 0.022); f.pipe("a", [[u1 + 0.006, w - t - 0.008, y - 0.03], [u1 + 0.006, w - t - 0.008, max(0.1, h * 0.42)]], 0.004, 6);
+    f.box("b", u1 + 0.003, b - 0.003, w - t, w + t, 0.02, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, y - 0.03, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, 0, 0.022); f.pipe("a", [[u1 + 0.006, w - t - 0.008, y - 0.03], [u1 + 0.006, w - t - 0.008, max(0.1, h * 0.42)]], 0.004, 6);
     const P = (p, q) => [u1 + W * p, w - t - 0.0015, 0.03 + (y - 0.07) * q], line = (l) => l.map((v) => P(...v)); f.bands("line", [line([[0.35, 0], [0.42, 0.2], [0.55, 0.45], [0.75, 0.72]]), line([[0.42, 0], [0.5, 0.22], [0.62, 0.45], [0.8, 0.68]]), ...[0.08, 0.2, 0.32, 0.44, 0.56, 0.68].flatMap((q, k) => { const p = 0.37 + 0.55 * q; return [line([[p, q], [p + 0.12, q + 0.07], [p + 0.27, q + 0.085]]), line([[p, q], [p - 0.1, q + 0.09], [p - 0.2 - 0.02 * (k % 2), q + 0.12]])]; })], [0.003, 0, 0.003]);
   }),
   /* Patterned rug in an oriental style: a border with a row of diamonds, a medallion in the middle and a quarter of it in every corner. The size decides how many diamonds there are.
@@ -60,7 +60,7 @@ export const drawings = () => ({
   }),
   /* Rug with large round spots in the second colour: one row on a runner, more rows on a wider rug. */
   spottedRug: model((f, b, d, h) => {
-    const rows = max(1, min(8, round(d / 0.55))), cols = max(1, min(16, round(b / 0.42))), R = 0.44 * min(d / rows, b / cols), n = 18;
+    const rows = max(1, min(8, round(d / 0.55))), cols = max(1, min(16, round(b / 0.42))), R = 0.44 * min(d / rows, b / cols), n = max(18, min(48, floor(1200 / (rows * cols))));   // round to the eye on a mat in front of the worktop, and light on a large rug
     f.box("a", 0, b, 0, d, 0, h * 0.8);
     f.sheet("b", N(rows * cols, (k) => { const u = (k % cols + 0.5) * b / cols, w = (floor(k / cols) + 0.5) * d / rows; return N(n, (g) => { const v = -2 * PI * g / n; return [u + R * cos(v), w + R * sin(v), h]; }); }), [0]);
   }),
@@ -77,13 +77,6 @@ export const drawings = () => ({
     f.box("a", 0, b, 0, d, y, h); f.box("b", .05, .056, 0, .006, y - min(.7, y * .6), y);
     f.part("up", () => { f.box("a", .004, b - .004, m - q, m + q, 0, foot); for (const u of [b * .15, b * .85]) f.box("a", u - .002, u + .002, m - .002, m + .002, foot, y); N(n, (k) => { const v = foot + (k + .5) * s; f.loft("a", [.006, b - .006].map((u) => [[u, m - q, v - .007], [u, m + q, v + .005], [u, m + q, v + .007], [u, m - q, v - .005]])); }); });
   }),
-  /* Mosquito net shaped as a box, hung over a bed: drawn as threads, so that the bed is seen through it. */
-  mosquitoNet: model((f, b, d, h) => {
-    const t = .004, put = (lines, v) => f.bands("a", lines, v), nu = max(4, round(b / .1)), nw = max(4, round(d / .1)), nTall = max(4, round(h / .11)), U = N(nu + 1, (k) => .003 + (b - .006) * k / nu), W = N(nw + 1, (k) => .003 + (d - .006) * k / nw), Y = N(nTall - 1, (k) => h * (k + 1) / nTall);
-    put(U.flatMap((u, k) => [0, d].map((w) => [[u, w, 0], [u, w, h]])).concat(U.map((u) => [[u, 0, h - .001], [u, d, h - .001]])), [t, 0, 0]); put(W.flatMap((w) => [0, b].map((u) => [[u, w, 0], [u, w, h]])).concat(W.map((w) => [[0, w, h - .001], [b, w, h - .001]])), [0, t, 0]);
-    put(Y.map((y) => [[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]), [0, 0, t]); for (const y of [.02, h - .02]) f.bands("b", [[[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]], [0, 0, .04]);
-    for (const [u, w] of [[0, 0], [b, 0], [b, d], [0, d]]) f.box("b", max(0, u - .012), min(b, u + .012), max(0, w - .012), min(d, w + .012), 0, h); f.sheet("b", [[[b * .47, .001, .04], [b * .53, .001, .04], [b * .505, .001, h - .04], [b * .495, .001, h - .04]]], [0]);
-  }),
   /* Tatami mat: woven rush across the mat, and a cloth edge along both long sides. */
   tatami: model((f, b, d, h) => {
     const long = d >= b, e = min(.032, min(b, d) * .08), n = min(60, max(8, round(max(b, d) / .06))), t = .001, y = h - t; f.box("a", long ? e : 0, long ? b - e : b, long ? 0 : e, long ? d : d - e, 0, y);
@@ -92,10 +85,10 @@ export const drawings = () => ({
   }),
   /* Mosquito net shaped as a box, hung over a bed: thin cloth with threads in it, so that the bed is seen through it. */
   mosquitoNet: model((f, b, d, h) => {
-    const t = .004, put = (lines, v) => f.bands("a", lines, v), nu = max(4, round(b / .1)), nw = max(4, round(d / .1)), nTall = max(4, round(h / .11)), U = N(nu + 1, (k) => .003 + (b - .006) * k / nu), W = N(nw + 1, (k) => .003 + (d - .006) * k / nw), Y = N(nTall - 1, (k) => h * (k + 1) / nTall);
+    const t = .004, e = min(.003, b / 9, d / 9, h / 9), put = (lines, v) => f.bands("a", lines, v), nu = max(4, round(b / .1)), nw = max(4, round(d / .1)), nTall = max(4, round(h / .11)), U = N(nu + 1, (k) => .003 + (b - .006) * k / nu), W = N(nw + 1, (k) => .003 + (d - .006) * k / nw), Y = N(nTall - 1, (k) => h * (k + 1) / nTall);
     put(U.flatMap((u, k) => [0, d].map((w) => [[u, w, 0], [u, w, h]])).concat(U.map((u) => [[u, 0, h - .001], [u, d, h - .001]])), [t, 0, 0]); put(W.flatMap((w) => [0, b].map((u) => [[u, w, 0], [u, w, h]])).concat(W.map((w) => [[0, w, h - .001], [b, w, h - .001]])), [0, t, 0]);
     put(Y.map((y) => [[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]), [0, 0, t]); for (const y of [.02, h - .02]) f.bands("b", [[[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]], [0, 0, .04]);
-    for (const [u, w] of [[0, 0], [b, 0], [b, d], [0, d]]) f.box("b", max(0, u - .012), min(b, u + .012), max(0, w - .012), min(d, w + .012), 0, h); f.sheet("glass", [[0, 0, b, 0], [b, 0, b, d], [b, d, 0, d], [0, d, 0, 0]].map(([p, q, u, w]) => [[p, q, 0], [u, w, 0], [u, w, h], [p, q, h]]).concat([[[0, 0, h], [b, 0, h], [b, d, h], [0, d, h]]]), [0]); f.sheet("b", [[[b * .47, .001, .04], [b * .53, .001, .04], [b * .505, .001, h - .04], [b * .495, .001, h - .04]]], [0]);
+    for (const [u, w] of [[0, 0], [b, 0], [b, d], [0, d]]) f.box("b", max(0, u - .012), min(b, u + .012), max(0, w - .012), min(d, w + .012), 0, h); f.sheet("glass", [[e, e, b - e, e], [b - e, e, b - e, d - e], [b - e, d - e, e, d - e], [e, d - e, e, e]].map(([p, q, u, w]) => [[p, q, 0], [u, w, 0], [u, w, h - e], [p, q, h - e]]).concat([[[e, e, h - e], [b - e, e, h - e], [b - e, d - e, h - e], [e, d - e, h - e]]]), [0]); f.sheet("b", [[[b * .47, .001, .04], [b * .53, .001, .04], [b * .505, .001, h - .04], [b * .495, .001, h - .04]]], [0]);
   }),
 });
 

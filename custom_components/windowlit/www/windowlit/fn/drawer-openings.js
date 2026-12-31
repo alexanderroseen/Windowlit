@@ -8,8 +8,10 @@ import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
 import { clearLook, lockHtml, lockValue, lookHtml, lookName, lookOthers } from "./drawer-doors.js";
 import { wallsAlong } from "./room-inside.js";
+import { arcOf, curveOf, on, pointAt, tape } from "./wall-arc.js";
 import { noted, openingHtml, sign, words } from "./drawer-told.js";
-import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
+import { openingHere } from "./land-sizes.js";
+import { BOARD, betweenRooms, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
 const m2 = (v) => number(v, 2);
 export const OPENING_NAME = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Custom-shape window" };
@@ -94,7 +96,7 @@ export const openingMethods = {
     const pl = this.plan, w = pl.wallList.find((q) => q.id === o.wall), a = say(o.passage ? "Passage" : OPENING_NAME[o.type]), r = w && this.openingRoom(o, w), alike = pl.openings.filter((x) => x.type === o.type && !x.passage === !o.passage);
     if (!r || !r.nameLabel) return say("{a} {b} in wall {c}", { a, b: alike.findIndex((x) => x.id === o.id) + 1 || "", c: pl.wallList.indexOf(w) + 1 });
     const X = r.p.map((q) => q[0]), Z = r.p.map((q) => q[1]), walls = new Map(pl.wallList.map((q) => [q.id, q]));
-    const near = (x, q) => { const L = this.lengthM(q), at = [0, 1].map((i) => q.a[i] + (q.b[i] - q.a[i]) * x.pos / L); return at[0] > Math.min(...X) - 1 && at[0] < Math.max(...X) + 1 && at[1] > Math.min(...Z) - 1 && at[1] < Math.max(...Z) + 1; };
+    const near = (x, q) => { const at = pointAt(q, x.pos).p; return at[0] > Math.min(...X) - 1 && at[0] < Math.max(...X) + 1 && at[1] > Math.min(...Z) - 1 && at[1] < Math.max(...Z) + 1; };
     const same = alike.filter((x) => { const q = walls.get(x.wall); return x === o || (q && near(x, q) && this.openingRoom(x, q) === r); }), n = same.length > 1 ? " " + (same.findIndex((x) => x.id === o.id) + 1) : "";
     return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: say(r.nameLabel) });
   },
@@ -109,8 +111,7 @@ export const openingMethods = {
   },
   // The room on one side of the wall, at the opening: d = 1 where you stand when the wall is seen from the front, -1 behind it.
   roomBeside(o, w, d) {
-    const L = this.lengthM(w), ux = (w.b[0] - w.a[0]) / L, uz = (w.b[1] - w.a[1]) / L, s = w.t / 2 + 0.2;
-    const q = [w.a[0] + ux * o.pos - uz * s * d, w.a[1] + uz * o.pos + ux * s * d]; return this.plan.room.find((x) => (x.storey || 0) === (w.storey || 0) && inside(q, x.p));
+    const s = w.t / 2 + 0.2, { p, n } = pointAt(w, o.pos), q = [p[0] + n[0] * s * d, p[1] + n[1] * s * d]; return this.plan.room.find((x) => (x.storey || 0) === (w.storey || 0) && inside(q, x.p));
   },
   // Which room it opens into. Right and left of the wall are only for a wall with the same on both sides.
   openingSides(o, w) {
@@ -120,26 +121,26 @@ export const openingMethods = {
   /** From the walls on both sides to the edges of the opening, as measured with a tape: { start, end } in metres, or null without a room. Between two rooms: in the one it opens into. */
   toCorners(o, w) {
     const d = this.roomBeside(o, w, o.out) ? o.out : -o.out, r = this.openingRoom(o, w), c = r && wallsAlong(w, o.pos, r.p, this.vg()); if (!c) return null;
-    return { start: o.pos - o.width / 2 - c.start, end: c.end - o.pos - o.width / 2, corner: c, side: d };
+    const { k, half } = tape(w, d, o.width); return { start: (o.pos - half - c.start) * k, end: (c.end - o.pos - half) * k, corner: c, side: d, k, half };
   },
   cornerFields(o, w) {
     const c = this.toCorners(o, w); if (!c) return `<p class="rthj">${esc(say("There is no corner to measure from: no room meets this wall here. Draw the room first, or measure to the middle."))}</p>`;
     const x = w.b[0] - w.a[0], z = w.b[1] - w.a[1], flat = Math.abs(x) >= Math.abs(z), names = flat ? ["To the corner on the left (m)", "To the corner on the right (m)"] : ["To the corner above (m)", "To the corner below (m)"];
     return `<div class="rtpar">${((flat ? x : z) > 0 ? ["start", "end"] : ["end", "start"]).map((k, i) => `<label for="rtoc-${k}">${names[i]}<input id="rtoc-${k}" data-ov="${k}" inputmode="decimal" value="${esc(m2(c[k]))}" autocomplete="off"></label>`).join("")}</div>
-        <p class="rthj">Measure in the room, from the corner to the edge of the opening.</p>`;
+        <p class="rthj">${esc(say(arcOf(w) ? "Measure in the room, along the round wall, from the corner to the edge of the opening." : "Measure in the room, from the corner to the edge of the opening."))}</p>`;
   },
   /** The two measures in the drawing: from each corner of the room to the edge of the opening, with a mark at both ends. put(text, spots) writes a measure where there is room. */
   openingMeasures(x, o, colour, put) {
     const w = this.plan.wallList.find((q) => q.id === o.wall), c = w && this.toCorners(o, w); if (!c) return;
-    const L = this.lengthM(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1] * c.side, u[0] * c.side], off = w.t / 2;
-    const at = (s, px) => { const p = this.toSk([w.a[0] + u[0] * s + n[0] * off, w.a[1] + u[1] * s + n[1] * off]); return [p[0] + n[0] * px, p[1] + n[1] * px]; };
-    const line = (p, q) => { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); };
+    const curve = curveOf(w), off = c.side * w.t / 2, way = (s) => on(curve, s).n.map((v) => v * c.side);
+    const at = (s, px) => { const q = on(curve, s), p = this.toSk([q.p[0] + q.n[0] * off, q.p[1] + q.n[1] * off]); return [p[0] + q.n[0] * c.side * px, p[1] + q.n[1] * c.side * px]; };
+    const line = (...P) => { x.beginPath(); P.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.stroke(); };
     x.save(); x.lineCap = "butt"; x.setLineDash([]);
-    for (const [k, from, to] of [["start", c.corner.start, o.pos - o.width / 2], ["end", o.pos + o.width / 2, c.corner.end]]) {
+    for (const [k, from, to] of [["start", c.corner.start, o.pos - c.half], ["end", o.pos + c.half, c.corner.end]]) {
       if (c[k] < 0.005) continue;
       x.strokeStyle = colour; x.lineWidth = 2;   // put() writes with other ones
-      line(at(from, 10), at(to, 10)); for (const s of [from, to]) line(at(s, 4), at(s, 16));
-      const t = `${sign(o, "pos")}${m2(c[k])} m`, out = 18 + Math.abs(n[0]) * x.measureText(t).width / 2 + Math.abs(n[1]) * 6; put(t, [0.5, 0.3, 0.7].map((q) => at(from + (to - from) * q, out)));
+      const parts = curve.turn ? Math.max(2, Math.ceil(Math.abs((to - from) / curve.radius) / 0.1)) : 1; line(...Array.from({ length: parts + 1 }, (_, i) => at(from + (to - from) * i / parts, 10))); for (const s of [from, to]) line(at(s, 4), at(s, 16));
+      const t = `${sign(o, "pos")}${m2(c[k])} m`, width = x.measureText(t).width; put(t, [0.5, 0.3, 0.7].map((q) => { const s = from + (to - from) * q, n = way(s); return at(s, 18 + Math.abs(n[0]) * width / 2 + Math.abs(n[1]) * 6); }));
     }
     x.restore();
   },
@@ -173,9 +174,10 @@ export const openingMethods = {
       this.trimOne(o.id); const s = this.dlg.querySelector("#rtot-casing"); if (s) s.focus({ preventScroll: true });
     };
   },
-  /** In a room that is open to the floor above a window can go on up: how far. */
+  /** In a room that is open to the floor above, in a gable and in a wall that leans a window can go on up: how far. */
   reachText(o, w) {
-    const { top } = tallLimit(this.plan, o, w), usual = ceilingOf(bodyIn(this.plan, w), w.storey); return top > usual + 0.001 ? `<p class="rthj">${esc(say("The room is open above, so this window can reach {n} m above the floor.", { n: m2(top - 0.05) }))}</p>` : "";
+    const { top, why } = tallLimit(this.plan, o, w), usual = ceilingOf(bodyIn(this.plan, w), w.storey), text = { top: "The top of the wall leans. Here a window can reach {n} m above the floor.", roof: "The wall goes on up to the roof. Here a window can reach {n} m above the floor." }[why] || "The room is open above, so this window can reach {n} m above the floor.";
+    return top > usual + 0.001 || why === "top" ? `<p class="rthj">${esc(say(text, { n: m2(top - 0.05) }))}</p>` : "";
   },
   // A shape that is not in the list is a choice of its own, and stays one after another shape was tried, until the drawing is closed.
   shapeChoice(o, w) {
@@ -200,14 +202,14 @@ export const openingMethods = {
       if (t.dataset.ov in GATE_STD) return this.gateOthers(t, o, w);
       if (lookOthers(this, t, o, w)) return;
       const f = t.dataset.ov, fresh = Object.assign({}, o);
-      if (f === "type") { delete fresh.passage; delete fresh.muntins; delete fresh.form; clearLook(fresh, { type: t.value }); if (!OPENING_STD[t.value]) return; if (o.type === "free" && formName(o.form) === "own") ownForms.set(pl, { ...ownForms.get(pl), [id]: o.form }); Object.assign(fresh, OPENING_STD[t.value], { type: t.value }); if (/^cover\./.test(fresh.ent || "") && t.value !== "garageDoor") fresh.ent = null; }
+      if (f === "type") { delete fresh.passage; delete fresh.muntins; delete fresh.form; clearLook(fresh, { type: t.value }); if (!OPENING_STD[t.value]) return; if (o.type === "free" && formName(o.form) === "own") ownForms.set(pl, { ...ownForms.get(pl), [id]: o.form }); Object.assign(fresh, openingHere(this.k._hassLive || this.k._hass, t.value, OPENING_STD[t.value], betweenRooms(pl, w, o.pos)), { type: t.value }); if (/^cover\./.test(fresh.ent || "") && t.value !== "garageDoor") fresh.ent = null; }
       else if (f === "muntins0" || f === "muntins1") { fresh.muntins = (o.muntins || [0, 0]).slice(); fresh.muntins[+f.slice(-1)] = Number(t.value); }
       else if (f === "out") fresh.out = Number(t.value) === -1 ? -1 : 1;
       else if (f === "hingeSide") fresh.hingeSide = t.value === "side" ? "side" : "peak";
       else if (f === "passage") { if (t.value) fresh.passage = t.value; else delete fresh.passage; }
       else if (f === "ent") fresh.ent = t.value || null;
       else { const x = num(t.value); if (!Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Enter the size in metres, for example 0.9.", true); }
-        if (f === "start" || f === "end") { const c = this.toCorners(o, w); if (!c) return; fresh.pos = f === "start" ? c.corner.start + x + o.width / 2 : c.corner.end - x - o.width / 2; } else fresh[f] = x; }
+        if (f === "start" || f === "end") { const c = this.toCorners(o, w); if (!c) return; fresh.pos = f === "start" ? c.corner.start + x / c.k + c.half : c.corner.end - x / c.k - c.half; } else fresh[f] = x; }
       t.removeAttribute("aria-invalid");
       const shape = SHAPES[o.type === "free" && f === "width" && formName(o.form)]; if (shape) fresh.form = shape[1].map((q) => q.slice());   // from the shape itself, not from its rounded corners
       let n = this.normOpening(fresh, w);

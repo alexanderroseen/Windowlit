@@ -103,6 +103,8 @@ function measure(r, W, c) {
   const now = drawnLength(r, W, what); if (now == null) stop("shape", "There is no room between the walls to measure."); const more = /er$/.test(k), v = metres(c, k, more ? -20 : 0.3, more ? 20 : 100), to = more ? now + v : v;
   if (to < 0.3) stop("number", "The measure would be {a} m. It has to be at least {b} m.", { a: r2(to), b: 0.3 }); return { what, to };
 }
+/** An assistant never changes a round wall, not even as the neighbour of a wall that it moves. */
+const roundStays = (s, x) => { const old = new Map(s.plan.wallList.map((w) => [w.id, w])), hit = x.walls.filter((w) => arcOf(w) && old.get(w.id) && ["a", "b"].some((k) => abs(w[k][0] - old.get(w.id)[k][0]) + abs(w[k][1] - old.get(w.id)[k][1]) > 1e-6)); if (hit.length) stop("round", "A round wall would change: {a}. Do it in the drawing.", { a: { walls: hit.map((w) => w.id) } }, { walls: hit.map((w) => w.id) }); };
 const DO = {
   size_room(s, c) {
     const r = roomOf(s, c), P = parts(s.plan), W = P.walls.filter((w) => level(w) === level(r)), { what, to } = measure(r, W, c), moves = word(c, "moves", Object.keys(WAYS)), now = drawnLength(r, W, what), need = to - now; if (abs(need) < 0.0006) return {};
@@ -113,15 +115,15 @@ const DO = {
     const can = mine.filter((a) => a.ok); if (!can.length) refuse(mine[0]); if (can.length > 1) stop("moves", "Two walls can move: {a}. Say which with moves.", { a: can.map((a) => SIDE[a.side]).join(", ") }, { walls: can.map((a) => a.wall), rooms: [r.id] });
     const [x] = can, rooms = x.rooms.map((q) => { if (q.id !== r.id) return q; const { measured, accepted, ...rest } = q; return { ...rest, ...(r.measured ? { measured: r.measured } : {}), ...(r.accepted ? { accepted: r.accepted } : {}) }; });
     // sized says what it became: walls stand on the millimetre, so it is what was asked for. Where the walls lean it can be a few millimetres from it
-    const got = drawnLength(rooms.find((q) => q.id === r.id), x.walls.filter((w) => level(w) === level(r)), what); if (!(abs(got - to) <= 0.0101)) refuse(no("shape", { rooms: [r.id] })); s.sized.push({ id: r.id, what, from: now, to: r3(got) }); s.apart.push(...(x.apart || [])); return put({ ...x, rooms });
+    const got = drawnLength(rooms.find((q) => q.id === r.id), x.walls.filter((w) => level(w) === level(r)), what); if (!(abs(got - to) <= 0.0101)) refuse(no("shape", { rooms: [r.id] })); s.sized.push({ id: r.id, what, from: now, to: r3(got) }); s.apart.push(...(x.apart || [])); roundStays(s, x); return put({ ...x, rooms });
   },
   move_wall(s, c) {
     const w = wallOf(s, c), [by, way] = distance(c); if (arcOf(w)) stop("round", "A round wall cannot be moved here. Move it in the drawing."); const n = [-(w.b[1] - w.a[1]) / lengthOf(w), (w.b[0] - w.a[0]) / lengthOf(w)], lean = n[0] * WAYS[way][0] + n[1] * WAYS[way][1];
-    const x = move(parts(s.plan), [w.id], abs(lean) > 0.5 ? n.map((v) => v * by * sign(lean)) : WAYS[way].map((v) => v * by)); return x.ok ? put(x) : refuse(x);   // a wall that leans goes its whole way sideways, and not only the part of it that is to the right
+    const x = move(parts(s.plan), [w.id], abs(lean) > 0.5 ? n.map((v) => v * by * sign(lean)) : WAYS[way].map((v) => v * by)); if (x.ok) roundStays(s, x); return x.ok ? put(x) : refuse(x);   // a wall that leans goes its whole way sideways, and not only the part of it that is to the right
   },
   split_wall(s, c) {
     const w = wallOf(s, c), at = metres(c, "at", 0, 200, { needed: true }); if (s.plan.wallList.length >= LIMIT.wallList) stop("many", "At most {n} walls.", { n: LIMIT.wallList });
-    const x = splitWall(parts(s.plan), w.id, at, fresh("v", [...s.first.wallList, ...s.plan.wallList])); if (x.ok) return { wallList: x.walls, openings: x.openings };
+    const x = splitWall(parts(s.plan), w.id, at, fresh("v", [...s.first.wallList, ...s.plan.wallList])); if (x.ok) return { wallList: x.walls, openings: x.openings, room: x.rooms };
     return x.why === "opening" ? stop("opening", x.near.length ? "{a} is there. The wall can be cut at: {b}." : "{a} is there, and the wall has no place beside it to cut.", { a: { openings: x.openings }, b: x.near.join(", ") }, { openings: x.openings, walls: [w.id] }) : stop("short", "The wall is {a} m long, and each part has to be at least {b} m.", { a: r2(lengthOf(w)), b: 0.1 }, { walls: [w.id] });
   },
   add_opening(s, c) {

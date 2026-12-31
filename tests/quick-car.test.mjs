@@ -41,3 +41,12 @@ test('by day, in the dark and in a lit garage it has the light of the picture', 
   assert.equal(carLayers(garage, 'p', L('evening', true, true, 100))[1][2], '1.00'); assert.deepEqual(keys(L('evening', true, true), out), ['p-car-out-kvall-av']);
   assert.deepEqual(carLayers(null, 'p', L('day')), []); assert.deepEqual(keys(L('day', false), garage, () => false), []);
 });
+
+test('a car in a lit room has the light of the lamps that are lit, not of every lamp in the room', async () => {
+  const { maskCss } = await import('../custom_components/windowlit/www/windowlit/fn/quick-lamp-sheet.js');
+  const ring = [[[0.2, 0.2], [0.8, 0.2]], [[0.8, 0.2], [0.8, 0.8]], [[0.8, 0.8], [0.2, 0.8]], [[0.2, 0.8], [0.2, 0.2]]], room = { id: 'garage', turnedOn: true, level: 100, box: [0.18, 0.18, 0.82, 0.82], poly: '0.18,0.18 0.82,0.18 0.82,0.82 0.18,0.82', lights: ['light.strip', 'light.ceiling'], lamps: [{ entity: 'light.strip', xy: [0.5, 0.5], line: ring }, { entity: 'light.ceiling', xy: [0.55, 0.45] }] };
+  const at = (strip, ceiling) => ({ states: { 'light.strip': { state: strip, attributes: { brightness: 255 } }, 'light.ceiling': { state: ceiling, attributes: { brightness: 255 } } } }), css = (h) => carLayers({ at: 'garage', room: 'garage' }, 'p', { mode: 'evening', evening: true, room: [room] }, () => true, (r) => maskCss(h, r, 1, null))[1][3];
+  const strip = css(at('on', 'off')); assert.match(strip, /^-webkit-mask-image:url\('data:image\/svg/); assert.doesNotMatch(strip, /radial-gradient|clip-path|null/); assert.match(strip, /rgba\(0,0,0,0\.35\)/, 'a strip round the ceiling lights all of the room a little');
+  assert.equal([...decodeURIComponent(strip.split(';mask-image')[0]).matchAll(/<path /g)].length, 1, 'every side reaches as far');
+  assert.match(css(at('off', 'on')), /radial-gradient/); assert.equal(css(at('on', 'on')), '', 'with every lamp on it is the picture as it is');
+});

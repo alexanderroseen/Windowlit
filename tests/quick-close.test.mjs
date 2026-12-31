@@ -1,0 +1,75 @@
+/* The quick card's picture is sharp when somebody zooms in: the pieces the picture is drawn in, which of them are seen, and when they come and go (quick-close.js, quick-render.js). No browser. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const W = '../custom_components/windowlit/www/windowlit/', { THREE, cachedDrawing } = await import('./lamp-home.mjs'), load = (f) => import(W + 'fn/' + f);
+const { pictures } = await import('./picture-home.mjs'), C = await load('quick-close.js'), F = await load('quick-files.js'), DATA = new URL(W, import.meta.url);
+const { demoSource } = await import(W + 'datasource/demo.js'), { buildHouseEverything, readPlan } = await load('planbuild.js');
+const GRID = { cols: 2, rows: 3, box: [0.2, 0.1, 0.8, 0.7] }, ALL = { ox: 0, oy: 0, w: 1, h: 1 }, at = (s, x, y) => ({ s, x, y });
+
+test('the pieces cover the house, and each reaches a little into the next', () => {
+  const p = [0, 1, 2, 3, 4, 5].map((i) => C.pieceAt(GRID, i, 0.75)), near = (a, b) => Math.abs(a - b) < 0.003;
+  assert.ok(near(p[0][0], 0.2) && near(p[0][1], 0.1) && near(p[5][0] + p[5][2], 0.8) && near(p[5][1] + p[5][3], 0.7));
+  assert.ok(p[0][0] + p[0][2] > p[1][0], 'side by side'); assert.ok(p[0][1] + p[0][3] > p[2][1], 'above each other');
+  assert.deepEqual(C.gridOf([[[0.3, 0.2], [0.6, 0.2], [0.6, 0.9]]], 'portrait'), { cols: 2, rows: 3, box: [0.285, 0.185, 0.615, 0.915] });
+  assert.equal(C.gridOf([[[0, 0], [1, 1]]], 'landscape').cols, 3); assert.deepEqual(C.gridOf([[[0, 0], [1, 1]]], 'landscape').box, [0, 0, 1, 1]); assert.equal(C.gridOf([], 'portrait'), null);
+});
+test('only the pieces that are in the frame are asked for', () => {
+  assert.deepEqual(C.seen(GRID, ALL, at(1, 0, 0), 400, 600, 0.75), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(C.seen(GRID, ALL, at(4, 0, 0), 400, 600, 0.75), [0], 'the upper left corner'); assert.deepEqual(C.seen(GRID, ALL, at(4, -1200, -1800), 400, 600, 0.75), [], 'the garden in the other corner');
+  assert.deepEqual(C.seen(GRID, { ox: -0.45, oy: 0.1, w: 2, h: 1 }, at(2, 0, 0), 400, 600, 0.75), [0, 2], 'where the picture lies in the frame counts');
+});
+const card = (o = {}) => { const s = { zoom: at(2, 0, 0), asked: [], changes: 0, stems: ['a', 'x'], ...o }, now = () => ({ close: { ...GRID, pictures: ['a', 'b'] }, stems: s.stems, frame: ALL, zoom: s.zoom, W: 400, H: 600, aspect: 0.75, busy: s.busy, address: (n) => { s.asked.push(n); return n; } });
+  s.c = new C.Close(now, () => s.changes++, o.load || (async () => {}), o.allowed ?? true); return s; };
+test('they come when somebody has zoomed in, are asked for once, and go when the zoom is over', async () => {
+  const s = card({ zoom: at(1.2, 0, 0) }); await s.c.look(); assert.deepEqual([s.asked.length, s.changes], [0, 0], 'not before');
+  s.zoom = at(4, 0, 0); s.busy = true; await s.c.look(); assert.equal(s.asked.length, 0, 'not under the fingers'); s.busy = false;
+  await s.c.look(); assert.deepEqual(s.asked, ['a-t1-1280.webp'], 'x has no pieces'); assert.equal(s.changes, 1); assert.match(s.c.of('a'), /^<img [^>]*src="a-t1-1280\.webp"/); assert.equal(s.c.of('x'), '');
+  await s.c.look(); assert.equal(s.asked.length, 1); assert.equal(s.changes, 1, 'the card is not drawn again for nothing');
+  s.stems = ['b']; await s.c.look(); assert.equal(s.c.of('a'), ''); assert.ok(s.c.of('b'), 'the evening has come');
+  s.zoom = at(1, 0, 0); await s.c.look(); assert.equal(s.c.of('b'), ''); assert.equal(s.changes, 3);
+});
+test('a piece that cannot be read, a screen with little memory: the ordinary picture is left', async () => {
+  const s = card({ zoom: at(4, 0, 0), load: async () => { throw new Error('gone'); } }); await s.c.look(); assert.equal(s.c.of('a'), ''); assert.equal(s.changes, 0);
+  const weak = card({ zoom: at(4, 0, 0), allowed: false }); await weak.c.look(); assert.equal(weak.asked.length, 0);
+  assert.equal(C.may({ deviceMemory: 2 }), false); assert.equal(C.may({ deviceMemory: 8, connection: { saveData: true } }), false); assert.equal(C.may({ deviceMemory: 8 }), true);
+});
+test('what is late is thrown away', async () => {
+  let go; const s = card({ zoom: at(4, 0, 0), load: () => new Promise((ok) => { go = ok; }) }), first = s.c.look(); await new Promise((r) => setImmediate(r));
+  s.zoom = at(1, 0, 0); await s.c.look(); go(); await first; assert.equal(s.c.of('a'), ''); assert.equal(s.changes, 0);
+});
+test('saved pieces get an address only when they are asked for', async () => {
+  const asked = [], saved = { format: 1, modelRef: 'm', room: { room: [] }, filer: { 'p-dag-960.webp': 1, 'p-dag-t1-1280.webp': 2, 'p-dag-t2-1280.png': 3 } };
+  const d = await F.readSaved({}, 'house', async (h, k) => (/portrait/.test(k) ? null : saved), async (h, f, m) => { asked.push(m); return 'u' + m; });
+  assert.deepEqual(asked, [1]); assert.deepEqual([...d.url.keys()], ['p-dag-960.webp']); assert.equal(await d.piece('p-dag-t1-1280.webp'), 'u2'); assert.equal(await d.piece('p-dag-t2-1280.webp'), 'u3'); assert.equal(await d.piece('p-dag-t9-1280.webp'), null);
+});
+
+const house = cachedDrawing(async (name) => { const s = await demoSource({ plan: JSON.parse(fs.readFileSync(new URL('demo_homes/' + name + '.json', DATA), 'utf8')), planName: name, language: 'en', permanent: false, guest: true }); return buildHouseEverything(await readPlan(await s.readOut('sg_planritning')), { lat: 65, lon: 21 }); });
+/** A red box in the middle of the largest room, drawn whole and in pieces. */
+async function drawnHouse(set, more) {
+  const d = await house('villa-1-storey'), scene = new THREE.Scene(), b = d.room.filter((r) => r.box).map((r) => r.box).sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), new THREE.MeshLambertMaterial()); m.position.set((b[0] + b[2]) / 2, 0.2, (b[1] + b[3]) / 2); scene.add(m);
+  const k = { _data: d, _fmStorage: {}, _scen: scene, _meshPerName: {}, _hass: { states: {} }, _stat: () => null, _drawNow() {}, _config: {} }; return { k, p: (await pictures(W, THREE, k, [{ name: 'box', colour: [220, 40, 40], meshes: () => [m] }], [set], more))[set] };
+}
+const red = (b) => { let x = 0, y = 0, n = 0; for (let j = 0; j < b.height; j++) for (let i = 0; i < b.width; i++) { const q = (j * b.width + i) * 4; if (b.px[q] > b.px[q + 1] * 2 && b.px[q] > 40) { x += i + 0.5; y += j + 0.5; n++; } } return n ? { x: x / n / b.width, y: y / n / b.height, n } : null; };
+for (const set of ['house portrait', 'plan']) test(`a thing lies in the same place in the pieces as in the whole picture: ${set}`, async () => {
+  const { k, p } = await drawnHouse(set, { close: 160 }), c = p.room.close, stem = c.pictures[0]; assert.match(stem, /-dag$/); assert.ok(['kvall-av', 'kvall-pa', 'natt', 'skymning', 'dag-sno'].every((x) => c.pictures.some((q) => q.endsWith('-' + x))), c.pictures.join());
+  for (const q of c.pictures) for (let i = 0; i < c.cols * c.rows; i++) assert.ok(p.files[C.pieceName(q, i)], q + i);
+  const whole = red(p.files[stem + '-96.webp']), aspect = p.room.image.width / p.room.image.height; let x = 0, y = 0, n = 0;
+  for (let i = 0; i < c.cols * c.rows; i++) { const r = red(p.files[C.pieceName(stem, i)]), [px, py, w, h] = C.pieceAt(c, i, aspect); if (r) { x += (px + r.x * w) * r.n; y += (py + r.y * h) * r.n; n += r.n; } }
+  assert.ok(whole && n > whole.n * 4, 'larger in the pieces'); assert.ok(Math.abs(x / n - whole.x) < 0.012 && Math.abs(y / n - whole.y) < 0.012, `${x / n},${y / n} and ${whole.x},${whole.y}`);
+  assert.ok(!k._cam.view || !k._cam.view.enabled, 'the camera sees the whole picture again');
+});
+test('the ordinary pictures are the same with and without pieces, and nothing is drawn in pieces unless asked for', async () => {
+  const a = (await drawnHouse('house', {})).p, b = (await drawnHouse('house', { close: 64 })).p; assert.equal(a.room.close, undefined); assert.ok(!Object.keys(a.files).some((n) => /-t\d/.test(n)));
+  for (const [n, f] of Object.entries(a.files)) assert.equal(b.files[n].hash, f.hash, n);
+});
+test('nothing goes dark on the way in: a larger file is read before it is shown, and the lit layer stays the same element', async () => {
+  let kind; const was = customElements.define; customElements.define = (n, c) => { if (c.prototype?._zoomInit) kind = c; }; await import(W + 'fn/quick-card.js?close'); customElements.define = was; assert.ok(kind);
+  const pic = { sizes: '320px', decoding: 'async' }, box = { clientWidth: 400, clientHeight: 500, style: { getPropertyValue: () => '', setProperty() {} }, classList: { toggle() {} }, querySelector: () => null, querySelectorAll: (q) => (/img\.grund/.test(q) ? [pic] : []) };
+  const k = Object.create(kind.prototype); Object.defineProperty(k, 'shadowRoot', { value: { querySelector: (q) => (q === '.bild' ? box : null) } }); Object.assign(k, { _z: { s: 1, x: 0, y: 0 }, _zb: () => 0, _zbL: 0, _closer() {}, _sizes: () => '320px' });
+  assert.equal(k._dec(), 'async', 'the start is as before'); k._z = { s: 3, x: 0, y: 0 }; k._sizes = () => '960px';
+  try { k._zApply(); } catch (e) { if (pic.sizes !== '960px') throw e; }   // what comes after the pictures needs a whole page
+  assert.deepEqual(pic, { sizes: '960px', decoding: 'sync' }); assert.equal(k._dec(), 'sync'); k._z = { s: 1, x: 0, y: 0 }; assert.equal(k._dec(), 'sync', 'also on the way out');
+  const src = fs.readFileSync(new URL('fn/quick-card.js', DATA), 'utf8'); assert.match(src, /return \[k, this\._parts \?/, 'one key and one element, with and without pieces');
+});

@@ -9,6 +9,7 @@ import { shareMethods } from "./drawer-split.js";
 import { edgeChange } from "./drawer-edges.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 import { say } from "./lang.js";
+import { arcOf } from "./wall-arc.js";
 import { ceilingHtml } from "./drawer-told.js";
 import { BREAK, WALL, isSloping, measures, usualSlope } from "./roof-form.js";
 import { ceilingOf, floorOf, normCeilings, riseOf, topCeiling, withCeiling } from "./storey-heights.js";
@@ -84,7 +85,7 @@ export const krMethods = {
   /** One field for each storey of a building, for a ceiling that is higher or lower than in the rest of it. */
   krCeilings(k) {
     const x = this.krValues(k), n = x.storeys || 1; if (n < 2) return "";
-    const name = (s) => (k.id === "k1" ? this.storeyName(s) : plainName(s));
+    const name = (s) => (k.id === "k1" ? this.storeyName(s) : plainName(s, say, this.k._hassLive || this.k._hass));
     return `<legend>${esc(say("Ceiling height on each floor (m)"))}</legend><p class="rthj" id="rtvh-${esc(k.id)}">${esc(say("An empty field is {n} m, as in the rest of the building.", { n: number(x.ceilHeight, 2) }))}</p>
       <div class="rtpar">${Array.from({ length: n }, (_, s) => `<label for="rtvh-${esc(k.id)}-${s}">${esc(name(s))}<input id="rtvh-${esc(k.id)}-${s}" data-krf="storeyceil" data-storey="${s}" data-body="${esc(k.id)}" inputmode="decimal" value="${Number.isFinite(k.ceilings?.[s]) ? esc(number(k.ceilings[s], 2)) : ""}" placeholder="${esc(number(x.ceilHeight, 2))}" aria-describedby="rtvh-${esc(k.id)}" autocomplete="off"></label>`).join("")}</div>`;
   },
@@ -122,7 +123,7 @@ export const krMethods = {
     const bld = side.querySelector(".rtkropp"); let roof = side.querySelector(".rttak");
     if (!roof) {
       const outdoor = document.createElement("div"); outdoor.className = "rtute"; roof = document.createElement("fieldset"); roof.className = "rttak";
-      side.querySelector("#rtverkh").after(roof, outdoor);
+      side.querySelector(":scope > .rtvh").after(roof, outdoor);   // straight in the side: the rule for each step hides everything else there
     }
     const roofMode = this.krMode === "roof", plotMode = this.krMode === "plot", outdoor = side.querySelector(".rtute");
     this.outdoorTools(); outdoor.hidden = !plotMode;
@@ -262,7 +263,7 @@ export const krMethods = {
     const k = normBody({ type, ceilHeight: th, open, roof: { form, slope, slopeDir: form === "monoPitch" ? fallAway([x0, z0, x1, z1], pl.wallList) : 0 } }, id);
     pl.bodyList = [...pl.bodyList, k]; this.kr = id; this.krNew = null;
     const hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-    const before = pl.wallList.filter((w) => (w.storey || 0) === this.storey);
+    const before = pl.wallList.filter((w) => (w.storey || 0) === this.storey && !arcOf(w));   // a straight side cannot share a round wall
     let shared = 0;
     for (let i = 0; i < 4; i++) {
       const a = hrn[i], b = hrn[(i + 1) % 4], l = Math.abs(a[1] - b[1]) < 1e-6 ? 0 : 1, c = 1 - l;

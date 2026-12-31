@@ -5,6 +5,7 @@ import { t } from "./lang.js";
 import { mowerWinter } from "./home-state.js";
 import { idleMower, keepFit, keepTurn, savedLawn, stationPlace } from "./mower.js";
 import { along, drape, groundAt } from "./ground-height.js";
+import { only, validMowAway } from "./saved-parts.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 
 const OUT = { mowing: "Mowing", returning: "Returning", paused: "Paused" }, KEY = "mower", OWNER = "vila";
@@ -83,7 +84,7 @@ export class IdleMower {
     if (m.map?.live || saved || Date.now() - asked < AGAIN_MS) { if (m.map && !m.map.live) this.readAway(draw); return; }
     asked = Date.now(); savedLawn(h).then((r) => { saved = r; draw(); }, () => {});   // most homes have none
   }
-  readAway(draw) { this.awayP ||= Promise.resolve().then(() => this.k._readOut("sg_klipp_bort")).then((r) => { if (r && typeof r === "object") { this.away = r; draw(); } }, () => {}); }
+  readAway(draw) { this.awayP ||= Promise.resolve().then(() => this.k._readOut("sg_klipp_bort")).then((r) => { if (r && typeof r === "object") { this.away = only(r, validMowAway); draw(); } }, () => {}); }
 
   clear() {
     const had = this.grp || this.body || this.at; hideMarker(this.k, KEY, OWNER); release(this.grp); release(this.body);

@@ -66,8 +66,8 @@ const THINGS = {   // lamps and machines, also as an id in Home Assistant
 };
 const wrong = (table, ask, want = (w) => w) => Object.entries(table).flatMap(([w, l]) => l.split('|').filter((n) => ask(n) !== want(w)).map((n) => `${n}: ${ask(n)}, not ${w}`));
 
-test('every file is one of the nine, and every language has rooms, lamps and machines', async () => {
-  assert.deepEqual((await readdir(new URL('names/', base))).sort(), CODES.map((c) => c + '.json').sort());
+test('every file is one of the nine or the eleven, and every language of the nine has rooms, lamps and machines', async () => {
+  assert.deepEqual((await readdir(new URL('names/', base))).sort(), [...CODES, ...'bg hr sl lt lv et ca zh ja ko he'.split(' ')].map((c) => c + '.json').sort());
   for (const c of CODES) { const d = JSON.parse(await readFile(new URL(`names/${c}.json`, base), 'utf8')); for (const [part, n] of [['rooms', 14], ['lamps', 9], ['machines', 9]]) assert.equal(Object.keys(d[part]).length, n, `${c} ${part}`); }
 });
 for (const c of CODES) test(`${c}: rooms, lamps and machines`, async () => {

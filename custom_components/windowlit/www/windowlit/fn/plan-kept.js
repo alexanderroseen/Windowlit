@@ -7,9 +7,9 @@ const words = (s) => new Set(s.split(" "));
 const KNOWN = {
   plan: words("v nameLabel use items north roof roofPitch ridge ceilHeight storeys building trim bodyList wallList room openings underlay regions plot mark deck lines tree height beds yard shell measure kept groundLevel origin _firstView"),   // the last one is no part of the drawing: plot-fit.js
   body: words("id nameLabel type storeys ceilHeight ceilings floor roof open ceiling_from"),
-  wall: words("id a b t storey body facade colour side inside glass joints locked"),
-  room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors measured written accepted size_from"),
-  opening: words("id wall type pos width height sill hingeSide out ent muntins passage trim form panels flush lock down look colour frame_colour handle grip tint thickness size_from written"),
+  wall: words("id a b t storey body facade colour side inside glass joints locked arc tops"),
+  room: words("id nameLabel area_id p storey body noArea areaByName ceilHeight floor type group floor_mat floor_colour floors holes measured written accepted size_from"),
+  opening: words("id wall type pos width height sill hingeSide out ent muntins passage trim form panels flush lock down look colour frame_colour handle grip tint thickness size_from written along"),
 };
 /** The wrapping of a file, or something that is read in another way (plan-check.js). Not a part of the house. */
 const WRAP = words("type version created units unit lights furniture surfaces");

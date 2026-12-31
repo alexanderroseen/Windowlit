@@ -6,6 +6,7 @@ import { TYPES, SHELVES } from "./kit.js";
 import { catalogEntries, loadCatalog } from "./lamp-models.js";
 import { lampAnswers, rad } from "./lamp-search.js";
 import { say } from "./lang.js";
+import { useByArea } from "./area-icon.js";
 import { roomChoices } from "./furnish-suggestions.js";
 
 /* What is a part of the wall is drawn in the house planner and is never a thing on its own. The words for it lead there. */
@@ -60,7 +61,7 @@ export const WHAT = {
   whatNow() { const id = this.draft && this.draft.id; if (!this.what || this.what.id !== id) this.what = { id, open: new Set(), text: "", show: PAGE }; return this.what; },
   whatHtml(u) {
     this.whatNow(); const used = usedLast(), custom = Object.entries(this.catalog || {}), room = this.k._roomAt(u.x, u.z, u.y), list = this.whatGroups = groups(!room);
-    const suggested = roomChoices(room, TYPES).filter(id => !used.includes(id));
+    const suggested = roomChoices(room, TYPES, useByArea(this.k._hass, this.k._data, room)).filter(id => !used.includes(id));
     return `<div class="fmwhat"><input type="search" class="fmfind" data-f="typesearch" value="${esc(this.what.text)}" placeholder="Search objects" aria-label="Search objects" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <p role="status" class="fmstat" hidden></p><div class="fmhits" hidden></div>
       <div class="fmall">${used.length ? `<fieldset><legend>Used last</legend><div class="fmtyp">${used.map(thing).join("")}</div></fieldset>` : ""}${suggested.length ? `<fieldset><legend>${esc(`${say("Suggestions for this room")}: ${say(room.nameLabel)}`)}</legend><div class="fmtyp">${suggested.map(thing).join("")}</div></fieldset>` : ""}${custom.length ? fold("mine", "My catalogue", custom.length) : ""}${list.map(([name, shelves]) => fold(slug(name), name, shelves.reduce((n, [, l]) => n + l.length, 0))).join("")}</div></div>`;

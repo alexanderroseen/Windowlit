@@ -9,6 +9,12 @@ import { rayHits } from "./ray-hits.js";
 export const heightError = (panel, v) => { if (Number.isFinite(v) && v >= 0 && v <= 600) return false; const s = panel.querySelector(".sam"); if (s) s.textContent = "Enter a height between 0 and 600 cm."; return true; };
 export const MODES = { auto: "Automatic", floor: "Floor", wall: "Wall", roof: "Ceiling", own: "Custom height" };
 
+/* The worktop at a point where a sink that is taken away for the moment has its hole (d.sunkIn, from worktop-sinks.js): { y, turnedOn }, or undefined. */
+function lidAt(d, x, z, gone) {
+  const over = (r) => { const s = r.map(([a, b], i) => { const [c, e] = r[(i + 1) % r.length]; return (c - a) * (z - b) - (e - b) * (x - a); }); return s.every((v) => v >= 0) || s.every((v) => v <= 0); };
+  const q = (d?.sunkIn || []).find((q) => q.rings.some(over) && gone(q.id)); return q && { y: q.top, turnedOn: q.on };
+}
+
 const VALID_ONES = new Set([...Object.keys(MODES), "opening"]);
 const r2 = (v) => Math.round(v * 100) / 100;
 const ON_RE = /^[\w.:-]{1,200}$/;
@@ -93,7 +99,9 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
   let goal = floor ? (card._ytGoalG ||= alla.filter((m) => /^(golv_|mark|ground_plot)/.test(m.name || ""))) : alla;
   if (floor && deck) goal = goal.concat(card._pickGoal.filter((m) => m.isMesh && DECK.test(m.name || "")));
   if (without.length) goal = goal.filter((m) => !without.includes(m));
+  const lid = !floor && lidAt(d, x, z, (id) => without.some((m) => m.name === id));   // where the sink in the hand stood the worktop is whole
   for (const t of rayHits(ray, goal)) {
+    if (lid && lid.y <= y0 && t.point.y < lid.y) return lid;
     if (!t.face) continue;
     n.copy(t.face.normal).transformDirection(t.object.matrixWorld);
     if (Math.abs(n.y) < 0.7) continue;
@@ -108,7 +116,7 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
     if (!turnedOn) continue;
     return { y, turnedOn };
   }
-  return own;
+  return lid && lid.y <= y0 ? lid : own;
 }
 
 export function groundFallback(card, x, z, ymin0, home) {

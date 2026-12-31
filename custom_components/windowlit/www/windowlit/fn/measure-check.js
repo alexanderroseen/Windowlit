@@ -6,6 +6,7 @@
    what: the width or depth of a room with four corners, or two corners by their number in corners(). corners: how many the room had then, so that a measure is
    never put on another corner when the room has got a new shape. */
 import { corners, insideOutline, insideSize } from "./room-inside.js";
+import { sideOf } from "./wall-arc.js";
 
 const { abs, hypot, min, max, round, PI } = Math, MOST = 24, NEAR = 0.02, LEAN = 3, LEAN_PROVEN = 30, r3 = (v) => round(v * 1000) / 1000;
 const dist = (a, b) => hypot(b[0] - a[0], b[1] - a[1]), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), sum = (l) => l.reduce((s, x) => s + x, 0);
@@ -43,7 +44,7 @@ export function withMeasure(r, what, m) {
 function shapeOf(r, walls) {
   const C = corners(r.p); if (C.length < 3) return null;
   const Q = insideOutline(r.p, walls), N = C.length;
-  const side = C.map((a, i) => { const b = C[(i + 1) % N], L = dist(a, b), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], turned = (Q[(i + 1) % N][0] - Q[i][0]) * n[1] - (Q[(i + 1) % N][1] - Q[i][1]) * n[0]; return { a, b, L, n, turned, c: dot(n, Q[i]), wall: abs(dot(n, Q[i]) - dot(n, a)) > 1e-6 }; });
+  const side = C.map((a, i) => { const b = C[(i + 1) % N], L = dist(a, b), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], turned = (Q[(i + 1) % N][0] - Q[i][0]) * n[1] - (Q[(i + 1) % N][1] - Q[i][1]) * n[0]; return { a, b, L, n, turned, c: dot(n, Q[i]), wall: abs(dot(n, Q[i]) - dot(n, a)) > 1e-6 && !walls.some((w) => sideOf(w, a, b)) }; });
   if (side.some((s) => s.turned <= 0.01)) return null;   // thicker walls than room
   return { C, Q, N, side, flat: abs(C[1][0] - C[0][0]) >= abs(C[1][1] - C[0][1]) ? 0 : 1, square: !!insideSize(r.p, walls) };
 }

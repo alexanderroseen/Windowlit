@@ -1,6 +1,7 @@
 // What a feature needs from outside Windowlit, said where the feature is chosen, and whether this home has it.
 import { say } from "./lang.js";
 import { AUTO, AUTO_MORE } from "./bin-name.js";
+import { wasteByName } from "./signs-by-name.js";
 import { says } from "./home-words.js";
 
 export const aircraftNumber = (v) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN), inRange = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
@@ -13,10 +14,11 @@ export function aircraftList(s) {
   for (const k in a) if (k !== "flights" && Array.isArray(a[k]) && a[k].some(placed)) return a[k];
   return null;
 }
+import { irrigation } from "./water-day.js";
 
 const from = (h, ...names) => names.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => names.includes(e?.platform));
 const some = (h, f) => Object.entries(h?.states || {}).some(([e, s]) => !!s && f(e, s)), loaded = (h, name) => (h?.config?.components || []).includes(name);
-const waste = (h, kinds) => some(h, (e) => { const [d, id] = e.split("."), as = "binary_sensor." + id; return kinds.test(d) && (AUTO.test(as) || AUTO_MORE.test(as)); });
+const waste = (h, kinds) => some(h, (e) => { const [d, id] = e.split("."), as = "binary_sensor." + id; return kinds.test(d) && (AUTO.test(as) || AUTO_MORE.test(as) || wasteByName(h, e)); });
 /** The integrations the network view reads (network.js, network-mesh.js). */
 export const NETS = ["tplink_deco", "tplink_omada", "unifi", "fritz", "asuswrt", "luci", "ubus", "openwrt", "zwave_js", "matter"];
 export const NEEDS = {
@@ -27,6 +29,7 @@ export const NEEDS = {
   network: { what: "a router that Home Assistant can read (TP-Link Deco or Omada, UniFi, Fritz!Box, ASUS or OpenWrt), or a Zigbee, Z-Wave or Matter network", has: (h) => NETS.some((n) => loaded(h, n)) || Object.values(h?.entities || {}).some((e) => NETS.includes(e?.platform)) || NEEDS.zigbee.has(h) },
   robots: { what: "a robot vacuum or a robot mower in Home Assistant", has: (h) => some(h, (e) => /^(vacuum|lawn_mower)\./.test(e)) },
   lawn: { what: "a robot mower in Home Assistant", has: (h) => some(h, (e) => e.startsWith("lawn_mower.")) },
+  watering: { what: "an irrigation valve in Home Assistant", has: (h) => irrigation(h?.states, 0).length > 0 },
   cameras: { what: "a camera in Home Assistant", has: (h) => some(h, (e) => e.startsWith("camera.")) },
   bus: { what: "an integration for public transport, with a sensor for the departures from your stop", has: (h) => some(h, (e, s) => e.startsWith("sensor.") && !!(Array.isArray(s.attributes?.upcoming) || s.attributes?.scheduled_time || s.attributes?.expected_time)) },
   lightning: { what: "the integration Blitzortung outside the Nordic countries", has: (h) => loaded(h, "blitzortung") },

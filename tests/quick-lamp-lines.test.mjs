@@ -87,7 +87,7 @@ test('a strip beside a lamp that is off ends before it, only where that lamp sta
 });
 test('a strip round the room has its middle where the ceiling lamp hangs: they are still two lamps', () => {
   const P = [[0.12, 0.12], [0.48, 0.12], [0.48, 0.48], [0.12, 0.48], [0.12, 0.12]], r = room([{ entity: 'light.strip', xy: [0.3, 0.3], line: [P] }, CEILING]);
-  assert.ok(on(S({ strip: 100, ceiling: 0 }), r, [0.3, 0.3]) < 0.15); assert.ok(on(S({ strip: 100, ceiling: 0 }), r, [0.12, 0.3]) > 0.95); assert.ok(on(S({ strip: 0, ceiling: 100 }), r, [0.12, 0.3]) < 0.15);
+  const middle = on(S({ strip: 100, ceiling: 0 }), r, [0.3, 0.3]); assert.ok(middle > 0.3 && middle < 0.4, `a strip all the way round lights the middle a little, not as the lamp that hangs there: ${middle}`); assert.ok(on(S({ strip: 100, ceiling: 0 }), r, [0.12, 0.3]) > 0.95); assert.ok(on(S({ strip: 0, ceiling: 100 }), r, [0.12, 0.3]) < 0.15);
 });
 test('a weak strip and a strong one: the strength follows the rule for every other lamp, and there is one layer for each lamp', () => {
   const other = { entity: 'light.other', xy: [0.3, 0.48], line: [[[0.12, 0.48], [0.48, 0.48]]] }, off = { entity: 'light.off', xy: [0.3, 0.3] }, r = room([STRIP, other, off]), h = S({ strip: 5, other: 100, off: 0 }), v = on(h, r, [0.2, 0.12]);

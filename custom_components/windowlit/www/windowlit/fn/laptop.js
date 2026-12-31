@@ -104,7 +104,7 @@ export class Laptop {
   // The buttons over the picture: when their words leave no room for the view switch, the ones on the right show only their symbol.
   fit() {
     const card = this.k._card, frame = this.k._frame_el, right = frame.querySelector(".hoger"), view = frame.querySelector(".topp>.rad"); card.classList.remove("sgtrang");
-    if (this.turnedOn && right && view) card.classList.toggle("sgtrang", right.offsetWidth + [...view.children].reduce((n, b) => n + Math.max(b.offsetWidth, b.scrollWidth), 0) + 44 > frame.clientWidth);
+    if (this.turnedOn && right && view) card.classList.toggle("sgtrang", right.offsetWidth + [...view.children].reduce((n, b) => n + Math.max(b.offsetWidth, b.scrollWidth), 0) + (frame.querySelector(".topp>:is(.tbk,.tillbaka):not([hidden])")?.offsetWidth || 0) + 44 > frame.clientWidth);
   }
   layerHeight() {
     const el = this.k._layerChips.el, h = this.turnedOn && !el.hidden ? el.offsetHeight + 8 : 0;

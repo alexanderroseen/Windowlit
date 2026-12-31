@@ -1,22 +1,27 @@
 
 
 import { seesPeople } from "./home-lists.js";
+import { normTouch } from "./saved-parts.js";
 export const TOUCH_KEY = "sg_rorstyr";
 const ids = (v, out = []) => { if (typeof v === "string") out.push(...v.split(/[\s,]+/)); else if (v && typeof v === "object") for (const [n, x] of Object.entries(v)) if (!/bypass|condition|förbi/i.test(n)) ids(x, out); return out; };
 export async function touchRead(k) {
   if (!k._touchControl) {
     k._touchControl = {};
-    try { const v = await k._readOut(TOUCH_KEY); if (v && v.mapData) k._touchControl = v.mapData; k._touchBy = (v && v.by) || {}; k._touchAlways = (v && v.always) || []; } catch (e) {   }
+    try { const v = normTouch(await k._readOut(TOUCH_KEY)); if (v.mapData) k._touchControl = v.mapData; k._touchBy = (v && v.by) || {}; k._touchAlways = (v && v.always) || []; } catch (e) {   }
   }
 
-  const sig = k.isAdmin() && k._hass && k._hass.states ? automationSign(k._hass.states) : "";
-  if (sig && sig !== k._touchSign) { k._touchSign = sig; touchDerive(k).catch(() => {}); }
+  if (!k.isAdmin() || !k._hass?.states) return;
+  const states = k._hass.states, ids = automations(states), sig = signature(states, ids);
+  if (sig && sig !== k._touchSign) { k._touchSign = sig; touchDerive(k, ids).catch(() => {}); }
 }
-export const automationSign = (S) => Object.keys(S).filter((e) => e.startsWith("automation.")).sort().map((e) => `${e}:${S[e].state}:${S[e].last_changed || ""}`).join("|");
-async function touchDerive(k) {
+const automations = (S) => Object.keys(S).filter((e) => e.startsWith("automation."));
+// Sort a copy for comparison. Configuration requests follow the original order.
+const signature = (S, ids) => ids.slice().sort().map((e) => `${e}:${S[e].state}:${S[e].last_changed || ""}`).join("|");
+export const automationSign = (S) => signature(S, automations(S));
+async function touchDerive(k, automationIds) {
   const h = k._hass, S = h.states, touch = (e) => seesPeople(h, e);
   const lmp = (e) => /^(light|switch)\./.test(e) && S[e], mapData = {}, by = {};
-  for (const a of Object.keys(S).filter((e) => e.startsWith("automation.") && S[e].state === "on")) {
+  for (const a of automationIds.filter((e) => S[e].state === "on")) {
     let c; try { c = (await h.callWS({ type: "automation/config", entity_id: a })).config; } catch (e) { continue; }
     if (!c) continue;
     const b = c.use_blueprint, out = b ? ids(b.input) : ids(c.triggers || c.trigger), later = out.filter(touch);

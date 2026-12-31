@@ -2,6 +2,7 @@
 
 import { THREE, release } from "../overview.js";
 import { groundAt } from "./ground-height.js";
+import { signSize } from "./sign-size.js";
 
 const MARK = 0xefe4d0, EDGE = 0x2a2621;
 export const binKey = (n) => { const m = /^sopkarl_([a-z0-9]+)_/.exec(n); return m ? m[1] : n; };
@@ -20,7 +21,7 @@ export function spread(tags) {
   }
   return lift;
 }
-const P = new THREE.Vector3(), MOVE = new THREE.Matrix4();
+const P = new THREE.Vector3(), VIEW = new THREE.Vector2(), MOVE = new THREE.Matrix4();
 function liftOf(m, cam, all) {
   const o = [...all].filter((x) => x.parent); if (o.length < 2 || !cam.isPerspectiveCamera) return 0;
   return spread(o.map((x) => { P.copy(x.position).project(cam); return { x: (P.x * cam.aspect) / (2 * TAG), y: P.y / (2 * TAG), w: x.userData.w }; }))[o.indexOf(m)] || 0;
@@ -43,21 +44,49 @@ function sign(grp, text, x, y, z, all) {
   grp.add(m);
 }
 
-function build(box, ground, label, all) {
-  const grp = new THREE.Group(), x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2, r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.55;
+/** The arrow is 0.89 m high from afar and never more than this on the screen. */
+export const ARROW = 0.89, ARROW_PX = 44;
+const GAP = 0.06, BAND = 0.12, RIM = 0.05, BESIDE = 0.35;   // metres: from the bin to the line, how wide it is, its dark rim, and how far apart bins may stand and still be one row
+/** Where the bins stand, by their keys: Map(key -> Box3). */
+export function binBoxes(d) {
+  const out = new Map();
+  for (const o of (d && d.object) || []) {
+    const key = o.bin ? o.n : /^sopkarl_/.test(o.n || "") ? binKey(o.n) : ""; if (!key) continue;
+    const box = out.get(key) || out.set(key, new THREE.Box3()).get(key); for (const q of o.d || []) for (let i = 0; i + 2 < (q.p || []).length; i += 3) box.expandByPoint(P.set(q.p[i] / 100, q.p[i + 1] / 100, q.p[i + 2] / 100));
+  }
+  return out;
+}
+/** What the line goes round: the bin and the ones that stand beside it. Round one of them alone it was cut off by the next one. */
+export function rowOf(boxes, key, box) {
+  const out = box.clone(), left = new Map(boxes); if (!left.delete(key)) return out;
+  for (let more = true; more;) { more = false; for (const [n, b] of left) if (!b.isEmpty() && b.min.x < out.max.x + BESIDE && b.max.x > out.min.x - BESIDE && b.min.z < out.max.z + BESIDE && b.max.z > out.min.z - BESIDE) { out.union(b); left.delete(n); more = true; } }
+  return out;
+}
+/** A line with round corners round a box, lying on the ground. from and to: how far outside the box it begins and ends. */
+function line(box, from, to) {
+  const x = (box.max.x - box.min.x) / 2, z = (box.max.z - box.min.z) / 2, path = (s, d) => { const a = x + d, b = z + d; s.moveTo(-x, -b); s.lineTo(x, -b); s.absarc(x, -z, d, -Math.PI / 2, 0); s.lineTo(a, z); s.absarc(x, z, d, 0, Math.PI / 2); s.lineTo(-x, b); s.absarc(-x, z, d, Math.PI / 2, Math.PI); s.lineTo(-a, -z); s.absarc(-x, -z, d, Math.PI, Math.PI * 1.5); return s; };
+  const shape = path(new THREE.Shape(), to); shape.holes.push(path(new THREE.Path(), from)); return new THREE.ShapeGeometry(shape, 8);
+}
+
+function build(box, ground, label, all, row = box) {
+  const grp = new THREE.Group(), x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
   const add = (geo, color, order, y, o) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, depthWrite: false, ...o }));
     m.position.set(x, y, z); m.name = "vilo_sop"; m.raycast = () => {}; m.renderOrder = order; grp.add(m); return m;
   };
   const flat = { side: THREE.DoubleSide };
   if (!label || label.ring !== false) {   // around what stands on the ground, not under a window
-    add(new THREE.RingGeometry(Math.max(r - 0.06, 0.01), r + 0.24, 32), EDGE, 29, ground + 0.17, flat).rotation.x = -Math.PI / 2;
-    add(new THREE.RingGeometry(r, r + 0.18, 32), MARK, 30, ground + 0.18, flat).rotation.x = -Math.PI / 2;
+    for (const [rim, color, order, y] of [[RIM, EDGE, 29, 0.17], [0, MARK, 30, 0.18]]) {
+      const m = add(line(row, GAP + RIM - rim, GAP + RIM + BAND + rim), color, order, ground + y, flat); m.rotation.x = -Math.PI / 2; m.position.x = (row.min.x + row.max.x) / 2; m.position.z = (row.min.z + row.max.z) / 2; m.userData.line = true;
+    }
   }
   if (label) { if (label.title) sign(grp, label.title, x, box.max.y + 0.15, z, all); }   // the tag points at the bin itself: no arrow
   else {
-    add(new THREE.ConeGeometry(0.5, 0.89, 16), EDGE, 31, box.max.y + 1.1, { depthTest: false, side: THREE.BackSide }).rotation.x = Math.PI;
-    add(new THREE.ConeGeometry(0.42, 0.75, 16), MARK, 32, box.max.y + 1.1, { depthTest: false }).rotation.x = Math.PI;
+    // The point stays over the bin while the arrow keeps under its largest size on the screen.
+    for (const [w, h, color, order, o] of [[0.5, ARROW, EDGE, 31, { side: THREE.BackSide }], [0.42, 0.75, MARK, 32, {}]]) {
+      const m = add(new THREE.ConeGeometry(w, h, 16).rotateX(Math.PI).translate(0, ARROW / 2, 0), color, order, box.max.y + 0.3, { depthTest: false, ...o }); m.frustumCulled = false; m.userData.arrow = true;
+      m.onBeforeRender = (r, s, cam) => { m.scale.setScalar(signSize(cam, r.getSize(VIEW).y, m.position, ARROW, ARROW_PX) / ARROW); m.updateMatrixWorld(); };
+    }
   }
   grp.name = "vilo_sop";
   return grp;
@@ -70,7 +99,7 @@ export function showMarker(k, key, owner, box, label) {
   if (found) { for (const m of s.tags) if (m.parent === found.grp) s.tags.delete(m); release(found.grp); s.map.delete(key); }   // the 3D rule marked it first without a sign: draw again with the day
   if (box.isEmpty()) return;
   if (!s.root) { s.root = new THREE.Group(); s.root.name = "vilo_sop"; s.scene.add(s.root); }
-  const grp = build(box, groundAt(k._data, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2), label, s.tags);
+  const grp = build(box, groundAt(k._data, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2), label, s.tags, rowOf(binBoxes(k._data), key, box));
   s.root.add(grp); s.map.set(key, { grp, label, owners: new Set([...(found ? found.owners : []), owner]) });
 }
 export function hideMarker(k, key, owner) {

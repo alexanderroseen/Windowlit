@@ -89,3 +89,9 @@ test('a day and a month are never put together beside shortDate in the files tha
     const s = readFileSync(new URL(f, base), 'utf8'); assert.match(s, /shortDate\(/, f); assert.doesNotMatch(s, /toLocale(Date|Time)?String\([^)]*(day|dateStyle): "/, f);
   }
 });
+
+test('when nothing is chosen in Home Assistant the clock follows the language', () => {
+  const of = (language, time_format = 'language') => L.cycle(home(language, 'XX', time_format));
+  assert.deepEqual(['en', 'en-US', 'en-GB', 'sv', 'de', 'nb'].map((l) => of(l)), ['h12', 'h12', 'h23', 'h23', 'h23', 'h23']);
+  assert.equal(of('en', '24'), 'h23'); assert.equal(of('sv', '12'), 'h12'); assert.equal(L.cycle({ locale: { language: 'en' }, states: {} }), 'h23', 'a home that says nothing about its clock');
+});

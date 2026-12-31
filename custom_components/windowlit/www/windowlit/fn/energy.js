@@ -1,4 +1,4 @@
-import { minorUnit } from "./lang-terms.js";
+import { kronor } from "./lang-terms.js";
 
 
 
@@ -146,9 +146,9 @@ export default {
     const s = this.c.price && this.h.states[this.c.price]; if (!ok(s)) return null;
     const a = s.attributes, v = priceNow(this.h, s); if (!Number.isFinite(v)) return null;
     const { level: now, section } = priceLevel(v, Number(a.mean != null ? a.mean : a.average ?? NaN), priceHours(this.h, s, "today")), u = unitText(this.h, s);
-    const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents;
+    const kr = !a.price_in_cents && kronor(u, (this.h.config || {}).currency);
 
-    const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} ${minorUnit}/kWh` : `${number(x, 2)} kr/kWh`);
+    const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} ${kr.minor}/kWh` : `${number(x, 2)} kr/kWh`);
     const c = this.contract(), level = c && !c.unread && c.kind !== "fixed" && c.kind !== "monthly" ? now : "";   // with a fixed price no hour is cheaper than another
     return { txt: fmt(v), level, section: Number.isFinite(section) ? fmt(section).replace(/\/kWh$/, "") : null };
   },

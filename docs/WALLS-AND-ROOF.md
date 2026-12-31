@@ -113,6 +113,8 @@ A loft is a room upstairs that covers only a part of the room below.
 3. A railing is drawn by itself along the open edge. Put stairs from the catalogue with their top at that edge, and the railing opens there.
 4. Tap the room below and write its height up to the roof under **More about the room**, at most 5 m.
 
+A lamp upstairs lights the floor below past the edge of the loft, and through a hole in a floor.
+
 An upper floor over a part of the house works the same way, with walls only round that part. The rest gets a flat roof. For a roof of another shape there, draw that part as a building of its own.
 
 ### A roof with a break

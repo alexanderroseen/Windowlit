@@ -9,6 +9,7 @@ import { pictureMoon } from "./astro.js";
 import { startView } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
 import { RoomPick, givePick, pickStyles } from "./room-pick.js";
+import { loopsOf } from "./floor-holes.js";
 
 /* Some of the steps that three.js has and that nothing here uses are given a new content. A look has to have one of its own: programs are kept by which step they have.
    There are only six, so two looks share one with another look (step and surface): their name is written on everything that is drawn, and on the last picture, and tells which of the two it is. */
@@ -323,26 +324,27 @@ const isWall = (o) => o.isMesh && !o.isInstancedMesh && /^(vagg_|samling_v\|(vag
 
 const NEAR = 11, WIDE = 0.05, MOST = 60000;   // metres from the eye to what it looks at; metres; corners: a room with more than that gets its outline only
 /** The corners of a floor, moved in from the walls. */
-function inset(P, d) {
-  const s = Math.sign(P.reduce((q, [a, b], i) => { const [c, e] = P[(i + 1) % P.length]; return q + a * e - c * b; }, 0)) || 1;
+const wayRound = (P) => Math.sign(P.reduce((q, [a, b], i) => { const [c, e] = P[(i + 1) % P.length]; return q + a * e - c * b; }, 0)) || 1;
+function inset(P, d, s = wayRound(P)) {
   const n = P.map(([a, b], i) => { const [c, e] = P[(i + 1) % P.length], l = Math.hypot(c - a, e - b) || 1; return [-(e - b) / l * s, (c - a) / l * s]; });
   return P.map(([x, z], i) => { const u = n[(i + P.length - 1) % P.length], v = n[i], t = d / Math.max(0.3, 1 + u[0] * v[0] + u[1] * v[1]); return [x + (u[0] + v[0]) * t, z + (u[1] + v[1]) * t]; });
 }
 const clean = (poly) => poly.filter(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length]; return Math.hypot(c - a, d - b) > 0.02; });
 /** The outline of a floor as a flat band inside the walls. */
 export function band(poly, y, w = WIDE) {
-  const P = clean(poly); if (P.length < 3) return null;
-  const o = inset(P, 0.09), q = inset(P, 0.09 + w), v = []; P.forEach((_, i) => { const j = (i + 1) % P.length, at = ([x, z]) => v.push(x, y, z); at(o[i]); at(o[j]); at(q[j]); at(o[i]); at(q[j]); at(q[i]); });
+  const v = [], s = wayRound(poly);   // round a hole in the floor the band lies on the floor beside it
+  for (const P of loopsOf(poly).map(clean)) { if (P.length < 3) continue; const o = inset(P, 0.09, s), q = inset(P, 0.09 + w, s); P.forEach((_, i) => { const j = (i + 1) % P.length, at = ([x, z]) => v.push(x, y, z); at(o[i]); at(o[j]); at(q[j]); at(o[i]); at(q[j]); at(q[i]); }); }
+  if (!v.length) return null;
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
 }
 /** The light of the outline on the floor: strongest along the walls and gone at wide metres from them. A net over the floor whose outer points lie on the outline, so it fits a room of any shape. */
 export function spill(poly, y, wide, cell = 0.2) {
-  const P = clean(poly); if (P.length < 3) return null; const Q = inset(P, 0.09), X = Q.map((p) => p[0]), Z = Q.map((p) => p[1]), x0 = Math.min(...X), z0 = Math.min(...Z), w = Math.max(...X) - x0, d = Math.max(...Z) - z0;
+  const R = loopsOf(poly).map(clean).filter((P) => P.length > 2), way = wayRound(poly); if (!R.length) return null; const L = R.map((P) => inset(P, 0.09, way)), Q = L.flat(), after = L.flatMap((P) => P.map((_, i) => P[(i + 1) % P.length])), X = Q.map((p) => p[0]), Z = Q.map((p) => p[1]), x0 = Math.min(...X), z0 = Math.min(...Z), w = Math.max(...X) - x0, d = Math.max(...Z) - z0;
   const c = Math.max(cell, Math.sqrt(w * d / 5000)), nx = Math.ceil(w / c), nz = Math.ceil(d / c), at = [], pos = [], colour = [], idx = [];   // a large hall gets a wider net, not more of it
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = Math.min(x0 + i * c, x0 + w), z = Math.min(z0 + j * c, z0 + d); let inside = false, far = Infinity, px = x, pz = z;
     Q.forEach(([a, b], n) => {
-      const [e, f] = Q[(n + 1) % Q.length], t = Math.min(1, Math.max(0, ((x - a) * (e - a) + (z - b) * (f - b)) / ((e - a) ** 2 + (f - b) ** 2 || 1))), u = a + (e - a) * t, v = b + (f - b) * t, l = Math.hypot(x - u, z - v);
+      const [e, f] = after[n], t = Math.min(1, Math.max(0, ((x - a) * (e - a) + (z - b) * (f - b)) / ((e - a) ** 2 + (f - b) ** 2 || 1))), u = a + (e - a) * t, v = b + (f - b) * t, l = Math.hypot(x - u, z - v);
       if (l < far) { far = l; px = u; pz = v; } if (b > z !== f > z && x < (e - a) * (z - b) / (f - b) + a) inside = !inside;
     });
     const s = inside ? Math.max(0, 1 - far / wide) : 1; at.push([inside, s]); pos.push(inside ? x : px, y, inside ? z : pz); colour.push(1, 1, 1, s * s);
@@ -353,7 +355,7 @@ export function spill(poly, y, wide, cell = 0.2) {
 const OFF_WALL = 0.093;   // metres from the middle of the wall: the face of a wall of 15 cm is drawn at 0.08, and a light in that very place flickers
 /** The same light up along the walls: strongest at the floor and gone at high metres. Seen from inside the room only. */
 export function wash(poly, y, high, rows = 5) {
-  const P = clean(poly); if (P.length < 3) return null; const Q = inset(P, OFF_WALL), pos = [], colour = [], idx = [], n = Q.length;
+  const P = clean(loopsOf(poly)[0]); if (P.length < 3) return null; const Q = inset(P, OFF_WALL), pos = [], colour = [], idx = [], n = Q.length;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) { const [x, z] = Q[i % n], s = 1 - j / rows; pos.push(x, y + high * j / rows, z); colour.push(1, 1, 1, s * s); }
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(colour, 4)); g.setIndex(idx); return g;

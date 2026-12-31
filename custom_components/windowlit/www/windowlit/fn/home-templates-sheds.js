@@ -18,7 +18,7 @@ const splitLogs = (f, u1, u2, w1, w2, y1, y2) => {
       if (kind < .42) { const a = (rnd() < .5 ? 0 : 180) + rnd(-16, 16), side = cos(a * rad) < 0 ? .8 : -.8; p = N(5, (j) => [cos((a + 45 * j) * rad), 1.7 * sin((a + 45 * j) * rad) + side]); }
       else if (kind < .88) { const a = (rnd() < .5 ? 90 : 270) + rnd(-38, 38); p = [180, -58, -18, 22, 60].map((g) => [cos((a + g) * rad), sin((a + g) * rad)]); }
       else p = N(6, (j) => [.8 * cos((60 * j + 12) * rad), .9 * sin((60 * j + 12) * rad)]);
-      const q = p.map(([a, c]) => [min(u2, max(u1, cu + ru * max(-1, min(1, a)))), max(y1, y + ry * max(-1, min(1, c)))]), w = w1 + rnd(0, .035), t = rnd();
+      const q = p.map(([a, c]) => [min(u2, max(u1, cu + ru * max(-1, min(1, a)))), max(y1, y + ry * max(-1, min(1, c)))]), w = w1 + .035 * (r % 2 * 2 + i % 2 + rnd(.15, .85)) / 4, t = rnd();   // never as far out as a neighbour, whose end it overlaps
       ends[t < .42 ? "cut" : t < .78 ? "cut2" : "cut3"].push(q.map(([a, c]) => [a, w, c]));
       if (u + own > u1 + next + .01 || (wide < W && i === n - 1)) {   // bark on what is seen of a log that lies open: its upper side and the side towards the lower part
         const e = w2 - rnd(.01, .05); q.forEach(([a, c], j) => { const [g, m] = q[(j + 1) % q.length]; if (g - a < .004) bark.push([[a, w, c], [a, e, c], [g, e, m], [g, w, m]]); });
@@ -50,7 +50,7 @@ export const drawings = () => ({
   porchPlayhouse: model((f, b, d, h) => {
     const { B, P } = ref(f, b, d, h, 304.2, 389.6, 232), G = (c, w, u1, u2, y1, y2) => f.sheet(c, [[P(u1, w, y1), P(u2, w, y1), P((u1 + u2) / 2, w, y2)]]); B("a", 22, 282.2, 112, 369.6, 0, 152); G("a", 112, 22, 282.2, 152, 232); G("a", 369.6, 22, 282.2, 152, 232);
     f.loft("b", [0, 389.6].map((w) => [P(2, w, 147), P(152.1, w, 231), P(152.1, w, 232), P(2, w, 148)])); f.loft("b", [0, 389.6].map((w) => [P(302.2, w, 147), P(152.1, w, 231), P(152.1, w, 232), P(302.2, w, 148)])); for (const u of [0, 302.2]) B("trim", u, u + 2, 0, 389.6, 134, 147);
-    B("deck", 22, 282.2, 10, 112, 0, 14); B("door", 122.1, 182.1, 108, 112, 0, 132); for (const u of [22, 275.2]) { B("trim", u, u + 7, 5, 12, 7, 132); B("trim", u + 1.5, u + 5.5, 12, 112, 57, 64); } B("trim", 22, 282.2, 2, 8, 132, 142); B("trim", 149.1, 155.1, 2, 8, 142, 222);
+    B("deck", 22.4, 281.8, 10, 112, 0, 14); B("door", 122.1, 182.1, 108, 112, 0, 132); for (const u of [22, 275.2]) { B("trim", u, u + 7, 5, 12, 7, 132); B("trim", u + 1.5, u + 5.5, 12, 112, 57, 64); } B("trim", 22, 282.2, 2, 8, 132, 142); B("trim", 149.1, 155.1, 2, 8, 142, 222);
     f.sheet("trim", [2, 302.2].map((u) => [P(u, 4.9, 132), P(152.1, 4.9, 217), P(152.1, 4.9, 232), P(u, 4.9, 147)])); for (const k of N(14, (k) => 22 + 18.586 * k)) G("trim", 5, k + 18.586, k, 132, 123);
     B("glass", 282.2, 283.7, 190.8, 290.8, 62, 117); for (const [p, q, r, s] of [[185.8, 295.8, 56, 62], [185.8, 295.8, 117, 122], [185.8, 190.8, 62, 117], [290.8, 295.8, 62, 117], [238.4, 243.4, 62, 117]]) B("trim", 282.2, 286.2, p, q, r, s);
   }),
@@ -86,7 +86,7 @@ export const drawings = () => ({
     const dw = min(.7, b * .34), u1 = m - dw / 2, u2 = m + dw / 2, y1 = c - Z(u1 - .1) + .05, y2 = min(y1 + 1.8, c + Z(u1) - .04); f.box("b", u1, u2, wall - .03, wall, y1, y2); f.box("pane", u1 + .06, u2 - .06, wall - .038, wall - .03, y1 + .06, y2 - .06); f.box("metal", u2 - .055, u2 - .035, wall - .075, wall - .055, (y1 + y2) / 2 - .17, (y1 + y2) / 2 + .17); for (const v of [-.14, .14]) f.box("metal", u2 - .055, u2 - .035, wall - .055, wall - .03, (y1 + y2) / 2 + v - .01, (y1 + y2) / 2 + v + .01); f.box("a", u1 - .08, u2 + .08, .03, wall, y1 - .045, y1 - .01);
     f.rings("metal", [[m + b * .27, wall - .012, .05, .012, c + ry * .36], [m + b * .27, wall - .012, .05, .012, c + ry * .46]], 8);
     for (const w of [wall * .55, d / 2, d - .16]) f.sheet("metal", arc(PI * .86, PI * 2.14, 18).map(([p, q]) => [P(p, w - .02, .003), P(p, w + .02, .003), P(q, w + .02, .003), P(q, w - .02, .003)]), [0]);
-    const A = arc(PI * .13, PI * .87, 14); f.sheet("roof", [...A.map(([p, q]) => [P(p, 0, t), P(p, d, t), P(q, d, t), P(q, 0, t)]), ...[0, d].flatMap((w) => A.map(([p, q]) => [P(p, w, t), P(q, w, t), P(q, w, 0), P(p, w, 0)])), ...[PI * .13, PI * .87].map((a) => [P(a, 0, t), P(a, d, t), P(a, d), P(a, 0)])], [0]);
+    const A = arc(PI * .13, PI * .87, 14); f.sheet("roof", [...A.map(([p, q]) => [P(p, 0, t), P(p, d, t), P(q, d, t), P(q, 0, t)]), ...[0, d].flatMap((w) => A.map(([p, q]) => [P(p, w, t), P(q, w, t), P(q, w, .003), P(p, w, .003)])), ...[PI * .13, PI * .87].map((a) => [P(a, 0, t), P(a, d, t), P(a, d), P(a, 0)])], [0]);
     for (const w of [d * .14, d / 2, d * .86]) f.loft("b", [w - .05, w + .05].map((v) => [[m, v, 0], [m + rx * .6, v, 0], ...[.6, .45, .25, 0, -.25, -.45, -.6].map((x) => [m + rx * x, v, c - ry * Math.sqrt(1 - x * x) + .004]), [m - rx * .6, v, 0]]));
   }),
 });

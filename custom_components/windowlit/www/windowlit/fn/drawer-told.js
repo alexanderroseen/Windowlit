@@ -1,5 +1,6 @@
 /* The drawing tool says and shows more: what Undo and Redo changed (plan-diff.js), marks where a door hits something or a passage is too narrow (clash-marks.js), and which measures of doors, windows and ceilings are guesses (opening-source.js).
    rt = the drawing tool. The counting is in those files; here is what has to do with the page. */
+import { flat } from "./wall-arc.js";
 import { esc, number } from "../overview.js";
 import { CLASHES, holds, markAt, source, texts } from "./clash-marks.js";
 import { drawingItems } from "./drawer-clearance.js";
@@ -32,7 +33,7 @@ export function stepped(rt, before, back) {
 }
 /** Moves the drawing only when what was changed is outside the screen. */
 function inSight(rt, x) {
-  if (!rt.view || !rt.cv?.getBoundingClientRect) return; const s = rt.size(), y = listOf(rt.plan, x.type).find((q) => q.id === x.id), w = x.type === "opening" ? rt.plan.wallList.find((q) => q.id === y.wall) : y, P = w && (w.p || [w.a, w.b]); if (!P || !s.w) return;
+  if (!rt.view || !rt.cv?.getBoundingClientRect) return; const s = rt.size(), y = listOf(rt.plan, x.type).find((q) => q.id === x.id), w = x.type === "opening" ? rt.plan.wallList.find((q) => q.id === y.wall) : y, P = w && (w.p || flat(w).flatMap((q) => [q.a, q.b])); if (!P || !s.w) return;
   if (P.some((p) => { const [a, b] = rt.toSk(p); return a >= 0 && b >= 0 && a <= s.w && b <= s.h; })) return; [rt.view.cx, rt.view.cz] = [0, 1].map((k) => (Math.min(...P.map((p) => p[k])) + Math.max(...P.map((p) => p[k]))) / 2);
 }
 /** A field in the tab Rooms: what it is called, and what was written. x: { from, to }. */

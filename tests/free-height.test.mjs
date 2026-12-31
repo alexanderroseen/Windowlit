@@ -50,3 +50,12 @@ test('what follows a roof, a wall or has its own measure has no second field', (
   for (const [id, t] of Object.entries(TYPES)) if (t.mount === 'wall' && Number.isFinite(t.up) || t.mount === 'roof' || t.modeKey === 'height') assert.equal(canRaise({ type: id }, t), false, id);
   assert.equal(canRaise({ type: 'modelRef' }, undefined), false); assert.equal(validItems('fm_test0001', old('ceilingLamp', 1, { raised: 5 })), 'invalid height');
 });
+
+test('a new thing has the size of the country, and what is in the home keeps its own (assignment 239)', () => {
+  const { m, type } = editor(), land = (country) => { m.k._hass = { config: { country }, states: {} }; }, cm = () => m.draft.m.join('x');
+  land('US'); type('bed'); assert.equal(cm(), '152x213x100'); type('stove'); assert.equal(cm(), '76x68.5x91'); type('sofa'); assert.deepEqual(m.draft.m, TYPES.sofa.m);
+  m.draft = { ...old('bed', 0.04), id: 'fm_bed', fresh: false }; m.chooseType('bed', true); assert.equal(cm(), '160x210x100', 'a bed in the home');
+  m.draft = { ...old('sofa', 0.04), id: 'fm_sofa', fresh: false }; m.chooseType('bed'); assert.equal(cm(), '160x210x100', 'another shape for a thing in the home, as before');
+  m.fresh(old('bed', 0.04, { m: [90, 200, 90] })); assert.equal(cm(), '90x200x90', 'a copy');
+  land('SE'); type('bed'); assert.equal(cm(), '160x210x100');
+});

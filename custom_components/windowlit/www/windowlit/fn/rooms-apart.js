@@ -31,6 +31,22 @@ const span = (q) => [Math.min(q.l0, q.l1), q.z0, Math.max(q.r0, q.r1), q.z1];
 const sides = (q, z) => { const t = Math.min(1, Math.max(0, (z - q.z0) / (q.z1 - q.z0 || 1))); return [q.l0 + (q.l1 - q.l0) * t, q.r0 + (q.r1 - q.r0) * t]; };
 const has = (q, x, z, m = 0) => { if (z < q.z0 - m || z > q.z1 + m) return false; const [l, r] = sides(q, z); return x >= l - m && x <= r + m; };
 
+const PART = 0.5;   // metres: a shorter part of a side is not worth a piece of its own
+const upright = (q) => Math.abs(q.l0 - q.l1) < 0.006 && Math.abs(q.r0 - q.r1) < 0.006;
+/** A side that is a wall to another room for a part of the way and an outer wall for the rest is cut where the other room ends: otherwise the whole wall is halved, and its windows and what hangs on it are left in the air. rooms: one list of pieces each, the same is given back. */
+export function splitOf(rooms) {
+  const all = rooms.flat(), cuts = (b, own, a, side) => {   // a: the axis the side runs along, side: 0 its first side, 1 its last. The parts that have a room beyond them
+    const c = 1 - a, line = b[side ? c + 2 : c], met = all.filter((o) => o !== own).map(span).filter((o) => { const d = side ? o[c] - line : line - o[c + 2]; return d > -0.1 && d < NEXT; }).map((o) => [Math.max(b[a], o[a]), Math.min(b[a + 2], o[a + 2])]).filter(([p, q]) => q - p > 0.05).sort((p, q) => p[0] - q[0]);
+    const out = []; let at = b[a]; for (const [p, q] of [...met, [b[a + 2], b[a + 2]]]) { if (p - at >= PART) out.push(at, p); at = Math.max(at, q); }   // the ends of the parts that are outer wall
+    return out;
+  };
+  return rooms.map((l) => l.flatMap((q) => {
+    if (!upright(q)) return [q]; const b = span(q), inner = (a) => [...new Set([...cuts(b, q, a, 0), ...cuts(b, q, a, 1)].map((v) => Math.round(v * 1e3) / 1e3))].filter((v) => v - b[a] >= PART && b[a + 2] - v >= PART).sort((p, r) => p - r).reduce((o, v) => (o.length && v - o[o.length - 1] < PART ? o : [...o, v]), []);
+    const xs = [q.l0, ...inner(0), q.r0], zs = [q.z0, ...inner(1), q.z1]; if (xs.length + zs.length === 4) return [q];
+    return zs.slice(1).flatMap((z1, j) => xs.slice(1).map((x1, k) => ({ ...q, z0: zs[j], z1, l0: xs[k], l1: xs[k], r0: x1, r1: x1 })));
+  }));
+}
+
 /** How much of the wall goes with each side of every piece, [left, right, first, last]: half of a wall between two rooms, all of an outer one. */
 export function edgesOf(pieces) {
   const near = (q, at, dir) => {
@@ -88,7 +104,7 @@ const boxOf = new THREE.Box3(), away = new THREE.Vector3(), mid = new THREE.Vect
 export class RoomsApart extends Apart {
   setup() {
     const k = this.k, { n, base = 0 } = this.info, s = this.storey, rooms = roomsOf(k._data, s); this.slant = SLANT;
-    const own = rooms.map((l) => l.flatMap(room => piecesOf(room).map(q => ({ ...q, room })))), all = own.flat(), wide = this.reach ? Math.max(this.reach[2] - this.reach[0], this.reach[3] - this.reach[1]) : 10;
+    const own = splitOf(rooms.map((l) => l.flatMap(room => piecesOf(room).map(q => ({ ...q, room }))))), all = own.flat(), wide = this.reach ? Math.max(this.reach[2] - this.reach[0], this.reach[3] - this.reach[1]) : 10;
     this.gap = Math.min(2, Math.max(1.2, wide * 0.1)); const to = placesOf(own, this.gap), edge = edgesOf(all);
     this.pieces = own.flatMap((l, i) => l.map((q) => ({ ...q, to: to[i] }))); this.pieces.forEach((q, i) => { q.edge = edge[i]; const b = span(q); q.box = [b[0] - q.edge[0], b[1] - q.edge[2], b[2] + q.edge[1], b[3] + q.edge[3]]; });
     this.floor = rooms.length ? Math.min(...rooms.flat().map((r) => r.y || 0)) : base; this.low = s > 0 ? levelY(this.info, s) - LOW : -FAR; this.high = n > 1 ? levelY(this.info, s + 1) - LOW : FAR;

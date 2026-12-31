@@ -119,14 +119,16 @@ test("arc is saved and read again, and an old drawing is saved to the letter as 
   const p = await readPlan(FILE), out = planToStorage(p); assert.equal(p.wallList[0].arc, 120); assert.equal(out.v, 2); assert.equal(out.walls[0].arc, 120); assert.deepEqual(out.rooms[0].p, FILE.rooms[0].p); const again = planToStorage(await readPlan(JSON.parse(JSON.stringify(out)))); assert.deepEqual(again, out);
   const old = JSON.stringify(planToStorage(normPlan(plan(HOUSE)))); assert.equal(JSON.stringify(planToStorage(straightPlan(normPlan(plan(HOUSE))))), old); assert.doesNotMatch(old, /arc"/);
 });
+/** What a version that only knows straight walls makes of a drawing: arc and along are kept as they are, and mean nothing to it. */
+const straightOnly = (p) => { const q = normPlan({ ...p, wallList: p.wallList.map(({ arc, ...w }) => w) }), back = (l, from, k) => l.map((x) => { const v = byId(from, x.id)[k]; return v == null ? x : { ...x, [k]: v }; }); return { ...q, wallList: back(q.wallList, p.wallList, "arc"), openings: back(q.openings, p.openings, "along") }; };
 test("a door is where it was after a version that only knows straight walls has saved the drawing, and where it was put if it was moved there", () => {
   for (const arc of [60, 120, 180, -30]) {
     const s = good(bendWall(HOUSE, "n", arc)), p = normPlan(plan(s)), full = { ...p, openings: p.openings.map((o) => ({ ...o, pos: byId(s.openings, o.id).pos })) }, saved = toFile(full); assert.deepEqual(fromFile(saved), full);
-    const older = normPlan(saved); assert.deepEqual(older.openings.map((o) => [o.id, o.pos, o.along]), saved.openings.map((o) => [o.id, o.pos, o.along]), "it moves nothing"); assert.deepEqual(fromFile(older).openings.map((o) => o.pos), full.openings.map((o) => o.pos)); assert.ok(fromFile(older).openings.every((o) => !("along" in o)));
+    const older = straightOnly(saved); assert.deepEqual(older.openings.map((o) => [o.id, o.pos, o.along]), saved.openings.map((o) => [o.id, o.pos, o.along]), "it moves nothing"); assert.deepEqual(fromFile(older).openings.map((o) => o.pos), full.openings.map((o) => o.pos)); assert.ok(fromFile(older).openings.every((o) => !("along" in o)));
     const moved = { ...older, openings: older.openings.map((o) => (o.id === "d" ? { ...o, pos: 3 } : o)) }, n = byId(s.walls, "n"); near(byId(fromFile(moved).openings, "d").pos, lengthOf(n) / 2, 0.002, "the middle is the middle"); assert.equal(byId(fromFile(moved).openings, "f").pos, byId(full.openings, "f").pos);
   }
   const p = plan(HOUSE); assert.equal(toFile(p), p); assert.equal(fromFile(p), p); assert.equal(fromFile(null), null);
 });
 test("a file with a round wall is taken without anything being thrown away or moved", () => {
-  const r = check(FILE); assert.deepEqual(r.plan.openings.map((o) => o.pos), [3.473, 0.827]); assert.deepEqual(r.wrong.filter(([s]) => /pos|past/.test(s)), []); assert.equal(r.error, undefined); assert.equal(r.plan.wallList[0].arc, 120); assert.deepEqual(r.count, { walls: 4, rooms: 1, openings: 2 }); assert.ok(told(r.wrong, english).every((s) => !/could not be used/.test(s)));
+  const r = check(FILE), kept = planToStorage(r.plan); assert.deepEqual(r.plan.openings.map((o) => o.pos), [4.2, 1]); assert.deepEqual(kept.openings.map((o) => [o.pos, o.along]), [[3.473, 4.2], [0.827, 1]]); assert.equal(kept.walls[0].arc, 120); assert.deepEqual(r.wrong, []); assert.deepEqual(r.wrong.filter(([s]) => /pos|past/.test(s)), []); assert.equal(r.error, undefined); assert.equal(r.plan.wallList[0].arc, 120); assert.deepEqual(r.count, { walls: 4, rooms: 1, openings: 2 }); assert.ok(told(r.wrong, english).every((s) => !/could not be used/.test(s)));
 });

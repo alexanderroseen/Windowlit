@@ -126,14 +126,14 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   },
   blockCounter(b, d, h) {
     /* Piers of blocks about every metre, a worktop with a raised edge at the back, firewood in the first gap and a shelf in the others. */
-    const top = 0.06, edge = Math.min(0.05, h * 0.06), y = h - edge, n = Math.max(2, Math.round((b - 0.4) / 1.02) + 1), pw = Math.min(0.24, b * 0.16), courses = Math.max(2, Math.round((y - top) / 0.2)), ch = (y - top) / courses, out = [];
+    const top = 0.06, edge = Math.min(0.05, h * 0.06), y = h - edge, n = Math.max(2, Math.round((b - 0.4) / 1.02) + 1), pw = Math.min(0.24, b * 0.16), courses = Math.min(30, Math.max(2, Math.round((y - top) / 0.2))), ch = (y - top) / courses, out = [];
     const at = N(n, (k) => -b / 2 + 0.1 + pw / 2 + k * (b - 0.2 - pw) / (n - 1)), D = d * 0.88, r = 0.055;
     for (const x of at) for (const k of N(courses, (k) => k)) { const m = k % 2 ? [-D / 4, D / 4] : [0]; for (const z of m) out.push(drawer(x, k * ch, z, pw, ch - 0.008, D / m.length - 0.006, "b")); }
     out.push(drawer(0, y - top, 0, b, top, d), drawer(0, y, -d / 2 + 0.015, b, edge, 0.03));
     for (const k of N(n - 1, (k) => k)) {
       const x1 = at[k] + pw / 2, x2 = at[k + 1] - pw / 2, w = x2 - x1;
       if (k) { out.push(drawer((x1 + x2) / 2, y * 0.62, 0, w, 0.035, D * 0.8)); continue; }
-      const rows = Math.max(1, Math.floor((y * 0.72) / (r * 1.8))), cols = Math.max(2, Math.min(7, Math.floor(w / (2 * r))));
+      const rows = Math.min(30, Math.max(1, Math.floor((y * 0.72) / (r * 1.8)))), cols = Math.max(2, Math.min(7, Math.floor(w / (2 * r))));
       for (const j of N(rows, (j) => j)) for (const i of N(cols - j % 2, (i) => i)) out.push(log((x1 + x2) / 2 + (i - (cols - 1 - j % 2) / 2) * w / cols, 0.01 + r + j * r * 1.75, D * 0.7, r * (0.86 + 0.14 * ((i * 7 + j * 3) % 5) / 4)));
     }
     return out;
@@ -164,10 +164,10 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   foldingChair(b, d, h) {
     const sh = h * 0.47, t = 0.024, x = b / 2 - t / 2, z = d / 2 - t / 2, out = [], bar = (line, w) => line.slice(1).map((q, k) => beam(w, line[k][0], line[k][1], w, q[0], q[1], t, "a"));
     /* The posts of the back go on, bent, down to the front feet. The other pair goes from the rear feet to the front of the seat. */
-    const post = [[0.012, z], [sh * 0.45, z * 0.2], [sh * 0.8, -z * 0.28], [sh * 1.15, -z * 0.55], [h * 0.76, -z * 0.8], [h - 0.03, -z]], rear = [[0.012, -z * 0.92], [sh - 0.03, z * 0.62]];
+    const post = [[0.012, z], [sh * 0.45, z * 0.2], [sh * 0.8, -z * 0.28], [sh * 1.15, -z * 0.55], [h * 0.76, -z * 0.8], [Math.max(h - 0.03, h * 0.9), -z]], rear = [[0.012, -z * 0.92], [sh - 0.03, z * 0.62]];
     for (const s of [-1, 1]) out.push(...bar(post, s * x), ...bar(rear, s * (x - t - 0.004)), drawer(s * (x - t - 0.004), sh - 0.035, z * 0.1, t, 0.03, z * 1.3));
     for (const k of N(8, (k) => k)) out.push(drawer(0, sh - 0.005, -z * 0.5 + (k + 0.5) * z * 1.32 / 8, b - 2 * t - 0.012, 0.016, z * 1.32 / 8 - 0.012));
-    const at = (y) => { const k = post.findIndex((q) => q[0] > y), [a, e] = [post[k - 1], post[k]]; return a[1] + (e[1] - a[1]) * (y - a[0]) / (e[0] - a[0]); }, low = sh + 0.09, top = h - 0.05;
+    const at = (y) => { const over = post.findIndex((q) => q[0] > y), k = over < 0 ? post.length - 1 : Math.max(1, over), [a, e] = [post[k - 1], post[k]]; return a[1] + (e[1] - a[1]) * (y - a[0]) / (e[0] - a[0]); }, low = Math.min(sh + 0.09, h * 0.7), top = Math.max(h - 0.05, h * 0.8);
     out.push(drawer(0, low - 0.035, at(low - 0.02), b - 2 * t, 0.035, 0.022), drawer(0, h - 0.055, -d / 2 + 0.014, b, 0.055, 0.028));
     for (const k of N(8, (k) => k)) { const w = -b / 2 + t + (k + 0.5) * (b - 2 * t) / 8, mid = (low + top) / 2; out.push(beam(w, low - 0.01, at(low), w, mid, at(mid), 0.02, "b"), beam(w, mid, at(mid), w, top + 0.01, at(top), 0.02, "b")); }
     for (const [y, w] of [[sh * 0.22, z * 0.62], [sh * 0.22, -z * 0.55]]) out.push(drawer(0, y, w, b - 2 * t - 0.02, 0.03, 0.018));
@@ -217,7 +217,7 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     out.push(solid([z0, z1].map((z) => [[-rb / 2, ry, z], [rb / 2, ry, z], [0, h, z]]), "roof"));
     for (const [za, zz] of [[z1, z1 + 0.012], [z0 - 0.012, z0]]) out.push(solid([za, zz].map((z) => [[-rb / 2 + 0.06, ry + 0.001, z], [rb / 2 - 0.06, ry + 0.001, z], [0, h - 0.07, z]]), "a"));
     for (const sx of [-1, 1]) for (const k of N(Math.max(4, Math.round(rb / 0.22)), (k) => k)) { const x = Math.min(rb / 2, 0.12 + k * 0.22) * sx; out.push(beam(x * 0.97, ry + 0.02, z0 + 0.02, x * 0.97, ry + 0.02, z1 - 0.02, 0.016, "roof")); }
-    for (const sx of [-1, 1]) out.push(beam(sx * rb / 2, ry, z1 - 0.01, 0, h, z1 - 0.01, 0.05, "b"), ...N(5, (k) => drawer(sx * (rb / 2) * (1 - (k + 1) / 6), ry + (h - ry) * (k + 1) / 6 - 0.05, z1 + 0.02, 0.04, 0.04, 0.04, "b")));
+    for (const sx of [-1, 1]) out.push(beam(sx * rb / 2, ry, z1 - 0.01, 0, h, z1 - 0.01, 0.05, "b"), ...N(5, (k) => drawer(sx * (rb / 2) * (1 - (k + 1) / 6), ry + (h - ry) * (k + 1) / 6 - 0.05, z1 + 0.023, 0.04, 0.04, 0.04, "b")));
     out.push(vault(0, ry + 0.02, z1 - 0.02, z1 + 0.005, rb * 0.5, (h - ry) * 0.6, "fan", 14), drawer(0, ry - 0.02, z1 - 0.01, b * 0.95, 0.06, 0.02, "b"));
     for (const sx of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.05), 0.08, z1 - 0.2, 0.06, ry - 0.08, 0.06, "b"));
     out.push(drawer(0, 0.08 + wall * 0.7, z1 - 0.2, b - 0.1, 0.04, 0.05, "b"), drawer(0, 0.08, z1 - 0.2, b - 0.1, 0.04, 0.03, "b"), ...N(Math.max(4, Math.round(b / 0.11)), (k) => drawer(-b / 2 + 0.1 + (k + 0.5) * (b - 0.2) / Math.max(4, Math.round(b / 0.11)), 0.12, z1 - 0.2, 0.025, wall * 0.7 - 0.04, 0.025, "b")));

@@ -62,6 +62,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `office` | Furniture | desks, office chairs and drawer units |
   | `kids` | Furniture | cot, junior bed, high chair, play kitchen and toy storage |
   | `power` | Other | switches, sockets, smart plug, electrical panel, sensors, meters, clocks, exit sign, wall tablets, power strip, air quality monitor and other small technical things |
+  | `sockets` | Other | the wall sockets of other countries, and the network socket |
   | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, motion sensors, server, robot vacuum, irrigation controller and backup power |
   | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box, smart display and remote control |
   | `hobby` | Other | pets, terrarium, hamster cage, printers, sewing and the workshop |
@@ -290,7 +291,7 @@ You need a current version of [Node.js](https://nodejs.org). Run this in the fol
 
 ```
 node tests/check-catalogue.mjs loftBed
-node --test tests/extended-catalog.test.mjs tests/catalogue-search.test.mjs
+node --test tests/extended-catalog.test.mjs tests/catalogue-search.test.mjs tests/coplanar-faces.test.mjs tests/catalogue-sizes.test.mjs
 ```
 
 The first command says what is wrong with the row and the drawing, or gives the size and the number of triangles. Without a name it checks the whole catalogue and says nothing when everything is fine. It checks that:

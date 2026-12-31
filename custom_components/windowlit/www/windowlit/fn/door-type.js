@@ -1,13 +1,15 @@
 
 
+import { said } from "./home-words.js";
 import { named } from "./name-words.js";
+import { only, validDoor } from "./saved-parts.js";
 
 export const OPENING = new Set(["door", "window", "opening", "garage_door"]);
 export const DOOR_KEY = "sg_dorrtyp", DOOR_CHOICE = { outdoor: "Front door", indoor: "Interior door", windowPane: "Window" };
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 export async function doorRead(k) {
   if (k._doorType) return; k._doorType = {};
-  try { k._doorType = obj(await k._readOut(DOOR_KEY)); } catch (e) {   }
+  try { k._doorType = only(await k._readOut(DOOR_KEY), validDoor); } catch (e) {   }
 }
 
 export function doorPlaced(k, id) {
@@ -19,7 +21,9 @@ const WINDOW_NAME = /(?:fönster|window|fenster)/iu, DOOR_NAME = /(?:dörr|door|
 // The same in the other languages. Whole words: "dor" stands in "corridor", and "tur" (how "tür" is read here) in "temperatur".
 const WINDOWS = named("*fenster*|(?!kraam)*raam(?:contact|sensor)*|(?!kraam)*raam|vindue*|(?!vindunder)*vindu(?:er|et|s*)?|*ikkuna*|fenêtres?|ventan(?:a|as|al)|finestr*|okn(?:a|o|ie)|okien*");
 const DOORS = named("haustür*|tür(?:kontakt|sensor|öffner)*|(?:voor|achter|schuif|garage|balkon|terras|keuken|kelder|tuin|zij|schuur)?deur(?:en|contact*|sensor*)?|(?:yder|hoved|ytter|inngangs|balkon|balkong|terrasse|altan|bag|skyde|skyve|garage|kælder|kjeller)?dør(?:en|a|kontakt*|sensor*)?|(?:etu|taka|sisä|väli|liuku|lasi)?ovi|ovi(?:anturi|kontakt|tunnist)*|portes?|puertas?|port(?:a|e|one)|drzwi*");
-export const windowWord = (s) => WINDOWS(s), doorWord = (s) => /tür/iu.test(s) || DOORS(s);
+// The nine languages with files of their own: the word that says what it is decides, "Window by the door" is a window. "none" is what is only at a window: a blind, a curtain, a robot that cleans it.
+const atHome = (s) => { const own = said("openings", s); return own && (own.all.has("none") ? "none" : own.kind); };
+export const windowWord = (s) => { const own = atHome(s); return own ? own === "window" : WINDOWS(s); }, doorWord = (s) => { const own = atHome(s); return own ? own === "door" : /tür/iu.test(s) || DOORS(s); };
 export function windowName(k, id) { const n = String((((k._hass && k._hass.states[id]) || {}).attributes || {}).friendly_name || ""); return WINDOW_NAME.test(n) ? !DOOR_NAME.test(n.replace(WINDOW_NAME, "")) : windowWord(n) && !doorWord(n) && !DOOR_NAME.test(n); }
 /** Which sensors to ask about: not a car, a fridge or a group of doors, and not what the name already answers. One that has an answer stays, so that it can be changed. */
 export function whereAsked(k, ids, others) {

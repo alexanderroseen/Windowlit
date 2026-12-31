@@ -28,8 +28,8 @@ test('a drag with Room is a room with its walls, measured between them', () => {
   drag(g, [5, 1], [8, 4]); assert.equal(g.plan.room.length, 2); assert.equal(g.plan.wallList.length, 7, 'the wall between them is shared');
   drag(g, [1, 8], [6, 8.2]); assert.equal(g.plan.room.length, 2, 'a strip is no room'); assert.match(g.said.at(-1), /opposite/);
 });
-test('only the wall and room tools of the house draw by dragging', () => {
-  for (const [over, yes] of [[{}, true], [{ tools: 'room' }, true], [{ tools: 'room', roomP: [[1, 1]] }, false], [{ tools: 'choose' }, false], [{ krMode: 'plot' }, false], [{ ulMode: 'scale' }, false], [{ floorPart: {}, tools: 'room' }, false]]) assert.equal(P.pulls(tool(over)), yes, JSON.stringify(over));
+test('only the wall and room tools of the house, and the areas on the plot, draw by dragging', () => {
+  for (const [over, yes] of [[{}, true], [{ tools: 'room' }, true], [{ tools: 'room', roomP: [[1, 1]] }, false], [{ tools: 'choose' }, false], [{ krMode: 'plot' }, false], [{ krMode: 'plot', tools: 'tdack' }, true], [{ krMode: 'plot', tools: 'tlinje' }, false], [{ krMode: 'plot', tools: 'tmark', roomP: [[1, 1]] }, false], [{ krMode: 'plot', tools: 'tgrans' }, true], [{ krMode: 'plot', tools: 'tgrans', plan: { plot: { p: [] } } }, false], [{ ulMode: 'scale' }, false], [{ floorPart: {}, tools: 'room' }, false]]) assert.equal(P.pulls(tool(over)), yes, JSON.stringify(over));
 });
 test('the magnifier is seen and is not under the finger', () => {
   for (const w of [280, 400]) for (let a = 0; a <= w; a += 20) for (let b = 0; b <= 400; b += 20) {

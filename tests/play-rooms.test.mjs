@@ -3,10 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { El, body } = await import('./dashboard-page.mjs');
+// The clock of these tests goes only when a test waits, so that a computer that is busy gives the same answers. Everything that is ready is done before the next timer rings.
+const ready = setImmediate, timers = new Map(); let clock = Date.parse('2026-12-28T12:00:00Z'), last = 0;
+globalThis.setTimeout = (f, ms = 0, ...a) => { timers.set(++last, { at: clock + Math.max(1, +ms || 0), f: () => f(...a) }); return last; }; globalThis.clearTimeout = (id) => { timers.delete(id); }; Date.now = () => clock;
+const settled = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => ready(r)); };
+const wait = async (ms = 0) => { const to = clock + ms; await settled(); for (;;) { const [id, t] = [...timers].filter(([, x]) => x.at <= to).sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0] || []; if (!t) break; timers.delete(id); clock = t.at; t.f(); await settled(); } clock = to; };
 const F = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url).href;
 const S = await import(F + 'speakers.js'), { openRooms, openFrom, T, CSS } = await import(F + 'play-rooms.js'), H = await import(F + 'dashboard-home.js');
 Object.assign(T, { answer: 60, call: 80, music: 60, send: 5, hold: 40, after: 20 });
-const GROUPING = 524288, SOUND = 1 | 4 | 512 | 16384, wait = (ms = 0) => new Promise((r) => setTimeout(r, ms)), until = async (ready) => { for (let i = 0; i < 1000 && !ready(); i++) await wait(5); }, P = 'media_player.';
+const GROUPING = 524288, SOUND = 1 | 4 | 512 | 16384, until = async (ready) => { for (let i = 0; i < 1000 && !ready(); i++) await wait(5); }, P = 'media_player.';
 
 /** speakers: { id: { platform, state, group, lead, volume, area, device, model, type, queue, title, content, tv, silent (never answers), no (says no) } } */
 function home(speakers) {

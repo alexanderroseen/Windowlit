@@ -34,6 +34,7 @@ import FRITZ from "./network-adapter-fritz.js";
 import OPENWRT from "./network-adapter-openwrt.js";
 import ASUS from "./network-adapter-asus.js";
 import { groundStorey, storeyNames } from "./storey-name.js";
+import { only as theRight, validNetworkPlace } from "./saved-parts.js";
 const loadMesh = () => import("./network-mesh.js");
 const MESH = [["zwave", "Z-Wave"], ["matter", "Matter and Thread"]], isMesh = (id) => MESH.some((m) => m[0] === id);
 const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network" data-n="oversikt" data-key="natov">The whole Wi-Fi network</button>`;
@@ -334,7 +335,7 @@ export default {
     if (this.k._displayMode !== 1 && this.k._assignDisplayMode) this.k._assignDisplayMode(1, !this.k._withoutMotion());
     await loadPanel(this.k);
     this.posError = false;
-    try { this.pos = (await this.k._readOut(POS)) || {}; } catch (e) { this.pos = {}; this.posError = true; }
+    try { this.pos = theRight(await this.k._readOut(POS), validNetworkPlace); } catch (e) { this.pos = {}; this.posError = true; }
     const net = this.net;
     if (net !== "wifi") this.meshLib = await loadMesh();
     if (!this.turnedOn || this.net !== net) return;

@@ -1,7 +1,8 @@
-/* What a room is used for: the only place that decides it for the heating. First what the drawing says (a balcony, a carport), then the name, then a garage
-   door, then what stands in the room. What none of them answers is null: nobody gets advice that is built on a guess.
+/* What a room is used for: the only place that decides it for the heating. First what the drawing says (a balcony, a carport), then the name, then the icon of the area
+   in Home Assistant, then a garage door, then what stands in the room. What none of them answers is null: nobody gets advice that is built on a guess.
    The words are those of the light levels (TARGET_VALUES in light-level.js), so a language that is added there works here too.
    A list in the home's own file goes first, and is read by whoever asks (fn/heat.js). Only reads the model and what is furnished, saves nothing. */
+import { useByArea } from "./area-icon.js";
 import { TARGET_VALUES } from "./light-level.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
@@ -35,7 +36,8 @@ export const floorOf = (r) => r.y || 0;
 /** Does the height y (metres) lie between the floor and the ceiling of the room? */
 export const onLevel = (d, r, y) => floorOf(r) <= y && floorOf(r) + ceilOf(d, r) > y;
 
-const kindOf = (d, all, f) => { if (f.type || !f.copyOf) return f.type; const g = (d.furnishings || {})[f.copyOf], from = all[f.copyOf] || (Array.isArray(g) && all[g[0]]); return from && from.type; };
+/** The type of a thing, also of a copy. all: everything furnished. */
+export const kindOf = (d, all, f) => { if (f.type || !f.copyOf) return f.type; const g = (d.furnishings || {})[f.copyOf], from = all[f.copyOf] || (Array.isArray(g) && all[g[0]]); return from && from.type; };
 /** Everything furnished that stands indoors: { type, room, box }. */
 export function things(k) {
   const d = k._data, all = { ...d.planItems, ...k._fmStorage }, boxes = k._objBox ? k._objBox() : new Map(), out = [];
@@ -62,6 +64,8 @@ function byName(name) {
 }
 /** The use a name alone tells, "outdoors" for a terrace or a balcony, null when it says nothing. */
 export const useByName = (name) => (outside(name) ? "outdoors" : byName(name));
+/** The same for a room in the home k: by its name, else by the icon of its area. */
+export const useOfRoom = (k, r) => useByName(String(r.nameLabel || r.id || "")) ?? useByArea(k?._hass, k?._data, r);
 const posts = new WeakMap();
 /** A balcony, a carport, or a room that is called a terrace. Asked often, so the shape is read once for each model. */
 export function isOutdoors(d, r) {
@@ -83,7 +87,7 @@ export function roomUses(k, list = things(k)) {
   const d = k._data, rooms = (d.room || []).filter((r) => r.box), gates = withGate(d, rooms), out = {};
   for (const r of d.room || []) {
     const name = String(r.nameLabel || r.id || ""), own = new Set(list.filter((t) => t.room === r.id).map((t) => t.type)), inside = (THINGS.find(([, types]) => [...own].some((t) => types.has(t))) || [null])[0];
-    const use = isOutdoors(d, r) ? "outdoors" : byName(name) || (gates.has(r.id) ? "garage" : inside);
+    const use = isOutdoors(d, r) ? "outdoors" : byName(name) || useByArea(k._hass, d, r) || (gates.has(r.id) ? "garage" : inside);
     out[r.id] = { use, kitchen: use === "kitchen" || (use === "living" && (word("kitchen").test(name) || !!said("rooms", name)?.all.has("kitchen") || [...own].some((t) => HOT.cooker.has(t)))) };
   }
   return out;

@@ -1,6 +1,6 @@
 /* The edge round a roof, the walls up to a flat roof that lies high, and the lying joints of a facade. Fetched only when a drawing has one of them (edge-fields.js), and put on the house that is built already.
  * An edge follows every side of a roof where no other roof goes on: all round a flat one, along the eaves and up the gables of a sloping one. It goes away with the roof. */
-import { bodyOf, inside, planMode, surface, wallEnds } from "./planbuild.js";
+import { askew, bodyOf, inside, planMode, surface, wallEnds } from "./planbuild.js";
 import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP, JOINT } from "./edge-fields.js";
 import { isBroken } from "./roof-form.js";
@@ -50,18 +50,19 @@ function piece(ring, y0, y1) {
   return { p, i };
 }
 
-export function buildEdges(d, plan) {
+export function buildEdges(d, plan, lean = null) {
   const { m } = planMode(plan), obj = new Map(d.object.map((o) => [o.n, o])), raised = new Map(), colour = (hex) => { const n = "fm_" + hex.slice(1); d.material[n] = { c: hex }; return n; };
   const add = (n, group, mat, parts) => { if (!parts.length) return; let o = obj.get(n); if (!o) { obj.set(n, o = { n, d: [] }); d.object.push(o); d.groups[group].push(n); } o.d.push(...parts.map((q) => ({ m: mat, ...q }))); };
   const topOf = (n) => { let y = -Infinity; for (const { p } of obj.get(n)?.d || []) for (let i = 1; i < p.length; i += 3) y = max(y, p[i]); return y / 100; };
   const outer = plan.wallList.filter((w) => w.side !== "neighbour").map((w) => {
     const s = outerSide(w, plan.room), a = m(w.a), b = m(w.b), L = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-    return { w, s, a, b, L, u, n: [-u[1] * s, u[0] * s], k: bodyOf(plan, w), top: topOf("vagg_" + w.id), at: (t, o) => [a[0] + u[0] * t - u[1] * s * o, a[1] + u[1] * t + u[0] * s * o] };
+    return { w, s, a, b, L, u, n: [-u[1] * s, u[0] * s], k: bodyOf(plan, w), top: topOf("vagg_" + w.id), at: (t, o) => { if (w.cut) t += askew(w, L, t, s * o); return [a[0] + u[0] * t - u[1] * s * o, a[1] + u[1] * t + u[0] * s * o]; } };
   }).filter((q) => q.s);
 
   /** Where the outside of a wall ends, along it: at the outside of the wall it meets in a corner, or where the wall itself ends. */
   const ends = (q) => {
     const usual = wallEnds(q.w, plan), corner = [q.a, q.b].map((c, i) => {
+      if (q.w.cut?.[i]) return usual[i];
       for (const v of outer) {
         if (v === q || v.k !== q.k || v.w.storey !== q.w.storey || abs(v.u[0] * q.u[1] - v.u[1] * q.u[0]) < 0.5) continue;
         const c2 = [v.a, v.b].find((p) => hypot(p[0] - c[0], p[1] - c[1]) < 0.3), f = c2 && meet(c, q.u, -q.s * q.w.t / 2, v.u, -v.s * v.w.t / 2, c2), t = f ? (f[0] - q.a[0]) * q.u[0] + (f[1] - q.a[1]) * q.u[1] : NaN;
@@ -103,13 +104,20 @@ export function buildEdges(d, plan) {
       }
     } else if (k.roof.form === "flat") {
       // the roof of a drawn home lies on the rooms: the edge stands on the walls round them
-      const roofs = outer.filter((q) => q.k === k).map((q) => { const p = [0.5, 0.2, 0.8].map((t) => q.at(q.L * t, -q.w.t / 2 - 0.15)), room = plan.room.find((r) => r.storey === q.w.storey && obj.has("tak_" + r.id) && p.some((c) => inside(c, r.p.map(m)))); return room ? { ...q, roof: topOf("tak_" + room.id) } : null; }).filter(Boolean);
+      const roofs = outer.filter((q) => q.k === k).map((q) => { const p = [0.5, 0.2, 0.8].map((t) => q.at(q.L * t, -q.w.t / 2 - 0.15)), room = plan.room.find((r) => r.storey === q.w.storey && obj.has("tak_" + r.id) && p.some((c) => inside(c, r.p.map(m)))); return room ? { ...q, lid: "tak_" + room.id, roof: topOf("tak_" + room.id) } : null; }).filter(Boolean);
       for (const q of roofs) {
         const h = q.w.t / 2, y = q.roof - (e ? e.h : 0), own = wallEnds(q.w, plan), out = max(e?.out || 0, 0.01), o2 = h + out;
         const at = (last, o) => {
+          if (q.w.cut?.[last ? 1 : 0]) return q.at(last ? q.L : 0, o);
           const c = last ? q.b : q.a, near = (x) => [x.a, x.b].find((p) => hypot(p[0] - c[0], p[1] - c[1]) < max(0.02, h)), v = roofs.find((x) => x !== q && x.w.storey === q.w.storey && abs(x.roof - q.roof) < 0.01 && abs(x.u[0] * q.u[1] - x.u[1] * q.u[0]) > 0.2 && near(x));
           return v ? meet(c, q.u, -q.s * o, v.u, -v.s * (o < 0 ? -v.w.t / 2 : o > h ? v.w.t / 2 + out : v.w.t / 2), near(v)) : q.at(own[last ? 1 : 0], o);
         }, box = (o0, o, a, b) => piece([at(false, o0), at(true, o0), at(true, o), at(false, o)], () => a, () => b);
+        const slope = lean?.along(q.w); if (slope) {   // the ceiling leans, and the edge with it: from one bend of the roof to the next
+          const top = max(...plan.room.filter((r) => lean.rooms.has(r.id) && "tak_" + r.id === q.lid).map((r) => lean.rooms.get(r.id).high + k.floor + riseOf(k, r.storey))), up = q.roof - top, spot = (s, o) => q.at(s, o), ends = [at(false, 0), at(true, 0)].map((c) => (c[0] - q.a[0]) * q.u[0] + (c[1] - q.a[1]) * q.u[1]), pieces = (o0, o, low, high) => slope.map((c) => {
+            const s0 = max(c.s0, -9), s1 = min(c.s1, q.L + 9), A = [at(false, o0), at(false, o)], B = [at(true, o0), at(true, o)], P = c.s0 > ends[0] ? [spot(s0, o0), spot(s0, o)] : A, Q = c.s1 < ends[1] ? [spot(s1, o0), spot(s1, o)] : B; return s1 <= ends[0] || s0 >= ends[1] ? null : piece([P[0], Q[0], Q[1], P[1]], (x, z) => c.h(x, z) + low, (x, z) => c.h(x, z) + high);
+          }).filter(Boolean), foot = up - (e ? e.h : 0);
+          if (e) add(name, "roof", mat, pieces(-h, o2, max(foot, 0), up + LIFT)); if (e && foot < -0.005) add(name, "roof", mat, pieces(h, o2, foot, 0)); if (foot > 0.005) add("tak_fasad_" + q.w.id, "roof", q.w.facade ? facade(q.w, d.material) : "wall", pieces(-h, h, 0, foot)); continue;
+        }
         if (e) add(name, "roof", mat, [box(-h, o2, max(y, q.top), q.roof + LIFT)]);
         if (y > q.top + 0.005) raised.set(q.w.id, { from: q.top, to: y });   // the joints go on up there
         if (y > q.top + 0.005) add("tak_fasad_" + q.w.id, "roof", q.w.facade ? facade(q.w, d.material) : "wall", [box(-h, h, q.top, y)]);
@@ -126,7 +134,7 @@ export function buildEdges(d, plan) {
     const wide = plan.trim?.sides ? plan.trim.casing || 0 : 0, holes = [...plan.openings.filter((o) => o.wall === q.w.id), ...(passing.get(q.w.id) || []).map((x) => ({ pos: (x.s0 + x.s1) / 2, width: x.s1 - x.s0, sill: x.y0, height: x.y1 - x.y0 }))], mat = colour(j.colour || darker(d.material[q.w.facade ? facade(q.w, d.material) : "wall"].c)), along = ends(q).at, low = [], high = [];
     for (let y = base + (j.from || j.step); y + JOINT <= top + 1e-6; y += j.step) {
       if (y < q.top && y + JOINT > q.top && !up) continue;
-      let runs = [[along[0] - FRONT, along[1] + FRONT]]; if (y < q.top) for (const o of holes) { const a = o.pos - o.width / 2 - wide, b = o.pos + o.width / 2 + wide; if (y + JOINT > base + o.sill && y < base + o.sill + o.height + wide) runs = runs.flatMap(([s, t]) => [[s, min(t, a)], [max(s, b), t]]).filter(([s, t]) => t - s > 0.01); }
+      let runs = [[along[0] - (q.w.cut?.[0] ? 0 : FRONT), along[1] + (q.w.cut?.[1] ? 0 : FRONT)]]; if (y < q.top) for (const o of holes) { const a = o.pos - o.width / 2 - wide, b = o.pos + o.width / 2 + wide; if (y + JOINT > base + o.sill && y < base + o.sill + o.height + wide) runs = runs.flatMap(([s, t]) => [[s, min(t, a)], [max(s, b), t]]).filter(([s, t]) => t - s > 0.01); }
       for (const [s, t] of runs) { const o = q.w.t / 2 + FRONT, A = q.at(s, o), B = q.at(t, o); (y < q.top ? low : high).push({ p: [[A, y], [B, y], [B, y + JOINT], [A, y + JOINT]].flatMap(([c, h]) => [cm(c[0]), cm(h), cm(c[1])]), i: q.s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2] }); }
     }
     add("yta_fog_" + q.w.id, q.w.storey ? "roof" : "wall", mat, low); add("tak_fasad_fog_" + q.w.id, "roof", mat, high);

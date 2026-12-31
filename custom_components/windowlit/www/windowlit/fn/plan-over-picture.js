@@ -3,6 +3,7 @@
 import { underlayMethods as ul } from "./underlay.js";
 import { noteParts, told } from "./plan-check.js";
 import { say } from "./lang.js";
+import { arcOf, pieces } from "./wall-arc.js";
 
 const centre = (p,b,h) => [p[0]-b/2,p[1]-h/2];
 const distance = (a,b) => Math.hypot(b[0]-a[0], b[1]-a[1]);
@@ -76,7 +77,7 @@ export function comparison(d,host) {
     svg.replaceChildren();
     for (const part of [...rooms,...walls].sort((a,b) => Number(selected.includes(a))-Number(selected.includes(b)))) {
       const active = selected.includes(part);
-      const points = imagePoints(saved.transform,part).join(" ");
+      const points = (arcOf(part) ? [part.a, ...pieces(part).map(q => q.b)].flatMap((q,i,l) => i ? imagePoints(saved.transform,{...part,a:l[i-1],b:q}).slice(1) : imagePoints(saved.transform,{...part,a:q,b:l[1]}).slice(0,1)) : imagePoints(saved.transform,part)).join(" ");
       for (const [stroke,width] of [["white",active?10:5],["#101820",active?6:2]]) {
         const shape = doc.createElementNS(svg.namespaceURI,part.p?"polygon":"polyline");
         shape.setAttribute("points",points); shape.setAttribute("fill","none");

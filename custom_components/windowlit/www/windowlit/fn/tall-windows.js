@@ -4,6 +4,8 @@ import { bodyOf, inside } from "./planbuild.js";
 import { openAbove } from "./over-rooms.js";
 import { bodyIn, ceilingOf, riseOf } from "./storey-heights.js";
 import { SLOPING } from "./roof-form.js";
+import { leanIn } from "./wall-top.js";
+import { roofOver, roofReach } from "./roof-reach.js";
 
 const { abs, hypot, max, min } = Math, UNDER = 0.05, NEAR = 0.06, SLIP = 0.02;
 export const LINTEL = 0.3;   // a window begins at least this far under the ceiling of its own floor
@@ -34,11 +36,19 @@ function openTo(plan, r, p, last, seen) {
   }
   return r.storey || 0;
 }
+/** The lowest ceiling of the rooms beside a wall, over the floor of the storey. null when there is none, or something is built over one of them. */
+function ownCeiling(plan, w, k) {
+  const { L } = line(w), R = [0.2, 0.5, 0.8].flatMap((t) => [1, -1].flatMap((d) => beside(plan, w, k, L * t, d).rooms)); if (!R.length || !R.some((r) => r.ceilHeight)) return null;
+  return min(...R.map((r) => (r.floor || 0) + (r.ceilHeight || ceilingOf(bodyIn(plan, w), w.storey || 0))));
+}
 /** How high over the foot of its wall a window may go, and why not higher: { top, why }. why: "room" when no room there is open to the floor above, "wall" when no wall stands straight above, "opening" when that wall has another door or window there. */
 export function tallLimit(plan, o, w) {
-  const k = bodyOf(plan, w), h = bodyIn(plan, w), own = w.storey || 0, usual = ceilingOf(h, own), stop = (why) => ({ top: usual, why });
-  if (!MAY.test(o.type) || w.glass || w.side === "neighbour" || k.open) return stop("");
-  const s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2, foot = footOf(plan, w, k), sky = new Map(); let S = Infinity, H = Infinity, any = false, free = true;
+  const k = bodyOf(plan, w), h = bodyIn(plan, w), own = w.storey || 0, usual = ceilingOf(h, own), s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2, foot = footOf(plan, w, k);
+  const lean = leanIn(plan)?.room(w, s0, s1); if (lean != null) return { top: lean + UNDER - foot, why: "top" };
+  const roof = MAY.test(o.type) && !w.glass && w.side !== "neighbour" && !k.open && !w.arc ? roofReach(plan, w, s0, s1, ownCeiling(plan, w, k)) : null;   // a gable, or the high side of a mono-pitched roof
+  if (roof != null) return { top: roof + UNDER - foot, why: "roof" };
+  const stop = (why) => ({ top: usual, why }); if (!MAY.test(o.type) || w.glass || w.side === "neighbour" || k.open) return stop("");
+  const sky = new Map(); let S = Infinity, H = Infinity, any = false, free = true;
   const last = max(...plan.wallList.filter((v) => bodyOf(plan, v) === k).map((v) => v.storey || 0)), alone = own < last ? "room" : "";   // nobody needs to hear about the floor above when there is none
   for (const s of [s0 + SLIP, o.pos, s1 - SLIP]) for (const d of [1, -1]) {
     const { p, rooms } = beside(plan, w, k, s, d); if (!rooms.length) continue; any = true;
@@ -60,15 +70,16 @@ export function tallLimit(plan, o, w) {
 }
 /** Does somebody want this window higher than the ceiling of its floor lets it be? Quick to ask: only then is the rest worked out. */
 export const wantsUp = (plan, o, w) => MAY.test(o.type) && Number(o.sill || 0) + Number(o.height || 0) > ceilingOf(bodyIn(plan, w), w.storey || 0) - UNDER + 0.006;
-const WHY = { room: "It stops at the ceiling of its floor: the room there is not open to the floor above.", wall: "It stops at the ceiling of its floor: no wall stands straight above it.", opening: "It stops at the ceiling of its floor: there is a door or a window in the wall above." };
+const WHY = { top: "The top of the wall is lower there, so it was moved down or made lower.", roof: "The roof is lower there, so it was moved down or made lower.", room: "It stops at the ceiling of its floor: the room there is not open to the floor above.", wall: "It stops at the ceiling of its floor: no wall stands straight above it.", opening: "It stops at the ceiling of its floor: there is a door or a window in the wall above." };
 /** Why a window that wanted to be higher is not, as a text to say. Empty when it is for the usual reasons. */
-export const whyLower = (plan, want, got, w) => (wantsUp(plan, want, w) && got.height + (got.sill || 0) < want.height + (want.sill || 0) - 0.005 ? WHY[tallLimit(plan, { ...want, pos: got.pos, width: got.width }, w).why] || "" : "");
+export const whyLower = (plan, want, got, w) => ((wantsUp(plan, want, w) || leanIn(plan)?.cells(w)) && got.height + (got.sill || 0) < want.height + (want.sill || 0) - 0.005 ? WHY[tallLimit(plan, { ...want, pos: got.pos, width: got.width }, w).why] || (!w.arc && roofOver(plan, bodyOf(plan, w))?.goesUp(w) ? WHY.roof : "") : "");
 /** Does an opening stand in the way of a window that comes up through its wall from the floor below? */
 export const inTheWay = (plan, o) => (through(plan).get(o.wall) || []).some((x) => abs((x.s0 + x.s1) / 2 - o.pos) < (x.s1 - x.s0 + o.width) / 2 - 0.011);
 /** The height and the sill that a window may have, of those that it wants. null when it is one like the others. */
 export function tallSize(plan, o, w, want) {
-  const { top } = tallLimit(plan, o, w), usual = ceilingOf(bodyIn(plan, w), w.storey || 0); if (top <= usual + 0.001) return null;
-  const height = min(max(0.3, want.height), top - UNDER), sill = max(0, min(want.sill, usual - LINTEL, top - UNDER - height)); return { height, sill };
+  const { top, why } = tallLimit(plan, o, w), usual = ceilingOf(bodyIn(plan, w), w.storey || 0), roof = why === "roof"; if (top <= usual + 0.001 && !roof) return null;
+  // up in a gable it stays where it is drawn, also all of it over the ceiling. Through the floor above it begins under the ceiling of its own floor
+  const height = min(max(0.3, want.height), top - UNDER), sill = max(0, min(want.sill, roof ? Infinity : usual - LINTEL, top - UNDER - height)); return { height, sill };
 }
 
 /** The holes that windows on the floors below make in the walls above them, by the id of the wall: [{ o, w, s0, s1, y0, y1 }], over the foot of the wall above. y0 is the bottom of the window and often far below it. */

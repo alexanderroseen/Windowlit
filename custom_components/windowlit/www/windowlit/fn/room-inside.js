@@ -1,5 +1,6 @@
 /* The room as somebody measures it with a tape: between the faces of its walls. The drawing itself lies in the middle of the walls, so a room drawn 4.20 m wide
    with walls of 15 cm is 4.05 m inside. Only counts, and leaves what it is given alone. */
+import { arcOf, curveOf, meet, near as nearOn, on, sideOf } from "./wall-arc.js";
 const NEAR = 0.02, SHARE = 0.1, r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 1e4) / 1e4;
 const area2 = (P) => P.reduce((s, [a, b], i) => { const [c, d] = P[(i + 1) % P.length]; return s + a * d - c * b; }, 0);
 
@@ -14,7 +15,7 @@ export function corners(P) {
 function halfWall(a, b, walls) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], along = (p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], off = (p) => Math.abs((p[1] - a[1]) * u[0] - (p[0] - a[0]) * u[1]);
   let t = 0;
-  for (const w of walls) { if (off(w.a) > NEAR || off(w.b) > NEAR) continue; const s = [along(w.a), along(w.b)].sort((x, y) => x - y); if (Math.min(L, s[1]) - Math.max(0, s[0]) > SHARE) t = Math.max(t, w.t); }
+  for (const w of walls) { if (arcOf(w)) { if (sideOf(w, a, b)) t = Math.max(t, w.t); continue; } if (off(w.a) > NEAR || off(w.b) > NEAR) continue; const s = [along(w.a), along(w.b)].sort((x, y) => x - y); if (Math.min(L, s[1]) - Math.max(0, s[0]) > SHARE) t = Math.max(t, w.t); }
   return t / 2;
 }
 /** The outline of the room at the faces of its walls. */
@@ -57,7 +58,7 @@ function sideAlong(w, pos, P, walls) {
 /** The same, but where the room ends in the open (a kitchen without a wall towards the living room) it goes on along wall w to the next wall that stands there, or to where w ends:
     a tape needs something to be held against. */
 export function wallsAlong(w, pos, P, walls) {
-  const c = sideAlong(w, pos, P, walls); if (!c) return null;
+  if (arcOf(w)) return roundAlong(w, pos, P, walls); const c = sideAlong(w, pos, P, walls); if (!c) return null;
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
   const along = (p) => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], off = (p) => (p[1] - w.a[1]) * u[0] - (p[0] - w.a[0]) * u[1];
   const face = c.beside * (w.t / 2 + 0.01), hit = [], straight = [];
@@ -72,6 +73,14 @@ export function wallsAlong(w, pos, P, walls) {
   const start = before.length ? Math.max(...before) : from, end = after.length ? Math.min(...after) : to;
   return { start: start < c.start - SAME ? start : c.start, end: end > c.end + SAME ? end : c.end };
 }
+/** The same along a round wall: a tape is held along its face, from the first wall it meets on both sides of pos, or from where the round wall ends. start and end are along the middle of the wall, as pos is. */
+function roundAlong(w, pos, P, walls) {
+  const c = curveOf(w), inIt = (q) => P.reduce((is, a, i) => { const b = P[(i + 1) % P.length]; return (a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] ? !is : is; }, false);
+  const at = (s, d) => { const { p, n } = on(c, s); return [p[0] + n[0] * d, p[1] + n[1] * d]; }, beside = [1, -1].find((d) => inIt(at(pos, d * (w.t / 2 + 0.2)))); if (!beside) return null;
+  const others = walls.filter((x) => x.id !== w.id).map((x) => [curveOf(x), x.t / 2 - 1e-6]), free = (s) => { const q = at(s, beside * w.t / 2); return !others.some(([x, half]) => { const m = nearOn(x, q); return !m.past && m.d < half; }); };
+  const go = (way) => { const last = way < 0 ? 0 : c.length; let ok = pos; for (let s = pos; s !== last;) { s = way < 0 ? Math.max(last, s - 0.02) : Math.min(last, s + 0.02); if (free(s)) { ok = s; continue; } let no = s; for (let i = 0; i < 14; i++) { const m = (ok + no) / 2; if (free(m)) ok = m; else no = m; } break; } return ok; };
+  return { start: go(-1), end: go(1), beside };
+}
 /** The wall to pull when wall w gets another length and its end b follows: one that meets it squarely there, or null when the end is free or the corner slants. */
 export function wallAtEnd(w, walls, lineOf) {
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L]; let met = false;
@@ -83,9 +92,10 @@ export function wallAtEnd(w, walls, lineOf) {
 }
 /** From face to face between the walls that wall w ends at, which is what a tape gives. Null where an end is free or meets nothing but walls that lean. */
 export function betweenEnds(w, walls) {
+  if (arcOf(w)) return null;   // a tape does not go along a round wall
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
   const half = (p) => walls.reduce((t, x) => {
-    const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]); if (x.id === w.id || !l) return t;
+    const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]); if (x.id === w.id || !l || arcOf(x)) return t;
     const v = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], d = [p[0] - x.a[0], p[1] - x.a[1]], s = d[0] * v[0] + d[1] * v[1];
     return Math.abs(u[0] * v[0] + u[1] * v[1]) < 0.01 && Math.abs(d[0] * v[1] - d[1] * v[0]) < NEAR && s > -NEAR && s < l + NEAR ? Math.max(t, x.t / 2) : t;
   }, 0), a = half(w.a), b = half(w.b), z = r2(L - a - b);
@@ -102,6 +112,7 @@ export function ontoWall(p, walls, near, round, from) {
   let best = null, bd = near;
   for (const w of walls) {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (L < 0.05) continue;
+    if (arcOf(w)) { const c = curveOf(w), m = nearOn(c, p), v = from && [p[0] - from[0], p[1] - from[1]], l = v && Math.hypot(...v); if (m.past || m.d >= bd || l === 0) continue; const q = v ? meet(c, p, [v[0] / l, v[1] / l]) : m.p; if (!q || (v && ((q[0] - from[0]) * v[0] + (q[1] - from[1]) * v[1] <= 0 || Math.hypot(q[0] - from[0], q[1] - from[1]) < 0.05))) continue; best = q; bd = m.d; continue; }
     const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], s = (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], d = Math.abs((p[1] - w.a[1]) * u[0] - (p[0] - w.a[0]) * u[1]);
     if (s < 0 || s > L || d >= bd) continue;
     let q;

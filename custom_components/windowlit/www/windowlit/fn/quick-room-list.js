@@ -76,10 +76,10 @@ function ofRoom(h, e, inside, outside) {
   return !!a && !r.hidden && !r.entity_category && (inside ? inside.has(a) : !outside.has(a)) && ![r.translation_key, e, h.states[e].attributes.friendly_name, d.name, d.name_by_user].some((s) => s && thingIn(s, NOT_ROOM));
 }
 /** The thermostat of a room in the house, or "". rooms: the rooms of the picture; without them every area indoors counts. chosen: the card's own setting, which goes first. */
-export function climateText(h, rooms, chosen) {
+export function climateText(h, rooms, chosen, order) {
   const known = (rooms || []).filter((r) => r.id !== "outdoor" && r.id !== "ute").map((r) => ({ nameLabel: r.nameLabel, area_id: areaOfRoom(h, { area_id: r.area_id, light: r.lights }) }));
   const outside = new Set(outdoorAreas({ room: known }, h.areas)), inside = rooms && new Set(known.map((r) => r.area_id).filter((a) => a && !outside.has(a)));
-  const e = chosen ? (measures(h, chosen) ? chosen : "") : Object.keys(h.states).find((k) => measures(h, k) && ofRoom(h, k, inside, outside));
+  const e = chosen ? (measures(h, chosen) ? chosen : "") : (order || Object.keys(h.states)).find((k) => measures(h, k) && ofRoom(h, k, inside, outside));
   if (!e) return "";
   const s = h.states[e], f = (v) => String(Math.round(Number(v) * 10) / 10).replace(".", globalThis.sgD || ","), goal = s.state === "off" ? t(h, "off") : goalText(t, h, s, f);
   return `${f(s.attributes.current_temperature)}°` + (goal ? ` · ${goal}` : "");

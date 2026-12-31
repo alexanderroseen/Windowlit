@@ -1,4 +1,5 @@
 import { inside } from "./planbuild.js";
+import { ceilAt } from "./room-at.js";
 
 const width = (w,d) => Math.min(.95,w*.48,d*.4);
 export function stairs(box,beam) {
@@ -88,10 +89,10 @@ export function fitRoom(rooms,f) {
   if (!room) return;
   if (f.type==="wallCabinet") {
     const height = f.m[2]/100;
-    const lift = Math.max(0,Math.min(1.45,(room.ceilHeight || 2.4)-height-(f.y-room.y)));
+    const lift = Math.max(0,Math.min(1.45,(room.leans ? ceilAt(null,room,f.x,f.z) : room.ceilHeight || 2.4)-height-(f.y-room.y)));
     return {item:{...f,y:f.y+lift}};
   }
-  if (f.type==="fireplace") return {ceiling:room.ceilHeight && room.y+room.ceilHeight-f.y};
+  if (f.type==="fireplace") return {ceiling:room.ceilHeight && room.y+(room.leans ? ceilAt(null,room,f.x,f.z) : room.ceilHeight)-f.y};
   const [w,d]=f.m, size=width(w/100,d/100)*100;
   // where one steps off at the top: [x0, x1, z0, z1] seen from the middle of the stairs, in cm
   const off=f.type==="stairPost" ? [w/2-10,w/2+40,-d/2,-d/2+size] : f.type==="returnStairs" ? [w/2-size,w/2,d/2-10,d/2+40] : [-w/2,w/2,-d/2-40,-d/2+10];

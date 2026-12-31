@@ -16,7 +16,7 @@ test('one sheet edge for titles, lists, Control, Check, Home, Rooms and Energy',
   const control=source('ui/styrpanel');
   assert.ok(control.includes('${PANEL_ROWS}'));
   assert.ok(control.includes('padding:12px ${INSET} 4px'));
-  assert.match(control,/\.sgber \.lank\{[^}]*margin-inline-start:0\}/);
+  assert.doesNotMatch(control,/\.lank\b/);
   assert.ok(CSS.includes('.card{padding:0 '+INSET+' 4px}'));
   assert.ok(rooms.CSS.includes('padding:16px 0 0 '+INSET));
   assert.ok(energy.PAGE_CSS.includes('.mer .elv .card{padding:16px '+INSET+'}'));

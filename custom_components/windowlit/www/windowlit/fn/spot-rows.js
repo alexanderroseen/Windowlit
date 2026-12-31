@@ -26,7 +26,7 @@ const every = (d) => wallSurfaces({ object: d.object, groups: { wall: [...((d.gr
 /** The room as spot-rows.js sees it, or null for what is no room. */
 export function shapeOf(d, room) {
   if (!d || !room || room.outdoor) return null;
-  const P = room.poly && room.poly.length > 2 ? room.poly : room.box && [[room.box[0], room.box[1]], [room.box[2], room.box[1]], [room.box[2], room.box[3]], [room.box[0], room.box[3]]]; if (!P) return null;
+  const P = room.poly && room.poly.length > 2 ? room.whole || room.poly : room.box && [[room.box[0], room.box[1]], [room.box[2], room.box[1]], [room.box[2], room.box[3]], [room.box[0], room.box[3]]]; if (!P) return null;
   const y = room.y || 0, top = y + ceilOf(d, room), F = every(d).filter((f) => f.y1 < top - 0.05 && f.y2 > top - 0.25);   // only what reaches the ceiling: over a low wall a spotlight can hang
   const way = Math.sign(area2(P)) || 1;
   const walls = sides(P).map(([a, b]) => {   // a face that looks into the room, along this side: so thick is the wall on this side

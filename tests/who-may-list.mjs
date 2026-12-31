@@ -17,6 +17,7 @@ export const PANELS = {
   'idle-board': [['home', 'admin', l('data-vy=add data-vy=assign data-vy=auto data-vy=flag data-vy=flagauto data-vyv')]],
   'quick-render': [['home', 'admin', l('data-sk=snabb data-sk=stop')]],
   'system-list': [['home', 'admin', l('data-role data-source data-sys=ja data-sys=no')]],
+  'event-choice': [['home', 'admin', l('data-event')]],
   'person-picture-panel': [['home', 'admin', l('data-pa data-pa=row data-pv')]],
   'screen-measure-list': [['home', 'admin', l('data-measure')]],
   layers: [['screen', 'own', l('data-lager data-grund data-start data-angra')]],
@@ -43,7 +44,7 @@ export const CARDS = {   // Home Assistant lets nobody but an administrator edit
 };
 /** Kept in this browser: for this screen, by anyone. */
 export const BROWSER = l(`windowlit-live sg_ak_vy sg_bildlage sg_energy_colour sg_first_view sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt
-  sg_hus_look_slow sg_hus_takt_low sg_hus_tema sg_hus_vaxter sg_hus_verktyg_oppen sg_idle_screen sg_koll_oppna sg_larm_sett sg_ljuslage sg_look sg_look_colour sg_look_evening sg_look_measures sg_mina_vanliga sg_monster_dolda sg_mower_fit sg_mower_turn sg_nat_val sg_nat_visa
+  sg_hus_look_slow sg_hus_takt_low sg_hus_tema sg_hus_vaxter sg_hus_verktyg_oppen sg_idle_screen sg_koll_oppna sg_larm_sett sg_led_watts sg_ljuslage sg_look sg_look_colour sg_look_evening sg_look_measures sg_mina_vanliga sg_monster_dolda sg_mower_fit sg_mower_turn sg_nat_val sg_nat_visa
   sg_paminn sg_panel_dold sg_r3_bredvid sg_r3_tillval sg_redtips sg_rum_senast sg_sk_vy sg_skottat sg_skyltar sg_snabb_namn sg_start_box sg_tips_stangd windowlit-dashboard windowlit-doors-often windowlit-far windowlit-home:
   windowlit-last-move windowlit-saver windowlit-screen windowlit_pages`);
 /** Also for this screen, in a file that was not committed yet when the list was made (fn/phone-view.js): allowed to be missing. */
@@ -51,13 +52,13 @@ export const COMING = l('sg_panel_shut');
 /** Kept in Home Assistant, for the whole home. */
 export const SERVER = {
   anyone: l('fam_adjusted_light fam_screens'),
-  admin: l(`sg_area_map sg_aterstallning sg_dolda sg_dorrtyp sg_electricity_contract sg_enheter_koppling sg_enheter_pos sg_ev_plan sg_finds_shown sg_foremal sg_fraga_forst sg_grannskap sg_home_binder sg_hus_lista sg_hus_skarmar sg_kameror sg_katalog
+  admin: l(`sg_area_map sg_aterstallning sg_dolda sg_dorrtyp sg_electricity_contract sg_enheter_koppling sg_enheter_pos sg_ev_plan sg_finds_shown sg_drawing_names sg_foremal sg_fraga_forst sg_grannskap sg_home_binder sg_house_proposals sg_hus_lista sg_hus_skarmar sg_kameror sg_katalog
     sg_klipp_bort sg_ladda_om sg_lamp_ljus sg_lamp_view sg_lampfolj sg_lampmodell sg_lampor_pos sg_las sg_look sg_mobelblock sg_namn sg_nat_pos sg_omraden sg_oversikt sg_person_pictures sg_pets sg_planritning sg_plant_strings
     sg_quiet_sensors sg_regler sg_riktvarden sg_rorstyr sg_scenljus sg_screen_measure sg_skarmslackare sg_snabbkort_jobb sg_system sg_unika sg_utelampor_pos sg_utkast sg_varme sg_vila_vy sg_vrid sg_ytor sg_zigbee_natt sg_zigbee_pos`),
 };
 /** Places where the name is worked out while running, read by hand: which of the names above it can be. */
 export const WORKED_OUT = {
-  server: { 'fn/dashboard-settings.js': 'sg_look, from theme-choice.js', 'datasource.js': 'any key that already has a restore point, a move or a lock', 'fn/example-home.js': 'the example, in the page only', 'fn/extension.js': 'sg_utkast__forslag', 'fn/furnish-module.js': 'sg_enheter_pos, sg_lampor_pos, sg_zigbee_pos, sg_nat_pos', 'fn/ground-follow.js': 'what stands outdoors, when the height of the house is changed: sg_foremal, sg_lampor_pos, sg_utelampor_pos, sg_enheter_pos, sg_nat_pos, sg_kameror', 'fn/multi-house.js': 'every key of a house, sg_hus_lista, sg_aterstallning',
+  server: { 'fn/dashboard-settings.js': 'sg_look, from theme-choice.js', 'datasource.js': 'any key that already has a restore point, a move or a lock', 'fn/example-home.js': 'the example, in the page only', 'fn/extension.js': 'sg_utkast__forslag', 'fn/house-proposals.js': 'the drawing, the furniture and the lamps when a proposal is made the house, and back again', 'fn/furnish-module.js': 'sg_enheter_pos, sg_lampor_pos, sg_zigbee_pos, sg_nat_pos', 'fn/ground-follow.js': 'what stands outdoors, when the height of the house is changed: sg_foremal, sg_lampor_pos, sg_utelampor_pos, sg_enheter_pos, sg_nat_pos, sg_kameror', 'fn/multi-house.js': 'every key of a house, sg_hus_lista, sg_aterstallning',
     'fn/plan-furniture.js': 'sg_foremal', 'fn/quick-auto.js': 'the pictures of the quick card, per house', 'twin.js': 'every key in the twin file', 'windowlit-card.js': 'the names and the link of a thing' },
   browser: { 'fn/away.js': 'when the home was last looked at', 'fn/dashboard-doorbell.js': 'which ring has been seen', 'fn/home-layout.js': 'windowlit-layout, windowlit-cards', 'fn/motion.js': 'sg_skelett, sg_vaknat, sg_first_lights', 'fn/night-mode.js': 'sg_time_of_day, sg_only_function', 'fn/quick-auto.js': 'which pictures are made',
     'fn/glass-backdrop.js': 'sg_glass, sg_glass_photo', 'fn/touch-camera.js': 'sg_fingertips, sg_viewbuttons', 'functions.js': 'the helper behind ls.set' },

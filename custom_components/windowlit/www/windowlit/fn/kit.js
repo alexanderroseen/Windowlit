@@ -1,5 +1,6 @@
 import { settle } from "./ground-height.js";
-import { floorTop, roomAt } from "./room-at.js";
+import { ceilAt, floorTop, roomAt } from "./room-at.js";
+import { roofAbove } from "./roof-over.js";
 import * as Delar from "./former-delar.js";
 import { asNew } from "./old-words.js";
 
@@ -26,7 +27,7 @@ for (const type of "showerScreen laundryCounter".split(" ")) INDOOR[type] = type
 for (const type of "singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe tallChest wideChest".split(" ")) INDOOR[type] = type;
 for (const type of "returnStairs openCurtain".split(" ")) INDOOR[type] = type;
 Object.assign(TEMPLATE_OF, INDOOR);
-let fitRoom;
+let fitRoom, sinks;   // sinks: worktop-sinks.js, once the kitchen is fetched
 import { PARTS, partsFor, loadPart } from "./home-templates-parts.js";
 import { workOf } from "./item-state.js";
 import { binLabels, binLetter } from "./bin-name.js";
@@ -35,7 +36,7 @@ const added = new Set();
 async function addPart(name) {
   const part = await loadPart(name); if (added.has(name)) return;
   added.add(name); Object.assign(TEMPLATE, part.drawings({ drawer, cyl, sphere, beam: mesh(Delar.beam), ring: mesh(Delar.ring) }));
-  if (part.former) setForm(part.former);
+  if (part.former) setForm(part.former); if (part.sinks) sinks = part.sinks;
   addRows(part.rows);
 }
 const addRows = (rows) => { for (const [t, v] of Object.entries(rows)) TYPES[t] = INDOOR[t] ? { ...v, template: INDOOR[t] } : v; };
@@ -72,6 +73,7 @@ export const givesLight = (type, ent) => !!ent && !tellsState(ent) && (!type || 
 /** Machines that hang so high that their sign goes below them: those with a sign that hang from the ceiling (modeKey roof) or have up of at least 150 in catalog.json. Known without the catalogue for the same reason as SHINES. */
 export const HANGS_HIGH = new Set(["infraredHeater", "airHeatPumpIndoorUnit", "bathroomFan", "ceilingFan", "cookerHood", "chimneyHood"]);
 TYPES.woodshed.carries = "roof";
+const COVERS = new Set(["partyTent", "awningOpen", "porchPlayhouse"]);   // a roof that nothing lies on: the light of a lamp under it stays there
 const START = new Set(Object.keys(TYPES));
 /** Where the things lie in the list under Add object, from catalog.json: { shelf: { name, heading, search } }. */
 export let SHELVES = {};
@@ -411,11 +413,13 @@ const matName = (hex) => "fm_" + hex.slice(1).toLowerCase();
 const TONE = /^([ab])([+-]\d\d?)$/;
 const toned = (hex, by) => "#" + [1, 3, 5].map((k) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(k, k + 2), 16) * (1 + by / 100)))).toString(16).padStart(2, "0")).join("");
 
+const outsideRooms = (d, f) => !(d.room || []).some((r) => r.box && f.x >= r.box[0] && f.x <= r.box[2] && f.z >= r.box[1] && f.z <= r.box[3]);
 /** The ceiling above a thing that hangs from it, measured from its y: that of its own room, when the room has one. */
 export function ceilingOver(d, f) {
   const t = TYPES[f.type], all = (d && d.ceilHeight) || 2.5; if (!t || t.modeKey !== "roof" || t.upDrawn !== undefined) return all;
   const room = (d.room || []).find((r) => r.box && f.x >= r.box[0] && f.x <= r.box[2] && f.z >= r.box[1] && f.z <= r.box[3] && Math.abs((r.y || 0) - f.y) < 0.12);
-  return room && room.ceilHeight ? (room.y || 0) + room.ceilHeight - f.y : all;
+  if (room && room.ceilHeight) return (room.y || 0) + (room.leans ? ceilAt(d, room, f.x, f.z) : room.ceilHeight) - f.y;
+  const high = outsideRooms(d, f) ? roofAbove(d, f.x, f.y + 1.2, f.z) - f.y : Infinity; return high < all + 0.5 ? high : all;   // under a porch it hangs from the porch
 }
 /* Moves the faces of a part that lie open to the sky, above the height y, from one network to another. Which way a face is wound says nothing here, so a face with another one of the same part above it is an underside. */
 function skyward(from, open, y) {
@@ -453,7 +457,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : f.by?.t)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : f.by?.t, f.sunk, f.variant)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
     const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
   for (const nets of [network, sky]) for (const key of Object.keys(nets)) {
@@ -474,7 +478,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
     else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, over ? { over } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, quiet || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && ((!over && where) || k[1]) ? { r: over ? k : where || k } : {}));
   }
   if (f.ent && !quiet && parts.length && parts.every(p=>p.dark)) delete parts[0].dark;
-  return { o: { n: id, fm: true, ...(t.mount === "wall" && !f.ent ? { wall: true } : {}), ...(t.mount === "roof" ? { roof: true } : {}), ...(t.carries === "roof" ? { carries: true } : {}), ...(f.type === "plankDeck" ? { deck: true } : {}), d: parts }, material };
+  return { o: { n: id, fm: true, ...(t.mount === "wall" && !f.ent ? { wall: true } : {}), ...(t.mount === "roof" ? { roof: true } : {}), ...(t.carries === "roof" ? { carries: true } : {}), ...(COVERS.has(f.type) ? { covers: true } : {}), ...(f.type === "plankDeck" ? { deck: true } : {}), d: parts }, material };
 }
 
 function frame(os) {
@@ -520,7 +524,7 @@ export function measureLayer(layer, fixedOnes = []) {
   return out;
 }
 
-export const orgObject = (d, n) => (d && d._fmOrg && d._fmOrg.get(n)) || ((d && d.object) || []).find((o) => o.n === n) || null;
+export const orgObject = (d, n) => { const o = (d && d._fmOrg && d._fmOrg.get(n)) || ((d && d.object) || []).find((q) => q.n === n) || null; return o && sinks ? sinks.whole(o) : o; };   // without the hole for a sink
 
 export function furnitureMeasure(d, g) {
   const [x1, y1, z1, x2, y2, z2] = frame(family(d, g).map((n) => orgObject(d, n)).filter(Boolean));
@@ -577,11 +581,25 @@ function planItemsNow(items, move, hidden) {
   }));
 }
 
+/* Two alike beside each other must not have the same notes on their doors: the second one gets a variant of its own. The first one looks as it always has. */
+const PATTERNED = new Set(["photoFridge", "twinDoorFridge"]);
+function variants(d, poster, hidden) {
+  const seen = Object.entries(d.planItems || {}).filter(([id, f]) => PATTERNED.has(f.type) && !hidden.has(id)).map(([id, f]) => ({ f, v: d.unlike?.[id] || 0 })), out = {};
+  for (const [id, f] of poster) if (PATTERNED.has(f.type)) {
+    const near = new Set(seen.filter((q) => q.f.type === f.type && Math.hypot(q.f.x - f.x, q.f.z - f.z) < 3).map((q) => q.v)); let v = 0; while (near.has(v)) v++;
+    seen.push({ f, v }); if (v) out[id] = v;
+  }
+  return out;
+}
+/** An item with the variant that it has in the home, for those who draw one of its shapes anew. */
+export const asDrawn = (d, id, f) => (d?.unlike?.[id] ? { ...f, variant: d.unlike[id] } : f);
+
 const MAX_LAMPS = 5000;
 /* The house as it was built, also when something stands in its second place at the moment. */
 const atFirst = (d) => (d && (d.object || []).some((o) => o.at) ? { ...d, object: d.object.map((o) => (o.at ? { ...o, d: o.first, at: 0, first: undefined } : o)) } : d);
 export function layerOn(house, layer, season) {
   house = atFirst(house);
+  if (sinks && house?.sunkIn && Object.keys(normLayer(layer)).length) house = { ...house, object: house.object.map(sinks.whole) };   // the holes are cut again below, where the sinks are now
   const { d, nameLabel } = houseFurniture(house);
   const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, onFloor(d, settle(d, f))]);   // on a slope: where the ground is now, the saved place is untouched
   if (!d || !poster.length) return { d, nameLabel, hiddenOnes: new Set(), count: 0, relocated: {} };
@@ -616,8 +634,9 @@ export function layerOn(house, layer, season) {
   });
   const remaining = object0.filter((o) => !hiddenOnes.has(o.n)), rugs = measureLayer(Object.fromEntries(poster.filter(([, f]) => f.type)), fixedOnesRugs(remaining));
   const dOrg = org.size ? Object.assign({}, d, { _fmOrg: org }) : d;
-  let lampN = 0;
-  for (const [id, f] of poster) {
+  let lampN = 0; const unlike = variants(d, poster, hiddenOnes);
+  const last = poster.filter(([, f]) => !f.hidden && TYPES[f.type]?.modeKey === "roof" && outsideRooms(d, f));   // after the roofs from the catalogue: it may hang from one of them
+  for (const [id, f] of last.length ? poster.filter((q) => !last.includes(q)).concat(last) : poster) {
     if (f.hidden || !FM_ID.test(id)) continue;
     if (f.copyOf) {
       const o = copyOfObject(dOrg, id, f);
@@ -628,7 +647,7 @@ export function layerOn(house, layer, season) {
     let b;
     try {
       const fit = fitRoom?.(d.room, f);
-      b = buildObject(id, fit?.item || f, fit?.ceiling ?? ceilingOver(d, f), rugs[id], season);
+      b = buildObject(id, asDrawn({ unlike }, id, fit?.item || f), fit?.ceiling ?? ceilingOver(last.some(([n]) => n === id) ? { ...d, object: remaining.concat(freshOnes) } : d, f), rugs[id], season);
       fit?.cut?.(remaining);
     } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
     const { o, material: m } = b;
@@ -644,5 +663,8 @@ export function layerOn(house, layer, season) {
   if (org.size) Object.defineProperty(out, "_fmOrg", { value: org, enumerable: false });
   const items = { ...out.planItems, ...Object.fromEntries(poster.filter(([, f]) => f.type)) };
   if (Object.values(items).some(f => f?.type === "pool")) insetPools(object, new Map(), items, (out.mark?.level || 0) * 100);
+  const sunkIn = sinks?.insetSinks(object, items, (f) => { const r = roomAt(d.room, f.x, f.z, { y: f.y }); return r ? floorTop(d, r) : 0; }, (id, f) => buildObject(id, f).o);
+  if (Object.keys(unlike).length) out.unlike = { ...d.unlike, ...unlike };
+  if (sunkIn?.length) out.sunkIn = sunkIn; else delete out.sunkIn;
   return { d: out, nameLabel, hiddenOnes, count: freshOnes.length, relocated };
 }

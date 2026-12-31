@@ -27,9 +27,16 @@ test('a car on the drive does not lift the light either', () => {
 });
 test('a deck beside the house still carries the light, up to the wall', () => {
   const { map } = home(true), top = map._maps.outdoor.top, k = map._maps.outdoor; let on = 0; for (let j = 0; j < k.nz; j++) for (let i = 0; i < k.nx; i++) { const x = k.x0 + (i + 0.5) * k.step, z = k.z0 + (j + 0.5) * k.step; if (x > 0 && x < 6 && z > 0 && z < 4) assert.equal(top[j * k.nx + i], 0); if (x > -2.9 && x < -0.3 && z > 0.1 && z < 3.9) { on++; assert.ok(Math.abs(top[j * k.nx + i] - 0.4) < 1e-6); } } assert.ok(on > 50);
-  const deck = points(map.mesh.deck).filter(([x, , z]) => x > -2.8 && x < -0.2 && z > 0.2 && z < 3.8); assert.ok(deck.length > 20); for (const [x, y] of deck) assert.ok(y > -0.05 && y < 0.02, `${y} at ${x}`);
-  for (const [x, y, z] of points(map.mesh.outdoor)) if (x > 6.1) assert.ok(Math.abs(y - LEVEL) < 0.06, `${y} at ${x}, ${z}`);
+  const deck = points(map.mesh.deck.userData.top).filter(([x, , z]) => x > -3.01 && x < -0.19 && z > -0.01 && z < 4.01); assert.ok(deck.length >= 6); for (const [x, y] of deck) assert.ok(y > -0.05 && y < 0.02, `${y} at ${x}`);
+  // the sheet itself stays down on the drive, also next to the deck: bent up to it, it stood out in the air and shone as a sharp triangle
+  for (const [x, y, z] of [...points(map.mesh.outdoor), ...points(map.mesh.deck)]) assert.ok(Math.abs(y - LEVEL) < 0.06, `${y} at ${x}, ${z}`);
 });
 test('without rooms to leave out, a high floor counts as before', () => {
   const k = { x0: -1, z0: -1, step: 0.5, nx: 16, nz: 12 }, { card } = home(false); assert.ok(deckMap(card._data, k, LEVEL).some((v) => v > 0.4)); assert.equal(deckMap(card._data, { ...k, except: [ROOM] }, LEVEL), null);
+});
+test('what is put away for the season takes no light, and comes back with it', () => {
+  const { map, card } = home(true), g = new THREE.BoxGeometry(2, 0.01, 2).translate(-1.6, -0.045, 2), LAMP = [{ outdoor: true, f: 2, c: [1, 0.7, 0.4], p: [[-0.4, 0.8, 2]] }];
+  card._data.object.push({ n: 'fm_rug', d: [{ m: 'wool', p: Array.from(g.attributes.position.array, (v) => v * 100), i: Array.from(g.index.array) }] });
+  const corners = () => { map._top = null; map._send(LAMP, [ROOM], 0); return map.mesh.deck.userData.top.geometry.attributes.position.count; };
+  const with_ = corners(); card._seasonHidden = new Set(['fm_rug']); const without = corners(); assert.ok(with_ > without, `${with_} ${without}`); card._seasonHidden = new Set(); assert.equal(corners(), with_);
 });

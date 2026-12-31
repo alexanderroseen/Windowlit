@@ -44,3 +44,10 @@ test('the parts of one room go together', () => {
   const room = ['hall', 'corridor', 'kitchen'].map((id, i) => ({ ...rect(id, i, 0, i + 1, 1), storey: 0 })), l = roomsOf({ room: [...room, { ...rect('up', 0, 0, 1, 1), storey: 1 }], roomGroups: [{ id: 'g', room: ['hall', 'corridor'] }] }, 0);
   assert.deepEqual(l.map((q) => q.map((r) => r.id)), [['hall', 'corridor'], ['kitchen']]);
 });
+test('an outer wall that meets another room for a part of the way is whole where nobody is beyond it: its window and its lantern go with the room', async () => {
+  const { edgesOf, piecesOf, splitOf } = await import('../custom_components/windowlit/www/windowlit/fn/rooms-apart.js'), room = (id, x0, z0, x1, z1) => ({ id, box: [x0, z0, x1, z1], poly: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] });
+  const cut = (...l) => splitOf(l.map((r) => piecesOf(r).map((q) => ({ ...q, id: r.id })))), at = (l) => l.flat().map((q) => [q.id, q.l0, q.r0, q.z0, q.z1]);
+  const l = cut(room('bed', 0, 0, 4, 4), room('hall', 3, -4, 6, 0)); assert.deepEqual(at(l), [['bed', 0, 3, 0, 4], ['bed', 3, 4, 0, 4], ['hall', 3, 4, -4, 0], ['hall', 4, 6, -4, 0]]);
+  const e = edgesOf(l.flat()); assert.equal(e[0][2], 0.4, 'the outer part goes with all of its wall'); assert.equal(e[1][2], 0, 'the part against the hall is halved'); assert.equal(e[0][1], 0, 'the two parts of the room meet without a gap');
+  assert.equal(cut(room('a', 0, 0, 4, 4), room('b', 4, 0, 8, 4)).flat().length, 2, 'rooms that share a whole wall stay in one piece'); assert.equal(cut(room('a', 0, 0, 4, 4), room('b', 3.8, -4, 8, 0)).flat().length, 2, 'a corner is not worth a piece');
+});

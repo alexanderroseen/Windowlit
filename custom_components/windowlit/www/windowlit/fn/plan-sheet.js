@@ -63,7 +63,7 @@ function doorMark(q, M, k) {
   return { at: [...along((s) => on(0, w * s)), ...along((s) => on(Math.cos(s * Math.PI / 2), w * Math.sin(s * Math.PI / 2)))], svg: g(lineTo(p, tip, 'stroke-width=".4"') + `<path d="M${e.join(" ")}A${r} ${r} 0 0 ${way} ${tip.join(" ")}" stroke-width=".13"/>`) };
 }
 
-/** The sheet as an SVG text in millimetres. o: { h (Home Assistant: feet or metres), paper, date, floorName, name }. null when the floor has no rooms. */
+/** The sheet as an SVG text in millimetres. o: { h (Home Assistant: feet or metres), paper, date, floorName, name, symbols (electric-symbols.js) }. null when the floor has no rooms. */
 export function planSheet(data, storey, o = {}) {
   const nameOf = o.nameOf || ((n) => n);   // on the screen a name follows the language by itself, on paper it has to be asked for
   const D = dimensionsOf(data, storey); if (!D.rooms.length) return null;
@@ -87,17 +87,18 @@ export function planSheet(data, storey, o = {}) {
   const draw = (list, a) => (list.length ? `<g ${a}>${list.map((l) => `<path d="${path(l)}"/>`).join("")}</g>` : "");   // a path per mesh: two walls that overlap in a corner are both filled
   const low1 = cuts(data, WALL, y + LOW), wall = cuts(data, WALL, y + CUT), glass = cuts(data, WINDOW, y + CUT), open = new Set(swings.filter((q) => q.type === "door").map((q) => q.name)), door = cuts({ object: (data.object || []).filter((q) => !open.has(q.n)) }, DOOR, y + 1), stairs = [0.1, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3].flatMap((s) => cuts(data, STAIRS, y + s));
   const s = [
-    draw(D.rooms.map((r) => [{ line: r.ring, closed: true }]), 'fill="none" stroke="#888" stroke-width=".15" stroke-dasharray="1.2 .8"'),   // seen where there is no wall: a balcony, or between two open rooms
+    draw(D.rooms.map((r) => (r.loops || [r.ring]).map((line) => ({ line, closed: true }))), 'fill="none" stroke="#888" stroke-width=".15" stroke-dasharray="1.2 .8"'),   // seen where there is no wall: a balcony, or between two open rooms
     draw(stairs, 'fill="none" stroke="#777" stroke-width=".15"'), draw(only(low1, true), 'fill="#fff" stroke="#111" stroke-width=".18"'),
     draw(only(wall, true), 'fill="#111" fill-rule="evenodd" stroke="#111" stroke-width=".1"'), draw(only(wall, false), 'fill="none" stroke="#111" stroke-width=".25"'),
     draw(glass, 'fill="none" stroke="#111" stroke-width=".18"'), draw(door, 'fill="#fff" stroke="#111" stroke-width=".18"'),
     cut ? `<svg aria-hidden="true" x="${half}" y="${half}" width="${r2(edge[0] - half)}" height="${r2(edge[1] - half)}" viewBox="${half} ${half} ${r2(edge[0] - half)} ${r2(edge[1] - half)}">${marks.map((m) => m.svg).join("")}</svg>` : marks.map((m) => m.svg).join(""),
   ];
   const text = (x, z, t, z0 = 2.6, more = "") => `<text x="${r2(x)}" y="${r2(z)}" font-size="${r2(z0)}" ${more}>${esc(t)}</text>`;
+  if (o.symbols) s.push(o.symbols.marks(M));   // the names of the rooms are written over them
   // The rooms: name, area and the measures between the walls, as large as there is room for, upright where the room is narrow.
   const names = [];   // where they stand on the paper: [x, z, half the width, half the height]
   for (const r of D.rooms) {
-    const c = inmost(r.ring.map(M)), rows = o.guide ? [nameOf(r.name)] : [nameOf(r.name), areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
+    const c = inmost((r.floor || r.ring).map(M)), rows = o.guide ? [nameOf(r.name)] : [nameOf(r.name), areaText(h, r.area), `${lengthText(h, r.w)} × ${lengthText(h, r.d)}`], fits = (w, d, n) => { const z = Math.min(3.2, d / (n * 1.35), ...rows.slice(0, n).map((t) => w / width(t, 1))); return z >= 1.7 ? z : 0; };
     let n = 0, z = 0, turn = false;
     for (n = rows.length; n > 0 && !z; n--) { z = fits(c.w, c.d, n); if (!z && (z = fits(c.d, c.w, n))) turn = true; if (z) break; }
     if (!z) { n = 1; z = 1.7; }   // a cupboard: the name may go over its walls, but it is there
@@ -131,6 +132,7 @@ export function planSheet(data, storey, o = {}) {
     `<g stroke="#111" stroke-width=".2"><rect x="${r2(X)}" y="${r2(Y + 2)}" width="${r2(ruler / 2)}" height="1.6" fill="#111"/><rect x="${r2(X + ruler / 2)}" y="${r2(Y + 2)}" width="${r2(ruler / 2)}" height="1.6" fill="#fff"/></g>`,
     text(X, Y + 0.6, "0", 2.3, 'text-anchor="middle"'), text(X + ruler, Y + 0.6, `${steps} ${feet ? "ft" : "m"}`, 2.3, 'text-anchor="middle"'),
     `<g transform="translate(${r2(page[0] - MARGIN - 5)} ${r2(Y + 4)}) rotate(${r2(turn)})"><path d="M0 -5L2.2 4L0 2.6L-2.2 4Z" fill="#111"/>${text(0, -5.8, say("N"), 2.6, 'text-anchor="middle" font-weight="600"')}</g>`);
+  if (o.symbols) s.push(o.symbols.legend(page, Y + 15.4));
   return { svg: sheetSvg(page, heading, s.join("")), page, scale, area: total, rooms: D.rooms.length };
 }
 

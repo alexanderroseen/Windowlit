@@ -44,6 +44,16 @@ export const viewRoom = (card) => { const t = card._controls && card._controls.t
 export const looksIn = (card) => { const p = card._cam?.position, t = card._controls?.target; return !!p && !!t && Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) < 9; };
 
 export const ceilOf = (d, r) => (r && r.ceilHeight) || (d && d.ceilHeight) || 2.5;
+/** The same over a point in it: in a room whose walls end at two heights the ceiling leans (room.leans, top-build.js), and what hangs there hangs lower at the low side. */
+export function ceilAt(d, r, x, z) {
+  if (!r?.leans || !r.vault?.length) return ceilOf(d, r); let best = null, far = Infinity;
+  for (const { ring: R, y } of r.vault) {
+    const [a, b] = R, turn = (q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]), c = R.reduce((m, q, i) => (Math.abs(turn(q)) > Math.abs(turn(R[m])) ? i : m), 2), D = turn(R[c]); if (Math.abs(D) < 1e-9) continue;
+    const away = holds(R, x, z) ? 0 : Math.min(...R.map((p, i) => { const q = R[(i + 1) % R.length], dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] + t * dx - x, p[1] + t * dz - z); })); if (away >= far) continue;
+    const v = turn([x, z]) / D, u = ((x - a[0]) * (R[c][1] - a[1]) - (z - a[1]) * (R[c][0] - a[0])) / D; far = away; best = y[0] + u * (y[1] - y[0]) + v * (y[c] - y[0]) - floorOf(r);
+  }
+  return best == null ? ceilOf(d, r) : Math.round(best * 1000) / 1000;
+}
 /** Height of the ceiling over a room, from the same zero as everything else; without a room that of the house. */
 export const ceilingY = (d, r) => (r ? floorOf(r) : 0) + ceilOf(d, r);
 

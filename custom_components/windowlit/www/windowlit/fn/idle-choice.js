@@ -3,7 +3,8 @@
 import { esc } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { guestNote } from "./home-state.js";
-import { partField, CHOICE } from "./parts.js";
+import { partField, CHOICE, validIdle } from "./parts.js";
+import { only as theRight } from "./saved-parts.js";
 import { limitWords } from "./home-units.js";
 import { isSv, byName, say } from "./lang.js";
 import { ONLY, isNo, lockedRows, mark, ownScreen } from "./who-may.js";
@@ -11,14 +12,14 @@ import { flagNote, landOf } from "./flag-days.js";
 import { FLAGS } from "./flag-drawings.js";
 import { needText } from "./feature-needs.js";
 
-import { mirrorParts, readName } from "./idle-names.js";
+import { mirrorParts, otherName } from "./idle-names.js";
 
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");
 const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
   ["Alarms, locks and events", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Bus, bins, power and to-do", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "mower", "own", "entry", "el", "elgraf"]],
   ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
-const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), saved = (v) => theRight(v, validIdle);
 const base = (k) => (k._config && k._config[BASE]) || k._config || {};
 // "Only function" on this screen (night-mode.js): these parts are left out here. What is saved for all wall panels is not touched, so they are back when it is turned off.
 const only = () => { try { return !!localStorage.getItem("sg_only_function"); } catch (e) { return false; } };
@@ -31,7 +32,7 @@ const fits = (key, x) => (PART_KEYS.has(key) ? typeof x === "boolean" : !!LOOKS.
 export const ownKept = () => { try { return Object.fromEntries(Object.entries(clear(JSON.parse(localStorage.getItem(OWN)))).filter(([key, x]) => fits(key, x))); } catch (e) { return {}; } };
 const keepOwn = (o) => { try { if (Object.keys(o).length) localStorage.setItem(OWN, JSON.stringify(o)); else localStorage.removeItem(OWN); return true; } catch (e) { return false; } };
 const ownNow = (k) => (ownScreen(k) ? ownKept() : {});   // a child, a guest and a screen that only shows see what the home has
-const add = (k, v) => { const b = base(k); k._idleHome = clear(v); k._config = { ...b, ...mirrorParts(k._idleHome), ...mirrorParts(ownNow(k)), ...(only() ? QUIET : {}), [BASE]: b }; };
+const add = (k, v) => { const b = base(k); k._idleHome = saved(v); k._config = { ...b, ...mirrorParts(k._idleHome), ...mirrorParts(ownNow(k)), ...(only() ? QUIET : {}), [BASE]: b }; };
 
 export async function apply(k) {
   try { add(k, await k._readOut(KEY)); } catch (e) { if (only() || k._idleHome || Object.keys(ownNow(k)).length) add(k, k._idleHome); return; }
@@ -50,7 +51,7 @@ async function show(I) {
 
 export async function panel(I, el) {
   const k = I.k; let v;
-  try { v = clear(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Could not read the screensaver settings.</p>`; return; }
+  try { v = saved(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Could not read the screensaver settings.</p>`; return; }
   const sv = isSv(k._hassLive || k._hass), T = (s, e) => esc(sv ? s : e), { turnedOn, ent } = partField({ mower: Object.keys((k._hassLive || k._hass)?.states || {}).some((x) => x.startsWith("lawn_mower.")) });
   const parts = Object.fromEntries(turnedOn.map((f) => [f[0].slice(5), f]));
   const st = () => ((k._hassLive || k._hass) || {}).states || {};
@@ -111,7 +112,7 @@ export async function panel(I, el) {
     const h = homeNow(), home = PART_KEYS.has(key) ? partOn(h, key.slice(5), k._hassLive || k._hass) : h[key] || LOOKS.get(key)?.[0], next = { ...own }; if (!fits(key, x)) return draw(focus);
     if (x === home) delete next[key]; else next[key] = x; saveOwn(next, focus);
   };
-  const assign = (key, varde, focus) => (!all ? assignOwn(key, varde, focus) : save((x) => { delete x[readName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus));
+  const assign = (key, varde, focus) => (!all ? assignOwn(key, varde, focus) : save((x) => { delete x[otherName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus));
   el.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset; e.stopPropagation();
     if (A && t.id === A.ID) { const kept = A.choose(t.value); draw("#" + A.ID); I.status(say(kept ? "Saved on this screen." : "Cannot be saved in this browser.")); }

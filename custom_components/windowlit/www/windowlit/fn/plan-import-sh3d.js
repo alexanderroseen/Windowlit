@@ -7,6 +7,7 @@ import { LIMIT, inside } from "./planbuild.js";
 import { KINDS } from "./plan-furniture.js";
 import { curveOf, halves, nearest, reach, straightPlan, toFile } from "./round-wall.js";
 import { say } from "./lang.js";
+import { topsFrom } from "./wall-top.js";
 
 const { abs, hypot, min, max, round, PI, cos, sin } = Math;
 export const LIMITS = { file: 500 * 1048576, xml: 40 * 1048576 };
@@ -159,11 +160,17 @@ export function toDrawing(root, { areas = null, kinds = null, round: asRound = f
   const floorOf = (q) => floors.findIndex((f) => f.ids.some((l) => on(q, l)));
 
   // ---- walls
-  let walls = [], low = 0, bent = 0;
+  let walls = [], low = 0, bent = 0; const reaches = new Map();   // how high a straight wall is at its ends, on a floor where any of them leans
+  // A wall with another height at its end leans (tops, wall-top.js), and the roof stays flat over it. The others there follow it. A level wall on the highest floor that is not the usual height and meets no end as high as itself, as a low wall inside, says so.
+  const ends = (q) => { const f = floors[floorOf(q)], up = f ? (num(L.find((l) => on(q, l))?.y) - f.y) : 0, a = num(q.a.height, std * 100) / 100; return [a, q.a.heightAtEnd == null ? a : num(q.a.heightAtEnd, a * 100) / 100].map((h) => h + up); }, leans = (q) => { const [a, b] = ends(q); return abs(a - b) > 0.01; };
+  const slant = all.some((q) => floorOf(q) === floors.length - 1 && leans(q)), usual = min(5, max(2, floors[max(0, floors.findIndex((f) => f.y > -1))].ids[0].h));
+  const tip = (q, end) => (end ? [num(q.a.xEnd), num(q.a.yEnd)] : [num(q.a.xStart), num(q.a.yStart)]), meets = (q) => all.some((w) => floorOf(w) === floorOf(q) && leans(w) && [0, 1].some((e) => abs(ends(w)[e] - ends(q)[0]) < 0.05 && [0, 1].some((f) => hypot(tip(w, e)[0] - tip(q, f)[0], tip(w, e)[1] - tip(q, f)[1]) < 30)));
+  const tops = (q) => (leans(q) || (slant && floorOf(q) === floors.length - 1 && !num(q.a.arcExtent) && abs(ends(q)[0] - usual) > 0.01 && !meets(q)) ? ends(q) : null);
   for (const q of all) {
     const floor = floorOf(q); if (floor < 0) continue; if (high(q) < LOW) { low++; continue; }
-    const P = halves([num(q.a.xStart) / 100, num(q.a.yStart) / 100], [num(q.a.xEnd) / 100, num(q.a.yEnd) / 100], num(q.a.arcExtent) * 180 / PI); if (P[0].arc) bent++;   // above 0 is clockwise on the plan, as in round-wall.js
-    for (const { a, b, arc } of P) if (hypot(b[0] - a[0], b[1] - a[1]) >= 0.05) walls.push({ id: "w" + (walls.length + 1), a: a.map(m3), b: b.map(m3), ...(arc ? { arc } : {}), t: min(1, max(0.05, num(q.a.thickness, 10) / 100)), floor });
+    const P = halves([num(q.a.xStart) / 100, num(q.a.yStart) / 100], [num(q.a.xEnd) / 100, num(q.a.yEnd) / 100], num(q.a.arcExtent) * 180 / PI); if (P[0].arc) bent++; const T = !P[0].arc || asRound ? tops(q) : null, part = (i) => T[0] + (T[1] - T[0]) * i / P.length;   // above 0 is clockwise on the plan, as in round-wall.js
+    if (!P[0].arc && all.some((w) => floorOf(w) === floor && leans(w))) reaches.set("w" + (walls.length + 1), ends(q));
+    for (const [i, { a, b, arc }] of P.entries()) if (hypot(b[0] - a[0], b[1] - a[1]) >= 0.05) walls.push({ id: "w" + (walls.length + 1), a: a.map(m3), b: b.map(m3), ...(arc ? { arc } : {}), t: min(1, max(0.05, num(q.a.thickness, 10) / 100)), floor, ...(T ? { tops: topsFrom([part(i), part(i + 1)]) } : {}) });
   }
   if (low) left.push(["Walls lower than {a} m: {n}.", { a: LOW, n: low }]); if (bent && !asRound) notes.push(["Curved walls were made of straight pieces: {n}.", { n: bent }]);
 
@@ -188,7 +195,7 @@ export function toDrawing(root, { areas = null, kinds = null, round: asRound = f
       const out = abs(off), far = out + past; if (out > w.t / 2 + 0.12 || past > h.width / 2) continue; if (!best || far < best.far - 1e-6) best = { w, l: curveOf(w).chord, u, far };
     }
     if (!best || best.l < 0.45) { loose.push(name || "?"); continue; }
-    const width = max(0.3, min(h.width, best.l - 0.1)), sill = max(0, num(q.a.elevation) / 100 + num(q.a.wallTop) * num(q.a.height) / 100), tall = max(0.3, num(q.a.height) * min(1, num(q.a.wallHeight, 1)) / 100), room = roof - 0.05 - sill, height = tall > room && room >= 0.3 ? room : tall, kind = kindOfHole(q.a, sill, height, width), id = "o" + (openings.length + 1), [least, most] = (best.w.arc && reach(best.w, width - 1e-6)) || [width / 2, best.l - width / 2];
+    const width = max(0.3, min(h.width, best.l - 0.1)), sill = max(0, num(q.a.elevation) / 100 + num(q.a.wallTop) * num(q.a.height) / 100), tall = max(0.3, num(q.a.height) * min(1, num(q.a.wallHeight, 1)) / 100), H = reaches.get(best.w.id), over = H ? [-1, 1].map((e) => H[0] + (H[1] - H[0]) * min(1, max(0, (best.u + e * width / 2) / best.l))) : [], room = max(roof, over.length ? min(...over) : 0) - 0.05 - sill, height = tall > room && room >= 0.3 ? room : tall, kind = kindOfHole(q.a, sill, height, width), id = "o" + (openings.length + 1), [least, most] = (best.w.arc && reach(best.w, width - 1e-6)) || [width / 2, best.l - width / 2];
     if (height < tall - 0.005) cut++; if (kind === "passage") passages.push(id);
     openings.push({ id, wall: best.w.id, type: kind === "passage" ? "door" : kind, pos: m3(min(most, max(least, best.u))), width: m3(width), height: m3(min(5, height)), ...(kind === "window" ? { sill: m3(min(4, sill)) } : {}) });
   }

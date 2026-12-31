@@ -6,6 +6,7 @@ import { say } from "./lang.js";
 import { OF_ROOF } from "./room-at.js";
 import { TOUCHES, listsOf, seesPeople } from "./home-lists.js";
 import { groundAt } from "./ground-height.js";
+import { loopsOf } from "./floor-holes.js";
 import { groundStorey, LEVEL, storeyFigure, storeyNames } from "./storey-name.js";
 
 const CSS = `
@@ -99,7 +100,7 @@ export class Storeys {
     const xs = alla.map((p) => p[0]), zs = alla.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs);
     const b = Math.max(Math.max(...xs) - x0, 0.1), d = Math.max(Math.max(...zs) - z0, 0.1);
     const f = (p) => `${((p[0] - x0) / b * 44 + 2).toFixed(1)},${((p[1] - z0) / d * 32 + 2).toFixed(1)}`;
-    return `<svg viewBox="0 0 48 36" aria-hidden="true">${R.map((r) => `<path d="M${r.poly.map(f).join("L")}Z"/>`).join("")}</svg>`;
+    return `<svg viewBox="0 0 48 36" aria-hidden="true">${R.map((r) => `<path d="${loopsOf(r.poly).map((l) => "M" + l.map(f).join("L") + "Z").join("")}"/>`).join("")}</svg>`;
   }
 
   /** Another floor is shown: its lamps light the picture, and those of the floor before do not (_lightStorey in lamps3d.js). */
@@ -119,7 +120,7 @@ export class Storeys {
     for (let i = v ? v.n - 1 : -1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = name(i);
       s += `<button type="button" class="vn" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
-        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
+        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i, h || this.k._hass)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
     }
     if (v) s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart && !this.apart.storeyOnly}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
     if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!(this.apart?.storeyOnly || this.apart?.combined)}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;

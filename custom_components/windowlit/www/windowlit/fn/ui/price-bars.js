@@ -1,4 +1,4 @@
-import { minorUnit } from "../lang-terms.js";
+import { kronor } from "../lang-terms.js";
 import { say } from "../lang.js";
 import { inQuarters, isSpot, priceHours, sourceName, unitText } from "../system/price-list.js";
 import { esc, number, tim } from "./kurva.js";
@@ -26,9 +26,9 @@ export function bars({ poster, nowT = Date.now(), fmt, axisLine, heading, source
 
 export function powerPriceFmt(s, poster, h) {
   const a = (s && s.attributes) || {}, u = unitText(h, s);
-  const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents, ore = kr && Math.max(...poster.map((q) => Math.abs(q.v))) < 2;
-  return { fmt: (v) => (!kr ? `${number(v, 2)} ${u}`.trim() : ore ? `${number(v * 100, 0)} ${minorUnit}/kWh` : `${number(v, 2)} kr/kWh`),
-    axisLine: (v) => (!kr ? number(v, 1) : ore ? `${number(v * 100, 0)} ${minorUnit}` : `${number(v, 1)} kr`), card: (v) => (!kr ? number(v, 2) : ore ? `${number(v * 100, 0)} ${minorUnit}` : `${number(v, 2)} kr`) };
+  const kr = !a.price_in_cents && kronor(u, ((h && h.config) || {}).currency), ore = kr && Math.max(...poster.map((q) => Math.abs(q.v))) < 2;
+  return { fmt: (v) => (!kr ? `${number(v, 2)} ${u}`.trim() : ore ? `${number(v * 100, 0)} ${kr.minor}/kWh` : `${number(v, 2)} kr/kWh`),
+    axisLine: (v) => (!kr ? number(v, 1) : ore ? `${number(v * 100, 0)} ${kr.minor}` : `${number(v, 1)} kr`), card: (v) => (!kr ? number(v, 2) : ore ? `${number(v * 100, 0)} ${kr.minor}` : `${number(v, 2)} kr`) };
 }
 export const hasMorning = (s, h) => priceHours(h, s, "tomorrow").length >= 12;
 export function powerPriceCurve(s, nameLabel, day = "today", h = null) {

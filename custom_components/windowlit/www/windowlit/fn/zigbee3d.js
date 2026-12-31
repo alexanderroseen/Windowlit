@@ -9,6 +9,7 @@ import { phHtml } from "./icons.js";
 import { frame, ownItems } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
 import { notADoor, thingIn } from "./name-words.js";
+import { only, validZigbeePlace } from "./saved-parts.js";
 import { UPRIGHT, kindHeight, kindOf, plainShape, wordOf } from "./zigbee-shapes.js";
 let clamp, esc;
 export function dependencies(d) { ({ clamp, esc } = d); }
@@ -196,7 +197,7 @@ class Zigbee3d {
     if (this._displayMode !== 1 && !keepView) this._assignDisplayMode(1, !this._withoutMotion());
     b.setAttribute("aria-busy", "true");
     let pos = {}, models = null;
-    try { const r = await this._readOut("sg_zigbee_pos"); pos = r || {}; } catch (e) { this._error("Zigbee positions", e); }
+    try { pos = only(await this._readOut("sg_zigbee_pos"), validZigbeePlace); } catch (e) { this._error("Zigbee positions", e); }
     models = await retrieveZbModels(this).catch(() => null);
     b.setAttribute("aria-busy", "false");
     if (!this._zbOn || !this._scen) return;

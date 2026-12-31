@@ -4,9 +4,11 @@ import * as THREE from "../three.module.min.js";
 import { say } from "./lang.js";
 import { scriptWorker, textSign } from "../overview.js";
 import { icon } from "./icons.js";
+import { useByArea } from "./area-icon.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
 import { openAt } from "./see-through-walls.js";
+import { only, validGuide } from "./saved-parts.js";
 import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from "./wall-light.js";
 
 // The words for rooms, and how much light each needs: the only list of them. First the words that Swedish and English homes always have been read by; a name that has
@@ -41,8 +43,9 @@ const OUTDOOR_STD = ["path and driveway", 5], ZONE_R = 4.5;
 const IS_DARK = 0.4, STRONGLY = 6, STRONGLY_MIN = 500;
 
 export function roundTo(lx) { return lx < 2.5 ? say("under 5") : lx < 50 ? String(Math.round(lx / 5) * 5) : (Math.round(lx / 10) * 10).toLocaleString(globalThis.sgLoc || "sv-SE"); }
-export function targetValue(nameLabel, id, own, type) {
-  const t = (type && TARGET_VALUES.find((r) => [r[1], ROOM_LABELS[r[1]]].includes(String(type).toLowerCase()))) || TARGET_VALUES.find(([re]) => re.test(nameLabel || "")) || [null, ...RV_STD];
+/** type: what the drawing says the room is. use: what the icon of its area says (area-icon.js), for a name that says nothing. */
+export function targetValue(nameLabel, id, own, type, use) {
+  const t = (type && TARGET_VALUES.find((r) => [r[1], ROOM_LABELS[r[1]]].includes(String(type).toLowerCase()))) || TARGET_VALUES.find(([re]) => re.test(nameLabel || "")) || (use && TARGET_VALUES.find((r) => r[1] === (LABEL[use] || use))) || [null, ...RV_STD];
   const lx = own && Number.isFinite(+own[id]) ? +own[id] : own && Number.isFinite(+own[t[1]]) ? +own[t[1]] : t[2];
   return { type: t[1], lx };
 }
@@ -173,7 +176,7 @@ export class LightLevel {
     const k = this.k;
     if (turnedOn) {
       const kl = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("climate"); if (kl && kl.mapData) kl.assignMap(false);
-      if (this.own === undefined && k._readOut) { try { const v = await k._readOut("sg_riktvarden"); this.own = v && typeof v === "object" ? v : null; } catch (e) { this.own = null; } }
+      if (this.own === undefined && k._readOut) { try { const v = await k._readOut("sg_riktvarden"); this.own = v && typeof v === "object" ? only(v, validGuide) : null; } catch (e) { this.own = null; } }
       this._box(); this.lift(); this._pressOn(true);
       this.keyName = ""; this.modified(true);
     } else {
@@ -235,7 +238,7 @@ export class LightLevel {
   _send(light) {
     const k = this.k;
     const room = (k._room || []).filter((r) => Array.isArray(r.box) && r.box.length === 4 && (k._storey == null || (r.storey || 0) === k._storey)).map((r) => {
-      const t = targetValue(r.nameLabel, r.id, this.own, r.type || r.roomType);
+      const t = targetValue(r.nameLabel, r.id, this.own, r.type || r.roomType, this._use(r));
       return { id: r.id, nameLabel: r.nameLabel, box: r.box, floor: floorOf(r), storey: r.storey || 0, rv: t.lx, type: t.type, poly: r.poly, outdoor: r.outdoor };
     });
     this._roomInfo = room;
@@ -533,12 +536,13 @@ export class LightLevel {
     const room = L[at * SIZE + 5]; return { lux: W.lux[at], room, cls: W.cls[at], rv: this._roomInfo[room].rv * WALL_SHARE };
   }
 
+  _use(r) { return useByArea(this.k._hass, this.k._data, r); }
   _rvShow(r) {
     const el = this.box && this.box.querySelector(".sgln-rv"); if (!el) return;
     const k = this.k, e = { ...this.own }; if (r) delete e[r.id];
-    const std = r && targetValue(r.nameLabel, "", e).lx;
+    const std = r && targetValue(r.nameLabel, "", e, null, this._use(r)).lx;
     this._rvRoom = r && k.isAdmin() && k._others && std ? r : null; el.hidden = !this._rvRoom; if (!this._rvRoom) return;
-    const lx = targetValue(r.nameLabel, r.id, this.own).lx, n = this._cardName(r.nameLabel), q = (x) => el.querySelector(`[data-sgln="rv${x}"]`);
+    const lx = targetValue(r.nameLabel, r.id, this.own, null, this._use(r)).lx, n = this._cardName(r.nameLabel), q = (x) => el.querySelector(`[data-sgln="rv${x}"]`);
     el.firstChild.textContent = say(lx !== std ? "Guide value for {a} (standard {n} lx):" : "Guide value for {a}:", { a: n, n: std });
     el.querySelector("output").textContent = `${lx} lx`;
     q("-").setAttribute("aria-label", say("Lower the guide value for {a}", { a: n })); q("-").disabled = lx <= RV_STEP[0];
@@ -547,7 +551,7 @@ export class LightLevel {
   }
   _rvStep(v) {
     const r = this._rvRoom; if (!r) return;
-    const lx = targetValue(r.nameLabel, r.id, this.own).lx, e = this.own = { ...this.own }, put = (o, of) => { for (const [id, x] of Object.entries(of || {})) if (x == null) delete o[id]; else o[id] = x; };
+    const lx = targetValue(r.nameLabel, r.id, this.own, null, this._use(r)).lx, e = this.own = { ...this.own }, put = (o, of) => { for (const [id, x] of Object.entries(of || {})) if (x == null) delete o[id]; else o[id] = x; };
     if (v === "rv0") { delete e[r.id]; this.box.querySelector('[data-sgln="rv+"]').focus(); }
     else e[r.id] = v === "rv+" ? RV_STEP.find((x) => x > lx) || lx : RV_STEP.filter((x) => x < lx).pop() || lx;
     this._rvNew = { ...this._rvNew, [r.id]: e[r.id] ?? null };   // only the rooms that were changed here are saved
@@ -557,7 +561,7 @@ export class LightLevel {
       const mine = this._rvNew; this._rvNew = null;
       try {
         const saved = await this.k._others("sg_riktvarden", (v) => { put(v, mine); }); put(this.own = { ...saved }, this._rvNew);
-        this._pressText(say("Saved: {a} {n} lx.", { a: this._cardName(r.nameLabel), n: targetValue(r.nameLabel, r.id, this.own).lx }));
+        this._pressText(say("Saved: {a} {n} lx.", { a: this._cardName(r.nameLabel), n: targetValue(r.nameLabel, r.id, this.own, null, this._use(r)).lx }));
         this.keyName = ""; this.modified();   // another screen may have changed other rooms
       } catch (err) { this._rvNew = { ...mine, ...this._rvNew }; this._pressText("Could not save the guide value."); }
     }, 700);

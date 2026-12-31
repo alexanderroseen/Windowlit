@@ -119,10 +119,20 @@ export default {
     this.tangent = (e) => this.tangentDownward(e);
     k._canvas.addEventListener("keydown", this.tangent);
     this.status("Photo mode is on. The buttons are not shown in the image.");
+    k._sheet?.step?.("photo", { open: () => this.turnedOn && (!this.focusSurface.hidden || !!this.film), close: () => this.inward() });
     k._drawNow();
   },
+  /** Choosing the focus or a film that plays is stopped first. True when there was one. */
+  inward() {
+    if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); this.q("choose").focus(); return true; }
+    if (this.film) { this.haltFilm(); return true; }
+    return false;
+  },
+  /** Escape in the photo panel and in the picture: the same step as the arrow in the panel. */
+  back() { const P = this.k._sheet; if (P?.back && P.v?.returnTo && this.rad.closest?.(".sgark")) return P.back(); if (!this.inward()) this.of(); },
   of(silent) {
     const k = this.k; if (!this.turnedOn) return;
+    k._sheet?.step?.("photo", null);
     this.haltFilm(true);
     this.turnedOn = false; this.rowButton.setAttribute("aria-pressed", "false"); this.rowButton.textContent = "Photo mode";
     this.assignFree(false); this.assignDof(false);
@@ -192,7 +202,7 @@ export default {
     p.addEventListener("click", (e) => { const b = e.target.closest("button[data-f]"); if (b && !b.disabled) this.button(b.dataset.f, b); });
     p.addEventListener("input", (e) => this.others(e.target));
     p.addEventListener("change", (e) => this.others(e.target));
-    p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); } else this.film ? this.haltFilm() : this.of(); } });
+    p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.back(); } });
     if (!rec) this.status("This browser cannot record video. The preview works.");
     p.querySelector("h2").focus();
   },
@@ -232,7 +242,7 @@ export default {
     k._drawNow();
   },
   tangentDownward(e) {
-    if (e.key === "Escape") { e.preventDefault(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); } else if (this.film) this.haltFilm(); else this.of(); return; }
+    if (e.key === "Escape") { e.preventDefault(); this.back(); return; }
     if (!this.free || this.film || e.ctrlKey || e.metaKey || e.altKey) return;
     const tang = { w: [0, 0, 1], s: [0, 0, -1], a: [-1, 0, 0], d: [1, 0, 0], q: [0, -1, 0], e: [0, 1, 0] }[e.key.toLowerCase()];
     if (!tang) return;

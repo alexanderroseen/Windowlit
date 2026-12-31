@@ -1,13 +1,14 @@
 import { panLimit, houseId } from "./house-frame.js";
 import { say } from "./lang.js";
 import { whenText } from "./bus-time.js";
+import { validBus } from "./saved-parts.js";
 
 import { THREE, esc, kl, ICON, data, textSign, tagSign, nextCell, release, character } from "../overview.js";
 import { follow } from "./ha-storage.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 import { streetLevel } from "./street-level.js";
 
-const valid = (v) => !!v && Array.isArray(v.route) && v.route.length >= 2 && !!v.route[v.hold] && v.route.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
+const valid = validBus;
 
 /** Every house has a route of its own, under the same name as houseKey in datasource.js gives it. The one saved without a house belongs to the first house. */
 const keyOf = (id = houseId()) => "sg_buss" + (/^[a-z0-9]{1,12}$/.test(id) ? "__" + id : "");

@@ -8,6 +8,7 @@ import { loadWords, withWords, wordsNow } from "./catalogue-words.js";
 import { roomFloor } from "./lamps-in-file.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { say } from "./lang.js";
+import { straightPlan } from "./round-wall.js";
 
 const { abs, hypot, min, max, round, atan2, PI } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), has = (o, k) => Object.hasOwn(o, k);
@@ -120,7 +121,7 @@ const listed = (names) => names.reduce((a, b) => ["{a}, {b}", { a, b }]);
 export function checkFurniture(rows, plan, { fix, bad, length, scale = 1, shift = [0, 0], lowest = 0, ground = {}, who = (w) => w, kinds }) {
   if (!kinds) { bad("The furniture was not read: the furniture catalogue could not be loaded."); return []; }
   if (rows.length > MAX) { bad("There are {a} pieces of furniture. The first {b} are used.", { a: rows.length, b: MAX }); rows = rows.slice(0, MAX); }
-  const F = finder(kinds), several = (plan.storeys || 1) > 1, W = plan.wallList.map((w) => ({ ...wallBox(w), storey: w.storey || 0 })), at = (x, z, s) => plan.room.find((r) => (r.storey || 0) === s && inside([x, z], r.p));
+  const F = finder(kinds), several = (plan.storeys || 1) > 1, W = straightPlan(plan).wallList.map((w) => ({ ...wallBox(w), storey: w.storey || 0 })), at = (x, z, s) => plan.room.find((r) => (r.storey || 0) === s && inside([x, z], r.p));
   const inWall = (x, z, s) => W.some((w) => w.storey === s && meets({ x, z, w: 0.01, d: 0.01, aimDir: 0 }, w)), named = (r) => r.nameLabel || r.id;
 
   // ---- the fields
@@ -218,7 +219,7 @@ export function checkFurniture(rows, plan, { fix, bad, length, scale = 1, shift 
   if (moved.length) fix("Moved to the inside of the wall, at most {n} cm: {l}.", { n: max(1, round(most * 100)), l: listed(moved.map((c) => c.title)) });
 
   // ---- in front of a door, and in each other
-  const doors = plan.openings.filter((o) => /door/i.test(o.type)).flatMap((o) => { const w = plan.wallList.find((q) => q.id === o.wall); if (!w) return []; const b = wallBox(w), { ax } = axes(b.aimDir), u = o.pos - b.w / 2; return [{ ...b, o, storey: w.storey || 0, x: b.x + ax[0] * u, z: b.z + ax[1] * u, w: max(0.3, o.width - 0.1), d: w.t + 1.2 }]; });
+  const S = straightPlan(plan), doors = S.openings.filter((o) => /door/i.test(o.type)).flatMap((o) => { const w = S.wallList.find((q) => q.id === o.wall); if (!w) return []; const b = wallBox(w), { ax } = axes(b.aimDir), u = o.pos - b.w / 2; return [{ ...b, o, storey: w.storey || 0, x: b.x + ax[0] * u, z: b.z + ax[1] * u, w: max(0.3, o.width - 0.1), d: w.t + 1.2 }]; });
   const KIND = { door: "door {a}", slidingDoor: "sliding_door {a}", garageDoor: "garage_door {a}" };
   for (const c of L) if (c.room && !lies(c) && !c.on && c.y1 < 1.9) for (const o of doors) if (o.storey === c.storey && depth(c, { ...o, type: "" }) > 0.1) bad("{a} stands in front of {b}.", { a: c.title, b: [KIND[o.o.type] || "door {a}", { a: o.o.id }] });
   L.forEach((c, i) => { for (const q of L.slice(0, i)) if (q.storey === c.storey && collides(c, q)) bad("{a} stands in {b}.", { a: c.title, b: q.title }); });

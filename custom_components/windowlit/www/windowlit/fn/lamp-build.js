@@ -7,13 +7,14 @@ import { FORM as OUTDOOR_SHAPE } from "./outdoor-body.js";
 import { outdoorName, variant as ownVariant, variantHeight, variantMeasure as ownMeasure } from "./lamp-variants.js";
 import { bent, validOnesCorner } from "./lamp-bend.js";
 import { SPOT_ITEM, validBy } from "./plant-place.js";
+import { validNr } from "./saved-parts.js";
 
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent", "by"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
+const ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
-export const validNr = (v) => typeof v === "string" && NR.test(v);
+export { validNr };
 
 /* Where a ground source heat pump takes its heat, on the pump itself: { kind: "borehole", count, depth } or { kind: "loop", length }, metres. depth and length are only there when somebody has said them.
    x, z: moved there by hand, otherwise fn/ground-heat.js finds the place. No field: nobody has chosen, and nothing is drawn. */

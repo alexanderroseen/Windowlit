@@ -3,6 +3,7 @@
    The view depends on the house and the shape of the picture, not on what happens to be lit, so that Reset view leads to the same place every time. */
 import { groundStorey } from "./storey-name.js";
 import { startView } from "./house-frame.js";
+import { useByArea } from "./area-icon.js";
 import { isOutdoors, useByName } from "./room-use.js";
 import { roomAt } from "./room-at.js";
 import { LOWERED } from "./wall-items.js";
@@ -19,8 +20,8 @@ const outline = (r) => (r.poly?.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.
 const holds = (P, x, z) => { let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) s = !s; } return s; };
 const areaOf = (P) => abs(P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * z; }, 0)) / 2;
 
-/** What is seen from inside: { rooms: [{ id, name, area, spots, few }], walls: [[x, z, x, z, top]], corners }. Null for a home that does not say where its walls are. */
-export function floorPlan(d) {
+/** What is seen from inside: { rooms: [{ id, name, area, spots, few, use: by the icon of its area }], walls: [[x, z, x, z, top]], corners }. Null for a home that does not say where its walls are. */
+export function floorPlan(d, h) {
   const storey = groundStorey(d), shown = (d?.room || []).filter((r) => r.box && (r.storey || 0) === storey); if (!shown.length || !d.lightWalls?.length) return null;
   const inside = shown.filter((r) => !isOutdoors(d, r)), base = storey > 0 ? min(...inside.map((r) => r.y || 0)) : 0, low = (y) => base + (y - base) * LOWERED, high = d.ceilHeight || 2.5;
   const walls = d.lightWalls.filter((w) => w[4] < base + 1.2 && w[5] > base + 0.3).map(([a, b, c, e, , top]) => [a, b, c, e, low(top)]);
@@ -28,7 +29,7 @@ export function floorPlan(d) {
   const rooms = inside.map((r) => {
     const P = outline(r), [x0, z0, x1, z1] = r.box, y = r.y || 0;
     const grid = (n) => { const out = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (j + 0.5) / n; if (holds(P, x, z)) out.push([x, y, z]); } return out; }, spots = grid(STEPS), few = grid(FEW);
-    return { id: r.id, name: String(r.nameLabel || r.id || ""), area: areaOf(P), spots, few: few.length ? few : spots };
+    return { id: r.id, name: String(r.nameLabel || r.id || ""), area: areaOf(P), spots, few: few.length ? few : spots, use: useByArea(h, d, r) };
   }).filter((r) => r.spots.length);
   return rooms.length ? { rooms, walls, corners: shown.flatMap((r) => outline(r).flatMap(([x, z]) => [[x, r.y || 0, z], [x, low(base + high), z]])), eye: base + 0.6 } : null;
 }
@@ -67,7 +68,7 @@ export function whole(corners, { pos, goal }, { aspect, fov }) {
 export function choose(plan, lamps, lens) {
   const lit = plan.rooms.filter((r) => lamps.has(r.id)); if (!lit.length) return null;
   // The largest room of the best kind. A name takes some milliseconds to understand, in all the languages, so nobody asks for more of them than it takes to find the living room.
-  const first = (l) => { let top = null; for (const r of [...l].sort((a, b) => b.area - a.area)) { r.rank ??= RANK[useByName(r.name)] ?? 3; if (!top || r.rank < top.rank) top = r; if (!top.rank) break; } return top; };
+  const first = (l) => { let top = null; for (const r of [...l].sort((a, b) => b.area - a.area)) { r.rank ??= RANK[useByName(r.name) ?? r.use] ?? 3; if (!top || r.rank < top.rank) top = r; if (!top.rank) break; } return top; };
   const lived = first(lit), all = lived.rank < COLD ? lit.filter((r) => !(r.rank >= COLD)) : lit;
   const ways = TILTS.flatMap((tilt) => TURNS.map((turn) => ({ turn, tilt, seen: new Map(), ...fit(plan.corners, turn, tilt, lens, plan.eye) }))), near = min(...ways.map((w) => w.far));
   const area = all.reduce((s, r) => s + r.area, 0), turned = (t) => { const x = abs(t - USUAL) % 360; return min(x, 360 - x) / 180; };
@@ -104,7 +105,7 @@ export class FirstView {
   constructor(k) { this.k = k; this.on = false; }
   /** Finds the rooms. False as long as no lamp is known: then the home is shown as it always was. */
   look() {
-    const d = this.k._data; if (this.d !== d) { this.d = d; this.plan = floorPlan(d); this.lamps = null; this.ways = {}; this.views = new Map(); this.on = false; }
+    const d = this.k._data; if (this.d !== d) { this.d = d; this.plan = floorPlan(d, this.k._hass); this.lamps = null; this.ways = {}; this.views = new Map(); this.on = false; }
     if (this.on || !this.plan) return this.on;
     const lamps = lampRooms(this.k); if (!this.plan.rooms.some((r) => lamps.has(r.id))) return false; this.lamps = lamps; return (this.on = true);
   }

@@ -3,57 +3,15 @@
    Half a circle is the most for one wall: a tower is two. Lengths are in metres, and pos of a door is metres along the wall itself, not along the straight line between its ends (in the file it is not: toFile).
    n is the normal the rest of the drawing uses, [-uy, ux]: to the right. The middle of the circle lies on that side when arc is above 0.
    straightPlan(plan) is for all who can only read straight walls (planbuild.js and what it calls): the same house with every round wall as straight pieces. It is a view and is never saved. */
-const { abs, acos, asin, atan, atan2, ceil, cos, hypot, max, min, sign, sin, PI } = Math;
-const RAD = PI / 180, NEAR = 0.02, EDGE = 0.05, SHORT = 0.4;
+import { ARC, EDGE, MM, RAD, arcOf, circle, clamp, curveOf, far, halfOf, lengthOf, marks, meet, near, on, openingAt, pieces, r3, reach } from "./wall-arc.js";
+export { ARC, MM, arcOf, curveOf, fromFile, lengthOf, nearest, openingAt, pieces, pointAt, reach, toFile } from "./wall-arc.js";
+const { abs, atan, atan2, ceil, cos, max, min, sign, sin, PI } = Math;
+const NEAR = 0.02, SHORT = 0.4;
 const BESIDE = 0.1;   // a side of a room whose middle is this near a round wall goes along it; further away it is a straight side of its own, as where half a circle is closed by a straight wall
-export const ARC = { least: 1, most: 180 }, MM = 5, MM_SAVED = 10, CORNERS = 64, TIGHT = 0.05;
+export const MM_SAVED = 10, CORNERS = 64, TIGHT = 0.05;
 // planbuild.js keeps points in whole centimetres and the pos of a door in millimetres
-const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r2 = (v) => Math.round(v * 100) / 100 + 0, far = (p, q) => hypot(q[0] - p[0], q[1] - p[1]), clamp = (v, a, b) => max(a, min(b, v)), storey = (x) => x.storey || 0;
+const r2 = (v) => Math.round(v * 100) / 100 + 0, storey = (x) => x.storey || 0;
 
-/** The turn of a wall in degrees as it is saved, 0 for a straight one. */
-export function arcOf(w) { const v = r3(w && w.arc != null && w.arc !== "" ? Number(w.arc) : 0); return Number.isFinite(v) && abs(v) >= ARC.least ? clamp(v, -ARC.most, ARC.most) : 0; }
-
-function circle(a, b, deg) {
-  const chord = far(a, b), head = atan2(b[1] - a[1], b[0] - a[0]), turn = chord > 1e-9 ? deg * RAD : 0; if (!turn) return { a, b, chord, length: chord, turn: 0, head, radius: Infinity, centre: null, height: 0 };
-  const half = abs(turn) / 2, way = sign(turn), radius = chord / 2 / sin(half), off = way * radius * cos(half);
-  return { a, b, chord, length: radius * abs(turn), turn, head, radius, centre: [(a[0] + b[0]) / 2 - sin(head) * off, (a[1] + b[1]) / 2 + cos(head) * off], height: way * radius * (1 - cos(half)) };
-}
-/** The line in the middle of a wall: { chord: straight from a to b, length: along the wall, radius, centre, height: how far it stands out from the chord, less than 0 to the right }. */
-export const curveOf = (w) => circle(w.a, w.b, arcOf(w));
-export const lengthOf = (w) => curveOf(w).length;
-
-function on(c, s) {
-  const inside = clamp(s, 0, c.length), phi = c.head - c.turn / 2 + (c.turn ? sign(c.turn) * inside / c.radius : 0), u = [cos(phi), sin(phi)], n = [-u[1], u[0]], over = s - inside;
-  const p = inside === 0 ? c.a : inside === c.length ? c.b : c.turn ? [0, 1].map((i) => c.centre[i] - sign(c.turn) * c.radius * n[i]) : [c.a[0] + u[0] * inside, c.a[1] + u[1] * inside];
-  return { p: over ? [p[0] + u[0] * over, p[1] + u[1] * over] : [...p], u, n };
-}
-/** The point s metres along the wall, its direction u and its normal n. Before 0 and after the end it goes straight on. */
-export const pointAt = (w, s) => on(curveOf(w), s);
-
-function near(c, q) {
-  let s;
-  if (!c.turn) s = (q[0] - c.a[0]) * cos(c.head) + (q[1] - c.a[1]) * sin(c.head);
-  else {
-    const way = sign(c.turn), n = [0, 1].map((i) => way * (c.centre[i] - q[i])), half = abs(c.turn) / 2, from = way * (atan2(-n[0], n[1]) - c.head);   // from: the angle from the middle of the wall
-    s = c.radius * (atan2(sin(from), cos(from)) + half);
-  }
-  s = clamp(s, 0, c.length); const { p, u, n } = on(c, s), d = [q[0] - p[0], q[1] - p[1]];
-  return { s, d: hypot(...d), p, u, n, off: d[0] * n[0] + d[1] * n[1], past: s === 0 ? max(0, -(d[0] * u[0] + d[1] * u[1])) : s === c.length ? max(0, d[0] * u[0] + d[1] * u[1]) : 0 };
-}
-/** The place on the wall that is nearest to a point: { s: metres along the wall, d: how far away, p, u, n, off: the same distance across the wall, above 0 on the side of n, past: how far beyond an end }. */
-export const nearest = (w, q) => near(curveOf(w), q);
-
-// ---- straight pieces
-/** The places where the wall is cut. The farthest that a face of the wall comes from the round one is mm, but not at flats, [from, to], which are never cut. */
-function marks(w, c, { mm = MM, flats = [], cuts = [] } = {}) {
-  const must = [0, ...flats.flat(), c.length], loose = cuts.filter((s) => must.every((q) => abs(q - s) >= EDGE) && !flats.some(([a, b]) => s > a && s < b)).filter((s, i, l) => l.findIndex((q) => abs(q - s) < EDGE) === i);
-  const at = [...must, ...loose].sort((a, b) => a - b).filter((s, i, l) => !i || s - l[i - 1] > 1e-6), out = [0]; if (!c.turn) return at;
-  const wide = c.radius + (w.t || 0) / 2, step = c.radius * 2 * acos(max(0, 1 - max(mm, 0.1) / 1000 / wide));
-  for (let i = 1; i < at.length; i++) { const a = at[i - 1], b = at[i], flat = flats.some(([p, q]) => a > p - 1e-6 && b < q + 1e-6), n = flat ? 1 : max(1, ceil((b - a) / step - 1e-6)); for (let k = 1; k <= n; k++) out.push(k === n ? b : a + (b - a) * k / n); }
-  return out;
-}
-/** The wall as straight pieces: [{ a, b, s0, s1 }]. o: { mm: the largest error in millimetres, also at the faces, flats: [[from, to]] that stay one piece, cuts: places where another wall meets it }. */
-export function pieces(w, o) { const c = curveOf(w), S = marks(w, c, o); return S.slice(1).map((s1, i) => ({ a: on(c, S[i]).p, b: on(c, s1).p, s0: S[i], s1 })); }
 /** Both faces of the wall, from a to b, cut at the same places, so that the pieces between them meet without a gap or a step: { middle, plus: on the side of n, minus, inner, outer }. inner is the shorter one, null for a straight wall. */
 export function faces(w, o) {
   const c = curveOf(w), P = marks(w, c, o).map((s) => on(c, s)), side = (e) => P.map(({ p, n }) => [p[0] + n[0] * e * w.t / 2, p[1] + n[1] * e * w.t / 2]), plus = side(1), minus = side(-1);
@@ -62,12 +20,7 @@ export function faces(w, o) {
 /** True when the wall is so thick that its inner face would have next to no radius. */
 export const tooTight = (w) => curveOf(w).radius < (w.t || 0) / 2 + TIGHT;
 
-// ---- doors and windows. They are flat: both edges stand on the round line, and the wall is straight between them
-const halfOf = (c, width) => (c.turn ? c.radius * asin(min(1, width / 2 / c.radius)) : width / 2);
-/** The least and the most pos for something this wide, or null when the wall has no room for it. Width counts against the chord, as in a straight wall. */
-export function reach(w, width) { const c = curveOf(w), h = halfOf(c, width) + EDGE; return width > c.chord - 2 * EDGE + 1e-9 || h > c.length - h + 1e-9 ? null : [h, max(h, c.length - h)]; }
-/** Where an opening is: { s0, s1: its edges along the wall, a, b: the edges as points, p: its middle, u: its direction }. */
-export function openingAt(w, o) { const c = curveOf(w), h = halfOf(c, o.width), a = on(c, o.pos - h).p, b = on(c, o.pos + h).p, L = far(a, b) || 1; return { s0: o.pos - h, s1: o.pos + h, a, b, p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; }
+// ---- doors and windows
 /** The flat places of the openings, each with 5 cm of wall on both sides where there is room for it. Those that touch share one. */
 function flatsOf(c, list) {
   const S = list.map((o) => { const h = halfOf(c, o.width); return [max(0, o.pos - h), min(c.length, o.pos + h), halfOf(c, o.width + 2 * EDGE) - h]; }).sort((a, b) => a[0] - b[0]), out = [];
@@ -77,28 +30,15 @@ function flatsOf(c, list) {
   return out.map(([a, b, e], i) => { const last = i === out.length - 1; return [a - more(a - (i ? out[i - 1][1] : 0), e, i ? 2 : 1), b + more((last ? c.length : out[i + 1][0]) - b, e, last ? 1 : 2)]; });
 }
 
-// ---- in the file. An older Windowlit draws the wall straight, and would throw pos about if it were longer than that wall. So pos is saved as the place in the straight wall,
-// and along is the real one. Both are kept by the older version. When they no longer say the same, somebody has moved the door there, and then pos is right
-const flatPos = (c, pos, width) => { const e = width / 2 + EDGE; return r3(clamp(pos * c.chord / c.length, e, max(e, c.chord - e))); };
-const eachRound = (plan, f) => {
-  const W = new Map((Array.isArray(plan?.wallList) ? plan.wallList : []).filter((w) => arcOf(w) && Array.isArray(w.a) && Array.isArray(w.b) && far(w.a, w.b) >= EDGE).map((w) => [w.id, curveOf(w)]));
-  return W.size && Array.isArray(plan.openings) ? { ...plan, openings: plan.openings.map((o) => (o && W.has(o.wall) ? f(o, W.get(o.wall)) : o)) } : plan;
-};
-/** The drawing as it is saved. One without round walls is given back as it is. */
-export const toFile = (plan) => eachRound(plan, (o, c) => ({ ...o, pos: flatPos(c, o.pos, o.width), along: o.pos }));
-/** The drawing as it was before toFile, also when an older version has been there in between. */
-export const fromFile = (plan) => eachRound(plan, ({ along, ...o }, c) => {
-  const real = Number(along), kept = along != null && Number.isFinite(real) && (o.pos == null || abs(flatPos(c, real, Number(o.width) || 0) - o.pos) < 0.0015);
-  return kept ? { ...o, pos: real } : o.pos == null ? o : { ...o, pos: r3(Number(o.pos) * c.length / c.chord) };
-});
-
 // ---- to make one
 /** The turn of a wall from a to b that stands out h metres to the left, less than 0 to the right. */
 export const arcOfHeight = (a, b, h) => arcOf({ arc: 4 * atan(2 * h / (far(a, b) || 1)) / RAD });
 /** The turn of a wall from a to b that goes through q, as when somebody pulls in its middle. */
 export function arcThrough(a, b, q) { const x = [a[0] - q[0], a[1] - q[1]], y = [b[0] - q[0], b[1] - q[1]], v = atan2(x[0] * y[1] - x[1] * y[0], x[0] * y[0] + x[1] * y[1]); return v ? arcOf({ arc: 2 * (v - sign(v) * PI) / RAD }) : 0; }
 /** The same wall cut in two s metres from a. Both go on along the same circle. */
-export function cut(w, s) { const c = curveOf(w), p = on(c, s).p.map(r2), arc = arcOf(w), { arc: _, ...x } = w, part = (k) => (arc && abs(arc * k) >= ARC.least ? { arc: r3(arc * k) } : {}); return [{ ...x, b: p, ...part(s / c.length) }, { ...x, a: p, ...part(1 - s / c.length) }]; }
+export function cut(w, s) { const c = curveOf(w), p = on(c, s).p.map(r2), arc = arcOf(w), { arc: _, ...x } = w, part = (k) => (arc && abs(arc * k) >= ARC.least ? { arc: r3(arc * k) } : {}); return [{ ...x, b: p, ...part(s / c.length), ...topsPart(w, 0, s / c.length) }, { ...x, a: p, ...part(1 - s / c.length), ...topsPart(w, s / c.length, 1) }]; }
+/** The heights at the ends (wall-top.js) of a part of a wall, from and to as shares of it: what to put on the part. A wall whose top is level has none. */
+export const topsPart = (w, from, to) => (w.tops ? { tops: [from, to].map((k) => r3(w.tops[0] + (w.tops[1] - w.tops[0]) * clamp(k, 0, 1))) } : {});
 /** Walls for a part of a circle of any size, as other programs have them: [{ a, b, arc }], each at most half a circle. */
 export function halves(a, b, deg) {
   const c = circle(a, b, clamp(deg, -359, 359)), n = abs(deg) < ARC.least || c.chord < 0.01 ? 1 : ceil(abs(deg) / ARC.most - 1e-4), P = Array.from({ length: n + 1 }, (_, i) => (i === 0 ? a : i === n ? b : on(c, c.length * i / n).p)), arc = arcOf({ arc: c.turn / RAD / n });
@@ -125,6 +65,13 @@ export function roomAlong(P, walls, { mm = MM_SAVED, most = CORNERS } = {}) {
   for (let e = mm; ; e *= 1.5) { const Q = C.reduce((ring, [w, c]) => refill(ring, c, (r) => between(marks({ ...w, t: 0 }, c, { mm: e }), r.s0, r.s1).map((s) => on(c, s).p.map(r2))), P); if (Q.length <= most || e > 500) return Q; }
 }
 
+/** The room with a corner at p, s metres along the round wall w, when it lies along that place. */
+export function roomCut(r, w, p, s) {
+  if (storey(r) !== storey(w)) return r; const c = curveOf(w), N = r.p.length;
+  for (let i = 0; i < N; i++) { const [a, b] = [r.p[i], r.p[(i + 1) % N]], [m, n] = [near(c, a), near(c, b)]; if (m.d > NEAR || n.d > NEAR || near(c, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).d > BESIDE || min(m.s, n.s) > s || max(m.s, n.s) < s) continue; const at = [i, (i + 1) % N].find((k, x) => abs((x ? n : m).s - s) < 0.03 && ![w.a, w.b].some((q) => far(q, r.p[k]) < NEAR)); return { ...r, p: at != null ? r.p.map((q, k) => (k === at ? [...p] : q)) : [...r.p.slice(0, i + 1), [...p], ...r.p.slice(i + 1)] }; }
+  return r;
+}
+
 // ---- the whole drawing, for those who read straight walls
 /** The drawing with every round wall as straight pieces, with its doors, windows and rooms on them. A drawing without round walls is given back as it is. A piece has the fields of its wall, an id of its own, of: the id of the wall and from: where it begins along it. */
 export function straightPlan(plan, { mm = MM } = {}) {
@@ -141,13 +88,6 @@ export function straightPlan(plan, { mm = MM } = {}) {
 }
 
 // ---- one step in the drawing tool
-/** Where the straight line through p in the direction u meets the wall, the place nearest to p, or null. */
-function meet(c, p, u) {
-  const d = [p[0] - c.a[0], p[1] - c.a[1]]; let T;
-  if (!c.turn) { const q = [cos(c.head), sin(c.head)], D = u[0] * q[1] - u[1] * q[0]; if (abs(D) < 0.05) return null; T = [(q[0] * d[1] - q[1] * d[0]) / D]; }
-  else { const e = [p[0] - c.centre[0], p[1] - c.centre[1]], h = e[0] * u[0] + e[1] * u[1], D = h * h - e[0] ** 2 - e[1] ** 2 + c.radius ** 2; if (D < 0) return null; T = [-h - Math.sqrt(D), -h + Math.sqrt(D)]; }
-  return T.map((t) => [t, [p[0] + u[0] * t, p[1] + u[1] * t]]).filter(([, q]) => near(c, q).d < 0.001).sort((x, y) => abs(x[0]) - abs(y[0])).map(([, q]) => q)[0] || null;
-}
 const crosses = (a, b, p, q) => { const side = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return side(a, b, p) * side(a, b, q) < 0 && side(p, q, a) * side(p, q, b) < 0; };
 const within = (q, P) => P.reduce((is, a, i) => { const b = P[(i + 1) % P.length]; return (a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] ? !is : is; }, false);
 /** Gives a wall another turn. Its ends stay, and the rooms, the doors and windows and the walls that meet it on the way follow. s = { walls, rooms, openings } and is never changed; what did not change is the same object.

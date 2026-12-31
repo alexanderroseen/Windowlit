@@ -7,6 +7,7 @@ import { groundRise } from "./ground-height.js";
 import { groundLevel, inside, normPlan, planMode } from "./planbuild.js";
 import { say } from "./lang.js";
 import { ceilingOf, floorOf, heightsKey, storeyAt } from "./storey-heights.js";
+import { arcOf, flat, openingAt } from "./wall-arc.js";
 
 const { abs, hypot, max, min, round } = Math, cm = (v) => round(v * 100) / 100, DECK = [0, 3], NEAR = 0.3, NOT_HOUSE = /^(garage|shed|carport|patioRoof)$/, STAIRS = /^(deck)?(stairs|step)$|(Stairs|Step|Steps)$/, DOORS = new Set(["door", "slidingDoor", "garageDoor"]);
 const from = (q, a, b) => { const x = b[0] - a[0], z = b[1] - a[1], t = max(0, min(1, ((q[0] - a[0]) * x + (q[1] - a[1]) * z) / (x * x + z * z || 1))); return hypot(q[0] - a[0] - t * x, q[1] - a[1] - t * z); };
@@ -20,7 +21,7 @@ const onGround = (plan, k) => !!k && k !== plan.bodyList[0] && (k.floor || 0) <=
 const body = (plan, x) => (x.body && plan.bodyList.find((k) => k.id === x.body)) || plan.bodyList[0];
 /** What each deck belongs to: "house" when it lies against it, "step" when it is a narrow one against such a deck, otherwise "free". */
 export function deckKinds(plan) {
-  const decks = (plan.deck || []).filter((d) => Array.isArray(d.p) && d.p.length > 2), out = new Map(), walls = plan.wallList.filter((w) => !w.storey && !onGround(plan, body(plan, w))), rooms = plan.room.filter((r) => !r.storey && r.type !== "balcony" && !onGround(plan, body(plan, r)));
+  const decks = (plan.deck || []).filter((d) => Array.isArray(d.p) && d.p.length > 2), out = new Map(), walls = plan.wallList.filter((w) => !w.storey && !onGround(plan, body(plan, w))).flatMap(flat), rooms = plan.room.filter((r) => !r.storey && r.type !== "balcony" && !onGround(plan, body(plan, r)));
   for (const d of decks) if (every(d.p).some((q) => walls.some((w) => from(q, w.a, w.b) <= (w.t || 0.15) / 2 + NEAR) || rooms.some((r) => inside(q, r.p)))) out.set(d.id, "house");
   for (let i = 0; i < 2; i++) for (const d of decks) if (!out.has(d.id) && narrow(d.p) && height(d) >= 0.08) { const next = decks.find((o) => out.has(o.id) && height(o) > height(d) && (every(d.p).some((q) => inside(q, o.p) || edges(o.p).some(([a, b]) => from(q, a, b) <= 0.15)) || every(o.p).some((q) => inside(q, d.p)))); if (next) out.set(d.id, "step:" + next.id); }
   for (const d of decks) if (!out.has(d.id)) out.set(d.id, "free"); return out;
@@ -48,7 +49,7 @@ export function doorsWithoutSteps(plan, items = {}) {
   if (groundLevel(plan) > -0.25) return 0; const { m } = planMode(plan), rooms = plan.room.filter((r) => !r.storey && r.type !== "balcony"), decks = (plan.deck || []).filter((d) => Array.isArray(d.p)), steps = Object.values(items).filter((f) => f && STAIRS.test(f.type || "")); let n = 0;
   for (const o of plan.openings) {
     const w = DOORS.has(o.type) && !o.passage && plan.wallList.find((x) => x.id === o.wall && !x.storey && x.side !== "neighbour"); if (!w || onGround(plan, body(plan, w))) continue;
-    const L = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], at = (s) => [w.a[0] + u[0] * o.pos - u[1] * s, w.a[1] + u[1] * o.pos + u[0] * s], out = [0.6, -0.6].map(at), free = out.filter((q) => !rooms.some((r) => inside(q, r.p)));
+    const L = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, bent = arcOf(w) ? openingAt(w, o) : null, u = bent ? bent.u : [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], at = (s) => (bent ? [bent.p[0] - u[1] * s, bent.p[1] + u[0] * s] : [w.a[0] + u[0] * o.pos - u[1] * s, w.a[1] + u[1] * o.pos + u[0] * s]), out = [0.6, -0.6].map(at), free = out.filter((q) => !rooms.some((r) => inside(q, r.p)));
     if (free.length === 1 && !decks.some((d) => inside(free[0], d.p)) && !steps.some((f) => { const [x, z] = m(free[0]); return hypot(f.x - x, f.z - z) < 1.5; })) n++;
   }
   return n;
@@ -64,7 +65,7 @@ export function shifter(before, after, rise = () => 0) {
     const n = r && b.room.find((q) => q.id === r.id && q.storey === s), t = n ? body(b, n) : twin(k), low = floorOf(k, s) + (r?.floor || 0), top = low + (r?.ceilHeight || ceilingOf(k, s)), low2 = floorOf(t, s) + ((n || r)?.floor || 0);
     return { k, s, low, top, by: mm(low2 - low), up: mm(low2 + ((n || r)?.ceilHeight || ceilingOf(t, s)) - top) };
   };
-  const rooms = a.room.map((r) => ({ p: r.p.map(m), balcony: r.type === "balcony", ...level(body(a, r), r.storey, r) })), walls = a.wallList.map((w) => ({ a: m(w.a), b: m(w.b), t: (w.t || 0.15) / 2, ...level(body(a, w), w.storey) }));
+  const rooms = a.room.map((r) => ({ p: r.p.map(m), balcony: r.type === "balcony", ...level(body(a, r), r.storey, r) })), walls = a.wallList.flatMap(flat).map((w) => ({ a: m(w.a), b: m(w.b), t: (w.t || 0.15) / 2, ...level(body(a, w), w.storey) }));
   /** The room a point is in: of those over each other the nearest floor below it, as in room-at.js. Where it is open to a storey above, as beside a loft, that storey. */
   const roomOf = (q, y) => {
     const here = rooms.filter((r) => (!r.balcony || y >= r.low - 0.12) && inside(q, r.p)); if (!here.length) return null;

@@ -5,6 +5,7 @@ import { swipeAway } from "./sheet-swipe.js";
 import { check } from "./plan-check.js";
 import { CSS, picture } from "./plan-paste.js";
 import { areaRows, planOf } from "./plan-from-areas.js";
+import { ceilingHere } from "./land-sizes.js";
 import { byName, say } from "./lang.js";
 import { plainName } from "./storey-name.js";
 
@@ -18,7 +19,7 @@ const OWN = `
 /** Opens the box. o: { root, home: hass, replaces, apartment }. Resolves to what check() gave, else null. */
 export function start({ root, home, replaces = false, apartment = false }) {
   const before = root.getRootNode().activeElement, d = document.createElement("dialog"), A = areaRows(home), rows = A.rows.sort((a, b) => (a.floor ?? 9) - (b.floor ?? 9) || byName(a.name, b.name)); let result = null, used = null;
-  const floorName = (f) => A.names[f] || plainName(f - (A.cellar ? 1 : 0));
+  const floorName = (f) => A.names[f] || plainName(f - (A.cellar ? 1 : 0), say, home);
   const lamps = (n) => (n ? say(n === 1 ? "1 light" : "{n} lights", { n }) : "");
   d.className = "ppruta"; d.setAttribute("aria-labelledby", "pp-h");
   d.innerHTML = `<style>${CSS}${OWN}</style><h2 id="pp-h" tabindex="-1">${esc(say("Rooms from your areas"))}</h2>
@@ -29,7 +30,7 @@ export function start({ root, home, replaces = false, apartment = false }) {
     <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say(replaces ? "Replace the drawing" : "Draw the rooms"))}</button></div>`;
   const q = (s) => d.querySelector(s), status = q(".pps"), use = q('[data-pp="use"]');
   const show = () => {
-    const plan = planOf(rows, { cellar: A.cellar, apartment }), floors = [...new Set(rows.map((r) => r.floor).filter((f) => f != null))].sort((a, b) => a - b);
+    const plan = planOf(rows, { cellar: A.cellar, apartment, ceiling: ceilingHere(home) }), floors = [...new Set(rows.map((r) => r.floor).filter((f) => f != null))].sort((a, b) => a - b);
     result = plan && check(plan, { areas: home.areas, states: home.states }); use.hidden = !result;
     q(".ppbild").innerHTML = result ? picture(result.plan, [], (s) => floorName(floors[s])) : "";
     status.textContent = result ? say("Rooms: {a}. Lights: {b}.", { a: result.count.rooms, b: result.lights.length }) : say("Choose a floor for at least one area.");

@@ -1,5 +1,6 @@
 
 
+import { signSize } from "./sign-size.js";
 import { THREE, release } from "../overview.js";
 import { customCameras, camera, readCameras } from "./camera-data.js";
 import { aimNow } from "./camera-aim.js";
@@ -47,6 +48,7 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
 }
 
 // on the ground a bit out in the direction the camera looks
+const SIGN = 1.9, SIGN_PX = 72, VIEW = new THREE.Vector2();   // metres from afar, and the most it may take of the screen when the picture goes close: it is read across the room
 function ringSpot(k, cctv) {
   const [x, z] = cctv.modeKey, [mx, mz] = cctv.goal || cctv.modeKey, l = Math.hypot(mx - x, mz - z) || 1, d = Math.min((cctv.range || 8) / 2, l, 4);
   const rx = x + ((mx - x) / l) * d, rz = z + ((mz - z) / l) * d; return [rx, groundAt(k._data, rx, rz) + 0.2, rz];
@@ -66,8 +68,8 @@ function cursor(k, cctv, type) {
   const img = new Image();
   img.onload = () => { c.drawImage(img, 20, 20, 88, 88); tex.needsUpdate = true; k._drawNow && k._drawNow(); };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="88" height="88" color="#14161a" fill="none" stroke="#14161a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[ICON_OF[type]] || ""}</svg>`);
-  const sign = add(new THREE.PlaneGeometry(1.9, 1.9), mat({ color: 0xffffff, map: tex, depthTest: false }), x, g0 + peak + 0.95, z);
-  sign.onBeforeRender = (r, s, camera3d) => { sign.quaternion.copy(camera3d.quaternion); sign.updateMatrixWorld(); };
+  const sign = add(new THREE.PlaneGeometry(SIGN, SIGN), mat({ color: 0xffffff, map: tex, depthTest: false }), x, g0 + peak + 0.95, z);
+  sign.onBeforeRender = (r, s, camera3d) => { sign.quaternion.copy(camera3d.quaternion); sign.scale.setScalar(signSize(camera3d, r.getSize(VIEW).y, sign.position, SIGN, SIGN_PX) / SIGN); sign.updateMatrixWorld(); };
   return grp;
 }
 export function cursors(k, tv, itemList) {

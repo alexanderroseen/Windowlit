@@ -17,9 +17,9 @@ export function place(texts, { w, h, taken = [] }) {
   const rank = (t) => { const i = ORDER.indexOf(t.kind); return i < 0 ? ORDER.length : i; };
   for (const t of [...texts].sort((a, b) => rank(a) - rank(b) || (b.first || 0) - (a.first || 0))) {
     const spots = typeof t.spots === "function" ? t.spots(boxes.get(t.after)) : t.spots;
-    const whole = t.small ? [] : spots.filter(([x, y]) => x >= t.w / 2 && x <= w - t.w / 2 && y >= t.h / 2 && y <= h - t.h / 2), at = whole.length ? freeSpot(busy, whole, t.w, t.h) : null;
-    if (at) { shown.push({ ...t, at }); if (t.key) boxes.set(t.key, busy[busy.length - 1]); }
-    if (at ? t.cut : t.kind === "chosen" || (t.near ? [t.near] : spots).some(seen)) left.push(t);
+    const whole = (wide) => (t.small ? [] : spots.filter(([x, y]) => x >= wide / 2 && x <= w - wide / 2 && y >= t.h / 2 && y <= h - t.h / 2)), free = (wide) => { const l = whole(wide); return l.length ? freeSpot(busy, l, wide, t.h) : null; }, full = free(t.w), at = full || (t.short ? free(t.short.w) : null);
+    if (at) { shown.push({ ...t, ...(full ? {} : t.short), at }); if (t.key) boxes.set(t.key, busy[busy.length - 1]); }
+    if (at ? t.cut || !full : t.kind === "chosen" || (t.near ? [t.near] : spots).some(seen)) left.push(t);
   }
   return { shown, left };
 }
@@ -40,12 +40,14 @@ export function gather(width) {
     // An area without a name beside it would be read as the area of something else, so it goes where the name went: under it, or in the list. Over it, it would be read as the area of the room above.
     add({ kind: "area", text: area, of, near: [cx, cy], w: width(area, px) + AIR, h: step, rows: [{ text: area, px, y: 0 }], small: !both, after: `room/${id}`, spots: (b) => (b ? [b[3] + step / 2].filter((y) => fits(y, step - 0.5)).map((y) => [cx, y]) : []), colour: colours[1] });
   };
-  /** The measure of a wall from a to b on the screen, t pixels thick: along one side of it, and for the chosen one along the other side too. small: the drawing is too small for the measures of walls. */
-  label.wall = ({ id, title, text, a, b, t, chosen, small, colour }) => {
+  /** short: what is written when there is no room for all of it, and then all of it is in the list.
+      curve(q): { p, n } of the place q of the way along a round wall, on the screen.
+      The measure of a wall from a to b on the screen, t pixels thick: along one side of it, and for the chosen one along the other side too. small: the drawing is too small for the measures of walls. */
+  label.wall = ({ id, title, text, a, b, t, chosen, small, colour, curve = null, short = "" }) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]], w = wide(text), off = t / 2 + 3 + Math.abs(n[0]) * w / 2 + Math.abs(n[1]) * 8;
-    const on = (q, side) => [a[0] + (b[0] - a[0]) * q + n[0] * off * side, a[1] + (b[1] - a[1]) * q + n[1] * off * side], S = [0.5, 0.36, 0.64, 0.22, 0.78], spots = S.map((q) => on(q, 1));
+    const on = (q, side) => { if (!curve) return [a[0] + (b[0] - a[0]) * q + n[0] * off * side, a[1] + (b[1] - a[1]) * q + n[1] * off * side]; const c = curve(q), o = t / 2 + 3 + Math.abs(c.n[0]) * w / 2 + Math.abs(c.n[1]) * 8; return [c.p[0] + c.n[0] * o * side, c.p[1] + c.n[1] * o * side]; }, S = [0.5, 0.36, 0.64, 0.22, 0.78], spots = S.map((q) => on(q, 1));
     if (chosen) spots.push(...S.map((q) => on(q, -1)), ...S.flatMap((q) => [2, -2, 3, -3].map((k) => on(q, k))));
-    add({ kind: chosen ? "chosen" : "measure", text, of: { type: "wall", id, title }, near: on(0.5, 0), first: L, w, h: LINE, spots, small: small && !chosen, colour });
+    add({ kind: chosen ? "chosen" : "measure", text, of: { type: "wall", id, title }, near: on(0.5, 0), first: L, w, h: LINE, spots, small: small && !chosen, colour, ...(short ? { short: { text: short, w: wide(short) } } : {}) });
   };
   /** The canvas x, but the texts that are written on it are gathered here. For the parts of the drawing that write their own: buildings, roofs, the plot, the letters of corners. */
   label.canvas = (x, kind) => new Proxy(x, {

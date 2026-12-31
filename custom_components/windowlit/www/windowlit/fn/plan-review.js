@@ -16,6 +16,7 @@ import { chooseArea, isPlotName, linkedPlan, outdoorAreas } from "./room-areas.j
 import { areaOf } from "./area-of.js";
 import { bodyOf, inside } from "./planbuild.js";
 import { convex } from "./over-rooms.js";
+import { movedHoles } from "./floor-holes.js";
 import { drawingItems } from "./drawing-items.js";
 import { bodyIn, storeyAt } from "./storey-heights.js";
 import { doorLik } from "./opening-type.js";
@@ -63,7 +64,7 @@ function refit(plan, w, w1, only = () => true) {
 function setEnd(plan, id, end, to, { rooms = true } = {}) {
   const w = plan.wallList.find((x) => x.id === id), from = w[end], p = to.map(r2), w1 = { ...w, [end]: p }; if (lengthOf(w1) < REST) return null;
   const openings = refit(plan, w, w1); if (!openings) return null; const go = (q) => (far(q, from) < NEAR ? p : q), hit = (r) => rooms && level(r) === level(w) && r.p.some((q) => far(q, from) < NEAR);
-  return { ...plan, wallList: put(plan.wallList, w1), openings, room: (plan.room || []).map((r) => (hit(r) ? { ...r, p: r.p.map(go), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(go) })) } : {}) } : r)) };
+  return { ...plan, wallList: put(plan.wallList, w1), openings, room: (plan.room || []).map((r) => (hit(r) ? { ...r, p: r.p.map(go), ...(r.floors ? { floors: r.floors.map((f) => ({ ...f, p: f.p.map(go) })) } : {}), ...movedHoles(r, go) } : r)) };
 }
 const collide = (a, b) => abs(a.pos - b.pos) < (a.width + b.width) / 2 - 0.011 && !((a.sill || 0) + a.height <= (b.sill || 0)) && !((b.sill || 0) + b.height <= (a.sill || 0));
 /** Doors and windows of wall x in wall y instead. One that is there already, in the same place, is the same one and keeps its device. */
@@ -162,10 +163,13 @@ function gaps(c) {
   const { p } = c;
   for (const list of c.floors.values()) {
     const of = new Map(); for (const e of list) { if (!of.has(e.w)) of.set(e.w, []); of.get(e.w).push(e); }
-    const boxes = new Map([...of].map(([w, l]) => [w, boxOf(l.flatMap((e) => [e.a, e.b]))])), entries = [...of], close = (w, q, by) => entries.filter(([v]) => { const b = boxes.get(v); return v !== w && q[0] >= b[0] - by && q[0] <= b[2] + by && q[1] >= b[1] - by && q[1] <= b[3] + by; });
-    const free = (w, q) => !close(w, q, NEAR).some(([, l]) => distance(l, q) <= NEAR), joined = (w, v) => [w.a, w.b].some((q) => distance(of.get(v), q) <= NEAR) || [v.a, v.b].some((q) => distance(of.get(w), q) <= NEAR);
+    const entries = [...of].map(([w, l]) => [w, l, boxOf(l.flatMap((e) => [e.a, e.b]))]);
+    const close = (w, q, by, candidates = entries) => candidates.filter(([v, , b]) => {
+      return v !== w && q[0] >= b[0] - by && q[0] <= b[2] + by && q[1] >= b[1] - by && q[1] <= b[3] + by;
+    });
+    const free = (w, q, candidates) => !close(w, q, NEAR, candidates).some(([, l]) => distance(l, q) <= NEAR), joined = (w, v) => [w.a, w.b].some((q) => distance(of.get(v), q) <= NEAR) || [v.a, v.b].some((q) => distance(of.get(w), q) <= NEAR);
     for (const [w] of of) for (const end of ["a", "b"]) {
-      const q = w[end], round0 = close(w, q, GAP); if (!round0.length || !free(w, q)) continue;
+      const q = w[end], round0 = close(w, q, GAP); if (!round0.length || !free(w, q, round0)) continue;
       const all = round0.map(([v, l]) => [v, distance(l, q)]).filter(([v, d]) => d <= GAP + 1e-6 && !joined(w, v)).sort((x, y) => x[1] - y[1]).filter(([, d], i, l) => d < l[0][1] + NEAR); if (!all.length) continue;
       // Where two walls meet both are as near: the one that this wall can be joined to counts.
       const tries = all.map(([v, d]) => {
@@ -309,7 +313,7 @@ function areas(c) {
 /** Everything in the drawing that names an entity: [{ ent, list, at: index or id, field, x }]. */
 function linksIn(p) {
   const out = [], see = (list, at, x) => { if (!x || typeof x !== "object" || (list === "openings" && x.passage)) return; for (const field of ["ent", "entity", "entity_id"]) if (typeof x[field] === "string" && x[field].includes(".")) out.push({ ent: x[field], list, at, field, x }); if (Array.isArray(x.lamps)) for (const e of x.lamps) if (typeof e === "string" && e.includes(".")) out.push({ ent: e, list, at, field: "lamps", x }); };
-  for (const list of ["openings", "items", "lines", "tree", "lamps", "cameras", "robots", "appliances", "radiators", "furniture"]) for (const [i, x] of Object.entries(p[list] || {})) see(list, Array.isArray(p[list]) ? +i : i, x);
+  for (const list of ["openings", "items", "lines", "tree", "mark", "lamps", "cameras", "robots", "appliances", "radiators", "furniture"]) for (const [i, x] of Object.entries(p[list] || {})) see(list, Array.isArray(p[list]) ? +i : i, x);
   return out;
 }
 function relink(p, q, id) {
@@ -323,7 +327,7 @@ function devices(c) {
     if (q.list === "openings") { const w = W.get(q.x.wall); return w ? { storey: level(w), at: pointAt(w, q.x.pos).p } : {}; }
     const x = q.list === "items" ? (moved ||= drawingItems(p))[q.at] : q.x; return Number.isFinite(x?.x) && Number.isFinite(x?.z) ? { storey: x.storey ?? storeyAt(bodyIn(p, x), x.y || 0), at: [x.x, x.z] } : {};
   };
-  const nameOf = (q) => (q.list === "openings" ? c.door(q.x) : q.x.nameLabel || q.x.name || say(q.list === "tree" ? "A tree" : q.list === "lines" ? "A line in the garden" : "A thing in the drawing")), title = (e) => S[e]?.attributes?.friendly_name || e;
+  const nameOf = (q) => (q.list === "openings" ? c.door(q.x) : q.x.nameLabel || q.x.name || say(q.list === "tree" ? "A tree" : q.list === "lines" ? "A line in the garden" : q.list === "mark" ? "A ground surface" : "A thing in the drawing")), title = (e) => S[e]?.attributes?.friendly_name || e;
   for (const q of links) {
     if (S[q.ent]) continue; const off0 = !!h.entities?.[q.ent], id = q.x.id ?? q.at, row = known.find((r) => r.group === q.list && String(r.id) === String(id)), acts = {};
     for (const s of row?.missing === q.ent ? row.suggestions : []) if (!used.has(s.id)) acts["ent:" + s.id] = [s.label, () => relink(p, q, s.id)]; acts.unlink = [say("Leave it without a device"), () => relink(p, q, null)];

@@ -5,14 +5,13 @@ import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { MODES } from "./themes.js";
 
 import { displayLanguage, languageChoices, say, shortDate, why, byName } from "./lang.js";
-import { ownsEscape } from "./quick-morph.js";
 import { ONLY, WHO_CSS, isNo, lockedRows, mark } from "./who-may.js";
 const LANGUAGE_CHOICE = "sg_hus_sprak";
 
 const LIST = { id: "itemList", nameLabel: "All tools" };
 const TABS = [{ id: "display", ik: "tv", g: "This screen", nameLabel: "Screen" }, { id: "appearance", ik: "sun", g: "This screen", nameLabel: "Appearance" }, { id: "idle", ik: "moon", g: "This screen", nameLabel: "Screensaver" },
   { id: "home", ik: "home", g: "House", nameLabel: "Your home" }, { id: "people", ik: "crowd", g: "House", nameLabel: "People and devices" }, { id: "advanced", ik: "slider", g: "More", nameLabel: "Advanced" }, { id: "fil", ik: "load", g: "More", nameLabel: "File and export" }];
-const TAB_FN = { appearance: ["tips"], idle: ["idle", "vilavrid", "goodnight"], advanced: ["point-automation", "prestanda", "barnvakt"] };
+const TAB_FN = { appearance: ["tips"], idle: ["idle", "event-view", "vilavrid", "goodnight"], advanced: ["point-automation", "prestanda", "barnvakt"] };
 const CLEAR_DAYS = 30;
 
 export const SETTINGS_CSS = `
@@ -77,15 +76,8 @@ export class Settings {
     this.giveBack(); this.tab = tab;
     if (!F.admin) this.goal = "s:" + F.display.id;
     const d = (this.inner = document.createElement("div")); d.className = "sgin";
-    if (!el._sgInEsc) {
-      el._sgInEsc = true;
-      el.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || !this.open || e.defaultPrevented || ownsEscape(e.target) || !this.panel.v || !this.panel.v.returnTo) return;
-        e.preventDefault(); e.stopPropagation(); this.panel.v.returnTo();
-      });
-    }
     if (tab === LIST.id) { el.replaceChildren(d); drawList(this.panel, this.k._hass, (this.panel.v.tabs || []).filter((f) => f !== LIST), d, "Options in Settings"); listMain(this.panel, this.k._hass, tab, "Settings", "Settings"); return; }
-    d.innerHTML = ({ appearance: () => this.appearanceTab(), idle: () => this.idleTab(), home: () => `<div class="inhem" aria-live="polite"><p class="fnom">Searching your home …</p></div>`, people: () => this.peopleTab(), advanced: () => this.advancedTab(), fil: () => this.filHtml() }[tab] || (() => this.displayHtml()))();
+    d.innerHTML = ({ appearance: () => this.appearanceTab(), idle: () => this.idleTab(), home: () => `<div class="inhem" aria-live="polite"><p class="fnom">Searching your home …</p></div>${this.eventHtml()}`, people: () => this.peopleTab(), advanced: () => this.advancedTab(), fil: () => this.filHtml() }[tab] || (() => this.displayHtml()))();
     el.replaceChildren(d);
     const home = this.q(".inhem");
     if (home) tryAgain("system-list", (x) => (x ? import("./system-list.js" + x) : import("./system-list.js")), { forever: true, alive: () => home.isConnected, say: () => { home.innerHTML = `<p class="fnom">The list could not be loaded. Trying again by itself.</p>`; } }).then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true), isOpen: this.isOpen }).mount(home))
@@ -101,6 +93,7 @@ export class Settings {
     const view = this.q(".invy"); if (view) import("./idle-board.js").then((m) => m.panel(this, view)).catch((e) => console.error("sg-hus-3d: idle-board.js", e));
     const pe = this.q(".inpeople"); if (pe) import("./person-picture-panel.js").then((m) => m.panel(this, pe)).catch((e) => console.error("sg-hus-3d: person-picture-panel.js", e));
     const me = this.q(".inmeasure"); if (me) import("./screen-measure-list.js").then((m) => m.mount(this, me)).catch((e) => console.error("sg-hus-3d: screen-measure-list.js", e));
+    const ev = this.q(".inevents"), events = () => { if (ev.closest("details").open && !ev.sgOn) { ev.sgOn = true; import("./event-choice.js").then((m) => m.panel(this, ev)).catch((e) => { ev.sgOn = false; console.error("sg-hus-3d: event-choice.js", e); }); } }; if (ev) { ev.closest("details").addEventListener("toggle", events); events(); }
     const fi = this.q(".infil"); if (fi) this.borrow(this.k.shadowRoot.querySelector(".verktyg"), fi);
     d.addEventListener("toggle", (e) => { const g = e.target.dataset.grp; if (g) this.isOpen[e.target.open ? "add" : "delete"](g); }, true);
     d.addEventListener("change", (e) => this.others(e));
@@ -203,6 +196,10 @@ export class Settings {
     const fs = this.tabFn("idle"), F = this.k._fn;
     // the screensaver first: what the card itself does on a wall tablet is another thing, and has its own "Applies to"
     return `<div class="${F.admin ? "invy" : "inown"}"></div>` + foldRow(this.isOpen, "wallcard", "<span>The 3D card on a wall tablet</span>", esc(say("Off")), `${this.displayChoice()}<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>${fs.map((f) => this.breaker(f)).join("") || `<p class="fnom">Nothing to set here for this screen.</p>`}`, " data-on") + (F.admin ? "" : lockedRows("For the whole home", [["Screensaver angle", say("Which way the house is seen on every wall tablet, and where the flag stands.")], ["Where the information comes from", say("Which sensors and calendars the screensaver reads.")]]));
+  }
+  eventHtml() {
+    const F = this.k._fn, n = (F.data?.events || []).length;
+    return F.admin ? this.slopeDir("events", `<span>When something happens</span> ${mark()}`, `<div class="inevents"></div>`, esc(n ? say("{n} chosen", { n }) : say("Nothing chosen"))) : lockedRows("For the whole home", [["When something happens", say("Which gate, car and parcel sensor shows the camera for a moment.")]]);
   }
   peopleTab() { return this.k._fn.admin ? `<div class="inpeople"></div>` : lockedRows("For the whole home", [["Pictures", say("Which picture each person and tracked device has, on every screen.")]]); }
   advancedTab() {

@@ -53,9 +53,11 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
 
 const format = file => /\.ifc(?:zip|xml)?$/i.test(file.name) ? "ifc" : /\.(glb|usdz)$/i.test(file.name) ? "scan" : "sh3d";
 /** A home or scan, checked like a drawing from an assistant. */
+/** A round wall in a file from Sweet Home 3D: true when it is one round wall in the drawing, false when it is straight pieces. The drawing tool draws and bends round walls (drawer-round.js), so it is on. */
+export const ROUND = true;
 export async function readHome(file, home = {}, kinds = null, kind = format(file)) {
   const { read } = kind === "ifc" ? await import("./plan-import-ifc.js") : kind === "scan" ? await import("./plan-import-scan.js") : await import("./plan-import-sh3d.js");
-  const h = await read(file, { areas: home.areas, kinds }), r = check(h.drawing, { ...home, kinds });
+  const h = await read(file, { areas: home.areas, kinds, ...(ROUND ? { round: true } : {}) }), r = check(h.drawing, { ...home, kinds });
   if (r.error) throw new Error(say(...r.error)); if (!r.count.walls && !r.count.rooms) throw new Error("the home has no walls and no rooms");
   for (const o of r.plan.openings) if (h.passages.includes(o.id)) o.passage = "wall";   // a door frame without a door
   return { ...r, notes: h.notes, left: h.left, unfit: h.unfit, names: h.names, roof: (h.drawing.bodies || []).some((b) => b.roof) };
@@ -67,10 +69,10 @@ export async function askHome(file, { root, home = {}, replaces = false, own = 0
   if (!kinds && kind !== "scan") r.left.push(["The furniture was not read: the furniture catalogue could not be loaded."]);
   if (!own && !replaces && !r.furniture?.length && !r.unfit.length && r.plan.wallList.length && r.plan.room.length) {
     try {
-      const { propose } = await import("./furnish-suggestions.js");
+      const { propose } = await import("./furnish-suggestions.js"), { typesHere } = await import("./land-sizes.js");
       const types = kinds?.types || (kind === "scan" && await import("./kit.js").then(K => K.types()));
       if (types) {
-        const proposal = propose(r.plan, types);
+        const proposal = propose(r.plan, typesHere(home, types));
         if (proposal.rows.length) r.proposal = proposal;
       }
     } catch (error) { console.warn("Windowlit: room suggestions", error); }

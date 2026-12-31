@@ -1,6 +1,7 @@
 /* A measure in a room is not what is drawn. There are three answers: move the wall on one side, move the one on the other side, or keep the difference with a note.
    Every answer is counted before anything is changed, in the same form as in wall-many.js: { ok: true, walls, rooms, openings, … } is a whole new drawing, { ok: false, why, walls, rooms, openings } says what is in the way.
    The walls are found with wall-slide.js and moved by move() in wall-many.js, so a wall whose length is locked, a door without room and a room that gets too small are refused here too. What it is given is left alone. */
+import { pointAt } from "./wall-arc.js";
 import { corners, insideArea, insideSize, wallOn } from "./room-inside.js";
 import { checkRoom, drawnLength, same } from "./measure-check.js";
 import { standing, withAccepted } from "./measure-source.js";
@@ -14,7 +15,7 @@ function sideOf(C, what) {
   const [i, j] = what; return (i + 1) % N === j ? i : (j + 1) % N === i ? j : -1;
 }
 /** Where an opening is in the drawing. */
-const spot = (o, walls) => { const w = walls.get(o.wall), L = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1; return [0, 1].map((k) => w.a[k] + (w.b[k] - w.a[k]) * o.pos / L); };
+const spot = (o, walls) => pointAt(walls.get(o.wall), o.pos).p;
 const byId = (l) => new Map(l.map((x) => [x.id, x]));
 
 /** What else is another one in the drawing after than before. id: the room that was measured.

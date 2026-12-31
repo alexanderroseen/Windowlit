@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "ruum|tuba|köök|korv|nõude*|nõud*|pulber",
+"washer": "pesumasin(?:a|as|al|ad)?"
+},
+"signs": {
+"none": "vaik*|telefon*|mobiil*|kooli*|täis|kaas|avatud|spämm|spam|ves(?:i|sü*)|vee*|reovee*|uuend*|vastamata",
+"ring": "ukse ?kell(?:a|uke)?",
+"waste": "(?:prügi|jäätme)(?:te)? ?(?:ära)?v(?:edu|eo)|jäätmete kogumi(?:ne|se)"
+}
+}

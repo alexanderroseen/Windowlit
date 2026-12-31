@@ -7,6 +7,7 @@ import { bodyOf, buildHouse, isApartment, normPlan, planMode, planParts } from "
 import { buildAllRoof } from "./planbuild-roof.js";
 import { outerWalls } from "./planbuild-materials.js";
 import { buildEdges } from "./edge-build.js";
+import { roundView } from "./round-build.js";
 import { EDGE, EDGE_MAX, JOINTS, KERB, KERB_MAX, STONE, hasEdges } from "./edge-fields.js";
 
 const COLOUR = /^#[0-9a-f]{6}$/i, JOINT_COLOUR = "#8b8a85", KERB_COLOUR = "#c8c5bc", r3 = (v) => Math.round(v * 1000) / 1000, cm = (v) => number(v * 100, 1);
@@ -65,7 +66,7 @@ export function kerbChange(what, v) {
 
 /** The edges and the joints of the drawing as triangles in metres, each with its colour. roof: also what goes away with the roof. */
 export function edgePieces(plan, roof) {
-  const own = normPlan(plan); if (!hasEdges(own) || isApartment(own)) return [];
+  const own = roundView(normPlan(plan)); if (!hasEdges(own) || isApartment(own)) return [];
   const d = buildHouse(own), { dx, dz } = planMode(own); if (planParts(own).roof) buildAllRoof(d, own); buildEdges(d, own);
   const storeyOf = Object.fromEntries(own.wallList.map((w) => ["yta_fog_" + w.id, w.storey]));
   return d.object.filter((o) => /^yta_fog_/.test(o.n) || (roof && /^tak_fasad_/.test(o.n))).flatMap((o) => o.d.map((q) => ({ n: o.n, storey: storeyOf[o.n] ?? null, colour: d.material[q.m].c, i: q.i, p: q.p.map((v, k) => v / 100 - (k % 3 === 0 ? dx : k % 3 === 2 ? dz : 0)) })));

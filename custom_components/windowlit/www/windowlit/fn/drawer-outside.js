@@ -3,6 +3,7 @@
 import { dimensionsOf, outsideSides } from "./dimensions.js";
 import { bodyOf } from "./planbuild.js";
 import { say } from "./lang.js";
+import { arcOf, flat } from "./wall-arc.js";
 
 const OFF = 24, TICK = 6, EDGE = 2, HALF = 8;   // pixels: from the wall to the line, past the sensor of a door; half a tick; from the edge of the drawing; half the height of the number
 const SAME = 0.004, BESIDE = 0.05;              // metres: two measures that read the same; a wall this near the side of a room stands on it
@@ -12,7 +13,7 @@ const boxOf = (P) => { const x = P.map((p) => p[0]), z = P.map((p) => p[1]); ret
 /** One floor of the drawing as dimensions.js reads a house: the rooms, and every wall as a flat box one metre up. */
 export function houseOf(plan, storey) {
   const several = plan.bodyList.length > 1, object = [];
-  for (const w of plan.wallList) {
+  for (const w of plan.wallList.flatMap(flat)) {
     const L = length(w); if ((w.storey || 0) !== storey || L < 0.01) continue;
     const n = [-(w.b[1] - w.a[1]) / L * w.t / 2, (w.b[0] - w.a[0]) / L * w.t / 2], at = (p, s) => [(p[0] + n[0] * s) * 100, 100, (p[1] + n[1] * s) * 100];
     object.push({ n: "wall", d: [{ p: [at(w.a, 1), at(w.b, 1), at(w.b, -1), at(w.a, -1)].flat(), i: [0, 1, 2, 0, 2, 3] }] });
@@ -29,6 +30,7 @@ export function outsideOf(plan, storey) {
 }
 /** The line that says how long this wall is on the outside: the wall goes along a whole side of its building, on the edge of it. */
 export function spanOf(plan, w, lines) {
+  if (arcOf(w)) return null;   // it is longer than the side it stands on
   const L = length(w), u = [(w.b[0] - w.a[0]) / (L || 1), (w.b[1] - w.a[1]) / (L || 1)], own = bodyOf(plan, w).id;
   return lines.find((l) => {
     if (l.body !== own || Math.abs(u[0] * l.n[0] + u[1] * l.n[1]) > 0.02 || L > l.m + 0.01 || l.m - L > 2 * w.t + 0.1) return false;
@@ -40,7 +42,7 @@ export function spanOf(plan, w, lines) {
 export function twins(rooms, walls) {
   const out = new Set();
   for (const r of rooms) {
-    const by = walls.filter((w) => r.p.some((a, i) => {
+    const by = walls.filter((w) => !arcOf(w) && r.p.some((a, i) => {
       const b = r.p[(i + 1) % r.p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return false; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
       if ([w.a, w.b].some((q) => Math.abs((q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0]) > BESIDE)) return false;
       const [s, t] = [w.a, w.b].map((q) => (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1]).sort((p, q) => p - q); return Math.min(t, L) - Math.max(s, 0) > L / 2;

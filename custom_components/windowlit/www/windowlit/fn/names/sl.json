@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "pralnic*|košar*|posod*|pomival*|prašek|deterg*|okn*",
+"washer": "pralni stroj|pralnega stroja|pralnem stroju"
+},
+"signs": {
+"none": "tih*|telefon*|mobil*|šolsk*|cerkv*|poln(?:a|o|i)?|pokrov*|odprt*|spam|vod(?:a|e)|odpadn*|kanaliz*|posodob*|zgrešen*",
+"ring": "(?:hišni |vhodni )?zvonec(?: na vratih| pri vratih)?|obiskovalec",
+"waste": "(?:odvoz|zbiranje|pobiranje) (?:komunalnih )?(?:smeti|odpadkov)"
+}
+}

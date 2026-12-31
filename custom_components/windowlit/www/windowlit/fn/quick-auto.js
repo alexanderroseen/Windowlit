@@ -115,7 +115,7 @@ export async function runJob(k, o = {}) {
     stopped(o.signal);
     await tidy(k, M, now, R.SETS);
     sign = o.sign || await signature(k);
-    const list = await R.renderAll(k, { signal: o.signal, step: drawn, wait: o.wait }); await keeping;
+    const list = await R.renderAll(k, { signal: o.signal, step: drawn, wait: o.wait, close: o.close ?? (await import("./quick-close.js")).may() }); await keeping;
     const gone = await saveAll(k, M, list, { me, now, signal: o.signal, step });
     await change(k, (j) => { j.pending = []; j.done = { sign, t: now() }; j.failed = null; j.runs = [...j.runs.filter((x) => now() - x < DAY_MS), now()]; if (gone.length) j.trash.push({ t: now(), files: gone }); });
     return "done";

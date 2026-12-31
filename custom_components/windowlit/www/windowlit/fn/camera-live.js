@@ -88,7 +88,7 @@ export class CctvLive {
     const dead = !s || DEAD.includes(s.state);
     el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s, new Date(), h)) : "Starting live view …"}</p></div>` +
       (time ? `<p>The image is live, not from the selected time in Time travel.</p>` : "") + ptz +
-      `<p><button type="button" class="sg-lank" data-ptz="ha">Open in Home Assistant</button></p></div>`;
+      `<p>${this.maySave(h, c, s) ? `<button type="button" class="sg-lank" data-ptz="save">Save what just happened</button> ` : ""}<button type="button" class="sg-lank" data-ptz="ha">Open in Home Assistant</button></p></div>`;
     const arrow = ".sgkam-pilar button:not([data-ptz=home])";
     el.onclick = (e) => { const b = e.target.closest("button[data-ptz]"); if (b && el.contains(b) && !(e.detail && b.matches(arrow))) this.click(b); };
     el.onpointerdown = (e) => {
@@ -160,10 +160,26 @@ export class CctvLive {
     return n < all.length ? tr(h, "The direction is known for {n} of {m} positions. Choose each one once and wait until the camera is still.", { n, m: all.length }) : "";
   }
 
+  /** Only when Home Assistant can: its action is there, and the camera gives a video stream (2 in its features). */
+  maySave(h, c, s) {
+    const k = this.k; return !!(h?.services?.camera?.record && s && !DEAD.includes(s.state) && Number(s.attributes?.supported_features) & 2 && !h.demo && !(h.can && h.can.control === false) && k._timeT == null && !k._fn?.only?.() && canSe(k, c));
+  }
+  /** The answer comes after half a minute: in the sheet when it is still open, else over the house. */
+  async saveNow(c, b) {
+    const k = this.k; if (this.saving === c.image) return; this.saving = c.image; b.setAttribute("aria-busy", "true");
+    const here = () => this.open && this.id === c.id;
+    try {
+      const m = await import("./camera-save.js"), r = await m.save(k, c, (text) => { if (here()) k._sheet.status(text); });
+      if (r) { if (here()) k._sheet.status(r.text); else k._control?.receipt(r.text, { error: !r.ok }); }
+      else if (here()) k._sheet.status("");
+    } catch (e) { console.error("sg-hus-3d: camera-save.js", e); if (here()) k._sheet.status("Nothing was saved. Try again."); }
+    finally { this.saving = null; b.removeAttribute("aria-busy"); }
+  }
   async click(b) {
     if (!canSe(this.k, camera(this.k, this.id))) return;
     const r = b.dataset.ptz, k = this.k, c = camera(k, this.id); if (!c) return;
     if (r === "ha") return k._moreInfo(c.image);
+    if (r === "save") return this.saveNow(c, b);
     const h = k._hassLive || k._hass, p = ptzFor(c, h); if (!p || this.busy.has(r)) return;
     this.busy.add(r); b.setAttribute("aria-busy", "true");
     let text = "";

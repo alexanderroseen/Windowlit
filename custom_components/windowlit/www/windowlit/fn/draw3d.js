@@ -16,9 +16,15 @@ import { bodyIn, ceilingOf, floorOf } from "./storey-heights.js";
 import { through, wantsUp } from "./tall-windows.js";
 import { joined, solid, trimPieces } from "./opening-styles.js";
 import { touchOnly } from "./text.js";
+import { roundView } from "./round-build.js";
+import { floorWithHoles, heightAt, inWall, leaningLid, topsOf, underLine } from "./draw3d-tops.js";
 
 const EYE = 1.6, HJ = touchOnly() ? "Tap a wall, a window or a room to select it. Drag to rotate, pinch to zoom. Select a room and then See from inside to stand in it. 3D is not saved – \"Save the drawing\" does that." : "Tap a wall, a window or a room to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom. Select a room and then See from inside to stand in it. 3D is not saved – \"Save the drawing\" does that.";
+const PLOT_HJ = touchOnly() ? "Tap a deck, a hedge or a tree to select it. Drag to rotate, pinch to zoom." : "Tap a deck, a hedge or a tree to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom.";
 const BG = 0x0f0d0b, CHOICE = 0xefe4d0, MIN_EL = 0.12, MAX_EL = 1.45;
+
+/** The triangles of a shape with corners shared between them, as a surface where each triangle has its own light. */
+const shapeOf = ({ p, i }) => { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(i); const flat = geo.toNonIndexed(); geo.dispose(); flat.computeVertexNormals(); return flat; };
 
 export function bodyRoofs(lib, plan) {
   const d = { object: [], groups: { roof: [] }, snow: {}, material: {} }, { dx, dz } = planMode(plan);
@@ -78,15 +84,16 @@ export const r3Methods = {
   r3Aside() { if (this.r3Alone()) this.r3Assign(false, false); },
   /** Another tool or another thing to tap has been chosen since 3D came: back to the drawing. */
   r3Follow() {
-    const now = JSON.stringify([this.tools === "choose" ? "" : this.tools, this.ulMode || "", !!this.facadePick, this.floorPart || "", !!this.many]), was = this.r3Needs; this.r3Needs = now;
+    const now = JSON.stringify([/^t?choose$/.test(this.tools) ? "" : this.tools, this.ulMode || "", !!this.facadePick, this.floorPart || "", !!this.many]), was = this.r3Needs; this.r3Needs = now;
     if (was !== undefined && was !== now && now !== '["","",false,"",false]') this.r3Aside();
   },
   /** f: how much nearer, 0: the whole house. Says whether it was 3D that was meant. */
   r3Zoom(f) { if (!this.r3Alone()) return false; this.r3?.zoom?.(f); return true; },
-  r3Option() { let t = {}; try { t = JSON.parse(localStorage.getItem(R3_OPTION) || "{}") || {}; } catch (e) {} return { roof: !!(t.roof ?? t.tak), plot: !!(t.plot ?? t.tomt) }; },
+  r3Kept() { try { return JSON.parse(localStorage.getItem(R3_OPTION) || "{}") || {}; } catch (e) { return {}; } },
+  r3Option() { const t = this.r3Kept(); return { roof: this.krMode === "roof" ? !this.r3NoRoof : !!(t.roof ?? t.tak), plot: this.krMode === "plot" ? !this.r3NoPlot : !!(t.plot ?? t.tomt) }; },   // in the steps Roof and The plot what is drawn there is shown until it is turned off
   r3Toggle2(what) {
-    const t = this.r3Option(); t[what] = !t[what];
-    try { localStorage.setItem(R3_OPTION, JSON.stringify(t)); } catch (e) {}
+    const t = this.r3Option(); t[what] = !t[what]; if (what === "plot") this.r3NoPlot = !t.plot; else this.r3NoRoof = !t.roof;
+    try { localStorage.setItem(R3_OPTION, JSON.stringify({ ...this.r3Kept(), [what]: t[what] })); } catch (e) {}
     const b = this.dlg && this.dlg.querySelector(`[data-r3="${what}"]`); if (b) b.setAttribute("aria-pressed", String(t[what]));
     this.r3Upd(true); if (this.r3) { cancelAnimationFrame(this.r3.raf); this.r3Build(); this.r3Draw(); }
     const noneRoof = what === "roof" && t.roof && this.plan.roof === "none";
@@ -149,43 +156,53 @@ export const r3Methods = {
   r3Upd(force) {
     const r = this.r3; if (!r || !this.r3on) return;
     if (!r.cv.isConnected) { this.r3Close(); return; }
-    const pl = this.plan, keyNew = JSON.stringify([pl.wallList, pl.openings, pl.room, pl.ceilHeight, pl.roof, pl.roofPitch, pl.ridge, pl.building, pl.bodyList, pl.trim, this.r3Option(), this.storey, this.selected]);
+    const pl = this.plan, keyNew = JSON.stringify([pl.wallList, pl.openings, pl.room, pl.ceilHeight, pl.roof, pl.roofPitch, pl.ridge, pl.building, pl.bodyList, pl.trim, pl.proposal, this.r3Option(), this.storey, this.selected, this.krMode, ...(this.r3Option().plot ? [pl.plot, pl.mark, pl.deck, pl.lines, pl.tree, pl.height, pl.beds, pl.yard, pl.groundLevel, this.r3Picked()] : [])]);
     if (!force && keyNew === r.keyName) return;
     r.keyName = keyNew;
-    cancelAnimationFrame(r.raf); r.raf = requestAnimationFrame(() => { this.r3Build(); this.r3Draw(); });
+    const build = () => { const t = performance.now(); this.r3Build(); this.r3Draw(); r.cost = performance.now() - t; };
+    cancelAnimationFrame(r.raf); clearTimeout(r.wait);
+    if (r.cost > 12) r.wait = setTimeout(() => { if (this.r3 === r) build(); }, 120); else r.raf = requestAnimationFrame(build);   // a sloping plot takes time: it waits until the drag is still, so the drawing never does
   },
   r3Build() {
     const r = this.r3; if (!r) return;
     this.r3Empty();
-    const pl = this.plan, storey = this.storey || 0, v = this.selected || {}, g = r.group, m = r.mat;
+    const pl = roundView(this.plan), storey = this.storey || 0, v = this.selected || {}, g = r.group, m = r.mat;
     const levels = new Map(), levelOf = (x) => { const s = x.storey || 0, key = (x.body || "") + "/" + s; if (!levels.has(key)) { const k = bodyIn(pl, x); levels.set(key, { Y: floorOf(k, s), H: ceilingOf(k, s) }); } return levels.get(key); };   // where the floor of a wall or a room lies, and its ceiling
     const wallList = pl.wallList.filter((w) => (w.storey || 0) <= storey), wid = new Set(wallList.map((w) => w.id));
     const opening = pl.openings.filter((o) => wid.has(o.wall)), room = pl.room.filter((x) => (x.storey || 0) <= storey);
-    const box = new THREE.Box3(), around = [], passing = through(pl);
+    const tops = topsOf(pl), box = new THREE.Box3(), around = [], passing = through(pl), seam = (w, i) => Math.abs(w.cut?.[i]?.[1] || 0) * w.t / 2;
     for (const w of wallList) {
       const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz); if (L < 0.01) continue;
       const rotation = -Math.atan2(dz, dx), ux = dx / L, uz = dz / L, { Y, H } = levelOf(w);
-      const selected = (v.type === "wall" && v.id === w.id), bottomSide = (w.storey || 0) < storey, glass = !!w.glass && w.side !== "neighbour" && !bottomSide;
+      const selected = (v.type === "wall" && v.id === (w.of || w.id)), bottomSide = (w.storey || 0) < storey, glass = !!w.glass && w.side !== "neighbour" && !bottomSide;
       const mv = selected ? m.choice : bottomSide ? m.under : glass ? m.glass : w.side === "neighbour" ? m.neighbour : m.wall;
-      const wv = bottomSide ? null : { type: "wall", id: w.id };
+      const wv = bottomSide ? null : { type: "wall", id: w.of || w.id };
       const bit = (s0, s1, y0, y1, mt = mv, tj = glass ? 0.03 : w.t, tv = wv) => {
-        if (s1 - s0 < 0.005 || y1 - y0 < 0.005) return;
+        if (s1 - s0 < 0.005 || y1 - y0 < 0.005) return; if (w.of) { if (s0 < 1e-6 && w.from) s0 -= seam(w, 0); if (s1 > L - 1e-6 && !w.last) s1 += seam(w, 1); }   // a round wall is closed on its outside too
         const s = (s0 + s1) / 2, me = drawer(new THREE.BoxGeometry(s1 - s0, y1 - y0, tj), mt, w.a[0] + ux * s, Y + (y0 + y1) / 2, w.a[1] + uz * s, rotation);
         me.userData.v = tv; g.add(me); box.expandByObject(me);
+      };
+      const line = tops.line(w), topAt = (a, b) => (line ? Math.min(heightAt(line, a), heightAt(line, b)) : H);
+      const upTo = (s0, s1, y0) => {   // from y0 up to the top of the wall, which can lean
+        if (!line) return bit(s0, s1, y0, H); if (s1 - s0 < 0.005) return;
+        for (const [a, b, foot, p, q] of underLine(line, s0, s1, y0)) {
+          const geo = new THREE.BoxGeometry(b - a, 1, glass ? 0.03 : w.t), at = geo.attributes.position; for (let i = 0; i < at.count; i++) at.setY(i, at.getY(i) < 0 ? foot : at.getX(i) < 0 ? p : q); geo.computeVertexNormals();
+          const s = (a + b) / 2, me = drawer(geo, mv, w.a[0] + ux * s, Y, w.a[1] + uz * s, rotation); me.userData.v = wv; g.add(me); box.expandByObject(me);
+        }
       };
       const hole = opening.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos), below = passing.get(w.id) || [];
       let s = 0;
       for (const o of below.length ? [...hole, ...below.map((x) => ({ pos: (x.s0 + x.s1) / 2, x }))].sort((a, b) => a.pos - b.pos) : hole) {
-        if (o.x) { const { s0, s1, y1 } = o.x; if (y1 > 0) { bit(s, s0, 0, H); bit(s0, s1, y1, H); s = Math.max(s, s1); } continue; }
-        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = o.passage === "ceiling" ? H : Math.min(H, o.sill + o.height), high = wantsUp(pl, o, w) ? o.sill + o.height : y1;
-        bit(s, s0, 0, H);
+        if (o.x) { const { s0, s1, y1 } = o.x; if (y1 > 0) { upTo(s, s0, 0); upTo(s0, s1, y1); s = Math.max(s, s1); } continue; }
+        const s0 = Math.max(0, o.pos - o.width / 2), s1 = Math.min(L, o.pos + o.width / 2), y0 = o.sill, y1 = o.passage === "ceiling" ? topAt(s0, s1) : Math.min(line ? topAt(s0, s1) : H, o.sill + o.height), high = wantsUp(pl, o, w) ? o.sill + o.height : y1;
+        upTo(s, s0, 0);
         const ov = v.type === "opening" && v.id === o.id;
-        bit(s0, s1, 0, y0); bit(s0, s1, y1, H);
+        bit(s0, s1, 0, Math.min(y0, topAt(s0, s1))); if (o.passage !== "ceiling") upTo(s0, s1, y1);
         if (ov) for (const [x0, x1, from, to, dark] of choiceFrame(s0, s1, y0, high)) bit(x0, x1, from, to, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
         if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, high, m.glass, 0.03, { type: "opening", id: o.id });
         s = Math.max(s, s1);
       }
-      bit(s, L, 0, H);
+      upTo(s, L, 0);
       if (!bottomSide && (pl.trim || hole.some((o) => o.trim))) for (const o of hole) for (const x of trimPieces(pl, w, o, hole, wantsUp(pl, o, w) ? o.sill + o.height + 0.3 : H)) around.push({ m: x.m, c: x.c, ...solid(x, w.a, [ux, uz], Y) });
     }
     // casings and sills: one mesh of each colour, and a tap goes on to the wall or the window behind it
@@ -199,29 +216,30 @@ export const r3Methods = {
     if (this._mat) for (const x of parts) if ((x.storey || 0) === storey) lay(x, { wallList: wallList.filter(along(x)) }, (rt) => this._mat.doors.preview(rt, THREE, g, 0));
     for (const x of room) {
       if (!x.p || x.p.length < 3) continue;
-      const sh = new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))), geo = new THREE.ShapeGeometry(sh);
-      geo.rotateX(-Math.PI / 2);
+      const cut = floorWithHoles(x), geo = cut ? shapeOf(cut) : new THREE.ShapeGeometry(new THREE.Shape(x.p.map(([px, pz]) => new THREE.Vector2(px, -pz))));
+      if (!cut) geo.rotateX(-Math.PI / 2);
       const mt = v.type === "room" && v.id === x.id && !(r.indoor && r.indoor.id === x.id) ? m.choice : x.type === "balcony" ? m.balcony : m.floor;
       const me = new THREE.Mesh(geo, mt); me.position.y = levelOf(x).Y + 0.01; me.userData.v = (x.storey || 0) === storey ? { type: "room", id: x.id } : null; g.add(me); box.expandByObject(me);
     }
     if (this._mat) for (const x of parts) lay(x, {}, (rt) => this._mat.surf.preview(rt, THREE, g, room.filter(along(x)), wallList.filter(along(x)), 0));
+    if (this.proposal) this._prop.things.preview(this, THREE, g, m);
     const lgh = !!(pl.building && pl.building.type === "apartment"), tv = this.r3Option(), kn = r.cv.closest(".r3vy").querySelector(".r3knapp");
     if (kn) for (const b of kn.querySelectorAll("[data-r3=roof],[data-r3=plot]")) { b.hidden = lgh; b.setAttribute("aria-pressed", String(!!tv[b.dataset.r3])); }
     const withRoof = !lgh && tv.roof && !box.isEmpty() && this.r3Roof(wallList, room, storey, box);
-    const withPlot = !lgh && tv.plot && !box.isEmpty() && this.r3Plot(box);
+    const withPlot = !lgh && tv.plot && !box.isEmpty() && this.r3Plot(box), frame = withPlot?.isBox3 && this.krMode === "plot" ? withPlot.union(box) : box;   // the whole plot is seen while it is drawn, otherwise the house
     if (this._mat && !lgh && !box.isEmpty()) this._mat.edges.preview(this, THREE, g, withPlot ? null : box, withRoof && storey >= Math.max(...pl.wallList.map((w) => w.storey || 0)));
     const empty = box.isEmpty(), emptyEl = r.cv.parentElement.querySelector(".r3tom");
     if (emptyEl) emptyEl.hidden = !empty;
     if (!empty) {
-      const c = box.getCenter(new THREE.Vector3()), st = box.getSize(new THREE.Vector3());
-      const fresh = Math.max(4, Math.hypot(st.x, st.z) * 1.15 + st.y);
-      if (r.auto || Math.abs(fresh - r.frame) > r.frame * 0.4) { r.middle.copy(c); r.dist = fresh; r.frame = fresh; r.auto = false; }
+      const c = frame.getCenter(new THREE.Vector3()), st = frame.getSize(new THREE.Vector3());
+      const fresh = Math.max(4, (Math.hypot(st.x, st.z) * 1.15 + st.y) * Math.min(1.8, Math.max(1.1, 1.1 * r.cv.clientHeight / (r.cv.clientWidth || 1))));   // the corners must not be cut off where the picture is narrow
+      if (r.auto || r.roofed !== !!withRoof || Math.abs(fresh - r.frame) > r.frame * 0.4) { r.middle.copy(c); r.dist = fresh; r.frame = fresh; r.auto = false; r.roofed = !!withRoof; }
       else r.middle.copy(c);
     }
     const pStorey = new Set(wallList.filter((w) => (w.storey || 0) === storey).map((w) => w.id)), n = (t) => opening.filter((o) => o.type === t && pStorey.has(o.wall)).length;
     const turnedOn = (a) => a.filter((q) => (q.storey || 0) === storey).length;
     r.cv.setAttribute("aria-label", empty ? "3D preview: nothing drawn yet"
-      : [say("3D preview of {a}. Walls: {b}, rooms: {c}, doors: {d}, windows: {e}.", { a: this.storeyName ? this.storeyName(storey) : say("the floor"), b: turnedOn(wallList), c: turnedOn(room), d: n("door"), e: n("windowPane") }), storey ? say("The floors below are shown too.") : "", withRoof ? say("The roof is shown.") : "", withPlot ? say("The plot is shown.") : ""].filter(Boolean).join(" "));
+      : [say("3D preview of {a}. Walls: {b}, rooms: {c}, doors: {d}, windows: {e}.", { a: this.storeyName ? this.storeyName(storey) : say("the floor"), b: turnedOn(wallList.filter((w) => !w.of || w.last)), c: turnedOn(room), d: n("door"), e: n("windowPane") }), storey ? say("The floors below are shown too.") : "", withRoof ? say("The roof is shown.") : "", withPlot ? say("The plot is shown.") : ""].filter(Boolean).join(" "));
     if (r.indoor) {
       const x = room.find((q) => q.id === r.indoor.id && (q.storey || 0) === storey && q.p && q.p.length > 2);
       if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, levelOf(x).Y + Math.min(EYE, levelOf(x).H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || say("the room"); }
@@ -232,7 +250,7 @@ export const r3Methods = {
   r3Button() {
     const r = this.r3, view = r.cv.closest(".r3vy"), b = view.querySelector('[data-r3="indoor"]'), hj = view.querySelector("#r3hj"), i = r.indoor;
     if (b) b.textContent = i ? "Back to the overview" : "See from inside";
-    if (hj) hj.textContent = i ? say(touchOnly() ? "You are in {a} at eye level. Drag to look around, pinch to zoom." : "You are in {a} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.", { a: i.nameLabel }) : HJ;
+    if (hj) hj.textContent = i ? say(touchOnly() ? "You are in {a} at eye level. Drag to look around, pinch to zoom." : "You are in {a} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.", { a: i.nameLabel }) : this.krMode === "plot" && this.r3Option().plot ? say(PLOT_HJ) : HJ;
     if (i) r.cv.setAttribute("aria-label", say("3D from inside {a} at eye level", { a: i.nameLabel }));
   },
   r3Inside() {
@@ -244,22 +262,29 @@ export const r3Methods = {
     cancelAnimationFrame(r.raf); this.r3Build(); this.r3Draw();
     this.notify(say(touchOnly() ? "You are in {a}. Drag to look around." : "You are in {a}. Drag or use the arrow keys to look around. Esc takes you back to the overview.", { a: r.indoor.nameLabel }));
   },
+  /** What is chosen on the plot, when that is what is being drawn. */
+  r3Picked() { const v = this.krMode === "plot" && this.tools === "tchoose" && this.plotPick; return v ? { kind: v.kind, id: v.id } : null; },
+  /** The drawn plot, as it will be in the finished house (draw3d-plot.js). Until that file is here, level ground round the house. */
   r3Plot(box) {
+    const again = () => { if (this.r3 && this.r3on) { this.r3Build(); this.r3Draw(); } };
+    if (this.plotLib) try { this.plotLib.yardReady(this.plan, again); return this.plotLib.putPlot(this.r3, this.plan, this.r3Picked()); } catch (e) { console.error("The plot is not shown in 3D: " + (e && e.message)); }
+    else this.plotLoad ||= import("./draw3d-plot.js").then((t) => { this.plotLib = t; again(); }, () => { this.plotLoad = null; });
     const st = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), K = 8;
     const me = drawer(new THREE.BoxGeometry(st.x + 2 * K, 0.1, st.z + 2 * K), this.r3.mat.mark, c.x, box.min.y - 0.06, c.z, 0);
     me.userData.v = null; this.r3.group.add(me); return true;
   },
   r3Roof(wallList, room, storey, box) {
 
-    const pl = this.plan, g = this.r3.group, m = this.r3.mat, type = pl.roof, alla = pl.wallList;
-    const own = alla.length ? normPlan(pl) : null, byBody = !!own && planParts(own).roof;
+    const pl = this.plan, g = this.r3.group, m = this.r3.mat, type = pl.roof, own = pl.wallList.length ? roundView(normPlan(pl)) : null, alla = own?.round ? own.wallList : pl.wallList;
+    const byBody = !!own && planParts(own).roof;
     if (!alla.length || (type === "none" && !byBody)) return false;
     const peakV = Math.max(...alla.map((w) => w.storey || 0));
-    let n = 0;
+    let n = 0; const level0 = (x) => x.storey || 0, tops = topsOf(own), upWalls = own.wallList.filter((w) => tops.up(w));   // a gable that is drawn as a wall, with its windows, is not drawn once more
     const add = (geo, mt) => { const me = new THREE.Mesh(geo, mt); me.userData.v = null; g.add(me); box.expandByObject(me); n++; };
     for (const x of room) {
       if (!x.p || x.p.length < 3 || x.type === "balcony") continue;
       const mine = own.room.find((q) => q.id === x.id), k = bodyOf(own, x); if (!mine) continue;
+      const lid = level0(x) <= storey && leaningLid(own, mine, 0.2); if (lid && (byBody ? bodyOf(own, x).roof.form : type) === "flat") { const geo = shapeOf(lid); geo.translate(0, floorOf(k, level0(x)), 0); add(geo, m.roof); continue; }
       const form = byBody ? bodyOf(own, x).roof.form : type, up = byBody && form === "flat" && bodyOf(own, x).roof.up || 0.2;
       for (const { storey: xv, rings } of openAbove(own, mine)) {
         if (xv > storey || !(form === "flat" || xv < peakV)) continue;
@@ -270,11 +295,8 @@ export const r3Methods = {
       }
     }
     if (byBody && peakV <= storey) {
-      if (!this.roofLib) import("./planbuild-roof.js").then((t) => { this.roofLib = t; if (this.r3) this.r3Build(true); });
-      else for (const s of bodyRoofs(this.roofLib, own)) {
-        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); geo.setIndex(s.i);
-        const flat = geo.toNonIndexed(); geo.dispose(); flat.computeVertexNormals(); add(flat, s.gable ? m.gable : m.roof);
-      }
+      if (!this.roofLib) import("./planbuild-roof.js").then((t) => { this.roofLib = t; if (this.r3) { this.r3Build(true); this.r3Draw(); } });
+      else for (const s of bodyRoofs(this.roofLib, own)) if (!(s.gable && inWall(s.p, upWalls))) add(shapeOf(s), s.gable ? m.gable : m.roof);
     }
     if (!byBody && type === "gableRoof" && peakV <= storey) {
       const VW = alla.filter((w) => (w.storey || 0) === peakV), TH = floorOf(own.bodyList[0], peakV) + ceilingOf(own.bodyList[0], peakV), hv = Math.max(...VW.map((w) => w.t)) / 2, P = VW.flatMap((w) => [w.a, w.b]);
@@ -288,7 +310,7 @@ export const r3Methods = {
       }
       for (const [a, a2] of [[A0, A0 + 2 * hv], [A1, A1 - 2 * hv]]) {
         const tri = (x) => [C(x, TH, B0), C(x, TH, B1), C(x, yR - TJ, Bm)];
-        add(body([...tri(a), ...tri(a2)]), m.gable);
+        if (!inWall([...tri(a), ...tri(a2)].flat(), upWalls)) add(body([...tri(a), ...tri(a2)]), m.gable);
       }
     }
     return n > 0;
@@ -313,7 +335,11 @@ export const r3Methods = {
   r3Choose(px, py) {
     const r = this.r3, b = r.cv.getBoundingClientRect(), rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2(((px - b.left) / b.width) * 2 - 1, -((py - b.top) / b.height) * 2 + 1), r.cctv);
-    const h = rc.intersectObjects(r.group.children, false).find((x) => x.object.userData.v), t = h ? { ...h.object.userData.v } : null;
+    const seen = rc.intersectObjects(r.group.children, false);
+    if (this.krMode === "plot") {   // here the house is only looked at: a tap is for what is on the plot
+      const q = seen[0]?.object.userData.plot; this.tools = "tchoose"; this.plotPick = q ? { ...q } : null; this.updTools(); this.drawSide(); this.draw(); this._plot?.tellPicked(this); return;
+    }
+    const h = seen.find((x) => x.object.userData.v), t = h ? { ...h.object.userData.v } : null;
     this.selected = t; if (t) { this.tools = "choose"; this.updTools(); }
     this.drawSide(); this.draw(); this.modeKey(this.pickedText(t), true);
   },

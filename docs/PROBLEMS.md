@@ -43,12 +43,15 @@ The picture is made from your 3D model once, by an administrator: **Settings →
 
 ## A guess is wrong
 
-Windowlit chooses the weather, the lock, the car and other devices by itself. It understands names in eleven languages: a fridge that is open is not a door of the house, and "Bin A" is the bin that is emptied on that day. Rooms, lamps and machines are understood in nine more: Portuguese, Czech, Slovak, Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
+Windowlit chooses the weather, the lock, the car and other devices by itself. It understands names in eleven languages: a fridge that is open is not a door of the house, and "Bin A" is the bin that is emptied on that day. Rooms, lamps and machines are understood in nine more: Portuguese, Czech, Slovak, Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek. Washing machines, doorbells and the waste collection are understood in eleven more languages, such as Bulgarian, Croatian, Hebrew, Japanese and Chinese. A doorbell and the waste collection are known by their id, and outside Sweden also by the name you have given them. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
 
 ## I want to go back
 
 - **Before a large change:** save the drawing with **Save as file**, and the home with **Design → File and export → Download the twin file (.json)**.
-- **After it:** load the file again in the same place. You see what will move before anything is changed.
+- **After it:** load the file again in the same place. You see what will move before anything is changed. What is not in the file stays in your home.
+- **What the twin file has:** the drawing, furniture, lamps, rooms, systems, the plant list and the home binder of the house you see, and which camera is shown when something happens. Whoever has the file can read all of it.
+- **What it leaves out** is said when you download it: pictures in the media folder, your own 3D models, what each screen has chosen, drafts and your other houses. Take a file from each house.
+- **A damaged file:** what cannot be read is skipped and named, and the rest is loaded. A file from a newer Windowlit changes nothing: update Windowlit first.
 - **One change:** **Design → File and export → Undo changes** lists the latest ones, from every screen.
 - Everything is also part of a normal Home Assistant backup.
 - **An earlier version of Windowlit:** install it and restart Home Assistant from its own menu. If you use **Save only what changed**, that restart writes the latest changes into your home, so the earlier version has them too. After a power cut, let Home Assistant start once before you change the version.

@@ -112,9 +112,9 @@ export const underlayMethods = {
     const vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey, true), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Underlay to trace</legend>
-        <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
+        <p class="rthj">${esc(this.krMode === "plot" ? say("Take a photo of a plot map or a sketch, or select an image. It is placed under the drawing, so you can draw the boundary and the deck on top. Then you set the scale with two points and a dimension you know.") : say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
         <div class="rtrad"><button type="button" class="rtk" data-rt="ulkort"${up}>Take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Choose an image</button></div>
-        <p class="rthj">The image is saved in HA's media folder when you save the drawing (without location data, at most 2000 px) and is included in Save as file.</p>`;
+        <p class="rthj">${esc(say(this.demo ? "The image is saved in this browser when you save the drawing (without location data, at most 2000 px) and is included in Save as file." : "The image is saved in HA's media folder when you save the drawing (without location data, at most 2000 px) and is included in Save as file."))}</p>`;
       return;
     }
     const c = this.ulC && this.ulC.get(u.media), op = Math.round(u.op * 100), sk = this.ulMode === "scale", fl = this.ulMode === "relocate";
@@ -126,7 +126,8 @@ export const underlayMethods = {
       <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk && !this.ulCheck}">Set scale with two points</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Move the image</button></div>
       ${sk ? `<p class="rthj">${two ? "Enter the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
       ${two ? `<div class="rtpar"><label for="rtulm">Distance A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
-        <button type="button" class="rtk" data-rt="ulsatt">${this.ulCheck ? "Compare" : "Use the scale"}</button>` : ""}
+        <button type="button" class="rtk sg-knapp primar" data-rt="ulsatt">${this.ulCheck ? "Compare" : "Use the scale"}</button>` : ""}
+      ${!sk && u.measures && this.krMode !== "plot" && !this.vfCurrent?.() && !this.vg().length ? `<div class="rtrad"><button type="button" class="rtk sg-knapp primar" data-rt="vfhitta"${this.vfUp ? ' disabled aria-busy="true"' : ""}>Suggest walls from the image</button></div>` : ""}
       ${pictureHtml(u, sk && !!this.ulCheck, this.inFeet?.())}
       ${this.krMode === "plot" ? "" : `<label for="rtult">Thickness of the walls in the picture (cm)<input id="rtult" data-ul="thick" inputmode="decimal" value="${esc(number((this.laterT || 0.15) * 100, 0))}" autocomplete="off"></label>
       <p class="rthj">Give it before you draw: then a wall drawn along the middle of the one in the picture gives the room its right size.</p>`}
@@ -169,9 +170,9 @@ export const underlayMethods = {
     }
     const mpp = Math.min(1, Math.max(1e-4, L / px)), A = this.ulToV(u, a), f = mpp / u.mpp;
     this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp; u.measures = firstScale(a, b, L, near); this.unscaledPictures?.delete(u.media);
-    this.ulMode = null; this.ulP = null;
-    this.after(say("The scale is set: {a} m between A and B. The image is {b} × {c} m. Draw the walls on top.", { a: m2(L), b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) }));
-    if (this.cv) this.cv.focus({ preventScroll: true });
+    this.ulMode = null; this.ulP = null; this.adapt?.();
+    this.after(say(this.krMode === "plot" || this.vg().length ? "The scale is set: {a} m between A and B. The image is {b} × {c} m. Draw the walls on top." : "The scale is set: {a} m between A and B. The image is {b} × {c} m. Choose Suggest walls from the image, or draw the walls on top.", { a: m2(L), b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) }));
+    const next = this.dlg.querySelector('.rtul [data-rt="vfhitta"]') || this.cv; if (next) next.focus({ preventScroll: next === this.cv });
   },
   ulRelocate(dx, dz) { const u = this.ul(); if (!u) return; u.x = r2(u.x + dx); u.z = r2(u.z + dz); this.draw(); },
   ulInput(e) {
@@ -256,14 +257,15 @@ export const underlayMethods = {
     (this.ulC ||= new Map()).set(media, { img, ok: img.naturalWidth > 0, blob });
   },
 
-  ulTidy(candidates, keep) {
-    const usr = new Set((keep || []).map((u) => u.media));
-    for (const m of new Set(candidates)) if (m && !usr.has(m)) { takeAwayMedia(this.k, m); if (this.ulC) this.ulC.delete(m); }
+  ulTidy(candidates, keep, drafts = []) {
+    const usr = new Set((keep || []).map((u) => u.media)), held = drafts.map((d) => d.plan).join();   // a drawing that is not saved yet still has its picture
+    for (const m of new Set(candidates)) if (m && !usr.has(m) && !held.includes(m)) { this.ulAway(m).catch(() => {}); if (this.ulC) this.ulC.delete(m); }
   },
-  ulAfterSave(before, fresh) { this.ulTidy([...(before || []).map((u) => u.media), ...(this.ulNewer || [])], fresh); this.ulNewer = new Set(); },
+  async ulAway(m) { if (this.demo || !(await (await import("./multi-house.js")).pictureIsUsed(this.k, m))) await takeAwayMedia(this.k, m); },   // a restore point or another house can have it
+  ulAfterSave(before, fresh) { this.ulTidy([...(before || []).map((u) => u.media), ...(this.ulNewer || [])], fresh, this.drafts?.beside()); this.ulNewer = new Set(); },
   ulAtClose() {
     let sp = []; try { sp = JSON.parse(this.saved || "{}").underlay || []; } catch (e) {}
-    this.ulTidy([...(this.ulNewer || [])], sp); this.ulNewer = new Set(); this.ulCancel();
+    this.ulTidy([...(this.ulNewer || [])], sp, this.drafts?.all()); this.ulNewer = new Set(); this.ulCancel();
   },
 
   async ulExport() {

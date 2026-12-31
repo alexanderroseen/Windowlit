@@ -18,7 +18,7 @@ globalThis.document = { createElement: (n) => (n === 'canvas' ? new Canvas() : {
 globalThis.DOMException ??= Error; globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 0); globalThis.cancelAnimationFrame = clearTimeout;
 
 /** cars: [{ name, meshes }] in the scene. sets: 'house', 'plan' or 'plot', also 'house portrait'. Gives { house: { files, room, shown } }: what render() gives, and which cars were seen in each picture that was taken. */
-export async function pictures(W, THREE, k, cars, sets = ['house']) {
+export async function pictures(W, THREE, k, cars, sets = ['house'], more = {}) {
   const { render } = await import(W + 'fn/quick-render.js'), dom = new Canvas(), shown = [], quick = globalThis.setTimeout;
   const renderer = { domElement: dom, getPixelRatio: () => 1, setPixelRatio() {}, getSize: (v) => v.set(dom.width, dom.height), setSize(w, h) { dom.width = w; dom.height = h; },
     render(scene, cam) {
@@ -32,5 +32,5 @@ export async function pictures(W, THREE, k, cars, sets = ['house']) {
   const cam = new THREE.PerspectiveCamera(30, 1.6, 0.5, 500), goal = new THREE.Vector3(); cam.position.set(10, 40, 40); cam.lookAt(goal);
   Object.assign(k, { _renderer: renderer, _cam: cam, _controls: { target: goal, update() {}, minPolarAngle: 0, minDistance: 1, maxDistance: 500 }, _timeRedraw() {}, _assignDisplayMode() {}, _displayMode: 0, _lamps: k._lamps || [], _pickGoal: [], getAttribute: () => null, _night: 0, _level: { point: 0 }, _point: [], _spot: [], _readOut: async () => null });
   globalThis.setTimeout = (f, ms, ...a) => quick(f, Math.min(ms || 0, 1), ...a);
-  try { const out = {}; for (const set of sets) { const [what, orient] = set.split(' '), from = shown.length, r = await render(k, what, { orient, width: WIDTH, wait: 0 }); out[set] = { files: Object.fromEntries([...r.filer].map(([n, b]) => [n, b])), room: { ...r.room, created: '' }, shown: shown.slice(from) }; } return out; } finally { globalThis.setTimeout = quick; }
+  try { const out = {}; for (const set of sets) { const [what, orient] = set.split(' '), from = shown.length, r = await render(k, what, { orient, width: WIDTH, wait: 0, ...more }); out[set] = { files: Object.fromEntries([...r.filer].map(([n, b]) => [n, b])), room: { ...r.room, created: '' }, shown: shown.slice(from) }; } return out; } finally { globalThis.setTimeout = quick; }
 }

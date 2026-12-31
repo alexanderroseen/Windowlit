@@ -4,7 +4,7 @@ import { DASHBOARD_ROWS, INSET, nextArrow } from "./row-layout.js";
 // The numbers come from electricityNow() in system/day.js. The 3D card's Energy shows the same markup (EnergyCurves), so the two never say different things.
 //   usage and price are two drawings below each other, never two scales in one. What is worked out from the price is said to be "about".
 //   Read without colour: today is filled, yesterday is a line across, the hour that is going on is striped, and a missing hour is a cross.
-import { irrigation, litres, usualWater } from "./water-day.js";
+import { irrigation, litres, usualWater, valveAreas } from "./water-day.js";
 import { flow, found, hoursOf, twoMonths, electricityNow, isUsing, priceUnit, usesNow } from "./system/day.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
 import { fuseOf, phasesNow } from "./system/phases.js";
@@ -13,7 +13,7 @@ import { powerText, watt } from "./system/units.js";
 import { cheapestLeft, payable, typed } from "./system/contract-price.js";
 import { priceHours } from "./system/price-list.js";
 import { saverError } from "./commands.js";
-import { minorUnit } from "./lang-terms.js";
+import { kronor } from "./lang-terms.js";
 import { read } from "./ha-storage.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
@@ -56,6 +56,7 @@ export const CSS = `
 export const PAGE_CSS = DASHBOARD_ROWS + `
   .mer .all[hidden],.mer .elv[hidden]{display:none}.mer .elv .top{align-items:center;gap:4px 12px;margin-bottom:12px}.mer .elv .top h1{flex:1;min-width:min-content}.mer .elv .top p{flex:1 0 100%;margin-left:4px}.mer .elv .top p:empty{display:none}
   .mer .elv .cols2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}.mer .elv .side{display:grid;gap:16px}.mer .elv .card{padding:16px ${INSET}}.mer .elv h2{margin:0;color:var(--d-dim)}.mer .elv ul.use{padding:0;margin-top:4px}
+  .mer .elv .cols2.one{grid-template-columns:minmax(0,1fr)}
   .narrow .mer .elv .cols2{grid-template-columns:minmax(0,1fr)}.mer .elv .own{margin-top:12px;padding-top:12px;border-top:1px solid var(--d-line)}.mer .elv .btn{margin-top:12px}
 `;
 
@@ -73,10 +74,10 @@ export function money(h, v, unit, exact = false) {
   if (/^[A-Z]{3}$/.test(unit || "")) { try { return v.toLocaleString(loc(h), { style: "currency", currency: unit, maximumFractionDigits: d, minimumFractionDigits: d }).replace("-", "−"); } catch (e) { /* three capitals that are no currency */ } }
   return num(h, v, d, d) + "\u00a0" + (unit || "");
 }
-/** The price per kWh. Swedish prices below two kronor are said in öre, as in the price curve in the 3D view. */
+/** The price per kWh. Swedish, Norwegian and Danish prices below two kronor are said in öre, as in the price curve in the 3D view. */
 export function priceFmt(h, l, unit) {
-  const small = unit === "SEK" && Math.max(...l.map(Math.abs), 0) < 2;
-  return (v) => (small ? `${num(h, v * 100, 0)}\u00a0${minorUnit}/kWh` : money(h, v, unit, true) + "/kWh");
+  const kr = /^[A-Z]{3}$/.test(unit || "") && kronor(unit), small = kr && Math.max(...l.map(Math.abs), 0) < 2;
+  return (v) => (small ? `${num(h, v * 100, 0)}\u00a0${kr.minor}/kWh` : money(h, v, unit, true) + "/kWh");
 }
 const nice = (v) => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 3, 4, 5, 6, 8, 10].map((k) => k * p).find((k) => k >= v * 0.999); };
 const clockOf = (x) => hourIn(x), month = (h, at, o) => dateText(h, at, { month: "long", ...o }), date = (h, at) => dateText(h, at, { day: "numeric", month: "long" });
@@ -197,8 +198,8 @@ async function waterReference(h,meters,now) {
   m.usual=usualWater(d.hours,prior.map(day=>day.map(hour=>({...hour,v:values[index++]}))),d.unit,now);
 }
 
-export function irrigationHtml(h,now) {
-  const zones=irrigation(h.states,now);
+export function irrigationHtml(h,now,plan) {
+  const zones=irrigation(h.states,now,valveAreas(plan));
   if(!zones.length) return "";
   const rows=zones.map(q=>{
     const parts=[t(h,q.running?"Running":q.closed?"Closed":"Valve status unknown")];
@@ -430,7 +431,11 @@ export class EnergyPage {
     if (!lost) this.askMeters(h);
     const more = this.meters || [], title = more.length ? listCard(h, ["Electricity", ...new Set(more.map((m) => OF[m.role].name))].map((n, i) => (i && !/^de/.test(loc(h)) ? t(h, n).toLocaleLowerCase(loc(h)) : t(h, n))), 3) : t(h, "Electricity");
     const x = this.curves.x, told = lost ? t(h, "No connection. Last known {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
-    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
+    // Without a meter the page begins with what is known: what is used right now, then that the meter is missing and the price.
+    const uses = `<section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>`, today = `<section class="card eln">${x ? this.curves.day(h) : wait}</section>`;
+    const known = !!x && x.day.state === "empty" && (total(h, x.b, power).w != null || usesNow(h, x.b, { total: power }).some(isUsing));
+    const rest = `${known ? "" : uses}${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now,this.card._plan)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}`;
+    const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2${rest || more.length ? "" : " one"}">${known ? `<div class="side">${uses}${today}</div>` : today}${rest || more.length ? `<div class="side">${rest}</div>` : ""}${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
     if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
   }
 }

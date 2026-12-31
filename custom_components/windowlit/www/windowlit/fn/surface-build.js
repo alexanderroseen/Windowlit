@@ -3,6 +3,7 @@
 import { triangles, wallEnds, inside as within } from "./planbuild.js";
 import { FLOOR_MAT, floor as plainFloor } from "./planbuild-materials.js";
 import { TRIM } from "./surface-fields.js";
+import { ringOf } from "./floor-holes.js";
 
 const { min, max, abs, hypot, floor, round } = Math, EPS = 1e-6, WALL = "#f6f1e8", STRIP = 0.5, LIFT = 0.3, GROOVE = 0.6, SHADE = 0.69;
 const area = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; s += p[i][0] * q[1] - q[0] * p[i][1]; } return s / 2; };
@@ -118,7 +119,7 @@ function strips(part, room, width) {
 export function floorOf(r, base, { cm, y0, y1, extraMat }) {
   if (!r.floor_colour && !r.floors) return [base];
   const own = floorName(r.floor_mat, r.floor_colour, extraMat); if (!r.floors) return [{ ...base, m: own }];
-  const outline = clean(r.p.map(cm)), faces = []; let left = convex(outline), bare = left;
+  const outline = clean(r.p.map(cm)), faces = []; let left = convex(clean(ringOf(r).map(cm))), bare = left;
   const wood = [];
   for (const f of [...r.floors].reverse()) {
     const p = clean(f.p.map(cm)); if (p.length < 3) continue;
@@ -135,6 +136,8 @@ const darker = (hex) => "#" + [1, 3, 5].map((i) => round(parseInt(hex.slice(i, i
 /** Boards from s0 to s1 with a groove between them. The outermost ones are equally wide, and never less than half a board. */
 export function boards(s0, s1, width) { const k = floor((s1 - s0) / width + EPS), first = (s1 - s0 - (k - 1) * width) / 2; return k > 0 ? Array.from({ length: k }, (_, i) => s0 + first + i * width) : []; }
 
+/** The same on a piece of a round wall, which begins at from: one joint for every board of the whole wall. */
+const along = (s0, s1, width, from) => { const out = []; for (let k = Math.ceil((s0 + from) / width); k * width - from < s1; k++) out.push(k * width - from); return out; };
 /** How far a room reaches along one side of a wall, in cm from a: { s0, s1 } to paint, { v0, v1 } what is seen between the walls that meet it. */
 function reaches(w, room, plan, { m, a, u, side, ends }) {
   const h = w.t / 2, n = [-u[1] * side, u[0] * side], ring = room.p.map(m), at = [], d = h + 0.12, o = [a[0] + n[0] * d, a[1] + n[1] * d];
@@ -176,7 +179,7 @@ export function insideOf(w, parts, plan, { m, a, u, base, extraMat, ends = wallE
       const room = plan.room.find((r) => r.id === s.room); if (!room || (room.storey || 0) !== (w.storey || 0)) continue;
       const y = base(room), y0 = y + (s.from || 0) * 100, y1 = y + (s.to ?? 9) * 100, hex = s.colour || WALL, skin = painted(hex, "wall", extraMat), box = (s0, s1) => [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
       for (const { s0, s1, v0, v1 } of reaches(w, room, plan, { m, a, u, side, ends })) {
-        if (s.panel) { const dark = boards(v0, v1, s.panel * 100).map((x) => box(x - GROOVE / 2, x + GROOVE / 2)), c = take(left, dark); if (c.got.length) { const g = painted(darker(hex), "", extraMat); faces.push(...c.got.map((p) => ({ p, m: g }))); } left = c.left; }
+        if (s.panel) { const dark = (w.of ? along(v0, v1, s.panel * 100, w.from * 100) : boards(v0, v1, s.panel * 100)).map((x) => box(x - GROOVE / 2, x + GROOVE / 2)), c = take(left, dark); if (c.got.length) { const g = painted(darker(hex), "", extraMat); faces.push(...c.got.map((p) => ({ p, m: g }))); } left = c.left; }
         const c = take(left, [box(s0, s1)]); faces.push(...c.got.map((p) => ({ p, m: skin }))); left = c.left;
       }
     }

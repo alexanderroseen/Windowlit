@@ -1,5 +1,6 @@
 // Loaded with Walk around only. Coordinates are the same metres as the walking grid.
 import { roomAt } from "./room-at.js";
+import { hushed, secret } from "./private-find.js";
 
 export function floorMap({rooms,items,places,walls,level,lit,here}) {
   const shape = ({box:[x,z,X,Z],poly},fill) => {
@@ -42,7 +43,7 @@ export function nearestTarget(hits,limit,allows) {
   return nearest?.entity||null;
 }
 export function inReach(k,point,limit) {
-  const hits=[], click=k._data.clickable||{}, lamps=k._data.hooks?.lampObject||{};
+  const hits=[], why=hushed(k), click=k._data.clickable||{}, lamps=k._data.hooks?.lampObject||{};
   const hit=k._pickUp(point);
   if(hit) hits.push({distance:hit.distance,entity:click[hit.object.name]||lamps[hit.object.name]});
   k._lampInit();
@@ -58,5 +59,5 @@ export function inReach(k,point,limit) {
     if(front && front.distance<distance-.01 && !L.meshes.includes(front.object) && lamps[front.object.name]!==id) continue;
     hits.push({distance,entity:L.base||id});
   }
-  return nearestTarget(hits,limit,id=>typeof id==="string" && !id.startsWith("camera.") && k.profileAllows(id));
+  return nearestTarget(hits,limit,id=>typeof id==="string" && !id.startsWith("camera.") && !secret(k,id,why) && k.profileAllows(id));
 }

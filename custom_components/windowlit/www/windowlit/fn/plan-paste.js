@@ -6,6 +6,7 @@ import { check, told, reply } from "./plan-check.js";
 import { KINDS, picture as furnitureIn, readKinds } from "./plan-furniture.js";
 import { say } from "./lang.js";
 import { storeyNames } from "./storey-name.js";
+import { straightPlan } from "./round-wall.js";
 
 /** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
 export const INSTRUCTIONS = `Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
@@ -38,6 +39,8 @@ How the file is written:
   gambrel and mansard: pitch is the flat upper slope, lower_pitch the steep one below it, and break how many metres above the walls they meet. half_hip: hip_pitch is the slope at the ends, and break how high the gable goes. Leave out what you do not know.
   wall_height in a sloping roof is how high the walls of the top floor go before the roof begins, in metres, when that is lower than the ceiling (a house with one and a half floors).
 - a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself. Where the room below is open, a window may go on up through both floors: give it its whole height.
+- tops on a wall: [height at a, height at b] in metres, when one end is higher than the other and the roof is flat. The ceiling and the other walls follow.
+- holes on a room on floor 1 and up: where it is open down to the room below. A list, and each has p with its corners. The railing is drawn by itself.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.
@@ -93,6 +96,7 @@ export function instructions(areas) {
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /** The drawing small, one picture for each floor. title: what a floor is called. */
 export function picture(p, furniture = [], title = storeyNames(p)) {
+  p = { ...straightPlan(p), room: p.room };
   const storeys = [...new Set([...p.wallList, ...p.room].map((x) => x.storey || 0))].sort(), all = [...p.wallList.flatMap((w) => [w.a, w.b]), ...p.room.flatMap((r) => r.p)]; if (!all.length) return "";
   const xs = all.map((q) => q[0]), zs = all.map((q) => q[1]), x0 = Math.min(...xs) - 0.4, z0 = Math.min(...zs) - 0.4, w = Math.max(...xs) - x0 + 0.4, h = Math.max(...zs) - z0 + 0.4, fs = Math.max(w, h * 1.4) / 26, n2 = (v) => Math.round(v * 100) / 100;
   return storeys.map((s) => {
@@ -116,7 +120,6 @@ export const CSS = `
   .ppruta :is(button,textarea):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .ppruta ul{margin:0 0 8px;padding:0 0 0 20px} .ppruta li{margin:0 0 4px;overflow-wrap:anywhere}
   .ppbild{display:flex;flex-wrap:wrap;gap:12px} .ppbild figure{flex:1 1 240px;margin:0;max-width:100%} .ppbild svg{display:block;width:100%;max-height:300px;background:var(--sg-kontroll);border-radius:var(--sg-r)} .ppbild figcaption{color:var(--sg-text-2);text-align:center}
-  .ppsida{flex:1 1 280px;min-width:0} .ppsida h3{margin-top:0}
   .ppr{fill:var(--sg-text);fill-opacity:.07} .ppv{stroke:var(--sg-text);stroke-linecap:square} .ppd{stroke:var(--sg-yta-panel)} .ppf{stroke:var(--sg-info)} .ppm{fill:none;stroke:var(--sg-text-2);stroke-width:.04} .ppbild text{fill:var(--sg-text);text-anchor:middle;dominant-baseline:middle}
   @media (max-width:600px){.ppruta{width:100%;max-width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}.pprad button{flex:1 1 auto}}`;
 
@@ -138,7 +141,7 @@ export function paste({ root, home = {}, text = "", replaces = false, own = 0, p
     button("use").textContent = say(replaces ? "Replace the drawing" : "Use the drawing");
     if (plan && /"(changes|drawing)"\s*:/.test(s)) {
       if (!E) { button("use").hidden = button("faults").hidden = true; status.textContent = say("Reading …"); part().then(() => { if (d.isConnected) show(); }, () => { if (d.isConnected) status.textContent = say("The drawing could not be read."); }); return; }
-      const x = E.look(plan, s, home, picture); if (x) { result = { ...x, error: !x.edit.ok, wrong: [] }; status.textContent = x.status; out.innerHTML = x.html; button("use").textContent = say("Make the change"); button("use").hidden = !x.edit.ok; button("faults").hidden = x.edit.ok; return; }
+      const x = E.look(plan, s, home); if (x) { result = { ...x, error: !x.edit.ok, wrong: [] }; status.textContent = x.status; out.innerHTML = x.html; button("use").textContent = say("Make the change"); button("use").hidden = !x.edit.ok; button("faults").hidden = x.edit.ok; return; }
     }
     if (kinds === undefined && /"(furniture|items)"/.test(s)) {
       button("use").hidden = button("faults").hidden = true; status.textContent = say("Reading the furniture catalogue …");

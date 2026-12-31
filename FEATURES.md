@@ -1,6 +1,6 @@
 # Features
 
-Windowlit has 51 features. This list shows what each one does, where you find it, and whether it is on from the start on a phone, a tablet and a computer. **Tap a name to read how to use it.**
+Windowlit has 53 features. This list shows what each one does, where you find it, and whether it is on from the start on a phone, a tablet and a computer. **Tap a name to read how to use it.**
 
 - **Layers** is the button on top of the 3D view. It changes what you see in the picture on this screen.
 - **Settings** is the gear button on top of the 3D view.
@@ -27,6 +27,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | [Devices on the map](docs/3D-VIEW.md#choose-what-is-shown) | The "Show:" row – lights, locks, sensors etc. as symbols and a list. | Layers → Devices | average | on | on | on | `show` |
 | [Shortcuts to places](docs/3D-VIEW.md#find-your-way) | Buttons that fly to your rooms and outdoor areas. | Search | light | yes | yes | yes | `places` |
 | [Idle and doorbell](SCREENSAVER.md#for-a-normal-card-on-a-wall-tablet) | For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds. | Settings → Screensaver | light | off | on | off | `idle` |
+| [When something happens](docs/SECURITY.md#when-something-happens) | The camera in the corner for 15 seconds when a gate opens, the car comes home or a parcel lies outside, and a line of text for as long as it is so. What is shown is chosen for the whole home under Your home. | Settings → Your home | light | on | on | on | `event-view` |
 | [Rotate the house when idle](SCREENSAVER.md#for-a-normal-card-on-a-wall-tablet) | The house rotates slowly while the screen is idle. Needs Idle and doorbell. Stands still at night and when reduced motion is chosen. | Settings → Screensaver | heavy on a tablet | off | off | off | `vilavrid` |
 | [Open doors and windows](docs/SECURITY.md#doors-windows-and-locks) | An open door or window gets a coloured surface in the opening and the sign Open. Only in the new design. | Layers → Open | light | on | on | on | `isOpen` |
 | [Good night](docs/SECURITY.md#good-night-and-before-you-go) | The Good night button: the rooms turn off one at a time and the camera follows. On a child's screen only the child's room. | Settings → Screensaver | light | off | off | off | `goodnight` |
@@ -63,6 +64,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | [Plants – names and info](PLANTS.md#plants) | Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow. | Layers → Plants – names and info | heavy on a tablet | on | on | on | `plants` |
 | [Plot boundary](docs/PLOT.md#what-you-can-draw) | The plot boundary with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign. | Layers → Plot boundary | light | off | off | off | `plotBoundary` |
 | [The lawn](docs/3D-VIEW.md#the-robot-vacuum-and-the-mower) | The robot mower's map: where the lawn actually is and the exclusions the mower drives around – the same map as in the garden map. | Layers → Mowing border | light | off | off | off | `lawn` |
+| [Watering zones](docs/PLOT.md#watering-zones) | Where your irrigation valves water, as surfaces on the plot, and which one runs. A place that is only guessed is dashed. Is there only when Home Assistant has such a valve. | Layers → Watering zones | light | off | off | on | `watering` |
 
 ## Planning and setup
 

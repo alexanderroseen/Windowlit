@@ -91,7 +91,7 @@ export function mapOf(region, sides = []) {
 export const headAt = (index) => (WIDTH*WIDTH + index*HEAD)*4;
 
 const SAME = 0.02, ARCH = 1.2;   // metres: edges this near lie on one line; a gap narrower than this is a doorway
-const ringOf = ({ box: [a,b,c,d], poly }) => poly?.length > 2 ? poly : [[a,b],[c,b],[c,d],[a,d]];
+const ringOf = ({ box: [a,b,c,d], poly, whole = poly }) => whole?.length > 2 ? whole : [[a,b],[c,b],[c,d],[a,d]];
 const edgesOf = r => ringOf(r).map((p,i,all) => [...p, ...all[(i+1)%all.length]]);
 
 /** Where segment q lies along segment e, as a part [from, to] of e. Null when they are not on one line. */
@@ -264,3 +264,5 @@ export function install(card, scene) {
     lamp.region = region;
   };
 }
+
+export const roomWorker = () => `${wallDistance.toString()}\n${roomWeight.toString()}`;

@@ -6,6 +6,7 @@ import { t as say } from "./lang.js";
 import { esc } from "./text.js";
 import { TYPES, validItems } from "./kit.js";
 import { covers, level, roofAt, triangles } from "./roof-items.js";
+import { ceilAt } from "./room-at.js";
 const { PI, abs, cos, hypot, max, round, sin, tan } = Math, DEG = PI / 180, STEEP = cos(50.5 * DEG);   // the lower part of a mansard is a wall more than a roof: nothing starts there when there is another side
 /** Where a ray meets the roof first: { x, y, z }, or null. ray: { origin, direction }. */
 export function roofRay(d, { origin: o, direction: r }) {
@@ -156,7 +157,7 @@ export const ROOF = {
     await this.rebuild(`${text}. ${say(h, "Shown on all screens.")}`, true);
   },
 
-  ceilTop(u) { const r = this.k._roomAt(u.x, u.z), d = this.k._data || {}; return r ? r.ceilHeight || d.ceilHeight || 2.5 : 0; },
+  ceilTop(u) { const r = this.k._roomAt(u.x, u.z), d = this.k._data || {}; return r ? ceilAt(d, r, u.x, u.z) : 0; },
   ceilLift(u, t) { return lifted(t) ? max(0, this.ceilTop(u) - u.m[2] / 100) : 0; },
   ceilHangs(u, t) { return lifted(t) && this.ceilTop(u) > 0 && abs(u.y - this.hangBase(u) - this.ceilLift(u, t)) < 0.05; },
 };

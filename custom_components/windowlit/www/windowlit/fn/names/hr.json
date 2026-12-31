@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "praonic*|košar*|suđ*|posuđ*|sudj*|posudj*|sudov*|sude|posude|deterdžent*|prozor*|auto*",
+"washer": "perilic(?:a|e|i|u)(?! (?:za )?(?:pos|su))|(?:stroj|mašina) za (?:pranje )?(?:rublja|rublje|veš|veša)|veš mašina"
+},
+"signs": {
+"none": "tih*|telefon*|mobil*|školsk*|crkv*|pun(?:a|o|i)?|poklop*|otvor*|spam|vod(?:a|e)|otpadn*|kanaliz*|ažurir*|propušten*",
+"ring": "zvon(?:o|ce)(?: na (?:vratima|ulazu))?|posjetitelj|portafon",
+"waste": "(?:odvoz|prikupljanje|sakupljanje) (?:komunalnog )?(?:smeća|otpada)"
+}
+}

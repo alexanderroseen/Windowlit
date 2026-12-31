@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "plats|vaixella|cistell*|cubell*|habitació*|cotxes?",
+"washer": "rentador(?:a|es)|màquina de rentar(?! (?:els )?plats| vaixella)"
+},
+"signs": {
+"none": "silenci*|telèfon*|mòbil*|escol*|ple(?:na|ns|nes)?|tapa|obert*|correu*|spam|aig(?:ua|ües)|residuals|actualitz*|perdud*",
+"ring": "timbre(?: de (?:la )?(?:porta|casa))?|visitant",
+"waste": "recollida (?:de |d )?(?:la |les |els )?(?:brossa|escombraries|residus|deixalles)"
+}
+}

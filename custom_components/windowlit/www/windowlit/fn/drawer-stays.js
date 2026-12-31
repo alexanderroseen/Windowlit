@@ -12,7 +12,7 @@ function base(rt) {
 }
 const doneOf = (rt) => editsOf(base(rt));
 /** The furniture as it is seen in the tool: with the links that wait for Save. */
-export const itemsOf = (rt) => shown({ ...(rt.k._data?.planItems || rt.plan.items), ...rt.k._fmStorage }, left(editsOf(rt.plan), doneOf(rt)));
+export const itemsOf = (rt) => shown({ ...(broughtOf(rt)?.items || rt.k._data?.planItems || rt.plan.items), ...rt.k._fmStorage }, left(editsOf(rt.plan), doneOf(rt)));
 export function thingsIn(rt, plan = rt.plan) { const S = (rt.k._hassLive || rt.k._hass)?.states || {}; return thingsOf(plan, { ...(rt.k._data?.planItems || plan.items), ...rt.k._fmStorage }, [rt.k._lampPos, rt.k._entPos], (e) => S[e]?.attributes?.friendly_name || e); }
 /** After every change, and after a step back. The same drawing always gets the same answer, so Undo gives exactly the one that was. */
 export function hold(rt) {
@@ -48,5 +48,30 @@ export async function saved(rt, fresh, before) {
 export const frame = (frameOf, plan) => { const by = shiftOf(plan); return frameOf(plan).map((v, i) => v + by[i % 2]); };
 /** What the list Unlinked changed: before and next are { id: thing }. */
 export function linked(rt, before, next) { let e = editsOf(rt.plan); for (const [id, q] of Object.entries(next)) if (before[id] !== q) e = choose(e, id, before[id], q); setEdits(rt.plan, e); }
-/** For a file: the furniture with its links, and what is kept without what only waits for Save. */
-export function forFile(rt, kept) { const x = { kept }; setEdits(x, {}); return { kept: x.kept, items: shown(rt.k?._fmStorage, left(editsOf(rt.plan), doneOf(rt))) }; }
+/** For a file: the furniture with its links, and what is kept without what only waits for Save. house: the things that belong to the drawing itself. */
+export function forFile(rt, kept) {
+  const x = { kept }, E = left(editsOf(rt.plan), doneOf(rt)), own = broughtOf(rt), { items, yard } = own ? { ...own, items: inPlace(own, rt.plan) } : rt.plan; setEdits(x, {});
+  return { kept: x.kept, items: shown(rt.k?._fmStorage, E), house: { ...(some(items) && { items: shown(items, E) }), ...(yard?.length && { yard }) } };
+}
+
+// ---- the things that belong to a drawing and not to the home: its furniture (items) and what stands in its yard. The tool does not draw them, so a drawing out of a file has only their name (plan.brought) until it is saved.
+const some = (v) => !!v && Object.keys(v).length > 0, LEVELS = ["groundLevel", "storeys", "ceilHeight", "bodyList", "building", "wallList", "room", "origin", "roof", "roofPitch", "ridge"];
+export const broughtOf = (rt) => (rt.plan?.brought && rt.things?.[rt.plan.brought]) || null;
+/** A drawing out of a file has come in the place of the one in the tool. One from a file that has no such things leaves those of the home. */
+export function bring(rt, file) {
+  delete rt.plan.brought; if (!some(file.items) && !file.yard?.length) return;
+  const id = "b" + (Object.keys(rt.things ||= {}).length + 1); rt.things[id] = { ...(some(file.items) && { items: file.items }), ...(file.yard?.length && { yard: file.yard }), from: JSON.parse(JSON.stringify(Object.fromEntries(LEVELS.filter((k) => file[k] !== undefined).map((k) => [k, file[k]])))) }; rt.plan.brought = id;
+}
+/** Its furniture stands where it stood in the house of the file, also when the middle of the house is another since. */
+function inPlace(own, plan) {
+  if (!own.items) return own.items; const a = shiftOf(own.from), b = shiftOf(plan), by = b.map((v, i) => Math.round((v - a[i]) * 1e4) / 1e4); if (!by[0] && !by[1]) return own.items;
+  const to = (q) => ({ ...q, ...(Number.isFinite(q.x) && { x: Math.round((q.x + by[0]) * 1e3) / 1e3 }), ...(Number.isFinite(q.z) && { z: Math.round((q.z + by[1]) * 1e3) / 1e3 }) });
+  return Object.fromEntries(Object.entries(own.items).map(([id, f]) => [id, { ...to(f), ...(f.second && { second: to(f.second) }) }]));
+}
+/** Put in v, the drawing that is saved, before saving(). heights: ground-follow.js when a floor or the ground has got another height since, types: the catalogue. */
+export function unpack(own, v, now, heights, types) {
+  delete v.items; delete v.yard; if (own.yard) v.yard = own.yard; if (!own.items) return;
+  const go = heights?.shifter(own.from, { ...own.from, ...now }); v.items = go ? { ...own.items, ...heights.shiftItems(own.items, go, types) } : own.items;
+}
+/** The same after saving(), when the house has got its place. */
+export function settled(own, v) { if (own && v.items) v.items = inPlace({ items: v.items, from: own.from }, v); return v; }

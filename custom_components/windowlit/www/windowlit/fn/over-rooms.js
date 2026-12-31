@@ -1,6 +1,7 @@
 /* What there is over a room: a room on the floor above, the open air above, or nothing up to the roof, as beside a loft. planbuild.js lays the flat roofs with it,
    planbuild-roof.js the railings of a loft and draw3d.js the preview in the drawing tool. */
 import { bodyOf, inside, triangles } from "./planbuild.js";
+import { holeAt, holesOf, ringOf } from "./floor-holes.js";
 
 const { abs, hypot, min, max, cos, sin, PI } = Math, SLIVER = 0.35;
 const middle = (R) => [0, 1].map((k) => R.reduce((s, q) => s + q[k], 0) / R.length);
@@ -28,7 +29,7 @@ const walled = (p, walls) => walls.length > 2 && [...Array(8).keys()].every((i) 
   const d = [cos((i * 45 + 7) * PI / 180), sin((i * 45 + 7) * PI / 180)];
   return walls.some(({ a, b }) => { const v = [b[0] - a[0], b[1] - a[1]], n = d[0] * v[1] - d[1] * v[0]; if (abs(n) < 1e-9) return false; const w = [a[0] - p[0], a[1] - p[1]], t = (w[0] * v[1] - w[1] * v[0]) / n, s = (w[0] * d[1] - w[1] * d[0]) / n; return t > 0 && s >= 0 && s <= 1; });
 });
-const upstairs = (plan, k, storey) => ({ rooms: plan.room.filter((q) => q.storey === storey && bodyOf(plan, q) === k), walls: plan.wallList.filter((w) => w.storey === storey && bodyOf(plan, w) === k) });
+const upstairs = (plan, k, storey) => ({ rooms: plan.room.filter((q) => q.storey === storey && bodyOf(plan, q) === k).map((q) => (holesOf(q).length ? { ...q, p: ringOf(q) } : q)), walls: plan.wallList.filter((w) => w.storey === storey && bodyOf(plan, w) === k) });
 
 /** The part of a convex ring where f is 0 or less; f is even, as the height of a slope less that of another. */
 export function lowerPart(R, f) {
@@ -55,14 +56,15 @@ export function openAbove(plan, r, covered = []) {
     if (open.length === cells.length) return put(s, [R]);
     if (open.length) put(s, open); for (const c of up) rise(c, s + 1);
   };
-  rise(r.p, r.storey);
+  rise(ringOf(r), r.storey);
   return [...out].map(([storey, rings]) => ({ storey, rings }));
 }
 
 /** True where one can fall from the floor of a room upstairs: p is just outside it, indoors, with a room below and no room beside it. */
 export function overEdge(plan, r, p) {
+  if (holeAt(r, p) >= 0) return inside(p, r.p);   // a hole always has an edge to fall from
   const k = bodyOf(plan, r), { rooms, walls } = upstairs(plan, k, r.storey);
   return !rooms.some((q) => inside(p, q.p)) && upstairs(plan, k, r.storey - 1).rooms.some((q) => inside(p, q.p)) && walled(p, walls);
 }
 /** The rooms upstairs that can have such an edge, as a loft. */
-export const lofts = (plan) => plan.room.filter((r) => r.storey > 0 && r.type !== "balcony" && sides(r.p).some(([a, b]) => { const L = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(b[1] - a[1]) / L * 0.25, -(b[0] - a[0]) / L * 0.25]; return [0.2, 0.5, 0.8].some((t) => [1, -1].some((s) => overEdge(plan, r, [a[0] + (b[0] - a[0]) * t + n[0] * s, a[1] + (b[1] - a[1]) * t + n[1] * s]))); }));
+export const lofts = (plan) => plan.room.filter((r) => r.storey > 0 && r.type !== "balcony" && (holesOf(r).length > 0 || sides(r.p).some(([a, b]) => { const L = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(b[1] - a[1]) / L * 0.25, -(b[0] - a[0]) / L * 0.25]; return [0.2, 0.5, 0.8].some((t) => [1, -1].some((s) => overEdge(plan, r, [a[0] + (b[0] - a[0]) * t + n[0] * s, a[1] + (b[1] - a[1]) * t + n[1] * s]))); })));

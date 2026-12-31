@@ -48,14 +48,14 @@ export const shareMethods = {
     const L = this.krL(k), pl = this.plan; if (!L) return;
     const { axisLine: a, c, side } = L, v = this.krValues(k), fresh = (p) => (p[a] - c) * side > 0.05;
     // First every wall over the line is cut beside the drawing. When a door or a window stands there nothing is done, and it is said which one and how far it has to go.
-    let cutUp = { walls: pl.wallList, openings: pl.openings };
+    let cutUp = { walls: pl.wallList, openings: pl.openings, rooms: pl.room };
     for (const w of this.krMin(k)) {
       if ((w.a[a] - c) * (w.b[a] - c) >= -0.0025) continue;
       const at = crossing(w, a, c), x = splitWall(cutUp, w.id, at, this.newItemId("v", cutUp.walls)); if (x.ok) { cutUp = x; continue; } if (x.why !== "opening") continue;   // so near its end that all of it goes to one side
       const n = Math.ceil(Math.min(...x.near.map((q) => Math.abs(q - at))) * 100 - 0.01), name = x.openings.map((q) => this.openingName(pl.openings.find((o) => o.id === q))).join(", ");
       return this.notify(Number.isFinite(n) ? say("Not split: {a} is where the house would be divided. Move it at least {n} cm along the wall and try again.", { a: name, n }) : say("Not split: {a} is where the house would be divided. Move it and try again.", { a: name }), true);
     }
-    this.before(); pl.wallList = cutUp.walls; pl.openings = cutUp.openings;
+    this.before(); pl.wallList = cutUp.walls; pl.openings = cutUp.openings; pl.room = cutUp.rooms;
     const id = this.newItemId("k", pl.bodyList), parts = v.roof.parts || [];
     const nyk = normBody({ type: "extension", storeys: v.storeys, ceilHeight: v.ceilHeight, ceilings: v.ceilings, floor: k.floor, roof: { ...v.roof, ridge: "auto", parts: parts.filter((d) => fresh([d.x, d.z])) } }, id);
     this.krAssignRoof(k, "ridge", "auto"); if (parts.length) this.krAssignRoof(k, "parts", parts.filter((d) => !fresh([d.x, d.z])));

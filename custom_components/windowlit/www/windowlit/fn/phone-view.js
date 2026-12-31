@@ -55,7 +55,7 @@ export class PhoneView {
     const k = this.k, s = k.shadowRoot, side = s.querySelector(".hoger"); if (!side || !this.card) return;
     s.append(styleEl(CSS));
     const b = (this.button = document.createElement("button")); b.type = "button"; b.className = "sgmerk sg-bildknapp"; b.dataset.sg = "more"; b.innerHTML = icon("more"); b.setAttribute("aria-expanded", "false"); side.append(b);
-    b.addEventListener("click", () => this.more());
+    b.addEventListener("click", () => { this.more(); });
     const line = (this.line = document.createElement("button")); line.type = "button"; line.className = "sgshline"; line.dataset.sg = "needs-you"; line.hidden = true; line.textContent = say("Needs you"); this.card.querySelector(".ram").after(line);
     line.addEventListener("click", () => { this.fold(false); focusBack(this.tab()); });
     this.words();
@@ -113,9 +113,14 @@ export class PhoneView {
 
   words() { const n = say("More"); this.button.setAttribute("aria-label", n); this.button.title = n; }
   get open() { return this.k._sheet?.v?.id === "more"; }
-  more() {
-    const k = this.k; if (!k._sheet) return; if (this.open) { k._sheet.close(); return; }
-    this.words(); k._sheet.openUpOver(this.button, { id: "more", title: "More", draw: (el) => this.draw(el) });
+  more(before) {
+    const k = this.k; if (!k._sheet) return; if (this.open) return k._sheet.close();
+    this.words(); return k._sheet.openUpOver(this.button, { id: "more", title: "More", before, draw: (el) => this.draw(el) });
+  }
+  /** Back from what More opened: the list again, on the row that was pressed. before: the tab More was opened from. */
+  async again(before) {
+    if (!this.on()) return void focusBack(this.button, this.k._canvas);
+    if (!this.open) await this.more(before); focusBack(this.k._sheet.surface.querySelector(`[data-key="${this.went}"]`));
   }
   draw(el) {
     const s = this.k.shadowRoot, list = document.createElement("ul"); list.className = "sgmlist";
@@ -129,6 +134,7 @@ export class PhoneView {
   }
   /** Search, layers and settings take the place of More in the panel. The others are done in the picture, so More goes away first. */
   async go(real, q) {
+    this.went = q.slice(1);
     if (![".sgk", ".lgk", ".fnk"].includes(q)) await this.k._sheet.close({ silent: true });
     real.click(); if (!this.k._sheet.v) focusBack(real, this.button, this.k._canvas);
   }

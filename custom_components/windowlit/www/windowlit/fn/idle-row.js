@@ -10,7 +10,8 @@ import { askPrices, priceHours } from "./system/price-list.js";
 import { cheapestLeft, contractNow } from "./system/contract-price.js";
 import { data, esc } from "../overview.js";
 import { cardWord } from "./text.js";
-import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.js";
+import { homeStatus, NOT_PERSON } from "./home-status.js";
+import { silentWords } from "./silent-words.js";
 import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
 import { t, hhmm, zoneOf, assign as assignE } from "./lang.js";
@@ -118,7 +119,7 @@ export function theMode(V) {
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };
     if (soft) return soft;
-    if (hs.mute) return { level: "info", icon: "warning", text: hs.mute === 1 ? t(h, "{a} is not responding", { a: entityName(h, hs.told[0]) }) : t(h, "{n} sensors not responding", { n: hs.mute }), more: "" };
+    if (hs.mute) return { level: "info", icon: "warning", text: silentWords(h, hs.told), more: "" };
     const b = batteries(k, h, c); if (b) return b;
     return hs.level === "ok" && partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: hs.text, more: "" } : null;
   }
@@ -301,7 +302,7 @@ export function draw(daysTo, night, lost) {
   column.className = "vilo-kol" + (l && l.level === "alarm" ? " larm" : !l && !right.length ? " tom" : "");
   low.className = "vlag" + (l ? " " + l.level : "");
   assignE(low, !l ? "" : icon(l.icon) + (l.level === "alarm" ? `<span><b>${esc(l.text)}</b><span class="vm">${esc(l.more)}</span></span>`
-    : `${l.level === "warning" ? `<b>${esc(l.text)}</b>` : `<span>${esc(l.text)}</span>`}${l.more ? `<span class="vm">${esc(l.more)}</span>` : ""}`), "html");
+    : `<span>${l.level === "warning" ? `<b>${esc(l.text)}</b>` : esc(l.text)}${l.more ? `<span class="vm"> · ${esc(l.more)}</span>` : ""}</span>`), "html");
   assignE(low.nextElementSibling, right.map((x) => `<span>${x.t}</span>`).join(""), "html");
   assignE(el.querySelector(".vilo-vader"), lost || night ? "" : weather(this, h, st, c), "html");
   el.style.setProperty("--vs", SIZE[c.idle_text] || 1);

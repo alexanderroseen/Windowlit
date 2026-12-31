@@ -4,6 +4,7 @@ import { say } from "./lang.js";
 import { groundRise } from "./ground-height.js";
 import { itemsOf, placeOf } from "./plant-place.js";
 import { readPos } from "./placement.js";
+import { only, validFollow } from "./saved-parts.js";
 
 const KEY = "sg_lampfolj", r2 = (x) => Math.round(x * 100) / 100;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -25,7 +26,7 @@ export function loosen(L) {
 }
 
 export async function read(k) {
-  try { k._followPlant = (await k._readOut(KEY)) || {}; } catch { k._followPlant = k._followPlant || {}; }
+  try { k._followPlant = only(await k._readOut(KEY), validFollow); } catch { k._followPlant = k._followPlant || {}; }
   for (const [ent, f] of Object.entries(k._followPlant)) {
     const q = f && f.loose && loosen(k._lampM && k._lampM.get(ent)) && k._lampPos && k._lampPos[ent];
     if (Array.isArray(q)) k._lampAssign(ent, q[0], q[1]);
@@ -121,7 +122,7 @@ export function placed(k, ent) {
   const q = lampPlace(L); k._followPlant[ent] = { ...f, d: [r2(q[0] - p[0]), r2(q[1] - p[1])] };
 }
 export async function write(k, others) {
-  k._followPlant = await k._others(KEY, (M) => { others(M); });
+  k._followPlant = only(await k._others(KEY, (M) => { others(M); }), validFollow);
 }
 
 export async function saved(k, ent) {

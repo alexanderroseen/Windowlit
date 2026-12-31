@@ -4,6 +4,7 @@ import { picture } from "./plan-furniture.js";
 import { say } from "./lang.js";
 import { settle } from "./ground-height.js";
 import { bodyIn, storeyAt } from "./storey-heights.js";
+import { flat } from "./wall-arc.js";
 
 export function drawingItems(plan, layer, data, draft) {
   const { dx, dz } = planMode(plan);
@@ -55,7 +56,7 @@ export function mark(h, x, toScreen) {
 
 export function detail(h, plan, furniture) {
   const [x,z] = h.a, r = Math.max(2,h.width*1.6);
-  const walls = plan.wallList.filter(w => (w.storey || 0) === h.storey).map(w =>
+  const walls = plan.wallList.filter(w => (w.storey || 0) === h.storey).flatMap(flat).map(w =>
     `<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" stroke-width="${w.t || .06}"/>`).join("");
   const path = points(h).join(" ");
   return `<svg aria-hidden="true" viewBox="${x-r} ${z-r} ${2*r} ${2*r}" style="width:100%;background:#fff" stroke="#101820" stroke-width=".025" fill="#ccd6df">

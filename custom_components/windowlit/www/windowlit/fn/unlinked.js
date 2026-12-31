@@ -4,6 +4,7 @@ import { areaOf } from "./area-of.js";
 import { without } from "./link-edits.js";
 import { inside } from "./planbuild.js";
 import { storeyAt, bodyIn } from "./storey-heights.js";
+import { arcOf, pointAt } from "./wall-arc.js";
 
 const words = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").split(/[^a-z0-9]+/).filter(Boolean);
 const aliases = {
@@ -31,7 +32,7 @@ function position(p,q) {
   let {x,z,storey,body} = q;
   if (w) {
     const dx=w.b[0]-w.a[0], dz=w.b[1]-w.a[1], t=q.pos/Math.hypot(dx,dz);
-    x=w.a[0]+t*dx; z=w.a[1]+t*dz; body=w.body; storey=w.storey||0;
+    [x,z]=arcOf(w)?pointAt(w,q.pos).p:[w.a[0]+t*dx,w.a[1]+t*dz]; body=w.body; storey=w.storey||0;
   }
   storey ??= storeyAt(bodyIn(p,q),q.y||0);
   const rooms = (p.room||[]).filter(r=>(r.storey||0)===storey && (!body || (r.body||"k1")===body) &&

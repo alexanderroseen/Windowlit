@@ -14,6 +14,8 @@ export function solid(rings, c) {
 }
 
 export const N = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+/* Rows and columns of something small: at most so many in all, so that a model drawn many times its size does not become a million surfaces. The smaller count is kept if it can be. */
+export const few = (most, n, m) => { if (n * m <= most) return [n, m]; const q = Math.floor(Math.sqrt(most)); return n < q ? [n, Math.floor(most / n)] : m < q ? [Math.floor(most / m), m] : [q, q]; };
 /* A smooth line (Catmull-Rom) through the points, n steps between two points. */
 export const curve = (p, n = 2) => p.slice(1).flatMap((_, i) => N(n, (k) => {
   const t = k / n, [a, b, c, d] = [p[max(0, i - 1)], p[i], p[i + 1], p[min(p.length - 1, i + 2)]];
@@ -72,7 +74,7 @@ export function frame(b, d) {
   const part = (where, draw, n = Infinity) => { const from = out.length, done = draw(); out.slice(from).forEach((p, k) => { if (k < n) p.move = where; }); return done; };
   return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, knob, shell, spot };
 }
-export const model = (fn) => (b, d, h, roof, _lift, _open, _season, letter) => { const f = frame(b, d); fn(f, b, d, h, roof, letter); return f.out; };
+export const model = (fn) => (b, d, h, roof, _lift, _open, _season, letter, sunk, variant) => { const f = frame(b, d); fn(f, b, d, h, roof, letter, sunk, variant || 0); if (!f.out.some((q) => q.p.length)) f.box("a", 0, b, 0, d, 0, h); return f.out; };   // too small for any of its parts: a plain block. sunk: how deep the bowl of a sink goes into the worktop, in metres (worktop-sinks.js). variant: 1, 2 … beside one of the same kind, for what must not look copied
 export const cabinet = (grip) => model((f, b, d, h) => {
   f.box("b", 0.005, b - 0.005, 0.018, d, 0, h); f.shell("a", 0, h);
   const n = max(1, round(b / 0.45)), y = h > 1.2 ? h * 0.5 : h * 0.25;

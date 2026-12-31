@@ -68,7 +68,7 @@ const date = (t) => shortDate(null, t) + " " + hhmm(null, t);
 /** The walls round a room as [x0, z0, x1, z1, nx, nz], n = the way out. A drawn room follows its outline, a ready-made one its box. */
 export function edgesOf(r) {
   if (!Array.isArray(r.poly) || r.poly.length < 3) { const [x0, z0, x1, z1] = r.box; return [[x0, z0, x1, z0, 0, -1], [x0, z1, x1, z1, 0, 1], [x0, z0, x0, z1, -1, 0], [x1, z0, x1, z1, 1, 0]]; }
-  const P = r.poly, way = Math.sign(sizeOf(P));
+  const P = r.whole || r.poly, way = Math.sign(sizeOf(P));   // a hole in the floor has no walls: r.whole is the outline without it
   return P.map(([ax, az], i) => { const [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az) || 1; return [ax, az, bx, bz, (way * (bz - az)) / L, (way * (ax - bx)) / L]; });
 }
 const sizeOf = (P) => P.reduce((s, [x, z], i) => { const [a, b] = P[(i + 1) % P.length]; return s + (x * b - a * z) / 2; }, 0);

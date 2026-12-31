@@ -2,7 +2,7 @@
 import { THREE, release } from "../overview.js";
 import { settle } from "./ground-height.js";
 import { linked } from "./inred-ha.js";
-import { buildObject, ceilingOver, onFloor } from "./kit.js";
+import { asDrawn, buildObject, ceilingOver, onFloor } from "./kit.js";
 import { geometry } from "./seasonal-items.js";
 import { inSecond, placed } from "./two-places.js";
 
@@ -10,7 +10,7 @@ import { inSecond, placed } from "./two-places.js";
 export function moveThing(k, id, f, place = null) {
   const meshes = (k._meshPerName || {})[id] || [], o = meshes.length && (k._data.object || []).find((q) => q.n === id); if (!o) return false;
   const p = place === null ? placed(k, f) : place ? inSecond(f) : f, to = +(p !== f), held = k._fmActive && k._fmActive.draft; if ((o.at || 0) === to || (held && held.id === id)) return false;
-  const at = onFloor(k._data, settle(k._data, p)), first = o.first || o.d, d = to ? buildObject(id, at, ceilingOver(k._data, at)).o.d : first, box = new THREE.Box3();
+  const at = asDrawn(k._data, id, onFloor(k._data, settle(k._data, p))), first = o.first || o.d, d = to ? buildObject(id, at, ceilingOver(k._data, at)).o.d : first, box = new THREE.Box3();
   meshes.forEach((m, i) => {
     if (m.userData.sign) { release(m.userData.sign); delete m.userData.sign; }
     m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); delete m.userData.v;   // a door that stood open is opened again where the thing is now

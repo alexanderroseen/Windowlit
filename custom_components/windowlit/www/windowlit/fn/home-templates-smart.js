@@ -101,7 +101,7 @@ export const drawings = () => ({
   }),
   /* Backup power for a computer or a router: a narrow box with a display and a button in front, slots on the sides and sockets at the back. */
   backupPower: model((f, b, d, h) => {
-    const R = ref(f, b, d, h, 9.1, 31, 19), B = R.B; B("b", 0.6, 8.5, 1.5, 29.5, 0, 0.8); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.04, h, 0.012); B("b", 1, 8.1, 0, 0.8, 8.6, 17.6); B("screen", 1.8, 7.3, -0.05, 0.4, 12, 16.6); R.ring("led", 4.55, 0.4, [[0.8, 9.6], [0.8, 11]], 8); for (const u of [-0.05, 8.95]) for (const y of [4, 5.6, 7.2]) B("b", u, u + 0.2, 17, 27, y, y + 0.7);
+    const R = ref(f, b, d, h, 9.1, 31, 19), B = R.B; B("b", 0.6, 8.5, 1.5, 29.5, 0, 0.8); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.04, h, 0.012); B("b", 1, 8.1, 0.1, 0.8, 8.6, 17.6); B("screen", 1.8, 7.3, -0.05, 0.4, 12, 16.6); R.ring("led", 4.55, 0.4, [[0.8, 9.6], [0.8, 11]], 8); for (const u of [-0.2, 9.1]) for (const y of [4, 5.6, 7.2]) B("b", u, u + 0.2, 17, 27, y, y + 0.7);
     for (const k of N(6, (k) => k)) B("b", k % 2 ? 5 : 1.3, k % 2 ? 7.8 : 4.1, 30.4, 31, 5 + (k >> 1) * 4, 8 + (k >> 1) * 4);
   }),
   /* Hub for smart things: a low square box with round corners, a round button on top and three small lamps. */

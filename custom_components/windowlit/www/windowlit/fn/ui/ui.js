@@ -31,11 +31,11 @@ export const UI_CSS = `
   ${X} .sg-knapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--sg-knapp-h);padding:0 18px;border:1px solid transparent;text-align:center;line-height:1.2}
   ${X} .sg-knapp .sg-i{--sg-ikon-storlek:20px}
   ${X} .sg-knapp.primar{background:var(--sg-knapp-primar-bg);color:var(--sg-knapp-primar-text)}
-  ${X} .sg-knapp.primar:hover{box-shadow:inset 0 0 0 100vmax var(--sg-yta-svag)}   
+  @media (hover:hover){${X} .sg-knapp.primar:hover{box-shadow:inset 0 0 0 100vmax var(--sg-yta-svag)}}   
   ${X} .sg-knapp.sekundar{background:var(--sg-knapp-bg);color:var(--sg-knapp-text);border-color:var(--sg-knapp-kant)}
-  ${X} .sg-knapp.sekundar:hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
+  @media (hover:hover){${X} .sg-knapp.sekundar:hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}}
   ${X} .sg-knapp.spok{background:transparent;color:var(--sg-text-2)}
-  ${X} .sg-knapp.spok:hover{background:var(--sg-yta-svag);color:var(--sg-text)}
+  @media (hover:hover){${X} .sg-knapp.spok:hover{background:var(--sg-yta-svag);color:var(--sg-text)}}
   ${X} .sg-knapp.fara{background:var(--sg-knapp-fara-bg);color:var(--sg-knapp-fara-text);border-color:var(--sg-fara-kant)}
   ${X} .sg-knapp:is(.liten,.small){min-height:44px;padding:0 14px;font-size:var(--sg-fs)}
   ${X} .sg-knapp.bred{width:100%}
@@ -43,13 +43,13 @@ export const UI_CSS = `
   
   ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.vpil button,.fnval button,.tvknappar button,.entlista li button){border:1px solid var(--sg-knapp-kant);background:var(--sg-knapp-bg);border-radius:var(--sg-r)}
   ${X} .entlista li button.aktiv{background:var(--sg-aktiv);border-color:var(--sg-aktiv)}
-  ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
+  @media (hover:hover){${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}}
   ${X} button.sg-brytare{border-radius:var(--sg-r)}
-  ${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}
+  @media (hover:hover){${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}}
 
   
   ${X} .chip{border-radius:var(--sg-r-pill);background:var(--sg-yta-2);border:1px solid var(--sg-kant);font-weight:var(--sg-vikt-halv)}
-  ${X} .chip:hover{background:var(--sg-yta-3)}
+  @media (hover:hover){${X} .chip:hover{background:var(--sg-yta-3)}}
   ${X} .sglager .chip{background:var(--sg-yta-3);color:var(--sg-text);border-color:var(--sg-kant)}   
   ${X} .chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   
@@ -66,7 +66,7 @@ export const UI_CSS = `
   
   ${X} .sglr{position:relative;gap:2px;padding:6px 10px 0;background:var(--sg-yta-1);border-bottom:1px solid var(--sg-harlinje)}
   ${T}{background:transparent;border:0;border-radius:var(--sg-r) var(--sg-r) 0 0;color:var(--sg-text-3);font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs)}
-  ${T}:hover{color:var(--sg-text);background:var(--sg-yta-svag)}
+  @media (hover:hover){${T}:hover{color:var(--sg-text);background:var(--sg-yta-svag)}}
   ${T}[aria-selected=true]{color:var(--sg-text)}
   ${X} :is(${F})[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--sg-aktiv)}
   ${X} :is(.sgark-flikar,.rtflik){gap:0 4px;border-bottom:1px solid var(--sg-harlinje)}

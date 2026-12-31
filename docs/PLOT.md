@@ -6,23 +6,47 @@ Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and tr
 
 No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m from the house and a lawn, and can change both.
 
+Choose **3D side by side** (on a phone **Show in 3D**) to see the plot in 3D while you draw it. Tap a deck, a hedge or a tree there to select it. **Plot** under the picture turns the plot off and on.
+
 ## What you can draw
 
 | Tool | How to use it |
 |---|---|
-| **Plot boundary** | Tap the corners. Tap the first one to close. |
-| **Ground surface** | Choose **Lawn**, **Gravel**, **Paving**, **Asphalt**, **Flowerbed**, **Sand** or **Pool**, then tap the corners. |
-| **Deck** | Tap the corners. Then tap an edge to put stairs there. |
-| **Fence and hedge** | Choose **Fence**, **Hedge**, **Garden wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line. Choose **Finish the line** at the end. A light string is seen in 3D when you have chosen its lamp in the list. A smart plug can be chosen too: it stands last in the list, with (switch) after its name. |
+| **Plot boundary** | Drag from one corner to the opposite one, or tap the corners and then the first one again. |
+| **Ground surface** | Choose **Lawn**, **Gravel**, **Paving**, **Asphalt**, **Sand** or **Pool**, then drag from one corner to the opposite one, or tap the corners. For a path or a drive choose **A path with a width**, write the width and drag along its middle, one part at a time, or tap it point by point. Choose **Finish the line** at the end. |
+| **Deck** | Drag from one corner to the opposite one, or tap the corners. Then tap an edge to put stairs there. |
+| **Fence and hedge** | Choose **Fence**, **Hedge**, **Garden wall**, **Privacy screen**, **Kerb** or **Light string**, then tap along the line or drag each part of it. Choose **Finish the line** at the end. A light string is seen in 3D when you have chosen its lamp in the list. A smart plug can be chosen too: it stands last in the list, with (switch) after its name. |
 | **Tree** | Choose the species, then tap where it stands. |
 | **Height** | Write how many metres above the house the ground is, with a minus for lower, then tap the point. The ground slopes between the points. For a ridge or a ditch choose **Along a line**, and for a terrace, a hollow or a bed that lies low choose **A level area**. An area inside another one makes ground in several levels. Each height can be changed or removed in the list. |
-| **Flowerbed** | Draw the bed, then add plants to it in the list. |
+| **Flowerbed** | Drag from one corner to the opposite one, or tap the corners, then add plants to it in the list. |
+| **Select** | Tap what is drawn, then drag it. |
+
+The measures are shown while you drag, for a deck from the outside of the house. A drag that begins or ends near a corner that is drawn already goes to that corner. Move the view with two fingers, or with a mouse by dragging with the middle button or with Shift. When there is a plot boundary, dragging with that tool moves the view, so that the boundary is not drawn over by mistake.
 
 To see the boundary in the house, turn on **Layers → Plot boundary**. The ground outside it gets stripes.
 
 ![Layers with Plot boundary turned on: the line round the plot, and stripes on the ground outside it](../images/plot-boundary.webp)
 
 Everything you have drawn is listed under **Everything on the plot**. Open it to change a height, a colour or a corner, or to take something away.
+
+## Change what is drawn
+
+Choose **Select** (**Select and move** on a large screen) and tap the plot boundary, a ground surface, a deck, a flowerbed, a line, a tree or a height. The step opens with it when something is drawn already.
+
+Does a flowerbed lie on a lawn, with a tree over it? A tap takes the one on top. The others are buttons with their names under **In the same place**: choose the one you want.
+
+- Drag a corner or a side. Its measures and the area are shown while you drag. A deck is measured from the outside of the house, and its stairs stay where they were.
+- Drag the round handle to move all of it. A tree and a height point are dragged where they stand.
+- The height, the railing, the stairs and the colour of a deck are in the panel while it is selected, and so are the colour and the height of a surface.
+- A path is changed along its middle and keeps its width. The width is in the panel while it is selected.
+- A height shows how many metres above the house the ground is there, and you can write another number.
+- Write a length in the field for the length of the side, or move the side 10 cm at a time.
+- **Add a corner** puts one on the side that is selected. **Remove the corner** takes one away.
+- The distance from what is selected to the plot boundary and to the outside of the house is shown with dashed lines and in the panel, also while you drag. If something reaches outside the boundary, you see how far.
+- A hedge, a fence or a garden wall drawn on the boundary stands half on the other side of it. **Move inside the boundary** puts all of it on your own plot.
+- The plot boundary takes along what has the same corners, such as the lawn and a hedge.
+
+By finger, tap first and then drag: beside what is selected the picture moves. With a mouse you can drag at once. By keyboard, Enter selects at the cursor, Alt and the arrow keys move, S adds a corner, Delete removes and Escape lets go. **Undo** takes back one drag at a time.
 
 ## How high the house stands
 
@@ -41,7 +65,17 @@ Windowlit works out whether snow lies on the ground from the weather of the last
 
 When snow lies on the ground, the driveway and the paths to the doors are shown cleared. To decide for yourself, open **Everything on the plot**, find the surface and choose **Cleared** or **The snow stays** under **Snow**. **Cleared surfaces** in the weather row turns it off for all of them.
 
+## Watering zones
+
+Does Home Assistant have an irrigation valve? Turn on **Layers → Watering zones** to see each valve as a surface on the plot, and which one runs. It only shows, and never opens or closes a valve. On a computer it is on from the start.
+
+A dashed edge and **Guessed place** mean that nobody has said where the zone lies: the plot is only shared out between the valves. Draw the surface it waters as a ground surface, select it and choose the valve under **Watered by**: the zone gets the shape of the surface and a whole edge. One valve can water several surfaces. If you take the surface away, the place is a guess again, and Windowlit says so.
+
+A valve that has the attribute `zone_polygon`, with the corners in metres in the drawing, gets its real shape and a whole edge.
+
 ## A deck
+
+Two decks that lie against each other and are as high can be one, for example an L round the corner of the house: select one of them and choose **Join with** the other. The stairs stay where they are, and the colour and the railing are those of the deck you selected.
 
 A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Design → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
 

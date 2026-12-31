@@ -1,4 +1,5 @@
 import { drawFloor, inReach } from "./walk-map.js";
+import { hushText, secret } from "./private-find.js";
 import { icon } from "./icons.js";
 
 
@@ -492,7 +493,7 @@ export default {
     const k = this.k; if (!this.turnedOn) return;
     this.turnedOn = false; this.roadL = null; this.rowButton.hidden = false; this.ongoing.hidden = true;
     clearTimeout(this.sightlineT); this.sightlineT = 0; clearTimeout(this.waitT); this.waiting = null; this.roof = null; if (k._storeys) k._storeys.clip.dig(false);
-    this.teardownUi(); this.inside.release();
+    k._sheet?.step?.("help", null); this.teardownUi(); this.inside.release();
     if (!silent) this.rowButton.focus();
     k._drawNow();
   },
@@ -504,7 +505,7 @@ export default {
     this.inside.hideTheCard(() => this.of());
     const style = styleEl(CSS);
     const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
-    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: storeyFigure(k._data, s) }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s, r.poly) < 0) continue; sett.add(n); room.push([r.id, n]); }
+    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: storeyFigure(k._data, s, k._hass) }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s, r.poly) < 0) continue; sett.add(n); room.push([r.id, n]); }
     room.sort((a, b) => byName(a[1], b[1]));
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box, undefined, N.ground0) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
@@ -569,14 +570,15 @@ export default {
   },
   showTips(turnedOn) {
     if (!this.tipsEl) return;
+    const P = this.k._sheet, a = this.k.shadowRoot?.activeElement; if (turnedOn && this.tipsEl.hidden) this.tipsFrom = a === this.helpButton ? a : null;
     this.tipsEl.hidden = !turnedOn; this.helpButton.setAttribute("aria-expanded", String(turnedOn));
-    if (turnedOn) this.tipsEl.querySelector("h3").focus(); else this.surface.focus();
+    if (turnedOn) { P?.step?.("help", { open: () => !!this.tipsEl && !this.tipsEl.hidden, close: () => this.showTips(false) }); P?.history?.entry(); this.tipsEl.querySelector("h3").focus(); } else (this.tipsFrom || this.surface).focus();
   },
 
 
   tangentName(e) { return ({ ArrowUp: "w", ArrowDown: "s", ArrowLeft: "q", ArrowRight: "e" })[e.key] || e.key.toLowerCase(); },
   tangentDownward(e) {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.of(); return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (this.tipsEl && !this.tipsEl.hidden) this.showTips(false); else this.of(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "PageUp" || e.key === "PageDown") { e.preventDefault(); this.pitch = Math.max(-1.2, Math.min(1.2, this.pitch + (e.key === "PageUp" ? 0.15 : -0.15))); this.camera(); return; }
     const t = this.tangentName(e);
@@ -685,7 +687,7 @@ export default {
     b.hidden = false;
   },
   toggle(e) {
-    e = this.controllable(e) || e;
+    e = this.controllable(e) || e; if (secret(this.k, e)) return this.said(hushText());   // it was in view before the guests came
     const k = this.k, s = k._stat(e), n = k._name(e);
     if (k._control.timeTravel()) return this.said("You are viewing another time. Exit and press Now to control lamps.");
     if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(say("You cannot control {a} here.", { a: n }));

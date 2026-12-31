@@ -49,6 +49,12 @@ export function usualWater(today,previous,unit,now) {
 }
 const seconds=v=>v!=null && v!=="" && Number.isFinite(+v)&&+v>=0 ? +v : null;
 const yes=v=>[true,"on","true"].includes(v);
+/** The surfaces that somebody has said a valve waters, in the drawing (ent on a ground surface): { "valve.x": { p: the first, all: [each of them] } }. */
+export function valveAreas(plan) {
+  const out={};
+  for(const m of plan?.mark||[]) if(/^valve\.\w+$/.test(m.ent||"") && m.p?.length>=3) (out[m.ent]||={p:m.p,all:[]}).all.push(m.p);
+  return out;
+}
 export function irrigation(states,now,areas={}) {
   const zones=[];
   for(const [id,s] of Object.entries(states||{})) {

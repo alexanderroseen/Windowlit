@@ -31,9 +31,11 @@ Cameras are found by themselves. Open **Check** and the row about the cameras:
 
 The daily list under **Clips** shows events and gaps. A sensor can detect movement while the camera is offline. [How recordings work](CAMERA-RECORD.md) explains the limits.
 
+**Save what just happened** under the live picture asks Home Assistant to record the camera for half a minute. The answer says how long the film became and where it is, or why nothing was saved. The button is there only when Home Assistant and the camera can do it.
+
 A camera that can turn and has saved positions also has **Look here**. Choose it and tap a spot in the house or the garden: the camera turns to the position that sees it best, and says which. The first time, you choose each position once so that its direction is known.
 
-Only administrators see camera pictures in the 3D view. **Design → Sensor plan → Camera coverage** shows what no camera sees.
+Only administrators open camera pictures in the 3D view. Two pictures come by themselves for everybody at home: the one when someone rings, and the one [when something happens](#when-something-happens), if you have chosen it. **Design → Sensor plan → Camera coverage** shows what no camera sees.
 
 ## When water leaks
 
@@ -61,6 +63,18 @@ doorbell: { entity: event.front_door_ring, camera: camera.front_door }
 ```
 
 For a tablet with the normal 3D card, see **Idle and doorbell** in [Screensaver](../SCREENSAVER.md#for-a-normal-card-on-a-wall-tablet).
+
+## When something happens
+
+A gate opens, the car comes home or a camera sees a parcel: the 3D view can show the camera in the corner for 15 seconds. A short line, such as *Garage is open*, stays for as long as it is so. Nothing is shown until an administrator has chosen it, and the choice holds for the whole home.
+
+1. Open **Settings → Your home → When something happens**.
+2. Choose a camera beside each gate, car or parcel sensor. If a camera is placed near the gate in the drawing, it is first in the list and marked as suggested. **Only a line of text** shows no picture.
+3. Tap the picture to close it. The line stays.
+
+If more than one thing happens at once, the gate goes first, then the car, then the parcel. The picture never lies over a warning, the doorbell or something you have open, and it does not come back afterwards. *Came home* is shown for ten minutes. With a guest, a child or a babysitter nothing is shown. A shared screen on the wall shows it, as it shows the doorbell.
+
+A single screen can leave it out: turn off **When something happens** under **Settings → Screensaver → The 3D card on a wall tablet**.
 
 ## Good night, and before you go
 
@@ -91,6 +105,8 @@ While it is on, Windowlit does not lock, open or disarm anything either, on any 
 ## What is a lock, and what is only hidden
 
 In the 3D card a guest, a child, a babysitter and a shared screen on the wall see no live picture, no clips and no camera list, and what is playing stops when the screen changes to one of them.
+
+Then search, links to a thing and the key F in the 3D view say nothing about people, locks or cameras either, and the search says that something is not shown. Smoke and leaks are always found, and so is a lock or a camera with an alarm.
 
 **Guest mode, babysitter mode, the Child and Babysitter profiles and "only shows" are no protection.** They decide what Windowlit shows and sends from one screen. Whoever holds the screen can open Home Assistant itself, and there the account decides.
 

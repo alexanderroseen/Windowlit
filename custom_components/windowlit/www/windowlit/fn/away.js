@@ -13,6 +13,7 @@ import { partOn, partEnt } from "./part-on.js";
 import { TEXT as MACHINE, doneList } from "./done.js";
 import { dateText, hhmm, listCard, loadLanguage, t, zoneOf } from "./lang.js";
 import { homeWords, says } from "./home-words.js";
+import { ringsByName } from "./signs-by-name.js";
 import { daysFrom, sameDay } from "./night-hours.js";
 
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
@@ -39,7 +40,7 @@ const attr = (S, id) => (S[id] && S[id].attributes) || {};
 /** The doorbells of the home. mixed: it also tells of other things than a press, and the history does not say which. */
 export function bells(h, own) {
   const S = h.states, R = h.entities || {};
-  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || RINGS.test(e) || (!(R[e] || {}).translation_key && rings9(e)))));
+  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || RINGS.test(e) || (!(R[e] || {}).translation_key && rings9(e)) || ringsByName(h, e))));
   return ids.filter((e) => S[e]).map((id) => { const l = id.startsWith("event.") ? attr(S, id).event_types || [] : []; return { id, mixed: l.some((x) => NO_RING.test(x)) || (l.length > 1 && l.includes("ring")) }; });
 }
 /** A counter of parcels on the way, and sensors that see one (a camera, a parcel box). */

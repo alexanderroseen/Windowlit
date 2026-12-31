@@ -9,6 +9,7 @@ import { FAMILIES, catalogEntries, formSource, loadCatalog } from "./lamp-models
 import { LAMP_FIELD, MAX_LENGTH, MAX_SEG, LEVELS, validNr, standardHeight, standardMeasure } from "./lamp-build.js";
 import { cornerLength, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { CORNER } from "./lamp-corner.js";
+import { ceilAt } from "./room-at.js";
 import { canRaise, hangs } from "./wall-items.js";
 import { say, byName } from "./lang.js";
 import { SPOT_ITEM, STRING_ITEM, placeOf } from "./plant-place.js";
@@ -69,7 +70,7 @@ export const LAMP = {
     if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && f !== "by" && !(f === "height" && (hangs(t) || canRaise(u, t)))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
     if (!keep) Object.assign(u, standardMeasure(u.type), { nr: undefined, level: "selected", height: null });
     if (!t.count) u.seg = undefined; else if (!u.seg) u.seg = standardMeasure(u.type, u).seg;
-    if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), (this.k._roomAt(u.x, u.z) || {}).ceilHeight || (this.k._data && this.k._data.ceilHeight) || 2.5, u.nr);
+    if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), ceilAt(this.k._data, this.k._roomAt(u.x, u.z), u.x, u.z), u.nr);
     if (u.corner && !this.lampLong(u)) u.corner = undefined; else if (u.corner) u.m[0] = Math.round(cornerLength(u.corner) * 1000) / 10;
   },
   lampField(u, withoutEnt) {

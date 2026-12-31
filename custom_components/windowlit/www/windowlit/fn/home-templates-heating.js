@@ -42,9 +42,9 @@ export const drawings = () => ({
   }),
   /* Painted brick fireplace in a corner: two pillars, a raised hearth, a deep mantel and a stepped hood. The walls are at the back and on the right. */
   cornerBrickFireplace: model((f, b, d, h) => {
-    const { B } = ref(f, b, d, h, 125, 125, 240), S = 9.5, course = (k, u, w1, u2, w2, y) => { for (const i of N(k, (i) => i)) { B("a", u, u2, w1, w2, y + i * S, y + i * S + 8.5); B("b", u + 1, u2 - (u2 < 125 ? 1 : 0), w1 + 1, w2, y + i * S + 8.5, y + (i + 1) * S); } };
-    B("floor", 0, 125, 0, 125, 0, 4.5); for (const i of N(8, (i) => (i + 1) * 13.9)) { B("joint", i - 0.2, i + 0.2, 0, 125, 4.5, 4.8); B("joint", 0, 125, i - 0.2, i + 0.2, 4.5, 4.8); }
-    course(10, 35, 83, 55, 125, 4); course(10, 83, 35, 125, 55, 4); B("a", 37, 125, 37, 125, 32, 43); B("soot", 36, 125, 36, 125, 43, 45); B("soot", 115, 123, 55, 123, 45, 99); B("soot", 55, 115, 115, 123, 45, 99); B("screen", 41, 42, 41, 81, 45, 91); B("screen", 41, 81, 41, 42, 45, 91);
+    const { B } = ref(f, b, d, h, 125, 125, 240), S = 9.5, course = (k, u, w1, u2, w2, y) => { for (const i of N(k, (i) => i)) { B("a", u, u2, w1, w2, y + i * S, y + i * S + 8.5); B("b", u + 1, u2 - (u2 < 125 ? 1 : 0.4), w1 + 1, w2 - (w2 < 125 ? 0 : 0.4), y + i * S + 8.5, y + (i + 1) * S); } };
+    B("floor", 0, 124.6, 0, 124.6, 0, 4.5); for (const i of N(8, (i) => (i + 1) * 13.9)) { B("joint", i - 0.2, i + 0.2, 0, 124.6, 4.5, 4.8); B("joint", 0, 124.6, i - 0.2, i + 0.2, 4.5, 4.8); }
+    course(10, 35, 83, 55, 125, 4); course(10, 83, 35, 125, 55, 4); B("a", 37, 125, 37, 125, 32, 43); B("soot", 36, 124.6, 36, 124.6, 43, 45); B("soot", 115, 123, 55, 123, 45, 99); B("soot", 55, 115, 115, 123, 45, 99); B("screen", 41, 42, 41, 81, 45, 91); B("screen", 41, 81, 41, 42, 45, 91);
     B("a", 30, 125, 30, 125, 99, 113); for (const i of N(7, (i) => i)) { const u = 39 + i * 6; B("a", u, 125, u, 125, 113 + i * S, 113 + i * S + 8.5); B("b", u + 2, 125, u + 2, 125, 113 + i * S + 8.5, 113 + (i + 1) * S); } B("a", 81, 125, 81, 125, 179.5, 240);
   }),
   /* Room thermostat: a square box with a round dial low on the right. */

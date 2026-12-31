@@ -7,6 +7,7 @@
 // The action wants the id of the integration's settings. Everybody who is signed in may read it from the entity registry, and may call the action.
 import { hourIn, midnight } from "../night-hours.js";
 import { zoneOf } from "../lang.js";
+import { kronor } from "../lang-terms.js";
 const H = 3600e3, RETRY = 5 * 60e3, AGAIN = 20 * 60e3, OUT_FROM = 11, WAIT = 10000;   // tomorrow's prices come around 13 in Central Europe, 11–12 in Portugal
 
 const dateOf = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: zoneOf() || undefined });   // 2026-12-08, as the actions want it
@@ -62,7 +63,7 @@ export const priceHours = (h, s, day = "today", now = Date.now()) => found(h, s,
 export const inQuarters = (h, s, day = "today", now = Date.now()) => found(h, s, day, now).some((p) => p.n === 4);
 export const hasList = (h, s) => holders(h, s).some((a) => !!formOf(a));
 
-const CENT = /^(öre|øre|cents?|ct|c|¢|p|pence)$/i, MAJOR = { "öre": "SEK", kr: "SEK", "€": "EUR", "£": "GBP", "$": "USD" };
+const CENT = /^(öre|øre|cents?|ct|c|¢|p|pence)$/i, MAJOR = { "öre": "SEK", "€": "EUR", "£": "GBP", "$": "USD" };
 /** The unit as it is written. A sensor that says nothing has the currency of the home, never one of ours. */
 export function unitText(h, s) {
   const a = (s && s.attributes) || {}, own = a.currency || (h && h.config && h.config.currency);
@@ -72,7 +73,7 @@ export function unitText(h, s) {
 export function priceUnit(h, s) {
   const a = (s && s.attributes) || {}, says = a.unit_of_measurement || (a.current_price != null || formOf(a) ? unitText(h, s) : ""), m = /^(.+?)\s*\/\s*([kM])Wh$/i.exec(String(says).trim()); if (!m) return null;
   const cents = CENT.test(m[1]) || !!a.price_in_cents, own = h && h.config && h.config.currency, by = (cents ? 0.01 : 1) * (/M/.test(m[2]) ? 0.001 : 1);
-  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : MAJOR[m[1]] || m[1] };
+  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : /^kr$/i.test(m[1]) ? kronor("kr", own).code : MAJOR[m[1]] || m[1] };
 }
 /** ENTSO-e has its list on the sensor for the average of the day: its state is not what electricity costs now. */
 export const tellsNow = (s) => !(s && s.attributes && Array.isArray(s.attributes.prices_today));

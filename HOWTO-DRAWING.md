@@ -58,7 +58,7 @@ The length of each wall is written beside it when there is room. In a small room
 
 Somebody else may change the furniture on another screen while you draw. The tool stays open and your drawing is kept.
 
-Was the page loaded again before you saved? Open the tool in the same browser and choose **Go on with it**. An unsaved drawing is kept for two weeks, until you save it, throw it away or somebody else saves another one.
+Was the page loaded again before you saved? Open the tool in the same browser and choose **Go on with it**. An unsaved drawing is kept in that browser until you save it or throw it away. Press Escape to decide later.
 
 ## Start from your areas
 
@@ -69,7 +69,7 @@ Under **Start from … → Rooms from your areas**, choose **Draw rooms from my 
 3. Drag the walls right. The rooms beside a wall follow, and doors and windows stay where they are. With a keyboard: choose the wall in **List of walls, rooms, doors and windows**, then use the two **10 cm** buttons under **Selected**.
 4. Move the doors and windows, remove those that are not there, and choose **Save the drawing**.
 
-The sizes, doors and windows are guesses from what the rooms are called. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**.
+The sizes, doors and windows are guesses from what the rooms are called. Does a name not say what kind of room it is? Then the icon of the area decides, such as a bed or a sofa. If your floors have a level in Home Assistant, a level below 0 is drawn as a basement. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**. In Britain, Germany, France, Spain and other countries that count from the ground floor, that is **Floor 1**. The country is the one in your Home Assistant. A new drawing starts with a usual ceiling height there.
 
 In a house on a slope both floors can have a door to the ground. Draw a level area at the height of the lower floor, up to the wall by its door, and a deck can be built there too. A corner of a deck near a wall of the house goes to that wall. The deck is measured from the outside of the house, and under **Measures** you can write how long each edge is.
 
@@ -77,7 +77,7 @@ In a house on a slope both floors can have a door to the ground. Draw a level ar
 
 A yellow mark with an exclamation mark shows where a door hits something or where it is hard to get through. Tap it to see what is in the way. The same rows are in **Check the drawing**.
 
-**How wide is the house on the outside?** A line below and a line beside each building show it, over the outside walls, as on the print. A wall you select shows its own length, to the middle of the walls at its ends.
+**How wide is the house on the outside?** A line below and a line beside each building show it, over the outside walls, as on the print. The number on another wall is what a tape measure gives between the walls at its ends. A wall you select shows its own length, to the middle of the walls at its ends.
 
 **Is a name or a measure missing in the picture?** Where it is crowded, the texts that have no room are left out. Open **Not shown in the drawing** to see them, and tap a wall there to see its measure. They come back when you zoom in.
 
@@ -99,7 +99,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 
 | You have | What happens |
 |---|---|
-| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, press **Check with a second measure** and take one the other way, then draw your walls along the middle of the ones in the picture. A wall or a room you drag near a filled wall goes to its middle, and the tool says so. Drag on past it when you want another place. You are asked once how thick those are, and can also write how thick the walls in the picture are before you begin. |
+| A picture or a photo of the floor plan | It is placed under the floor you see. Set the scale with two points and a distance you know, and press Enter. **Suggest walls from the image** then finds the walls with their doors and windows: untick what is not a wall, choose **Use all** and then **Make all rooms**. It works best on a clean, straight drawing; in a colour photo a deck can be taken for a wall. To be sure of the scale, press **Check with a second measure** and take one the other way. You can also draw your walls along the middle of the ones in the picture. A wall or a room you drag near a filled wall goes to its middle, and the tool says so. Drag on past it when you want another place. You are asked once how thick those are, and can also write how thick the walls in the picture are before you begin. |
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
@@ -121,6 +121,8 @@ Is a wall made so short that a door or a window no longer fits, you are told tha
 
 A picture is saved in the media folder of Home Assistant when you save the drawing, without its location and at most 2000 pixels wide. The other files are only read in your browser, except a 3D model, which is saved with the house.
 
+**Try a change without changing the house.** Choose **File → Proposals of the house …** and make a proposal of the house as it is now. The heading shows that you are drawing in a proposal. Save it, close it and go on another day. **Compare** shows two of them side by side with floor, wall, paint and sockets. **Make this the house** puts it in the home, and **Undo** takes it back.
+
 ## Draw a larger home
 
 1. Under **What are you drawing?**, choose **House or townhouse** or **Apartment**. An apartment has no roof and no plot.
@@ -133,6 +135,10 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
 
+**Drawings with a name …** keeps the drawing as it is now, up to 12 of them, for example before you rebuild. **Compare with now** shows what has been changed, and **Go back to this drawing** brings it back. Furniture, lamps and devices stay where they are. The button is under **File**.
+
+**Save as IFC** makes a file for other drawing programs, with walls, rooms, doors, windows and furniture as boxes. The button is beside **Save as file**. The names of your devices, the name of the home and its address are never in it.
+
 A dotted line shows when the point you draw is in line with a corner that is there already. Zoom in to come closer to that corner without stopping there.
 
 If your house came as a ready-made file with its drawing in it, that drawing is here from the start. Only what you change is built anew, and linked lamps, devices and plants stay where they are.
@@ -144,6 +150,8 @@ Next, make it look like your home:
 | Choose doors, glass walls, facade, floors, wall colours and roof | [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) |
 | Draw the plot, a deck, a kerb, hedges and trees | [The plot](docs/PLOT.md) |
 | Put in furniture and lamps, and connect them | [Furniture and things](docs/FURNISH.md) |
+
+**Do you have the heights of the ground in a file?** Draw the boundary of the plot first. Open **Heights from a file** under **Height** in the step **The plot**, and choose a file in metres: .asc, .xyz, .csv or GeoTIFF. The heights are shown in green on the plot, and nothing is changed until you choose **Use these heights**. Leave the coordinates empty when the file is cut out round the plot. The file is read in your browser and is not sent anywhere.
 
 ## Several houses
 
@@ -170,11 +178,23 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 
 Save the drawing and close the drawing tool. Open **Design → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
+A new bed, and a new door between two rooms, starts with a usual size for the country in your Home Assistant. In the US and Canada the cooker, fridge, washing machine, dryer, dishwasher and outer door do too. Change the size as usual. What is in your home already is never changed.
+
 ### When you change a house that is furnished
 
 Walls, furniture and lamps that you do not touch stay where they are, also when you pull an outside wall. What stood by the wall that you moved does not follow it: you find it in the list **Check the drawing**, with how far away the wall is now. Move it under **Furnish**.
 
 **Things without a device**, under **List of walls, rooms, doors and windows**, has everything you have drawn or placed that no device is linked to. Link it there, or choose **Leave without a device**. The drawing keeps it when you save.
+
+### Round walls and bays
+
+Choose a wall and drag the round handle beside it, or open **Shape of the wall** and write how far it stands out. 0 makes it straight again. **Make a bay** puts three straight walls in the middle of the wall. Furniture and lamps stay where they are: what ends up outside the room is in the list **Check the drawing**.
+
+### A slanting top and a hole in the floor
+
+Is a wall higher at one end, and the roof flat? Select the wall and write **Height at each end**. The ceiling and the other walls follow.
+
+Is a room upstairs open to the one below? Select the room upstairs. Open **Hole in the floor**, and draw the hole or write its width and depth. A railing goes round it by itself, and stairs can come up in it.
 
 ## A drawing with measures, on paper
 
@@ -189,6 +209,8 @@ A door is drawn open, with the arc its leaf goes along. A sliding door has an ar
 
 A room is measured between its walls and the building over its outer walls. Feet and inches are used if your Home Assistant measures in miles. The numbers come from your drawing, so measure on site before you order or build. The app cannot print: open Home Assistant in a browser.
 
+**Is a paper old?** Every sheet has a code beside the date, such as K7F2-9QX3. Enter it under **Is a paper old?** in the same box or in the home binder, and you are told whether the drawing has been changed since. If that drawing was saved under a name, you also see what has been changed.
+
 ### Areas and paint for each room
 
 Choose **Areas and paint** under **Show** in the same box. The table has the floor, the walls and the paint for each room, and a sum for the home.
@@ -198,6 +220,19 @@ Choose **Areas and paint** under **Show** in the same box. The table has the flo
 3. Save or print it, as with the drawing.
 
 The walls are counted without doors, windows and open passages, and under a sloping roof only as high as they are. The ceiling and the reveals of the windows are not in it. Bathrooms, laundries and saunas have a sum of their own, since they need tiles or paint made for wet rooms. Balconies and carports are left out. The paint is rounded up.
+
+### Sockets, switches and LED strips
+
+Add sockets, network sockets, light switches and dimmers under **Add object**, on the shelf **Sockets and light switches**. An LED strip is under **Search lamp model**: drag its ends, and give it corners with **Change the shape**.
+
+A **Wall socket** gets the shape of the country in your Home Assistant: British, American, French, Italian, Swiss, Danish or Australian, and otherwise the one with two round holes. Choose another under **Shape of the socket**. It starts at a usual height for the country. What you have placed already never changes.
+
+Then open the drawing with measures:
+
+- The drawing has a sign for each thing, and what the signs mean is at the foot of the sheet. **Signs for sockets and switches** hides them.
+- **Sockets and LED strips** under **Show** is a list for each room: how many of each, the length of the strips round every corner, and how many corners. Type the watts per metre, or per foot, from the packet, and the list tells the power and a power supply with 20 % to spare. The number stays on this screen.
+
+The list counts everything that is drawn, also what you have already. It is a drawing, not advice: it does not say where cables go or what the rules are.
 
 ### The receipt of the home
 
@@ -237,7 +272,7 @@ Can an assistant such as Claude or ChatGPT read your floor plan? Let it write th
 
 Furniture that is in the floor plan, or that you tell the assistant about, comes with the house. It is placed when you save the drawing, as if you had added it under **Design → Add**, so you can move, change or remove it there. Clear **Place the furniture too** if you only want the house. Furniture you already have stays where it is, and a new piece that would stand in it is left out.
 
-**To change a part of a home that is drawn**, choose **Copy my home for a change** in the same box. Give the text to the assistant and say what you want, such as a kitchen that is 30 cm wider. Paste the answer: you see the drawing before and after, what is changed and what follows. **Make the change** does it, and Undo takes back all of it. The names of your rooms come with the text, but no lights, locks, sensors or addresses.
+**To change a part of a home that is drawn**, choose **Copy my home for a change** in the same box. Give the text to the assistant and say what you want, such as a kitchen that is 30 cm wider. Paste the answer: you see the drawing before and after, what is changed and what follows. Before and after lie on each other, with a number at each change. **Make the change** does it, and Undo takes back all of it. The names of your rooms come with the text, but no lights, locks, sensors or addresses.
 
 Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. **Compare with the original** lays the drawing over your picture of the floor plan: choose the picture, mark where one wall starts and ends, and drag **Drawing opacity**. The picture stays on your device. Windowlit has no AI of its own and sends nothing.
 
@@ -275,6 +310,8 @@ How the file is written:
   gambrel and mansard: pitch is the flat upper slope, lower_pitch the steep one below it, and break how many metres above the walls they meet. half_hip: hip_pitch is the slope at the ends, and break how high the gable goes. Leave out what you do not know.
   wall_height in a sloping roof is how high the walls of the top floor go before the roof begins, in metres, when that is lower than the ceiling (a house with one and a half floors).
 - a loft: a room on floor 1 over a part of the room below, with outer walls on both floors. Leave out the room where it is open down; the railing is drawn by itself. Where the room below is open, a window may go on up through both floors: give it its whole height.
+- tops on a wall: [height at a, height at b] in metres, when one end is higher than the other and the roof is flat. The ceiling and the other walls follow.
+- holes on a room on floor 1 and up: where it is open down to the room below. A list, and each has p with its corners. The railing is drawn by itself.
 - north: how many degrees clockwise from the top of the page north is.
 - floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.

@@ -17,10 +17,10 @@ export const drawings = () => ({
   }),
   /* Round party cooler with a glass lid, a handle and a small display. */
   partyCooler: model((f, b, d, h) => {
-    const m = b / 2, c = d / 2, top = h - 0.032, ring = (k, l) => f.sheet(k, l.slice(1).flatMap((q, j) => N(24, (i) => [[l[j], i], [l[j], i + 1], [q, i + 1], [q, i]].map(([[e, y], v]) => [m + (m - e) * cos(PI * v / 12), c - (c - e) * sin(PI * v / 12), y]))), [0]), plate = (k, u, y1, y2, e) => f.box(k, m - u, m + u, e, 0.03, y1, y2);
+    const m = b / 2, c = d / 2, top = h - 0.032, ring = (k, l) => f.sheet(k, l.slice(1).flatMap((q, j) => N(24, (i) => [[l[j], i], [l[j], i + 1], [q, i + 1], [q, i]].map(([[e, y], v]) => [m + (m - e) * cos(PI * v / 12), c - (c - e) * sin(PI * v / 12), y]))), [0]), plate = (k, u, y1, y2, e, back = 0.026) => f.box(k, m - u, m + u, e, back, y1, y2);
     ring("b", [[0.015, 0], [0.005, 0], [0.005, 0.035]]); ring("a", [[0.012, 0.03], [0.012, top - 0.07]]); ring("b", [[0.012, top - 0.075], [0, top - 0.07], [0, top - 0.005], [0.006, top], [0.03, top], [0.03, top - 0.012]]); f.sheet("glass", [N(24, (i) => [m + (m - 0.03) * cos(PI * i / 12), c - (c - 0.03) * sin(PI * i / 12), top - 0.011])], [0]);
     f.pipe("metal", [[-0.05, top - 0.012], [-0.05, top + 0.022], [-0.044, top + 0.028], [0.044, top + 0.028], [0.05, top + 0.022], [0.05, top - 0.012]].map(([u, y]) => [m + u, c, y]), 0.004);
-    plate("b", 0.024, top - 0.27, top - 0.16, 0.004); plate("glass", 0.016, top - 0.195, top - 0.172, 0.002); for (const y of [0.228, 0.258]) plate("knob", 0.004, top - y, top - y + 0.008, 0.002);
+    plate("b", 0.024, top - 0.27, top - 0.16, 0.006, 0.03); plate("glass", 0.016, top - 0.195, top - 0.172, 0.002); for (const y of [0.228, 0.258]) plate("knob", 0.004, top - y, top - y + 0.008, 0.002);
   }),
   /* Workbench: a painted chipboard top on a frame of joists, a deep front rail and open space below. */
   chipboardWorkbench: model((f, b, d, h) => {

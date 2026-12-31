@@ -6,6 +6,7 @@ import { pullEdge, stepOf, wholeHeight, PULL_CSS, PAST } from "./sheet-pull.js";
 import { ask, showStatus } from "./style.js";
 import { focusBack, ownsEscape } from "./quick-morph.js";
 import { t as tr, say } from "./lang.js";
+import { StepBack } from "./step-back.js";
 
 const HEIGHTS = ["card", "half", "high"];
 
@@ -64,7 +65,7 @@ import { esc, styleEl } from "../overview.js";
 
 let panelNr = 0;
 export class Panel {
-  constructor(card) { this.k = card; this.v = null; this.el = null; this.placed = "ark"; this.h = "half"; this.laterH = 0; this.trail = []; }
+  constructor(card) { this.k = card; this.v = null; this.el = null; this.placed = "ark"; this.h = "half"; this.laterH = 0; this.trail = []; this.steps = new Map(); this.history = new StepBack(this); }
 
   mount() {
     const k = this.k, rotation = k.shadowRoot, card = k._card; if (!rotation || !card || this.el) return;
@@ -100,14 +101,14 @@ export class Panel {
       <div class="sgark-flikar" role="tablist" hidden></div>
       <div class="sgark-inre"></div>`;
     el.querySelector(".sgark-x").addEventListener("click", () => this.close());
-    el.querySelector(".sgark-tbk").addEventListener("click", () => { if (this.v && this.v.returnTo) this.v.returnTo(); else this.close(); });
+    el.querySelector(".sgark-tbk").addEventListener("click", () => this.back());
     this.pull(el.querySelector(".sgark-huv"));
     swipeAway(el, { box: () => (this.v && this.placed === "ark" ? el : null), skip: ".sgark-huv,canvas,.sgark-flikar", page: true, shut: () => (this.h === "high" ? this.height("half") : this.close()) });
     const inner = el.querySelector(".sgark-inre"); this.stays = stayPut(inner, { page: () => this.v && `${this.v.id}|${this.v.tab || ""}`, roll: (d) => { if (this.placed === "side") inner.scrollTop += d; else window.scrollBy(0, d); } });
     el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(this.h === "high" ? "half" : "high"));
     el.querySelector(".sgark-flikar").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) this.chooseTab(b.dataset.flik, true); });
     el.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !ownsEscape(e.target)) { e.stopPropagation(); this.close(); }
+      if (e.key === "Escape" && !e.defaultPrevented && !ownsEscape(e.target)) { e.preventDefault(); e.stopPropagation(); this.back(); }
       const t = e.target.closest && e.target.closest("[role=tab]");
       if (t && t.dataset.flik && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault(); const fl = (this.v && this.v.tabs) || [], i = fl.findIndex((f) => f.id === t.dataset.flik);
@@ -123,9 +124,11 @@ export class Panel {
   async openUp(v) {
     const a = this.k.shadowRoot.activeElement, iPanel = a && this.el && this.el.contains(a);
     if (!iPanel) this.before = a;
+    const was = this.v;
     if (this.v && this.v.id !== v.id && !(await this.close({ silent: true }))) return false;
     const fresh = !this.v; if (fresh) this.pageY ??= window.scrollY;
-    this.v = { ...v };
+    this.v = { ...v }; if (was && v.id !== "more") this.v.from = was.id === "more" ? () => this.k._phoneView.again(was.before) : was.id === v.id ? was.from : null;
+    this.history.entry();
     const el = this.el;
     el.dataset.id = v.id;
     el.querySelector("h2").textContent = v.title || "";
@@ -141,6 +144,19 @@ export class Panel {
     this.matHeight(); this.markTab(); if (fresh) this.toPlace(this.trail[1]?.id === v.id ? this.trail[1].y : 0);
     return true;
   }
+
+  /** What lies open inside a panel or over the picture and goes away first (the help, a film that is playing): { open(), close() }, or null when it is over. */
+  step(name, s) { if (s) this.steps.set(name, s); else this.steps.delete(name); }
+  inside() { return [...this.steps.values()].reverse().find((s) => s.open()) || null; }
+  /** One step back: the arrow, Escape and Back in the browser all come here. False when there was nothing to go back from. */
+  async back() {
+    const s = this.inside(), v = this.v; if (s) { await s.close(); return true; }
+    if (!v) return false;
+    if (v.returnTo) { v.returnTo(); return true; }
+    if ((await this.close({ silent: !!v.from })) && v.from) await v.from();
+    return true;
+  }
+  unsaved() { const v = this.v; try { return !!v && (!!(v.unsaved && v.unsaved()) || v.unsavedCount > 0); } catch (e) { return false; } }
 
   /** How far the panel is scrolled: inside itself beside the picture, with the page under it. */
   scrolled() {
@@ -253,8 +269,8 @@ export class Panel {
   main() {
     const v = this.v, el = this.surface; if (!v || !el) return;
     const L = this.k._laptop, column = !!(L && L.turnedOn);
-    const tb = el.querySelector(".sgark-tbk"); tb.hidden = !v.returnTo && !column;
-    tb.innerHTML = icon("pil-v") + (v.tbkText ? `<span>${esc(v.tbkText)}</span>` : ""); tb.setAttribute("aria-label", v.tbkText ? say("Back to {a}", { a: say(v.tbkText).toLowerCase() }) : "Back");
+    const tb = el.querySelector(".sgark-tbk"); tb.hidden = false;
+    tb.innerHTML = icon("pil-v") + (v.tbkText ? `<span>${esc(v.tbkText)}</span>` : ""); tb.setAttribute("aria-label", v.returnTo ? (v.tbkText ? say("Back to {a}", { a: say(v.tbkText).toLowerCase() }) : say("Back")) : v.from ? say("Back to More") : say("Back to the house"));
     el.querySelector(".sgark-x").hidden = column;
     el.toggleAttribute("data-bak", !!v.returnTo);
     el.classList.toggle("sglagesark", column && L.statusSheet(v));
@@ -294,7 +310,7 @@ export class Panel {
 
   async openUpOver(button, v) {
     const k = this.k, now = this.v;
-    const before = !now ? null : k._mode && now.id === k._mode.modeKey ? k._mode.modeKey : now.before || null;
+    const before = v.before ? v.before : !now ? null : k._mode && now.id === k._mode.modeKey ? k._mode.modeKey : now.before || null;
     if (this.el) { if (!this.el.id) this.el.id = "sgark-panel"; button.setAttribute("aria-controls", this.el.id); }
     const close = v.close;
     const opened = await this.openUp({ ...v, before, close: () => { if (close) close(); button.setAttribute("aria-expanded", "false"); if (before) { const stay = this.stay; setTimeout(() => { if (!stay) this.returnToTo(before, button); this.markTab(); }, 0); } } });
@@ -312,8 +328,7 @@ export class Panel {
 
   async close(o = {}) {
     const v = this.v; if (!v) return true;
-    let osp = false; try { osp = !!(v.unsaved && v.unsaved()) || v.unsavedCount > 0; } catch (e) { osp = false; }
-    if (osp) {
+    if (this.unsaved()) {
       const reply = await ask(this.k, {
         title: say("{a}: changes are not saved", { a: say(v.title) }), text: "Do you want to save before closing?",
         choice: [v.saveFn && { id: "save", text: "Save", ja: true }, { id: "hose", text: "Close without saving", dangerous: true }, { id: "fortsatt", text: "Keep editing" }].filter(Boolean),

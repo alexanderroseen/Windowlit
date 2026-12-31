@@ -29,7 +29,7 @@ export function drawings(w, shown) {
 }
 /** The same file as File → Save as file in the drawing tool gives (fn/drawer-file.js). It is made here so that it can be had when the house cannot be shown too. */
 export function fileOf(w, { home, id, plan }, planForm, packed = () => ({}), now = new Date()) {
-  const { v, use, regions, items, ...drawing } = planForm(plan), of = (key) => read(w, `sg_demohus_${home}_${key}${id ? "__" + id : ""}`), { photos = 0, ...more } = packed(drawing, of("sg_foremal"), of("sg_ytor")); let lost = photos;
+  const { v, use, regions, brought, ...drawing } = planForm(plan), of = (key) => read(w, `sg_demohus_${home}_${key}${id ? "__" + id : ""}`), { photos = 0, ...more } = packed(drawing, of("sg_foremal"), of("sg_ytor")); let lost = photos;
   const underlay = (drawing.underlay || []).flatMap(({ media, ...u }) => { const data = read(w, `sg_demohus_${home}_media_${String(media).split("/").pop()}`); if (data) return [{ ...u, data }]; lost++; return []; });
   return { name: (String(drawing.nameLabel || "").replace(/[^\p{L}\p{N}_ -]/gu, "").trim().replace(/\s+/g, "-") || (home === EMPTY ? "my-home" : home)) + ".json", lost, text: JSON.stringify({ type: "sg-husritning", version: 1, created: now.toISOString(), ...drawing, underlay, ...more }, null, 1) };
 }

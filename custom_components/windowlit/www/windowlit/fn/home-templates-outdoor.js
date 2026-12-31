@@ -12,7 +12,7 @@ const wickerSeat = model((f, b, d, h) => {
   for (const [u, side] of [[-.002, 0], [b + .002, 1]]) f.sheet("b", N(max(1, floor((top - .05 - y0) / pitch)), (k) => y0 + (k + .5) * pitch).map((y) => [[u, .01, y - .007], [u, d * .93, y - .007], [u, d * .93, y + .007], [u, .01, y + .007]]), [side]);
   f.box("a", arm, b - arm, .03, d * .94, y0 + .03, s - .02); f.soft("a", arm, b - arm, .012, back + t, s - .05, s, .018); lines(y0 + .03, s - .05, arm, b - arm, .028);
   /* The back: its lower edge is behind the seat, its upper edge is the rear edge of the model. */
-  const at = (y) => back + lean * ((y - s + .06) / (h - s + .06)) ** 1.15, Y = [s - .06, s + (h - s) * .35, s + (h - s) * .7, h - .02, h], thin = [0, 0, 0, 0, .018];
+  const at = (y) => back + lean * max(0, (y - s + .06) / (h - s + .06)) ** 1.15, Y = [s - .06, s + (h - s) * .35, s + (h - s) * .7, h - .02, h], thin = [0, 0, 0, 0, .018];
   f.loft("a", Y.map((y, k) => [[.03, at(y) + thin[k], y], [b - .03, at(y) + thin[k], y], [b - .03, at(y) + t + d * .06 - thin[k], y], [.03, at(y) + t + d * .06 - thin[k], y]]));
   f.bands("b", N(max(1, floor((h - s - .04) / pitch)), (k) => s + .02 + k * pitch).map((y) => [[arm * .5, at(y) - .004, y], [b - arm * .5, at(y) - .004, y]]), [0, 0, .014]);
 });

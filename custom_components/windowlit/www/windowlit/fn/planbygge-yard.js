@@ -27,7 +27,7 @@ export function normYard(list) {
   (Array.isArray(list) ? list : []).slice(0, 60).forEach((y, i) => {
     if (!y || !STD[y.kind] || !Number.isFinite(y.x) || !Number.isFinite(y.z) || Math.abs(y.x) > 200 || Math.abs(y.z) > 200) return;
     out.push({ id: typeof y.id === "string" && /^[A-Za-z0-9-]{1,30}$/.test(y.id) ? y.id : `${y.kind}-${i + 1}`, kind: y.kind === "grill" && y.gas === true ? "grill_gas" : y.kind, x: y.x, z: y.z,
-      rot: num(y.rot, -360, 360, 0), w: num(y.w, 0.2, 12, STD[y.kind][0]), d: num(y.d, 0.2, 12, STD[y.kind][1]), h: num(y.h, 0.02, 6, 0) });
+      rot: num(y.rot ?? y.rotation, -360, 360, 0), w: num(y.w, 0.2, 12, STD[y.kind][0]), d: num(y.d, 0.2, 12, STD[y.kind][1]), h: num(y.h, 0.02, 6, 0) });
   });
   return out;
 }

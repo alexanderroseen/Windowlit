@@ -44,7 +44,7 @@ export const drawings = () => ({
   }),
   /* Doll's house, open in front: three floors with two rooms each, a pitched roof, windows, a staircase and some furniture. */
   dollhouse: model((f, b, d, h) => {
-    const R = ref(f, b, d, h, 60, 30, 73.4), { B } = R, t = 1; B("a", 0, 60, 0, 30, 0, 1.2); B("a", 2, 3, 1.5, 29, 1.2, 46); B("a", 57, 58, 1.5, 29, 1.2, 46); for (const y of [23, 45]) B("a", 2, 58, 1, 29, y, y + t); B("wall", 3, 57, 28, 29, 1.2, 45); B("a", 33, 33.8, 4, 28, 1.2, 45);
+    const R = ref(f, b, d, h, 60, 30, 73.4), { B } = R, t = 1; B("a", 0, 60, 0, 30, 0, 1.2); B("a", 2, 3, 1.5, 29, 1.2, 46); B("a", 57, 58, 1.5, 29, 1.2, 46); for (const y of [23, 45]) B("a", 2, 58, 1, 28.6, y, y + t); B("wall", 3, 57, 28, 29, 1.2, 45); B("a", 33, 33.8, 4, 28, 1.2, 45);
     R.loft("wall", [28, 29].map((w) => [[3, w, 46], [57, w, 46], [30, w, 72]])); for (const s of [-1, 1]) R.loft("b", [0, 30].map((w) => [[30, w, 73.4], [30 + s * 30, w, 44.6], [30 + s * 30, w, 43], [30, w, 71.4]])); B("b", 44, 48, 18, 22, 56, 71);
     for (const [u, y] of [[13, 9], [43, 9], [13, 31], [43, 31], [26, 53]]) { B("a", u - 0.8, u + 7.8, 27.6, 28, y - 0.8, y + 8.8); B("sky", u, u + 7, 27.4, 27.6, y, y + 8); B("a", u + 3.2, u + 3.8, 27.2, 27.4, y, y + 8); }
     for (const k of N(6, (k) => k)) B("wood", 27 - k * 3.4, 30.4 - k * 3.4, 21, 26.5, 1.2 + k * 3.6, 3 + k * 3.6);

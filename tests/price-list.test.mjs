@@ -101,3 +101,13 @@ test('the price now is found before the next, the average, gas and grams of carb
   const e = HOMES['ENTSO-e'](), avg = 'sensor.average_electricity_price', cur = 'sensor.current_electricity_market_price'; e.states[cur] = { entity_id: cur, state: '0.25', attributes: { unit_of_measurement: 'EUR/kWh' } }; e.entities[cur] = { entity_id: cur, platform: 'entsoe', device_id: 'd1' }; assert.equal(E.findPrice(e), cur); assert.equal(P.priceHours(e, e.states[cur], 'today', NOW).length, 24, 'the list of the sensor beside it'); assert.equal(P.tellsNow(e.states[avg]), false);
 });
 test('only the price of an exchange is called spot price', () => { clock(NOW); const say = (n) => { const h = HOMES[n](), s = Object.values(h.states)[0]; return P.isSpot(h, s); }; assert.deepEqual(['Nord Pool', 'Nord Pool (HACS)', 'OMIE', 'EnergyZero', 'Tibber', 'Zonneplan', 'Octopus Energy', 'EPEX Spot'].map(say), [true, true, true, true, false, false, false, false]); mock.timers.reset(); });
+
+test('kronor are those of the country, and won are no kronor', async () => {
+  const base = '../custom_components/windowlit/www/windowlit/fn/', { kronor } = await import(base + 'lang-terms.js'), { priceUnit } = await import(base + 'system/price-list.js'), { powerPriceFmt } = await import(base + 'ui/price-bars.js'), { priceFmt } = await import(base + 'dashboard-energy.js');
+  assert.deepEqual([['SEK/kWh'], ['NOK/kWh'], ['DKK/kWh', 'SEK'], ['kr/kWh', 'NOK'], ['kr/kWh', 'DKK'], ['kr/kWh', 'EUR'], ['kr/kWh']].map((a) => Object.values(kronor(...a)).join(' ')), ['SEK öre', 'NOK øre', 'DKK øre', 'NOK øre', 'DKK øre', 'SEK öre', 'SEK öre']);
+  for (const u of ['KRW/kWh', 'EUR/kWh', 'öre/kWh', 'øre/kWh', '', undefined]) assert.equal(kronor(u, 'NOK'), null, String(u));
+  const h = (currency) => ({ language: 'en', locale: { language: 'en' }, config: { currency }, states: {} }), s = (unit) => ({ attributes: { unit_of_measurement: unit } });
+  assert.equal(priceUnit(h('NOK'), s('kr/kWh')).unit, 'NOK'); assert.equal(priceUnit(h('SEK'), s('kr/kWh')).unit, 'SEK'); assert.equal(priceUnit(h('NOK'), s('øre/kWh')).unit, 'NOK');
+  assert.match(powerPriceFmt(s('NOK/kWh'), [{ v: 0.85 }], h('NOK')).fmt(0.85), /^85 øre.kWh$/); assert.match(powerPriceFmt(s('KRW/kWh'), [{ v: 1 }], h('KRW')).fmt(1), /KRW/);
+  assert.match(priceFmt(h('DKK'), [0.85], 'DKK')(0.85), /85.øre.kWh/); assert.match(priceFmt(h('SEK'), [0.85], 'SEK')(0.85), /85.öre.kWh/);
+});

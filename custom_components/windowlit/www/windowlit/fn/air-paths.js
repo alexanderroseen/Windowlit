@@ -6,7 +6,7 @@ import { linked } from "./inred-ha.js";
 import { workState } from "./item-state.js";
 import { obstacle, isObscured } from "./rays.js";
 import { ceilingY, inRing, roomAt } from "./room-at.js";
-import { isOutdoors, onLevel, useByName } from "./room-use.js";
+import { isOutdoors, onLevel, useByName, useOfRoom } from "./room-use.js";
 import { tempC } from "./system/units.js";
 import { cardWeather } from "./weather-state.js";
 
@@ -101,8 +101,8 @@ export function stairsOf(k) {
     const foot = to(f.type === "stairs" ? [0, l] : [-w + one, l]), top = to(f.type === "stairs" ? [0, -l - 0.15] : f.type === "stairPost" ? [w + 0.15, -l + one] : [w - one, l + 0.15]);
     const up = rooms.filter((r) => levelOf(r) === levelOf(a) + 1), b = up.find((r) => inside(r, ...top)) || up.find((r) => inside(r, f.x, f.z)); if (b) out.push({ a, b, from: P(foot[0], (a.y || 0) + 1, foot[1]), to: P(top[0], (b.y || 0) + 1, top[1]) });
   }
-  for (const a of rooms) if (a.box && useByName(a.nameLabel || a.id) === "stairs") {
-    const x = (a.box[0] + a.box[2]) / 2, z = (a.box[1] + a.box[3]) / 2, b = rooms.find((r) => levelOf(r) === levelOf(a) + 1 && useByName(r.nameLabel || r.id) === "stairs" && inside(r, x, z));
+  for (const a of rooms) if (a.box && useOfRoom(k, a) === "stairs") {
+    const x = (a.box[0] + a.box[2]) / 2, z = (a.box[1] + a.box[3]) / 2, b = rooms.find((r) => levelOf(r) === levelOf(a) + 1 && useOfRoom(k, r) === "stairs" && inside(r, x, z));
     if (b && !out.some((q) => q.a === a && q.b === b)) out.push({ a, b, from: P(x, (a.y || 0) + 1, z), to: P(x, (b.y || 0) + 1, z) });
   }
   return out;

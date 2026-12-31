@@ -2,7 +2,7 @@
 import { esc, kl } from "../overview.js";
 import { camera } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
-import { shortDate, t as tr } from "./lang.js";
+import { cycle, shortDate, t as tr } from "./lang.js";
 import { dateHere, isoDay } from "./home-date.js";
 import { homeTime, hourIn, minutesIn, sameDay } from "./night-hours.js";
 
@@ -25,7 +25,7 @@ async function dayFor(k,c,t,h) {
 }
 export function cameraDayHtml(h,day) {
   if(!day) return "";
-  const time=new Intl.DateTimeFormat(h.language||"en",{timeZone:zone(h)||undefined,hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"});
+  const time=new Intl.DateTimeFormat(h.language||"en",{timeZone:zone(h)||undefined,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:cycle(h),timeZoneName:"short"});
   const names={offline:"Camera not responding",unrecorded:"No recording",unknown:"Coverage unknown"};
   const rows=[...day.gaps,...day.events].sort((a,b)=>a.start-b.start);
   const items=rows.map(q=>{

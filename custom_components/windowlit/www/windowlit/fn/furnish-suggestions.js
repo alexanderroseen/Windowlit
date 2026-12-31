@@ -3,6 +3,7 @@ import { usableAreas, crosses } from "./furnish-areas.js";
 import { roomToMove } from "./room-to-move.js";
 import { useByName } from "./room-use.js";
 import { say } from "./lang.js";
+import { straightPlan } from "./round-wall.js";
 
 const sets = {
   living: ["sofa", "armchair"], bedroom: ["bed", "wardrobe"],
@@ -10,14 +11,15 @@ const sets = {
   bath: ["washbasin", "toilet"], hall: ["hallBench"], laundry: ["washer", "dryer"]
 };
 
-export function roomChoices(room, types) {
-  const use = room?.nameLabel && useByName(room.nameLabel);
+/** use: what the icon of the area says, for a room whose name says nothing. */
+export function roomChoices(room, types, use) {
+  use = (room?.nameLabel && useByName(room.nameLabel)) || use;
   return (sets[use] || []).filter(id => types[id]?.shelf);
 }
 
-/** The nearest room on the same floor that a thing belongs in, when it does not belong in the room it would land in: a sofa is not put in a bathroom. null: it may stay. */
-export function betterRoom(type, rooms, from) {
-  const uses = Object.keys(sets).filter(k => sets[k].includes(type)), fits = r => !!r.nameLabel && uses.includes(useByName(r.nameLabel)); if (!uses.length || !from || fits(from)) return null;
+/** The nearest room on the same floor that a thing belongs in, when it does not belong in the room it would land in: a sofa is not put in a bathroom. null: it may stay. of: what a room is, when more than its name is known. */
+export function betterRoom(type, rooms, from, of = (r) => r.nameLabel && useByName(r.nameLabel)) {
+  const uses = Object.keys(sets).filter(k => sets[k].includes(type)), fits = r => uses.includes(of(r)); if (!uses.length || !from || fits(from)) return null;
   const mid = r => [(r.box[0]+r.box[2])/2, (r.box[1]+r.box[3])/2], [x,z] = mid(from), far = r => Math.hypot(mid(r)[0]-x, mid(r)[1]-z);
   return rooms.filter(r => r.box && (r.storey || 0) === (from.storey || 0) && fits(r)).sort((a,b) => far(a)-far(b))[0] || null;
 }
@@ -33,7 +35,7 @@ function guess({width,depth}) {
 
 const round = v => Math.round(v*100)/100;
 function place(areas, room, plan, types, ids, earlier) {
-  const storey = room.storey || 0, avoid = [], placed = [];
+  plan = straightPlan(plan); const storey = room.storey || 0, avoid = [], placed = [];
   for (const w of plan.wallList) {
     if ((w.storey || 0) !== storey) continue;
     const [x,z] = w.a, dx = w.b[0]-x, dz = w.b[1]-z, len = Math.hypot(dx,dz);
@@ -56,7 +58,7 @@ function place(areas, room, plan, types, ids, earlier) {
   }
   for (const id of ids) {
     const m = types[id].m.slice();
-    if (m[2]/100 > (room.ceilHeight || plan.ceilHeight || 2.4)) continue;
+    if (m[2]/100 > (room.leans ? Math.min(...room.vault.flatMap((v) => v.y)) - (room.y || 0) : room.ceilHeight || plan.ceilHeight || 2.4)) continue;   // it has to stand under the low side too
     search: for (const box of areas) for (const aimDir of [0,180,90,270]) {
       const turned = aimDir%180, w = m[turned ? 1 : 0]/200, d = m[turned ? 0 : 1]/200;
       if (2*w+.5 > box.width || 2*d+.5 > box.depth || (turned ? box.width-2*w : box.depth-2*d) < 1.15) continue;

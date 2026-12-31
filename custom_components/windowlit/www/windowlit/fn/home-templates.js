@@ -14,6 +14,7 @@ import { drawings as textiles } from "./home-templates-textiles.js";
 import { drawings as lighting } from "./home-templates-lighting.js";
 import { drawings as other } from "./home-templates-other.js";
 import { drawings as power } from "./home-templates-power.js";
+import { drawings as sockets } from "./home-templates-sockets.js";
 import { drawings as smart } from "./home-templates-smart.js";
 import { drawings as media } from "./home-templates-media.js";
 import { drawings as hobby } from "./home-templates-hobby.js";
@@ -47,4 +48,4 @@ import { drawings as vegetables } from "./home-templates-vegetables.js";
 import { drawings as mildtrees } from "./home-templates-mildtrees.js";
 import { drawings as mildflowers } from "./home-templates-mildflowers.js";
 
-export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, air, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels, flowers, climbers, vegetables, mildtrees, mildflowers].map((drawings) => drawings()));
+export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, air, textiles, lighting, other, power, sockets, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels, flowers, climbers, vegetables, mildtrees, mildflowers].map((drawings) => drawings()));

@@ -3,6 +3,7 @@
 import { esc } from "./text.js";
 import { t as T, hhmm, zoneOf } from "./lang.js";
 import { sameDay } from "./night-hours.js";
+import { silentWords } from "./silent-words.js";
 
 let H;
 const itemList = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + T(H, " and ") + a[a.length - 1];
@@ -74,7 +75,10 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
   const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type && !p.other) : [];   // other: the lock of a car, the door of a freezer. Listed, but the sentence is about the house
   const openUp = koll ? poster.filter((p) => p.type && !p.other && !idling.has(p.keyName)) : [];
   const batteryCell = koll ? poster.filter((p) => p.order === 5 && !idling.has(p.keyName)) : [];
-  const source = give && give.tot ? give.responding < give.tot ? tt("{n} sensors not responding", { n: give.tot - give.responding }) : tt("according to {a} of {b} sensors", { a: give.responding, b: give.tot }) : "";
+  // Only locks and doors are counted here. That all of them answer is said where the sentence is about them, never beside a battery or a lamp.
+  // What does not answer is always said, and what it is.
+  const missing = give?.silent?.length ? silentWords(h, give.silent) : give && give.tot && give.responding < give.tot ? tt("{n} sensors not responding", { n: give.tot - give.responding }) : "";
+  const source = missing || (give && give.tot > 1 ? tt("all {n} locks and doors answer", { n: give.tot }) : "");
   const under = (...a) => large(a.filter(Boolean).join(" · "));
 
   // Clip only plain labels, before escaping, so an entity or a tag is never cut in half.
@@ -88,7 +92,7 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
   if (alarm.length) {
     const f = alarm[0], type = label(f.type, " ".repeat(12));
     const sentence = alarm.length === 1 ? `<em>${esc(type)}</em>: ${esc(label(f.nameLabel || "", type + " : ."))}.` : tt("<em>{n} alarms</em>: {a}.", { n: alarm.length, a: esc(itemList(alarm.map((x) => x.type.toLowerCase()))) });
-    return { level: "alarm", sentence, under: under(sinceTxt(ms(alarm[alarm.length - 1].t), now, h), tt("see the box at the top")) };
+    return { level: "alarm", sentence, under: under(sinceTxt(ms(alarm[alarm.length - 1].t), now, h), tt("see the box at the top"), missing) };
   }
 
   const hasReadDoor = koll && give && (give.read || give.opened);
@@ -111,7 +115,7 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
 
   if (batteryCell.length) {
     const sentence = `${includeLights && safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>replacing</em>." : "{n} batteries need <em>replacing</em>.", { n: batteryCell.length })}`;
-    return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batter[iy]\s+/, "").replace(/^(?:Lågt batteri|Low battery):\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), source) };
+    return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batter[iy]\s+/, "").replace(/^(?:Lågt batteri|Low battery):\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), includeLights && safe ? source : missing) };
   }
 
   if (!includeLights) {
@@ -119,7 +123,7 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
     const calm = h?.connected === false ? tt("No connection to <em>Home Assistant</em>.") : give?.tot && !give.responding ? (give.all?.responding ? tt("No lock or door sensor is responding") + "." : tt("No sensor <em>answers</em>.")) : (give?.tot && give.responding !== give.tot) || give?.silent?.length ? tt("All is calm according to the sensors that <em>answer</em>.")
       : waits ? tt("Loading status …") : !hasReadDoor || !give?.tot ? tt("Nothing needs you, but the doors are <em>not measured</em>.") : tt("Nothing needs you right now.");
     return { level: "lugnt", sentence: esc(safe) || calm,
-      under: under(safeSince || idlingIsOpen, source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
+      under: under(safeSince || idlingIsOpen, safe ? source : missing, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   const outdoors = out ? tt("{n} outdoors", { n: out }) : "", dark = !lampsAnswer ? "" : tt(out ? "Off indoors" : "no lights on");
@@ -129,9 +133,9 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
     const nameLabel = isLit.map((x) => esc(tt(x.nameLabel).toLowerCase()));
     const room = nameLabel.length <= 2 ? itemList(nameLabel) : tt("{a}, {b} and {n} more rooms", { a: nameLabel[0], b: nameLabel[1], n: nameLabel.length - 2 });
     return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> in {a}.", { a: room })}`,
-      under: under(out ? tt(lit === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: lit }) : tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
+      under: under(out ? tt(lit === 1 ? "{n} light on indoors" : "{n} lights on indoors", { n: lit }) : tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), outdoors, safeSince || idlingIsOpen, safe ? source : missing, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   return { level: "lugnt", sentence: turnedOff || tt(idlingIsOpen ? "Nothing needs you right now." : "All is calm."),
-    under: under(out && dark, outdoors, safe ? safeSince : idlingIsOpen || (out ? "" : dark), source, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
+    under: under(out && dark, outdoors, safe ? safeSince : idlingIsOpen || (out ? "" : dark), safe ? source : missing, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };
 }

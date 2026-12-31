@@ -31,6 +31,14 @@ export function rensa(id, v) {
   return ut;
 }
 
+/** Can this be saved as a plant? true, or what is wrong in words. One that has been removed is kept: it can be brought back. */
+export function validPlant(id, v) {
+  if (!ID.test(id)) return "incorrect plant id"; if (!v || typeof v !== "object" || Array.isArray(v)) return "the plant is not an object";
+  const simple = (x) => x == null || (typeof x === "string" && x.length <= 2000) || typeof x === "number" && Number.isFinite(x);
+  if (![...FALT, "changed"].every((f) => simple(v[f])) || !(simple(v.removed) || typeof v.removed === "boolean") || !(v.guess == null || punkt(v.guess))) return "a field of the plant cannot be read";
+  return text(v.nameLabel) || text(v.type) ? true : "the plant has no name and no type";
+}
+
 export function itemList(reg, fil) {
   reg = upgrade(reg); fil = upgrade(fil);
   if (reg && reg.plants && typeof reg.plants === "object") {
@@ -118,6 +126,14 @@ const seed = (reg, fil) => {   // the saved list, or the home's own file the fir
   if (!Object.keys(reg.plants).length && fil) for (const v of fil.plants || []) if (ID.test(v.id)) { const { id: _, ...r } = v; reg.plants[v.id] = r; }
   return reg;
 };
+
+/** The plants of a home for a file: what is saved, or the home's own file as long as nothing is. house: "" for the main house. A file that cannot be read is an error: the list must not be called empty. */
+export async function plantsOf(hass, saved, house = "") {
+  const reg = upgrade(saved) || {}; if (Object.keys(reg.plants || {}).length || house || !hass?.callWS || hass.demo || hass.mqtt) return reg;
+  const url = fileUrl(await info(hass), "plants.json"); if (!url) return reg;
+  const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error("the plant list of the home did not come"); const fil = upgrade(await r.json());
+  return fil?.plants?.length ? seed({ ...reg }, fil) : reg;
+}
 
 const nu = () => new Date().toISOString().slice(0, 16).replace("T", " ");
 

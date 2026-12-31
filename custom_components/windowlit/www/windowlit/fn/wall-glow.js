@@ -9,6 +9,7 @@ import * as THREE from "../three.module.min.js";
 import { glowTex } from "../overview.js";
 import { groundAt } from "./ground-height.js";
 import { rayHits } from "./ray-hits.js";
+import { roofAbove } from "./roof-light.js";
 
 const KW = 0.55, KG = 0.45;
 const WHEN = 0.9;
@@ -54,13 +55,14 @@ export class WallSheen {
   _find(keyNew, p) {
     const k = this.place.get(keyNew); if (k) return k;
     const near = new THREE.Box3(new THREE.Vector3(p.x - WHEN, p.y - 4, p.z - WHEN), new THREE.Vector3(p.x + WHEN, p.y + 0.5, p.z + WHEN));
-    const surfaces = this._surfaces().filter((y) => y.box.intersectsBox(near)).map((y) => y.o);
+    const about = this._surfaces().filter((y) => y.box.intersectsBox(near)), surfaces = about.map((y) => y.o);
+    const walls = about.filter(({ box: b }) => b.min.y <= p.y - 0.3 || Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 0.6).map((y) => y.o);   // the edge of a roof beside the lamp is no wall: its light stood up through the roof
     const r = this.ray, n = new THREE.Vector3(), d = new THREE.Vector3();
     let wall = null;
-    for (let i = 0; i < 8 && surfaces.length; i++) {
+    for (let i = 0; i < 8 && walls.length; i++) {
       d.set(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4));
       r.set(p, d); r.near = 0.02; r.far = WHEN;
-      const h = rayHits(r, surfaces).find((h) => h.face);
+      const h = rayHits(r, walls).find((h) => h.face);
       if (!h || wall && h.distance >= wall.dist) continue;
       n.copy(h.face.normal).transformDirection(h.object.matrixWorld);
       if (Math.abs(n.y) > 0.4) continue;
@@ -85,7 +87,7 @@ export class WallSheen {
     let m = this.mesh.get(keyNew);
     if (!m) {
       this.tex ||= sheenTexture();
-      m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }));
+      m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4, side: THREE.DoubleSide }));   // no factor: it grows with the slope, and a sheen seen from its edge was drawn through the roof above it
       m.name = "vaggsken"; m.material.defines = { LIGHT_LAYER: 1 }; m.renderOrder = 4; m.visible = false;
       this.k._scen.add(m); this.mesh.set(keyNew, m);
     }
@@ -106,7 +108,12 @@ export class WallSheen {
         const w0 = Math.min(3, Math.max(0.8, 1.7 * s)), w = within(w0, L.rect, pl.wall.point, !alongZ, alongZ), spacing = Math.max(0.15, pl.wall.dist);
         m.position.copy(pl.wall.point).addScaledVector(pl.wall.n, 0.012);
         m.lookAt(m.position.x + pl.wall.n.x, m.position.y, m.position.z + pl.wall.n.z);
-        m.scale.set(w, w0 * 1.35, 1);
+        let high = w0 * 1.35;
+        if (L.outdoor) {   // it ends under the roof: what stood higher was seen on top of it
+          const roof = (pl.roof ??= roofAbove(this.k._data || {}, m.position.x + pl.wall.n.x * 0.1, L.pos.y, m.position.z + pl.wall.n.z * 0.1));
+          if (roof < Infinity) { high = Math.min(high, Math.max(high / 2, 2 * (roof - m.position.y))); m.position.y = Math.min(m.position.y, roof - high / 2); }
+        }
+        m.scale.set(w, high, 1);
         m.material.color.copy(L.colour).multiplyScalar(Math.min(0.9, KW * L.f * time * Math.min(1.4, 0.35 / spacing + 0.6)));
         m.visible = true;
       }

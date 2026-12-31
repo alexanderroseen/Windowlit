@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "skalbykl(?:a|os|oje)|krepš*|ind(?:ai|ų|aplov*)|milteli*|kambar*",
+"washer": "skalbykl(?:ė|ės|ę|ėje)|skalbimo mašin(?:a|os|ą|oje)"
+},
+"signs": {
+"none": "tyl*|telefon*|mobil*|mokykl*|piln*|dangt*|atidar*|spam|vanduo|vandens|nuotek*|atnaujin*|praleist*",
+"ring": "(?:durų|lauko) skambut(?:is|io)|lankytojas",
+"waste": "(?:šiukšlių|atliekų) (?:išvežim(?:as|o)|surinkim(?:as|o)|vežim(?:as|o))"
+}
+}

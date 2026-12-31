@@ -93,7 +93,11 @@ export function roomPoints(poly) {
 export function clipOf(poly) {
   const p = roomPoints(poly); return p.length < 3 ? "" : `clip-path:polygon(${p.map((q) => `${+(q[0] * 100).toFixed(2)}% ${+(q[1] * 100).toFixed(2)}%`).join(",")})`;
 }
+const ROUND = 0.7, FILL = 0.35;
+/** Does a strip go round the room: along most of it both ways? Then it lights all of the room a little, and every side of it as far in. */
+const goesRound = (l, b, fa) => { if (l.legs.length < 3) return false; const P = l.legs.flat(), wide = (i) => Math.max(...P.map((p) => p[i])) - Math.min(...P.map((p) => p[i])); return wide(0) >= ROUND * (b[2] - b[0]) && wide(1) >= ROUND * (b[3] - b[1]) / fa; };
 /** parts: a list that gets the same light for a canvas (quick-mask-join.js): { round: [x, y, wide, high], strong }, { svg } or { flat }, and { clip } with the outline of the room. It stays empty when the whole room is lit, except by day, where the floor cuts the light: then it is all of the floor.
+ *  url: the mask of the room, or null for a picture that is cut out already (a car in the garage): then only the lamps are the mask, and "" is all of it.
  *  The light of the room's lit lamps as a mask over the picture where every lamp is lit. r: the room as it lies in the picture. The picture itself is shown with the strength of the strongest lamp. */
 export function maskCss(h, r, fa, url, daylight = false, parts = null) {
   const clip = clipOf(r.area) || clipOf(r.poly);
@@ -101,7 +105,7 @@ export function maskCss(h, r, fa, url, daylight = false, parts = null) {
   // A complete evening layer already has the saved wall mask. Daylight and
   // partial pools use the floor outline, including recesses in open rooms.
   const outline = { clip: roomPoints(clipOf(r.area) ? r.area : r.poly) };
-  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}` + (daylight ? boundary : ""), full = () => { if (daylight && clip) parts?.push({ flat: 1 }, outline); return whole; };
+  const lit = r.lights.filter((e) => isOn(h.states[e])), placed = (r.lamps || []).filter((l) => l && Array.isArray(l.xy)), m = `url('${url}')`, whole = `-webkit-mask-image:${m};mask-image:${m}` + (daylight ? boundary : ""), full = () => { if (url === null) return ""; if (daylight && clip) parts?.push({ flat: 1 }, outline); return whole; };
   const spot = (l) => l.xy.join() + (l.line ? JSON.stringify(l.line) : ""), spots = new Map();   // a strip round a room has its middle where the ceiling lamp hangs
   for (const e of lit) { const at = lampsAt(h, e, placed), pct = pctOf(h.states[e]); if (!at.length) return full(); for (const l of at) { const k = spot(l); if (!(spots.get(k)?.pct >= pct)) spots.set(k, { xy: l.xy, line: l.line, legs: legsOf(l, fa), pct }); } }
   const L = [...spots.values()], top = Math.max(...L.map((l) => l.pct)), low = Math.min(...L.map((l) => l.pct)), all = lit.length >= r.lights.length;
@@ -115,10 +119,11 @@ export function maskCss(h, r, fa, url, daylight = false, parts = null) {
     const nearest = Math.min(Infinity, ...neighbours.map(q => gap(leg, q)).filter(d => d > 1e-6));
     return Math.max(0.001, Math.min(most * size, nearest / 0.925));
   };
-  const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : 0;   // all lit: the whole room as the weakest one, and the stronger ones on top of that
-  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = (part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) { const css = alongCss(l.legs.map((leg) => ({ leg, R: reach(l, leg, 0.35) })), strong, fa); parts?.push({ svg: css.slice(5, -2) }); return css; } const R = reach(l, l.legs[0], 0.41); parts?.push({ round: [...l.xy, R, R * fa], strong }); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : Math.max(0, ...L.filter((l) => goesRound(l, b, fa)).map((l) => FILL * part(l.pct)));   // all lit: the whole room as the weakest one, and the stronger ones on top of that
+  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = Math.max(0, part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) { const R = l.legs.map((leg) => reach(l, leg, 0.35)), even = goesRound(l, b, fa) && Math.min(...R), css = alongCss(l.legs.map((leg, i) => ({ leg, R: even || R[i] })), strong, fa); parts?.push({ svg: css.slice(5, -2) }); return css; } const R = reach(l, l.legs[0], 0.41); parts?.push({ round: [...l.xy, R, R * fa], strong }); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
   if (floor) parts?.push({ flat: floor }); if (clip) parts?.push(outline);
   if (floor) g.push(`linear-gradient(rgba(0,0,0,${floor.toFixed(2)}),rgba(0,0,0,${floor.toFixed(2)}))`);
+  if (url === null) return `-webkit-mask-image:${g.join(",")};mask-image:${g.join(",")}`;   // layers of a mask add up by themselves
   const img = [m, ...g].join(","), n = g.length;
   return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}${boundary}`;
 }

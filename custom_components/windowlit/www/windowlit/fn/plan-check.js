@@ -10,6 +10,11 @@ import { BREAK, HIP, LOWER, WALL } from "./roof-form.js";
 import { ceilingOf, floorOf, bodyIn } from "./storey-heights.js";
 import { axes } from "./wall-surfaces.js";
 import { lowerPart } from "./over-rooms.js";
+import { arcOf, lengthOf, nearest } from "./wall-arc.js";
+import { straightPlan } from "./round-wall.js";
+import { TOPS, leanIn } from "./wall-top.js";
+import { HOLES, holeFault } from "./floor-holes.js";
+import { tallLimit } from "./tall-windows.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -32,7 +37,9 @@ const ALSO = {
   roof: { shape: ["form", "type"], pitch: ["upper_pitch", "slope", "angle"], lower_pitch: ["steep_pitch", "lower_slope"], hip_pitch: ["end_pitch"], break: ["break_height", "break_at"] },
 };
 /** Everything else a wall, a room or an opening may hold, beside the names in S_PLAN. */
-const OWN = { walls: ["id", "a", "b", "t", "locked"], rooms: ["id", "p", "area_id", "noArea", "measured", "written", "accepted", "size_from", "areaByName"], openings: ["id", "pos", "at", "trim", "passage", "size_from", "written"], bodies: ["id", "ceiling_from"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
+const TOP = { roof: "{a}: tops only counts under a flat roof. The roof decides how high the wall is.", floor: "{a}: tops does not count under another floor.", round: "{a}: tops is only for straight walls.", open: "{a}: tops does not count in a building without walls." };
+const HOLE = { under: "{a}: hole {n} has no floor below it.", balcony: "{a}: hole {n} is in a balcony, which can have none.", out: "{a}: hole {n} is outside the room.", all: "{a}: the holes take the whole floor.", part: "{a}: a part of hole {n} is outside the room.", over: "{a}: hole {n} lies on another hole.", small: "{a}: hole {n} is very narrow." };
+const OWN = { walls: ["id", "a", "b", "t", "locked", "arc", "tops"], rooms: ["id", "p", "holes", "area_id", "noArea", "measured", "written", "accepted", "size_from", "areaByName"], openings: ["id", "pos", "along", "at", "trim", "passage", "size_from", "written"], bodies: ["id", "ceiling_from"], top: ["v", "trim", "groundLevel", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
 const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|address)/i;
 /** Other words for a value. */
 const WORDS = {
@@ -122,7 +129,7 @@ function crossing(p) {
 // axes of the stairs. An L-shaped stair leaves its inner corner intact.
 function checkStairs(plan, furniture, bad, who = x => x) {
   const stair = f => ["stairs", "stairPost", "returnStairs"].includes(f?.type) && Array.isArray(f.m);
-  const items = Object.values(plan.items || {}).filter(stair), stairs = (furniture || []).filter(stair);
+  const items = Object.values(plan.items || {}).filter(stair), stairs = (furniture || []).filter(stair), above = straightPlan(plan);
   if (items.length) {
     const { dx, dz } = planMode(plan);
     for (const f of items) {
@@ -135,7 +142,7 @@ function checkStairs(plan, furniture, bad, who = x => x) {
     const { ax, az } = axes(f.aimDir), w = f.m[0] / 100, d = f.m[1] / 100;
     const size = min(.95, w * .48, d * .4);
     const runs = f.type === "stairPost" ? [[0, size, 0, d], [size, w, 0, size]] : [[0, w, 0, d]];
-    for (const wall of plan.wallList) {
+    for (const wall of above.wallList) {
       if (wall.storey !== f.storey + 1) continue;
       const dx = wall.b[0] - wall.a[0], dz = wall.b[1] - wall.a[1], length = hypot(dx, dz);
       if (!length) continue;
@@ -155,11 +162,11 @@ function checkStairs(plan, furniture, bad, who = x => x) {
           return true;
         });
       };
-      const doors = plan.openings.filter(o => o.wall === wall.id && /door/i.test(o.type)).sort((a,b) => a.pos - b.pos);
+      const doors = above.openings.filter(o => o.wall === wall.id && /door/i.test(o.type)).sort((a,b) => a.pos - b.pos);
       let start = 0;
       for (const door of [...doors, { pos: length, width: 0 }]) {
         if (hits(start, door.pos - door.width / 2)) {
-          bad("The stairs at ({x}, {z}) cross wall {a} on the floor above. Move the stairs or leave an opening in the wall.", { x: m2(f.x), z: m2(f.z), a: who(wall.id) });
+          bad("The stairs at ({x}, {z}) cross wall {a} on the floor above. Move the stairs or leave an opening in the wall.", { x: m2(f.x), z: m2(f.z), a: who(wall.of || wall.id) });
           break;
         }
         start = max(start, door.pos + door.width / 2);
@@ -230,6 +237,7 @@ export function check(raw, home = {}) {
     }
     r.asked = list(r.p).length; r.p = list(r.p).map(point).filter(Boolean);
     if (Array.isArray(r.floors)) r.floors = r.floors.filter(obj).map((f) => ({ ...f, p: list(f.p).map(point).filter(Boolean) }));
+    if (r.holes != null) { r.holesAsked = list(r.holes).length || 1; r.holes = list(r.holes).map((h) => ({ p: list(Array.isArray(h) ? h : obj(h) && (h.p || h.points || h.corners)).map(point).filter(Boolean) })); }
     const a = r.p[0], b = r.p.at(-1); if (r.p.length > 3 && hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) { r.p.pop(); r.asked--; }   // closed twice
   }
   const outdoor = [d.plot, ...["ground", "decks", "lines", "trees", "heights"].flatMap((k) => list(d[k]))].filter(obj);
@@ -241,7 +249,7 @@ export function check(raw, home = {}) {
   const move = (f) => {
     const all = (p) => p.map((q) => (Array.isArray(q) && q.length === 2 ? f(q) : q));
     for (const w of d.walls) if (obj(w)) { if (w.a) w.a = f(w.a); if (w.b) w.b = f(w.b); }
-    for (const r of d.rooms) if (obj(r)) { r.p = all(r.p); for (const f of list(r.floors)) f.p = all(f.p); }
+    for (const r of d.rooms) if (obj(r)) { r.p = all(r.p); for (const f of [...list(r.floors), ...list(r.holes)]) f.p = all(f.p); }
     for (const o of d.openings) if (obj(o) && o.at) o.at = f(o.at);
     for (const x of outdoor) { if (Array.isArray(x.p)) x.p = all(x.p); else if (Number.isFinite(length(x.x))) { const k = "z" in x ? "z" : "y", q = f([length(x.x), length(x[k])]); x.x = q[0]; x.z = q[1]; } }
     for (const q of lights) { if (Number.isFinite(q.x) && Number.isFinite(q.z)) [q.x, q.z] = f([q.x, q.z]); }
@@ -272,6 +280,7 @@ export function check(raw, home = {}) {
   d.rooms = d.rooms.filter((r, i) => {
     if (!obj(r)) { bad("Room number {n} is not an object with a name and corners.", { n: i + 1 }); return false; }
     id(r, i, "r"); const a = roomName(r), asked = r.asked; delete r.asked;
+    if (r.holes) { const n = r.holesAsked; delete r.holesAsked; r.holes = r.holes.filter((h) => h.p.length > 2).slice(0, HOLES); if (r.holes.length < n) bad("Room {a}: holes that could not be used: {n}. Each needs at least three corners in p, and a room has at most {m}.", { a, n: n - r.holes.length, m: HOLES }); if (!r.holes.length) delete r.holes; }
     if (r.p.length < asked) bad("Room {a}: corners that are not points, [x, y]: {n}.", { a, n: asked - r.p.length });
     if (r.p.length < 3) { bad("Room {a}: it needs at least three corners in p.", { a }); return false; }
     if (r.p.length > LIMIT.corner) bad("Room {a}: at most {n} corners are used.", { a, n: LIMIT.corner });
@@ -329,11 +338,16 @@ export function check(raw, home = {}) {
   }
   const ceil = (x) => { const b = d.bodies.find((q) => obj(q) && x.body && q.id === x.body) || body; return ceilingOf({ ceilings: b.ceilings, ceilHeight: b.ceiling || 2.4 }, round(x.floor || 0)); };
   for (const w of d.walls) size(w, "t", 0.05, 1, label("walls", w));
+  for (const w of d.walls) if (w.arc != null && w.arc !== "" && !(abs(Number(w.arc)) <= 180)) { bad("{a}: {b} is {c}. It has to be between {d} and {e} degrees.", { a: label("walls", w), b: "arc", c: Number.isFinite(Number(w.arc)) ? m2(Number(w.arc)) : "?", d: -180, e: 180 }); delete w.arc; }   // how much a round wall turns (round-wall.js)
+  for (const w of d.walls) if (w.tops != null) {   // the heights at a and b (wall-top.js)
+    if (!Array.isArray(w.tops) || w.tops.length !== 2 || w.tops.some((v) => v == null || v === "")) { delete w.tops; bad("{a}: tops has to be two heights, [at a, at b].", { a: label("walls", w) }); continue; }
+    const T = w.tops.map((v) => { const x = { tops: v }; size(x, "tops", ...TOPS, label("walls", w)); return x.tops; }); if (T.every(Number.isFinite)) w.tops = T; else delete w.tops;
+  }
   for (const r of d.rooms) { size(r, "ceiling", 2, 5, label("rooms", r)); size(r, "base", -1.5, 1.5, label("rooms", r)); }
 
   // ---- doors and windows on their walls
-  const W = Object.fromEntries(d.walls.map((w) => [w.id, w])), L = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), along = (w, q) => ((q[0] - w.a[0]) * (w.b[0] - w.a[0]) + (q[1] - w.a[1]) * (w.b[1] - w.a[1])) / L(w);
-  const beside = (w, q) => { const s = min(L(w), max(0, along(w, q))) / L(w); return hypot(w.a[0] + (w.b[0] - w.a[0]) * s - q[0], w.a[1] + (w.b[1] - w.a[1]) * s - q[1]); };
+  const W = Object.fromEntries(d.walls.map((w) => [w.id, w])), L = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), along = (w, q) => arcOf(w) ? nearest(w, q).s * L(w) / lengthOf(w) : ((q[0] - w.a[0]) * (w.b[0] - w.a[0]) + (q[1] - w.a[1]) * (w.b[1] - w.a[1])) / L(w);
+  const beside = (w, q) => { if (arcOf(w)) return nearest(w, q).d; const s = min(L(w), max(0, along(w, q))) / L(w); return hypot(w.a[0] + (w.b[0] - w.a[0]) * s - q[0], w.a[1] + (w.b[1] - w.a[1]) * s - q[1]); };
   d.openings = d.openings.filter((o, i) => {
     if (!obj(o)) { bad("Door or window number {n} is not an object.", { n: i + 1 }); return false; }
     id(o, i, "o"); const type = o.type || "door", a = about(type, o.id);
@@ -356,7 +370,7 @@ export function check(raw, home = {}) {
       }
     }
     const sill = doorlike ? 0 : o.sill ?? std.sill;
-    if (o.height && sill + o.height > top - 0.05 + 1e-9) highOnes.push([o, a, top, sill]);   // a window may go up into the floor above: the finished drawing knows
+    if (o.height && (sill + o.height > top - 0.05 + 1e-9 || d.walls.some((q) => q.tops))) highOnes.push([o, a, top, sill]);   // a window may go up into the floor above: the finished drawing knows
     if (o.entity != null) { const e = String(o.entity); if (!/^[a-z_]+\.\w+$/.test(e) || (states && !states[e])) { bad("{a}: there is no {b} in Home Assistant.", { a, b: e }); delete o.entity; } }
     return true;
   });
@@ -392,7 +406,9 @@ export function check(raw, home = {}) {
 
   for (const x of [...list(d.trees), ...list(d.heights)]) if (obj(x) && !("z" in x) && "y" in x) { x.z = x.y; delete x.y; }
   const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
-  for (const [o, a, top, sill] of highOnes) { const q = plan.openings.find((x) => x.id === o.id); if (!q || q.sill + q.height < sill + o.height - 0.01) bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) }); }
+  for (const [o, a, top, sill] of highOnes) { const q = plan.openings.find((x) => x.id === o.id); if (!q || q.sill + q.height < sill + o.height - 0.01) { const w = q && plan.wallList.find((x) => x.id === q.wall), at = w && tallLimit(plan, q, w); if (at && (at.why === "roof" || at.why === "top")) bad("{a}: the wall is only {b} m high there. It was made to fit.", { a, b: m2(at.top) }); else bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) }); } }
+  const lean = leanIn(plan); for (const w of plan.wallList) if (w.tops && TOP[lean.why(w)]) bad(TOP[lean.why(w)], { a: about("walls", who(w.id)) });
+  for (const r of plan.room) (r.holes || []).forEach((h, i) => { const f = HOLE[holeFault(r, i)]; if (f) bad(f, { a: about("rooms", String(r.nameLabel || r.id)), n: i + 1 }); });
   // Whatever was left out without a word above
   for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: [part] }); }
   for (const note of leftOut({ ...d, walls: [], rooms: [], openings: [], bodies: [] }, plan)) bad("{a} could not be used.", { a: note });

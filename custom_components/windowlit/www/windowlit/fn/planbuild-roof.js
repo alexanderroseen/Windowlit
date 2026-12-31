@@ -1,12 +1,13 @@
 const {min,max,round,abs,hypot} = Math;
 
-import { planMode, bodyOf, inside, surface, drawerY, roofMaterial, wallEnds } from "./planbuild.js";
+import { planMode, bodyOf, inside, tile, surface, drawerY, roofMaterial, wallEnds, askew } from "./planbuild.js";
 import { facade, outerSide } from "./planbuild-materials.js";
 import { FLAT_UP } from "./edge-fields.js";
 import { SLOPING, brokenRoof, isBroken } from "./roof-form.js";
 import { convex, lofts, openAbove, overEdge, lowerPart } from "./over-rooms.js";
 import { ceilingOf, riseOf } from "./storey-heights.js";
 import { wantsUp } from "./tall-windows.js";
+import { holeAt, holesOf, ringOf, seenSides } from "./floor-holes.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -19,8 +20,10 @@ function body(upper, bottomSide) {
 const TJ = 0.18, IN_ROOF = 0.03;   // metres: how thick a roof is, and how far under its top the walls end
 
 /** What is left of a closed part under a plane: under(x, z) gives its height, in cm. A flat part gets no lid. */
-export function cutPart(part, under) {
-  const { p } = part, over = (q) => q[1] - under(q[0], q[2]), at = (i) => p.slice(i * 3, i * 3 + 3); let any = false;
+export const cutPart = (part, under) => halfPart(part, (q) => q[1] - under(q[0], q[2]));
+/** What is left of a closed part where over(point) is not above 0. fine: how many steps there are in a centimetre. */
+export function halfPart(part, over, fine = 10) {
+  const { p } = part, at = (i) => p.slice(i * 3, i * 3 + 3); let any = false;
   for (let i = 0; i < p.length / 3; i++) if (over(at(i)) > 0.01) any = true;
   if (!any) return part;
   const out = [], idx = [], rim = new Map(), on = (k) => abs(over(out[k])) < 1e-6, put = (q) => { const k = out.findIndex((r) => r.every((v, e) => abs(v - q[e]) < 1e-6)); return k < 0 ? out.push(q) - 1 : k; };
@@ -38,7 +41,7 @@ export function cutPart(part, under) {
   }
   if (!idx.length) return null;
   while (rim.size) { const lid = []; for (let [key, [, k]] = rim.entries().next().value; key; ) { rim.delete(key); lid.push(k); const next = [...rim].find(([, q]) => q.includes(k)); if (!next) break; key = next[0]; k = next[1][0] === k ? next[1][1] : next[1][0]; } if (lid.length > 2) fan(lid); }
-  return { ...part, p: out.flat().map((v) => round(v * 10) / 10), i: idx };
+  return { ...part, p: out.flat().map((v) => round(v * fine) / fine), i: idx };
 }
 const SLOPE_DIR = { 0: [0, 1], 90: [-1, 0], 180: [0, -1], 270: [1, 0] };
 
@@ -48,10 +51,10 @@ function buildRoof(d, plan, k, m, several) {
   if (!alla.length) return;
   const peak = max(...alla.map(w => w.storey)), VW = alla.filter(w => w.storey === peak), CH = ceilingOf(k, peak), TC = k.floor + riseOf(k, peak) + CH;
   const low = SLOPING.includes(k.roof.form) && !k.roof.panels && k.roof.knee < CH, TH = low ? TC - CH + k.roof.knee : TC;   // TH: where the roof begins, TC: the ceiling, which the walls go up to before the roof cuts them
-  const hv = max(...VW.map(w => w.t)) / 2, P = VW.flatMap(w => [w.a, w.b]).map(m);
+  const hv = max(...VW.map(w => w.t)) / 2, bay = plan.round && SLOPING.includes(k.roof.form) && !k.roof.panels && !low ? plan.round.bays(plan, VW, m, hv) : null, SW = bay ? bay.walls : VW, P = SW.flatMap(w => [w.a, w.b]).map(m);   // bay: what the round walls stand out with
   const X0 = min(...P.map(q => q[0])) - hv, X1 = max(...P.map(q => q[0])) + hv, Z0 = min(...P.map(q => q[1])) - hv, Z1 = max(...P.map(q => q[1])) + hv;
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
-  const cm = q => q.map(v => k.roof.panels || isBroken(form) ? round(v*10000)/100 : round(v*100));   // on a steep surface half a centimetre to the side is two in height
+  const cm = q => q.map(v => k.roof.panels || isBroken(form) || plan.round ? round(v*10000)/100 : round(v*100));   // on a steep surface half a centimetre to the side is two in height
   const add = (n, material, a, b, snow) => { if (k.open && material === "wall") return; d.object.push({ n, d: [{ m: material, ...body(a.map(cm), b.map(cm)) }] }); d.groups.roof.push(n); if (snow) d.snow[n] = "#f4f8fd"; };
   // beside a loft a gable is seen from inside too: only its outside has the boards of the facade. a is the outside, b the inside
   const loft = lofts(plan).some(r => bodyOf(plan, r) === k), addGable = (n, material, a, b) => {
@@ -60,7 +63,7 @@ function buildRoof(d, plan, k, m, several) {
     add(n, material, a, skin); if (!k.open) d.object.at(-1).d.push({ m: "wall", ...body(skin.map(cm), b.map(cm)) });
   };
   // the wall goes on up to the roof: a gable has the facade of the longest wall below it. axis: 0 = x, 1 = z, at: where that side of the house is
-  const gable = (axis, at) => { if (k.open) return "wall"; const long = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w = VW.filter(q => q.side !== "neighbour" && [q.a, q.b].every(e => abs(m(e)[axis] - at) < hv + 0.05)).sort((p, q) => long(q) - long(p))[0]; return w && w.facade ? facade(w, d.material) : "wall"; };
+  const gable = (axis, at) => { if (k.open) return "wall"; const long = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w = SW.filter(q => q.side !== "neighbour" && [q.a, q.b].every(e => abs(m(e)[axis] - at) < hv + 0.05)).sort((p, q) => long(q) - long(p))[0]; return w && w.facade ? facade(w, d.material) : "wall"; };
   const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0), mat = roofMaterial(k, d.material, lx ? "x" : "z");
   if (k.roof.panels) return k.roof.panels.forEach(({corners,offset,wall},i)=>{
     const a = corners.map(([x,y,z])=>{const [u,v]=m([x,z]); return [u,y,v]});
@@ -81,7 +84,7 @@ function buildRoof(d, plan, k, m, several) {
   const wallUp = (material, ring, from) => { if (ridgeY - from > 0.02) add("tak_gavel_" + suffix + ++nr, material, ring.map(([x, z]) => [x, ridgeY, z]), ring.map(([x, z]) => [x, from, z])); };
   // a gable stands only over the house: from where to where there are rooms along that side, or null when they go all the way
   const mine = plan.room.filter(r => bodyOf(plan, r) === k), along = (axis, at) => {
-    const [b0, b1] = axis ? [X0, X1] : [Z0, Z1], l = mine.filter(r => r.storey === peak).flatMap(r => { const p = r.p.map(m); return p.map((a, i) => [a, p[(i + 1) % p.length]]); }).filter(e => e.every(q => abs(q[axis] - at) < 2 * hv + 0.1)).map(e => e.map(q => q[1 - axis]).sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), out = [];
+    const [b0, b1] = axis ? [X0, X1] : [Z0, Z1], l = mine.filter(r => r.storey === peak).flatMap(r => { const p = r.p.map(m); return p.map((a, i) => [a, p[(i + 1) % p.length]]); }).concat(bay ? [...bay.out.values()].map(o => o.chord) : []).filter(e => e.every(q => abs(q[axis] - at) < 2 * hv + 0.1)).map(e => e.map(q => q[1 - axis]).sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), out = [];
     for (const [a, b] of l) { const last = out[out.length - 1]; if (last && a - last[1] < 2 * hv + 0.1) last[1] = max(last[1], b); else out.push([a, b]); }
     const spans = out.map(([a, b]) => [a - b0 < 2 * hv + 0.1 ? b0 : a - hv, b1 - b < 2 * hv + 0.1 ? b1 : b + hv]); return !spans.length || (spans.length === 1 && spans[0][0] === b0 && spans[0][1] === b1) ? null : spans;
   };
@@ -127,19 +130,27 @@ function buildRoof(d, plan, k, m, several) {
       addGable("tak_gavel_" + suffix + ++nr, gable(i % 2 ? 0 : 1, i % 2 ? a[0] : a[1]), surface_(a, b), surface_(inner[i], inner[j]));
     });
   }
+  // what stands out from the house by a round wall: under a gable, or further out than the eaves, it has a flat roof of its own. Within the eaves the roof lies over it
+  const over = q => min(...planes.map(h => h(...q))), free = new Set();   // free: the roof does not cut these walls
+  if (bay) {
+    const lids = [...bay.out].filter(([id, o]) => { const side = over(o.q) >= TC - 0.01, far = o.depth > U - 0.02; if (!side && far) free.add(id); return side || far; }).flatMap(([, o]) => o.chord), mine = ring => lids.some(q => ring.some(p => hypot(p[0] - q[0], p[1] - q[1]) < 0.05));
+    for (const r of plan.room) if (r.storey === peak && r.type !== "balcony" && bodyOf(plan, r) === k) plan.round.outside(r.p.map(m), bay.box).filter(mine).forEach((ring, i) => {
+      const y = k.floor + riseOf(k, peak) + (r.floor || 0) + (r.ceilHeight || CH), n = "tak_" + r.id + "_bay" + (i + 1), at = ring.map(([x, z]) => [round(x * 1e4) / 100, round(z * 1e4) / 100]); d.object.push({ n, d: [{ m: mat, ...tile(at, round(y * 100), round((y + FLAT_UP) * 100)) }] }); d.groups.roof.push(n); d.snow[n] = "#f4f8fd";
+    });
+  }
   // where the house goes in under its roof, as in an L, the roof is well over the top of the walls: they go on up into it
   for (const w of VW) {
-    if (w.side === "neighbour" || k.open) continue;
+    if (w.side === "neighbour" || k.open || bay?.out.has(w.of)) continue;
     const [ax, az] = m(w.a), [bx, bz] = m(w.b), L = hypot(bx - ax, bz - az), u = [(bx - ax) / L, (bz - az) / L];
     // which side is outdoors. One room can go through both buildings, and a wall can be drawn before its room: then the side of the house it stands on says it
     const edge = sd => { const x = ax - u[1] * sd * w.t / 2, z = az + u[0] * sd * w.t / 2; return abs(u[0]) > 0.999 ? min(abs(z - Z0), abs(z - Z1)) < 0.02 : abs(u[1]) > 0.999 && min(abs(x - X0), abs(x - X1)) < 0.02; };
     const s = outerSide(w, mine) || outerSide(w, plan.room) || (edge(1) ? 1 : edge(-1) ? -1 : 0); if (!s) continue;
-    const [s0, s1] = wallEnds(w, plan), P = (t, o) => [ax + u[0] * t - u[1] * s * o, az + u[1] * t + u[0] * s * o], mid = P(L / 2, w.t / 2);
+    const [s0, s1] = wallEnds(w, plan), P = (t, o) => { if (w.cut) t += askew(w, L, t, s * o); return [ax + u[0] * t - u[1] * s * o, az + u[1] * t + u[0] * s * o]; }, mid = P(L / 2, w.t / 2);
     if (broken ? broken.gable.some(g => abs(mid[g.axis] - g.at) < 0.05) : min(abs(mid[0] - X0), abs(mid[0] - X1), abs(mid[1] - Z0), abs(mid[1] - Z1)) < 0.05) continue;
     wallUp(w.facade ? facade(w, d.material) : "wall", [P(s0, -w.t / 2), P(s1, -w.t / 2), P(s1, w.t / 2), P(s0, w.t / 2)], max(TH, ...d.object.filter(o => o.n === "vagg_" + w.id).flatMap(o => o.d).flatMap(q => q.p.filter((v, i) => i % 3 === 1)).map(v => v / 100)));
   }
   // at the eaves the top of a wall is level with the roof, and a gable begins there: they end inside the roof, or the wall is seen as a line on it
-  const own = new Set(VW.flatMap(w => ["vagg_" + w.id, "yta_" + w.id])), gableName = new RegExp(`^tak_gavel_${suffix}\\d+$`);
+  const own = new Set(VW.filter(w => !free.has(w.of)).flatMap(w => ["vagg_" + w.id, "yta_" + w.id])), gableName = new RegExp(`^tak_gavel_${suffix}\\d+$`);
   for (const o of d.object) if (own.has(o.n) || gableName.test(o.n)) for (const h of planes) for (const e of o.core ? ["d", "core"] : ["d"]) o[e] = o[e].map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
   slopes.set(k.id, { low, planes }); d.slopes = slopes;
   if (low) {   // and so do the doors and windows in a wall that is lower now
@@ -232,9 +243,14 @@ export function buildRailings(d, plan) {
       const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, nx = ccw ? uz : -uz, nz = ccw ? -ux : ux;
       const N = max(1, Math.ceil(L / 0.1)), free = [];
       for (let i = 0; i < N; i++) { const s = (i + 0.5) * L / N, p = [A[0] + ux * s, A[1] + uz * s];
-        free.push((!needed || needed([p[0] + nx * 0.25, p[1] + nz * 0.25])) && !VW.some(w => { const wl = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, pair = abs(((w.b[0] - w.a[0]) * uz - (w.b[1] - w.a[1]) * ux) / wl) < 0.2; return pair && spacing(p, w.a, w.b) <= w.t / 2 + 0.08; })); }
+        free.push((!needed || needed([p[0] + nx * 0.25, p[1] + nz * 0.25]) || needed([p[0] + nx * 0.01, p[1] + nz * 0.01], true)) && !VW.some(w => { const wl = hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, pair = abs(((w.b[0] - w.a[0]) * uz - (w.b[1] - w.a[1]) * ux) / wl) < 0.2; return pair && spacing(p, w.a, w.b) <= w.t / 2 + 0.08; })); }
       for (let i = 0; i < N;) { if (!free[i]) { i++; continue; } let j = i; while (j < N && free[j]) j++;
-        const s0 = i * L / N, s1 = j * L / N, in0 = needed ? -0.08 : 0.03, bit = k2 => { const o0 = in0, o1 = in0 + k2;
+        let s0 = i * L / N, s1 = j * L / N; if (holesOf(r).length) {   // round a hole the railings stand in from its edge, so in a corner of it they go on until they meet
+          const far = (P, Q) => hypot(Q[0] - P[0], Q[1] - P[1]) < 0.05 || abs((Q[0] - P[0]) * uz - (Q[1] - P[1]) * ux) / hypot(Q[0] - P[0], Q[1] - P[1]) < 0.05, seen = seenSides(mm), same = (P, Q) => hypot(P[0] - Q[0], P[1] - Q[1]) < 0.002, C = seen.find((e) => same(e[1], A))?.[0] || B, D = seen.find((e) => same(e[0], B))?.[1] || A, turn = (P, Q) => (Q[0] - P[0]) * nx + (Q[1] - P[1]) * nz > 0.02;
+          const more = (P, Q, s) => { const l = hypot(Q[0] - P[0], Q[1] - P[1]), c = ((Q[0] - P[0]) * ux + (Q[1] - P[1]) * uz) / l * s; return min(0.4, 0.08 * Math.sqrt((1 - c) / max(1e-3, 1 + c))); };   // the sharper the corner, the further
+          if (!i && !far(A, C) && turn(A, C)) s0 -= more(A, C, -1); if (j === N && !far(B, D) && turn(B, D)) s1 += more(B, D, 1);
+        }
+        const in0 = needed ? -0.08 : 0.03, bit = k2 => { const o0 = in0, o1 = in0 + k2;
           return [[s0, o0], [s0, o1], [s1, o1], [s1, o0]].map(([s, o]) => [round((A[0] + ux * s + nx * o) * 100), round((A[1] + uz * s + nz * o) * 100)]); };
         parts.push(drawerY(bit(0.02), Y + 2, Y + 100)); led.push(drawerY(bit(0.05), Y + 100, Y + 110)); i = j; }
     });
@@ -249,5 +265,5 @@ export function buildRailings(d, plan) {
     railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + riseOf(k, r.storey)) * 100));
   }
   const { dx, dz } = planMode(plan);
-  for (const r of lofts(plan)) { const k = bodyOf(plan, r); railing(r, r.p.map(m), round((k.floor + (r.floor || 0) + riseOf(k, r.storey)) * 100), ([x, z]) => overEdge(plan, r, [x - dx, z - dz])); }
+  for (const r of lofts(plan)) { const k = bodyOf(plan, r); railing(r, ringOf(r).map(m), round((k.floor + (r.floor || 0) + riseOf(k, r.storey)) * 100), ([x, z], hole) => (hole ? holeAt(r, [x - dx, z - dz]) >= 0 : overEdge(plan, r, [x - dx, z - dz]))); }
 }

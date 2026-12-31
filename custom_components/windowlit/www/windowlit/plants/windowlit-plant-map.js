@@ -342,7 +342,7 @@ class SgVaxterKarta extends HTMLElement {
       this._D.folj(this._hass, this._D.KEY_VAXTER, (v) => { this._reg = v; this._data = this._D.itemList(v, this._fil); this._kalla = v && v.plants ? "ha" : "fil"; this._ritaSnart(); }),
       this._D.folj(this._hass, this._D.KEY_POS, (v) => { this._pos = this._D.rensaPos(v); this._ritaSnart(); }),
       this._D.folj(this._hass, "sg_klipp_bort", (v) => this._klippBort(v)),
-      this._D.folj(this._hass, "sg_plant_months", (v) => { this._earlier = (v && v.earlier) || 0; this._shadeSoon(); this._vader(); if (this._vald) this._visaInfo(false); }),
+      this._D.folj(this._hass, "sg_plant_months", (v) => { this._earlier = this._K.validMonth("earlier", v?.earlier) === true ? v.earlier : 0; this._shadeSoon(); this._vader(); if (this._vald) this._visaInfo(false); }),
     ];
   }
 

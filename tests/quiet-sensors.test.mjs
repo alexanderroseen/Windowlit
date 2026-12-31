@@ -20,7 +20,7 @@ test('a sensor that has been silent for less than a quarter of an hour is not to
 test('after a quarter of an hour the sensor is named, and the row can be pressed', () => {
   const h = home({ 'binary_sensor.patio': row('unavailable', 16, 'Patio door') }), s = safe(h);
   assert.equal(s.mute, 1); assert.match(s.under, /Patio door is not responding/); assert.equal(s.text, 'Nothing is open among those that respond'); assert.ok(warnable(s)); assert.equal(summary([s], 'All calm'), null);
-  const two = safe(home({ 'binary_sensor.patio': row('unavailable', 16, 'Patio door'), 'binary_sensor.win': row('unknown', 60, 'Window', 'window') })); assert.match(two.under, /2 sensors not responding/);
+  const two = safe(home({ 'binary_sensor.patio': row('unavailable', 16, 'Patio door'), 'binary_sensor.win': row('unknown', 60, 'Window', 'window') })); assert.match(two.under, /Not responding: 2 doors and windows/);
 });
 test('only an administrator gets the button, one for each sensor, and never for a lock', () => {
   const states = { 'binary_sensor.patio': row('unavailable', 60, 'Patio door'), 'lock.back': { state: 'unavailable', last_changed: ago(60), attributes: { friendly_name: 'Back lock' } } };

@@ -1,5 +1,6 @@
 
 
+import { signSize } from "./sign-size.js";
 import { geom, button, esc, kl, notify, release, THREE, tagSign, ovStatus, ovIndoor, character, sprite, cloth } from "../overview.js";
 import { TYPE_NAME, TYPE_ORDER, camera, readCameras, saveCamera, customCameras, hiddenOnesCameras, hideCamera, ptzFor } from "./camera-data.js";
 import { CctvLive, canSe, cameraMode } from "./camera-live.js";
@@ -15,8 +16,7 @@ const COLOR = 0xa59c8f, COLOR_ACTIVE = 0xefe4d0, COLOR_DEAD = 0x7a8090;
 const SIZE = 0.8, MOST_PX = 44, VIEW = new THREE.Vector2();
 /** the symbol's side in metres: SIZE from afar, never more than MOST_PX on a screen that is height pixels high */
 export function symbolSize(cam, height, at) {
-  const seen = cam.isPerspectiveCamera ? 2 * cam.position.distanceTo(at) * Math.tan(cam.fov * Math.PI / 360) : cam.top - cam.bottom;
-  return Math.min(SIZE, MOST_PX * seen / (cam.zoom || 1) / Math.max(1, height));
+  return signSize(cam, height, at, SIZE, MOST_PX);
 }
 
 function symbol() {

@@ -17,6 +17,8 @@ export function indoors(plan, w, o) {
   const at = (sd) => plan.room.some((r) => (r.storey || 0) === (w.storey || 0) && r.type !== "balcony" && !(bodyOf(plan, r) || {}).open && inside([x - uz * reach * sd, z + ux * reach * sd], r.p));
   return { 1: at(1), "-1": at(-1) };
 }
+/** Is there a room on both sides of the wall s metres along it? */
+export function betweenRooms(plan, w, s) { const at = indoors(plan, w, { pos: s }); return !!at[1] && !!at[-1]; }
 
 const box = (sa, sb, ya, yb) => [[sa, ya], [sb, ya], [sb, yb], [sa, yb]];
 /** The corners of a shape moved out by the width of the casing. */

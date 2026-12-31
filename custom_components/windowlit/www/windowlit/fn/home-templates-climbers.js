@@ -30,7 +30,7 @@ export const drawings = growMore({
     for (let k = 0; k < 230; k++) {
       const f = Math.sqrt((k + 0.5) / 230), a = k * GOLD, foot = ray(a, R * 0.62 * f, h * 0.28 * (1 - f * f)), tip = ray(a, R * 0.95 * f, h * (1 - 0.45 * f ** 2.2) * (k ? about(0.91, 0.07) : 1)), s = ray(a + k, 0.026 * h, 0), z = ray(a + k + 1.571, 0.026 * h, 0), mid = foot.clone().lerp(tip, 0.45), to = k % 3 ? out.leaf : out.leaf2;
       for (const q of [s, z]) tri(to, foot.clone().add(q), foot.clone().sub(q), flower || dry ? tip.clone().lerp(mid, 0.3) : tip);
-      if (flower || dry) for (const q of [s, z]) tri(out.bloom, mid.clone().add(q), mid.clone().sub(q), tip);
+      if (flower || dry) for (const q of [ray(a + k + 0.6, 0.026 * h, 0), ray(a + k + 2.171, 0.026 * h, 0)]) tri(out.bloom, mid.clone().add(q), mid.clone().sub(q), tip);
       if (!flower && !dry) tri(to, mid.clone().add(s), mid.clone().sub(s), tip); if (k % 12 === 4) blob(() => out.snow, tip.clone().add(V(0, -0.02 * h, 0)), 0.09 * w, 0.05 * h, -1, 0.3);
     }
     return { out, c: { snow: "snow", leaf: "a", leaf2: "leaf_dark", bloom: flower ? "b" : "cane" } };

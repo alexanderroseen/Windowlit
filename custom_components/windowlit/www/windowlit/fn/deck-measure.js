@@ -55,7 +55,7 @@ export function deckSides(p, walls) {
   return p.map((a, i) => { const b = at(i + 1), next = (i + 1) % n, before = (i + n - 1) % n; return { length: r3(far(a, b) - hidden(a, b, L) - hidden(b, a, L)), house: house[i], moves: !house[next] ? next : !house[before] ? before : -1 }; });
 }
 const meet = (a, u, b, v) => { const D = u[0] * v[1] - u[1] * v[0]; if (Math.abs(D) < 1e-6) return null; const w = minus(b, a); return plus(a, u, (w[0] * v[1] - w[1] * v[0]) / D); };
-function crosses(p) {
+export function crosses(p) {
   const n = p.length, side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   for (let i = 0; i < n; i++) for (let k = i + 2; k < n; k++) { if (!i && k === n - 1) continue; const [a, b, c, d] = [p[i], p[i + 1], p[k], p[(k + 1) % n]]; if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true; }
   return false;

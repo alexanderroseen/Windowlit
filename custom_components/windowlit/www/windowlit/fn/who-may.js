@@ -4,7 +4,7 @@
 import { esc } from "./text.js";
 import { icon } from "./icons.js";
 import { say } from "./lang.js";
-import { guestOn, resident } from "./home-state.js";
+import { guestOn, livePeople } from "./home-state.js";
 
 export const MARK = "Administrator", ONLY = "Only an administrator can change this.";
 export const WHO_CSS = `
@@ -28,5 +28,7 @@ export const notSaved = (e, other = "Could not save. Try again.") => say(isNo(e)
 export function ownScreen(k) {
   const F = k._fn, h = k._hassLive || k._hass; if (F && ((F.limited && F.limited()) || (F.only && F.only()))) return false;
   const c = k._config || {}; if (c.panel === "wall" || c.modeKey === "wall" || /[?&]panel=vagg/.test(globalThis.location?.search || "")) return false;   // as the card itself decides
-  return !(h && h.states) || resident(h) || !guestOn(h.states, c);
+  if (!h?.states) return true;
+  const { resident, ids } = livePeople(h);
+  return resident || !guestOn(h.states, c, ids);
 }

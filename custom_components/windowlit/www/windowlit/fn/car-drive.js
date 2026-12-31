@@ -5,7 +5,7 @@
    What drives is a copy. The car itself is there or not as before, and is only out of sight until the copy has come home. Nothing is drawn when no car moves. */
 import { THREE } from "../overview.js";
 import { groundAt, within } from "./ground-height.js";
-import { guestOn, liveSwitches, resident, sitterOn } from "./home-state.js";
+import { guestOn, livePeople, sitterOn } from "./home-state.js";
 import { linked } from "./inred-ha.js";
 import { itemState } from "./item-state.js";
 import { looseCars } from "./movable.js";
@@ -201,7 +201,8 @@ const stillOpen = (k, n) => { const links = (k._data.entityList || {}).garageDoo
 export function mayMove(k) {
   if (!k._config || k._q === "low" || (k._withoutMotion && k._withoutMotion()) || (k._fn && k._fn.limited && k._fn.limited())) return false;
   const h = k._hassLive || k._hass, c = k._config || {};
-  if (!h || !h.states || resident(h)) return true;
-  const ids = liveSwitches(h.states, c);
+  if (!h?.states) return true;
+  const { resident, ids } = livePeople(h, c);
+  if (resident) return true;
   return !(guestOn(h.states, c, ids) || sitterOn(h.states, c, ids));
 }

@@ -24,8 +24,8 @@ function tool() {
 const open = async (t, b, name) => { shown = []; await filMethods.openAny.call(t, { files: [new File([b], name)] }); return t; };
 
 test('a home from Sweet Home 3D is shown, and becomes the drawing on yes; on no nothing changes', async () => {
-  press = 'no'; const n = tool(), was = JSON.stringify(n.plan); await open(n, sh3d(), 'home.sh3d'); assert.equal(shown.length, 1); assert.match(shown[0], /9 walls, 3 rooms/); assert.equal(JSON.stringify(n.plan), was); assert.equal(n.kept, undefined); assert.deepEqual(n.said.at(-1), ['Nothing was changed.', false]);
-  press = 'use'; const y = await open(tool(), sh3d(), 'home.sh3d'); assert.equal(y.plan.wallList.length, 9); assert.equal(y.plan.openings.filter((o) => o.passage).length, 1); assert.equal(y.plan.building.type, 'apartment'); assert.ok(y.kept, 'it can be undone'); assert.match(y.said.at(-1)[0], /9 walls, 3 rooms and 4 doors and windows are in the drawing\. .*\(2\)\. Save to use it/);
+  press = 'no'; const n = tool(), was = JSON.stringify(n.plan); await open(n, sh3d(), 'home.sh3d'); assert.equal(shown.length, 1); assert.match(shown[0], /Walls: 9, rooms: 3,/); assert.equal(JSON.stringify(n.plan), was); assert.equal(n.kept, undefined); assert.deepEqual(n.said.at(-1), ['Nothing was changed.', false]);
+  press = 'use'; const y = await open(tool(), sh3d(), 'home.sh3d'); assert.equal(y.plan.wallList.length, 9); assert.equal(y.plan.openings.filter((o) => o.passage).length, 1); assert.equal(y.plan.building.type, 'apartment'); assert.ok(y.kept, 'it can be undone'); assert.match(y.said.at(-1)[0], /In the drawing: walls 9, rooms 3, doors and windows 4\. .*\(2\)\. Save to use it/);
 });
 test('a PDF becomes the picture that is drawn on, also under the plot; with several pages one is chosen', async () => {
   press = 'use'; const t = await open(tool(), pdf(['', '']), 'plan.pdf'); assert.equal(shown.length, 1); assert.match(shown[0], /Which page is the floor plan/); assert.deepEqual(t.pictures.map((f) => f.name), ['plan.png'], JSON.stringify(t.said));

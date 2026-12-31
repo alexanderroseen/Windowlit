@@ -6,40 +6,19 @@ const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 import { cycle, loc, say, why } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
-const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
+const PLANTS = "sg_vaxter", EVENTS = "sg_hus_skarmar", IN_FILE = [...HOUSE_KEYS, PLANTS, EVENTS];   // of EVENTS only what shows the camera when something happens, never the choices of the screens
+const PART_NAME = { ...Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel])), [PLANTS]: "Plants", [EVENTS]: "When something happens" };
 const NOT_WITH = {
-  sg_vaxter: "The plant registry (names, varieties, care) – owned by the plant list and the garden map. The plants' positions are in lagring.sg_vaxt_pos.",
-  sg_hus_skarmar: "Feature choices per screen – they belong to the screens, not the house.",
-  settings: "The household's and screens' choices (Is everything OK, functions and profiles per screen, drafts in Design) – remain in the source.",
+  pictures: "Pictures in the media folder of Home Assistant (surfaces, underlays) – the file remembers which ones are used, but not the pictures.",
+  models: "3D models that somebody has added (.glb) – they are in the data area of Windowlit.",
+  screens: "What is chosen for each screen – it belongs to the screens, not the house.",
+  settings: "What is chosen for the whole home and not for the house (Is everything OK, the electricity contract, pets), other houses, and drafts in Design – remain in the source.",
   condition: "Live state (on/off, temperatures, locked/unlocked) and control – requires a data source (HA).",
   geometry: "The 3D model itself – found in the .glb file (hus.glb).",
 };
 const r2 = (v) => Math.round(v * 100) / 100;
-const { validPos } = await import(new URL("./fn/placement.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validLightString } = await import(new URL("./fn/string-shape.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validItems } = await import(new URL("./fn/kit.js" + new URL(import.meta.url).search, import.meta.url).href), { validCatalogEntry } = await import(new URL("./fn/catalog-file.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validNr } = await import(new URL("./fn/lamp-build.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validRead } = await import(new URL("./fn/lock.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validBlock } = await import(new URL("./fn/furniture-group.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validRule } = await import(new URL("./fn/rule-fields.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { groundAt } = await import(new URL("./fn/ground-height.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { validHidden } = await import(new URL("./fn/hidden.js" + new URL(import.meta.url).search, import.meta.url).href);
-
-const { planForm } = await import(new URL("./fn/planbuild-format.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { norm: normSurfaces } = await import(new URL("./fn/surfaces.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { normal: normCameras } = await import(new URL("./fn/camera-data.js" + new URL(import.meta.url).search, import.meta.url).href);
-const { normal: normHeat } = await import(new URL("./fn/heat.js" + new URL(import.meta.url).search, import.meta.url).href);
-
-function normRegions(v) {
-  const out = { room: {}, deviceList: {} }, room = v && typeof v.room === "object" && v.room ? v.room : {}, enh = v && typeof v.deviceList === "object" && v.deviceList ? v.deviceList : {};
-  for (const [id, r] of Object.entries(room).slice(0, 200)) if (/^[a-z0-9_]{1,60}$/.test(id) && r && typeof r.nameLabel === "string" && r.nameLabel.trim()) out.room[id] = { nameLabel: r.nameLabel.trim().slice(0, 60) };
-  for (const [id, r] of Object.entries(enh).slice(0, 2000)) if (/^[\w.:-]{1,120}$/.test(id) && typeof r === "string" && out.room[r]) out.deviceList[id] = r;
-  const away = v && typeof v.away === "object" && !Array.isArray(v.away) ? Object.keys(v.away || {}).filter((id) => /^(device|entity):[\w.:-]{1,120}$/.test(id)).slice(0, 2000) : [];   // the things that need no room (fn/area-view.js)
-  if (away.length) out.away = Object.fromEntries(away.map((id) => [id, true]));
-  return out;
-}
-const { normSystem } = await import(new URL("./fn/system.js" + new URL(import.meta.url).search, import.meta.url).href);
-const DOK = { sg_planritning: planForm, sg_ytor: normSurfaces, sg_kameror: normCameras, sg_varme: normHeat, sg_omraden: normRegions, sg_system: normSystem };
+const near = (file) => import(new URL("./" + file + new URL(import.meta.url).search, import.meta.url).href);
+const { groundAt } = await near("fn/ground-height.js"), { PARTS, readPart, merged } = await near("fn/home-parts.js");
 const ENT_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 const pair = (v, min, max) => Array.isArray(v) && v.length === 2 && number(v[0], min, max) && number(v[1], min, max);
@@ -67,10 +46,10 @@ async function sensor(card) {
 
 export async function readStorage(card) {
   const out = {}, error = [];
-  for (const k of HOUSE_KEYS) {
-    try { const v = await card._readOut(k); out[k] = v && typeof v === "object" ? v : {}; } catch (e) { error.push(PART_NAME[k]); }
+  for (const k of IN_FILE) {
+    try { let v = await card._readOut(k); if (k === PLANTS) v = await (await near("plants/plantdata.js")).plantsOf(card._hass, v, (await card._source?.())?.house); out[k] = v && typeof v === "object" ? (PARTS[k].only ? PARTS[k].only(v) : v) : {}; } catch (e) { error.push(PART_NAME[k]); }
   }
-  if (error.length === HOUSE_KEYS.length) throw new Error("the source (HA) is not responding");
+  if (error.length === IN_FILE.length) throw new Error("the source (HA) is not responding");
   if (error.length) throw new Error(say("could not read {a}", { a: error.map((n) => say(n)).map((n) => (/^Zigbee/.test(n) ? n : n.toLowerCase())).join(", ") }));
   return out;
 }
@@ -143,13 +122,35 @@ export async function build(card) {
   };
 }
 
+/** The file as text. One that is too large to be read again is made smaller: first the blanks, then what is worked out of the rest, and last the plant list. left: what is not in it for that reason. */
+export function fileText(t) {
+  const large = (s) => new Blob([s]).size > MAX_SWAP; let text = JSON.stringify(t, null, 1); const left = []; if (!large(text)) return { text, left };
+  text = JSON.stringify(t); if (!large(text)) return { text, left };
+  const { room, items, tree, entityList, ...rest } = t; text = JSON.stringify(rest); if (!large(text)) return { text, left };
+  if (Object.keys(t.storage[PLANTS]?.plants || {}).length) { left.push(PLANTS); text = JSON.stringify({ ...rest, storage: { ...t.storage, [PLANTS]: {} } }); }
+  return { text, left, large: large(text) };
+}
 function loadDownward(obj, fileName) {
-  const text = JSON.stringify(obj, null, 1);
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const file = fileText(obj);
+  const url = URL.createObjectURL(new Blob([file.text], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = fileName;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return text.length;
+  return { ...file, size: file.text.length };
 }
+
+const found = (v, re) => new Set(JSON.stringify(v).match(re) || []).size;
+/** What somebody has to know about the file they have just been given: { without: what is not in it, about: what is, and is private }. */
+export function saidAbout(t, { left = [], large = false, houses = 0 } = {}) {
+  const st = t.storage, pictures = found(st, /media-source:\/\/[^"\\]+/g), events = st[EVENTS]?.events?.length || 0, models = found(st, /glb_[a-z0-9]{6,24}\.glb/g) + (st.sg_planritning?.shell ? 1 : 0), plants = Object.values(st[PLANTS]?.plants || {}).filter((v) => v && !v.removed).length, notes = st.sg_home_binder?.records?.length || 0;
+  return {
+    without: [pictures && say("Pictures in the media folder of Home Assistant: {n}. The file remembers where they belong. Copy the folder too if you move to another Home Assistant.", { n: pictures }), models && say("3D models that you have added yourself: {n}.", { n: models }),
+      left.includes(PLANTS) && say("The plant list: there was no room for it. Save it under the plant map instead."),
+      say("What is chosen for each screen, and what is chosen for the whole home and not for the house."), say("Drafts in Design."), houses && say("Your other houses. Open each of them and download a file of its own.")].filter(Boolean),
+    about: [plants && !left.includes(PLANTS) && say("The plant list is in the file: {n}.", { n: plants }), notes && say("The home binder is in the file, with everything that is written in it: {n}.", { n: notes }), events && say("What shows the camera when something happens is in the file: {n}.", { n: events }), say("The file shows how the home looks and which devices it has. Give it only to people you trust."),
+      large && say("The file is larger than 5 MB and cannot be loaded again. Remove drawings with a name that you do not need, and download it again.")].filter(Boolean),
+  };
+}
+const listed = (esc, l) => `<ul class="tvlista">${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 
 export async function exportAll(card, button) {
   if (button.getAttribute("aria-busy") === "true") return;
@@ -157,8 +158,10 @@ export async function exportAll(card, button) {
   button.setAttribute("aria-busy", "true"); button.textContent = "Preparing the twin file …";
   try {
     const t = await build(card);
-    const n = loadDownward(t, card.fileName(`twin-${date()}.json`));
-    card._message(say("The twin file is ready ({a} items, {b} entities, {c} kB).", { a: t.items.length, b: t.entityList.length, c: Math.max(1, Math.round(n / 1024)) }));
+    const f = loadDownward(t, card.fileName(`twin-${date()}.json`)), ready = say("The twin file is ready ({a} items, {b} entities, {c} kB).", { a: t.items.length, b: t.entityList.length, c: Math.max(1, Math.round(f.size / 1024)) });
+    card._message(ready);
+    const { esc } = card._twinHelp(), houses = await Promise.resolve(card._readOut("sg_hus_lista")).then((l) => (Array.isArray(l) ? l.length : 0), () => 0), s = saidAbout(t, { ...f, houses });
+    openUpDialog(card, button, "Download the twin file (.json)").content(`<p class="sam">${esc(ready)}</p>${s.about.map((x) => `<p class="sam">${esc(x)}</p>`).join("")}<p class="sam"><strong>${esc(say("Not in the file:"))}</strong></p>${listed(esc, s.without)}`, [["close", "Close"]]);
   } catch (e) {
     console.error("sg-hus-3d: tvillingfilen", e);
     card._message(say("Could not create the twin file: {a}. Try again.", { a: why(e) }));
@@ -187,91 +190,23 @@ export function verify(text, present, card) {
   if (!Number.isInteger(t.version) || t.version < 1) return { error: "The twin file has no valid version." };
   if (t.version > VERSION) return { error: say("The twin file is version {a}, the card understands version {b}. Refresh the card first.", { a: t.version, b: VERSION }) };
   if (!t.storage || typeof t.storage !== "object" || Array.isArray(t.storage)) return { error: "The twin file is missing the \"lagring\" part – nothing to load." };
-  const unknownOnes = Object.keys(t.storage).filter((k) => !HOUSE_KEYS.includes(k));
-  const parts = [];
-  for (const k of HOUSE_KEYS) {
-    if (!(k in t.storage)) continue;
-    const v = t.storage[k], part = { keyName: k, nameLabel: PART_NAME[k], validOnes: Object.create(null), freshOnes: 0, beingChanged: 0, equal: 0, invalid: 0, reasons: new Set() };
-    parts.push(part);
-    if (!v || typeof v !== "object" || Array.isArray(v)) { part.invalid = 1; part.reasons.add("the part is not an object"); continue; }
-    const now = (present && present[k]) || {};
-    if (DOK[k]) {
-      const n = DOK[k](v);
-      if (k === "sg_ytor") { const away = Object.keys((v.surfaces && typeof v.surfaces === "object") ? v.surfaces : {}).length - Object.keys(n.surfaces).length; if (away > 0) { part.invalid = away; part.reasons.add("unknown surface or image"); } }
-      if (k === "sg_ytor" && !Object.keys(n.surfaces).length) continue;
-      part.validOnes = n;
-      if (!Object.keys(now).length) part.freshOnes = 1; else if (JSON.stringify(DOK[k](now)) === JSON.stringify(n)) part.equal = 1; else part.beingChanged = 1;
-      continue;
-    }
-    for (const [id, x] of Object.entries(v)) {
-      const ok = valid(k, id, x, card);
-      if (ok !== true) { part.invalid++; part.reasons.add(ok); continue; }
-      const varde = k === "sg_namn" ? x.trim() : x;
-      part.validOnes[id] = varde;
-      if (!Object.prototype.hasOwnProperty.call(now, id)) part.freshOnes++;
-      else if (JSON.stringify(now[id]) === JSON.stringify(varde)) part.equal++;
-      else part.beingChanged++;
-    }
-  }
+  const unknownOnes = Object.keys(t.storage).filter((k) => !(k in PARTS)), st = t.storage, map = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), parts = [];
+  const read = (k, about) => ({ ...readPart(k, st[k], (present && present[k]) || {}, about), nameLabel: PART_NAME[k] }), has = (k) => Object.hasOwn(st, k);
+  const plan = has("sg_planritning") && read("sg_planritning"), inPlan = plan && plan.units.some((u) => u.x), own = new Set([...Object.keys(map(st.sg_foremal)), ...(inPlan && Array.isArray(t.items) ? t.items.map((x) => x && x.id) : [])]);   // the drawing of the file is not built yet: its things are in the list beside it
+  const items = (x) => own.has(x) || (inPlan && !Array.isArray(t.items)) || !!card?._isItems?.(x);
+  for (const k of IN_FILE) if (has(k)) { const part = k === "sg_planritning" ? plan : read(k, { items }); Object.defineProperty(part, "validOnes", { get: () => merged(part, {}) }); parts.push(part); }
   const meta = { created: typeof t.created === "string" ? t.created.slice(0, 40) : "", source: typeof t.source === "string" ? t.source.slice(0, 20) : "", local: t.saved_i === "local", house: t.house && typeof t.house.nameLabel === "string" ? t.house.nameLabel.slice(0, 60) : "",
     type: t.house && t.house.type === "apartment" ? "apartment" : "villa" };
   return { meta, parts, unknownOnes };
 }
 
-function valid(k, id, x, card) {
-  if (typeof id !== "string" || id.length > 200 || /^(__proto__|constructor|prototype)$/.test(id)) return "invalid id";
-  switch (k) {
-    case "sg_namn":
-      if (!/^(trad|foremal):./.test(id)) return "unknown kind of name";
-      if (typeof x !== "string" || !x.trim()) return "empty name";
-      if (x.trim().length > 60) return "name longer than 60 characters";
-      return true;
-    case "sg_enheter_koppling":
-      if (!ENT_RE.test(id)) return "invalid entity id";
-      if (typeof x !== "string") return "the item is not a string";
-      if (!card._isItems(x)) return "the item does not exist in the model";
-      return true;
-    case "sg_enheter_pos": case "sg_lampor_pos": case "sg_utelampor_pos":
-      if (!ENT_RE.test(id)) return "invalid entity id";
-      if (k === "sg_utelampor_pos" && Array.isArray(x) && x[2] && typeof x[2] === "object" && "form" in x[2]) return validLightString(x);
-      return validPos(x, -1000, 1000);
-    case "sg_dolda": return validHidden(id, x);
-    case "sg_las": return validRead(id, x);
-    case "sg_zigbee_pos":
-      if (!/^[\w.:-]{1,100}$/.test(id)) return "invalid device id";
-      return Array.isArray(x) && pair(x.slice(0, 2), 0, 100) && (x.length === 2 || (x.length === 3 && number(x[2], -100, 100))) ? true : "the state is not two numbers 0–100";
-    case "sg_vrid":
-      if (!/^(vaxt|zb|nat):[\w.:-]{1,100}$/.test(id)) return "invalid id";
-      return number(x, 0, 360) ? true : "the angle is not a number 0–360";
-    case "sg_vaxt_pos":
-      if (!/^V\d{3,}$/.test(id)) return "incorrect plant id";
-      return x === null || pair(x, -1000, 1000) ? true : "the position is not two numbers";
-    case "sg_nat_pos":
-      if (id === "_manual") return Array.isArray(x) && x.length <= 200 && x.every((m) => m && typeof m.id === "string" && /^[\w.:-]{1,100}$/.test(m.id) && typeof m.nameLabel === "string" && m.nameLabel.length <= 60) ? true : "invalid list of custom devices";
-      if (!/^[\w.:-]{1,100}$/.test(id)) return "invalid device id";
-      return Array.isArray(x) && x.length === 3 && x.every((t) => typeof t === "number" && isFinite(t) && Math.abs(t) <= 1000) ? true : "the position is not three numbers";
-    case "sg_foremal": return validItems(id, x);
-    case "sg_katalog": return validCatalogEntry(id, x);
-    case "sg_mobelblock": return validBlock(id, x);
-    case "sg_regler": return validRule(id, x);
-    case "sg_lampmodell":
-      if (!ENT_RE.test(id)) return "invalid entity id";
-      if (!x || typeof x !== "object" || Array.isArray(x)) return "the lamp shape is not an object";
-      if (x.fam !== undefined && !(typeof x.fam === "string" && /^[a-z]{2,20}$/.test(x.fam))) return "unknown lamp shape";
-      if (x.nr !== undefined && !validNr(x.nr)) return "invalid model number";
-      if (x.len !== undefined && !(Number.isFinite(x.len) && x.len >= 0.1 && x.len <= 50)) return "length is not 0.1–50 m";
-      if (x.aimDir !== undefined && !(Number.isFinite(x.aimDir) && Math.abs(x.aimDir) <= 360)) return "the rotation is not −360–360";
-      return true;
-  }
-  return "unknown part";
+/** The devices in the parts that are to be loaded and that this home does not have. Their places are loaded all the same: after a move the devices often come later than the house. */
+export function missing(card, parts) {
+  const st = card?._hass?.states; if (!st || !Object.keys(st).length) return [];
+  const ids = parts.filter((d) => d.keyName === EVENTS || /^sg_(plant_strings|enheter_|lamp|utelampor_pos|dorrtyp|dolda|las)/.test(d.keyName)).flatMap((d) => d.units.filter((u) => u.x !== undefined).flatMap((u) => (d.keyName === EVENTS ? [u.x.id, u.x.camera].filter(Boolean) : d.keyName === "sg_plant_strings" ? u.x : u.at[0].replace(/^(lamp|ent):/, ""))));
+  return [...new Set(ids)].filter((id) => ENT_RE.test(id) && !(id in st));
 }
-
-function strikeTogether(keyName, v, validOnes) {
-  if (keyName === "sg_planritning") return { write: DOK[keyName].persist(validOnes) };
-  if (keyName !== "sg_varme" || !Array.isArray(v.log) || !Array.isArray(validOnes.log)) return Object.assign(v, validOnes);
-  const sett = new Set(), log = [...v.log, ...validOnes.log].filter((x) => { const k = x.t + "|" + x.text; if (sett.has(k)) return false; sett.add(k); return true; }).sort((a, b) => a.t - b.t);
-  return Object.assign(v, validOnes, { log });
-}
+const few = (l, n = 5) => l.slice(0, n).join(", ") + (l.length > n ? " …" : "");
 
 export function importAll(card, button) {
   if (!card.isAdmin()) { card._message("Only an administrator can change this."); setTimeout(() => card._message(""), 3000); return; }
@@ -307,10 +242,10 @@ async function readFil(card, fil, button) {
   try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">${esc(say("The current state could not be read ({a}). Nothing has changed. Try again later.", { a: why(e) }))}</p>`, [["close", "Close"]]); }
   const res = verify(text, now, card);
   if (res.error) return dlg.content(`<p class="tvfel">${esc(say(res.error))} ${esc(say("Nothing has changed."))}</p>`, [["close", "Close"]]);
-  const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0);
+  const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0), skipped = (d) => say("not valid, skipped: {n} ({a})", { n: d.invalid, a: [...d.reasons].map((x) => say(x)).join(", ") }) + (d.left.some(Boolean) ? `: ${few(d.left.filter(Boolean), 3)}` : "");
   const rows = res.parts.filter((d) => d.freshOnes + d.beingChanged + d.equal + d.invalid > 0).map((d) => {
     const parts = [d.freshOnes && say("new: {n}", { n: d.freshOnes }), d.beingChanged && say("changed: {n}", { n: d.beingChanged }), d.equal && say("already the same: {n}", { n: d.equal }),
-      d.invalid && say("not valid, skipped: {n} ({a})", { n: d.invalid, a: [...d.reasons].map((x) => say(x)).join(", ") })].filter(Boolean);
+      d.mended && say("could only be read in part: {n}", { n: d.mended }), d.invalid && skipped(d)].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
   const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString(loc(), { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
@@ -318,6 +253,8 @@ async function readFil(card, fil, button) {
   let h = `<p class="sam">${esc(fil.name)}${meta ? ` (${esc(meta)})` : ""}</p>`;
   h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognises.</p>`;
   if (res.unknownOnes.length) h += `<p class="sam">${esc(say("Unknown parts are skipped: {a}", { a: res.unknownOnes.slice(0, 10).join(", ") + (res.unknownOnes.length > 10 ? " …" : "") }))}</p>`;
+  const gone = missing(card, res.parts), notHere = gone.length ? `<p class="sam">${esc(say("Devices that are not in this home now: {n} ({a}). Their places are loaded, and are used if the devices come back.", { n: gone.length, a: few(gone) }))}</p>` : "";
+  h += notHere;
   if (!beingChanged.length) {
     await saveUnique(await card._source(), text);
     return dlg.content(h + `<p class="sam"><strong>Nothing to change</strong> – what can be loaded is already as it is now.</p>`, [["close", "Close"]]);
@@ -329,7 +266,7 @@ async function readFil(card, fil, button) {
   let R = null, moves = [];
   try {
     R = await import(new URL("./fn/restore.js" + new URL(import.meta.url).search, import.meta.url).href);
-    moves = R.named(card, beingChanged.flatMap((d) => R.restoredMoves(card, d.keyName, now[d.keyName], strikeTogether(d.keyName, structuredClone(now[d.keyName] || {}), d.validOnes))
+    moves = R.named(card, beingChanged.flatMap((d) => R.restoredMoves(card, d.keyName, now[d.keyName], merged(d, structuredClone(now[d.keyName] || {})))
       .map((m) => (m.what === "back" && !(m.id in (now[m.key] || {})) ? { ...m, fresh: true } : m))));
     h += R.moveList(card, moves);
   } catch (e) { console.error("sg-hus-3d: what the file moves", e); moves = []; }   // the file can be loaded without the list
@@ -337,12 +274,12 @@ async function readFil(card, fil, button) {
   if (choice !== "read") return dlg.close();
 
   if (!plot) dlg.content(`<p class="sam">Downloading a backup of the current state …</p>`, []);
-  if (!plot) try { loadDownward(await build(card), card.fileName(`twin-backup-${timestamp()}.json`)); }
+  if (!plot) try { if (loadDownward(await build(card), card.fileName(`twin-backup-${timestamp()}.json`)).large) throw new Error(say("the file would be larger than 5 MB")); }
   catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">${esc(say("Could not create the backup: {a}. Nothing has been changed.", { a: why(e) }))}</p>`, [["close", "Close"]]); }
   const source = await card._source(), completed = [], failed = [], collect = [];
   for (const d of beingChanged) {
     dlg.content(`<p class="sam">${esc(say("Writing {a} …", { a: say(d.nameLabel).toLowerCase() }))}</p>`, []);
-    try { await readAndWrite(source, d.keyName, (v) => strikeTogether(d.keyName, v, d.validOnes), undefined, { display: card.displayName(), collect }); completed.push(d); }
+    try { await readAndWrite(source, d.keyName, (v) => ({ write: merged(d, d.keyName === PLANTS && !Object.keys(v || {}).length ? structuredClone(now[PLANTS]) : v) }), undefined, { display: card.displayName(), collect }); completed.push(d); }
     catch (e) { console.error("sg-hus-3d: import", d.keyName, e); failed.push(d); }
   }
   await (await SOURCE).saveCollected(source, collect, { display: card.displayName(), reason: "loaded file" });
@@ -352,8 +289,14 @@ async function readFil(card, fil, button) {
   let s = "";
   if (completed.length) s += `<p class="sam"><strong>Loaded:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;
   if (failed.length) s += `<p class="tvfel">${esc(say("Could not write: {a}. What has already been written remains.", { a: failed.map((d) => say(d.nameLabel)).join(", ") }))}</p>`;
+  const left = res.parts.filter((d) => d.invalid);
+  if (left.length) s += `<p class="sam"><strong>${esc(say("Not loaded:"))}</strong></p>${listed(esc, left.map((d) => `${say(d.nameLabel)}: ${skipped(d)}`))}`;
+  s += notHere;
+  if (completed.some((d) => d.keyName === PLANTS)) s += `<p class="sam">${esc(say("The plant list is not in Undo changes. The backup has the list as it was."))}</p>`;
+  if (completed.some((d) => d.keyName === EVENTS)) s += `<p class="sam">${esc(say("What shows the camera when something happens is not in Undo changes. Change it under Settings, Your home."))}</p>`;
   if (!plot) s += `<p class="sam">The backup is among your downloaded files.</p>`;
-  dlg.content(s, [["close", "Close"]]);
+  if (completed.length) s += `<p class="sam">${esc(say("Load the page again to see everything that has been loaded."))}</p>`;
+  if ((await dlg.content(s, [...(completed.length ? [["reload", say("Load the page again")]] : []), ["close", "Close"]])) === "reload") location.reload();
 }
 
 /** The drawing with measures, floor by floor: the same box as the other exports. */

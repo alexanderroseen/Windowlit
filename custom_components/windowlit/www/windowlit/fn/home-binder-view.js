@@ -6,6 +6,8 @@ import { isoDay } from "./home-date.js";
 import { conflict } from "./ha-storage.js";
 import { byName, byNumber, loc, say } from "./lang.js";
 import { esc } from "../overview.js";
+import { codeOfCard } from "./drawing-code.js";
+import { listen, paperHtml } from "./drawing-paper.js";
 
 const SOURCE = () => import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 export const SOON = { service: 30, warranty: 60 };   // days ahead it is told
@@ -56,7 +58,7 @@ const CSS = `<style>.hbl{list-style:none;margin:0 0 12px;padding:0}.hbl button{w
 
 const heading = (p) => (p.kind === "room" || !p.room ? p.name : p.name + " · " + p.room);
 /** The first page. chosen: the key of the room that is shown in the home, offered first. */
-export function listHtml(h, { records, all, today, admin, chosen = "", said = "" }) {
+export function listHtml(h, { records, all, today, admin, chosen = "", said = "", code = null }) {
   const known = new Map(all.map((p) => [keyOf(p), p])), place = (r) => known.get(keyOf(r)) || { kind: r.kind, id: r.id, name: r.name ? say(r.name) : say(r.kind === "room" ? "Unknown room" : "Unknown thing"), room: "", gone: true };
   const row = (r, line) => `<li><button type="button" data-tv="open:${esc(keyOf(r))}">${esc(heading(place(r)))}<small>${esc(line)}</small></button></li>`;
   const list = (l) => `<ul class="hbl">${l.join("")}</ul>`, section = (title, l) => (l.length ? `<h3>${esc(title)}</h3>${list(l)}` : "");
@@ -68,6 +70,7 @@ export function listHtml(h, { records, all, today, admin, chosen = "", said = ""
   return `${CSS}${said ? `<p class="sam"><b>${esc(said)}</b></p>` : ""}${records.length ? "" : `<p>${esc(say(admin ? "Nothing is saved yet. Choose a room or a thing and write down its paint, filter, manual, warranty or service." : "Nothing is saved yet. An administrator can fill in the binder."))}</p>`}`
     + (admin && all.length ? `<label class="hbf">${esc(say("Room or thing"))}<select data-hb="place">${options}</select></label><button type="button" class="hbk" data-tv="pick">${esc(say("Read and fill in"))}</button>` : "")
     + section(say("Coming up"), soon) + section(say("In the binder"), here.map((r) => row(r, summary(h, r, today)))) + section(say("No longer in the drawing"), gone.map((r) => row(r, summary(h, r, today))))
+    + (code ? `<h3>${esc(say("The drawing"))}</h3>${paperHtml(code)}` : "")
     + `<p class="sam">${esc(say("Everyone who can log in to this Home Assistant can read the binder. Do not write passwords or codes here."))}</p>`;
 }
 /** The page of one room or thing, to fill in. values: what is in the fields now. */
@@ -112,9 +115,9 @@ export async function open(card, button, openUpDialog) {
     }
   }
   if (closed) return;
-  const admin = !!h.user?.is_admin, all = places(card); let said = "", chosen = card._selected ? "room:" + card._selected : "";
+  const admin = !!h.user?.is_admin, all = places(card), code = codeOfCard(card); listen(dlg.el, card); let said = "", chosen = card._selected ? "room:" + card._selected : "";
   for (;;) {
-    head(title); const answer = dlg.content(listHtml(h, { records: book.records, all, today, admin, chosen, said }), shut); q("h2").focus(); said = "";
+    head(title); const answer = dlg.content(listHtml(h, { records: book.records, all, today, admin, chosen, said, code }), shut); q("h2").focus(); said = "";
     const reply = await answer, want = reply === "pick" ? q("[data-hb=place]").value : reply.slice(5), [kind] = want.split(":"), id = want.slice(kind.length + 1); chosen = want;
     if (!["room", "item"].includes(kind) || !id) continue;
     const place = all.find((p) => keyOf(p) === want), name = place ? place.label : book.get(kind, id)?.name; head(place ? heading(place) : name ? say(name) : say(kind === "room" ? "Unknown room" : "Unknown thing"));

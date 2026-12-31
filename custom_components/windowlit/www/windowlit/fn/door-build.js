@@ -2,6 +2,7 @@
  * The finished house and the 3D preview of the drawing tool read the same pieces from here. Along the wall s, up y and across it d, in centimetres; d is more than 0 on the
  * side the normal of the wall points to. A piece: { m, c, p, i }, where glass has no colour of its own. */
 import { DOOR } from "./opening-look.js";
+import { askew } from "./planbuild.js";
 
 const DARK = "glass_dark", METAL = "#b9bbbf", FLOOR = 5;   // the glass of a wall begins just over the floor
 export const LOOK_MAT = { [DARK]: { c: "#56677f", o: 0.8 } };
@@ -107,15 +108,16 @@ export function wallPieces(plan, w, holes, H) {
     const P = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [s + x * c - y * q, x * q + y * c]), p = [0, H - 0.4].flatMap((y) => P.flatMap(([x, d]) => [x, y, d]));
     return { p, i: [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, ...[0, 1, 2, 3].flatMap((k) => { const n = (k + 1) % 4; return [k, k + 4, n, n, k + 4, n + 4]; })] };
   };
-  const first = (at) => !all.slice(0, all.indexOf(w)).some((v) => isGlassWall(v) && (same(v.a, at) || same(v.b, at)));
+  const total = w.of ? w.long * 100 : L, from = w.of ? w.from * 100 : 0, first = (at) => !all.slice(0, all.indexOf(w)).some((v) => isGlassWall(v) && (same(v.a, at) || same(v.b, at)));
   const inHole = (s) => holes.some((o) => s + h > (o.pos - o.width / 2) * 100 && s - h < (o.pos + o.width / 2) * 100), posts = [];
-  if (first(w.a)) posts.push(post(0, w.a)); if (first(w.b)) posts.push(post(L, w.b));
-  for (let k = 1; k <= (g.posts || 0); k++) { const s = L * k / (g.posts + 1); if (!inHole(s)) posts.push(post(s)); }
-  for (const o of holes) for (const k of [-1, 1]) { const s = (o.pos + k * o.width / 2) * 100 + k * h; if (s > 2 * h && s < L - 2 * h) posts.push(post(s)); }   // a door hangs on a post
+  if (from < 0.01 && first(w.a)) posts.push(post(0, w.a)); if ((!w.of || w.last) && first(w.b)) posts.push(post(L, w.b));
+  for (let k = 1; k <= (g.posts || 0); k++) { const s = total * k / (g.posts + 1) - from; if (!(w.of && (s < 0 || s >= w.wide * 100)) && !inHole(s)) posts.push(post(s)); }
+  for (const o of holes) for (const k of [-1, 1]) { const s = (o.pos + k * o.width / 2) * 100 + k * h; if (s + from > 2 * h && s + from < total - 2 * h) posts.push(post(s)); }   // a door hangs on a post
   put(g.colour, ...posts); if (g.header) put(g.header_colour, box(0, L, top, H - 0.2, -t, t));
   const panes = []; let s = 0; const pane = (a, b, y0, y1) => { if (b - a > 1 && y1 - y0 > 1) panes.push(box(a, b, y0, y1, -1, 1)); };
   for (const o of [...holes].sort((a, b) => a.pos - b.pos)) { const a = (o.pos - o.width / 2) * 100, b = (o.pos + o.width / 2) * 100, y0 = (o.sill || 0) * 100, y1 = o.passage === "ceiling" ? H : y0 + o.height * 100; pane(s, a, FLOOR, top); pane(a, b, FLOOR, y0); pane(a, b, y1, top); s = Math.max(s, b); }
   pane(s, L, FLOOR, top);
+  if (w.cut) for (const { p } of [...panes, ...body.slice(posts.length ? 1 : 0)]) for (let i = 0; i < p.length; i += 3) p[i] += askew(w, L / 100, p[i] / 100, p[i + 2] / 100) * 100;
   return { body, glass: panes.length ? [{ m: "glass", ...join(panes) }] : [] };
 }
 /** A wall of glass in the finished house: { d: posts and header, glass: the object of the panes }. */

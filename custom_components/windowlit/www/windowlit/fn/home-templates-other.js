@@ -1,5 +1,5 @@
 /* Catalogue drawings: doors, walls, sauna and other parts of a house. */
-import { N, curve, model, ref } from "./home-templates-base.js";
+import { N, few, curve, model, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -27,7 +27,7 @@ export const drawings = () => ({
     f.loft("guard", [e, b - e].map((u) => [[u, 0.012, ym], [u, wt, yt], [u, wt + e, yt - e], [u, 0.03, ym - 0.012]]));
     f.box("b", 0.004, b - 0.004, 0.012, d - 0.01, 0, y0); for (const k of [0.32, 0.68]) f.pipe("knob", [[b * k, 0.012, y0 / 2], [b * k, -0.008, y0 / 2]], min(0.022, y0 * 0.36), 12);
     for (const u of [-0.002, b]) for (const k of N(4, (k) => k)) f.box("knob", u, u + 0.002, d * 0.3, d * 0.5, y0 + 0.03 + k * h * 0.1, y0 + 0.03 + k * h * 0.1 + h * 0.055);
-    const nu = max(3, round(b / 0.085)), nw = max(3, round((d - wt) / 0.075)); for (const i of N(nu, (i) => i)) for (const k of N(nw, (k) => k)) {
+    const [nu, nw] = few(400, max(3, round(b / 0.085)), max(3, round((d - wt) / 0.075))); for (const i of N(nu, (i) => i)) for (const k of N(nw, (k) => k)) {
       const v = (i * 5 + k * 3) % 7, ru = b / nu * (0.5 + 0.05 * (v % 3)), rw = (d - wt) / nw * 0.55, u = min(b - e - ru, max(e + ru, b * (i + 0.5) / nu)), w = min(d - e - rw, wt + (d - wt) * (k + 0.5) / nw), y = yt - 0.03 + 0.008 * (v % 4);
       f.rings(v % 3 ? "stone" : "stone2", [[u, w, ru * 0.6, rw * 0.6, y - 0.03], [u + 0.004, w, ru, rw, y], [u - 0.004, w + 0.003, ru * 0.75, rw * 0.7, min(h, y + 0.03)], [u, w, ru * 0.3, rw * 0.3, i + k === 2 ? h : min(h, y + 0.042)]], 6);
     }
@@ -80,7 +80,7 @@ export const drawings = () => ({
   /* Sloped ceiling clad with boards: it falls towards the front and the back wall and has a trim along the walls. It is put away with the roof. */
   boardedSlopedCeiling: model((f, b, d, h) => {
     const y0 = h * 0.15, y1 = h * 0.94, t = h * 0.06, m = d / 2, Y = (w) => y0 + (y1 - y0) * (1 - Math.abs(w - m) / m), n = max(4, round(d / 0.13)), slab = (w1, w2) => f.loft("a", [0, b].map((u) => [[u, w1, Y(w1)], [u, w2, Y(w2)], [u, w2, Y(w2) + t], [u, w1, Y(w1) + t]]));
-    f.part("roof", () => { slab(0, m); slab(m, d); f.sheet("groove", N(n - 1, (k) => (k + 1) * d / n).map((w) => [[0, w - 0.003, Y(w) - 0.001], [b, w - 0.003, Y(w) - 0.001], [b, w + 0.003, Y(w) - 0.001], [0, w + 0.003, Y(w) - 0.001]]), [0]);
+    f.part("roof", () => { slab(min(0.003, d / 9), m); slab(m, d - min(0.003, d / 9)); f.sheet("groove", N(n - 1, (k) => (k + 1) * d / n).map((w) => [[0, w - 0.003, Y(w) - 0.001], [b, w - 0.003, Y(w) - 0.001], [b, w + 0.003, Y(w) - 0.001], [0, w + 0.003, Y(w) - 0.001]]), [0]);
     f.box("b", 0, b, 0, 0.012, 0, y0 + 0.02); f.box("b", 0, b, d - 0.012, d, 0, y0 + 0.02); for (const u of [0, b - 0.012]) for (const [p, q] of [[0, m], [m, d]]) f.loft("b", [u, u + 0.012].map((v) => [[v, p, Y(p) - y0], [v, q, Y(q) - y0], [v, q, Y(q)], [v, p, Y(p)]])); });
   }),
   /* Large picture that stands on the floor and leans against the wall: soft colour fields and three round shapes. */
@@ -109,7 +109,7 @@ export const drawings = () => ({
   }),
   /* First-aid cabinet for a wall: a flat door with a cross, a lock and two hinges. */
   firstAidCabinet: model((f, b, d, h) => {
-    const R = ref(f, b, d, h, 30, 14, 46), B = R.B; B("a", 0, 30, 1.4, 14, 0, 46); R.soft("a", 0.2, 29.8, 0.3, 1.5, 0.3, 45.7, 0.006); B("dark", 0.1, 29.9, 1.3, 1.6, 0.1, 45.9); B("b", 11.6, 18.4, 0.1, 0.5, 14, 34); B("b", 5, 11.6, 0.1, 0.5, 20.6, 27.4); B("b", 18.4, 25, 0.1, 0.5, 20.6, 27.4); R.drum("metal", 26.6, 0, 0.4, 23, 1.1, 12); B("dark", 26.4, 26.8, -0.02, 0.1, 22.4, 23.6); for (const y of [6, 36]) B("metal", 0, 0.8, 0.1, 2, y, y + 4);
+    const R = ref(f, b, d, h, 30, 14, 46), B = R.B; B("a", 0, 30, 1.4, 14, 0, 46); R.soft("a", 0.2, 29.8, 0.3, 1.5, 0.3, 45.7, 0.006); B("dark", 0.1, 29.9, 1.3, 1.6, 0.1, 45.9); B("b", 11.6, 18.4, 0.1, 0.5, 14, 34); B("b", 5, 11.6, 0.1, 0.5, 20.6, 27.4); B("b", 18.4, 25, 0.1, 0.5, 20.6, 27.4); R.drum("metal", 26.6, 0, 0.4, 23, 1.1, 12); B("dark", 26.4, 26.8, -0.02, 0.1, 22.4, 23.6); for (const y of [6, 36]) B("metal", -0.2, 0.8, 0.1, 2, y, y + 4);
   }),
 });
 

@@ -25,12 +25,14 @@ test("a wall that is written longer takes the wall at its end along, square", ()
   assert.deepEqual(s.rooms[0].p, box(0, 0, 4.5, 3)); assert.deepEqual([s.walls[2].a, s.walls[1].b], [[4.5, 3], [4.5, 3]]);
   assert.equal(wallAtEnd({ id: "free", a: [0, 9], b: [3, 9] }, W, lineOf), null); assert.deepEqual(wallAtEnd({ id: "slant", a: [1, 1], b: [4, 2] }, W, lineOf), { id: null });
 });
-test("a drawing that is not saved is kept, until it is saved or somebody else has saved", () => {
-  const m = new Map(), S = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
-  assert.equal(D.kept("a", S), null); D.keep("a", "{}", S, 1000); assert.equal(D.kept("a", S, 2000).plan, "{}");
-  assert.equal(D.kept("b", S, 2000), null); assert.equal(m.size, 0); D.keep("a", "{}", S, 0); assert.equal(D.kept("a", S, 15 * 864e5), null);
-  m.set("windowlit-drawing", "{"); assert.equal(D.kept("a", S), null); assert.equal(D.keep("a", "x", { setItem() { throw new Error("full"); } }), false);
-  D.drop(); assert.equal(D.keep("a", "x"), false, "no storage at all"); assert.equal(D.kept("a"), null);
+test("a drawing that is not saved is kept, until it is saved or thrown away: not when it is old or when somebody else has saved", () => {
+  const m = new Map(), S = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; let now = 1000; const tool = (store = S, house = "") => new D.Drafts(house, store, () => now);
+  const a = tool(); assert.equal(a.left("a"), null); assert.equal(a.keep("a", "{}"), true); assert.equal(a.left("a"), null, "one's own is not asked about"); now = 400 * 864e5; const b = tool(), d = b.left("a"); assert.deepEqual([d.plan, d.at, d.changed], ["{}", 1000, false]);
+  assert.equal(b.left("b").changed, true); assert.equal(m.size, 1); assert.equal(tool(S, "cabin").left("a"), null, "each house has its own"); b.keep("a", "[1]"); assert.deepEqual(tool().all().map((x) => x.plan), ["[1]", "{}"]);
+  b.goOn(d); b.keep("a", "[2]"); assert.deepEqual(tool().all().map((x) => x.plan), ["[2]"]); b.undone(); assert.deepEqual(tool().all().map((x) => x.plan), ["{}"], "as it was taken up"); b.throwAway(d.id); assert.equal(m.size, 0);
+  m.set("windowlit-drawing", JSON.stringify({ base: "a", plan: "{}", at: 5 })); assert.equal(tool().left("a").plan, "{}", "kept by an earlier Windowlit"); m.set("windowlit-drawing", "{"); assert.equal(tool().left("a"), null);
+  const full = { getItem: () => null, setItem() { throw new Error("full"); }, removeItem() {} }, f = tool(full, "full"); assert.equal(f.keep("a", "x"), false); assert.equal(tool(full, "full").left("a").plan, "x", "the page has it"); f.drop(); assert.equal(tool(full, "full").left("a"), null);
+  const none = new D.Drafts("none"); assert.equal(none.keep("a", "x"), false, "no storage at all"); none.drop(); assert.deepEqual(none.all(), []);
 });
 test("a wall that is drawn against a wall off the grid ends on it", () => {
   const g = (v) => Math.round(v * 10) / 10, W = [{ id: "s", a: [0, 4.75], b: [6, 4.75] }], near = (q, p) => assert.ok(q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9, JSON.stringify(q));

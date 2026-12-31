@@ -1,4 +1,4 @@
-import { glowTex, fallTex, number } from "./overview.js";
+import { glowTex, fallTex, nearSign, number } from "./overview.js";
 import { nameOnce } from "./fn/text.js";
 import { linkedPlan, outdoorAreas } from "./fn/room-areas.js";
 import { asNew, settings } from "./fn/old-words.js";
@@ -91,9 +91,11 @@ import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, houseId
 import { aboveCeiling } from "./fn/roof-light.js";
 import { glowShare } from "./fn/floor-share.js";
 import { clearing, clearedOnes } from "./fn/yard-surfaces.js";
-import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
+import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, softSlope, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
 import { TurnSize } from "./fn/turn-size.js";
+import { glowsOutwards } from "./fn/pane-light.js";
+import { FloorFlow } from "./fn/room-flow.js";
 import { openGlass } from "./fn/open-glass.js";
 import { softAngle } from "./fn/sheet-pull.js";
 import { LoadCalm } from "./fn/load-calm.js";
@@ -475,7 +477,7 @@ class SgHouse3d extends HTMLElement {
     if (!this._linkListening) { this._linkListening = () => this._flyFromLink(); }
     window.addEventListener("hashchange", this._linkListening); window.addEventListener("location-changed", this._linkListening);
     if (!this.shadowRoot) this._build();
-    this._resumeWall?.();
+    this._resumeWall?.(); this._sheet?.history?.listen();
     if (this._rest?.back?.()) return;
     carryOn(this); if (!idleMode(this._config)) firstPicture(this);
     if (designOn(this) && idleMode(this._config)) idleCover(this);
@@ -487,7 +489,7 @@ class SgHouse3d extends HTMLElement {
     if (this._unknown) return;
     this._stopWall?.();
     if (this._linkListening) { window.removeEventListener("hashchange", this._linkListening); window.removeEventListener("location-changed", this._linkListening); }
-    remember(this);
+    remember(this); this._sheet?.history?.stop();
     if (this._running && this._scen && this._rest?.park?.(() => this._teardown())) return;
     this._teardown();
   }
@@ -712,6 +714,7 @@ class SgHouse3d extends HTMLElement {
     this._first = false;
     this._assignDisplayMode(this._e, false);
     try { joinParts(this); } catch (e) { console.error("sg-hus-3d: floor-texture", e); }   // before the first picture: a third as much to prepare
+    try { this._flow = new FloorFlow(this); this._floorColor(); } catch (e) { console.error("windowlit: the light between rooms", e); this._flow = null; }
     this._builtMs = performance.now() - this._t0;
     this._listen();
     this._plantListen();
@@ -757,6 +760,12 @@ class SgHouse3d extends HTMLElement {
     this._flyLink = keyName;
     if (room && this._groupData(room)) return this._chooseGroup(room, true);
     if (!id) return;
+    import("./fn/private-find.js").then((m) => {   // with guests in the home a link tells nothing about people, locks and cameras, not even the name
+      if (keyName !== this._flyLink || !this._scen) return; if (!m.secret(this, id)) return this._flyToLinked(id);
+      this._message(m.hushText()); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500);
+    }).catch((e) => this._error("the link ?flyg=", e));
+  }
+  _flyToLinked(id) {
     const st = this._hass && this._hass.states[id], nameLabel = (st && st.attributes.friendly_name) || id;
     const p = this._entPoint(id);
     if (!p) { this._error("the link ?flyg=", new Error(say("Cannot find {a} in the house.", { a: id }))); this._message(say("Cannot find {a} in the house.", { a: nameLabel })); setTimeout(() => this._message(""), 3000); return; }
@@ -951,7 +960,7 @@ class SgHouse3d extends HTMLElement {
     const openingName = new Set();
     for (const o of d.openings) for (const n of o.object) openingName.add(n);
     const gateName = new Set(Object.values(d.entityList.garageDoor));
-    this._floor = []; this._windowPane = []; this._lamps = []; this._snow = []; this._roofMat = [];
+    this._floor = []; this._flow = null; this._windowPane = []; this._lamps = []; this._snow = []; this._roofMat = [];
     this._seasonHidden = null; this._meshPerName = {}; this._pickGoal = []; this._lampM = null; this._lampLast = false; this._lampSelected = null; this._glowL = null;
     const bucket = {};
     /* The two leaves of a sliding door are one window: the glass shares a mesh until a sensor moves one of them, or the door is upstairs. */
@@ -993,14 +1002,14 @@ class SgHouse3d extends HTMLElement {
         decal(part.m, m);
         if (part.po) { m.polygonOffset = true; m.polygonOffsetFactor = -part.po; m.polygonOffsetUnits = -2 * part.po; }
         const mesh = new THREE.Mesh(geometry([arr]), m);
-        mesh.name = o.n; if (placed.has(o.n)) mesh.userData.roof = true; if (part.r) mesh.userData.r = part.r; if (o.s) mesh.geometry.userData.sides = o.s;
+        mesh.name = o.n; if (/^(?:ground_plot|mark_)/.test(o.n) && slopes(d)) softSlope(mesh.geometry); if (placed.has(o.n)) mesh.userData.roof = true; if (part.r) mesh.userData.r = part.r; if (o.s) mesh.geometry.userData.sides = o.s;
         (this._meshPerName[o.n] ||= []).push(mesh);
         const glass = m.transparent;
         if (part.over) mesh.userData.roof = true;
         const top = part.over && !car;   // the top of a roof on posts hides with the roof, its posts stay
         add(mesh, top ? grp.roof : g, !glass && !flat_, g !== grp.roof || /^(vagg|tak_gavel)_/.test(o.n));   // upstairs hides with the roof, but the eaves shade its walls
         if (o.n in floorOf) this._floor.push({ m, room: floorOf[o.n], group: this._roomGroup[floorOf[o.n].id] || null });
-        if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) this._windowPane.push({ m, room: windowPaneOf[o.n] || null });
+        if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) { this._windowPane.push({ m, room: windowPaneOf[o.n] || null }); glowsOutwards(mesh, windowPaneOf[o.n]); }
         if (o.n in lampOf && !part.dark) this._lamps.push({ m, ent: lampOf[o.n] });
         if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); this._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
         if (o.n === d.entityList.read_object) this._readMat = m;
@@ -1010,7 +1019,7 @@ class SgHouse3d extends HTMLElement {
     for (const k in bucket) {
       const h = bucket[k];
       const mesh = new THREE.Mesh(geometry(h.l), mat(h.m, !!h.pane));
-      if (h.pane) { mesh.name = h.nameLabel; (this._meshPerName[mesh.name] ||= []).push(mesh); this._windowPane.push({ m: mesh.material, room: h.pane }); add(mesh, h.g, false, true); continue; }
+      if (h.pane) { mesh.name = h.nameLabel; (this._meshPerName[mesh.name] ||= []).push(mesh); this._windowPane.push({ m: mesh.material, room: h.pane }); glowsOutwards(mesh, h.pane); add(mesh, h.g, false, true); continue; }
       decal(h.m, mesh.material);
       mesh.name = h.nameLabel || "samling_" + k;
       if (h.nameLabel) { (this._meshPerName[h.nameLabel] ||= []).push(mesh); this._armMesh.push(mesh); }
@@ -1650,6 +1659,7 @@ class SgHouse3d extends HTMLElement {
   _floorColor() {
     if (!this._floor) return;
     if (this._ultraChoice) this._ultraChoice();
+    const own = [], night = this._night || 0, map = this._lightShadow !== false && this._ljk && this._displayMode > 0.5;
     for (const g of this._floor) {
       const s = g.room.strength || 0;
       const selected = g.group && this._selected === g.group.id, hov = g.group && this._hover === g.group.id;
@@ -1657,8 +1667,9 @@ class SgHouse3d extends HTMLElement {
       const ex = this._floorExtra && g.group && this._floorExtra[g.group.id];
       if (ex && ex.over) { c = ex.c; i = ex.i; }
       else if (s > 0 && this._gaOn) { c = g.room.colour; i = 0.35 + 0.4 * s; }
-      else if (s > 0) { const map = this._lightShadow !== false && this._ljk && this._displayMode > 0.5; c = g.room.floorColor; i = map ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0, map); }
+      else if (s > 0) { c = g.room.floorColor; i = map ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0, map); }
       else if (ex) { c = ex.c; i = ex.i * (ex.soft ? 1 - 0.8 * (this._night || 0) : 1); }   // soft: the picture is lifted at night, and the same mark would turn a dark room white
+      const over = !!(ex && ex.over); own.push({ g, light: g.room.floorColor, i: s > 0 && !over && !this._gaOn ? i : 0, dim, plain: !!(selected || hov || over || this._gaOn || this._lookIs) });
       if ((selected || hov) && !(selected && this._lookIs?.pick && !(ex && ex.over))) {   // Focus has a line round the chosen room, and its floor as the lamps light it
         const lift = selected ? 0.55 : 0.28;
         c = ex && ex.over && ex.i > 0 ? new THREE.Color(ex.c).lerp(new THREE.Color(0xffffff), lift * 0.6)
@@ -1669,6 +1680,7 @@ class SgHouse3d extends HTMLElement {
       g.m.emissive.set(c); g.m.emissiveIntensity = i;
       if (g.m.userData.baseColor) g.m.color.copy(g.m.userData.baseColor).multiplyScalar(dim);
     }
+    this._flow?.update(own, this._scen5 && !this._gaOn ? this._scen5.focusGrad(!!this._selected) : 0, night, map);
     if (this._scen5) this._scen5.focusWalls();
   }
 
@@ -2176,7 +2188,7 @@ class SgHouse3d extends HTMLElement {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; this._textures.push(tex);
     this._musicPart = (d.music || []).map((m) => {
       const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
-      const sp = new THREE.Sprite(mat); sp.scale.set(1.1, 1.1, 1); sp.position.set(m.x, (m.id === "outdoor" ? groundAt(d, m.x, m.z) : 0) + m.h, m.z); sp.renderOrder = 30; sp.visible = false;
+      const sp = new THREE.Sprite(mat); sp.scale.set(1.1, 1.1, 1); sp.position.set(m.x, (m.id === "outdoor" ? groundAt(d, m.x, m.z) : 0) + m.h, m.z); sp.renderOrder = 30; sp.visible = false; sp.onBeforeRender = (r, s, cam) => { nearSign(sp, cam); };
       this._scen.add(sp);
       return { m, sp, turnedOn: false };
     });

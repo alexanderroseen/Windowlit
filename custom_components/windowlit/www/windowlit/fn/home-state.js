@@ -2,16 +2,17 @@
 import { partOn, partEnt } from "./part-on.js";
 import { mowRest } from "./home-units.js";
 import { guestName, plainName } from "./name-words.js";
-import { homeWords } from "./home-words.js";
+import { homeWords, says } from "./home-words.js";
 import { t } from "./lang.js";
 
 const GUEST = /^input_boolean\.(.*_)?(gast|gaster|gastlage|guest|guests|guest_mode)(_.*)?$/;
 // German and Dutch names that begin as the Swedish "gast_": the light or the wifi of the guests, never the mode
 const NOT_GUEST = /[._]gast_(wlan|netz(werk)?|netwerk|zimmer|kamer|toilette?|licht|lampe?|dusche|lufter|heizung|verwarming)(_|$)/;
 const DOMAIN = "input_boolean.", known = new Map(); let words = null;   // the words of the home when the names were read
+const fresh = () => { if (words !== homeWords()) { words = homeWords(); known.clear(); sitters.clear(); } };
 /** Is this switch the home's own guest mode? By its id or by the name it shows. The words of eleven languages are in name-words.js. */
 export function isGuest(e, name) {
-  if (!e.startsWith(DOMAIN)) return false; if (words !== homeWords()) { words = homeWords(); known.clear(); } const k = known.get(e); if (k && k.name === name) return k.is;   // asked at every change: the words are read once for each name
+  if (!e.startsWith(DOMAIN)) return false; fresh(); const k = known.get(e); if (k && k.name === name) return k.is;   // asked at every change: the words are read once for each name
   const id = e.slice(DOMAIN.length), is = (GUEST.test(e) && !NOT_GUEST.test(e)) || guestName(id) || guestName(name); if (known.size > 2000) known.clear();
   known.set(e, { name, is }); return is;
 }
@@ -19,10 +20,10 @@ export function isGuest(e, name) {
 // beside it ("mode", "at home", "on") is the same list. "Babysitter lamp" is a lamp, as "Guest lamp" is.
 const SITTER = /barnvakts?|barnepass(?:er)?|barnevakts?|barnepi[gk]e[rn]?|(?:baby|kinder) ?sitter|babysitting|nanny|child ?minder|kinderbetreuungs?|kindermadchen|(?:kinder)?oppas(?:ser)?|la(?:ps|st)envah(?:ti|din)|lastenhoitaja|nounou|garde d ?enfants|nin?era|canguro|bambinaia|tata|opiekun(?:ka|ki)|nian(?:ia|i)/g;
 const AS_GUEST = ["gast", "vieras", "invite", "huesped", "ospite", "goscia"], sitters = new Map();   // one for each way a language says the mode
-const sitterName = (text) => { const s = plainName(text); return s.search(SITTER) >= 0 && AS_GUEST.some((w) => guestName(s.replace(SITTER, w))); };
+const sitterName = (text) => { const s = plainName(text); return s.search(SITTER) >= 0 && AS_GUEST.some((w) => guestName(s.replace(SITTER, w))) || says("home", "sitter", String(text ?? "").replace(/[ _]\d+$/, ""), "all"); };   // the last: the nine languages with files of their own
 /** Is this switch the home's own babysitter mode? By its id or by the name it shows. */
 export function isSitter(e, name) {
-  if (!e.startsWith(DOMAIN)) return false; const k = sitters.get(e); if (k && k.name === name) return k.is;
+  if (!e.startsWith(DOMAIN)) return false; fresh(); const k = sitters.get(e); if (k && k.name === name) return k.is;
   const is = sitterName(e.slice(DOMAIN.length)) || sitterName(name); if (sitters.size > 2000) sitters.clear();
   sitters.set(e, { name, is }); return is;
 }
@@ -46,7 +47,13 @@ export function guestOn(st, c, ids) {
   return (ids || Object.keys(st)).some((e) => e.startsWith(DOMAIN) && st[e] && st[e].state === "on" && isGuest(e, label(st[e])));
 }
 /** The account is one of the people in the home. A tablet on the wall has an account of its own. */
-export const resident = (h) => { const u = (h.user || {}).id; return !!u && Object.keys(h.states).some((e) => e.startsWith("person.") && ((h.states[e] || {}).attributes || {}).user_id === u); };
+const livesHere = (h, ids) => { const u = (h.user || {}).id; return !!u && (ids || Object.keys(h.states)).some((e) => e.startsWith("person.") && ((h.states[e] || {}).attributes || {}).user_id === u); };
+export const resident = (h) => livesHere(h);
+/** One current list for the resident check and this decision's switches. Never keep it between events. */
+export function livePeople(h, config) {
+  const ids = h.user?.id ? Object.keys(h.states) : config ? liveSwitches(h.states, config) : undefined;
+  return { resident: livesHere(h, ids), ids };
+}
 /** Is the babysitter mode on? The switch that is chosen (childGuard_entity), else those of the home. ids: as in guestOn(), the same list. */
 export function sitterOn(st, c, ids) {
   const chosen = c && c.childGuard_entity; if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");

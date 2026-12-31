@@ -10,9 +10,9 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => Object.is(x, b
 // Several parts of a page ask about the same change: it is looked for once. { ids, whole: something has come or gone }
 let last = null; const size = new WeakMap();   // how many there are, counted once for each
 export function changed(st, was) {
-  if (last && last.st === st && last.was === was) return last; const ids = []; let n = 0, whole = false;
-  for (const e in st) { n++; if (st[e] !== was[e]) { if (!was[e]) whole = true; ids.push(e); } }
-  size.set(st, n); let m = size.get(was); if (m === undefined) { m = 0; for (const e in was) m++; } return (last = { st, was, ids, whole: whole || n !== m });
+  if (last && last.st === st && last.was === was) return last; const ids = [], order = Object.keys(st), n = order.length; let whole = false;
+  for (const e of order) { if (st[e] !== was[e]) { if (!was[e]) whole = true; ids.push(e); } }
+  size.set(st, n); let m = size.get(was); if (m === undefined) { m = 0; for (const e in was) m++; } return (last = { st, was, ids, order, whole: whole || n !== m });
 }
 
 /** The entities of one kind. The home is gone through only when something has come or gone. */
@@ -31,6 +31,8 @@ export class Changes {
       this.by = new Map(); this.about = about; this.parts.clear();
       for (const e in st) { const k = kind(e); if (!this.by.has(k)) this.by.set(k, []); this.by.get(k).push(e); }
     } else if (d) for (const e of d.ids) for (const p of this.parts.values()) if (!p.old && p.reads(e, st[e], was[e])) p.old = true;
+    // A lamp can change the rooms. Choose their thermostat in this snapshot's order.
+    this.order = d?.order;
     this.states = st; return this;
   }
   ids(k) { return this.by.get(k) || []; }

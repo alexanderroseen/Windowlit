@@ -34,7 +34,7 @@ test("Control while it loads: one message, and Unknown is never said", async () 
   const { ControlPanel } = await import(F + "ui/styrpanel.js"); const P = Object.create(ControlPanel.prototype);
   const L0 = { loading: true, need: [], idling: [], isLit: [], status: [], poster: null, lamps: 2, silent: 0, lit: 0, out: 0, outside: 0, waits: 0, not: 0, B: { level: "lugnt", sentence: "Loading status …", under: "" }, came: [] };
   Object.assign(P, { k: { _hass: { language: "en", states: {} }, isAdmin: () => false, _data: {}, _fn: null }, came: { upcomingHtml: () => "", whenText: () => "" } });
-  const x = P.html(L0); assert.doesNotMatch(x, /Unknown/); assert.equal((x.match(/Loading/g) || []).length, 1); assert.match(P.html({ ...L0, loading: false }), /Unknown/);
+  const x = P.html(L0); assert.doesNotMatch(x, /Unknown/); assert.equal((x.match(/Loading/g) || []).length, 1); assert.doesNotMatch(x, /Needs you/, "no heading over nothing"); assert.doesNotMatch(P.html({ ...L0, loading: false }), /Needs you|Unknown/, "the headline says that the doors are not measured");
   const lit = P.html({ ...L0, loading: false, poster: [], isLit: [{ g: { id: "k", nameLabel: "Kitchen", light: [] }, p: [] }] }); assert.match(lit, /slackallt/); assert.doesNotMatch(lit, /sg-knapp primar/);
   const later = P.html({ ...L0, loading: false, poster: [], B: { ...L0.B, under: "According to 10 of 10 sensors" }, came: [{ text: "Bin day" }], status: [{ id: "climate", text: "21°" }] }); assert.match(later, /<p class="under">According to 10 of 10 sensors<\/p>/, "one subject under the headline");
 });

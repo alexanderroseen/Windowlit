@@ -106,7 +106,7 @@ export async function tidy(furnish) {
   const k = furnish.k, h = hass(k);
   try {
     if (k._planUnread) throw new Error("the drawing could not be read");
-    const used = new Set([k._plan && k._plan.shell && { glb: k._plan.shell.file }, ...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {})].map((x) => x && x.glb).filter(Boolean));
+    const used = new Set([k._plan && k._plan.shell && { glb: k._plan.shell.file }, ...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {}), ...Object.values((await k._readOut?.("sg_drawing_names")) || {}).map((x) => x?.plan?.shell && { glb: x.plan.shell.file }), ...Object.values((await k._readOut?.("sg_house_proposals")) || {}).flatMap((x) => [...[x?.plan, x?.was?.plan].map((p) => p?.shell && { glb: p.shell.file }), ...Object.values({ ...x?.was?.things }), ...Object.values({ ...x?.things })])].map((x) => x && x.glb).filter(Boolean));
     const r = await command(h, "list_files"), unused = (r.files || r.filer).filter((f) => !used.has(nameOf(f)));
     if (!unused.length) return furnish.notify("No unused 3D models. Nothing was removed.");
     const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", globalThis.sgD || ",");

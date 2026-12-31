@@ -1,5 +1,88 @@
 # Windowlit changelog
 
+## 1.0.19
+
+- **The quick card is sharp when you zoom in.** The house is drawn once more in larger pieces, and only those you look at are fetched. It takes effect the next time the pictures are drawn: **Update the quick card picture** in the settings of the 3D card.
+- **A sink goes down into the worktop.** Sinks in the catalogue have depth, and furniture no longer blinks when the view turns.
+- **With the rooms apart, windows and outdoor lamps go with their room.** Some were left in the air when another room met a part of the same wall.
+- **A tab or a button no longer looks chosen after a tap** on a phone or a tablet, when it is not.
+- **Roof and The plot have their tools again** in the drawing tool. The side was empty in the last versions.
+- **No dotted line in the light on the ground** beside a deck or steps: the finer light there goes over into the light of the garden.
+- **The car is lit by the lamps that are lit** in the quick card. With only a light strip on, there is no longer a bright spot over it.
+- **A light strip all the way round a room** lights the whole room a little, and as far in from every side.
+- **What is more to do is said short** on the resting screen, such as "The bin goes out · 1 more to take care of".
+- **The clock follows your language** when nothing else is chosen in Home Assistant: 2:05 pm in American English, 14:05 in British English, German and Swedish.
+- **Electricity prices in Norway and Denmark are said in øre**, and a price in kr is counted in the currency of your home.
+- **Electricity begins with what is known**: in a home without a meter, what is used right now comes first, and then what is missing.
+- **One silent sensor is said as one** in Swedish.
+- **Change what is drawn on the plot by dragging it**: a corner, a side or all of a deck, the plot boundary, a surface, a flowerbed, a hedge, a fence or a tree. The measures are shown while you drag.
+- **Seen from inside, a window in a lit room is dark and shows the evening**, also from above. From outside it glows as before.
+- **Light goes on into the rooms that are open to a lit one**, on the floor and on the walls. It fades over two and a half metres and goes round walls. Before, it ended in a straight line where the next room began. On the walls it now reaches into the corners.
+- **A lamp under a porch no longer lights the roof above it.** The same goes under a carport, a patio roof or a party tent from the catalogue. A ceiling light you put there hangs from that roof and no longer sticks up through it, and its glow ends at the roof.
+- **A lit window on the resting screen glows in the glass only.** Before, the light lay on the wall and the frame around it.
+- **Light in the garden has no sharp corners.** Beside a deck, steps or a porch a triangle of light stood on the ground and the foundation.
+- **The plot ends where the road begins.** Its edge no longer fades out over the street.
+- **No thin line of light across a roof** when a lamp on the wall below it is lit.
+- **What is left of a wall in front of you is solid and lies still**: near a room the wall is cut low, and what was left was hollow and flickered when the view turned.
+- **Draw the plot with one drag**: the boundary, a surface, a deck or a flowerbed from one corner to the opposite one, with its measures while you drag. Corner by corner works as before.
+- **3D in the drawing tool shows the plot you draw**: the boundary, surfaces, decks with railing and steps, hedges, fences, trees and slopes. Tap a thing there to select it.
+- **A picture of your floor plan becomes a house in a few taps.** The search for walls now finds the doors and windows too, and which way a door opens. The walls are whole past a window, so every room is closed, and the measures are in centimetres, not tenths of a metre.
+- **After the scale comes the next step**: **Suggest walls from the image** is offered at once, Enter uses the distance you wrote, and what uses the suggestions is over the list. **Make all rooms** is first too.
+- **The number on a wall in the drawing is the one a tape measure gives** between the walls at its ends. A wall you select says the length in its field, to the middle of the walls.
+- **That all locks and doors answer is said only beside a sentence about them**, no longer beside a battery to replace. One that is silent is always said.
+- **Draw a path as a line with a width**: drag along its middle, piece by piece, or tap it. Afterwards you can bend it, move it and make it wider, and it keeps its width.
+- **A hedge, a fence and a height along a line are dragged too**, piece by piece. Tapping works as before, and on a touch screen you move the view with two fingers there.
+- **3D in the step Roof shows the roof** you choose, at once. Before, **Roof** under the picture had to be turned on first.
+- **A roof on a house with an angle** can be split in two right under the shapes of the roof, where **Split it for me** is seen.
+- **Show full drawing leaves room for the measures** round the house, and the whole house is seen in the 3D picture.
+- **Door, Window and Wall say what to do** when they are chosen, also while a room is selected.
+- **Select works on the heights of the ground**: tap a point, a line or a level area and drag it, or change how high it is right there.
+- **How far it is to the plot boundary and to the house** is shown for what you select on the plot, also while you drag it, and so is how far it reaches outside the boundary.
+- **A hedge can stand on your own side**: a hedge, a fence or a garden wall on the boundary is moved inside it with one button.
+- **Two decks can be made one**, such as an L round the corner of the house.
+- **The step The plot has more room on a phone**: how to begin folds away when something is drawn, and nothing lies over the corner of the drawing.
+- **A tree you put on the plot has its whole crown.** Its crown was 40 cm wide unless you had written a width yourself.
+- **The plot is easier to draw**: the lawn is no longer painted over the house, and a deck you select has its height, railing, stairs and colour right there.
+- **Walls can be round**: choose a wall and drag its round handle, or write how far it stands out. A bay of three straight walls is one button. Doors, windows, rooms and 3D follow.
+- **A curved wall from Sweet Home 3D is one round wall**, not many short ones.
+- **With guests, children or a babysitter in the house**, search, links and the key F say nothing about people, locks or cameras. Smoke and leaks are always shown.
+- **Save as IFC** in the drawing tool, for other drawing programs. Names of devices and addresses are never in the file.
+- **The heights of the ground from a file** (.asc, .xyz, .csv or GeoTIFF). You see them before they are used, and the file is not sent anywhere.
+- **Watering zones** on the plot, when Home Assistant has an irrigation valve. A place that is guessed is dashed.
+- **A drawing that is not saved stays until you save it or throw it away**: Escape, another tab, a full browser, a restart of Home Assistant or somebody else who saves no longer takes it away. The picture under it stays too.
+- **Save as file has the furniture and the things in the yard**, also for a drawing in Home Assistant.
+- **The icon of an area tells what kind of room it is** when its name does not, in every language. The name still goes first.
+- **Windows and the babysitter are found by name in more languages**, and washing machines, doorbells and the waste collection in eleven new ones.
+- **Counts have a form of their own for one**, such as "1 room".
+- **See what a change does before you say yes.** Before and after lie on each other, with a number at each change, and small changes are also shown closer up.
+- **Save the drawing under a name**, such as Before the renovation. Compare it with the drawing of now, or go back to it. Undo takes you back again.
+- **Every paper has a code.** Enter it in the drawing with measures or in the home binder, and you are told whether the paper is old.
+- **A window stays where it is drawn** in a gable or a high wall.
+- **A wall can be higher at one end than at the other** under a flat roof, and the ceiling follows.
+- **A room upstairs can have a hole in its floor**, with a railing.
+- **Wall sockets for eight countries, and a network socket**: the British, American, French, Italian, Swiss, Danish and Australian ones are new. A new socket gets the shape and the usual height of your country.
+- **A list of sockets and LED strips for each room** in the drawing with measures, with length, power and power supply, and signs for them on the plan.
+- **The twin file has the whole home**: the plant list, the home binder, string lights on plants, how bright the lamps are, the bus route, the screensaver and the rest come back when it is loaded. What is left out of the file is said when you download it.
+- **A damaged twin file changes nothing else**: one part that cannot be read is skipped and named, and what your home has there stays.
+- **Locks and turns hold for plants and network devices**, and a bus route can be taken back under Undo changes.
+- **Floors are counted as in your country**: without a name in Home Assistant, the floor above the ground floor is Floor 1 in Britain, Germany, France, Spain and many more, and Floor 2 in the US and Sweden.
+- **New things start with the usual size in your country**: a bed, a door between two rooms, and in North America the cooker, fridge, washing machine, dryer and dishwasher. What is in your home already keeps its size.
+- **A new drawing starts with the usual ceiling height of your country**, such as 2.70 m in Italy.
+- **A doorbell and the waste collection are found by their name** in homes outside Sweden, also when the id says nothing.
+- **Proposals of the house**: draw a new kitchen beside the house, with its cabinets and lamps, compare two proposals and make one of them the house. Nothing in the home changes until then, and Undo takes it back.
+- **A house with holes in its floors and leaning walls is the same after IFC**, and rooms and holes from other programs are read.
+- **A wall that leans in Sweet Home 3D leans here too.**
+- **Choose the valve that waters a surface** on the plot. Its watering zone gets the shape of the surface.
+- **A lamp upstairs lights the floor below** through an opening in the floor, and beside a loft.
+- **Where several things lie on each other in the drawing you choose which**, by name.
+- **When something happens**: a gate opens, the car comes home or a camera sees a parcel, and the 3D view shows the camera you chose in the corner for 15 seconds, with a line of text for as long as it is so. Off until an administrator chooses it under **Settings → Your home**.
+- **Save what just happened** under the live picture of a camera records half a minute in Home Assistant, and says where the film is and how long it became, or why nothing was saved.
+- **What does not answer is always said, and what it is**: by its name when it is one, and otherwise as locks, doors, alarms or other sensors, in Home, Control, Check and the quick card.
+- **The buttons under Needs you have room and look like the other buttons.** The heading is there when something is under it, and a wait of more than a few seconds says what is missing.
+- **Back lies in the row at the top of the 3D view**, in every view, and no longer in the middle of the picture.
+- **The mark over the bins stays small when you come close**, and its line goes round all the bins that stand together. The camera on the resting screen, the sign of the mower and the note where music plays stay small too.
+- **Going back is the same everywhere in the 3D view**: the arrow in a panel, Esc and Back in the browser or on the phone each take one step, and you are back on the row or the button you came from.
+
 ## 1.0.18
 
 - **The house is seen at once when you open the 3D view**: the picture from your last visit is there while the house is loaded, by day and by night, in the same place. It is kept in your browser only, without signs and values.

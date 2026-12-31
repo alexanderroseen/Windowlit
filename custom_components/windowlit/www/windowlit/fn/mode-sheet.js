@@ -1,5 +1,4 @@
 import { icon } from "./icons.js";
-import { ownsEscape } from "./quick-morph.js";
 import { t as tr } from "./lang.js";
 import { styleEl } from "../overview.js";
 import { tryAgain } from "./try-again.js";
@@ -56,7 +55,7 @@ const CSS = `
   .kort.smal>.ram>.sglager{pointer-events:auto}
   .kort.smal>.ram>.sglager>.lbl{display:none}
   .kort:not(.sgdator)>.ram>.sglager>.lbl{padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta);color:var(--sg-text)}
-  .kort:not(.sgdator)>.ram:has(>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips,.tillbaka):not([hidden]))>.sglager{display:none}
+  .kort:not(.sgdator)>.ram:has(>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips):not([hidden]))>.sglager{display:none}
   .sglager[hidden]{display:none}
   .sglager .lbl{align-self:center;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sglager .chip{display:inline-flex;align-items:center;gap:8px;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
@@ -173,15 +172,8 @@ export class ModeSheet {
     const inner = (this.inner = document.createElement("div")); inner.className = "sglan-inre"; inner.dataset.flik = tab;
     const empty = document.createElement("p"); empty.className = "sglan-tom"; empty.textContent = tr(k._hass, "Nothing to show in {a} right now.", { a: tr(k._hass, this.title) }); empty.hidden = true;
     el.replaceChildren(inner);
-    if (!el._sgEsc) {
-      el._sgEsc = true;
-      el.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || e.defaultPrevented || ownsEscape(e.target)) return;
-        const v = k._sheet.v, a = v && k._modesSheet && k._modesSheet[v.id]; if (!a) return;
-        if (a.tools().length) { e.preventDefault(); k._mode.closeAll().then(() => a.focusRemaining()); }
-        else if (a.itemList && v.returnTo) { e.preventDefault(); e.stopPropagation(); v.returnTo(); }
-      });
-    }
+    // A tool that is on is closed first, unless there is a list to go back to: then the step to the list closes it.
+    k._sheet.step?.("tool", { open: () => { const v = k._sheet.v, a = v && k._modesSheet && k._modesSheet[v.id]; return !!a && !v.returnTo && a.tools().length > 0; }, close: () => k._mode.closeAll().then(() => k._modesSheet[k._sheet.v?.id]?.focusRemaining()) });
     if (this.itemList && tab === "itemList") drawList(k._sheet, k._hass, this.tabs().filter((f) => f.id !== "itemList"), inner, tr(k._hass, "Tools in {a}", { a: tr(k._hass, this.title) }));
     else this.fill(inner, tab);
     if (this.itemList && tab === "itemList" && this.locked) { const text = this.locked(); if (text) inner.insertAdjacentHTML("beforeend", text); }

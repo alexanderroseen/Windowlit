@@ -38,7 +38,7 @@ test('a home without locks and door sensors is never called calm', () => {
 
 test('a silent lock stands first and says what it said last, not that it is locked', () => {
   const list = { 'lock.front': ['unavailable', { friendly_name: 'Front door' }], 'lock.back': ['unlocked', { friendly_name: 'Back door' }], 'input_boolean.bin': ['on'] }, c = { chores: [{ entity: 'input_boolean.bin', name: 'Bin' }] };
-  const r = now(list, c); assert.deepEqual(r.urgent.map((x) => x.id), ['lock.front', 'lock.back', 'input_boolean.bin']); assert.equal(r.urgent[0].text, 'No answer since 21:40'); assert.match(r.under, /And 2 more/); assert.equal(r.urgent[0].button.act, 'retry');
+  const r = now(list, c); assert.deepEqual(r.urgent.map((x) => x.id), ['lock.front', 'lock.back', 'input_boolean.bin']); assert.equal(r.urgent[0].text, 'No answer since 21:40'); assert.match(r.under, /2 more to take care of/); assert.equal(r.urgent[0].button.act, 'retry');
   assert.equal(now(list, c, { last: new Map([['lock.front', { state: 'locked', at: Date.parse(AT) }]]) }).urgent[0].text, 'Was locked 21:40');
   assert.equal(now({ ...list, 'binary_sensor.smoke': ['on', { device_class: 'smoke', friendly_name: 'Smoke' }] }, c).urgent[0].id, 'alarm', 'only a real alarm goes before it');
 });

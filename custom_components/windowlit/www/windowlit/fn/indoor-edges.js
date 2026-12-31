@@ -126,7 +126,7 @@ function steps(things, S, floor) {
 
 /* Round the ceiling, on the walls: under a sloping roof the line goes down with it. Where there is no wall up to the ceiling there is no edge. */
 function ceiling(d, room, W, O) {
-  const R = room.poly && room.poly.length > 2 ? room.poly : [[room.box[0], room.box[1]], [room.box[2], room.box[1]], [room.box[2], room.box[3]], [room.box[0], room.box[3]]], floor = room.y || 0, flat = floor + ceilOf(d, room), way = areaOf(R) > 0 ? 1 : -1, [x0, z0, x1, z1] = room.box;
+  const R = room.poly && room.poly.length > 2 ? room.whole || room.poly : [[room.box[0], room.box[1]], [room.box[2], room.box[1]], [room.box[2], room.box[3]], [room.box[0], room.box[3]]], floor = room.y || 0, flat = floor + ceilOf(d, room), way = areaOf(R) > 0 ? 1 : -1, [x0, z0, x1, z1] = room.box;
   // the roof over the room, and not the eaves of the building beside it
   const over = roofSurfaces(d).filter((k) => !k.item), above = over.filter((k) => [0.25, 0.5, 0.75].some((s) => [0.25, 0.5, 0.75].some((t) => { const x = x0 + (x1 - x0) * s, z = z0 + (z1 - z0) * t; return within(k.H, x, z) && inRing(R, x, z); })));
   // the steep side below a break is narrow and only over the edge of the room: it comes with the rest of its roof

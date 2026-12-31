@@ -7,7 +7,7 @@
 //   outline(painted, without, area)      where the car is in the picture, or null when it is not seen
 //   cutOut(having, without, body)        the car alone, with the shadow it throws
 //   carAt(h, cars, config)               the saved car that is there now, { at, cars } when there are several, or null
-//   carLayers(car, stem, L, url, has)    what to draw now: [[key, file, opacity, css]]
+//   carLayers(car, stem, L, has, light)  what to draw now: [[key, file, opacity, css]]
 import { roomAt } from "./room-at.js";
 import { secondNow } from "./two-places.js";
 
@@ -60,12 +60,13 @@ export function carAt(h, cars, config) {
   const l = all.filter((c) => (c.drawn ? stands(c) : c === own)); return l.length > 1 ? { at: l.map((c) => c.at).join(" "), cars: l } : l[0] || null;
 }
 
-/** In the dark it is drawn as it stands there, and once more as it looks with the lamps on when its room is lit. */
-export function carLayers(car, stem, L, has = () => true) {
-  if (!car) return []; if (car.cars) return car.cars.flatMap((c) => carLayers(c, stem, L, has)); const f = (kind) => `${stem}-car-${car.at}-${kind}`, dark = L.mode ? L.mode === "evening" || L.mode === "night" : !!L.evening, out = [];
+/** In the dark it is drawn as it stands there, and once more as it looks with the lamps on when its room is lit.
+ *  light: the mask of the lamps that are lit in a room. That picture has every lamp of the room on: without it a strip round the ceiling lit the roof of the car as the ceiling lamp does. */
+export function carLayers(car, stem, L, has = () => true, light = () => "") {
+  if (!car) return []; if (car.cars) return car.cars.flatMap((c) => carLayers(c, stem, L, has, light)); const f = (kind) => `${stem}-car-${car.at}-${kind}`, dark = L.mode ? L.mode === "evening" || L.mode === "night" : !!L.evening, out = [];
   if (!dark) return has(f("dag")) ? [["car " + car.at, f("dag"), "1", L.mode === "dusk" ? "filter:brightness(.8)" : ""]] : [];
   if (!has(f("kvall-av"))) return []; out.push(["car dark " + car.at, f("kvall-av"), "1", ""]);
   const r = L.evening && car.room && (L.room || []).find((x) => x.id === car.room && x.turnedOn);
-  if (r && has(f("kvall-pa"))) out.push(["car lit " + car.at, f("kvall-pa"), (0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2), ""]);
+  if (r && has(f("kvall-pa"))) out.push(["car lit " + car.at, f("kvall-pa"), (0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2), light(r)]);
   return out;
 }

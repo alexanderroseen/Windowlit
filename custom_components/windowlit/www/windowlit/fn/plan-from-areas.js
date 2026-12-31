@@ -1,6 +1,7 @@
 /* A first drawing out of the areas in Home Assistant: one room for each area, side by side on its floor, with a door, a window and its lamps.
-   Every size is a guess from what the room is called. The walls are pulled right afterwards (wall-slide.js).
+   Every size is a guess from what the room is called, or from the icon of the area when the name says nothing. The walls are pulled right afterwards (wall-slide.js).
    The drawing is written in the open format and goes through plan-check.js like every other one. Reads only what it is given, saves nothing. */
+import { useByIcon } from "./area-icon.js";
 import { useByName } from "./room-use.js";
 import { outdoorAreas } from "./room-areas.js";
 import { LIMIT } from "./planbuild.js";
@@ -26,7 +27,7 @@ export function lampsByArea(h) {
 export function areaRows(h) {
   const areas = Object.values(h.areas || {}).filter((a) => a && a.area_id), lamps = lampsByArea(h), outside = new Set(outdoorAreas({ room: [] }, h.areas)), used = new Set();
   for (const d of Object.values(h.devices || {})) if (d && d.area_id) used.add(d.area_id); for (const e of Object.values(h.entities || {})) if (e && e.area_id) used.add(e.area_id);
-  const rows = areas.map((a) => { const name = String(a.name || a.area_id), use = useByName(name); return { id: a.area_id, name, use, lamps: lamps[a.area_id] || [], ha: a.floor_id || null, room: !outside.has(a.area_id) && use !== "outdoors" && (!!use || !!a.floor_id || used.has(a.area_id)) }; });
+  const rows = areas.map((a) => { const name = String(a.name || a.area_id), use = useByName(name) ?? useByIcon(a.icon); return { id: a.area_id, name, use, lamps: lamps[a.area_id] || [], ha: a.floor_id || null, room: !outside.has(a.area_id) && use !== "outdoors" && (!!use || !!a.floor_id || used.has(a.area_id)) }; });
   // Floors in Home Assistant: by level, and the ones without a level after them in the order they have. Only those with rooms count.
   const F = Object.values(h.floors || {}).filter((f) => f && f.floor_id && rows.some((r) => r.room && r.ha === f.floor_id)).map((f, i) => ({ id: f.floor_id, name: f.name, level: Number.isFinite(f.level) ? f.level : null, i }))
     .sort((a, b) => (a.level ?? 1e3 + a.i) - (b.level ?? 1e3 + b.i)).slice(0, LIMIT.storeys), at = new Map(F.map((f, i) => [f.id, i])), cellars = F.filter((f) => f.level != null && f.level < 0).length;
@@ -78,11 +79,11 @@ function spread(b, n) {
 }
 
 /** The drawing in the open format. rows as areaRows gives them, with the floors somebody chose; null when no area has a floor. */
-export function planOf(rows, { cellar = false, apartment = false } = {}) {
+export function planOf(rows, { cellar = false, apartment = false, ceiling = CEILING } = {}) {
   const picked = rows.filter((r) => r.floor != null).slice(0, LIMIT.room), used = [...new Set(picked.map((r) => r.floor))].sort((a, b) => a - b); if (!picked.length) return null;
   const floors = used.map((f) => picked.filter((r) => r.floor === f)), size = Math.max(...floors.map((l) => sum(l, sizeOf))) * (floors.some((l) => l.length > 3) ? 1.08 : 1);
   const widest = Math.max(...floors.map((l) => (l.length > 3 ? Math.ceil(l.length / 2) : l.length))), W = r1(Math.max(Math.sqrt(size * 1.5), widest * (NARROW + 0.6))), D = r1(Math.max(size / W, 3)), below = cellar && used[0] === 0 && used.length > 1, entry = below ? 1 : 0;
-  const d = { v: 2, bodies: [{ id: "k1", floors: floors.length, ceiling: CEILING, ceiling_from: "guess", ...(below ? { base: -CEILING } : {}), roof: apartment ? { shape: "none" } : { shape: "gable", pitch: 27, ridge: "x" } }], walls: [], rooms: [], openings: [], lights: [] };
+  const d = { v: 2, bodies: [{ id: "k1", floors: floors.length, ceiling, ceiling_from: "guess", ...(below ? { base: -ceiling } : {}), roof: apartment ? { shape: "none" } : { shape: "gable", pitch: 27, ridge: "x" } }], walls: [], rooms: [], openings: [], lights: [] };
   floors.forEach((list, floor) => {
     const B = boxes(list, W, D), walls = wallsOf(B), hole = (w, type, width, extra) => { if (w.long >= width + 0.3) d.openings.push({ id: `o${d.openings.length + 1}`, wall: w.id, type, pos: r2(w.long / 2), width, size_from: "guess", ...extra }); };
     for (const w of walls) { w.id = `w${d.walls.length + 1}`; d.walls.push({ id: w.id, a: w.a, b: w.b, t: w.in.length > 1 ? IN : OUT, floor }); }

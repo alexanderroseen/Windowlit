@@ -1,5 +1,5 @@
 /* Catalogue drawings: what stands about in the garden. */
-import { N, curve, model, ref, wheel, disc } from "./home-templates-base.js";
+import { N, few, curve, model, ref, wheel, disc } from "./home-templates-base.js";
 import { squares } from "./bin-name.js";
 
 const { PI, sin, cos, min, max, round } = Math;
@@ -21,11 +21,10 @@ export const drawings = () => ({
     const flat = (c, u1, u2, y1, y2, w) => f.sheet(c, [[P(u1, w, y1), P(u2, w, y1), P(u2, w, y2), P(u1, w, y2)]], [0]); flat("label1", 12, 28, 74, 90, 1.8); flat("label2", 54, 70, 74, 90, 1.8); flat("paper", 12, 28, 70, 74, 1.8); flat("paper", 54, 70, 70, 74, 1.8); flat("paper", 64, 71, 59, 66, 1.8);
     for (const [k, row] of squares(letter)) flat("wheel", 65.7 + k * 1.2, 66.9 + k * 1.2, 63.9 - row * 1.1, 65 - row * 1.1, 1.3);
   }),
-  /* Trellis of thin bars between posts, with a few climbing plants. */
+  /* Trellis of thin bars between posts. What climbs on it is a plant of its own, green in summer and bare in winter. */
   climbingTrellis: model((f, b, d, h) => {
-    const p = min(.092, d * .6), m = d / 2, n = max(1, round(b / 2.45)), q = .008, c = max(2, round(b / .445)), r = max(2, round(h / .288)), y1 = h * .03, y2 = h * .967; for (const k of N(n + 1, (k) => k * (b - p) / n)) f.box("a", k, k + p, m - p / 2, m + p / 2, 0, h);
+    const p = min(.092, d), m = d / 2, n = max(1, round(b / 2.45)), q = .008, c = max(2, round(b / .445)), r = max(2, round(h / .288)), y1 = h * .03, y2 = h * .967; for (const k of N(n + 1, (k) => k * (b - p) / n)) f.box("a", k, k + p, 0, d, 0, h);
     for (const k of N(c + 1, (k) => .045 + k * (b - .09) / c)) f.box("b", k - q, k + q, m - q, m + q, y1, y2); for (const k of N(r, (k) => (k + 1) * (y2 - y1) / r + y1)) f.box("b", .045, b - .045, m - q, m + q, k - q, k);
-    for (const [u, y, s] of [[.05, .38, .07], [.06, .57, .06], [.42, .13, .08], [.66, .65, .14], [.72, .78, .2], [.79, .51, .12], [.85, .72, .18], [.89, .3, .1], [.95, .59, .13], [.755, .2, .08]]) f.box("leaf", max(0, u * b - s), min(b, u * b + s), 0, d, y * h - s * .4 * 2, y * h + s * .8);
   }),
   /* Long low planter with tufts of ornamental grass. */
   grassPlanter: model((f, b, d, h) => {
@@ -72,7 +71,7 @@ export const drawings = () => ({
   }),
   /* Low retaining wall of blocks in a half bond, with a flat stone on top and every course set back a little. */
   gardenWall: model((f, b, d, h) => {
-    const top = min(0.06, h * 0.15), n = max(1, round((h - top) / 0.18)), y = (h - top) / n, m = max(2, round(b / 0.4)), s = b / m, back = (k) => min(0.012 * (n - 1), d * 0.12) * k / max(1, n - 1), g = 0.003;
+    const top = min(0.06, h * 0.15), [n, m] = few(800, max(1, round((h - top) / 0.18)), max(2, round(b / 0.4))), y = (h - top) / n, s = b / m, back = (k) => min(0.012 * (n - 1), d * 0.12) * k / max(1, n - 1), g = 0.003;
     for (const k of N(n, (k) => k)) { const at = k % 2 ? [0, ...N(m, (i) => (i + 0.5) * s), b] : N(m + 1, (i) => i * s); f.box("joint", 0.004, b - 0.004, back(k) + 0.022, d - 0.004, k * y, (k + 1) * y); at.slice(1).forEach((u, i) => { const c = (i * 3 + k * 2) % 5 < 2 ? "b" : "a", u1 = at[i] + (i ? g : 0), u2 = u - (u < b - 1e-6 ? g : 0), w = back(k) + 0.008; f.loft(c, [[w - 0.008, 0.012], [w, 0], [d, 0]].map(([v, i2]) => [[u1 + i2, v, k * y + g + i2], [u2 - i2, v, k * y + g + i2], [u2 - i2, v, (k + 1) * y - g - i2], [u1 + i2, v, (k + 1) * y - g - i2]])); }); }
     const c = max(1, round(b / 0.8)); N(c, (k) => f.soft("b", b * k / c + (k ? 0.002 : 0), b * (k + 1) / c - (k < c - 1 ? 0.002 : 0), 0, d, h - top, h, 0.008));
   }),
@@ -109,7 +108,7 @@ export const rows = {
   roundSpaCover: {"group":"Outdoor","m":[186,186,74],"f":["#4a4c52","#2f3033"],"modeKey":"floor","template":"roundSpaCover"},
   lyingSlatScreen: {"group":"Outdoor","m":[324,7,190],"f":["#b88c60","#b88c60"],"modeKey":"floor","template":"lyingSlatScreen"},
   sortingBin: {"group":"Outdoor","m":[82,106,110],"f":["#4a6650","#2f3033"],"modeKey":"floor","template":"sortingBin","pal":{"wheel":"#2a2b30","label1":"#cca87d","label2":"#54a854","paper":"#f2f2ed"}},
-  climbingTrellis: {"group":"Outdoor","m":[499,17,240],"f":["#5a4a3a","#6d7075"],"modeKey":"floor","template":"climbingTrellis","pal":{"leaf":"#6b7540"}},
+  climbingTrellis: {"group":"Outdoor","m":[499,9,240],"f":["#5a4a3a","#6d7075"],"modeKey":"floor","template":"climbingTrellis"},
   grassPlanter: {"group":"Outdoor","m":[446,35,90],"f":["#6d7075","#7d8f55"],"modeKey":"floor","template":"grassPlanter","pal":{"soil":"#4a382a","plume":"#c7a97f"}},
   concretePlanter: {"group":"Outdoor","m":[100,40,50],"f":["#a9a69f","#4a3b2e"],"modeKey":"floor","template":"concretePlanter"},
   hoseReel: {"group":"Outdoor","m":[34,20,34],"f":["#2f3033","#4a6650"],"modeKey":"floor","mount":"wall","up":90,"template":"hoseReel","pal":{"stop":"#8a4a4e"}},

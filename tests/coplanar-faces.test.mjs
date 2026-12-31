@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 globalThis.self = globalThis;
 const base = new URL("../custom_components/windowlit/www/windowlit/fn/", import.meta.url);
 const { types, buildObject } = await import(new URL("kit.js", base));
+const { sharedPlaces } = await import("./coplanar-look.mjs");
 const registry = await types(async (path) => JSON.parse(await readFile(new URL(path, base), "utf8")));
 
 /** The sides of a model by plane and the way they look: axis, sign and place in half millimetres, each with its colour and its rectangle in centimetres. */
@@ -32,8 +33,11 @@ function shared(o) {
 const COLOURS = ["#ff0000", "#00ff00", "#0000ff", "#ffff00"];   // told apart: parts of the same colour are one part in the model
 const built = (type, m) => buildObject("fm_test", { type, m, f: COLOURS.slice(0, Math.max(2, registry[type].f?.length || 0)), x: 0, y: 0, z: 0 }).o;
 
-// Models that had it when the check was made, some of them where nobody can see it. The list only gets shorter.
-const KNOWN = new Set("amplifier arcadeMachine backupPower barrelSauna basketballHoop boardedSlopedCeiling boatOnTrailer chickenCoop chives climbingTrellis cloudWallLights coatHookRail cornerBrickFireplace crossBracedDoor dartboard dialThermostat dollhouse doubleGate drillPress eavesShedLeft eavesShedRight entrancePorch extensionLadder floorMirror floorSpeaker garageDoorOpener gardenGate grassPlanter guitar gymequip heatPumpOutdoorUnit heather hedgeTrimmer irrigationValve juniorBed ladderBackChair ladderShelf lightBar mosquitoNet motorhome movingBoxes nasBox nestBox ovenBaseCabinet panelCurtainTrack partyCooler patioDoor pinballMachine pitchedShed playKitchen playhouse poolHeater porchPlayhouse portableAirConditioner portableGenerator rolledBlind roofBox roofLadder rowingMachine saunaHeater saunabench sewingMachine skiRack slidingPanel slopedWoodStore snowBlower stairLiftLeft subwoofer threePaneDoor toolBoard utilityTrailer vanityUnit wallSocket washerDryerStack windowShutter woodCooker".split(" "));
+// Models that have it where nobody can see it, with the reason. The last test shows with rays that it is true; a model that can be seen from any side does not belong here. The list only gets shorter.
+const APART = "barrelSauna boardedSlopedCeiling chives floorMirror grassPlanter skiRack".split(" ");   // the rectangles around the two sides meet, the sides themselves do not
+const COVERED = "amplifier arcadeMachine basketballHoop cloudWallLights crossBracedDoor dartboard dialThermostat dollhouse doubleGate drillPress eavesShedLeft eavesShedRight floorSpeaker gardenGate guitar heatPumpOutdoorUnit hedgeTrimmer irrigationValve juniorBed ladderShelf ovenBaseCabinet pinballMachine pitchedShed playKitchen playhouse poolHeater portableAirConditioner portableGenerator roofLadder saunaHeater sewingMachine snowBlower stairLiftLeft subwoofer threePaneDoor toolBoard wallSocket washerDryerStack woodCooker".split(" ");   // another part of the model lies close over the place: boards over a wall, a panel over a carcass, a foot under a post
+const INSIDE = "chickenCoop coatHookRail motorhome movingBoxes nasBox nestBox porchPlayhouse rolledBlind roofBox rowingMachine windowShutter".split(" ");   // the place is inside a closed body, or where two parts stand against each other
+const KNOWN = new Set([...APART, ...COVERED, ...INSIDE]);
 
 test("no model has two colours in the same upright plane", () => {
   const bad = [], well = [];
@@ -46,4 +50,21 @@ test("no model has two colours in the same upright plane", () => {
 
 test("the handrail of a railing is narrower than its posts, in every size", () => {
   for (const m of [[100, 8, 90], [200, 8, 95], [290, 8, 95], [600, 8, 110]]) assert.ok(shared(built("deckRail", m)) <= 4, m.join());
+});
+
+const total = (l, key) => l.reduce((sum, q) => sum + q[key], 0);
+/* A device on the model marks the parts that move, so an open door, a lifted lid or a raised roof hides nothing. */
+const looked = (type) => { const { o, material } = buildObject("fm_test", { type, m: registry[type].m, f: COLOURS.slice(0, Math.max(2, registry[type].f?.length || 0)), x: 0, y: 0, z: 0, ent: "binary_sensor.test" }); return sharedPlaces(o, material); };
+
+test("every model in KNOWN is hidden: from no direction can the shared place be seen", () => {
+  const seen = [...KNOWN].map((type) => [type, looked(type)]).filter(([, l]) => total(l, "seen") > 0).map(([type, l]) => `${type} ${total(l, "seen").toFixed(1)} cm2`);
+  assert.deepEqual(seen, []);
+  for (const type of APART) assert.equal(looked(type).length, 0, type + " shares a place after all: say where it is hidden instead");
+});
+
+test("the rays find a place that is seen, and one that a part covers", () => {
+  const slab = (m, x1, x2, z1, z2) => { const p = [], i = []; for (const y of [0, 20]) p.push(x1, y, z1, x2, y, z1, x2, y, z2, x1, y, z2); for (const [a, b, c, d] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) i.push(a, b, c, a, c, d); return { m, p, i }; };
+  const two = [slab("a", 0, 20, 0, 5), slab("b", 5, 15, 1, 5)], seen = (d) => total(sharedPlaces({ d }), "seen");
+  assert.ok(seen(two) > 100, "two boards with their fronts in one plane"); assert.equal(seen([...two, slab("c", -1, 21, 5, 6)]) > 0, false, "a board over them");
+  assert.ok(seen([...two, slab("c", -1, 12, 5, 6)]) > 0, "a board over a part of them"); assert.ok(seen([...two, { ...slab("c", -1, 21, 5, 6), r: "door" }]) > 100, "a door that opens");
 });

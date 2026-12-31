@@ -12,7 +12,7 @@ const KINDS = [...BED_PLANTS, ["free", "Own plant"]];
 
 export const bedMethods = {
   bedPanel(v) {
-    return v === "tbed" ? `<p class="rthj">Draw the bed's corners and close on the first one. Then add plants in the list: pick a species or type your own name, and a count.</p>` : "";
+    return v === "tbed" ? `<p class="rthj">Drag from one corner of the bed to the opposite one, or tap the corners and close on the first one. Then add plants in the list: pick a species or type your own name, and a count.</p>` : "";
   },
   bedList(v) {
     const beds = this.plan.beds || [];
@@ -54,14 +54,14 @@ export const bedMethods = {
     const pl = this.plan, beds = pl.beds || [];
     if (beds.length >= BED_MAX.beds) { this.modeKey(say("At most {n} flower beds.", { n: BED_MAX.beds }), true); return; }
     this.before(); this.roomP = null;
-    pl.beds = [...beds, { id: this.newItemId("b", beds), nameLabel: "", p, plants: [{ species: "hydrangea", n: 3 }] }];
+    pl.beds = [...beds, { id: this.newItemId("b", beds), nameLabel: "", p, plants: [{ species: "hydrangea", n: 3 }] }]; this.plotPick = { kind: "beds", id: pl.beds.at(-1).id };
     this.outdoorNewItem(); this.modeKey(say("Flowerbed: {a} m². Add plants to the list.", { a: number(Math.abs(surface(p)), 1) }), true);
   },
   bedDraw(x, label) {
     for (const b of this.plan.beds || []) {
       x.globalAlpha = 0.8; x.fillStyle = MATERIAL.flowerbed.c; x.beginPath(); b.p.forEach((q, i) => { const [a, c] = this.toSk(q); i ? x.lineTo(a, c) : x.moveTo(a, c); }); x.closePath(); x.fill(); x.globalAlpha = 1;
       x.strokeStyle = RF.text; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.stroke(); x.setLineDash([]);
-      label(b.nameLabel || say("Flowerbed ({n} plants)", { n: b.plants.reduce((n, q) => n + q.n, 0) }), b.p.slice(0, 2));
+      if (!this.plotChosen(b.id)) label(b.nameLabel || say("Flowerbed ({n} plants)", { n: b.plants.reduce((n, q) => n + q.n, 0) }), b.p.slice(0, 2));
     }
   },
 };

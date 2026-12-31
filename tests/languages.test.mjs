@@ -21,6 +21,11 @@ async function open({ ha = 'en', own = 'auto', files = {}, on = '' }) {
 const sv = SV ? JSON.parse(read(SV)) : null;
 
 test('the Swedish texts are there', () => { assert.ok(SV, 'lang/sv.json'); assert.ok(Object.keys(sv).length > 9000); });
+test('one of something is said as one: what has two forms in English has two in Swedish, or a word that is the same for both', async () => {
+  const p = await open({ ha: 'sv', files: { sv } }), two = [...read(new URL('fn/lang.js', WWW)).split('const PLURAL = ')[1].split('};')[0].matchAll(/"([^"]+)": \["/g)].map((m) => m[1]), SAME = /\brum\b|är hemma$|borta$/;
+  assert.ok(two.length > 10); assert.deepEqual(two.filter((k) => typeof sv[k] === 'string' && !SAME.test(sv[k])), []);
+  assert.equal(p.says('{n} sensors not responding', { n: 1 }), '1 sensor svarar inte'); assert.equal(p.says('{n} sensors not responding', { n: 3 }), '3 sensorer svarar inte');
+});
 test('a Swedish home reads Swedish, and the file is fetched once', async () => {
   const p = await open({ ha: 'sv', files: { sv } });
   assert.equal(p.says('Settings'), 'Inställningar'); assert.equal(p.says('{n} lights', { n: 1 }), '1 lampa'); assert.equal(p.L.lang(p.h), 'sv');

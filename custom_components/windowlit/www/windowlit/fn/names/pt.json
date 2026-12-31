@@ -65,7 +65,13 @@
 "metal": "metal|metais|latas?|alumínio",
 "glass": "vidros?|vidrão"
 },
+"openings": {
+"none": "estore*|persiana*|cortina*|limpa*|peitoril",
+"window": "janel(?:a|as|ão|inha)|claraboia",
+"door": "port(?:a|as|ão|ões|inha)"
+},
 "home": {
+"sitter": "modo (?:de )?(?:babá|baba|ama|babysitter|baby sitter)|babá(?: em casa)?|(?:ama|babysitter|baby sitter) em casa",
 "guest": "modo (?:de |para )?(?:convidad[oa]s?|hóspedes?|visitas?)|(?:há |temos |com )?(?:convidad[oa]s|hóspedes|visitas)(?: em casa| presentes?)?",
 "today": "hoje",
 "tomorrow": "amanhã",

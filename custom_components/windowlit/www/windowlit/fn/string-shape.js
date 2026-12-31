@@ -91,7 +91,7 @@ export function carried(f, m, from, to) {
 }
 export function writeForm(f, x, z) { return [r2(x), r2(z), { form: { d: f.d.map((l) => l.map((p) => p.map(r3))), cc: r3(f.cc), s: r3(f.s || 0), f: f.f || "own" }, p: toPoints(f) }]; }
 export function validLightString(v) {
-  if (!readForm(v)) return "the string's shape is invalid";
+  if (!readForm(v) && !savedPoints(v)) return "the string's shape is invalid";
   if (!number(v[0], -1000, 1000) || !number(v[1], -1000, 1000) || Object.keys(v[2]).some((k) => k !== "form" && k !== "p")) return "unknown field in the string's position";
   return Array.isArray(v[2].p) && v[2].p.length <= MAX_LAMPS + 100 && v[2].p.every(point) ? true : "the string's light points are faulty";
 }

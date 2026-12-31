@@ -32,7 +32,7 @@ test("IFC follows the file contents, asks first, and supports undo", async () =>
   assert.equal((await readHome(file)).count.walls, 10);
   press = "no";
   const no = await open(tool(), data, "home.ifc");
-  assert.match(shown[0], /10 walls, 2 rooms, 4 doors and windows/);
+  assert.match(shown[0], /Walls: 10, rooms: 2, doors and windows: 4\./);
   assert.equal(no.plan.wallList.length, 0);
   assert.equal(no.kept, undefined);
   press = "use";

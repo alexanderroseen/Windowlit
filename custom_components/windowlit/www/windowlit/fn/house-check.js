@@ -2,6 +2,7 @@
 
 import { esc } from "./text.js";
 import { button } from "./ui/ui.js";
+import { silentWords } from "./silent-words.js";
 import { t, say as T } from "./lang.js";
 
 export class HouseCheck {
@@ -26,7 +27,7 @@ export class HouseCheck {
     const h = this.k._hass, { tot, responding, all } = this.give, silent = tot - responding;
     const say = (level, text, under) => `<div data-say><p class="mening" data-niva="${level}">${esc(text)}</p>${under ? `<p class="under">${esc(under)}</p>` : ""}</div>`;
     if (!responding) return say("isOpen", tot && all?.responding ? t(h, "No lock or door sensor is responding") + "." : !tot && all?.tot ? t(h, "No locks or door sensors") + "." : t(h, tot ? "No sensor is responding." : "No sensors connected."), t(h, "Check doors and locks yourself."));
-    return say("lugnt", t(h, silent ? "Everything that responds is closed, locked and off." : "Everything is closed, locked and off."), silent ? t(h, "{n} sensors not responding", { n: silent }) : "");
+    return say("lugnt", t(h, silent ? "Everything that responds is closed, locked and off." : "Everything is closed, locked and off."), silentWords(h, this.give.silent) || (silent ? t(h, "{n} sensors not responding", { n: silent }) : ""));
   }
 
   html() {

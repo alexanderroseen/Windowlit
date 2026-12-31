@@ -1,0 +1,11 @@
+{
+"machines": {
+"none": "telp*|istab*|groz*|trauk*|pulver*|žāv*",
+"washer": "veļas ?(?:mazgājam(?:ā|ās) |mazgāšanas )?mašīn(?:a|as|u|ā)"
+},
+"signs": {
+"none": "klus*|telefon*|tālrun*|mobil*|skol*|piln*|vāk*|atvērt*|spam|ūden*|notek*|atjaunin*|neatbildēt*",
+"ring": "durvju zvan(?:s|a)|zvans pie durvīm|apmeklētājs",
+"waste": "atkritumu (?:izvešan(?:a|as)|savākšan(?:a|as))"
+}
+}

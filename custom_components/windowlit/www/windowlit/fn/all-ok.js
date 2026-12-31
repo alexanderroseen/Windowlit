@@ -2,6 +2,7 @@
 
 import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, ovIndoor, styleEl, strypt } from "../overview.js";
 import { items, itemsIcon } from "./item-names.js";
+import { silentWords } from "./silent-words.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
@@ -111,13 +112,13 @@ export default {
 
     const L = listsOf(h), other = notHouse(h), twin = doubled(h, L.of(LOCKS)), gate = (id, dc) => !!E.garageDoor[id] || GATES.has(dc);   // the car and the freezer are listed, but they are not the doors of the house and never red
     // give: the locks and doors, which is what "locked and closed" rests on. silent: those of them, and the alarms, that do not answer. all: everything that is watched, also thermometers and motion.
-    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0, silent: [], all: { tot: 0, responding: 0 } }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
+    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0, silent: [], all: { tot: 0, responding: 0, silent: [] } }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
     for (const id of L.of(WATCHED)) {
       const s = S[id], dom = id.split(".")[0], dc = s.attributes.device_class || "";
       const kind = kindOf(id, s), isWatched = kind === "lock" ? !twin.has(id) : dom === "alarm_control_panel" || (dom === "cover" && gate(id, dc)) ||
         dom === "binary_sensor" || (dom === "sensor" && !!k._entRoom(id));
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
-      give.all.tot++; if (s.state !== "unavailable" && s.state !== "unknown") give.all.responding++; else if (kind === "alarm") give.silent.push(id);
+      give.all.tot++; if (s.state !== "unavailable" && s.state !== "unknown") give.all.responding++; else { give.all.silent.push(id); if (kind === "alarm") give.silent.push(id); }
     }
     const house = houseDoors(h, { ids: L.of(DOORS), indoor: { has: (id) => doorType(k, id, S[id].attributes.device_class) === "indoor" }, gate: (id) => !!E.garageDoor[id] });
     for (const [l, what] of [[house.locks, "read"], [house.openings, "opened"]]) for (const id of l) {
@@ -237,11 +238,13 @@ export default {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length, need = p.filter(needsYou).length, wait = n - need;
 
     const G0 = (this.give && this.give.all) || this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
-    const sam = modeKey === "fynd" ? `<b>${need ? T(need === 1 ? "1 thing needs you" : "{n} things need you", { n: need }) : T("{n} can wait", { n: wait })}</b>${need && wait ? ` <span class="ovs">· ${T("{n} can wait", { n: wait })}</span>` : ""}` :
+    // Who does not answer is told in every state, and what it is. With rows in the list the others have rows of their own.
+    const dead = silentWords(this.h, n ? this.give?.silent : G0.silent), deadTxt = dead ? ` <span class="ovs">· ${esc(dead)}</span>` : "";
+    const sam = modeKey === "fynd" ? `<b>${need ? T(need === 1 ? "1 thing needs you" : "{n} things need you", { n: need }) : T("{n} can wait", { n: wait })}</b>${need && wait ? ` <span class="ovs">· ${T("{n} can wait", { n: wait })}</span>` : ""}${deadTxt}` :
       modeKey === "lost" ? `<b>${T("Connection lost. Reconnect to Home Assistant to use the controls.")}</b>` :
       modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :
       modeKey === "silent" ? `<b>${T("No sensor is responding")}</b> <span class="ovs">· ${T("Sensors without a position: {n} – check the connection in Home Assistant", { n: G0.tot })}</span>` :
-      `<b>Everything looks good</b> <span class="ovs">· ${T("Sensors responding: {n}", { n: G0.responding })}</span>`;
+      `<b>Everything looks good</b> <span class="ovs">· ${T("Sensors responding: {n}", { n: G0.responding })}</span>${deadTxt}`;
     const hiddenOnesTxt = this.hiddenOnes.length ? ` <span class="ovs">· ${T(this.hiddenOnes.length === 1 ? "{n} hidden item" : "{n} hidden items", { n: this.hiddenOnes.length })}</span>` : "";
     const act = (name, x, word, aria) => `<button type="button" data-act="${name}" data-n="${esc(x.keyName)}" aria-label="${esc(aria || `${T(word)}: ${x.text}`)}">${esc(T(word))}</button>`;
     const entry = (x, hidden) => {

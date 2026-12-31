@@ -6,7 +6,7 @@
 //   mayNot(h, ents, o)                          "" or the reason; a promise of it the first time on a screen with settings of its own
 //   modeNo(h, ents, c, hides)                   what guest and babysitter mode says about these, "" when nothing
 // o: { hides: "", "guest" or "sitter" when the view already knows; config; rooms: [{ id, nameLabel, lights }] for a child's screen }
-import { guestOn, sitterOn, resident } from "./home-state.js";
+import { guestOn, sitterOn, livePeople } from "./home-state.js";
 import { read } from "./ha-storage.js";
 import { asNew } from "./old-words.js";
 import { t } from "./lang.js";
@@ -23,7 +23,11 @@ export function guarded(h, e, deep = 0) {
 }
 export function modeNo(h, ents, c, hides) {
   if (!ents.some((e) => guarded(h, e))) return "";
-  const kind = hides !== undefined ? hides : resident(h) ? "" : sitterOn(h.states, c) ? "sitter" : guestOn(h.states, c) ? "guest" : "";
+  let kind = hides;
+  if (kind === undefined) {
+    const { resident, ids } = livePeople(h, c || {});
+    kind = resident ? "" : sitterOn(h.states, c, ids) ? "sitter" : guestOn(h.states, c, ids) ? "guest" : "";
+  }
   return kind ? t(h, kind === "sitter" ? "Babysitter mode is on" : "Guest mode is on") : "";
 }
 

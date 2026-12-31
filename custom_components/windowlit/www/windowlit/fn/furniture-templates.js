@@ -1,6 +1,6 @@
 import { carParts } from "./car-template.js";
 import { ring } from "./former-delar.js";
-import { solid } from "./home-templates-base.js";
+import { few, solid } from "./home-templates-base.js";
 
 /* A round disc standing on edge, with its axis along x. */
 const circle = (n, f) => Array.from({ length: n }, (_, k) => f(Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n)));
@@ -70,8 +70,8 @@ export const furnitureTemplates = ({ drawer, cyl }) => ({
     logRack(b, d, h) {
       const o = [drawer(0, 0.06, 0, b, 0.03, d, "b")];
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.push(drawer(sx * (b / 2 - 0.015), 0, sz * (d / 2 - 0.015), 0.03, h, 0.03, "b"));
-      const cols = Math.max(2, Math.round(b / 0.085)), rows = Math.max(3, Math.round((h - 0.15) / 0.095)), w = (b - 0.08) / cols;
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o.push(drawer(-b / 2 + 0.04 + w * (c + 0.5) + (r % 2 ? w * 0.18 : 0), 0.1 + r * 0.095, 0, w * 0.7, 0.066, d - 0.08, "a"));
+      const count = [Math.max(2, Math.round(b / 0.085)), Math.max(3, Math.round((h - 0.15) / 0.095))], [cols, rows] = few(1500, ...count), w = (b - 0.08) / cols, up = rows < count[1] ? (h - 0.15) / rows : 0.095;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o.push(drawer(-b / 2 + 0.04 + w * (c + 0.5) + (r % 2 ? w * 0.18 : 0), 0.1 + r * up, 0, w * 0.7, up === 0.095 ? 0.066 : up * 0.7, d - 0.08, "a"));
       return o;
     },
     framedSofa(b, d, h) {

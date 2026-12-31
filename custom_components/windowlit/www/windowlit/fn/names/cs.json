@@ -65,7 +65,13 @@
 "metal": "kov(?:y|ů|ové)?|plechovk*",
 "glass": "skl(?:o|a|em|en*)"
 },
+"openings": {
+"none": "žaluzi*|rolet*|závěs*|záclon*|mytí|čistič*|robot*|parapet*",
+"window": "ok(?:no|na|ně|en|nem|énko|énka)|okenn(?:í|ího)",
+"door": "dveř*|vrat(?:a|ech)?|brán*|branka|vchod*"
+},
 "home": {
+"sitter": "(?:režim )?hlídání dětí(?: doma)?|režim chův(?:a|y)|chův(?:a|y)(?: doma)?|(?:režim )?hlídačk(?:a|y)(?: dětí)?(?: doma)?",
 "guest": "režim (?:pro )?host(?:y|ů|é|a)?|hostovský režim|(?:máme )?(?:hosté|hosti|hosty)(?: doma)?|(?:máme )?návštěv[au](?: doma)?",
 "today": "dnes|dneska",
 "tomorrow": "zítra",

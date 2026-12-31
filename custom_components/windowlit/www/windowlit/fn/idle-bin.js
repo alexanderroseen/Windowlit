@@ -5,6 +5,7 @@ import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { shortDate, t } from "./lang.js";
 import { hourIn } from "./night-hours.js";
+import { wasteByName } from "./signs-by-name.js";
 import { ANY_BIN, AUTO, AUTO_MORE, binLetter, binWords, lettersIn } from "./bin-name.js";
 import { dayWord } from "./name-words.js";
 
@@ -21,7 +22,7 @@ export function homeDay(d, zone) {
 const zoneOf = (h) => h?.config?.time_zone;
 
 export function wasteDay(h, c, daysTo, now = new Date()) {
-  const S = (h && h.states) || {}, isOn = (re) => Object.keys(S).find((e) => re.test(e) && S[e].state === "on"), id = partEnt(c, "waste") || isOn(AUTO) || isOn(AUTO_MORE);
+  const S = (h && h.states) || {}, isOn = (re) => Object.keys(S).find((e) => re.test(e) && S[e].state === "on"), id = partEnt(c, "waste") || isOn(AUTO) || isOn(AUTO_MORE) || Object.keys(S).find((e) => S[e].state === "on" && wasteByName(h, e));
   const s = id && S[id];
   if (!s || /^(unknown|unavailable)$/i.test(s.state)) return null;
   const a = s.attributes || {};

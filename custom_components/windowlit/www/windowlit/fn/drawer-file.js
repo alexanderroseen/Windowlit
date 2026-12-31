@@ -8,19 +8,29 @@ import { say, why } from "./lang.js";
 import { groundStorey } from "./storey-name.js";
 import { asNew } from "./old-words.js";
 import { OPENING_NAME } from "./drawer-openings.js";
+import { bring } from "./drawer-stays.js";
 
 export const filMethods = {
   async exportAll() {
-    const part = this.drawingPart(this.plan); delete part.use;
+    const part = this.drawingPart(this.plan); delete part.use; delete part.brought;
     let ulError = 0;
     if (part.underlay.length) { this.notify("Packing the drawing with the underlay images …"); const x = await this.ulExport(); part.underlay = x.itemList; ulError = x.error; }
     const own = (await import("./drawer-stays.js")).forFile(this, part.kept); part.kept = own.kept;
     const { photos, ...more } = (await import("./plan-furniture.js")).packed(this.plan, own.items, await Promise.resolve(this.k?._readOut?.("sg_ytor")).catch(() => null));   // what is placed and painted in the home comes along
-    const data = Object.assign({ type: "sg-husritning", version: 1, created: new Date().toISOString() }, part, more);
+    const data = Object.assign({ type: "sg-husritning", version: 1, created: new Date().toISOString() }, part, own.house, more);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = document.createElement("a"), nameLabel = (this.plan.nameLabel || "husritning").replace(/[^\wåäöÅÄÖ -]/g, "").trim().replace(/\s+/g, "-") || "husritning";
     a.href = url; a.download = nameLabel + ".json"; this.dlg.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     this.notify(say(part.underlay.length ? "The file {a}.json, with its underlay images ({n}), has been sent to the browser (usually Downloads)." : "The file {a}.json has been sent to the browser (usually Downloads).", { a: nameLabel, n: part.underlay.length }) + (ulError ? " " + say(ulError === 1 ? "One underlay image could not be fetched from Home Assistant and is missing from the file." : "{n} underlay images could not be fetched from Home Assistant and are missing from the file.", { n: ulError }) : "") + (photos ? " " + say("Photos on walls, floors and furniture are not in the file: {n}.", { n: photos }) : ""), !!ulError);
+  },
+  /** The drawing for other programs, as it is on the screen. */
+  async exportIfc() {
+    if (!this.plan.wallList.length && !this.plan.room.length) return this.notify("There are no walls or rooms to save yet.");
+    try {
+      const { writeIfc } = await import("./plan-export-ifc.js"), url = URL.createObjectURL(new Blob([writeIfc(this.plan, this.k._fmStorage)], { type: "application/x-step" })), a = document.createElement("a");
+      a.href = url; a.download = "home.ifc"; this.dlg.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      this.notify(say("The file {a} has been sent to the browser (usually Downloads).", { a: a.download }));
+    } catch (e) { console.error("windowlit: the drawing as IFC", e); this.notify("The drawing could not be saved as IFC. Use Save as file instead.", true); }
   },
   /** The lamps that came with a file, in the drawing's own metres. They are placed when it is saved (lamps-in-file.js). */
   lampsFrom(list) { this.newLamps = list.length ? { list, walls: new Set(this.plan.wallList.map((w) => JSON.stringify([w.a, w.b]))) } : null; },
@@ -103,7 +113,7 @@ export const filMethods = {
     this.comparing = { floors: {}, notes: [...(r.wrong || []), ...(r.fixed || []), ...(r.notes || [])] };
     this.before();
     const part = this.drawingPart(r.plan); delete part.use; if (!part.underlay.length) delete part.underlay; if (part.groundLevel == null) delete part.groundLevel;   // the picture that is drawn on is not in the answer
-    Object.assign(this.plan, part); this.groundWas = null; this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
+    Object.assign(this.plan, part); bring(this, r.plan); this.groundWas = null; this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
     const { roomFloor } = await import("./lamps-in-file.js"); await this.lampsFrom(r.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, storey: q.storey, ...(q.high == null ? {} : { y: roomFloor(this.plan, q) + q.high }) }))); filMethods.furnitureFrom.call(this, r.furniture);
   },
   /** A first drawing out of the areas in Home Assistant (areas-start.js). */
@@ -150,7 +160,7 @@ export const filMethods = {
       this.before();
       this.comparing = { floors: {}, notes: [], previous: this.plan.underlay };
       const part = this.drawingPart(fresh); delete part.use; this.groundWas = null;
-      Object.assign(this.plan, part); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set();
+      if (!part.origin) delete this.plan.origin; Object.assign(this.plan, part); bring(this, fresh); this.storey = groundStorey(this.plan); this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set();
       this.newLamps = null; this.newFurniture = own ? { own, walls: new Set(this.plan.wallList.map((w) => JSON.stringify([w.a, w.b]))) } : null; const pieces = own ? Object.values(own.furniture).filter((f) => f.type || f.copyOf).length : 0;
       this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + [newer, gone, kept, pieces ? say("The furniture is placed when you save ({n}).", { n: pieces }) : "", lost.length ? say("Things that cannot be drawn, but are kept in the drawing: {a}.", { a: lost.slice(0, 5).map(([n]) => n).join(", ") + (lost.length > 5 ? " …" : "") }) : "", say("Save the drawing to use it.")].filter(Boolean).join(" "));
       if (button) button.focus();

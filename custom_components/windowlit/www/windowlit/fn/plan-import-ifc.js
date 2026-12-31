@@ -2,7 +2,9 @@
 import { step, list, units } from "./plan-import-ifc-step.js";
 import { geometry, span, sub, dot, point } from "./plan-import-ifc-geometry.js";
 import { SLAB } from "./storey-heights.js";
-import { LIMIT } from "./planbuild.js";
+import { LIMIT, inside } from "./planbuild.js";
+import { HOLES, LEAST, floorArea } from "./floor-holes.js";
+import { counted } from "./plan-import-sh3d.js";
 import { extras } from "./plan-import-ifc-items.js";
 
 const round = x => Math.round(x * 1000) / 1000;
@@ -63,7 +65,18 @@ export async function read(file, { areas, kinds } = {}) {
     const b = own && bodies.find(x=>x.levels.includes(floors[floor]));
     return b ? { body:b.id, floor:b.levels.indexOf(floors[floor]) } : { floor };
   };
-  const walls = [], rooms = [], openings = [], wallById = new Map(), notes = [], left = [], skipped = [];
+  const told = own ? links(db, "RELDEFINESBYPROPERTIES", 4, 5) : new Map();   // what plan-export-ifc.js says of a round wall
+  const ownWords = id => { const set = args(told.get(id)); return set[2] === "Windowlit" ? Object.fromEntries(list(set[4]).map(p => [args(p)[0], type(p) === "PROPERTYLISTVALUE" ? list(args(p)[2]).flat() : list(args(p)[2])[0]])) : {}; };
+  for (const f of floors) { const { ceiling } = f.id ? ownWords(f.id) : {}; if (ceiling > 0) f.ceiling = round(ceiling); }
+  const walls = [], rooms = [], openings = [], wallById = new Map(), notes = [], left = [], skipped = [], uneven = [];
+  /** How high the top of a wall is at its two ends over the floor, when it goes straight from one height to another; null for a level one, and false when it bends on the way, as in a gable. */
+  function topsOf({ body, cuts }, line, z) {
+    if (!body.top && !cuts) return null;
+    const at = s => line[0].map((n,i) => n + (line[1][i]-n)*s), S = [.02,.25,.5,.75,.98], high = body.p[0][2] + body.rise[2];
+    const [a,,m,,b] = S.map(s => Math.min(body.top?.(at(s)) ?? high, ...(cuts || []).map(c => c(at(s))))), slope = (b-a)/.96, to = n => metres(n-z);
+    if (S.some((s,i) => Math.abs(Math.min(body.top?.(at(s)) ?? high, ...(cuts || []).map(c => c(at(s)))) - (a+slope*(s-.02))) * scale > .01)) return false;
+    return Math.abs(slope) * scale > .01 && m > z ? [to(a-slope*.02), to(b+slope*.02)] : null;
+  }
   for (const id of wallIds.sort((a,b) => Number(a.slice(1)) - Number(b.slice(1)))) {
     const shape = safe(() => g.shape(id));
     if (!shape) { skipped.push(id); continue; }
@@ -72,6 +85,10 @@ export async function read(file, { areas, kinds } = {}) {
     const floor = floorOf(id, line[0][2]), t = metres(box?.depth || thickness(id));
     const wall = { id: "w" + (walls.length+1), a: xy(line[0]), b: xy(line[1]), ...address(floor) };
     if (t > 0) wall.t = t;
+    const bent = ownWords(id), tops = !own && body ? topsOf(shape, line, floors[floor].z) : null;
+    if ([bent.top_a,bent.top_b].every(Number.isFinite)) wall.tops = [bent.top_a,bent.top_b].map(round);
+    else if (tops) wall.tops = tops; else if (tops === false) uneven.push(label(args(id)[2]) || id);
+    if (["ax","ay","bx","by","t","arc"].every(k => Number.isFinite(bent[k]))) Object.assign(wall, { a: [bent.ax,bent.ay].map(round), b: [bent.bx,bent.by].map(round), t: round(bent.t), arc: bent.arc });
     if (body) floors[floor].height = Math.max(floors[floor].height, metres(Math.abs(body.rise[2])));
     walls.push(wall);
     wallById.set(id, { wall, line, z: shape.m[0][2] });
@@ -85,14 +102,43 @@ export async function read(file, { areas, kinds } = {}) {
   for (const a of Object.values(areas || {})) if (a?.area_id)
     group(candidates,String(a.name || a.area_id).trim().toLowerCase(),a.area_id);
   for (const id of all("SPACE")) {
-    const body = safe(() => g.shape(id))?.body;
+    const shape = safe(() => g.shape(id)), body = shape?.body || shape?.foot || (shape?.outline && { p:shape.outline }), p = own && shape?.outline || body?.p;
     if (!body) { skipped.push(id); continue; }
     const name = label(args(id)[7] || args(id)[2]);
-    const level = floorOf(id,body.p[0][2]);
-    rooms.push({ ...(own ? {base:metres(body.p[0][2]-floors[level].z),ceiling:metres(body.rise[2])} : {}), id: "r" + (rooms.length+1), name, p: body.p.map(xy), ...address(level) });
+    const level = floorOf(id,p[0][2]), words = own ? ownWords(id) : {}, ceiling = shape.body ? metres(body.rise[2]) : words.ceiling;
+    const open = Object.keys(words).filter(k=>/^hole_\d+$/.test(k)).map(k=>({p:words[k].map(round)})).map(h=>({p:h.p.flatMap((x,i)=>i%2 ? [] : [[x,h.p[i+1]]])}));
+    rooms.push({ ...(own ? {base:metres(p[0][2]-floors[level].z),...(ceiling ? {ceiling} : {})} : {}), id: "r" + (rooms.length+1), name, p: p.map(xy), ...(open.length ? {holes:open} : {}), ...address(level) });
     group(groups,name.toLowerCase(),{room:rooms.at(-1),id,level});
   }
-  const warnings = [];
+  const warnings = [], cut = new Set();
+  if (!own) floorHoles();
+  /** Where a floor is open to the one below: an opening in a slab, or a slab made with a hole in it. A hole belongs to each room it lies in. */
+  function floorHoles() {
+    const rings = [];
+    for (const id of [...all("SLAB"), ...all("SLABSTANDARDCASE")]) {
+      if (args(id)[8] === ".ROOF." || type(parent.get(id)) === "ROOF") continue;
+      const body = safe(() => g.shape(id))?.body, mine = [...hosts].filter(([,slab])=>slab===id).map(([hole])=>hole);
+      if (!mine.length && !body?.voids) continue;
+      // the storey whose floor it is: a program may keep it with the walls under it
+      const top = body ? Math.max(body.p[0][2],body.p[0][2]+body.rise[2]) : null;
+      const near = top == null ? floorOf(id,0) : floors.reduce((best,f,i)=>Math.abs(f.z-top) < Math.abs(floors[best].z-top) ? i : best,0);
+      if (near < 1 || top != null && Math.abs(floors[near].z-top)*scale > .5) continue;
+      for (const hole of mine) { const s = safe(() => g.shape(hole)), b = s?.body || s?.foot; if (b && Math.hypot(...b.rise.slice(0,2)) < .01*Math.abs(b.rise[2])) rings.push([near,b.p,hole]); }
+      for (const p of body?.voids || []) rings.push([near,p]);
+    }
+    for (const [level,ring,hole] of rings) {
+      const p = ring.map(xy);
+      if (p.length > 1 && Math.hypot(...sub(p[0],p.at(-1))) < .001) p.pop();
+      const X = p.map(q=>q[0]), Y = p.map(q=>q[1]), box = [Math.min(...X),Math.max(...X),Math.min(...Y),Math.max(...Y)], grid = [];
+      for (let i=0; i<24; i++) for (let j=0; j<24; j++) { const q = [box[0]+(box[1]-box[0])*(i+.5)/24,box[2]+(box[3]-box[2])*(j+.5)/24]; if (inside(q,p)) grid.push(q); }
+      const each = (box[1]-box[0])*(box[3]-box[2])/576;
+      for (const r of rooms) if ((r.floor ?? 0) === level) {
+        const part = grid.filter(q=>inside(q,r.p)).length*each;
+        if (part < LEAST || part > .95*floorArea({p:r.p}) || (r.holes?.length ?? 0) >= HOLES) continue;
+        (r.holes ||= []).push({p}); cut.add(hole);
+      }
+    }
+  }
   for (const [key, entries] of groups) {
     const ids = candidates.get(key) || [];
     if (!ids.length && entries.length === 1) continue;
@@ -131,16 +177,17 @@ export async function read(file, { areas, kinds } = {}) {
     const center = box?.center || point(frame, [width/2, 0]), pos = metres(dot(sub(center, line[0]), delta) / length);
     const window = type(id).startsWith("WINDOW");
     openings.push({ id: "o" + (openings.length+1), wall: wall.id, type: (own && ({garageDoor:"garage_door",slidingDoor:"sliding_door",glazing:"glazing"})[args(id)[4]]) || (window ? "window" : "door"),
-      pos, width: metres(width), height: metres(height), ...(window ? { sill: Math.max(0, metres(center[2] - z)) } : {}) });
+      pos: ownWords(hole).pos ?? pos, width: metres(width), height: metres(height), ...(window ? { sill: Math.max(0, metres(center[2] - z)) } : {}) });
   }
   const filled = new Set(holes.values());
-  const emptyHoles = all("OPENINGELEMENT").filter(id=>!filled.has(id));
+  const emptyHoles = all("OPENINGELEMENT").filter(id=>!filled.has(id) && !cut.has(id));
   if (emptyHoles.length) warnings.push(["Openings without a door or window were left out: {a}.",
     {a:emptyHoles.map(id=>label(args(id)[2]) || id).join(", ")}]);
   const unclear = floors.filter((f,i)=>f.missing || !own && i>0 && f.z===floors[i-1].z);
   if (unclear.length) warnings.push(["Missing or unclear floor levels. Check the floor order and heights: {a}.",
     {a:unclear.map(f=>f.name || f.id).join(", ")}]);
   const dimensions = levels => levels.map((f,i) => {
+    if (f.ceiling) return f.ceiling;
     const rise = (levels[i+1]?.z - f.z) * scale - SLAB;
     if (rise >= 2 && rise <= 5) return round(rise);
     if (!f.height) defaults.add(f.name || f.id || String(i+1));
@@ -154,6 +201,8 @@ export async function read(file, { areas, kinds } = {}) {
       id,name,base:metres(levels[0].z),floors:levels.length,ceiling:dimensions(levels)[0],ceilings:dimensions(levels)
     }));
   }
+  // a room has a ceiling of its own only when it is another than that of its storey
+  if (own) for (const r of rooms) { const b = drawing.bodies.find(k=>k.id===r.body), h = (b?.ceilings || ceilings)[r.floor]; if (Math.abs(r.ceiling-h) < .002) delete r.ceiling; }
   const north = new Set(all("GEOMETRICREPRESENTATIONCONTEXT").map(id=>args(id)[5]).filter(Boolean).map(id=>{
     const dir = safe(()=>g.xyz(id));
     if (dir && (dir[0] || dir[1])) return (Math.round(Math.atan2(dir[0],dir[1])*180/Math.PI)+360)%360;
@@ -161,8 +210,10 @@ export async function read(file, { areas, kinds } = {}) {
   if (north.size === 1 && !north.has(undefined)) drawing.north = [...north][0];
   else if (north.size) warnings.push(["The north directions are missing data or disagree. North was not imported."]);
   extras({ db, shape: id => safe(() => g.shape(id)), metres, floorOf, parent, roofIndex: own ? id => bodies.findIndex(b=>b.levels.some(f=>f.id===container.get(id))) : null }, drawing, kinds, left, skipped);
+  if (!own && drawing.bodies.some(b=>b.roof && b.roof.shape !== "flat")) { for (const w of walls) delete w.tops; uneven.length = 0; }   // the slope of the roof decides how high they go
   if (defaults.size) warnings.push(["No ceiling height was found. Used 2.5 m for {a}.",{a:[...defaults].join(", ")}]);
   if (estimated.size) warnings.push(["The floor was estimated from the elevation for {a}.",{a:[...estimated].join(", ")}]);
+  if (uneven.length) warnings.push(["Walls with a top that bends were drawn with a level top ({n}): {a}.",{n:uneven.length,a:counted(uneven)}]);
   for (const warning of warnings) left.push(warning);
   return { drawing, passages: [], notes, left, unfit: [], names: floors.map(f => f.name) };
 }

@@ -115,7 +115,7 @@ export class LightDistribution {
     const key = keyName(k), p = this.place.get(l) || { key: null, now: 0, goal: 0, wait: null };
     const assign = () => {
       l.position.copy(l.isSpotLight && k.spotPos || k.pos); l.color.copy(k.colour); l.distance = m.dist;
-      if (l.isPointLight) { l.decay = lampDecay(k); this.k._roomMask?.(l, k); }
+      if (l.isPointLight) { l.decay = lampDecay(k, this.k._data); this.k._roomMask?.(l, k); }
       if (l.isSpotLight) {
         l.angle = Math.min(1.2, Math.max(0.12, (m.angle * Math.PI) / 360)); l.penumbra = 0.6;
         l.target.position.copy(l.position).add(k.spotAimDir); l.target.updateMatrixWorld();

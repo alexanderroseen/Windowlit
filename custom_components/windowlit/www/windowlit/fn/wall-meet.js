@@ -24,7 +24,7 @@ export function wallMeets(plan, holes, { span, sideOf, skip = () => false }) {
     return left - v.t / 2;
   };
   const at = (w, way) => {
-    const own = way > 0 ? ends(w)[1] - line(w).L : -ends(w)[0]; let all = own, core = own; if (!solid(w)) return [all, core];
+    const own = way > 0 ? ends(w)[1] - line(w).L : -ends(w)[0]; let all = own, core = own; if (w.cut?.[way > 0 ? 1 : 0]) return [own, 9]; if (!solid(w)) return [all, core];   // cut askew: nothing of it lies in the other wall (round-build.js)
     for (const v of plan.wallList) {
       const far = face(w, way, v), a = looks(w), b = looks(v); if (far == null || far >= own || a.k === b.k || far < -line(w).L / 2) continue;
       const p = way > 0 ? w.b : w.a, back = [-1, 1].find((e) => { const c = e > 0 ? v.b : v.a; return Math.hypot(c[0] - p[0], c[1] - p[1]) < (w.t + v.t) / 2; });

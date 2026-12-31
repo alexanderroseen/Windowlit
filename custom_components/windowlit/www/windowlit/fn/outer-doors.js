@@ -10,6 +10,8 @@ import { listsOf } from "./home-lists.js";
 import { notHouse } from "./house-openings.js";
 import { say } from "./lang.js";
 import { said } from "./home-words.js";
+import { useByArea } from "./area-icon.js";
+import { swedish } from "./land.js";
 import { PLACES, named as saysOne, notADoor, thingIn } from "./name-words.js";
 import { groundStorey } from "./storey-name.js";
 
@@ -128,6 +130,8 @@ export function frontDoor(k, byLock = true) {
   const ground = keep((o) => !(o.outside && isBalcony(o.outside))), lock = byLock && keep((o) => ents(o).some((e) => e.startsWith("lock."))), chosen = keep((o) => ents(o).some((e) => type[e] === "outdoor"));
   const level = (o) => (o.room && o.room.storey) || 0, low = Math.min(...D.map(level)), g = groundStorey(d); if (!keep((o) => level(o) === g)) keep((o) => level(o) === low); if (D.length === 1) return tell(D[0], !!(ground || lock || chosen));
   for (const fits of INSIDE) if (keep((o) => fits(o.n.replace(/^dorr_/, "")) || (o.room && fits(`${o.room.id} ${o.room.nameLabel || ""}`, o.room.nameLabel)))) break;
+  // A name always goes first. When none of them says it, the room whose area has the icon of a hall.
+  if (D.length > 1 && !D.some((o) => INSIDE.some((fits) => fits(o.n.replace(/^dorr_/, "")) || (o.room && fits(`${o.room.id} ${o.room.nameLabel || ""}`, o.room.nameLabel)))) && !swedish(k._hass)) keep((o) => o.room && !said("rooms", o.room.nameLabel) && useByArea(k._hass, d, o.room) === "hall");
   if (D.length === 1) return tell(D[0], true);
   const way = D.map((o) => [toStreet(d, o.x, o.z), o]).sort((a, b) => a[0] - b[0]); if (way[1][0] - way[0][0] >= CLEAR) return tell(way[0][1], true);
   return tell(D.find((o) => ents(o).length) || D[0], false);

@@ -4,6 +4,7 @@ import { inRing } from "./room-at.js";
 import { bodyIn, floorOf, storeyAt } from "./storey-heights.js";
 import { doorLik } from "./opening-type.js";
 import { boxes } from "./plan-furniture.js";
+import { arcOf, nearest, openingAt } from "./wall-arc.js";
 
 const add = (a, u, k = 1) => [a[0] + k * u[0], a[1] + k * u[1]];
 const sub = (a, b) => add(a, b, -1);
@@ -128,7 +129,7 @@ export function roomToMove(plan, types = {}) {
   for (const o of plan.openings || []) {
     const w = walls.find(v => v.id === o.wall);
     if (!w || !doorLik(o.type)) continue;
-    const axis = unit(sub(w.b, w.a)), centre = add(w.a, axis, o.pos), storey = level(w);
+    const bent = arcOf(w) ? openingAt(w, o) : null, axis = bent ? bent.u : unit(sub(w.b, w.a)), centre = bent ? bent.p : add(w.a, axis, o.pos), storey = level(w);
     const u = o.handle === "start" ? axis.map(v => -v) : axis;
     const n = [-axis[1], axis[0]].map(v => v * (o.out === -1 ? -1 : 1));
     const a = add(centre, u, -o.width / 2), sweep = { a, u, n, width: o.width };
@@ -149,7 +150,7 @@ export function roomToMove(plan, types = {}) {
     const targets = here.filter(q => q.landing && inRing(room.p, ...q.landing)).map(q => q.landing);
     const border = edges(room.p).map(([a,b]) => {
       const centre = add(a, sub(b,a), .5);
-      const wall = walls.find(w => level(w) === storey && [a,b].every(v => length(sub(v, project(v, w.a, w.b))) < .01));
+      const wall = walls.find(w => level(w) === storey && [a,b].every(v => arcOf(w) ? nearest(w, v).d < .02 : length(sub(v, project(v, w.a, w.b))) < .01));
       return { centre, p: [a,b], pad: (wall?.t || 0) / 2, item: wall || { a,b } };
     });
     for (const d of entries) {

@@ -41,7 +41,7 @@ export function normOutdoor(plan) {
   if (t) u.plot = t;
   itemList(plan.mark).forEach((m, i) => {
     const p = line(m.p, 3);
-    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4), ...(isWet(m.sort) ? {} : { ...(/^(cleared|stays)$/.test(m.snow) ? { snow: m.snow } : {}), ...(HEX.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}), ...(m.h == null || m.h === "" || !Number.isFinite(Number(m.h)) ? {} : { h: number(m.h, ...SURFACE_H) }) }) });
+    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4), ...(isWet(m.sort) ? {} : { ...(ent(m.ent, "valve") ? { ent: m.ent } : {}), ...(/^(cleared|stays)$/.test(m.snow) ? { snow: m.snow } : {}), ...(HEX.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}), ...(m.h == null || m.h === "" || !Number.isFinite(Number(m.h)) ? {} : { h: number(m.h, ...SURFACE_H) }) }) });
   });
   itemList(plan.deck).forEach((m, i) => {
     const p = line(m.p, 3); if (!p) return;
@@ -55,7 +55,7 @@ export function normOutdoor(plan) {
   itemList(plan.tree).forEach((m) => {
     if (!point([m.x, m.z]) || !SPECIES_LIST[m.species]) return;
     const nameLabel = String(m.nameLabel || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60);
-    u.tree.push({ species: m.species, x: m.x, z: m.z, h: number(m.h, 0.5, 30, m.species === "shrub" ? 1.2 : 5), r: number(m.r, 0.2, 10, 0), nameLabel, ent: ent(m.ent, "sensor") || plantId(m.ent),
+    u.tree.push({ species: m.species, x: m.x, z: m.z, h: number(m.h, 0.5, 30, m.species === "shrub" ? 1.2 : 5), r: Number(m.r) > 0 ? number(m.r, 0.2, 10, 0) : 0, nameLabel, ent: ent(m.ent, "sensor") || plantId(m.ent),
       lamps: list2(m.lamps) });
   });
   u.height = normHeights(plan.height);

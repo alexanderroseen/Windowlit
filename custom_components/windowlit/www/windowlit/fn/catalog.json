@@ -281,6 +281,17 @@
     "electronics"
    ]
   },
+  "sockets": {
+   "name": "Sockets and light switches",
+   "heading": "Electronics",
+   "search": [
+    "el",
+    "elmaterial",
+    "elektronik",
+    "electronics",
+    "wiring"
+   ]
+  },
   "sensors": {
    "name": "Sensors",
    "heading": "Electronics",
@@ -3763,7 +3774,7 @@
       0,
       "h-0.06",
       "-d*0.35",
-      "b*0.9",
+      "b*0.9-0.006",
       0.04,
       0.04
      ]
@@ -3838,7 +3849,7 @@
      "b",
      "box",
      [
-      "(k*2-1)*(b/2-0.03)",
+      "(k*2-1)*(b/2-0.033)",
       0,
       "-d*0.2",
       0.06,
@@ -3852,7 +3863,7 @@
      "b",
      "box",
      [
-      "(k*2-1)*(b/2-0.03)",
+      "(k*2-1)*(b/2-0.033)",
       0,
       "d*0.25",
       0.06,
@@ -4090,10 +4101,10 @@
      [
       "-b/2+(k+0.5)*b/n",
       "h*0.65",
-      0,
+      0.0015,
       0.02,
       0.02,
-      "d"
+      "d-0.003"
      ],
      "max(2,round(b/0.15))"
     ]
@@ -5001,7 +5012,7 @@
       0,
       0,
       0,
-      "b",
+      "b-0.006",
       "h",
       "d"
      ]
@@ -6110,7 +6121,7 @@
      [
       0,
       0.05,
-      "d/2-0.005",
+      "d/2-0.002",
       "b-0.12",
       "h-0.1",
       0.01
@@ -10626,7 +10637,7 @@
   "wallDimmer": {
    "nameLabel": "Wall dimmer with four keys",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     7,
     2,
@@ -10657,7 +10668,7 @@
   "rockerSwitch": {
    "nameLabel": "Rocker switch",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     8.5,
     2,
@@ -10690,7 +10701,7 @@
   "wallSocket": {
    "nameLabel": "Wall socket",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     8.5,
     2,
@@ -10723,10 +10734,262 @@
     "photo"
    ]
   },
+  "britishSocket": {
+   "nameLabel": "British wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    8.6,
+    1,
+    8.6
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "britishSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "brittiskt uttag",
+    "engelskt uttag",
+    "three-pin socket",
+    "13 amp socket",
+    "uk socket",
+    "bs 1363"
+   ],
+   "source": [
+    "https://assets.rs-online.com/v1699714255/Datasheets/8eb264fd3943168d02a072f53954f12d.pdf",
+    "https://en.wikipedia.org/wiki/BS_1363"
+   ]
+  },
+  "americanSocket": {
+   "nameLabel": "American wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    7,
+    1,
+    11.4
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "americanSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "amerikanskt uttag",
+    "duplex outlet",
+    "us outlet",
+    "nema 5-15",
+    "duplex receptacle"
+   ],
+   "source": [
+    "https://www.homedepot.com/c/ab/types-of-wall-plates/9ba683603be9fa5395fab90229344b7",
+    "https://en.wikipedia.org/wiki/NEMA_connector"
+   ]
+  },
+  "frenchSocket": {
+   "nameLabel": "French wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    8.7,
+    1,
+    8.7
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "frenchSocket",
+   "pal": {
+    "hole": "#50525b",
+    "metal": "#b9bec3"
+   },
+   "search": [
+    "franskt uttag",
+    "french outlet",
+    "cee 7/5"
+   ],
+   "source": [
+    "https://www.legrand.fr/pro/catalogue/plaque-carree-dooxie-1-poste-finition-blanc",
+    "https://en.wikipedia.org/wiki/CEE_7"
+   ]
+  },
+  "italianSocket": {
+   "nameLabel": "Italian wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    12,
+    0.9,
+    8.2
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "italianSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "italienskt uttag",
+    "italian outlet",
+    "cei 23-50"
+   ],
+   "source": [
+    "https://www.vimar.com/it/it/catalog/product/download-pdf/code/16743.01?type=.pdf",
+    "https://en.wikipedia.org/wiki/CEI_23-50"
+   ]
+  },
+  "swissSocket": {
+   "nameLabel": "Swiss wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    8.8,
+    1,
+    8.8
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "swissSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "schweiziskt uttag",
+    "swiss outlet",
+    "sn 441011"
+   ],
+   "source": [
+    "https://www.hornbach.ch/de/p/edizio-due-abdeckrahmen-1-fach-weiss/5190732/",
+    "https://en.wikipedia.org/wiki/SN_441011"
+   ]
+  },
+  "danishSocket": {
+   "nameLabel": "Danish wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    5,
+    1,
+    5
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "danishSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "danskt uttag",
+    "danish outlet"
+   ],
+   "source": [
+    "https://www.avxperten.dk/stikkontakt/lk-fuga-stikkontakt-pindjord-1-modul-hvid.asp",
+    "https://en.wikipedia.org/wiki/DS_107-2-D1"
+   ]
+  },
+  "australianSocket": {
+   "nameLabel": "Australian wall socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    11.7,
+    1.7,
+    7.7
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "australianSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "australiskt uttag",
+    "australian outlet",
+    "power point",
+    "powerpoint",
+    "gpo"
+   ],
+   "source": [
+    "https://hager.com/au/products/product-information/wbp1s-premiere-10a-horz-single-gpo",
+    "https://en.wikipedia.org/wiki/AS/NZS_3112"
+   ]
+  },
+  "networkSocket": {
+   "nameLabel": "Network socket",
+   "group": "Other",
+   "shelf": "sockets",
+   "m": [
+    8.6,
+    1.1,
+    8.6
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5df"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 20,
+   "template": "networkSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "nätverksuttag",
+    "datauttag",
+    "ethernetuttag",
+    "rj45",
+    "rj45 socket",
+    "ethernet outlet",
+    "data outlet",
+    "lan socket",
+    "network outlet"
+   ],
+   "source": [
+    "https://www.legrand.com/ecatalogue/632795-keystone-rj-45-linkeo-faceplate.html"
+   ]
+  },
   "hangingCable": {
    "nameLabel": "Hanging cable with plug",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     4,
     2,
@@ -14726,12 +14989,12 @@
    ]
   },
   "climbingTrellis": {
-   "nameLabel": "Trellis with climbing plants",
+   "nameLabel": "Trellis for climbing plants",
    "group": "Outdoor",
    "shelf": "shrubs",
    "m": [
     499,
-    17,
+    9,
     240
    ],
    "f": [
@@ -14740,9 +15003,6 @@
    ],
    "modeKey": "floor",
    "template": "climbingTrellis",
-   "pal": {
-    "leaf": "#6b7540"
-   },
    "search": [
     "spaljé",
     "klätterväxter",
@@ -15168,7 +15428,7 @@
     "#5b5d62",
     "#9aa0a8"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "insetSink",
    "pal": {
     "bowl": "#1f2023"
@@ -15196,7 +15456,7 @@
     "#5b5d62",
     "#9aa0a8"
    ],
-   "modeKey": "floor",
+   "modeKey": "surface",
    "template": "doubleInsetSink",
    "pal": {
     "bowl": "#1f2023"
@@ -21941,7 +22201,7 @@
   "smartPlug": {
    "nameLabel": "Smart plug",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     4.4,
     7,
@@ -29347,7 +29607,7 @@
    "linking": "sensor",
    "nameLabel": "Power strip",
    "group": "Other",
-   "shelf": "devices",
+   "shelf": "sockets",
    "m": [
     36,
     6.3,
