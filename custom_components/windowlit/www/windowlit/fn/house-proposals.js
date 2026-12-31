@@ -31,7 +31,7 @@ export const room = (value) => ({ bytes: Object.keys(map(value)).length ? bytesO
 
 /** What is kept of a drawing. Its place in 3D is always written: what is furnished stands in the metres of the scene. */
 export function packed(plan) {
-  const { items, yard, regions, underlay, brought, ...own } = planForm(clone(plan)), { linkEdits, left, home, ...rest } = own.kept || {};
+  const { items, yard, regions, underlay, brought, ...own } = planForm(clone(plan)), { linkEdits, left, home, cuts, ...rest } = own.kept || {};
   return clone((({ full, ...out }) => out)(planToStorage({ ...own, use: false, underlay: [], origin: shiftOf(own).map(r4), kept: { ...rest, full: 1 } })));   // full: always with the names of now, as in drawing-names.js
 }
 /** Everything in the home with what a proposal has changed put on it. */

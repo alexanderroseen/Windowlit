@@ -125,7 +125,7 @@ const CSS = `
   .rtgrupp :is(.rtkropp,.rtmg-f,.rthus-f)>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .rtgrupp .rtlistor{padding:4px 12px 12px;display:grid;gap:8px}.rtlistor h3{margin:8px 0 0;font-weight:600;color:var(--sg-text)}
   .rtsida label{display:grid;gap:3px;font-weight:600;color:var(--sg-text-2)}
-  .rtsida .rtrad label{display:inline-flex}
+  .rtsida .rtrad label{display:inline-flex}.rtsida label.rtrad:has(>input[type=checkbox]){display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:44px;cursor:pointer}.rtsida label.rtrad input{flex:none}
   .rtdlg [hidden]{display:none!important}
   .rtsida{grid-template-columns:minmax(0,1fr)}
   .rtsida fieldset{min-inline-size:0}

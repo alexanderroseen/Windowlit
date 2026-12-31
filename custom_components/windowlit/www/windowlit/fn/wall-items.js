@@ -21,7 +21,7 @@ const round = (v) => Math.round(v * 10) / 10;
    What is connected to Home Assistant stays, because people tap it, and so does everything that reaches the floor. */
 export function highOnWalls(d, rooms) {
   const out = new Set(), objects = d.object || [], byName = new Map(objects.map((o) => [o.n, o]));
-  const tied = new Set([...Object.keys((d.hooks && d.hooks.lampObject) || {}), ...Object.keys(d.clickable || {}), ...(d.tv || []).flatMap((t) => t.obj || []), ...(d.openings || []).flatMap((o) => o.object || [])]);
+  const tied = new Set([...objects.filter((o) => o.follows).map((o) => o.n), ...Object.keys((d.hooks && d.hooks.lampObject) || {}), ...Object.keys(d.clickable || {}), ...(d.tv || []).flatMap((t) => t.obj || []), ...(d.openings || []).flatMap((o) => o.object || [])]);
   const boxes = (rooms || []).filter((r) => Array.isArray(r.box) && r.box.length >= 4);
   /* What stands on a worktop or a chest does not hang, also when its sort most often does: a drying cabinet on the kitchen bench stays, like the oven beside it. */
   let all = null; const span = (o) => { const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity]; for (const { p } of o.d || []) for (let i = 0; i < p.length; i++) { const v = p[i] / 100, k = i % 3; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } return { o, a, b }; };
@@ -32,7 +32,7 @@ export function highOnWalls(d, rooms) {
     return all.some((q) => !list.includes(q.o) && Math.abs(q.b[1] - a[1]) < 0.03 && (Math.min(b[0], q.b[0]) - Math.max(a[0], q.a[0])) > (b[0] - a[0]) * 0.6 && (Math.min(b[2], q.b[2]) - Math.max(a[2], q.a[2])) > (b[2] - a[2]) * 0.6);
   };
   const add = (list) => { if (!stands(list) && above(list, boxes, d.ceilHeight || 2.5)) for (const o of list) out.add(o.n); };
-  for (const o of objects) if (o.wall || (o.copyOf && HANGING.test(o.copyOf))) add([o]);
+  for (const o of objects) if (o.wall || o.ceiling || (o.copyOf && HANGING.test(o.copyOf))) add([o]);
   for (const [g, names] of Object.entries(d.furnishings || {})) {
     if (!HANGING.test(g) || !Array.isArray(names)) continue;
     const list = names.map((n) => byName.get(n)).filter(Boolean); if (list.length && !list.some((o) => tied.has(o.n))) add(list);
@@ -62,7 +62,7 @@ function roomBeside(a, b, rooms, ceilHeight) {
 const REACH = 1;
 /* A thing of the model hangs on a wall when it is this close to one, and a lamp that ends this close to the ceiling hangs from the ceiling. */
 const BESIDE = 0.2, CEILING = 0.3;
-/** What hangs on a wall and is connected to Home Assistant: [{ names, ent, group, room: { y, h, storey } }]. It is lowered with its wall (fn/wall-follow.js), because people tap it.
+/** What hangs on a wall and is connected to Home Assistant, and the tablet one runs the home from, connected or not (follows, from kit.js): [{ names, ent, group, room: { y, h, storey } }]. It is lowered with its wall (fn/wall-follow.js), because people tap it.
     A piece of furniture of the model is one thing with all its parts, and group is its name. typeOf(name): its kind in the catalogue. */
 export function connectedOnWalls(d, rooms, typeOf = (n) => (d.planItems || {})[n]?.type) {
   const objects = (d.object || []).filter((o) => o.d && o.d.length), byName = new Map(objects.map((o) => [o.n, o])), boxes = (rooms || []).filter((r) => Array.isArray(r.box) && r.box.length >= 4), high = d.ceilHeight || 2.5;
@@ -70,7 +70,7 @@ export function connectedOnWalls(d, rooms, typeOf = (n) => (d.planItems || {})[n
   const not = new Set([...((d.groups && d.groups.wall) || []), ...(d.openings || []).flatMap((o) => o.object || []), ...Object.values((d.entityList && d.entityList.garageDoor) || {})]);
   const walls = objects.filter((o) => /^vagg_/.test(o.n)).flatMap((o) => o.d.map((q) => extent([{ d: [q] }]))), family = new Map(Object.entries(d.furnishings || {}).flatMap(([g, l]) => (Array.isArray(l) ? l.map((n) => [n, g]) : [])));
   const beside = (a, b) => walls.some((w) => [0, 2].every((j) => a[j] < w.b[j] + BESIDE && b[j] > w.a[j] - BESIDE) && w.b[1] > a[1] && w.a[1] < b[1]);
-  for (const n of [...screens, ...Object.keys(lamps), ...Object.keys(tap)]) {
+  for (const n of [...screens, ...Object.keys(lamps), ...Object.keys(tap), ...objects.filter((o) => o.follows).map((o) => o.n)]) {
     if (!byName.has(n) || taken.has(n) || not.has(n) || /^(mark|ground|golv|vagg|tak|dorr|fonster|garageport|trad|bil|bilg)_/.test(n)) continue;
     const type = TYPES[typeOf(n)]; if (type && type.mount !== "wall") continue;
     const group = type ? undefined : family.get(n), names = (group ? d.furnishings[group] : [n]).filter((q) => byName.has(q) && !not.has(q)); for (const q of names) taken.add(q);

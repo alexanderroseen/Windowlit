@@ -7,7 +7,8 @@ const card = code['quick-card.js'];
 
 test('the quick card only looks for classes that something draws', () => {
   const all = Object.values(code).join('\n');
-  const made = new Set([...[...all.matchAll(/class(?:Name)?\s*=\s*\\?["'`]([^"'`]*)/g)].flatMap((m) => m[1].match(/[\w-]+/g) || []), ...[...all.matchAll(/classList\.(?:add|toggle)\("([\w-]+)"/g)].map((m) => m[1])]);
+  const row = fs.readFileSync(new URL('lamp-row.js', FN), 'utf8');   // the row of a lamp is drawn there for all of them
+  const made = new Set([...[...(all + row).matchAll(/class(?:Name)?\s*=\s*\\?["'`]([^"'`]*)/g)].flatMap((m) => m[1].match(/[\w-]+/g) || []), ...[...all.matchAll(/classList\.(?:add|toggle)\("([\w-]+)"/g)].map((m) => m[1])]);
   const lost = [];
   for (const [f, c] of Object.entries(code)) { if (f === 'quick-menu.js') continue;   // it draws inside the 3D card's sheet
     for (const m of c.matchAll(/(?:querySelector(?:All)?|closest)\(\s*["`]([^"`]*)["`]/g)) for (const k of m[1].replace(/\[[^\]]*\]/g, '').matchAll(/\.([A-Za-z][\w-]*)/g)) if (!made.has(k[1])) lost.push(f + ': ' + m[1]); }

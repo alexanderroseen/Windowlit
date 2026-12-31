@@ -91,13 +91,31 @@ export const openingMethods = {
   },
   /** The room an opening belongs to: the one it opens into, else the one behind it. */
   openingRoom(o, w) { return this.roomBeside(o, w, o.out) || this.roomBeside(o, w, -o.out); },
-  /** "Door to Hall", with a number when the room has more of them. Without a named room beside it: "Door 6 in wall 5". */
+  /** "Door between Hall and Kitchen", whichever way it opens, and "Door to Hall" with nothing named on the other side. A number when more of them would be called the same. */
   openingName(o) {
-    const pl = this.plan, w = pl.wallList.find((q) => q.id === o.wall), a = say(o.passage ? "Passage" : OPENING_NAME[o.type]), r = w && this.openingRoom(o, w), alike = pl.openings.filter((x) => x.type === o.type && !x.passage === !o.passage);
+    const own = (x) => String(x.nameLabel || x.name || "").trim();
+    if (own(o)) return own(o);
+    const pl = this.plan, w = pl.wallList.find((q) => q.id === o.wall), a = say(o.passage ? "Passage" : OPENING_NAME[o.type]), r = w && this.openingRoom(o, w);
+    const alike = pl.openings.filter((x) => x.type === o.type && !x.passage === !o.passage && !own(x));
+    const beside = (x, wall) => {
+      if (!wall || !doorLik(x.type)) return [];
+      const front = this.roomBeside(x, wall, 1), back = this.roomBeside(x, wall, -1);
+      return front?.nameLabel && back?.nameLabel && front !== back ? [front, back] : [];
+    };
+    const pair = beside(o, w), called = (l) => l.map((q) => q.nameLabel).sort().join("\n");
+    if (pair.length) {
+      const same = alike.filter(x => {
+        const rooms = beside(x, pl.wallList.find(q => q.id === x.wall));
+        return rooms.length && called(rooms) === called(pair);
+      });
+      const n = same.length > 1 ? " " + (same.findIndex(x => x.id === o.id) + 1) : "";
+      const [b, c] = pair.sort((x, y) => pl.room.indexOf(x) - pl.room.indexOf(y));
+      return say("{a} between {b} and {c}", { a: a + n, b: say(b.nameLabel), c: say(c.nameLabel) });
+    }
     if (!r || !r.nameLabel) return say("{a} {b} in wall {c}", { a, b: alike.findIndex((x) => x.id === o.id) + 1 || "", c: pl.wallList.indexOf(w) + 1 });
     const X = r.p.map((q) => q[0]), Z = r.p.map((q) => q[1]), walls = new Map(pl.wallList.map((q) => [q.id, q]));
     const near = (x, q) => { const at = pointAt(q, x.pos).p; return at[0] > Math.min(...X) - 1 && at[0] < Math.max(...X) + 1 && at[1] > Math.min(...Z) - 1 && at[1] < Math.max(...Z) + 1; };
-    const same = alike.filter((x) => { const q = walls.get(x.wall); return x === o || (q && near(x, q) && this.openingRoom(x, q) === r); }), n = same.length > 1 ? " " + (same.findIndex((x) => x.id === o.id) + 1) : "";
+    const same = alike.filter((x) => { const q = walls.get(x.wall); return x === o || (q && (doorLik(o.type) ? this.openingRoom(x, q)?.nameLabel === r.nameLabel : near(x, q) && this.openingRoom(x, q) === r) && !beside(x, q).length); }), n = same.length > 1 ? " " + (same.findIndex((x) => x.id === o.id) + 1) : "";
     return say(doorLik(o.type) ? "{a} to {b}" : "{a} in {b}", { a: a + n, b: say(r.nameLabel) });
   },
   openingText(o) {

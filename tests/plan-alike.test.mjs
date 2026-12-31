@@ -65,11 +65,12 @@ test('a car in the garage is whole in the plan', () => {
 test('every file of the plan takes its numbers from the shared one', () => {
   for (const f of ['quick-render', 'drawing2d']) { const s = readFileSync(new URL(W + `fn/${f}.js`, import.meta.url), 'utf8'); assert.match(s, /plan-camera\.js/); assert.doesNotMatch(s, /PLAN_FOV\s*=|WALL\s*=|PLAN_CUT\s*=/); }
 });
-test('drawn live, a home with more lit lamps than lights borrows some until the plan is closed', () => {
+test('drawn live, a home with more lit lamps than lights borrows some until the plan is closed', async () => {
   const own = Array.from({ length: 6 }, () => new THREE.PointLight()), k = card({ calm: true }); let lit = 0;
   Object.assign(k, { _q: 'high', _point: own, _apply() { lit++; }, _lightFord: { short: false, place: new Map() }, _renderer: { capabilities: { maxFragmentUniforms: 1024 } } }); drawing2d(k); arrive(k);
   k._plan2d.flat(); assert.equal(k._point.length, 6, 'enough lights: none are borrowed'); k._lightFord.short = true; k._plan2d.floor = { frame: () => true, off() {} }; k._plan2d.flat(); assert.equal(k._point.length, 6, 'the saved picture has its light');
-  k._plan2d.floor = null; k._plan2d.flat(); k._plan2d.flat(); assert.equal(k._point.length, 16); assert.equal(lit, 1, 'once'); k._view2dOf(1); assert.equal(k._point, own); assert.equal(lit, 2); assert.equal(k._scen.children.filter((o) => o.isPointLight).length, 0);
+  k._plan2d.floor = null; k._plan2d.flat(); k._plan2d.flat(); assert.equal(k._point.length, 6, 'not in the middle of a picture'); await new Promise((r) => setTimeout(r, 5)); k._plan2d.flat(); assert.equal(k._point.length, 16); assert.equal(lit, 1, 'once'); k._view2dOf(1); assert.equal(k._point, own); assert.equal(lit, 2); assert.equal(k._scen.children.filter((o) => o.isPointLight).length, 0);
+  drawing2d(k); arrive(k); k._plan2d.floor = null; k._plan2d.flat(); k._view2dOf(1); await new Promise((r) => setTimeout(r, 5)); assert.equal(k._point, own, 'closed before they came'); assert.equal(k._scen.children.filter((o) => o.isPointLight).length, 0);
   const weak = card({ calm: true }); Object.assign(weak, { _q: 'medium', _point: own, _apply() { throw new Error('no'); }, _lightFord: { short: true, place: new Map() }, _renderer: k._renderer }); drawing2d(weak); arrive(weak); weak._plan2d.flat(); assert.equal(weak._point.length, 6);
 });
 

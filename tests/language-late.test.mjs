@@ -47,3 +47,43 @@ test('what is open is one whole sentence, not a sentence with the word "open" pu
   const { readFileSync } = await import('node:fs'), root = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
   for (const f of ['idle-row.js']) assert.match(readFileSync(new URL(f, root), 'utf8'), /"Open"\)? \? t\(h, "\{a\} is open"/, f);
 });
+
+for (const state of ['late', 'missing', 'closed', 'change']) test('drawing controls: ' + state, async () => {
+  const L = await import('../custom_components/windowlit/www/windowlit/fn/lang.js?drawing=' + state);
+  const h = { language: 'sv', connection: {}, callWS: async m => /options/.test(m.type) ? {} :
+    { version: '1', url: '/w/', files: { 'lang/sv.json': 1, 'lang/de.json': 1 } } };
+  globalThis.MutationObserver = class { observe() {} takeRecords() {} };
+  const button = { nodeType: 3, nodeValue: 'Close' }, label = { title: 'Close', 'aria-label': 'Close' };
+  const input = { nodeType: 1, tagName: 'INPUT', value: 'Close', selectionStart: 2, childNodes: [], getAttribute: () => null };
+  const dlg = { nodeType: 1, tagName: 'DIALOG', childNodes: [button, input],
+    getAttribute: a => label[a], setAttribute: (a, v) => { label[a] = v; } };
+  const draft = { points: [[1,2]], selected: 3 }, root = { nodeType: 11, activeElement: input, childNodes: [dlg], draft };
+  const old = globalThis.fetch;
+  try {
+    let finish, ready;
+    const request = new Promise(resolve => { ready = resolve; });
+    globalThis.fetch = () => new Promise(resolve => { finish = resolve; ready(); });
+    let unblock;
+    L.withLanguage(() => new Promise(resolve => { unblock = resolve; }));
+    const wait = L.followLanguage(h, root); await request;
+    assert.equal(button.nodeValue, 'Close'); input.value += ' 2'; draft.points.push([3,4]);
+    if (state === 'closed') root.childNodes = [];
+    finish({ ok: state !== 'missing', json: async () => ({ Close: 'Stäng' }) });
+    await new Promise(resolve => setImmediate(resolve));
+    const expected = state === 'missing' || state === 'closed' ? 'Close' : 'Stäng';
+    assert.deepEqual([button.nodeValue, label.title, label['aria-label']], Array(3).fill(expected));
+    if (state !== 'closed') assert.equal(L.t(h, 'Close'), expected);
+    if (state === 'change') {
+      globalThis.fetch = old;
+      L.lang({ ...h, language: 'de' });
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(button.nodeValue, 'Schließen');
+      L.lang({ ...h, language: 'en' });
+      assert.equal(button.nodeValue, 'Close');
+    }
+    unblock(); await wait;
+    assert.equal(root.activeElement, input); assert.equal(input.value, 'Close 2'); assert.equal(input.selectionStart, 2);
+    assert.deepEqual(root.draft, { points: [[1,2],[3,4]], selected: 3 });
+    assert.equal(root.childNodes.length, state === 'closed' ? 0 : 1);
+  } finally { globalThis.fetch = old; }
+});

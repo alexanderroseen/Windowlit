@@ -105,8 +105,8 @@ test("500 random faults in the text of the file: it is refused, or what the home
 
 test("what is not in the file is said when it is downloaded, and that the binder is in it", async () => {
   const h = home({ ...full(), sg_hus_lista: [{ id: "cottage", nameLabel: "The cottage" }] }), { html, name } = await h.download(); assert.match(name, /^twin-.*\.json$/);
-  for (const w of [/Pictures in the media folder of Home Assistant: 1\./, /each screen/, /Drafts in Design/, /other houses/, /plant list is in the file: 2\./, /home binder is in the file[^<]*: 2\./, /people you trust/]) assert.match(html, w); assert.doesNotMatch(html, /3D models|larger than/);
-  const bare = (await home().download()).html; assert.doesNotMatch(bare, /Pictures|binder|other houses|plant list/); assert.match(bare, /Not in the file:/);
+  for (const w of [/Pictures in the media folder of Home Assistant: 2\./, /inside of the walls is in the file: 2\./, /each screen/, /Drafts in Design/, /other houses/, /plant list is in the file: 2\./, /home binder is in the file[^<]*: 2\./, /people you trust/]) assert.match(html, w); assert.doesNotMatch(html, /3D models|larger than/);
+  const bare = (await home().download()).html; assert.doesNotMatch(bare, /Pictures|binder|other houses|plant list|walls/); assert.match(bare, /Not in the file:/);
 });
 test("the plant list of the home's own file comes along, and is not lost when another list is loaded", async () => {
   const own = { plants: [{ id: "V001", type: "Plum", nameLabel: "From the file" }] }, was = globalThis.fetch; globalThis.fetch = async () => ({ ok: true, json: async () => copy(own) });

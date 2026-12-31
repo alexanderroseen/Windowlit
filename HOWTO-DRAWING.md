@@ -137,7 +137,7 @@ Before you make large changes, choose **Save as file** under **File**. **Open fi
 
 **Drawings with a name …** keeps the drawing as it is now, up to 12 of them, for example before you rebuild. **Compare with now** shows what has been changed, and **Go back to this drawing** brings it back. Furniture, lamps and devices stay where they are. The button is under **File**.
 
-**Save as IFC** makes a file for other drawing programs, with walls, rooms, doors, windows and furniture as boxes. The button is beside **Save as file**. The names of your devices, the name of the home and its address are never in it.
+**Save as IFC** makes a file for other drawing programs, with walls, rooms, doors, windows and furniture as boxes. The floors have the names they have in your country. The button is beside **Save as file**. The names of your devices, the name of the home and its address are never in it.
 
 A dotted line shows when the point you draw is in line with a corner that is there already. Zoom in to come closer to that corner without stopping there.
 
@@ -178,7 +178,7 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 
 Save the drawing and close the drawing tool. Open **Design → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
-A new bed, and a new door between two rooms, starts with a usual size for the country in your Home Assistant. In the US and Canada the cooker, fridge, washing machine, dryer, dishwasher and outer door do too. Change the size as usual. What is in your home already is never changed.
+A new bed, and a new door between two rooms, starts with a usual size for the country in your Home Assistant. In the US and Canada the cooker, fridge, washing machine, dryer, dishwasher and outer door do too. Change the size as usual. What is in your home already is never changed. A drawing you read or paste gets the same sizes where it has none for a door or the ceiling, and says that they are guesses.
 
 ### When you change a house that is furnished
 
@@ -256,9 +256,28 @@ What is the paint in the hall called, and when does the filter need changing? Op
 
 What you write belongs to the room or the thing in the drawing, so it stays when the name is changed. If the thing is taken away, it is listed under **No longer in the drawing** until you empty its fields.
 
+**Inside the walls** keeps what you cannot see: the layers of a wall, wires and pipes with their height above the floor and their distance from the corner, and photos from before the wall was closed. Nothing has to be filled in. It follows the wall when you move, split or bend it.
+
 ![The home binder: what is coming up, and the paint, the filter and the warranty of the rooms and the things](images/home-binder.webp)
 
-The binder is kept in your Home Assistant, one for each house. Everyone who can log in there can read it, also a guest with an account, and only an administrator can change it. So do not write passwords or codes in it. It comes along in the twin file and in your backups. An example home and a home without the Windowlit integration have no binder.
+**Undo** on the first page takes back the latest thing you saved or removed there. Older changes are under **Undo changes**, as for the rest of the home.
+
+### Inside the walls
+
+In a home you drew yourself you can also choose a wall. Nothing has to be filled in. Write what you know:
+
+- **What the wall is made of**, layer by layer from one side to the other: panel, air gap, studs, insulation, board, plaster. The layers together are shown beside the thickness in the drawing. The drawing is never changed by them.
+- **What is hidden in it:** a wire, a pipe, a junction box or a backing board. Tap the picture of the wall where it is, or write the measures from the corner and the floor. Say whether you measured it, saw it in a photo or guess.
+- **Photos from before the wall was closed.** Put the photo in the media folder of Home Assistant and choose it. Windowlit only points at it. A picture in the folder `www` is open to everyone and cannot be chosen.
+- The distance between the studs, the paint of each side, a date and a line of your own.
+
+**A line in the picture does not mean that the rest of the wall is free to drill in.** Look for wires and pipes with a detector, and switch off the power, before you drill.
+
+What you write follows its wall when you move it, bend it or split it, and the measures stay from the same corner. What does not fit any longer is pointed out, not removed. If a wall is removed, what was written about it is kept in the binder until you move it to another wall or remove it.
+
+**Drawing with measures → Show → Inside the walls** gives one page for each wall that has something, with the date and the code of the drawing. Guest mode, child mode, babysitter mode and a panel on the wall show nothing of this, and a home that comes from a finished 3D model has no walls to choose.
+
+The binder is kept in your Home Assistant, one for each house. Everyone who can log in there can read it, also a guest with an account, and only an administrator can change it. So do not write passwords or codes in it. It comes along in the twin file and in your backups, but the photos of the walls do not come along in the twin file. An example home and a home without the Windowlit integration have no binder.
 
 ## Let an AI assistant draw it
 

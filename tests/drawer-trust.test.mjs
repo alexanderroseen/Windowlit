@@ -25,7 +25,17 @@ test('a door is called by the room it opens into, a window by the room it is in,
   assert.equal(name(w), 'Window in Kitchen: east');
   a.out = 1; const one = rt.openingRoom(a, P.wallList[4]).nameLabel; a.out = -1; const two = rt.openingRoom(a, P.wallList[4]).nameLabel; assert.deepEqual([one, two].sort(), ['Hall', 'Kitchen: east']);
   const hall = tool(); for (const o of hall.plan.openings.slice(0, 2)) { o.out = 1; if (hall.openingRoom(o, hall.plan.wallList.find((q) => q.id === o.wall)).nameLabel !== 'Hall') o.out = -1; }
-  assert.equal(hall.openingName(hall.plan.openings[1]), 'Door 2 to Hall'); assert.equal(hall.openingName(hall.plan.openings[0]), 'Door 1 to Hall'); assert.match(hall.openingText(hall.plan.openings[0]), /^Door 1 to Hall: 0\.9\d* × 2\.1\d* m$/);
+  const [inside, outside] = hall.plan.openings;
+  assert.equal(hall.openingName(outside), 'Door to Hall');
+  assert.equal(hall.openingName(inside), 'Door between Hall and Kitchen: east');
+  assert.match(hall.openingText(inside), /^Door between Hall and Kitchen: east: 0\.9\d* × 2\.1\d* m$/);
+  const other = { ...inside, id: 'another', out: -inside.out };
+  hall.plan.openings.push(other);
+  assert.equal(hall.openingName(inside), 'Door 1 between Hall and Kitchen: east');
+  assert.equal(hall.openingName(other), 'Door 2 between Hall and Kitchen: east');
+  other.nameLabel = 'Sliding screen';
+  assert.equal(hall.openingName(other), 'Sliding screen');
+  assert.equal(hall.openingName(inside), 'Door between Hall and Kitchen: east');
   hall.plan.room = []; assert.equal(hall.openingName(hall.plan.openings[1]), 'Door 2 in wall 3');
 });
 test('the measures from the corners are marked in the drawing at both ends, on the side of the room, and a wall without a room says why there are none', () => {

@@ -9,7 +9,7 @@ import { allGroups, seenRooms } from "./quick-areas.js";
 import { PlanFloor } from "./plan-floor.js";
 import { PlanSigns, cutOf, takenOn } from "./plan-signs.js";
 import { fitRooms } from "./quick-fit.js";
-import { BUDGET, morePoints } from "./light-budget.js";
+import { BUDGET, morePoints, surfacesReady } from "./light-budget.js";
 
 const AIR = 0.13;       // of the picture around the house, where it cannot be laid beside the buttons
 // Refresh the secondary light layer even if no lamp changed when the plan opened.
@@ -66,7 +66,12 @@ export class Plan2d {
   /** Drawn live, every lit lamp has to shine as in the saved picture: a home with more lit lamps than the card has lights borrows some until the plan is closed. Not on a weak screen, and not until they are needed. */
   lights() {
     const { k } = this; if (this.fewer || !BUDGET[k._q] || !k._lightFord?.short) return;
-    this.fewer = morePoints(k); k._apply();
+    this.fewer = () => {};
+    setTimeout(async () => {   // the surfaces are made for so many lights first, beside a view that can be moved: drawn at once, the page stood still for as long as that takes
+      const gone = () => k._plan2d !== this || !k._scen || k._cam !== this.cam; if (gone()) return;
+      const less = morePoints(k), ready = surfacesReady(k, { hold: false }); less(); await ready; if (gone()) return;
+      this.fewer = morePoints(k); k._apply();
+    }, 0);
   }
   off() {
     const { k, cam, was } = this, c = k._controls; if (this.fewer) { this.fewer(); this.fewer = null; k._apply(); } this.floor?.off(); this.floor = null; this.signs?.off(); this.signs = null; if (k._snitt) snittAv(k); if (k._plan2d === this) k._plan2d = null;

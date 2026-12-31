@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.self ??= globalThis; globalThis.location ??= { search: '' };
 const F = '../custom_components/windowlit/www/windowlit/fn/';
+await (await import(F + 'string-lights.js')).prepareEdges();   // Direct calls bypass the editor button.
 const P = await import(F + 'planbuild.js'), E = await import(F + 'string-edges.js'), S = await import(F + 'string-shape.js'), { planForm } = await import(F + 'planbuild-format.js');
 const { Methods } = await import(F + 'string-lights.js'), THREE = await import(F + '../three.module.min.js');
 

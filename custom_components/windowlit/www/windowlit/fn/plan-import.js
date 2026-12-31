@@ -7,6 +7,7 @@ import { check, told } from "./plan-check.js";
 import { CSS, picture } from "./plan-paste.js";
 import { say, why } from "./lang.js";
 import { storeyNames } from "./storey-name.js";
+import { left as guessedIn } from "./opening-source.js";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const OWN = `
@@ -45,7 +46,7 @@ export function reviewHtml(r, { file = "", replaces = false, own = 0 } = {}) {
     ${rows(say("Did not come along ({n})", { n: r.left.length }), told(r.left, say), true)}
     ${rows(say("Furniture that is not in the catalogue ({n})", { n: unfit }), r.unfit.map(([s, k]) => (k > 1 ? `${s} ×${k}` : s)))}
     ${rows(say("Look at this afterwards ({n})", { n: r.wrong.length }), told(r.wrong, say))}
-    ${rows(say("Put right by Windowlit ({n})", { n: r.notes.length + r.fixed.length }), told([...r.notes, ...r.fixed], say))}
+    ${rows(say("Put right by Windowlit ({n})", { n: r.notes.length + r.fixed.length }), told([...r.notes, ...r.fixed], say), r.guessed)}
     <p>${esc(say(r.roof ? "The colours do not come along. Choose them in the drawing tool afterwards, and look at the roof." : "Colours and the roof do not come along. Choose them in the drawing tool afterwards."))}</p>
     ${replaces ? `<p>${esc(say("Your walls, rooms, doors and windows are replaced. You can undo until you close."))}</p>` : ""}
     <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
@@ -57,10 +58,10 @@ const format = file => /\.ifc(?:zip|xml)?$/i.test(file.name) ? "ifc" : /\.(glb|u
 export const ROUND = true;
 export async function readHome(file, home = {}, kinds = null, kind = format(file)) {
   const { read } = kind === "ifc" ? await import("./plan-import-ifc.js") : kind === "scan" ? await import("./plan-import-scan.js") : await import("./plan-import-sh3d.js");
-  const h = await read(file, { areas: home.areas, kinds, ...(ROUND ? { round: true } : {}) }), r = check(h.drawing, { ...home, kinds });
+  const h = await read(file, { areas: home.areas, kinds, home, ...(ROUND ? { round: true } : {}) }), r = check(h.drawing, { ...home, kinds });
   if (r.error) throw new Error(say(...r.error)); if (!r.count.walls && !r.count.rooms) throw new Error("the home has no walls and no rooms");
   for (const o of r.plan.openings) if (h.passages.includes(o.id)) o.passage = "wall";   // a door frame without a door
-  return { ...r, notes: h.notes, left: h.left, unfit: h.unfit, names: h.names, roof: (h.drawing.bodies || []).some((b) => b.roof) };
+  return { ...r, guessed: !!guessedIn(r.plan), notes: h.notes, left: h.left, unfit: h.unfit, names: h.names, roof: (h.drawing.bodies || []).some((b) => b.roof) };
 }
 
 /** Sweet Home 3D: read, shown, and given back when the person says yes, else null. o: { root, home, replaces, own }. */

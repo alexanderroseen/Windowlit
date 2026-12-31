@@ -15,6 +15,8 @@ import { straightPlan } from "./round-wall.js";
 import { TOPS, leanIn } from "./wall-top.js";
 import { HOLES, holeFault } from "./floor-holes.js";
 import { tallLimit } from "./tall-windows.js";
+import { ceilingHere, fillsHere, openingHere } from "./land-sizes.js";
+import { betweenRooms } from "./opening-styles.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -336,6 +338,8 @@ export function check(raw, home = {}) {
     if (broken) { angle("pitch", [5, 50]); angle("lower_pitch", LOWER); angle("hip_pitch", HIP); size(r, "break", ...BREAK, where); }
     else for (const f of ["lower_pitch", "hip_pitch", "break"]) if (r[f] != null) { delete r[f]; bad("{a}: {b} is only for a roof with the shape {c}.", { a: where, b: f, c: f === "hip_pitch" ? "half_hip" : f === "break" ? "gambrel, mansard, half_hip" : "gambrel, mansard" }); }
   }
+  const fills = fillsHere(home), metre = (v) => v.toLocaleString(home.locale?.language || home.language || "en", { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false });   // what is not in the file gets the usual size of the country, and is said to be a guess (land-sizes.js)
+  if (fills) for (const b of d.bodies) if (obj(b) && b.ceiling == null && !(list(b.ceilings).length >= (Number(b.floors) || 1) && b.ceilings.every((v) => v != null))) { b.ceiling = ceilingHere(home); b.ceiling_from = "guess"; fix("The ceiling height was missing. {a} m was used, which is a guess: measure it.", { a: metre(b.ceiling) }); }
   const ceil = (x) => { const b = d.bodies.find((q) => obj(q) && x.body && q.id === x.body) || body; return ceilingOf({ ceilings: b.ceilings, ceilHeight: b.ceiling || 2.4 }, round(x.floor || 0)); };
   for (const w of d.walls) size(w, "t", 0.05, 1, label("walls", w));
   for (const w of d.walls) if (w.arc != null && w.arc !== "" && !(abs(Number(w.arc)) <= 180)) { bad("{a}: {b} is {c}. It has to be between {d} and {e} degrees.", { a: label("walls", w), b: "arc", c: Number.isFinite(Number(w.arc)) ? m2(Number(w.arc)) : "?", d: -180, e: 180 }); delete w.arc; }   // how much a round wall turns (round-wall.js)
@@ -405,7 +409,7 @@ export function check(raw, home = {}) {
   });
 
   for (const x of [...list(d.trees), ...list(d.heights)]) if (obj(x) && !("z" in x) && "y" in x) { x.z = x.y; delete x.y; }
-  const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
+  const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, first = planForm({ v: 2, ...d }), plan = fills && doorSizes(d.openings, first, home, (n, sizes) => fix("Doors without a size: {n}. They were given {a} m, which is a guess: measure them.", { n, a: sizes.map((q) => q.map(metre).join(" × ")).join(", ") })) ? planForm({ v: 2, ...d }) : first, count = counted(plan);
   for (const [o, a, top, sill] of highOnes) { const q = plan.openings.find((x) => x.id === o.id); if (!q || q.sill + q.height < sill + o.height - 0.01) { const w = q && plan.wallList.find((x) => x.id === q.wall), at = w && tallLimit(plan, q, w); if (at && (at.why === "roof" || at.why === "top")) bad("{a}: the wall is only {b} m high there. It was made to fit.", { a, b: m2(at.top) }); else bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) }); } }
   const lean = leanIn(plan); for (const w of plan.wallList) if (w.tops && TOP[lean.why(w)]) bad(TOP[lean.why(w)], { a: about("walls", who(w.id)) });
   for (const r of plan.room) (r.holes || []).forEach((h, i) => { const f = HOLE[holeFault(r, i)]; if (f) bad(f, { a: about("rooms", String(r.nameLabel || r.id)), n: i + 1 }); });
@@ -415,6 +419,16 @@ export function check(raw, home = {}) {
   const furniture = things && checkFurniture(things, plan, { fix, bad, length, scale, shift, lowest, ground: GROUND, who, kinds: home.kinds });
   checkStairs(plan, furniture, bad, who);
   return { plan, lights: lamps, count, fixed, wrong, ...(things ? { furniture } : {}) };
+}
+/** Gives the doors that lack a width or a height the usual one of the country, between two rooms or out, and marks them as guesses (opening-source.js). plan: the drawing as it is without. told(n, sizes). True when there were any. */
+function doorSizes(openings, plan, home, told) {
+  const sizes = new Map(); let n = 0;
+  for (const o of openings) {
+    const p = (o.type || "door") === "door" && (o.width == null || o.height == null) && !o.size_from && plan.openings.find((q) => q.id === o.id), w = p && plan.wallList.find((q) => q.id === p.wall); if (!w) continue;
+    const s = openingHere(home, "door", OPENING_STD.door, betweenRooms(plan, w, p.pos)), written = ["width", "height", "pos"].filter((k) => o[k] != null).map((what) => ({ what, m: o[what] }));
+    o.width ??= s.width; o.height ??= s.height; o.size_from = "guess"; if (written.length) o.written = written; sizes.set(`${o.width}x${o.height}`, [o.width, o.height]); n++;
+  }
+  if (n) told(n, [...sizes.values()]); return n > 0;
 }
 const counted = (p) => ({ walls: p.wallList.length, rooms: p.room.length, openings: p.openings.length });
 

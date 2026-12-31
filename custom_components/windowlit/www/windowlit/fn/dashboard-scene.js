@@ -76,6 +76,7 @@ export class SceneDim {
 
 export function sceneHtml(h, S, lost = 0) {
   const x = S.x; if (!x) return ""; const v = S.level(), slide = x.dim.length > 0;
-  return `<div style="--v:${v}%"><div class="ln on">${icon("lightBulb")}<span class="n"><b>${esc(x.name)}</b><small>${esc(t(h, "The scene is on"))} · ${esc(countWord(h, x.on))}</small></span>${slide ? `<span class="v">${v} %</span>` : ""}</div>${slide
-    ? `<div class="dim"><i></i><input type="range" min="1" max="100" step="1" value="${v}" data-scenedim aria-label="${esc(t(h, "Brightness of the whole scene, {n}", { n: x.name }))}" aria-valuetext="${v} %"${lost ? " disabled" : ""}></div>` : ""}</div>`;
+  // No lamp, no switch and no level beside the name: this is all of a scene, and must not be taken for one lamp in the list.
+  return `<div style="--v:${v}%"><div class="sc-h">${icon("sun")}<div><h2>${esc(t(h, "Scene: {a}", { a: x.name }))}</h2><p>${esc(t(h, "The scene is on"))} · ${esc(countWord(h, x.on))}</p></div></div>${slide
+    ? `<div class="sc-d"><p><span>${esc(t(h, "All the lamps in the scene"))}</span><span class="v">${v} %</span></p><div class="dim"><i></i><input type="range" min="1" max="100" step="1" value="${v}" data-scenedim aria-label="${esc(t(h, "Brightness of the whole scene, {n}", { n: x.name }))}" aria-valuetext="${v} %"${lost ? " disabled" : ""}></div></div>` : ""}</div>`;
 }

@@ -4,8 +4,14 @@ import { hold as place, shiftOf } from "./house-place.js";
 import { note, still, thingsOf } from "./left-behind.js";
 import { choose, editsOf, left, setEdits, shown, write } from "./link-edits.js";
 import { say } from "./lang.js";
+import { cutsOf } from "./wall-record.js";
 
-const read = new WeakMap(), locks = new WeakMap();
+const read = new WeakMap(), locks = new WeakMap(), seen = new WeakMap();
+/** Which walls were cut off from which, for what the home binder says about them. Kept in the drawing until it is saved, so that Undo has it too. */
+function cuts(rt, b, P) {
+  const last = seen.get(rt); seen.set(rt, { wallList: P.wallList }); const from = last || b; if (!from?.wallList) return; const all = cutsOf(from, P, P.kept?.cuts), old = new Set(b.wallList.map((w) => w.id)), c = Object.fromEntries(Object.entries(all).filter(([, [of]]) => old.has(of) || all[of])), { cuts: _, ...kept } = P.kept || {};
+  if (Object.keys(c).length) P.kept = { ...kept, cuts: c }; else if (P.kept?.cuts) P.kept = Object.keys(kept).length ? kept : null;
+}
 /** The drawing that the things in the home stand in: the saved one. Null for an example home, where nothing is somebody's. */
 function base(rt) {
   if (!rt.saved || rt.example?.()) return null; let b = read.get(rt); if (b?.text !== rt.saved) read.set(rt, b = { text: rt.saved, plan: JSON.parse(rt.saved) }); return b.plan;
@@ -18,7 +24,7 @@ export function thingsIn(rt, plan = rt.plan) { const S = (rt.k._hassLive || rt.k
 export function hold(rt) {
   const b = base(rt), P = rt.plan, lock = (p) => p?.origin && p.kept?.home && !p.kept.home.map; if (!locks.has(rt)) locks.set(rt, new Set()); const own = locks.get(rt); if (lock(b)) own.add(String(b.origin));
   if (P.origin && !P.kept?.home && own.has(String(P.origin))) delete P.origin;   // the drawing was emptied or changed for another: the place was that of the house that was, and is not from the map
-  place(b, P); if (lock(P)) own.add(String(P.origin)); if (b) note(b, P, thingsIn(rt, b));
+  place(b, P); if (lock(P)) own.add(String(P.origin)); if (b) note(b, P, thingsIn(rt, b)); if (b) cuts(rt, b, P);
 }
 
 /** Before the drawing of the tool is put in v, the saved one: what is needed of v. */
@@ -28,7 +34,7 @@ export function saving(rt, before, v) {
   const E = left(editsOf(rt.plan), doneOf(rt)), own = Object.fromEntries(Object.entries(E).filter(([id]) => !rt.k._fmStorage?.[id] && v.items?.[id])); setEdits(v, {});
   if (Object.keys(own).length) { v.items = { ...v.items }; rt._linksLost = write(v.items, own).lost; } else rt._linksLost = [];
   if (!rt.plan.origin) delete v.origin;   // the one of the drawing that was saved here before
-  place(before, v); note(before, v, thingsIn(rt, before)); return v;
+  place(before, v); note(before, v, thingsIn(rt, before)); rt._cuts = v.kept?.cuts; if (v.kept?.cuts) { const { cuts: _, ...kept } = v.kept; v.kept = Object.keys(kept).length ? kept : null; } return v;
 }
 /** After it: the links to things that are kept beside the drawing. Gives what to say, or "". Before rt.saved is written anew. */
 export async function saved(rt, fresh, before) {
@@ -42,6 +48,7 @@ export async function saved(rt, fresh, before) {
   if (fresh.origin) P.origin = fresh.origin; else delete P.origin; P.kept = fresh.kept || null; if (P.items) P.items = fresh.items; setEdits(P, want);
   const was = new Set(Object.keys(before.kept?.left || {})), n = still(fresh, thingsIn(rt, fresh)).filter((x) => !was.has(x.thing.id)).length;
   if (n) said.push(say(n === 1 ? "One thing stood by a wall that was moved, and is where it was. It is in the list Check the drawing." : "{n} things stood by a wall that was moved, and are where they were. They are in the list Check the drawing.", { n }));
+  try { const t = await (await import("./wall-record-view.js")).followSaved(k, fresh, rt._cuts, before); if (t) said.push(t); } catch (e) { k._error("what the home binder says about the walls", e); }   // the binder follows the walls by itself when it is opened
   return said.join(" ");
 }
 /** The frame that the places in the Zigbee map are shares of, in the metres of the scene. The house stands still there. frame: frameIPlan() in planbuild-ground.js. */
@@ -50,7 +57,7 @@ export const frame = (frameOf, plan) => { const by = shiftOf(plan); return frame
 export function linked(rt, before, next) { let e = editsOf(rt.plan); for (const [id, q] of Object.entries(next)) if (before[id] !== q) e = choose(e, id, before[id], q); setEdits(rt.plan, e); }
 /** For a file: the furniture with its links, and what is kept without what only waits for Save. house: the things that belong to the drawing itself. */
 export function forFile(rt, kept) {
-  const x = { kept }, E = left(editsOf(rt.plan), doneOf(rt)), own = broughtOf(rt), { items, yard } = own ? { ...own, items: inPlace(own, rt.plan) } : rt.plan; setEdits(x, {});
+  const x = { kept }, E = left(editsOf(rt.plan), doneOf(rt)), own = broughtOf(rt), { items, yard } = own ? { ...own, items: inPlace(own, rt.plan) } : rt.plan; setEdits(x, {}); if (x.kept?.cuts) { const { cuts: _, ...more } = x.kept; x.kept = Object.keys(more).length ? more : null; }
   return { kept: x.kept, items: shown(rt.k?._fmStorage, E), house: { ...(some(items) && { items: shown(items, E) }), ...(yard?.length && { yard }) } };
 }
 

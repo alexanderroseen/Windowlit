@@ -237,6 +237,7 @@ const reviewed = {
   "fn/two-places.js": {"presence": 4},
   "fn/walk-map.js": {"control": 1},
   "fn/walk.js": {"control": 6, "navigation": 5},
+  "fn/wall-record-view.js": {"camera": 1},
   "fn/wall-view.js": {"navigation": 1},
   "fn/weather-layer.js": {"history": 1},
   "fn/weather.js": {"navigation": 1},

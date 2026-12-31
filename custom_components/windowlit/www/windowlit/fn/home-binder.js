@@ -83,6 +83,8 @@ export function binderRows(value) {
   return rows.map((row, i) => { try { const { kind, id } = parseRow(row), key = kind + ":" + id; if (seen.has(key)) invalid(); seen.add(key); return { id: key, row }; } catch { return { id: "#" + i, row: null }; } });
 }
 
+/** What takes an entry back to how it was: before and after are the entry on both sides of a change, null for none. */
+export const backTo = (before, after) => Object.fromEntries(fields.filter((f) => before?.[f] !== after?.[f]).map((f) => [f, before?.[f] ?? null]));
 /** A null field clears just that field. Removing the last field removes the entry. */
 function change(value, kind, id, patch, name) {
   const identity = target(kind, id);
@@ -113,12 +115,13 @@ export async function readBinder(home, key = BINDER_KEY) {
       target(kind, id);
       return value.records.find(r => r.kind === kind && r.id === id) ?? null;
     },
-    async save(kind, id, patch, name) {
+    /** saved(before, after): the whole binder on both sides of what was written, for a restore point. */
+    async save(kind, id, patch, name, saved) {
       if (!user.is_admin || home.user !== user || home.connection !== connection || home.demo || home.mqtt) throw new Error("A home administrator is required");
       const next = change(value, kind, id, patch, name);
       if (JSON.stringify(value) === JSON.stringify(next)) return false;
       await home.callWS({ type: type("write"), key, version: response.version, value: next });
-      return true;
+      saved?.(value, next); return true;
     },
   });
 }

@@ -11,6 +11,13 @@ export const drawings = () => ({
     f.box("inside", t, b - t, d - t - .004, d - t, .11, top); for (const k of N(3, (k) => top - .1 - k * (top - .3) * .32)) { for (const u of [t, b - t - .015]) f.box("b", u, u + .015, .06, d - .05, k - .012, k); N(6, (i) => { const w = .08 + i * (d - .16) / 5; f.pipe("b", [[t, w, k - .006], [b - t, w, k - .006]], .005, 5); }); }
     f.box("a", 0, b, 0, .022, top + .003, h); f.knob("b", b - .1, (top + h) / 2); f.box("dark", .06, .2, -.001, .001, (top + h) / 2 - .02, (top + h) / 2 + .02); f.part("left", () => { f.box("a", 0, b, 0, .02, .052, top - .003); f.box("b", b - .05, b - .03, -.02, 0, h * .48, h * .62); });
   }),
+  /* Washing machine that is filled from the top: a glass lid on a deck that slopes, and a panel at the back with a knob and a display. */
+  topLoadWasher: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 69, 67, 108), B = R.B, Y = (w) => 94.6 + (w - 4) * 0.0756, side = (c, u1, u2, l) => R.loft(c, [u1, u2].map((u) => l.map(([w, y]) => [u, w, y]))), on = (t, o) => [49 + 8 * t - 0.755 * o, 98 + 9.2 * t + 0.656 * o];   // on: t of the way up the panel, o in front of it
+    for (const u of [2, 62]) for (const w of [3, 60]) B("b", u, u + 5, w, w + 5, 0, 1.5); B("a", 0, 69, 1, 67, 1.5, 91); B("b", 0.6, 68.4, 1.6, 66.4, 91, 91.6); side("a", 0, 69, [[1.2, 91.6], [67, 91.6], [67, 98], [49, 98], [4, 94.6], [1.2, 93.2]]);
+    side("b", 4.4, 64.6, [[4.6, Y(4.6)], [48, Y(48)], [48, Y(48) + 0.5], [4.6, Y(4.6) + 0.5]]); f.part("back", () => { side("a", 5, 64, [[5, Y(5) + 0.5], [47.6, Y(47.6) + 0.5], [47.6, Y(47.6) + 1.8], [5, Y(5) + 1.6]]); side("b", 7.6, 61.4, [[9, Y(9) + 1.4], [45, Y(45) + 1.4], [45, Y(45) + 2.1], [9, Y(9) + 1.95]]); });
+    R.loft("a", [[3, 66, 49, 67, 98], [5, 64, 57, 67, 107.2], [6.4, 62.6, 58.4, 66.4, 108]].map(([u1, u2, w1, w2, y]) => [[u1, w1, y], [u2, w1, y], [u2, w2, y], [u1, w2, y]])); R.pipe("metal", [on(0.5, 0), on(0.5, 2.6)].map(([w, y]) => [34.5, w, y]), 0.027, 18); side("b", 44, 56.5, [on(0.2, -0.2), on(0.84, -0.2), on(0.84, 0.35), on(0.2, 0.35)]);
+  }),
   washerDryerStack: model((f, b, d, h) => {
     const y = (v) => v * h / 1.75, m = b / 2, disc = (c, u, v, r, w1, w2, n = 24) => f.pipe(c, [[u, w1, y(v)], [u, w2, y(v)]], r * min(b / 0.61, h / 1.75), n), box = (c, u1, u2, w1, w2, v1, v2) => f.box(c, u1, u2, w1, w2, y(v1), y(v2));
     box("a", 0, b, 0.01, d, 0, 0.85); box("metal", 0, b, 0.005, d, 0.85, 0.88); box("a", 0.005, b - 0.005, 0.01, d, 0.88, 1.75);
@@ -75,6 +82,7 @@ export const drawings = () => ({
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
+  topLoadWasher: {"group":"Laundry","m":[69,67,108],"f":["#f4f4f2","#3a3d42"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"topLoadWasher","pal":{"metal":"#c4c8cc"}},
   dryingCabinet: {"group":"Laundry","m":[59.5,61,190],"f":["#f4f4f2","#8a9099"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"dryingCabinet","pal":{"inside":"#dcdedd","dark":"#4a4e54"}},
   standingLaundrySink: {"group":"Laundry","m":[73,55.5,150],"f":["#b9bdc2","#fdfbf6"],"modeKey":"floor","template":"standingLaundrySink","pal":{"tile":"#ecebe6","grout":"#a3a39d"}},
   wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},

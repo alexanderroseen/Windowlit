@@ -55,7 +55,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
 
   | Part | Group | What is in it |
   |---|---|---|
-  | `furniture` | Furniture | tables, chairs and the dressing table |
+  | `furniture` | Furniture | tables, chairs, the kotatsu and the dressing table |
   | `beds` | Furniture | beds, bunk beds, headboard and bedside tables |
   | `seating` | Furniture | sofas, armchairs, footstools, pouffes, bean bag and the shaggy rug |
   | `storage` | Furniture | wardrobes, cabinets, shelves and what stands in a hall |
@@ -66,8 +66,8 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, motion sensors, server, robot vacuum, irrigation controller and backup power |
   | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box, smart display and remote control |
   | `hobby` | Other | pets, terrarium, hamster cage, printers, sewing and the workshop |
-  | `worktop` | Kitchen | kettle, toaster, air fryer, stand mixer, espresso machine, rice cooker, blender, ice maker, water cooler, teapot, bread bin, knife block, dish rack and recycling bins |
-  | `rooms` | Furniture | rocking chair, floor mirror, umbrella stand, suitcase, safe, longcase clock, bar cabinet, bar cart, writing bureau, folding screen, pedestal, magazine rack and key cabinet |
+  | `worktop` | Kitchen | kettle, toaster, air fryer, stand mixer, espresso machine, rice cooker, blender, ice maker, water cooler, teapot, bread bin, knife block, dish rack and recycling bins, and three larger things: the double wall oven, the tall housing for oven and microwave and the base cabinet with handles at the top |
+  | `rooms` | Furniture | rocking chair, floor mirror, umbrella stand, suitcase, safe, longcase clock, bar cabinet, bar cart, writing bureau, folding screen, pedestal, magazine rack and key cabinet, and the wall bed, folded up and folded down |
   | `play` | Other | billiard and table tennis tables, guitar, rocking horse, doll's house, tepee, playpen, baby gym and keyboard |
   | `games` | Other | dartboard, football table, pinball and arcade machine, jukebox, chess, grand piano, drums, music stand and microphone |
   | `aids` | Other | wheelchair, rollator, ramp, stair lift, hospital bed, patient lift, home elevator, shower stool and grab rail |
@@ -223,6 +223,7 @@ sideTable: model((f, b, d, h) => {
 | Tool | Draws |
 |---|---|
 | `f.box(colour, u1, u2, w1, w2, y1, y2)` | a box |
+| `f.board(colour, a, b, w1, w2, y1, y2)` | a box whose ends may be cut askew: `a(w)` and `b(w)` give the left and the right end at the distance `w` inwards |
 | `f.soft(…same…, radius)` | a box with bevelled edges, for cushions |
 | `f.plump(…same…, radius)` | a box with round edges, for what is upholstered or moulded |
 | `f.rings(colour, [[u, w, radiusU, radiusW, y], …], corners)` | something round or oval that stands up |

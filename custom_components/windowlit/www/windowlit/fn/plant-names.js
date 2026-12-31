@@ -25,7 +25,7 @@ export function nameTags(k) {
   ringsNear(mat, () => (k._plantMove ? 1e4 : NEAR));
   for (const [id, part] of k._plantMesh || []) {
     const v = k._plantData[id], nameLabel = plantSign(v, id), height = new THREE.Box3().setFromObject(part).max.y - part.position.y;
-    const ring = new THREE.Mesh(geo, mat); ring.userData.ring = true; ring.position.y = 0.04 / part.scale.y; ring.scale.set(1 / part.scale.x, 1, 1 / part.scale.z);
+    const ring = new THREE.Mesh(geo, mat); ring.userData.ring = true; ring.renderOrder = 2;   /* after the soft edge of the plot (scene.js), which cut a ring at the boundary in half */ ring.position.y = 0.04 / part.scale.y; ring.scale.set(1 / part.scale.x, 1, 1 / part.scale.z);
     const mat2 = (meter ||= document.createElement("canvas").getContext("2d")); mat2.font = "bold 37px system-ui,sans-serif";
     const b = Math.max(320, Math.ceil(mat2.measureText(nameLabel).width) + 48);
     const tag = textSign([nameLabel], { width: b, height: 72, scale: (1.5 * b) / 320 });

@@ -107,7 +107,29 @@ export function mergedSnow(T, group, fraction) {
   apply(T, me.material, fraction, me.material.color, true);
 }
 
+// Snow evens out the edge of a paving stone, a path or a bed of gravel: its sides are not drawn. They are a few centimetres high and stood out as dark
+// lines in the snow. A kerb keeps its sides, and so does what is cleared.
+const FLAT_MARK = /^mark_(?!kerb_)/;
+export function coverSides(k, cleared) {
+  for (const { m, n } of k._snow || []) {
+    if (!n || !FLAT_MARK.test(n)) continue;
+    const on = !!k._snow_on && !cleared?.has(n), mesh = (k._meshPerName?.[n] || []).find((x) => x.material === m), at = mesh?.geometry.getAttribute("position"), normal = mesh?.geometry.getAttribute("normal");
+    if (!at || !normal || !!mesh.userData.withSides === on) continue;
+    if (on) {
+      mesh.userData.withSides = at.array.slice(); let first = -1;
+      for (let i = 0; i < at.count; i++) if (Math.abs(normal.getY(i)) < 0.5) { if (first < 0) first = i; at.setXYZ(i, at.getX(first), at.getY(first), at.getZ(first)); }   // all corners in one point: nothing to draw
+    } else { at.array.set(mesh.userData.withSides); delete mesh.userData.withSides; }
+    at.needsUpdate = true;
+    for (const { me, it } of k._pSam?.groups.values() || []) {   // the copy that is drawn together with others, unless the part has left it
+      const part = it.find((x) => x.m === mesh); if (!part || k._pSam.resolve?.has(part)) continue;
+      const flat = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), all = me.geometry.getAttribute("position"); flat.applyMatrix4(mesh.matrix);
+      all.array.set(flat.getAttribute("position").array, part.from); all.needsUpdate = true; flat.dispose();
+    }
+  }
+}
+
 export function paintGroundSnow(T, k, cleared) {
+  coverSides(k, cleared);
   const fraction = snowFraction(k);
   if (fraction == null && k._snowFraction == null) return;
   k._snowFraction = fraction;

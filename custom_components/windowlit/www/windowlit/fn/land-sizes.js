@@ -1,7 +1,8 @@
 // What a new thing, a new door and a new drawing measure in the country of the home. The only place that knows.
-// The country is the one in Home Assistant. It only decides where something new starts: what is in a home already keeps its size, a drawing or a file that is read is read as before,
+// The country is the one in Home Assistant. It only decides where something new starts, and what a drawing gets that is read without a measure, which is then said to be a guess (missingSizes): what is in a home already keeps its size, and so does every measure in a file,
 // and every size can be changed. A country or a thing that is not here gets the size it always had, and so does Sweden. The wall sockets have a list of their own: sockets.js.
-import { landOf } from "./land.js";
+import { homeNow } from "./lang.js";
+import { landOf, swedish } from "./land.js";
 
 /* Centimetres: width, depth, height. Read 2026-12-31. A bed is the usual mattress for two and 10 cm at the head, as the bed in the catalogue; 0 = as in the catalogue.
    US queen 60 x 80 in: nectarsleep.com/posts/international-mattress-sizes-guide
@@ -47,7 +48,7 @@ export function openingHere(h, type, std, between) {
 /** Is this the size it started with, which nobody has measured? */
 export const startSize = (h, type, std, o) => [std, openingHere(h, type, std, true), openingHere(h, type, std, false)].some((s) => s && o.width === s.width && o.height === s.height);
 
-/* The ceiling of a new drawing, in metres. Only where a source tells one.
+/* The ceiling of a new drawing, and of one that is read without a height, in metres. Only where a source tells one.
    US 8 feet, as in the houses of the 1970s and 1980s; nine feet is what new ones have: bobvila.com/articles/standard-ceiling-height
    FR 2.50: bailfacile.fr/guides/hauteur-plafond-standard
    ES 2.50, the least in Madrid: transparencia.madrid.es (consulta urbanística 21/2013)
@@ -61,3 +62,5 @@ export function beginHere(h, plan, saved) {
   if ((saved && Object.keys(saved).length) || plan.wallList.length || plan.room.length) return plan;
   const c = ceilingHere(h); return c === plan.ceilHeight ? plan : { ...plan, ceilHeight: c, bodyList: (plan.bodyList || []).map((k, i) => (i ? k : { ...k, ceilHeight: c })) };
 }
+/** Is a measure that is missing in what is read filled in with that of the country? Not in Sweden, and not where nobody has said which country it is: there it is as before. */
+export const fillsHere = (h) => { const at = h?.config || h?.language || h?.locale ? h : homeNow(); return !!landOf(at) && !swedish(at); };

@@ -53,7 +53,7 @@ export function battens(w, parts, a, u, h, indoor, extraMat) {
   for (const d of parts) {
     if (!d.p || d.p.length !== 24) continue;
     const at = (i) => [d.p[i * 3] / 100, d.p[i * 3 + 2] / 100], c = [0, 1, 2, 3].map(at), s = c.map(len), y0 = d.p[1], y1 = d.p[13];
-    const from = Math.min(...s), to = Math.max(...s), whole = w.cut ? (v) => Math.round(v * 100) / 100 : Math.round;
+    const from = Math.min(...s), to = Math.max(...s), whole = w.cut ? (v) => Math.round(v * 100) / 100 : (v) => Math.round(v + 1e-6);   // half a centimetre goes the same way as in the wall (planbuild.js)
     // along a round wall they go on from piece to piece, and one that would stand in a joint moves to the side of it
     for (let k = Math.ceil(((w.of ? w.from + Math.max(from, 0) : from - WIDTH / 2)) / STEP); w.of ? k * STEP - w.from < Math.min(to, w.wide) : k * STEP + WIDTH / 2 <= to + 0.001; k++) {
       const mid_ = w.of ? Math.min(Math.max(k * STEP - w.from, WIDTH / 2), w.wide - WIDTH / 2) : k * STEP, s0 = mid_ - WIDTH / 2, s1 = mid_ + WIDTH / 2; if (s0 < from - 0.001 || (w.of && s1 > to + 0.001)) continue;

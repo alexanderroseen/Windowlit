@@ -29,7 +29,7 @@ const INTERLOCK = { _lampStep: "lamp", _lampAssignMode: "lamp", _lampAssignHeigh
 const kinds = (words, types) => { const all = new Set(types.toLowerCase().split(/\s+/)); return { test: (s) => words.test(s) || s.toLowerCase().split(" ").some((w) => all.has(w)) }; };
 const SIT = kinds(/stol|pall/, `chair barstool ladderBackChair curvedBackChair slattedBench officechair gamingChair foldingChair growingHighChair wheelchair hallBench
   pouffe lidPouffe squarePouffe ropeFootstool showerStool stepStool`);
-const TABLE = kinds(/bord/, `coffeeTable diningTable sidetable tripodSideTable roundGlassTable solidWoodTable roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable
+const TABLE = kinds(/bord/, `coffeeTable kotatsu diningTable sidetable tripodSideTable roundGlassTable solidWoodTable roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable
   roundExtendingTable gatelegTable desk monitorDesk writingBureau sitStandDesk cornerDeskLeft cornerDeskRight drawerDesk schoolDesk dressingTable loftBed octagonTable loungeTable plankGardenTable wickerTable`);
 const NOT_COLLISION = kinds(/matta|golvskydd|gardin|plattor|utekok_golv|stigplatta/, `rug roundRug shaggyRug roundShaggyRug stripedRug linedRug spottedRug patternedRug fringedRagRug ribbedDoorMat tatami yogaMat rubberTiles
   floorGuard tiles yardSteppingStone curtain openCurtain slidingPanel panelCurtainTrack cornerShowerCurtain rolledBlind venetianBlind throwCushion mosquitoNet`);

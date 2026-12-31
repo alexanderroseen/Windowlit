@@ -39,7 +39,7 @@ test('lights with an unknown state can be used and say so, unavailable ones stay
   const mode = actionMode(h, 'light.new');
   assert.deepEqual([mode.dead, mode.toggle, mode.text], [false, true, 'Unknown state']);
   assert.equal(actionMode(h, 'light.gone').dead, true);
-  assert.match(tile(h, 'light.new', ''), /<small>Unknown state<\/small>/);
+  assert.match(tile(h, 'light.new', ''), /<span class="v">Unknown state<\/span>/);
 });
 
 test('a light that never reports its state gives a notice instead of a failure', t => {

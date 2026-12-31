@@ -9,6 +9,7 @@ import { changedAt } from "./restart-time.js";
 import { t, itemList, listCard as card } from "./lang.js";
 import { WAIT_MS } from "./quiet-sensors.js";
 import { silentWords } from "./silent-words.js";
+import { amissList } from "./time-left.js";
 
 const picked = (a) => a && a.length ? a : null;
 const ms = (iso) => Date.parse(iso || 0) || 0;
@@ -62,14 +63,16 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)( level| low)?\s*$/i, "") || nameLabel(h, e), left = (e) => (dom(e) === "sensor" ? Math.round(parseFloat(st[e].state)) : null);   // null: it only says that it is low
 
   const robot = c.noRobot ? null : robotState(st, c, h), stuck = robot && robot.error ? robot.ent : null;
-  // The alarm that waits for the code comes first: there are seconds left. Then an alarm that cannot warn, a robot that is stuck, frost and a flat battery; what stands behind is kept in `also`, so that nothing hides anything.
+  // A washing machine or a car charger that has stopped and says that somebody is needed.
+  const broken = amissList(h, now).map((m) => ({ ent: m.id, name: m.name, kind: m.kind, why: m.why ? t(h, m.why) : "", text: [t(h, "{a} needs help", { a: m.name }), m.why && t(h, m.why)].filter(Boolean).join(": ") }));
+  // The alarm that waits for the code comes first: there are seconds left. Then an alarm that cannot warn, a robot that is stuck, frost, a machine that needs somebody and a flat battery; what stands behind is kept in `also`, so that nothing hides anything.
   const batteryText = batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length });
   const unheard = deaf.length > 0 && !watch.every((e) => DEAD.has(st[e].state)), deafText = deaf.length === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, deaf[0]) }) : t(h, "{n} alarms are not responding", { n: deaf.length });
-  const rest = [unheard && { id: "deaf", ents: deaf, text: deafText }, stuck && { id: "stuck", ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }) }, cold.length && { id: "cold", ents: cold, text: `${t(h, "Cold")}: ${card(h, cold.map((e) => nameLabel(h, e)))}` }, batteryCell.length && { id: "flat", ents: batteryCell, text: batteryText }].filter(Boolean);
+  const rest = [unheard && { id: "deaf", ents: deaf, text: deafText }, stuck && { id: "stuck", ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }) }, cold.length && { id: "cold", ents: cold, text: `${t(h, "Cold")}: ${card(h, cold.map((e) => nameLabel(h, e)))}` }, broken.length && { id: "machine", ents: broken.map((m) => m.ent), text: broken.length === 1 ? broken[0].text : t(h, "{n} machines need help", { n: broken.length }) }, batteryCell.length && { id: "flat", ents: batteryCell, text: batteryText }].filter(Boolean);
   const behind = (l) => ({ ents: l.flatMap((x) => x.ents), also: l.map((x) => x.text) }), long = (l) => sinceTxt(Math.max(...l.map((e) => changedAt(h, e, now))), now, h);
   const first = alarm.length || waits.length ? null : rest[0], after = behind(rest.slice(1));
   const need = !alarm.length && waits.length ? { level: "warning", ents: [...waits, ...behind(rest).ents], also: behind(rest).also, text: t(h, "The alarm waits for the code") + (by.alarm.filter((e) => dom(e) === "alarm_control_panel").length > 1 ? `: ${card(h, waits.map((e) => nameLabel(h, e)))}` : ""), under: long(waits) }
-    : first && first.id === "deaf" ? { mute: deaf.length, level: "warning", minor: !stuck && !cold.length, ents: [...deaf, ...after.ents], also: after.also, text: deafText, under: after.also.join(" · ") }
+    : first && first.id === "deaf" ? { mute: deaf.length, level: "warning", minor: !stuck && !cold.length && !broken.length, ents: [...deaf, ...after.ents], also: after.also, text: deafText, under: after.also.join(" · ") }
     : first && first.id !== "flat" ? { level: "warning", ...(first.id === "stuck" ? { ent: stuck } : {}), ents: [...first.ents, ...after.ents], also: after.also, text: first.text, under: [long(first.ents), ...after.also].filter(Boolean).join(" · ") }
     : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => changedAt(h, e, now))), now, h) }
     : batteryCell.length ? { level: "warning", minor: true, which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryText,
@@ -77,5 +80,5 @@ export function homeStatus(h, c = {}, now = Date.now()) {
     : !watch.length ? { mute: safely.level === "ok" ? 0 : 1, level: "info", text: t(h, "No alarms or battery sensors"), under: "" }   // mute: the quick card then lists the rows instead of "All calm"
     : watch.every((e) => DEAD.has(st[e].state)) ? { mute: watch.length, level: "info", text: t(h, "No alarm or battery sensor is responding"), under: "" }
     : { level: "ok", text: t(h, "Nothing needs you"), under: t(h, "no alarms, no batteries below {n} %", { n: limit }) };
-  return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely, ...(waits.length ? { minor: true } : {}) }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need, alarm, waits, cold, stuck: stuck ? { ent: stuck, text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: long([stuck]) } : null, flat: batteryCell.length ? { ents: batteryCell, which: batteryCell.map(batteryCellName), text: batteryText } : null }];
+  return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely, ...(waits.length ? { minor: true } : {}) }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need, alarm, waits, cold, stuck: stuck ? { ent: stuck, text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: long([stuck]) } : null, machines: broken.map((m) => ({ ...m, under: [m.why, long([m.ent])].filter(Boolean).join(" · ") })), flat: batteryCell.length ? { ents: batteryCell, which: batteryCell.map(batteryCellName), text: batteryText } : null }];
 }

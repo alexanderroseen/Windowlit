@@ -18,6 +18,8 @@ import { arcOf, lengthOf } from "./round-wall.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { inTheWay } from "./tall-windows.js";
 import { doorLik } from "./opening-type.js";
+import { betweenRooms } from "./opening-styles.js";
+import { fillsHere, openingHere } from "./land-sizes.js";
 import { areasBefore, chooseArea, linkedPlan, settleAreas } from "./room-areas.js";
 import { review } from "./plan-review.js";
 
@@ -128,7 +130,8 @@ const DO = {
   },
   add_opening(s, c) {
     const w = wallOf(s, c), type = word(c, "type", Object.keys(TYPES)) || stop("missing", "{a} is missing.", { a: "type" }), std = OPENING_STD[TYPES[type]]; if (s.plan.openings.length >= LIMIT.openings) stop("many", "At most {n} doors and windows.", { n: LIMIT.openings });
-    return stand(s, { id: fresh("o", [...s.first.openings, ...s.plan.openings]), wall: w.id, type: TYPES[type], ...std, ...sizes(c), pos: metres(c, "pos", 0, 200, { needed: true }), out: 1, ent: null, ...(type === "passage" ? { passage: "wall" } : {}) });
+    const own = sizes(c), pos = metres(c, "pos", 0, 200, { needed: true }), guess = type === "door" && !(own.width && own.height) && fillsHere(s.home);   // without a size a door gets the usual one of the country, as in a whole drawing (plan-check.js)
+    return stand(s, { id: fresh("o", [...s.first.openings, ...s.plan.openings]), wall: w.id, type: TYPES[type], ...(guess ? openingHere(s.home, "door", std, betweenRooms(s.plan, w, pos)) : std), ...own, pos, out: 1, ent: null, ...(guess ? { size_from: "guess", written: ["width", "height", "pos"].filter((k) => k === "pos" || own[k]).map((what) => ({ what, m: what === "pos" ? pos : own[what] })) } : {}), ...(type === "passage" ? { passage: "wall" } : {}) });
   },
   change_opening(s, c) {
     const o = openingOf(s, c), w = c.wall == null ? s.plan.wallList.find((q) => q.id === o.wall) : wallOf(s, c), more = { wall: w.id, ...sizes(c) }; if (c.pos != null && c.by != null) stop("measure", "Give either pos, or by and towards."); if (c.pos != null) more.pos = metres(c, "pos", 0, 200);

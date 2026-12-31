@@ -3,7 +3,7 @@ import { THREE, signShare, signsMade } from "../overview.js";
 // The signs with a text in the 3D picture do not lie on top of each other. The one that matters most stands where it belongs, the others move up, down or
 // aside in the picture; a value that finds no room is hidden until there is some, for example nearer by. Only the picture moves: the place in the house, and
 // what somebody has chosen to show (sign.visible), are left alone. The signs of the networks have a rule of their own in network-signs.js.
-const GAP = 3, BACK = 6, READ = 30;   // READ: px, the sign of a robot or a pet with its two lines can be read from there
+const GAP = 3, BACK = 6, READ = 30, ASK = 400;   // ASK: ms between looking for buttons. READ: px, the sign of a robot or a pet with its two lines can be read from there
 /* Lowest first. What has only one sign, or moves, is never hidden; nor is a sign with userData.stays, such as the meter and what gives power. */
 const RANK = { robots: 0, pets: 0, outdoor: 1, bus: 2, indoor: 3, power: 4, sun: 5 }, STAYS = new Set(["robots", "pets", "outdoor", "bus", "sun"]);
 export const rankOf = (sort) => RANK[sort] ?? 4;
@@ -34,16 +34,32 @@ export function makeRoom(list, fixed = []) {
   return list;
 }
 
+const upon = (q, l) => l.some((t) => hits(q, [t], 0) > 0.25 * (q[2] - q[0]) * (q[3] - q[1]));
+/** The buttons that lie on the picture, as rectangles in it, in the size they are seen: a sign goes out from under them. */
+export function buttonsOn(root, frame) {
+  const f = frame.getBoundingClientRect?.(), list = []; if (!f?.width || !root?.querySelectorAll) return list; const dx = frame.clientWidth / f.width, dy = frame.clientHeight / f.height;
+  for (const b of root.querySelectorAll("button, [role=button], summary, input, select, a[href]")) {
+    const r = b.getBoundingClientRect(); if (!r.width || !r.height || r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom) continue;
+    list.push([(r.left - f.left) * dx, (r.top - f.top) * dy, (r.right - f.left) * dx, (r.bottom - f.top) * dy].map(Math.round));
+  }
+  return list;
+}
+
 const v = new THREE.Vector3(), size = new THREE.Vector3(), clip = new THREE.Vector4();
 const shown = (o, scene) => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q === scene) return true; } return false; };
 
 /** One card's signs. signs(): every sign there is, also those of other cards. */
 export class SignRoom {
   constructor(card, signs = signsMade) { this.k = card; this.signs = signs; this.key = ""; }
+  /** Asked for a few times a second and not for every picture: the browser has to lay out the page to answer. */
+  buttons(f) {
+    const now = performance.now(), size = `${f.clientWidth}|${f.clientHeight}`; if (!this.found || this.found.size !== size || now - this.found.t >= ASK) this.found = { list: buttonsOn(this.k.shadowRoot, f), size, t: now };
+    return this.found.list;
+  }
   /** Before every picture. The same signs at the same place in the picture are not counted again. */
   frame() {
     const k = this.k, cam = k._cam, f = k._frame_el; if (!cam || !f || !k._scen) return;
-    const W = f.clientWidth, H = f.clientHeight, P = cam.projectionMatrix.elements, list = [], fixed = []; let key = `${W}|${H}`;
+    const W = f.clientWidth, H = f.clientHeight, P = cam.projectionMatrix.elements, list = [], controls = this.buttons(f), fixed = controls.slice(), cameras = []; let key = `${W}|${H}|${controls.join(";")}`;
     cam.updateMatrixWorld();
     for (const o of this.signs()) {
       if (!shown(o, k._scen)) continue;
@@ -56,7 +72,11 @@ export class SignRoom {
       if (k._view2d && h < READ && (o.userData.sort === "robots" || o.userData.sort === "pets")) { o.material.visible = false; key += `|-${o.id}`; continue; }   // the whole home as a plan: the robot itself is seen, and what it does is told when it is pressed
       key += `|${o.id},${Math.round(x)},${Math.round(y)},${Math.round(w)}`;
       if (o.isSprite && o.userData.sort && o.userData.sort !== "cameras") list.push({ o, x, y, w, h, rank: rankOf(o.userData.sort), stays: !!o.userData.stays || STAYS.has(o.userData.sort), spot: o.userData.spot });
-      else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a camera, a machine at work, a leak, a mark for something wrong: these stay where they are
+      else if (o.isSprite && o.userData.sort === "cameras") {   // it stays where it is, but one that lies on another camera moves aside until both are seen
+        const q = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+        if (o.userData.spot > 0 || upon(q, cameras)) list.push({ o, x, y, w, h, rank: -1, stays: true, spot: o.userData.spot }); else { cameras.push(q); fixed.push(q); }
+      }
+      else fixed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);   // a machine at work, a leak, a mark for something wrong: these stay where they are
     }
     if (key === this.key) return; this.key = key;
     for (const s of makeRoom(list, fixed)) {

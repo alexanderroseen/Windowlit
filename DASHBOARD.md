@@ -112,7 +112,7 @@ Edit the dashboard and open the card. These are the ones that are most often cha
 | **Doorbell** | Shows the camera when [someone rings](docs/SECURITY.md#when-someone-rings) |
 | **Guest mode** and **Babysitter mode** | The switches that [hide what is private](docs/SECURITY.md#guests-can-see-a-wall) |
 | **Light scenes** | The two first get a button of their own |
-| **Main fuse** | Shown when the meter tells the three phases apart. **Electricity** then says how near each phase is to the fuse |
+| **Main fuse** | Shown when the meter tells the current of three phases, two legs or one phase. **Electricity** then says how near each phase is to the fuse. The sizes are those of your country |
 | **Layout of Home** | [Overview or Full picture](#the-house-over-the-whole-page) |
 | **When nobody is near** | Large text after a minute, to be read from three metres |
 | **Choose the rows myself** | Your own names, order and pages under **More**. A group of more than eight rows is one line that opens |

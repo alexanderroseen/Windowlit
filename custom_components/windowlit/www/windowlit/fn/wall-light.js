@@ -6,7 +6,7 @@ import { openWithWalls } from "./see-through-walls.js";
 import { groundStorey } from "./storey-name.js";
 
 export const CELL = 0.25, SIZE = 8;   // metres, and how many numbers describe a cell
-const INSIDE = 0.3, BEYOND = 0.35, HIGH = 2.4;   // metres: where the ray starts inside the line of the room, how far past it a wall may stand, and the part of the wall that counts
+const STEP = 0.02, INSIDE = 0.3, BEYOND = 0.35, HIGH = 2.4;   // metres: more than this between the two ends of a cell and it is not one surface, where the ray starts inside the line of the room, how far past it a wall may stand, and the part of the wall that counts
 
 const ray = new THREE.Ray(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), here = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3();
 
@@ -29,7 +29,7 @@ export function hitAt(list, from, dir, far) {   // distance to the first surface
 const roomOf = (rooms, x, z, storey) => rooms.findIndex((r) => (r.storey || 0) === storey && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]);
 
 /* rooms: [{ box, poly?, floor, storey?, outdoor? }], occ from rays.js. Gives eight numbers a cell: the middle of it on the wall, the way into the room (x, z), the room, its width and its height.
-   parts: a cell that is not all wall, as at a corner or beside a door, is tried again in so many upright strips. */
+   parts: a cell that is not all wall, as at a corner or beside a door, is tried again in so many upright strips. So is one that is half on the wall and half on a door that stands further in: in one piece it would hang in the air before the door. */
 export function wallCells(rooms, occ, height = HIGH, parts = 1) {
   const out = [], from = new THREE.Vector3(), dir = new THREE.Vector3(), slab = new THREE.Box3();
   rooms.forEach((r, i) => {
@@ -49,7 +49,7 @@ export function wallCells(rooms, occ, height = HIGH, parts = 1) {
         if (roomOf(rooms, x + nx * INSIDE, z + nz * INSIDE, r.storey || 0) !== i) continue;
         for (let k = 0; k < rows; k++) {
           const y = y0 + (k + 0.5) * up, hit = (e) => hitAt(near, from.set(x + nx * INSIDE + ux * w * e, y, z + nz * INSIDE + uz * w * e), dir, INSIDE + BEYOND);
-          const piece = (at, part) => { const d = hit(at - 0.4 * part); if (d == null || hit(at + 0.4 * part) == null) return false; const e = ux * w * at, f = uz * w * at; out.push(x + e + nx * (INSIDE - d), y, z + f + nz * (INSIDE - d), nx, nz, i, w * part, up); return true; };
+          const piece = (at, part) => { const d0 = hit(at - 0.4 * part), d1 = hit(at + 0.4 * part); if (d0 == null || d1 == null) return false; const step = parts > 1 && Math.abs(d0 - d1) > STEP; if (step && part === 1) return false; const d = step ? Math.max(d0, d1) : d0, e = ux * w * at, f = uz * w * at; out.push(x + e + nx * (INSIDE - d), y, z + f + nz * (INSIDE - d), nx, nz, i, w * part, up); return true; };
           if (!piece(0, 1) && parts > 1) for (let t = 0; t < parts; t++) piece((t + 0.5) / parts - 0.5, 1 / parts);
         }
       }

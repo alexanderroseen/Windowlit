@@ -5,8 +5,8 @@ import { squares } from "./bin-name.js";
 const { PI, sin, cos, min, max, round } = Math;
 
 export const drawings = () => ({
-  /* A long low step along the edge of a deck: boards the long way on a closed base. */
-  deckStep: model((f, b, d, h) => { const n = max(1, round(d / .145)), t = min(.028, h * .3), g = d / n; f.box("b", .01, b - .01, .012, d, 0, h - t); for (const k of N(n, (k) => k)) f.box("a", 0, b, k * g + (k ? .003 : 0), (k + 1) * g - (k < n - 1 ? .003 : 0), h - t, h); }),
+  /* A long low step along the edge of a deck: boards the long way on a closed base. Where it meets another round a corner the boards are mitred (stepCorners in kit.js). */
+  deckStep: model((f, b, d, h, _roof, _letter, _sunk, joint) => { const [L, R] = joint || [], end = (q, u) => (q ? (w) => q[0] + (q[1] - q[0]) * w / d : () => u), n = max(1, round(d / .145)), t = min(.028, h * .3), g = d / n; f.board("b", end(L, .01), end(R, b - .01), .012, d, 0, h - t); for (const k of N(n, (k) => k)) f.board("a", end(L, 0), end(R, b), k * g + (k ? .003 : 0), (k + 1) * g - (k < n - 1 ? .003 : 0), h - t, h); }),
   /* Edging of cast stones in a row, about a metre each, with a narrow joint between them: around a flower bed, a path or gravel, and as a threshold in front of a garage. */
   gardenEdging: model((f, b, d, h) => { const n = max(1, round(b)), g = min(.006, b / n * .1), t = min(.004, h * .1), s = b / n; if (n > 1) f.box("b", s / 2, b - s / 2, t, d - t, 0, h - t); for (const k of N(n, (k) => k)) f.box("a", k * s + (k ? g / 2 : 0), (k + 1) * s - (k < n - 1 ? g / 2 : 0), 0, d, 0, h); }),
   /* Fitted cover for a round spa: a slightly domed lid and a skirt that falls in folds. */
@@ -30,8 +30,8 @@ export const drawings = () => ({
   grassPlanter: model((f, b, d, h) => {
     const y = h * .18, t = min(.05, d * .2), n = max(2, round(b / .3)); f.box("a", 0, b, 0, t, 0, y); f.box("a", 0, b, d - t, d, 0, y); for (const u of [0, b - t]) f.box("a", u, u + t, t, d - t, 0, y); f.box("soil", t, b - t, t, d - t, 0, y - .02); const leaf = [], plume = [], stem = [];
     N(n, (k) => { const u = .17 + (b - .34) * k / (n - 1), w = d / 2 + (k % 3 - 1) * d * .05; N(12, (j) => { const a = 2 * PI * (j + k * .37) / 12, r = min(d * .42, .13) * (.7 + .3 * sin(j * 5 + k)), z = y - .02 + (h - y) * (.5 + .12 * cos(j * 3 + k)), c = cos(a), s = sin(a); leaf.push([[u - s * .008, w + c * .008, y - .02], [u + s * .008, w - c * .008, y - .02], [u + c * r, w + s * r, z]]); });
-      N(6, (j) => { const a = 2 * PI * j / 6 + k, x = u + .05 * cos(a), v = w + min(.045, d * .12) * sin(a), z = h - (h - y) * .09 * ((j * 2 + k) % 4) / 2; stem.push([[u - .002, w, y - .02], [u + .002, w, y - .02], [x, v, z - .1]]); plume.push([[x - .012, v, z - .1], [x, v, z - .2], [x + .012, v, z - .1], [x, v, z]]); }); });
-    f.sheet("b", leaf, [0]); f.sheet("b", stem, [0]); f.sheet("plume", plume, [0]);
+      N(6, (j) => { const a = 2 * PI * j / 6 + k, x = u + .05 * cos(a), v = w + min(.045, d * .12) * sin(a), z = h - (h - y) * .09 * ((j * 2 + k) % 4) / 2; stem.push([[u - .005, w, y - .02], [u + .005, w, y - .02], [x + .003, v, z - .1], [x - .003, v, z - .1]]); plume.push([[x - .012, v, z - .1], [x, v, z - .2], [x + .012, v, z - .1], [x, v, z]]); }); });
+    f.sheet("b", leaf, [0]); f.sheet("plume", stem.concat(plume), [0]);
   }),
   /* Privacy screen of lying slats between two posts. */
   lyingSlatScreen: model((f, b, d, h) => { const t = min(.07, b * .2), n = max(2, round((h - .08) / .065)), s = (h - .08) / n, e = d * .14; for (const u of [0, b - t]) f.box("a", u, u + t, 0, d, 0, h); for (const k of N(n, (k) => .04 + k * s)) f.box("b", t, b - t, e, d - e, k, k + s * .69); }),
@@ -66,7 +66,7 @@ export const drawings = () => ({
   rotaryDryer: model((f, b, d, h) => {
     const u = b / 2, w = d / 2, y1 = h * .69, tip = h - .02, A = N(4, (k) => [[1, 0], [0, 1], [-1, 0], [0, -1]][k]), at = (k, v) => [u + A[k][0] * (u - .012) * v, w + A[k][1] * (w - .012) * v, y1 + (tip - y1) * v]; f.rings("a", [[u, w, .0225, .0225, 0], [u, w, .0225, .0225, h * .95]], 10);
     f.rings("b", [[u, w, .045, .045, 0], [u, w, .03, .03, .09]], 10); for (const [y, r] of [[y1 - .05, .05], [h * .46, .042]]) f.rings("b", [[u, w, r, r, y], [u, w, r, r, y + .1]], 10); f.rings("b", [[u, w, .028, .028, h * .95], [u, w, .02, .02, h * .965]], 10); f.pipe("b", [[u + .04, w, h * .5], [u + .14, w, h * .53]], .012, 5);
-    N(4, (k) => { f.pipe("a", [at(k, .02), at(k, 1)], .012, 5); f.pipe("a", [[u + A[k][0] * .03, w + A[k][1] * .03, h * .48], at(k, .42)], .009, 5); f.rings("b", [[...at(k, 1).slice(0, 2), .012, .012, tip - .02], [...at(k, 1).slice(0, 2), .012, .012, h]], 6); });
+    N(4, (k) => { f.pipe("a", [at(k, .02), at(k, 1)], .012, 5); f.pipe("a", [[u + A[k][0] * .03, w + A[k][1] * .03, h * .48], at(k, .42)], .009, 5); f.rings("b", [[...at(k, 1).slice(0, 2), .014, .014, tip - .02], [...at(k, 1).slice(0, 2), .014, .014, h]], 6); });
     const n = max(4, round(b / .36)); for (const j of N(n, (j) => .3 + .69 * j / (n - 1))) N(4, (k) => f.pipe("line", [k, (k + 1) % 4].map((i) => { const p = at(i, j); p[2] += .012; return p; }), .005, 3));
   }),
   /* Low retaining wall of blocks in a half bond, with a flat stone on top and every course set back a little. */

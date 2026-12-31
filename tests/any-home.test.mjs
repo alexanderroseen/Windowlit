@@ -240,6 +240,16 @@ test('a wall that meets another at a window stops at its face, and fills the cor
   assert.deepEqual(r(wallEnds({ ...inner, b: [6, 3] }, wall(3))), [-0.05, 6.05], 'a wall that goes through is left alone');
 });
 
+test('in a square corner a wall goes to the far face of the other, also when that is thicker, thinner or drawn a little beside it', async () => {
+  const { wallEnds } = await import(W + 'fn/planbuild.js'), r = (l) => l.map((v) => Math.round(v * 1000) / 1000), go = (w, ...others) => r(wallEnds(w, { wallList: [w, ...others], openings: [] }));
+  const thin = { id: 'a', a: [0, 0], b: [4, 0], t: 0.15 }, thick = { id: 'b', a: [4, 0], b: [4, 6], t: 0.3 };
+  assert.deepEqual(go(thin, thick), [-0.075, 4.15], 'no notch beside the thick wall'); assert.deepEqual(go(thick, thin), [-0.075, 6.15], 'the thick wall does not stand out as a plank');
+  assert.deepEqual(go({ ...thin, a: thin.b, b: thin.a }, thick), [-0.15, 4.075], 'drawn the other way');
+  const beside = { ...thin, b: [3.93, 0] }; assert.deepEqual(go(beside, thick), [-0.075, 4.15], 'the ends do not quite meet'); assert.deepEqual(go({ ...thin, b: [4.05, 0] }, thick), [-0.075, 4.15], 'drawn a little too far');
+  assert.deepEqual(go(thin, { ...thick, a: [4, -3], b: [4, 3] }), [-0.075, 4.075], 'a wall that goes on past the corner changes nothing'); assert.deepEqual(go(thin, { ...thick, storey: 1 }), [-0.075, 4.075], 'nor one upstairs');
+  assert.deepEqual(go(thin, { ...thick, b: [7, 3] }), [-0.075, 4.075], 'nor one that meets it askew'); assert.deepEqual(go(thin, { ...thick, a: [4.6, 0], b: [4.6, 6] }), [-0.075, 4.075], 'nor one that stands somewhere else');
+  const like = { ...thick, t: 0.15 }; assert.deepEqual([go(thin, like), go(like, thin)], [[-0.075, 4.075], [-0.075, 6.075]], 'two walls alike: as it always was');
+});
 test('where walls of different looks meet, one of them fills the corner and the other stops at its face', async () => {
   const { wallMeets } = await import(W + 'fn/wall-meet.js'), r = (l) => l.map((v) => Math.round(v * 1000) / 1000), no = new Map();
   const outer = { id: 'o', a: [4, 0], b: [4, 6], t: 0.3, facade: 'lap' }, top = { id: 't', a: [0, 0], b: [4, 0], t: 0.3, facade: 'lap' }, inner = { id: 'i', a: [0, 3], b: [4, 3], t: 0.1 };
@@ -249,7 +259,7 @@ test('where walls of different looks meet, one of them fills the corner and the 
   assert.deepEqual(go([top, outer], { through: ['o'] })(top), [[-0.15, 4.15], [-0.15, 3.85]], 'beside a wall that is facade right through only the inner part stops, the facade goes on to the corner');
   assert.deepEqual(go([top, outer], { through: ['o'] })(outer)[0], [-0.15, 6.15], 'and that wall fills the corner');
   const flat = { ...top, facade: undefined, side: 'neighbour', t: 0.25 }, plain = { ...outer, facade: undefined }, both = go([flat, plain]);
-  assert.deepEqual([both(flat)[0], both(plain)[0]], [[-0.125, 3.85], [-0.15, 6.15]], 'the thinner one gives way, never both');
+  assert.deepEqual([both(flat)[0], both(plain)[0]], [[-0.125, 4.15], [0.125, 6.15]], 'one fills the corner to the outside of the other, which stops at its face: never both, and nothing stands out');
   assert.deepEqual(go([outer, inner], { tall: { o: 200 } })(inner)[0], [-0.05, 4.05], 'a lower wall hides nothing'); assert.deepEqual(go([outer, inner], { skip: (w) => w.id === 'o' })(inner)[0], [-0.05, 4.05], 'nor does a wall of glass');
   assert.deepEqual(go([outer, { ...inner, facade: 'lap' }])({ ...inner, facade: 'lap' })[0], [-0.05, 4.05], 'alike: as it was');
 });

@@ -10,7 +10,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const W = '../custom_components/windowlit/www/windowlit/', json = async (path) => JSON.parse(await readFile(new URL(W + 'fn/' + path, import.meta.url), 'utf8')), fn = (n) => import(W + 'fn/' + n + '.js');
 const THREE = await import(W + 'three.module.min.js'), kit = await fn('kit'), { TYPES, layerOn, normLayer } = kit; await kit.types(json);
 const { buildHouseEverything, readPlan } = await fn('planbuild'), { demoSource } = await import(W + 'datasource/demo.js'), { collect } = await fn('merged-meshes'), { Storeys } = await fn('floors'), { updateSign } = await fn('thing-signs'), { JoinedLines } = await fn('scene-look');
-const { LOWERED, highOnWalls } = await fn('wall-items'), { WallFollow, lowered, wallNow } = await fn('wall-follow');
+const { LOWERED, connectedOnWalls, highOnWalls } = await fn('wall-items'), { WallFollow, lowered, wallNow } = await fn('wall-follow');
 await import(W + 'windowlit-card.js'); const Card = elements['windowlit-card'];
 
 const HOMES = { 'show-home': 26, 'villa-1-storey': 4, 'flat-2-rooms': 2, 'flat-two-levels': 1, 'studio-stairs': 0 };
@@ -130,6 +130,14 @@ test('it costs no draw call: what is drawn as one is so again when the walls are
     const step = (h, e) => { h.walls(e); for (const { k } of [h]) { k._lookIs.joined ||= new JoinedLines(lines[h === a ? 0 : 1]); k._lookIs.joined.frame(); } return join(h.k); };
     for (const e of [0, 1, 0, 1]) assert.equal(step(b, e), step(a, e), `${name} with the walls at ${e}`); clearTimeout(a.k._pSam?.t); clearTimeout(b.k._pSam?.t);
   }
+});
+test('the tablet on the wall is never put away: it goes down with its wall, connected or not', () => {
+  const free = ({ ent, ...f }) => f, d = layerOn(model(), { fm_tab00001: free(item('wallTablet', 1.4)), fm_pic00001: free(item('wallart', 1.4)) }).d;
+  assert.deepEqual([...highOnWalls(d, [ROOM])], ['fm_pic00001']); assert.deepEqual(connectedOnWalls(d, [ROOM], (n) => ({ fm_tab00001: 'wallTablet', fm_pic00001: 'wallart' })[n]).map((t) => t.names), [['fm_tab00001']]);
+});
+test('a flat spot goes away with the ceiling it sits in, a pendant and what is connected do not', () => {
+  const at = (type, m, more) => { const { ent, ...f } = item(type, 0); return { ...f, m, x: 2, z: 2, ...more }; }, d = layerOn(model(), { fm_spot0001: at('recessedSpotPlate', [48, 16, 1.6]), fm_pend0001: at('pendant', [40, 40, 60]), fm_spot0002: at('recessedSpotPlate', [48, 16, 1.6], { ent: 'light.a' }) }).d;
+  assert.deepEqual([...highOnWalls(d, [ROOM])], ['fm_spot0001']);
 });
 test('what is not connected is put away as before', () => {
   const d = layerOn(model(), { fm_pic00001: (({ ent, ...f }) => f)(item('wallart', 1.4)), fm_sens0001: item('roundWallSensor', 1.8, { ent: 'sensor.a' }) }).d; assert.deepEqual([...highOnWalls(d, [ROOM])], ['fm_pic00001']); assert.equal(LOWERED, 0.5);

@@ -20,6 +20,7 @@ export const KEYS = {
   sg_system: { cls: "house", nameLabel: "Systems in the home (energy, heating …) confirmed in the list" },
   sg_drawing_names: { cls: "house", nameLabel: "Drawings with a name" }, sg_house_proposals: { cls: "house", nameLabel: "Proposals of the house" },
   sg_home_binder: { cls: "house", nameLabel: "Home binder (paint, filters, manuals, warranty and service)" },
+  sg_home_walls: { cls: "house", nameLabel: "Inside the walls (layers, wires, pipes and photos)" },
   sg_hus_lista: { cls: "installning", nameLabel: "Houses (several houses, for example a summer cottage)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
   sg_utkast: { cls: "installning", nameLabel: "Drafts in Design" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
   sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" }, sg_skyltar: { cls: "installning", nameLabel: "Hidden signs (power, temperature)" },

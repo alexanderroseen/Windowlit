@@ -16,8 +16,20 @@ import { surfaceKind } from "./yard-surfaces.js";
 import { rowBody } from "./outdoor-body.js";
 import { FIXED, MAX_LAMPS, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, savedPoints, carried, writeForm } from "./string-shape.js";
 import { fixed, around, canGoRound, edgePaths } from "./string-edges.js";
-import { samples, nearestAlong, pick, follow, stretch } from "./string-along.js";
-import { alongText, indoorPaths, roomOf, wholeWay, wholes } from "./indoor-edges.js";
+let samples, nearestAlong, pick, follow, stretch, alongText, indoorPaths, roomOf, wholeWay, wholes;
+let pending, attempts = 0;
+export function prepareEdges(load = tail => Promise.all([
+  tail ? import("./string-along.js" + tail) : import("./string-along.js"),
+  tail ? import("./indoor-edges.js" + tail) : import("./indoor-edges.js")
+])) {
+  if (pending) return pending;
+  const tail = attempts++ ? "#retry-" + attempts : "";
+  pending = Promise.resolve().then(() => load(tail)).then(([along, indoor]) => {
+    ({ samples, nearestAlong, pick, follow, stretch } = along);
+    ({ alongText, indoorPaths, roomOf, wholeWay, wholes } = indoor);
+  }).catch(error => { pending = null; throw error; });
+  return pending;
+}
 
 export function dependencies() {}
 const ABOVE = { "the ground": ["Height at the start, above the ground (cm)", "Height at the end, over the ground (cm)"], "the floor": ["Height at the start, above the floor (cm)", "Height at the end, over the floor (cm)"], "the veranda": ["Height at the start, above the veranda (cm)", "Height at the end, over the veranda (cm)"], "the deck": ["Height at the start, above the deck (cm)", "Height at the end, over the deck (cm)"], "the driveway": ["Height at the start, above the driveway (cm)", "Height at the end, over the driveway (cm)"] };
@@ -33,7 +45,7 @@ const CSS = `.slh{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 class LightString {
   _slingInit(s) {
     const st = styleEl(CSS); s.appendChild(st);
-    s.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-sling]"); if (b) this._slingClick(b.dataset.sling, b.dataset.v); });
+    s.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-sling]"); if (b) b.dataset.sling === "openUp" ? this._requestEdges(b) : this._slingClick(b.dataset.sling, b.dataset.v); });
     s.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.slf) this._slingWrite(e.target); });
     s.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.slf) { e.preventDefault(); this._slingWrite(e.target); } });
   }
@@ -153,6 +165,24 @@ class LightString {
 
 
   _slingButton(id) { return this._slingGoes(id) && !this._lfL?.woundOn(this, id) && !this._isLast("lamp", id) && !this._multiIds() ? `<button type="button" class="alla" data-sling="openUp" data-key="slo">Change the shape</button>` : ""; }
+  async _requestEdges(button) {
+    const id = this._lampSelected, scene = this._scen, user = this._hass?.user, admin = this.isAdmin();
+    if (indoorPaths) return this._slingOpenUp(id);
+    if (button.getAttribute("aria-busy") === "true") return;
+    const label = button.textContent;
+    const current = () => this.isConnected && button.isConnected && scene === this._scen && id === this._lampSelected && !this._panel.hidden && this._hass?.user === user && this.isAdmin() === admin;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = say("Loading…");
+    try { await prepareEdges(); }
+    catch {
+      if (current()) this._message(say("Could not load the editor. Tap again."));
+      return;
+    } finally {
+      button.textContent = label;
+      button.removeAttribute("aria-busy");
+    }
+    if (current()) this._slingOpenUp(id);
+  }
   _slingOpenUp(id) {
     if (!this._slingGoes(id) || this._isLast("lamp", id)) return;
     this._slingE = { ent: id, d: 0, i: 0, draw: false, fresh: null, start: null, indoor: !this._slingInside(id) && this._displayMode === 1 };

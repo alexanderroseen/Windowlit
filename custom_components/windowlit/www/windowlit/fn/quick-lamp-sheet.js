@@ -5,20 +5,24 @@ import { esc } from "./text.js";
 import { t, byNumber } from "./lang.js";
 import { areaOf } from "./quick-badges.js";
 import { partLight } from "./light-parts.js";
+import { canControl } from "./quick-model.js";
+import { CARD, canDim, isOn, lampLevel, lampRow, lampSwitch, levelWord, pctOf, rowCss } from "./lamp-row.js";
+export { canDim, isOn, pctOf };
 
 export const DRAG_PX = 10, STEP = 10;
 export const CSS = `
-  .ark .lampor.lb-lista{grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr));grid-auto-rows:max-content}
+  .ark .lampor.lb-lista{grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));grid-auto-rows:max-content}
   .ark .lampor li.lb{display:grid;padding:0;overflow:hidden}
-  .lb .lb-t{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;box-sizing:border-box;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:var(--sg-r)}
+${rowCss(".ark .lb", CARD)}
+  .ark .lb .ln{flex-wrap:nowrap;gap:0;padding-right:10px}.ark .lb .ln .sw{margin-left:10px}.lb .lb-t{flex:1;min-width:0;position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:56px;padding:6px 10px;box-sizing:border-box;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:var(--sg-r)}
   .lb .lb-t:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px}
   .lb .lb-f{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sg-tand);opacity:.28;pointer-events:none}
   .lb .lb-t>*{position:relative}.lb .lb-t>.lb-f{position:absolute}
-  .lb .ln{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;text-align:left}.lb .ln small{font-variant-numeric:tabular-nums}
+  .ark .lb .ln .n{min-width:0;line-height:1.2}.ark .lb .ln.on .lb-t>.sg-i{color:var(--sg-tand-kant)}
   .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}
-  .lb.drag .lb-t{cursor:ew-resize}
+  .lb .drag .lb-t{cursor:ew-resize}
   .ark .panel.rm{display:flex;flex-direction:column;overflow:hidden auto}.ark :is(.lst,.rm) .topp{flex:none;flex-wrap:wrap}.ark :is(.lst,.rm) .topp>*{flex:none;max-width:100%}.ark :is(.lst,.rm) .topp h3{flex:1 0 auto}.rm>*{flex:none}.rm .utsnitt{flex:0 100 auto;min-height:48px}.rm .lampor{flex:0 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain}
-  @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb.drag .lb-f{transition:none}}
+  @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb .drag .lb-f{transition:none}}
 `;
 
 
@@ -44,9 +48,6 @@ export function lampName(h, e, room) {
   if (room && n.toLowerCase().startsWith(room.toLowerCase()) && /^[\s:\-–·]/.test(n.slice(room.length)) && n.slice(room.length).replace(/^[\s:\-–·]+/, "").length > 0) n = n.slice(room.length).replace(/^[\s:\-–·]+/, "");
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
-export const isOn = (S) => !!S && S.state === "on";
-export const canDim = (S) => !!S && !(S.attributes.supported_color_modes || []).every((m) => m === "onoff");
-export const pctOf = (S) => (isOn(S) ? Math.max(1, Math.min(100, Math.round((Number(S.attributes.brightness) || 255) / 2.55))) : 0);
 
 export function sortLamps(h, list, room) {
   return list.filter((e) => h.states[e]).map((e) => [e, isOn(h.states[e]), lampName(h, e, room)])
@@ -147,10 +148,11 @@ export function litEdge(rooms, spots = []) {
 
 export function tile(h, e, room, side = "") {
   const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
-  const state = on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, S.state === "unknown" ? "Unknown state" : "Off (light)");
-  const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : state)}"` : `role="button" aria-pressed="${on}"`;
-  return `<li class="lb${on ? " pa" : ""}${side ? " lb-gr" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
-    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${words(n)}</b><small>${esc(state)}</small></span></div>${side}</li>`;
+  const level = lampLevel(h, e), id = esc(e);
+  // The name and the level are one surface: a tap turns the lamp on or off, a drag dims it. The keyboard finds it as a slider; a lamp that cannot be dimmed has its switch.
+  return `<li class="lb${on ? " pa" : ""}${side ? " lb-gr" : ""}">${lampRow({ on, inside: `<span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>`, name: words(n), level, more: side,
+    area: `class="lb-t" ${dim ? `tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(level)}" data-sheet="lamp" ` : ""}data-e="${id}"${dim ? ` data-dim="${id}" aria-label="${esc(n)}"` : ""}`,
+    sw: canControl(h, e) ? lampSwitch(on, `data-sheet="lamp" data-e="${id}"`, n) : "" })}</li>`;
 }
 
 /** U: the rows from lamp-view.js, open: the groups that are unfolded. Without them every lamp has a tile. */
@@ -183,9 +185,9 @@ export function bind(root, getH, act) {
     const E = () => el.dataset.e, D = () => el.hasAttribute("data-dim"), li = el.parentElement, F = () => el.querySelector(".lb-f");
     let g = null, last = 0, sent = -1;
     const show = (p) => {
-      const text = p > 0 ? `${p} %` : t(getH(), "Off (light)"), small = el.querySelector("small");
+      const text = levelWord(getH(), p > 0, p, true), v = el.querySelector(".v");
       F().style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); el.setAttribute("aria-valuetext", text);
-      if (small) small.textContent = text;
+      if (v) v.textContent = text;
     };
     const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(E(), p); };
     el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; sent = -1; g = { x: ev.clientX, p0: pctOf(getH().states[E()]), moved: false, w: el.getBoundingClientRect().width || 200 }; });

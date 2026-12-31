@@ -1,6 +1,6 @@
 import { kronor } from "../lang-terms.js";
 import { say } from "../lang.js";
-import { inQuarters, isSpot, priceHours, sourceName, unitText } from "../system/price-list.js";
+import { inQuarters, isSpot, listNote, priceHours, sourceName, unitText } from "../system/price-list.js";
 import { esc, number, tim } from "./kurva.js";
 
 export function bars({ poster, nowT = Date.now(), fmt, axisLine, heading, source, period, label }) {
@@ -32,7 +32,7 @@ export function powerPriceFmt(s, poster, h) {
 }
 export const hasMorning = (s, h) => priceHours(h, s, "tomorrow").length >= 12;
 export function powerPriceCurve(s, nameLabel, day = "today", h = null) {
-  const morning = day === "morgon" && hasMorning(s, h), which = morning ? "tomorrow" : "today", poster = priceHours(h, s, which); if (poster.length < 12) return "";
+  const morning = day === "morgon" && hasMorning(s, h), which = morning ? "tomorrow" : "today", poster = priceHours(h, s, which), note = poster.length ? "" : listNote(h, s); if (poster.length < 12) return note && `<p class="kalla">${esc(note)}</p>`;
   const { fmt, axisLine } = powerPriceFmt(s, poster, h);
   const nowT = Date.now(), now = morning ? null : poster.find((q) => nowT >= q.t && nowT < q.to);
   const section = poster.reduce((x, q) => x + q.v, 0) / poster.length, word = say(morning ? "tomorrow" : "today");

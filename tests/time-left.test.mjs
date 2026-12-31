@@ -120,7 +120,7 @@ test('the thing in 3D: the time after the word, from the door sensor too, and no
   const h = HOMES.miele(), s = (g, id) => g.states[id], said = (g, type, id) => workText(g, type, s(g, id), NOW);
   assert.equal(said(h, 'washer', 'sensor.wm'), 'Running · 25 min left, done 18:40'); assert.equal(said(HOMES.miele('pause'), 'washer', 'sensor.wm'), 'Paused'); assert.equal(said(HOMES.miele('in_use', iso(NOW - MIN), 0), 'washer', 'sensor.wm'), 'Running', 'passed is not done');
   const dish = HOMES.home_connect(); assert.equal(said(dish, 'dishwasher', 'binary_sensor.kok_lucka'), '25 min left, done 18:40'); assert.equal(said(HOMES.home_connect('ready'), 'dishwasher', 'binary_sensor.kok_lucka'), 'Unknown', 'as before');
-  const oven = HOMES.electrolux(); for (const type of ['ugn', 'stove', 'glassOven', 'ovenBaseCabinet']) assert.equal(timeText(oven, type, s(oven, 'sensor.c_status'), NOW), '25 min left, done 18:40', type);
+  const oven = HOMES.electrolux(); for (const type of ['ugn', 'stove', 'glassOven', 'doubleWallOven', 'ovenBaseCabinet']) assert.equal(timeText(oven, type, s(oven, 'sensor.c_status'), NOW), '25 min left, done 18:40', type);
   for (const type of ['fridge', 'radiator', 'builtInMicrowave', 'sofa']) { assert.equal(hasTime(type), false); assert.equal(timeText(oven, type, s(oven, 'sensor.c_status'), NOW), ''); } assert.equal(timeText(oven, 'ugn', undefined, NOW), ''); assert.equal(workText(oven, 'ugn', s(oven, 'sensor.c_status'), NOW), '25 min left, done 18:40'); assert.equal(workText(oven, 'ugn', s(oven, 'sensor.c_status'), NOW + 30 * MIN), 'No time given', 'a panel that is open when the time is up'); assert.equal(workText(null, 'washer', { entity_id: 'sensor.x', state: 'run', attributes: {} }, NOW), 'Running');
 });
 

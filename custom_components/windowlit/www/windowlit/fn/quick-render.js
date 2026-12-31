@@ -12,7 +12,7 @@ import { THREE } from "../overview.js";
 import { sunMode } from "./sun.js";
 import { outline, allGroups, clipMask, seenRooms, splitGroups } from "./quick-areas.js";
 import { pictureMoon } from "./astro.js";
-import { inTurns, morePoints } from "./light-budget.js";
+import { inTurns, morePoints, surfacesReady } from "./light-budget.js";
 import { lampsOf } from "./quick-lamp-group.js";
 import { outsideLamps } from "./quick-outside.js";
 import { lampAt, lampCentres, lampSpots, lampsOutside, withLoose } from "./lamp-spots.js";
@@ -135,21 +135,33 @@ function lens(cam, R) { cam.aspect = R.cw / R.ch; cam.fov = R.fov || 30; if (R.f
 
 const MARGIN = 64;   // points round a piece that are drawn and cut off: the glow of a lamp next to it reaches in
 /** part: [x, y, w, h] of the picture, 0 to 1, drawn wide points across. The lens and the place are those of the whole picture. */
-function capture(k, R, part = null, wide = 0) {
+function capture(k, R, parts, wide, signal) {
   const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam), was = cam.view;
-  const all = part && wide / part[2], w = part ? wide : R.w, h = part ? Math.round(part[3] * all * R.h / R.w) : R.h, W = part ? w + 2 * MARGIN : R.cw, H = part ? h + 2 * MARGIN : R.ch;
-  try {
-    r.setPixelRatio(1); r.setSize(W, H, false);
-    if (c) { if (c.setPixelRatio) c.setPixelRatio(1); c.setSize(W, H); }
-    lens(cam, R); if (part) cam.setViewOffset(all, all * R.h / R.w, part[0] * all - MARGIN, part[1] * all * R.h / R.w - MARGIN, W, H);
+  let lastW, lastH;
+  const draw = (part = null) => {
+    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+    const all = part && wide / part[2], w = part ? wide : R.w, h = part ? Math.round(part[3] * all * R.h / R.w) : R.h, W = part ? w + 2 * MARGIN : R.cw, H = part ? h + 2 * MARGIN : R.ch;
+    if (W !== lastW || H !== lastH) {
+      r.setSize(W, H, false); c?.setSize(W, H); lastW = W; lastH = H;
+    }
+    cam.view = was && { ...was }; // setViewOffset mutates an existing view
+    lens(cam, R);
+    if (part) cam.setViewOffset(all, all * R.h / R.w, part[0] * all - MARGIN, part[1] * all * R.h / R.w - MARGIN, W, H);
     if (c) c.render(); else r.render(k._scen, cam);
     const out = document.createElement("canvas"); out.width = w; out.height = h;
     out.getContext("2d").drawImage(r.domElement, part ? MARGIN : R.x, part ? MARGIN : R.y, w, h, 0, 0, w, h);
     return out;
+  };
+  try {
+    r.setPixelRatio(1);
+    c?.setPixelRatio?.(1);
+    const cv = draw();
+    if (parts) cv.pieces = parts.map(draw);
+    return cv;
   } finally {
+    cam.view = was; Object.assign(cam, fa); cam.updateProjectionMatrix();
     r.setPixelRatio(pr); r.setSize(st.x, st.y, false);
     if (c) { if (c.setPixelRatio) c.setPixelRatio(pr); c.setSize(st.x, st.y); }
-    if (part) cam.view = was; Object.assign(cam, fa); cam.updateProjectionMatrix();
   }
 }
 
@@ -335,8 +347,12 @@ export async function litUp(k, signal, most = 20e3) {
 
 // Another look on the same scene (scene-look.js). false: this home or this browser cannot show it, and then there is no picture of it.
 async function wearLook(k, look, signal, most = 8e3) {
-  k._lookPause = look; k._sceneLook?.(); const t0 = performance.now();
-  while (look && !(k._lookIs && k._lookOn === look)) { if (performance.now() - t0 > most) return false; await pause(signal, 50); }
+  const held = !k._paused, t0 = performance.now(); if (held) k._paused = true; if (k._raf) { cancelAnimationFrame(k._raf); k._raf = 0; }   // not drawn until its surfaces are made: each look has its own
+  try {
+    k._lookPause = look; k._sceneLook?.();
+    while (look && !(k._lookIs && k._lookOn === look)) { if (performance.now() - t0 > most) return false; await pause(signal, 50); }
+  } finally { if (held) k._paused = false; }
+  await surfacesReady(k, { signal });
   return !look || !!k._lookIs.was;
 }
 
@@ -400,20 +416,24 @@ export async function render(k, set = "house", o = {}) {
   const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? PICTURE_LOOKS : []; SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch, roundOf(orient)) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
-  let i = 0, unlit = null, within = null, close = null;   // close: the pieces for somebody who zooms in, once it is known where the house lies
+  let i = 0, within = null, close = null; const unlit = new Map();   // the dark picture that a lit one is compared with: one without a car, and one for each car   // close: the pieces for somebody who zooms in, once it is known where the house lies
   // the glow of a lamp is a sprite like the signs, but on the plan a lit lamp in the garden has to shine as it does when the 3D card draws the plan live
   const hideSigns = () => { const own = new Set(flat ? (k._glowL || []).map((g) => g.halo) : []); k._scen.traverse((x) => { const nm = x.name || ""; if (own.has(x)) return;
       if (x.visible && (x.isSprite || nm === "thing_sign" || HOUR.test(nm) || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always|street_light_pool)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } }); };   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
+  let latest = null;   // the light of the picture before: when only the car differs, everything is in place already
   const modeKey = async (turnedOn, t, text, car = null, pieces = false) => {   // pieces: the same once more in pieces, in .pieces of the answer
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     step(++i, n, text);
+    const light = [turnedOn.join(), t, k._dygnGrad, k._lookPause], unchanged = latest && light.every((v, j) => v === latest[j]); latest = null;
+    if (unchanged) await pause(o.signal); else {
     k._sunTime = t; k._pictureMoon = moonlight; if (calm) k._pictureSnow = groundSnow(k._dygnGrad, t === TIME[set], geo);
     const sp = new Set(lampsOf(turnedOn, ST));   // a lamp in a group is lit with its group, whatever it is at home right now
     k._timeFilter = (h) => viewHass(h, sp, alla, new Date(t).getTime(), geo, members);
     k._timeRedraw();
-    const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();
+    const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick(); await surfacesReady(k, { signal: o.signal });
     await pause(o.signal); await pause(o.signal, Math.max(150, WAIT)); await litUp(k, o.signal); await pause(o.signal);
+    }
     const waves = k._scen.getObjectByName("narvaro_vagor"); if (waves && waves.visible) { waves.visible = false; hiddenOnes.push(waves); }   // somebody moving right now is not part of the home
     if (flat) { aim(view); if (scene.fog && scene.fog.isFog) { const far = Math.hypot(...view.pos.map((v, a) => v - view.goal[a])); scene.fog.near = far + 60; scene.fog.far = far + 190; } }   // the plan camera hangs far up: the distance fog must not cover the home
     for (const c of standing) if (c) c.visible = c === car;   // where the car is today does not follow with a saved picture either: it has a picture of its own
@@ -421,19 +441,21 @@ export async function render(k, set = "house", o = {}) {
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     const quiet = calm && !k._lookPause && t !== TIME[set] && k._dygnGrad !== GRADE.skymning && k._dygnGrad !== GRADE["skymning-sno"];   // the dusk has an evening sky of its own
     try {
-      hideSigns(); const cv = capture(k, R), more = pieces && close ? close.at.map((p) => capture(k, R, p, close.wide)) : null; if (more) cv.pieces = more; if (!quiet) return cv;
+      hideSigns(); const cv = capture(k, R, pieces && close?.at, close?.wide, o.signal), more = cv.pieces; latest = light; if (!quiet) return cv;
       const still = (cv, was, inside) => { const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), dark = !turnedOn.length && t === TIME.evening ? im.data.slice() : was;
         calmDark(im.data, turnedOn.length && dark ? dark : im.data, inside); x.putImageData(im, 0, 0); return dark; };
-      unlit = still(cv, unlit, within); if (more) more.forEach((c, j) => { close.unlit[j] = still(c, close.unlit[j], close.within[j]); });
+      unlit.set(car, still(cv, unlit.get(car) || unlit.get(null), within)); if (more) more.forEach((c, j) => { close.unlit[j] = still(c, close.unlit[j], close.within[j]); });
       return cv; } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
   const fewer = morePoints(k);
   // everything on: the rooms that found no light left get it in pictures of their own, laid on top where they are lighter. plain is the first of them, which the car is compared with.
   const units = [...lit.map((g) => g.light), ...lampsOut.map((e) => [e])].map((l) => lampsOf(l, ST));
-  const allLit = async (near = false) => {
-    const plain = await modeKey(allSeen, TIME.evening, "everything on", null, near), F = k._lightFord, turns = F ? inTurns(units, F.asked, F.missed) : []; if (!turns.length) return { plain, sum: plain };
-    const copy = (cv) => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = cv.width; c.height = cv.height; x.drawImage(cv, 0, 0); x.globalCompositeOperation = "lighten"; return c; }, sum = copy(plain); n += turns.length; if (plain.pieces) { sum.pieces = plain.pieces.map(copy); plain.pieces = null; }
-    for (const t of turns) { const cv = await modeKey(t, TIME.evening, "everything on", null, near); sum.getContext("2d").drawImage(cv, 0, 0); (sum.pieces || []).forEach((c, j) => c.getContext("2d").drawImage(cv.pieces[j], 0, 0)); }
+  const allLit = async (near = false, then = null) => {   // then: what is drawn in the light of plain
+    const plain = await modeKey(allSeen, TIME.evening, "everything on", null, near); await then?.(plain); const F = k._lightFord, turns = F ? inTurns(units, F.asked, F.missed) : []; if (!turns.length) return { plain, sum: plain };
+    const copy = (cv) => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = cv.width; c.height = cv.height; x.drawImage(cv, 0, 0); x.globalCompositeOperation = "lighten"; return c; }, sum = copy(plain); n += turns.length; if (plain.pieces) { sum.pieces = plain.pieces.map((p) => { const dst = copy(p); p.width = 0; return dst; }); plain.pieces = null; }
+    for (const t of turns) { const cv = await modeKey(t, TIME.evening, "everything on", null, near); sum.getContext("2d").drawImage(cv, 0, 0); (sum.pieces || []).forEach((c, j) => {
+        c.getContext("2d").drawImage(cv.pieces[j], 0, 0); cv.pieces[j].width = 0;
+      }); }
     for (const c of [sum, ...(sum.pieces || [])]) c.getContext("2d").globalCompositeOperation = "source-over"; return { plain, sum };
   };
   const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
@@ -449,7 +471,12 @@ export async function render(k, set = "house", o = {}) {
     const f = flat && SN.frame(rooms, orient), S = flat ? { r: SN.snitt(k, { h: CUT, hus: f.box }), view: { pos: view.pos, mal: view.goal } } : SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, margin: roundOf(orient), assign: (v) => aim({ pos: v.pos, goal: v.mal }) });
     cutOn = !!S; const fitted = !!(S && S.view);
     const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); }
-      if (cv.pieces) { for (const [j, c] of cv.pieces.entries()) { const [bl, ext] = await webp(c); filer.set(pieceName(nameLabel, j).replace(/webp$/, ext), bl); } close.pictures.push(nameLabel); cv.pieces = null; } };
+      if (cv.pieces) { for (const [j, c] of cv.pieces.entries()) {
+        if (o.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+        const [bl, ext] = await webp(c);
+        filer.set(pieceName(nameLabel, j).replace(/webp$/, ext), bl);
+        c.width = 0; // the blob owns its pixels now
+      } close.pictures.push(nameLabel); cv.pieces = null; } };
     if (o.close && calm) { const P1 = projector(k, R), g = gridOf(groups.map((q) => roomPoints(k, q, P1, cutOn ? CUT : 0).pts), orient); P1.done(); if (g) close = { grid: g, wide: o.close === true ? WIDE : o.close, at: Array.from({ length: g.cols * g.rows }, (_, j) => pieceAt(g, j, R.w / R.h)), unlit: [], within: [], pictures: [] }; }
     const day = await modeKey([], TIME[set], "day picture", null, true); await add(P + "-dag", day);
     if (calm) { const P1 = projector(k, R), hulls = groups.map((q) => casing(roomPoints(k, q, P1, cutOn ? CUT : 0).pts)); P1.done();
@@ -482,18 +509,19 @@ export async function render(k, set = "house", o = {}) {
     const areaOf = (group) => { const b = new THREE.Box3().setFromObject(group), P1 = projector(k, R), q = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(P1(x, y, z)); P1.done(); const p = q.filter(Boolean), at = (f, i) => f(...p.map((v) => v[i])); return [at(Math.min, 0) - 0.01, at(Math.min, 1) - 0.01, at(Math.max, 0) + 0.01, at(Math.max, 1) + 0.01]; };
     for (const { group, ...c } of seen) {
       n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day, areaOf(group)); } finally { plain(); } if (!body) { n -= 3; continue; }
-      for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", allSeen, TIME.evening, onePass]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
       shapesOf.push({ group, at: c.at, body }); n += 2 * LOOKS.length;
       cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === asNow(c.room))) || {}).id || "" });
     }
+    for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", allSeen, TIME.evening, onePass]]) for (const c of shapesOf) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", c.group), without, c.body));
     for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m], null, true)); }
     k._dygnGrad = save.grade;
     // Focus and Neon: the evening, without lights and with all of them. The rooms and the lamps are where they are in the ordinary picture, so its masks fit here too.
     const looks = [];
     for (const look of LOOKS) {
       if (!(await wearLook(k, look, o.signal))) continue;
-      const off = await modeKey([], TIME.evening, "evening picture without lights"), { plain: on, sum } = await allLit(); await add(`${P}-${look}-kvall-av`, off); await add(`${P}-${look}-kvall-pa`, sum);
-      for (const c of shapesOf) for (const [kind, lamps, without] of [["kvall-av", [], off], ["kvall-pa", allSeen, on]]) await add(`${P}-${look}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, TIME.evening, "The car", c.group), without, c.body));
+      const car = (kind, lamps) => async (without) => { for (const c of shapesOf) await add(`${P}-${look}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, TIME.evening, "The car", c.group), without, c.body)); };
+      const off = await modeKey([], TIME.evening, "evening picture without lights"); await car("kvall-av", [])(off); await add(`${P}-${look}-kvall-av`, off);
+      const { sum } = await allLit(false, car("kvall-pa", allSeen)); await add(`${P}-${look}-kvall-pa`, sum);
       looks.push(look);
     }
     await wearLook(k, "", o.signal);

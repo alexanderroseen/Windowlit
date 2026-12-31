@@ -22,12 +22,25 @@ import { holeFields, holesOf, ringOf, trianglesRound } from "./floor-holes.js";
 import { arcOf, lengthOf, reach as within } from "./wall-arc.js";
 /** How much further a wall goes at s, out metres to the side of its normal, where its end is cut askew: w.cut, only in a house with round walls (round-build.js). L: its length. */
 export const askew = (w, L, s, out) => { const c = w.cut && (s <= 1e-6 ? w.cut[0] : s >= L - 1e-6 ? w.cut[1] : null); return c ? c[0] + c[1] * out : 0; };
-/** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. But where it meets another wall
+/** How far past the point p a wall along u goes to the far face of v, when v ends there too and stands square to it. Null when it does not. way: 1 at the end b of the wall, -1 at a. h: half its thickness. */
+function toFace(v, p, u, way, h) {
+  if (v.arc || v.cut) return null;
+  const M = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) || 1, q = [(v.b[0] - v.a[0]) / M, (v.b[1] - v.a[1]) / M], across = way * (u[1] * q[0] - u[0] * q[1]); if (Math.abs(across) < 0.98) return null;
+  const dx = p[0] - v.a[0], dz = p[1] - v.a[1], along = dx * q[0] + dz * q[1], left = -Math.sign(across) * (dz * q[0] - dx * q[1]), near = h + 0.02;
+  if (Math.min(Math.abs(along), Math.abs(along - M)) > near || Math.abs(left) > v.t / 2 + 0.02) return null;   // it goes on past the corner, or stands somewhere else
+  return left + v.t / 2;
+}
+/** Where a wall begins and ends along itself, in metres from a. It goes half its thickness past its corners, so that they are filled. In a square corner
+ *  it goes to the far face of the other wall instead, which may be thicker, thinner or drawn a little beside it: otherwise the end stands out as a plank, or leaves a notch. And where it meets another wall
  *  at a window or a door it stops at the face of that wall: inside the opening its end would stand in the light, and in the same plane as the glass, which flickers. */
 export function wallEnds(w, plan, holes) {
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], h = w.t / 2;
   const past = (p, way) => {   // how far past its corner the wall goes; way: 1 at b, -1 at a
-    let far = h;
+    let far = h, corner = -Infinity;
+    for (const v of plan.wallList) {   // the corners first, then the openings
+      const t = v === w || (v.storey || 0) !== (w.storey || 0) ? null : toFace(v, p, u, way, h); if (t != null) corner = Math.max(corner, t);
+    }
+    if (corner > -Infinity) far = corner;
     for (const v of plan.wallList) {
       if (v === w || (v.storey || 0) !== (w.storey || 0)) continue;
       const M = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) || 1, q = [(v.b[0] - v.a[0]) / M, (v.b[1] - v.a[1]) / M], dx = p[0] - v.a[0], dz = p[1] - v.a[1];
@@ -422,7 +435,7 @@ function buildNormalized(plan, opt) {
   }
   const lgh = isApartment(plan), several = plan.bodyList.length > 1;
   const joist = r => r.type === "balcony", extraMat = {}, level = groundLevel(plan), low = round(level * 100);
-  const { bx, dx, dz, m } = planMode(plan), hundred = plan.round ? x => round(x * 1e4) / 100 : x => round(x * 100), cm = q => [hundred(q[0] + dx), hundred(q[1] + dz)];   // the pieces of a round wall are not in whole centimetres: each would turn a little too much or too little
+  const { bx, dx, dz, m } = planMode(plan), hundred = plan.round ? x => round(x * 1e4) / 100 : x => round(x * 100 + 1e-6), cm = q => [hundred(q[0] + dx), hundred(q[1] + dz)];   // the pieces of a round wall are not in whole centimetres: each would turn a little too much or too little
 
   const measure = x => { const k = bodyOf(plan, x); return { k, up: riseOf(k, x.storey), H: round(ceilingOf(k, x.storey) * 100) }; };   // up: its floor above the lowest one of the building
   const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], doorSwings = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));

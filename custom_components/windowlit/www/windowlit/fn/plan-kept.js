@@ -29,7 +29,7 @@ const LISTS = [["bodyList", "body"], ["wallList", "wall"], ["room", "room"], ["o
 /** True when there is something that the older form of the file has no place for. */
 export const hasKept = (p) => !!p.kept || LISTS.some(([k, kind]) => (p[k] || []).some((x) => strange(x, kind).length));
 /** The names of what is kept without being drawn, each once. */
-const OURS = new Set(["meant", "home", "left", "withoutDevice", "linkEdits"]);
+const OURS = new Set(["meant", "home", "left", "withoutDevice", "linkEdits", "cuts"]);
 export const keptNames = (p) => [...new Set([...Object.keys(p.kept || {}).filter((k) => !OURS.has(k)),   // what somebody has answered in the lists of the drawing tool, and where the house stands
   ...LISTS.flatMap(([k, kind]) => (p[k] || []).flatMap((x) => strange(x, kind)))])];
 

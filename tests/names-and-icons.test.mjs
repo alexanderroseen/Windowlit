@@ -125,3 +125,20 @@ test("one of a thing is said as one", async () => {
   const source = await readFile(new URL("../custom_components/windowlit/www/windowlit/fn/lang.js", import.meta.url), "utf8"), P = JSON.parse(source.match(/const PLURAL = (\{.*?\});/)[1]);
   for (const [k, l] of Object.entries(P)) { assert.equal(l.length, 2, k); assert.deepEqual([...l[0].matchAll(/\{\w+\}/g)].map(String).filter((x) => x !== "{n}"), [...l[1].matchAll(/\{\w+\}/g)].map(String).filter((x) => x !== "{n}"), k); }
 });
+
+test("opening contacts keep the class and ambiguous ones keep a neutral name", async () => {
+  const { sensorKind, itemsIcon } = await at("item-names.js"), { watch } = await at("away.js");
+  const id = "binary_sensor.x";
+  try {
+    for (const [language, [yes]] of Object.entries(NAMES.window)) {
+      await loadNames({ language, config: {} });
+      const name = yes.split("|")[0];
+      for (const [dc, label, expected] of [["opening", name, "window"], ["door", name, "door"], ["window", "Door", "window"], ["opening", "X71", "opening"]]) {
+        const h = { states: S(id, { device_class: dc, friendly_name: label }), entities: {} };
+        assert.equal(sensorKind(label, dc), expected + " sensor", language);
+        assert.equal(itemsIcon({ _hass: h }, { ent: id }), ({ window: "fonster-oppet", door: "dorr-oppen", opening: "" })[expected]);
+        assert.equal(watch(h, { openings: [id] }).doors[0].kind, expected);
+      }
+    }
+  } finally { await loadNames({ language: "en", config: {} }); }
+});

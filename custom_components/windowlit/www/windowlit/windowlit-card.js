@@ -699,7 +699,7 @@ class SgHouse3d extends HTMLElement {
       return;
     }
     this._calm?.stop(); this._calm = new LoadCalm(this); this._signRoom = new SignRoom(this);
-    try { this._buildScen(this._data); if (this._carried) this.assignView(...this._carried); this._carried = null; }   // the view of the card it stands in for
+    try { if (!await this._buildInParts(this._data, id) || id !== this._startId || !this.isConnected) return; if (this._carried) this.assignView(...this._carried); this._carried = null; }   // the view of the card it stands in for
     catch (e) { if (!this._real) { idleCoverAway(this); this._message("Could not draw the house. Reload the page."); throw e; } console.error("sg-hus-3d: ultra", e); this._ultraError(); return; }
     try { this._scen5 = designOn(this) ? new Scen(this) : null; if (this._scen5) this._scen5.build(this._data); } catch (e) { console.error("sg-hus-3d: scen", e); this._scen5 = null; }
     this._buildChips();
@@ -857,7 +857,7 @@ class SgHouse3d extends HTMLElement {
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = this._level.shadows;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;   // three makes the soft one into this at the first shadow, and the surfaces made before that were made for nothing
     this._renderer = r;
 
     this._maxTex = Math.min(this._level.tex, r.capabilities.maxTextureSize || 2048);
@@ -928,12 +928,35 @@ class SgHouse3d extends HTMLElement {
   }
 
   _buildScen(d) {
+    this._sceneParts(d, this).next();
+  }
+
+  async _buildInParts(d, id, pause = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))) {
+    const draft = {}, current = () => this.isConnected && this._data === d && this._startId === id;
+    if (!current()) return false;
+    // The advanced renderers own resources outside the draft. Keep those builds synchronous.
+    if (this._real || this._surface) { this._buildScen(d); return true; }
+    try {
+      for (const step of this._sceneParts(d, draft)) {
+        await pause(step);
+        if (!current()) return false;
+      }
+      return true;
+    } finally {
+      if (draft._scen && this._scen !== draft._scen) {
+        draft._scen.traverse(node => node.geometry?.dispose());
+        for (const m of draft._allMat || []) m.dispose();
+        draft._scen.clear();
+      }
+    }
+  }
+
+  *_sceneParts(d, draft) {
     const scen = new THREE.Scene();
-    if (this._shell) { this._shell.away(); this._shell = null; }
-    this._scen = scen;
-    this._allMat = []; this._textures = [];
-    this._room = d.room.map((r) => Object.assign({}, r));
-    const base = {};
+    draft._scen = scen;
+    draft._allMat = []; draft._textures = [];
+    draft._room = d.room.map((r) => Object.assign({}, r));
+    const base = {}, materials = draft._allMat;
     const mat = (nameLabel, clone) => {
       const m = d.material[nameLabel] || { c: "#999999" };
       if (!clone && base[nameLabel]) return base[nameLabel];
@@ -941,41 +964,70 @@ class SgHouse3d extends HTMLElement {
       const eg = { color: m.c, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o >= 1 };
       const x = this._real ? this._real.material(nameLabel, eg) : this._surface ? this._surface.apply(textureName(nameLabel), new THREE.MeshLambertMaterial(eg)) : new THREE.MeshLambertMaterial(eg);
       x.userData.baseColor = new THREE.Color(m.c); x.userData.nameLabel = nameLabel; x.userData.surface = surfaceName(nameLabel); x.userData.baseTrans = o < 1; x.userData.baseOp = o; if (m.hide) x.visible = false;
-      this._allMat.push(x);
+      materials.push(x);
       if (!clone) base[nameLabel] = x;
       return x;
     };
-    this._itemMat = (nameLabel) => mat(nameLabel, true); this._itemsSeason = null;
+    draft._itemMat = (nameLabel) => mat(nameLabel, true); draft._itemsSeason = null;
     const shadow = this._level.shadows;
     const grp = { house: new THREE.Group(), roof: new THREE.Group(), wall: new THREE.Group(), high: new THREE.Group(), carU: new THREE.Group(), carG: new THREE.Group() };
     scen.add(grp.house, grp.roof, grp.wall, grp.high, grp.carU, grp.carG);
-    this._roof = grp.roof; this._wall = grp.wall; this._high = grp.high; this._carU = grp.carU; this._carG = grp.carG;
-    const placed = new Set(onRoofs(d)), iRoof = new Set([...d.groups.roof, ...placed]), iWall = new Set(d.groups.wall), iHigh = highOnWalls(d, this._room);
+    draft._roof = grp.roof; draft._wall = grp.wall; draft._high = grp.high; draft._carU = grp.carU; draft._carG = grp.carG;
+    const placed = new Set(onRoofs(d)), iRoof = new Set([...d.groups.roof, ...placed]), iWall = new Set(d.groups.wall), iHigh = highOnWalls(d, draft._room);
     const floorOf = {}, windowPaneOf = {};
-    for (const r of this._room) { floorOf[r.floor] = r; for (const f of r.windowPane) windowPaneOf[f] = r; }
-    this._roomGroup = {};
-    for (const g of d.roomGroups) for (const id of g.room) this._roomGroup[id] = g;
+    for (const r of draft._room) { floorOf[r.floor] = r; for (const f of r.windowPane) windowPaneOf[f] = r; }
+    draft._roomGroup = {};
+    for (const g of d.roomGroups) for (const id of g.room) draft._roomGroup[id] = g;
     const lampOf = d.hooks.lampObject;
     const snowGoal = d.snow;
     const openingName = new Set();
     for (const o of d.openings) for (const n of o.object) openingName.add(n);
     const gateName = new Set(Object.values(d.entityList.garageDoor));
-    this._floor = []; this._flow = null; this._windowPane = []; this._lamps = []; this._snow = []; this._roofMat = [];
-    this._seasonHidden = null; this._meshPerName = {}; this._pickGoal = []; this._lampM = null; this._lampLast = false; this._lampSelected = null; this._glowL = null;
+    draft._floor = []; draft._flow = null; draft._windowPane = []; draft._lamps = []; draft._snow = []; draft._roofMat = [];
+    draft._seasonHidden = null; draft._meshPerName = {}; draft._pickGoal = []; draft._lampM = null; draft._lampLast = false; draft._lampSelected = null; draft._glowL = null;
     const bucket = {};
     /* The two leaves of a sliding door are one window: the glass shares a mesh until a sensor moves one of them, or the door is upstairs. */
     const ways = d.openingRooms || {}, slider = (n) => (n in windowPaneOf && ways[n] && ways[n].type === "slidingDoor" ? ways[n].id : null);
-    this._armMesh = [];
-    const add = (mesh, g, discard, take) => { mesh.castShadow = discard && shadow; mesh.receiveShadow = take && shadow; g.add(mesh); this._pickGoal.push(mesh); };
+    draft._armMesh = [];
+    const add = (mesh, g, discard, take) => { mesh.castShadow = discard && shadow; mesh.receiveShadow = take && shadow; g.add(mesh); draft._pickGoal.push(mesh); };
 
     const decal = (n, m) => { if (!/^skylt_/.test(n)) return; forward(m, n === "skylt_svart" ? 2 : 1); };
     const ON_THE_GROUND = /^(mark_(?!tomt)|utekok_(?:golv|kantsten)|stigplatta|[a-z]+_station)/;
     const tvName = new Set((d.tv || []).flatMap((t) => t.obj));
     const withTree = new Set((d.tree || []).flatMap((t) => t.including || []));
 
-    this._mobPart = {}; const mobOf = d.furnishings ? (n) => { const g = furnitureOf(d, n); return Object.prototype.hasOwnProperty.call(d.furnishings, g) ? g : null; } : () => null;
+    draft._mobPart = {}; const mobOf = d.furnishings ? (n) => { const g = furnitureOf(d, n); return Object.prototype.hasOwnProperty.call(d.furnishings, g) ? g : null; } : () => null;
     const zbFm = Object.fromEntries(Object.values(zigbee3d.zbItems(d)).map((n) => [n, 1]));
+    const staged = draft !== this;
+    const buffers = new Map();
+    const take = part => {
+      const result = buffers.get(part);
+      if (!result) return flat(part);
+      buffers.delete(part);
+      return result;
+    };
+    // Prepare numeric buffers in display order. Mesh insertion must keep model order.
+    if (staged) {
+      const groups = [[], [], []];
+      for (const o of d.object) {
+        if (/^golv_.+_fog$/.test(o.n)) continue;
+        const group = o.fm || mobOf(o.n) ? 1 : withTree.has(o.n) || /^(mark_|ground_plot|trad_|dack_|utekok_)/.test(o.n) ? 2 : 0;
+        groups[group].push(o);
+      }
+      for (const [phase, group] of groups.entries()) {
+        let work = 0;
+        for (const o of group) for (const part of o.d) {
+          buffers.set(part, flat(part));
+          work += part.i.length / 3;
+          if (work >= 12000) { yield { phase, work }; work = 0; }
+        }
+        if (work) yield { phase, work };
+      }
+    }
+    let count = 0;
     for (const o of d.object) {
+      if (staged && count >= 96) { yield { phase: 3, work: count }; count = 0; }
+      count += o.d.length;
       if (/^golv_.+_fog$/.test(o.n)) continue;
       const car = o.n.startsWith("bilg_") ? grp.carG : o.n.startsWith("bil_") ? grp.carU : null;
       const g = car || (iRoof.has(o.n) ? grp.roof : iWall.has(o.n) ? grp.wall : iHigh.has(o.n) ? grp.high : grp.house);
@@ -984,11 +1036,11 @@ class SgHouse3d extends HTMLElement {
         || openingName.has(o.n) || gateName.has(o.n) || tvName.has(o.n) || o.n === d.entityList.read_object || (d.clickable && o.n in d.clickable) || o.fm || o.n in zbFm || NEIGHBOUR.test(o.n);
       if (!ownOne && ARM_RE.test(o.n)) {
         const fam = armFamily(o.n);
-        for (const part of o.d) (bucket["a|" + (g === grp.wall ? "v|" : "h|") + fam + "|" + part.m] ||= { g, m: part.m, l: [], nameLabel: fam }).l.push(flat(part));
+        for (const part of o.d) (bucket["a|" + (g === grp.wall ? "v|" : "h|") + fam + "|" + part.m] ||= { g, m: part.m, l: [], nameLabel: fam }).l.push(take(part));
         continue;
       }
       for (const part of o.d) {
-        const arr = flat(part);
+        const arr = take(part);
         if (!ownOne && slider(o.n) != null && isGlass(d.material, part)) { (bucket["pane|" + slider(o.n)] ||= { g, m: part.m, l: [], pane: windowPaneOf[o.n], nameLabel: "glas_" + slider(o.n) }).l.push(arr); continue; }
         if (!ownOne && !part.snow && !part.over) {
           const k = (g === grp.wall ? "v|" : g === grp.high ? "w|" : car ? (car === grp.carG ? "g|" : "u|") : "h|") + part.m, h = (bucket[k] ||= { g, m: part.m, l: [], n: 0 });
@@ -1003,29 +1055,37 @@ class SgHouse3d extends HTMLElement {
         if (part.po) { m.polygonOffset = true; m.polygonOffsetFactor = -part.po; m.polygonOffsetUnits = -2 * part.po; }
         const mesh = new THREE.Mesh(geometry([arr]), m);
         mesh.name = o.n; if (/^(?:ground_plot|mark_)/.test(o.n) && slopes(d)) softSlope(mesh.geometry); if (placed.has(o.n)) mesh.userData.roof = true; if (part.r) mesh.userData.r = part.r; if (o.s) mesh.geometry.userData.sides = o.s;
-        (this._meshPerName[o.n] ||= []).push(mesh);
+        (draft._meshPerName[o.n] ||= []).push(mesh);
         const glass = m.transparent;
         if (part.over) mesh.userData.roof = true;
         const top = part.over && !car;   // the top of a roof on posts hides with the roof, its posts stay
         add(mesh, top ? grp.roof : g, !glass && !flat_, g !== grp.roof || /^(vagg|tak_gavel)_/.test(o.n));   // upstairs hides with the roof, but the eaves shade its walls
-        if (o.n in floorOf) this._floor.push({ m, room: floorOf[o.n], group: this._roomGroup[floorOf[o.n].id] || null });
-        if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) { this._windowPane.push({ m, room: windowPaneOf[o.n] || null }); glowsOutwards(mesh, windowPaneOf[o.n]); }
-        if (o.n in lampOf && !part.dark) this._lamps.push({ m, ent: lampOf[o.n] });
-        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); this._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
-        if (o.n === d.entityList.read_object) this._readMat = m;
-        if (top || g === grp.roof) this._roofMat.push(aboveCeiling(m, o.n));
+        if (o.n in floorOf) draft._floor.push({ m, room: floorOf[o.n], group: draft._roomGroup[floorOf[o.n].id] || null });
+        if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) { draft._windowPane.push({ m, room: windowPaneOf[o.n] || null }); glowsOutwards(mesh, windowPaneOf[o.n]); }
+        if (o.n in lampOf && !part.dark) draft._lamps.push({ m, ent: lampOf[o.n] });
+        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); draft._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
+        if (o.n === d.entityList.read_object) draft._readMat = m;
+        if (top || g === grp.roof) draft._roofMat.push(aboveCeiling(m, o.n));
       }
     }
+    if (staged && count) yield { phase: 3, work: count };
+    count = 0;
     for (const k in bucket) {
+      if (staged && count >= 32) { yield { phase: 4, work: count }; count = 0; }
+      count++;
       const h = bucket[k];
       const mesh = new THREE.Mesh(geometry(h.l), mat(h.m, !!h.pane));
-      if (h.pane) { mesh.name = h.nameLabel; (this._meshPerName[mesh.name] ||= []).push(mesh); this._windowPane.push({ m: mesh.material, room: h.pane }); glowsOutwards(mesh, h.pane); add(mesh, h.g, false, true); continue; }
+      if (h.pane) { mesh.name = h.nameLabel; (draft._meshPerName[mesh.name] ||= []).push(mesh); draft._windowPane.push({ m: mesh.material, room: h.pane }); glowsOutwards(mesh, h.pane); add(mesh, h.g, false, true); continue; }
       decal(h.m, mesh.material);
       mesh.name = h.nameLabel || "samling_" + k;
-      if (h.nameLabel) { (this._meshPerName[h.nameLabel] ||= []).push(mesh); this._armMesh.push(mesh); }
-      for (const [mob, s, len] of h.r || []) (this._mobPart[mob] ||= []).push({ mesh, s, len });
+      if (h.nameLabel) { (draft._meshPerName[h.nameLabel] ||= []).push(mesh); draft._armMesh.push(mesh); }
+      for (const [mob, s, len] of h.r || []) (draft._mobPart[mob] ||= []).push({ mesh, s, len });
       add(mesh, h.g, !mat(h.m, false).transparent, true);
     }
+    if (staged && count) yield { phase: 4, work: count };
+    // No yield below this point. Only complete drafts are visible to the event handlers.
+    if (this._shell) { this._shell.away(); this._shell = null; }
+    if (staged) Object.assign(this, draft);
     this._neighbourVision();
     this._buildOpenings(d);
     this._buildOutdoor(d);
@@ -2588,7 +2648,7 @@ class SgHouse3d extends HTMLElement {
     const winter = mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate());
     let modified = false;
     for (const n of s.mowSeason || []) for (const m of this._meshPerName[n] || []) if (m.visible === winter) { m.visible = !winter; modified = true; }
-    if (updateSeasonalObjects(this, seasonMonth(this._seasonDate(this._sunTime)))) modified = true;
+    if (updateSeasonalObjects(this, seasonMonth(this._seasonDate(this._lookPause == null ? this._sunTime : null)))) modified = true;   // pictures are drawn: each has a date of its own, and the furniture outdoors would come and go between them
     if (modified) this._drawNow();
   }
   _iRoom(x, z, y) { return !!this._roomAt(x, z, y); }

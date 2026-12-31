@@ -11,8 +11,9 @@ test('soft boundary fades outside the plot for either winding', () => {
   for (const outline of [ring,[...ring].reverse()]) {
     const mesh = view.softEdge(outline,0);
     const {position, color} = mesh.geometry.attributes;
-    assert.equal(position.count,8);
-    for(let i=1;i<position.count;i+=2) {
+    assert.equal(position.count,12);
+    for(let i=0;i<position.count;i++) if(i%3<2) assert.equal(color.getW(i),1,'whole beside the plot: the step down to the ground outside is not seen through it');
+    for(let i=2;i<position.count;i+=3) {
       assert.ok(position.getX(i)<0 || position.getX(i)>4);
       assert.ok(position.getZ(i)<0 || position.getZ(i)>3);
       assert.equal(color.getW(i),0);

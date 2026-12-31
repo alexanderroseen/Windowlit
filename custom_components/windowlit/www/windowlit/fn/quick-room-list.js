@@ -32,7 +32,7 @@ export const CSS = `
   .ark .panel.lst{display:flex;flex-direction:column;overflow:hidden auto;max-height:min(70%,80vh)}.ark .lsc{overflow:auto;overscroll-behavior:contain;min-height:7rem;flex:1}
   .ark .gh{display:flex;width:100%;min-height:44px;margin-top:6px;text-align:left;justify-content:flex-start}.ark .gh b{flex:1;font-weight:var(--sg-vikt-halv)}
   .ark .gh .ch{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}.ark .gh[aria-expanded=true] .ch{transform:rotate(45deg)}
-  .ark .gl[hidden]{display:none}.ark .gl .lampor{grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5rem),1fr));gap:6px;margin:6px 0}.ark .gl .lb .lb-t{min-height:44px}
+  .ark .gl[hidden]{display:none}.ark .gl .lampor{grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:6px;margin:6px 0}.ark .gl .lb .lb-t{min-height:44px}
   .ark .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.ark .bk span{flex:1;min-width:140px}
 `;
 

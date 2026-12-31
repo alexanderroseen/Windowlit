@@ -44,6 +44,20 @@ test('a sign without room is hidden without touching what is chosen, and comes b
   const gone = l.filter((s) => !s.material.visible); assert.ok(gone.length); assert.ok(l.every((s) => s.visible));
   for (const s of l) if (!gone.includes(s) || s !== gone[0]) k._scen.remove(s); r.frame(); assert.equal(gone[0].material.visible, true); assert.deepEqual(gone[0].center.toArray(), [0.5, 0.5]);
 });
+test('a sign goes out from under a button and no further, the others stay, and the page is not asked for every picture', () => {
+  store.clear(); const k = cardOf(), px = 600 / (2 * Math.tan(Math.PI / 8) * 20), pet = sprite(k, 0, 6, 'pets', 'cat'), far = sprite(k, -6, 0, 'indoor', 'far'), beside = sprite(k, 3.2, 6, 'power', 'beside'); let asked = 0;
+  const Y = 300 - 6 * px, button = { left: 385, right: 415, top: Y - 8, bottom: Y + 8, width: 30, height: 16 }, gone = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+  k._frame_el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }); k.shadowRoot = { querySelectorAll: () => { asked++; return [button, gone].map((r) => ({ getBoundingClientRect: () => r })); } };
+  const r = new SignRoom(k); r.frame(); assert.ok(apart(seen(k, pet), [button.left, button.top, button.right, button.bottom])); assert.ok(Math.abs(pet.center.y - 0.5) < 2.5);
+  for (const s of [far, beside]) assert.deepEqual(s.center.toArray(), [0.5, 0.5], s.userData.one); r.frame(); r.frame(); assert.equal(asked, 1);
+});
+test('two cameras at the same place are both seen and pressed where they are seen; one alone does not move', async () => {
+  store.clear(); const k = cardOf(), cam = (x, id) => { const s = sprite(k, x, 0, 'cameras', id); s.scale.set(1, 1, 1); s.name = 'kamera_' + id; return s; }, a = cam(0, 'a'), b = cam(0.1, 'b'), c = cam(4, 'c'), d = cam(4.9, 'd'), r = new SignRoom(k); r.frame();
+  for (const s of [a, c, d]) assert.deepEqual(s.center.toArray(), [0.5, 0.5], s.name); assert.ok(Math.abs(b.center.y - 0.5) >= 1, 'whole beside it'); assert.ok(a.material.visible && b.material.visible);
+  const { default: cameras } = await import(W + 'fn/cameras.js'); k._canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }; const px = 600 / (2 * Math.tan(Math.PI / 8) * 20), me = { k, grp: { children: [a, b, c, d] } };
+  const at = (s) => { const v = s.position.clone().project(k._cam); return { clientX: (v.x + 1) * 400 + (0.5 - s.center.x) * px, clientY: (1 - v.y) * 300 - (0.5 - s.center.y) * px }; }; for (const s of [a, b, c]) assert.equal(cameras.pickUp.call(me, at(s)), s.name.slice(7));
+  b.position.x = 2; r.frame(); assert.deepEqual(b.center.toArray(), [0.5, 0.5], 'home when there is room');
+});
 test('the same picture is not counted twice, and storeys apart are counted where they are drawn', () => {
   store.clear(); const k = cardOf(), a = sprite(k, 0, 0, 'indoor', 'a'), b = sprite(k, 0, 0.1, 'power', 'b'), r = new SignRoom(k); r.frame(); const c = b.center.clone(); b.center.set(9, 9); r.frame(); assert.equal(b.center.x, 9);
   k._inPicture = (p) => { if (p.y > 0.05) p.y += 5; return p; }; r.frame(); assert.deepEqual(b.center.toArray(), [0.5, 0.5]); assert.ok(a && c);

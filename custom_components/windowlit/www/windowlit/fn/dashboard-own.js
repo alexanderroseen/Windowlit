@@ -11,7 +11,7 @@ import { stateHtml, row, rowsOf, lampRow, tilesHtml, choiceOf, keep, OWN_KEY } f
 import { watched, people, entries, entry, dead, starting } from "./dashboard-state.js";
 import { LightList, lightScenes } from "./dashboard-lighting.js";
 import { lineText } from "./dashboard-rooms.js";
-import { canDim, isOn, pctOf } from "./quick-lamp-sheet.js";
+import { DASH, isOn, lampLevel, lampRow as lampLine, lampSwitch, levelWord, roomWord, rowCss } from "./lamp-row.js";
 import { canControl } from "./quick-model.js";
 import { partLight } from "./light-parts.js";
 import { areaOfEntity } from "./room-facts.js";
@@ -49,9 +49,8 @@ export const CSS = `
   .home.mine-on .left>:is(.agenda,.tiles),.home.mine-on .right>:is(.people,.cam){display:none!important}
   .home.mine-on .left>.house{position:absolute;left:0;top:0;width:100%;height:300px;min-height:0;overflow:hidden;visibility:hidden;pointer-events:none}   /* not chosen: it still knows the rooms, and opens their sheets */
   .low .home.mine-on{display:flex;flex-direction:column;height:auto;min-height:100%}.low .home.mine-on :is(.left,.right){display:contents}.low .home.mine-on .time{order:1}.low .home .mine{display:block;columns:2;column-gap:12px}.low .home .mine>*{break-inside:avoid;margin-bottom:12px}.low .home .mine .house{height:calc(var(--d-h,390px) - 110px);min-height:200px}.low .home .mine .cam{display:block;width:100%;height:180px}.low .home .mine .cam[hidden]{display:none}.low .home.mine-on .pick{order:9}
-  .home .row.my{padding:0;gap:4px}.home .row.my .to{flex:1;min-width:0;min-height:49px;display:flex;align-items:center;gap:0 12px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}.home .row.my .to .n{flex:1;min-width:0;overflow-wrap:anywhere}.home .row.my .to small{display:block;font-weight:400;font-size:.9375rem;color:var(--d-dim)}.home .row.my .sg-i{color:var(--d-dim)}.home .row.my .sg-i.lit{color:var(--d-lit)}.home .row.my .btn{margin:3px 0}
-  .home .row.my .sw{flex:none;width:60px;height:48px;padding:0 0 0 8px;border:0;background:none;display:flex;align-items:center}.home .my .sw i{position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:15px;border:2px solid var(--d-edge)}.home .my .sw i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--d-edge)}
-  .home .my .sw[aria-checked=true] i{background:var(--d-lit);border-color:var(--d-lit)}.home .my .sw[aria-checked=true] i::after{left:26px;background:var(--d-card)}.lost .home .my .sw{opacity:.5}@media (prefers-reduced-motion:no-preference){.home .my .sw i::after{transition:left .15s ease-out}}
+  .home .row.my{padding:0;gap:4px}.home .row.my .to{flex:1;min-width:0;min-height:49px;display:flex;align-items:center;gap:0 12px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}.home .row.my .to .n{flex:1;min-width:0;overflow-wrap:anywhere}.home .row.my .to small{display:block;font-weight:400;font-size:.9375rem;color:var(--d-dim)}.home .row.my .sg-i{color:var(--d-dim)}.home .row.my .sg-i.lit{color:var(--d-lit)}.home .row.my .btn{margin:3px 0}${rowCss(".home .my", DASH)}
+  .home .row.my>.ln{flex:1;min-width:0;flex-wrap:nowrap;gap:0 8px}.home .row.my .ln b{font-weight:500}.lost .home .my .sw{opacity:.5}
   .home .eve.own .in>p{padding-bottom:10px}.home .eve.own ul{margin:0;padding:0;list-style:none}.home .eve.own li{display:flex;align-items:center;gap:4px;min-height:56px;padding:6px 0;box-sizing:border-box;border-top:1px solid var(--d-line)}.home .eve.own li>.sg-i,.home .eve.own .add>.sg-i{color:var(--d-dim);margin-right:8px}
   .home .eve.own .w{flex:1;min-width:0;overflow-wrap:anywhere}.home .eve.own .w b{display:block;font-weight:500}.home .eve.own .w small{display:block;font-size:.9375rem;color:var(--d-dim)}.home .eve.own .round[aria-disabled=true]{opacity:.35}
   .home .eve.own h3{margin:20px 0 4px;font-size:1.0625rem;font-weight:600}.home .eve.own .reset{margin:12px 0 0}.home .eve.own details{border-top:1px solid var(--d-line)}.home .eve.own details[hidden]{display:none}
@@ -116,8 +115,10 @@ export class Own {
     const a = this.about(i, h), id = esc(i.id), no = lost ? ' aria-disabled="true"' : "", plain = (value) => `<div class="row">${icon(a.icon)}<span class="n">${esc(a.name)}</span><span class="v">${esc(value)}</span></div>`;
     if (!a.there) return plain(a.known ? t(h, a.kind === "Room" ? "Not in the home any more" : "Not in Home Assistant") : "–");
     if (a.kind === "Light scene") return `<div class="row my"><div class="to">${icon(a.icon)}<span class="n">${esc(a.name)}</span></div><button type="button" class="btn" data-own="scene" data-id="${id}" aria-label="${esc(t(h, "Start"))}: ${esc(a.name)}"${lost || !canControl(h, i.id) ? ' aria-disabled="true"' : ""}>${esc(t(h, "Start"))}</button></div>`;
-    const l = this.S.list.find((x) => x.id === (a.kind === "Room" ? i.id.slice(5) : i.id)), on = !!l && this.S.shown(l), silent = a.s && dead(h, i.id), value = a.kind === "Room" ? (l ? lineText(h, l) : "") : silent ? t(h, "Not responding") : isOn(a.s) ? (canDim(a.s) ? new Intl.NumberFormat(loc(h), { style: "percent" }).format(pctOf(a.s) / 100) : t(h, "lit")) : t(h, "off (light)");
-    return `<div class="row my"><button type="button" class="to" data-own="${a.kind === "Room" ? "room" : "light"}" data-id="${id}" aria-haspopup="dialog"${no}>${icon(a.icon, { cls: l && l.on ? "lit" : "" })}<span class="n">${esc(a.name)}${value ? `<small>${esc(value)}</small>` : ""}</span></button>${l && l.usable.length ? `<button type="button" class="sw" role="switch" data-own="sw" data-id="${esc(l.id)}" aria-checked="${on}" aria-label="${esc(a.kind === "Room" ? t(h, "Lights in {a}", { a: a.name }) : a.name)}"${this.S.pending.has(l.id) ? ' aria-busy="true"' : ""}${no}><i></i></button>` : ""}</div>`;
+    const l = this.S.list.find((x) => x.id === (a.kind === "Room" ? i.id.slice(5) : i.id)), on = !!l && this.S.shown(l), silent = a.s && dead(h, i.id), room = a.kind === "Room", can = !!l && l.usable.length > 0;
+    const level = room ? (can ? roomWord(h, l.usable, on) : "") : silent || on === (l && l.on > 0) ? lampLevel(h, i.id) : levelWord(h, on);
+    return `<div class="row my">${lampLine({ on: !!l && l.on > 0, lead: icon(a.icon), name: esc(a.name), note: room && l ? esc(lineText(h, l, can)) : "", level, open: `data-own="${room ? "room" : "light"}" data-id="${id}" aria-haspopup="dialog"${no}`,
+      sw: can ? lampSwitch(on, `data-own="sw" data-id="${esc(l.id)}"`, room ? t(h, "Lights in {a}", { a: a.name }) : a.name, { busy: this.S.pending.has(l.id), off: !!lost }) : "" })}</div>`;
   }
 
   // ---------- choosing ----------

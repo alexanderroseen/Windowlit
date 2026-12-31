@@ -13,7 +13,7 @@ test('names of other meters are understood, and the plain value goes before a pe
 });
 test('a charger is not the meter, and two phases are not three', () => {
   const car = Object.fromEntries([1, 2, 3].map((n) => [`sensor.car_l${n}`, A(16, '')])), h = home(car, Object.fromEntries([1, 2, 3].map((n) => [`sensor.car_l${n}`, { device_id: 'car' }]))); assert.equal(phasesNow(h, ['sensor.p']).list[0].id, 'sensor.meter_i1');
-  for (const n of [1, 2, 3]) delete h.states[`sensor.meter_i${n}`]; assert.equal(phasesNow(h, ['sensor.p']), null); assert.ok(anyPhases(h)); const two = home(); delete two.states['sensor.meter_i3']; assert.equal(phasesNow(two, ['sensor.p']), null); assert.ok(!anyPhases(two)); assert.equal(phasesHtml(two, null, 'sensor.p', 20), '');
+  for (const n of [1, 2, 3]) delete h.states[`sensor.meter_i${n}`]; assert.equal(phasesNow(h, ['sensor.p']), null); assert.ok(anyPhases(h)); const two = { ...home(), config: { country: 'SE' } }; delete two.states['sensor.meter_i3']; assert.equal(phasesNow(two, ['sensor.p']), null); assert.ok(!anyPhases(two)); assert.equal(phasesHtml(two, null, 'sensor.p', 20), '');
 });
 test('what is said: the warning in words, a silent phase, and where the fuse is chosen', () => {
   const s = phasesHtml(home(), null, 'sensor.p', 20); assert.match(s, /L2 is close to what the main fuse/); assert.match(s, /17\u00a0A, 85\u00a0%/); const quiet = phasesHtml(home({ 'sensor.meter_i2': A('unavailable') }), null, 'sensor.p', 0); assert.match(quiet, /not responding/); assert.match(quiet, /Choose the main fuse/); assert.doesNotMatch(quiet, /%<|warning/);

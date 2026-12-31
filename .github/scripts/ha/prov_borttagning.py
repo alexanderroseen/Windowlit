@@ -348,7 +348,13 @@ async def roles(root, http):
         model = await fill(me, config)
         handlers = {n.partition("/")[2] for n in me.hass.data["websocket_api"] if n.startswith("windowlit/")}
         old = {"las": "read", "skriv": "write", "folj": "subscribe", "val": "options", "lista": "list", "radera": "delete", "exportera": "export",
-               "importera": "import", "fil_lista": "list_files", "fil_ta_bort": "delete_file", "osm_hamta": "fetch_neighbourhood"}
+               "importera": "import", "fil_lista": "list_files", "fil_ta_bort": "delete_file", "osm_hamta": "fetch_neighbourhood",
+               "area_map_read": "area_map", "area_map_fetch": "fetch_area_map", "area_rain_read": "area_rain", "area_rain_home_read": "area_rain_home",
+               "area_lightning_read": "area_lightning", "lights_rest_start": "lights_rest", "lights_rest_stop": "lights_rest_end"}
+
+        async def not_now(*_):
+            return None   # nothing is sent to the map server from here
+        me.hass.data["windowlit"]["area_map"].fetch = not_now
         no = "unauthorized"
         rows = [   # command, arguments, administrator, ordinary user, guest
             ("options", {}, "yes", "yes", "yes"),
@@ -368,6 +374,13 @@ async def roles(root, http):
             ("list_files", {}, "yes", no, no),
             ("delete_file", {"name": "glb_000000.glb"}, "yes", no, no),
             ("fetch_neighbourhood", {"radius": 1}, "invalid_format", "invalid_format", "invalid_format"),   # nothing is sent to the internet from here
+            ("area_map", {}, "yes", "yes", "yes"),
+            ("fetch_area_map", {}, "too_early", no, no),
+            ("area_rain", {"z": 7}, "yes", "yes", "yes"),   # no map has been fetched, so nothing is asked of a radar either
+            ("area_rain_home", {}, "yes", "yes", "yes"),
+            ("area_lightning", {}, "yes", "yes", "yes"),
+            ("lights_rest", {"lamps": ["light.none"], "minutes": 5}, "yes", "yes", "yes"),   # each lamp is asked about: one that the account may not control is left out
+            ("lights_rest_end", {}, "yes", "yes", "yes"),
         ]
         assert {r[0] for r in rows} | set(old) == handlers, "a new command needs a row here"
         name = lambda r: r if isinstance(r, str) else "yes"

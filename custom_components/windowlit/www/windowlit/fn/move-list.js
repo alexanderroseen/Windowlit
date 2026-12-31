@@ -4,7 +4,7 @@ import { FM_ID, canBeMoved } from "./kit.js";
 
 const order = (a, b) => byNumber(a, b);
 
-/** The lamps that are things in the house, [[entity, lamp]]: those out of the catalogue, and the house's own on a wall. They are moved like furniture. */
+/** The lamps that are things in the house, [[entity, lamp]]: those out of the catalogue, and the house's own on a wall and in the ceiling. They are moved like furniture. */
 export const lampThings = (card) => (card._lampFm || []).filter(([e, L]) => e.startsWith("light.") && FM_ID.test(L.nameLabel) && ((card._fmStorage || {})[L.nameLabel] || canBeMoved(card._data, L.nameLabel)));
 
 /** What can be moved right now: [{ type, id, name, room }]. A thing without a place in the picture, or hidden by the person, is left out. */

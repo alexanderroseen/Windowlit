@@ -19,8 +19,8 @@ test('only the pieces that are in the frame are asked for', () => {
   assert.deepEqual(C.seen(GRID, ALL, at(4, 0, 0), 400, 600, 0.75), [0], 'the upper left corner'); assert.deepEqual(C.seen(GRID, ALL, at(4, -1200, -1800), 400, 600, 0.75), [], 'the garden in the other corner');
   assert.deepEqual(C.seen(GRID, { ox: -0.45, oy: 0.1, w: 2, h: 1 }, at(2, 0, 0), 400, 600, 0.75), [0, 2], 'where the picture lies in the frame counts');
 });
-const card = (o = {}) => { const s = { zoom: at(2, 0, 0), asked: [], changes: 0, stems: ['a', 'x'], ...o }, now = () => ({ close: { ...GRID, pictures: ['a', 'b'] }, stems: s.stems, frame: ALL, zoom: s.zoom, W: 400, H: 600, aspect: 0.75, busy: s.busy, address: (n) => { s.asked.push(n); return n; } });
-  s.c = new C.Close(now, () => s.changes++, o.load || (async () => {}), o.allowed ?? true); return s; };
+const card = (o = {}) => { const s = { zoom: at(2, 0, 0), asked: [], read: [], changes: 0, stems: ['a', 'x'], close: { ...GRID, pictures: ['a', 'b'] }, ...o }, now = () => ({ close: s.close, stems: s.stems, frame: ALL, zoom: s.zoom, W: 400, H: 600, aspect: 0.75, busy: s.busy, address: (n) => { s.asked.push(n); return n; } });
+  s.c = new C.Close(now, () => s.changes++, o.load || (async (u) => { s.read.push(u); return u; }), o.allowed ?? true); return s; };
 test('they come when somebody has zoomed in, are asked for once, and go when the zoom is over', async () => {
   const s = card({ zoom: at(1.2, 0, 0) }); await s.c.look(); assert.deepEqual([s.asked.length, s.changes], [0, 0], 'not before');
   s.zoom = at(4, 0, 0); s.busy = true; await s.c.look(); assert.equal(s.asked.length, 0, 'not under the fingers'); s.busy = false;
@@ -37,6 +37,16 @@ test('a piece that cannot be read, a screen with little memory: the ordinary pic
 test('what is late is thrown away', async () => {
   let go; const s = card({ zoom: at(4, 0, 0), load: () => new Promise((ok) => { go = ok; }) }), first = s.c.look(); await new Promise((r) => setImmediate(r));
   s.zoom = at(1, 0, 0); await s.c.look(); go(); await first; assert.equal(s.c.of('a'), ''); assert.equal(s.changes, 0);
+});
+test('a piece that is still seen is not read again when the view moves, and pictures drawn anew are', async () => {
+  const s = card({ zoom: at(4, 0, 0), stems: ['a'] }); await s.c.look(); const first = [...s.read]; assert.equal(first.length, 1);
+  s.zoom = at(2, 0, 0); await s.c.look(); assert.ok(s.read.length > 1); assert.equal(s.read.filter((u) => u === first[0]).length, 1, 'it was there already'); assert.equal(s.c.kept.size, s.read.length);
+  const n = s.changes; s.close = { ...s.close }; await s.c.look(); assert.equal(s.changes, n + 1, 'the same names, another drawing');
+});
+test('a card that is taken away lets go of the pieces, without drawing itself', async () => {
+  const s = card({ zoom: at(4, 0, 0) }); await s.c.look(); const n = s.changes; s.c.clear(false); assert.equal(s.changes, n); assert.equal(s.c.of('a'), ''); assert.equal(s.c.kept, null);
+  await s.c.look(); assert.ok(s.c.of('a'), 'and they come back with the card');
+  let go; const late = card({ zoom: at(4, 0, 0), load: () => new Promise((ok) => { go = ok; }) }), run = late.c.look(); await new Promise((r) => setImmediate(r)); late.c.clear(false); go(); await run; assert.equal(late.c.of('a'), ''); assert.equal(late.changes, 0);
 });
 test('saved pieces get an address only when they are asked for', async () => {
   const asked = [], saved = { format: 1, modelRef: 'm', room: { room: [] }, filer: { 'p-dag-960.webp': 1, 'p-dag-t1-1280.webp': 2, 'p-dag-t2-1280.png': 3 } };

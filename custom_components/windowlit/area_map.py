@@ -287,7 +287,10 @@ class AreaMap:
             tiles = await asyncio.gather(*(one(*t) for t in tiles_around(lat, lon)))
             self.kept = {"v": VERSION, "at": list(tile_at(lat, lon, 7)), "fetched": time.strftime("%Y-%m-%d"), "source": SOURCE,
                          "tiles": [t for t in tiles if t]}
-            await self.store.async_save(self.kept)
+            try:
+                await self.store.async_save(self.kept)
+            except Exception as err:   # the map is shown all the same, and fetched again after a restart
+                _LOGGER.warning("The map of the area could not be saved: %s", err)
             return self.kept
 
 

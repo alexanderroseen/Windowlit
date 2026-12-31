@@ -56,7 +56,7 @@ test('the order of the lamps stays while the sheet is open', () => {
 test('the other things of the room: only what it has, and nothing that lets someone in', () => {
   assert.ok(!draw(home()).includes('Also in the room'));
   const h = home({ 'cover.blind': ['open', { friendly_name: 'Blind', device_class: 'blind', supported_features: 15 }], 'cover.gate': ['closed', { friendly_name: 'Garage', device_class: 'garage', supported_features: 3 }], 'fan.f': ['on', { friendly_name: 'Fan' }], 'binary_sensor.w': ['off', { friendly_name: 'Window', device_class: 'window' }], 'sensor.power': ['12', { friendly_name: 'Power' }] }), html = draw(h);
-  assert.ok(html.includes('data-s="close_cover"') && !html.includes('data-s="open_cover"') && !html.includes('Power')); assert.match(html, /role="switch" aria-checked="true" data-sheet="sw" data-e="fan.f"/);
+  assert.ok(html.includes('data-s="close_cover"') && !html.includes('data-s="open_cover"') && !html.includes('Power')); assert.match(html, /role="switch" data-sheet="sw" data-e="fan.f" aria-checked="true"/);
   assert.deepEqual(S.command(h, 'cover.blind', 'close_cover'), ['cover', 'close_cover', { entity_id: 'cover.blind' }]); assert.equal(S.command(h, 'cover.gate', 'open_cover'), null); assert.equal(S.command(h, 'cover.blind', 'toggle'), null);
   assert.deepEqual(S.command(h, 'fan.f'), ['fan', 'turn_off', { entity_id: 'fan.f' }]); assert.equal(S.command(h, 'binary_sensor.w'), null);
 });

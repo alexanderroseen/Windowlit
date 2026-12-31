@@ -2,7 +2,7 @@
 // what is what. Without it the card looks for sensors by class and name, and says that it guessed.
 import { t } from "../lang.js";
 import { classOf, deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
-import { canAsk, hasList } from "./price-list.js";
+import { canAsk, hasList, isSpot, notBought } from "./price-list.js";
 import { isPower, name, num, plain, watt } from "./units.js";
 
 const WAIT_MS = 10000;
@@ -15,8 +15,9 @@ const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|f
 /** The sensor with the price of electricity now. One whose prices are known hour by hour goes before one that only has a number. */
 export function findPrice(h) {
   const S = h.states || {}, R = h.entities || {}, sensors = Object.keys(S).filter((e) => e.startsWith("sensor.") && visible(R[e])), said = (e) => plain(e, name(h, e));
-  const l = sensors.filter((e) => { const u = S[e].attributes.unit_of_measurement || ""; return PRICE_UNIT.test(u) && !WEIGHT.test(u) && num(S[e]) != null && !NOT_PRICE.test(said(e)); }), now = l.filter((e) => !NOT_NOW.test(said(e)));
-  return sensors.find((e) => S[e].attributes.current_price != null) || now.find((e) => hasList(h, S[e]) || canAsk(h, e)) || now[0] || l[0]
+  const l = sensors.filter((e) => { const u = S[e].attributes.unit_of_measurement || ""; return PRICE_UNIT.test(u) && !WEIGHT.test(u) && num(S[e]) != null && !NOT_PRICE.test(said(e)) && !notBought(h, e); }), now = l.filter((e) => !NOT_NOW.test(said(e)));
+  const whole = (e) => !(/^(frank_energie|pvpc_hourly_pricing)$/.test((R[e] || {}).platform) && isSpot(h, S[e]));   // these have the price of the exchange and what is paid, with a list each
+  return sensors.find((e) => S[e].attributes.current_price != null) || now.find((e) => (hasList(h, S[e]) || canAsk(h, e)) && whole(e)) || now.find((e) => hasList(h, S[e]) || canAsk(h, e)) || now[0] || l[0]
     || sensors.find((e) => Array.isArray(S[e].attributes.prices_today) && hasList(h, S[e])) || null;   // ENTSO-e, when only the sensor with the list is there
 }
 

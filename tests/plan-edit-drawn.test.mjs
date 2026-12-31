@@ -21,7 +21,7 @@ test('several changes are one step back, and what is said names them', async () 
 test('the person sees what is changed, what follows and why something cannot be done, in the words of the tool', () => {
   const T = new Tool('flat-2-rooms'), P = T.rt.plan; P.openings.find((o) => o.id === 'f3').ent = 'binary_sensor.window';
   const x = see(T, { do: 'size_room', room: 'Hall', wider: 0.3, moves: 'right' }, { do: 'remove_opening', opening: 'f3' }), s = plain(x.html); assert.match(s, /Before.*After/); assert.match(s, /What is changed \(2\) Wall 7 moved 30 cm/); assert.match(s, /Hall: the width from 1[.,]90 to 2[.,]20 m/); assert.match(s, /What follows Goes along: rooms: 1/); assert.match(s, /Bathroom: the width from 1[.,]83 to 1[.,]53 m/); assert.match(s, /had the sensor binary_sensor\.window/);
-  const no = see(T, { do: 'move_wall', wall: 'i3', by: 0.3, towards: 'down' }, { do: 'add_opening', wall: 'i2', type: 'door', pos: 1.2 }); assert.equal(no.edit.ok, false); assert.match(plain(no.html), /Change 1: Other walls hold these walls.*Change 2: Door to (Bedroom|Hall) is there already/); assert.doesNotMatch(plain(no.html), /undefined|\{/);
+  const no = see(T, { do: 'move_wall', wall: 'i3', by: 0.3, towards: 'down' }, { do: 'add_opening', wall: 'i2', type: 'door', pos: 1.2 }); assert.equal(no.edit.ok, false); assert.match(plain(no.html), /Change 1: Other walls hold these walls.*Change 2: Door between Bedroom and Hall is there already/); assert.doesNotMatch(plain(no.html), /undefined|\{/);
   const bad = see(T, { do: 'name_room', room: 'hall', name: '<img src=x onerror=alert(1)>' }); assert.ok(bad.edit.ok); assert.doesNotMatch(bad.html, /<img/); assert.doesNotMatch(see(T, { do: '<img src=x>' }).html, /<img/); T.stop();
 });
 

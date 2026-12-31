@@ -1,12 +1,12 @@
 // The washing machines, dryers, dishwashers, ovens and 3D printers of a room, and how each of them is: for the picture of the house (house-mode.js) and the sheet of a room (quick-room-sheet.js).
-//   machinesNow(h)       [{ area, entity, label, does, left }]   does: "left", "on", "paused", "done", "off" or "gone" (time-left.js says which)
+//   machinesNow(h)       [{ area, entity, label, does, left }]   does: "left", "on", "paused", "wrong", "waits", "done", "off" or "gone" (time-left.js says which)
 //   machineSay(h, m)     "47 min left, done 18:40", "Not running"; short: "47 min"
 import { doneList } from "./done.js";
 import { t } from "./lang.js";
 import { areaOfEntity } from "./room-facts.js";
 import { leftText, machineList, shortTime } from "./time-left.js";
 
-const KIND = { washer: "Washing machine", dryer: "Tumble dryer", dish: "Dishwasher", oven: "Oven" }, REST = { on: "Running", paused: "Paused", done: "Done", off: "Not running", gone: "Not responding" };
+const KIND = { washer: "Washing machine", dryer: "Tumble dryer", dish: "Dishwasher", oven: "Oven" }, REST = { on: "Running", paused: "Paused", done: "Done", off: "Not running", wrong: "Needs attention", waits: "Waiting to start", gone: "Not responding" };
 let last = {};
 export function machinesNow(h, now = Date.now()) {
   const minute = Math.floor(now / 6e4); if (last.h === h && last.minute === minute) return last.list;
@@ -17,5 +17,5 @@ export function machinesNow(h, now = Date.now()) {
   }));
   last = { h, minute, list }; return list;
 }
-export const machineSay = (h, m, short = false) => (m.left ? (short ? shortTime(h, m.left.minutes) : leftText(h, m.left)) : t(h, REST[m.does]));
-export const machineIcon = (m) => (m.does === "gone" ? "warning" : m.does === "done" ? "tick" : "laundry");
+export const machineSay = (h, m, short = false) => (m.left && m.does === "left" ? (short ? shortTime(h, m.left.minutes) : leftText(h, m.left)) : t(h, REST[m.does]));
+export const machineIcon = (m) => (/^(gone|wrong)$/.test(m.does) ? "warning" : m.does === "done" ? "tick" : "laundry");

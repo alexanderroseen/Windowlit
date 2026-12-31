@@ -1,7 +1,7 @@
 /* Which part of the catalogue each type is in. A home fetches only the parts it needs: home-templates-<part>.js has their drawings and rows.
    A type that is not here is drawn by kit.js. Lamps, cars and others are too, but need their row when linked. New types: CATALOGUE.md. */
 export const PARTS = {
-  furniture: "ladderBackChair roundGlassTable curvedBackChair solidWoodTable tripodSideTable slattedBench roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable roundExtendingTable dressingTable gatelegTable",
+  furniture: "ladderBackChair kotatsu roundGlassTable curvedBackChair solidWoodTable tripodSideTable slattedBench roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable roundExtendingTable dressingTable gatelegTable",
   beds: "boxSpringBed drawerNightTable lowPlatformBed bunkbed slatHeadBed drawerBed boxBed loftBed headboard daybed",
   seating: "looseCushionSofa chaiseSofa ropeWingChair ropeFootstool shaggyRug lidPouffe familySofa cornerSofaLeft cornerSofaRight chaiseSofaLeft chaiseSofaRight squarePouffe beanBag sofaBed massageChair",
   storage: "builtInWardrobe doorCabinet drawerWardrobe flushChest herringboneCabinet doorBench topCupboardWardrobe cubbyWallShelf flapShoeCabinet openShoeRack coatHookRail slattedWallShelf clothesRail cornerStoreRoom bracketWallShelves vaseWallShelf partsOrganiser wallCabinetRow tallCabinet toolDrawers cubeShelf doorBookcase ladderShelf pipeCoatRail",
@@ -9,7 +9,7 @@ export const PARTS = {
   kids: "slattedCot playKitchen kidsTableSet schoolDesk growingHighChair pictureLedges juniorBed toyStorage",
   kitchen: "handlelessCabinet glassOven builtInMicrowave photoFridge chimneyHood drawerBaseRow tallPantryCabinet ovenHousing rollShutterCabinet twinDoorFridge islandHob islandHobSink insetSink doubleInsetSink doorBaseCabinet ovenBaseCabinet openBaseCabinet cornerBaseCabinet cornerWallCabinet glassWallCabinet wineFridge coffeeMaker woodCooker",
   bathroom: "tallCisternToilet vanityUnit mirrorLightShelf mirrorCabinet rainShower mosaicPanel compactBasin bathShelfRail saunaDoor builtInBathtub thermostatMixer cornerShowerCurtain bathrobeHook towelHooks toiletRollHolder toiletBrush pedalBin stepStool showerGlassStay bidet urinal bathroomScale squatToilet",
-  laundry: "washerDryerStack dryingCabinet standingLaundrySink wireBasketTower utilitySink dryingRack ironingBoard laundryBasket wallDryingRack cleaningTrolley mopBucket",
+  laundry: "washerDryerStack topLoadWasher dryingCabinet standingLaundrySink wireBasketTower utilitySink dryingRack ironingBoard laundryBasket wallDryingRack cleaningTrolley mopBucket",
   heating: "pipedWallBoiler ribbedRadiator slattedAirVent hoodedFireplace slabHearth cornerBrickFireplace dialThermostat ceilingAirValve airHeatPumpIndoorUnit groundSourceHeatPump waterHeater wallWaterHeater patioHeater infraredHeater roundTiledStove cornerTiledStove ashBucket pressureTank manifoldCabinet waterSoftener",
   air: "airPurifier dehumidifier portableAirConditioner humidifier ceilingFan ventilationUnit bathroomFan furnace windowAirConditioner baseboardHeater spaceHeater wallFireplace",
   textiles: "rolledBlind ribbedDoorMat fringedRagRug throwCushion roundShaggyRug panelCurtainTrack patternedRug stripedRug linedRug spottedRug venetianBlind mosquitoNet tatami",
@@ -20,8 +20,8 @@ export const PARTS = {
   smart: "smokeAlarm bulletCamera domeCamera videoDoorbell smartLock alarmPanel wifiRouter meshNode networkCabinet nasBox weatherStation robotVacuum backupPower smartHub siren doorSensor irrigationController motionSensor cornerMotionSensor ceilingMotionSensor",
   media: "tableSpeaker floorSpeaker soundbar projector projectorScreen turntable gameConsole amplifier subwoofer streamingBox remoteControl smartDisplay",
   hobby: "toolBoard partyCooler chipboardWorkbench slottedSteelShelving allInOnePrinter enclosedPrinter sewingMachine dogBed catTree litterBox birdCage terrarium catFlap hamsterCage",
-  worktop: "kettle toaster airFryer standMixer dishRack recyclingBins espressoMachine riceCooker blender fruitBowl iceMaker waterCooler teapot breadBin knifeBlock wineRack",
-  rooms: "rockingChair floorMirror umbrellaStand suitcase safe grandfatherClock barCabinet magazineRack keyCabinet foldingScreen barCart pedestal writingBureau",
+  worktop: "kettle doubleWallOven ovenMicroHousing topHandleBaseCabinet toaster airFryer standMixer dishRack recyclingBins espressoMachine riceCooker blender fruitBowl iceMaker waterCooler teapot breadBin knifeBlock wineRack",
+  rooms: "rockingChair wallBedClosed wallBedOpen floorMirror umbrellaStand suitcase safe grandfatherClock barCabinet magazineRack keyCabinet foldingScreen barCart pedestal writingBureau",
   play: "billiardTable tableTennisTable guitar rockingHorse dollhouse teepee playpen stageKeyboard babyGym",
   aids: "wheelchair rollator accessRamp stairLiftRight stairLiftLeft showerStool grabRail hospitalBed patientLift homeElevator",
   christmas: "adventCandlestick adventStar christmasTree snowman maypole",

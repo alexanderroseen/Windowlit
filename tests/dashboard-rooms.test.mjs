@@ -49,7 +49,7 @@ test('a room without lamps has no switch, and says so', () => {
 
 test('a lamp that does not answer is never counted as off', () => {
   const o = screen(), html = o.html(), g = li(html, 'garage'), s = li(html, 'study');
-  assert.ok(g.includes('<small>1 light is not responding</small>') && !g.includes('role="switch"')); assert.ok(s.includes('<small>1 off, 1 not responding</small>'), s); assert.ok(li(html, 'bath').includes('<small>off</small>'));
+  assert.ok(g.includes('<small>1 light is not responding</small>') && !g.includes('role="switch"')); assert.ok(s.includes('<small>1 off, 1 not responding</small>'), s); assert.ok(li(html, 'bath').includes('Bathroom</b></span><span class="v">Off</span>'));
   o.set('light.l2', 'unavailable'); assert.ok(li(o.html(), 'living').includes('1 on, 1 not responding'));
   o.set('light.s1', 'unknown'); assert.ok(li(o.html(), 'study').includes('<small>2 lights are not responding</small>')); assert.ok(o.S.order.other.includes('study'));
 });
@@ -57,7 +57,7 @@ test('a lamp that does not answer is never counted as off', () => {
 test('a lamp the picture does not know is still counted when it stops answering', () => {
   const o = screen(home({ 'light.b2': light('unavailable'), 'light.p1': light('unavailable') })), html = o.html(); assert.ok(li(html, 'bath').includes('<small>1 off, 1 not responding</small>'), li(html, 'bath'));
   const p = li(html, 'pantry'); assert.ok(p.includes('1 light is not responding') && !p.includes('no lights') && !p.includes('role="switch"'));
-  o.h.entities['light.b2'].hidden = true; o.read(); assert.ok(li(o.html(), 'bath').includes('<small>off</small>'), 'a lamp hidden in Home Assistant is not mentioned');
+  o.h.entities['light.b2'].hidden = true; o.read(); assert.ok(li(o.html(), 'bath').includes('Bathroom</b></span><span class="v">Off</span>'), 'a lamp hidden in Home Assistant is not mentioned');
   delete o.h.entities['light.b2'].hidden; const two = [...ROOMS, { ...ROOMS[0], id: 'bath2', nameLabel: 'Shower', lights: [] }]; o.S.read(o.h, two); assert.ok(o.S.list.filter((l) => /^bath/.test(l.id)).every((l) => !l.quiet), 'an area shared by two rooms says nothing about either');
 });
 

@@ -109,7 +109,7 @@ export const drawings = () => ({
   }),
   /* Row of wall cabinets with doors in pairs, bow handles and a wooden rail below. */
   wallCabinetRow: model((f, b, d, h) => {
-    const e = .036, n = max(1, round(b / .51)), s = b / n, y = .045, H = h - y - min(.12, h * .13); f.box("b", 0, b, e + .012, d, .02, h); f.box("wood", 0, b, e, e + .02, 0, .035);
+    const e = .036, n = max(1, round(b / .51)), s = b / n, y = .045, H = h - y - min(.12, h * .13); f.box("b", 0, b, e + .012, d, .02, h); f.box("wood", .002, b - .002, e, e + .02, 0, .035);
     N(n, (k) => { const l = k * s + (k % 2 ? .006 : .015), r = (k + 1) * s - (k % 2 || k === n - 1 ? .015 : .006); f.box("a", l, r, e, e + .02, y, y + H); bow(f, "metal", k % 2 ? l + .05 : r - .05, y + .15, .13, e, true); });
   }),
   /* Tall storage cabinet: doors in a light frame on a low plinth. */

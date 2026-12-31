@@ -42,7 +42,7 @@ export function wallMeets(plan, holes, { span, sideOf, skip = () => false }) {
     /** The pieces of the wall as they were if it had not given way. a: where it begins in metres, u: its direction. */
     const whole = (parts, a, u) => (!short ? parts : parts.map((d) => {
       if (d.p?.length !== 24) return d;
-      const p = d.p.slice(); for (let i = 0; i < 24; i += 3) { const s = (p[i] / 100 - a[0]) * u[0] + (p[i + 2] / 100 - a[1]) * u[1], e = [0, 1].find((j) => Math.abs(s - now[j]) < 0.011); if (e != null) for (const j of [0, 1]) p[i + j * 2] = Math.round(p[i + j * 2] + u[j] * (was[e] - now[e]) * 100); }
+      const p = d.p.slice(); for (let i = 0; i < 24; i += 3) { const s = (p[i] / 100 - a[0]) * u[0] + (p[i + 2] / 100 - a[1]) * u[1], e = [0, 1].find((j) => Math.abs(s - now[j]) < 0.011); if (e != null) for (const j of [0, 1]) p[i + j * 2] = Math.round(p[i + j * 2] + u[j] * (was[e] - now[e]) * 100 + 1e-6); }
       return { ...d, p };
     }));
     return { ends: now, core: [-c0, L + c1], short, whole };

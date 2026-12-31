@@ -4,7 +4,9 @@ import { say } from "./lang.js";
 import { planForm } from "./planbuild-format.js";
 import { drawingItems } from "./drawing-items.js";
 import { inside } from "./planbuild.js";
-import { ceilingOf, floorOf, storeyAt, SLAB } from "./storey-heights.js";
+import { bodyIn, ceilingOf, floorOf, storeyAt, SLAB } from "./storey-heights.js";
+import { nearestGround, plainName, planLevel, storeyNames } from "./storey-name.js";
+import { swedish } from "./land.js";
 import { faces } from "./round-wall.js";
 import { arcOf, lengthOf, openingAt } from "./wall-arc.js";
 import { holesOf, partsOf } from "./floor-holes.js";
@@ -31,8 +33,14 @@ function guid(key) {
 const box = (w,d) => [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
 const roofTypes = { gableRoof:"GABLE", monoPitch:"SHED", flat:"FLAT", hipRoof:"HIP", halfHip:"HIPPED_GABLE", mansard:"MANSARD", gambrel:"GAMBREL" };
 const rad = n => n * Math.PI / 180;
-export function writeIfc(source, furniture = {}) {
-  const p = planForm(source), rows = [];
+/** What a floor of a building is called in the file: as in the rest of Windowlit, and in a Swedish home by its number from the bottom as before. A garage or a cabin counts from its own floor nearest the ground. */
+function floorNames(p, h) {
+  const main = bodyIn(p), own = storeyNames(p, h);
+  return (k, s) => { if (swedish(h)) return say("Floor {n}", { n: s+1 }); if (k.id === main.id) return own(s); return plainName(s - nearestGround(Array.from({ length: k.storeys }, (_,i) => floorOf(k,i)), planLevel(p)), say, h); };
+}
+/** h: Home Assistant, for the names of its floors and the way its country counts them. */
+export function writeIfc(source, furniture = {}, h = undefined) {
+  const p = planForm(source), rows = [], floorName = floorNames(p, h);
   const add = (type,...args) => {
     const id = "#" + (rows.length+1);
     rows.push(id + "=IFC" + type + "(" + args.join(",") + ");");
@@ -94,7 +102,7 @@ export function writeIfc(source, furniture = {}) {
     for (let s=0; s<k.storeys; s++) {
       const z = floorOf(k,s), h = ceilingOf(k,s), key = k.id+"/"+s, contents = [], rooms = [];
       const sp = place(bp,0,0,z-k.floor);
-      const level = root("BUILDINGSTOREY",key,say("Floor {n}", { n: s+1 }),"$",sp,"$","$",".ELEMENT.",number(z));
+      const level = root("BUILDINGSTOREY",key,floorName(k,s),"$",sp,"$","$",".ELEMENT.",number(z));
       levels.push(level);
       const here = q => owner(q) === k.id && q.storey === s;
       const walls = p.wallList.filter(here); let leans = false;

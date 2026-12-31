@@ -10,13 +10,15 @@ import { hiddenOnes, hidesNow, isLock } from "./dashboard-state.js";
 import { resident } from "./home-state.js";
 import { goalNumbers, goalOf, tempUnitOf } from "./home-units.js";
 import { bubblesOf, cardOf, fitsWork, hasTime, itemState, kindOf, partWords, reading, timeText, workOf, workState, workText } from "./item-state.js";
-import { t } from "./lang.js";
+import { hhmm, t } from "./lang.js";
+import { STATE_KEY, chargerSays, rowsBeside } from "./machine-words.js";
 import { plainName } from "./name-words.js";
 import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
 import { deviceOf, okS } from "./system/contract.js";
 import { carsToAsk, levelOf, placed, sessionOf } from "./system/ev-find.js";
 import { watt } from "./system/units.js";
 import { stateWord } from "./text.js";
+import { machineNow } from "./time-left.js";
 import { panelHtml, showThing, thingOf, updateThing } from "./thing-signs.js";
 
 /* Words in eleven languages, written as plainName() writes them. "*" is any letters. */
@@ -53,7 +55,7 @@ function outletOf(ent, l) {
 const LOOK = {
   car: [["battery", "fuel", "power", "range"], ["battery", "distance", "battery_charging", "plug"]], charger: [["power", "charged", "car"], ["power", "energy", "plug", "battery_charging"]],
   pump: [["outside", "inside", "goal", "power"], ["temperature", "power"]], bath: [["goal", "bubbles", "power"], ["temperature", "power"]],
-  cold: [["temperature", "power"], ["temperature", "power"]], cycle: [["door", "power"], ["door", "power"]], oven: [["door", "temperature", "power"], ["temperature", "power"]],
+  cold: [["temperature", "power"], ["temperature", "power"]], cycle: [["program", "door", "power"], ["door", "power"]], oven: [["program", "door", "temperature", "power"], ["temperature", "power"]],
   ...Object.fromEntries(["thermo", "heat", "tank", "sauna", "fish"].map((kind) => [kind, [["temperature", "goal", "power"], ["temperature", "power"]]])),
   ...Object.fromEntries(["air", "dry", "moist"].map((kind) => [kind, [["humidity", "power"], ["humidity", "power"]]])), gauge: [["temperature", "humidity", "power"], ["temperature", "humidity", "power"]],
   appliance: [["door", "temperature", "power"], ["temperature", "power"]], ...Object.fromEntries(["show", "battery", "print", "flow", "grill"].map((kind) => [kind, [["power"], ["power"]]])),
@@ -86,23 +88,32 @@ const ROWS = {
   },
   goal: (x) => { const s = x.h.states[x.ent], g = /^(climate|water_heater)$/.test(dom(x.ent)) && goalOf(s); return g && row("goal", "Target", `${goalNumbers(g, (v) => amount(x.h, v, "").trim())} ${tempUnitOf(x.h, s)}`, x.ent); },
   humidity: (x) => { const e = cls(x.h, x.ent) === "humidity" && dom(x.ent) === "sensor" ? "" : plainest(x.h, x.all.filter((q) => dom(q) === "sensor" && cls(x.h, q) === "humidity" && !GOAL.test(partWords(x.h, q)) && number(x.h, q) !== null)); return e && row("humidity", "Humidity", reading(x.h, x.h.states[e]), e); },
+  /* The programme that runs, waits or has just ended. A machine that rests may still have one that somebody chose last, and that says nothing. */
+  program: (x) => {
+    const m = machineOf(x.h, x.ent); if (m && !/^(run|pause|wait|hold|done|wrong|door)$/.test(m.says)) return null; if (m?.says === "done" && !(Date.now() - Date.parse(m.by.last_changed) < 12 * 3600e3)) return null;
+    const l = rowsBeside(x.h.entities, x.ent).filter((r) => PROGRAM.includes(r.translation_key) && !(r.hidden || r.hidden_by || r.disabled_by) && okS(x.h.states[r.entity_id]) && !/^(no_program|none|)$/.test(x.h.states[r.entity_id].state)).sort((a, b) => PROGRAM.indexOf(a.translation_key) - PROGRAM.indexOf(b.translation_key));
+    if (!l.length) return null; const s = x.h.states[l[0].entity_id], said = x.h.formatEntityState ? stateWord(x.h, s) : s.state.replace(/_/g, " "); return row("program", "Programme", said.charAt(0).toUpperCase() + said.slice(1), l[0].entity_id);
+  },
   door: (x) => { if (x.saysDoor || (x.fits && OPEN.has(cls(x.h, x.ent)))) return null; const l = doors(x); return l.length ? row("door", "Door", t(x.h, l.some((e) => x.h.states[e].state === "on") ? "Open" : "Closed"), l[0]) : null; },
   bubbles: (x) => { const e = bubblesOf(x.h, x.ent), s = e && x.h.states[e]?.state; return dom(e) === "binary_sensor" && /^(on|off)$/.test(s) ? row("bubbles", "Bubbles", stateWord(x.h, x.h.states[e]), e) : null; },
 };
+/* The entity that says which programme it is, by its key: Home Connect, Miele, LG (a dishwasher), HomeWhiz, SmartThings (a dishwasher) and Electrolux (an oven). It is only read. */
+const PROGRAM = ["active_program", "selected_program", "program_id", "current_dish_washing_course", "washer_program", "dryer_program", "dishwasher_program", "oven_program", "program", "dishwasher_washing_course", "upperoven_oven_program", "bottomoven_oven_program"];
+/* What the machine that this entity belongs to says, whichever of its entities it is, or null. */
+function machineOf(h, ent) { const r = rowsBeside(h.entities, ent).find((q) => STATE_KEY.test(q.translation_key || "") && okS(h.states[q.entity_id])); return r ? machineNow(h, { entity_id: r.entity_id, ...h.states[r.entity_id] }) : null; }
 const temps = (x) => x.all.filter((q) => dom(q) === "sensor" && cls(x.h, q) === "temperature" && !GOAL.test(partWords(x.h, q)) && number(x.h, q) !== null);
 const current = (x) => { const s = x.h.states[x.ent], v = s?.attributes?.current_temperature; return okS(s) && typeof v === "number" && Number.isFinite(v) ? amount(x.h, v, tempUnitOf(x.h, s)) : ""; };
 /* Every door of it: a fridge can have two, and it is only closed when all that answer are. */
 const doors = (x) => [x.ent, ...x.all].filter((e) => dom(e) === "binary_sensor" && OPEN.has(cls(x.h, e)) && /^(on|off)$/.test(x.h.states[e]?.state));
 
 /* The words of the makers for a cable that is in, on a charger that says how it is in one word. */
-const CABLE = /^(awaiting_start|awaiting_authorization|ready_to_charge|preparing|suspended_ev(se)?|connected|plugged_in|cable_connected)$/;
-const slug = (s) => String(s?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-const charges = (h, l) => l.some((e) => dom(e) === "binary_sensor" && cls(h, e) === "battery_charging" && h.states[e].state === "on") || l.some((e) => dom(e) === "sensor" && !unit(h, e) && slug(h.states[e]) === "charging");
-const plugged = (h, l) => l.some((e) => (dom(e) === "binary_sensor" && cls(h, e) === "plug" && h.states[e].state === "on") || (dom(e) === "sensor" && !unit(h, e) && CABLE.test(slug(h.states[e]))));
-const knows = (h, l) => l.some((e) => okS(h.states[e]) && ((dom(e) === "binary_sensor" && /^(battery_charging|plug)$/.test(cls(h, e))) || (dom(e) === "sensor" && !unit(h, e) && /^(enum)?$/.test(cls(h, e)) && CHARGE.test(partWords(h, e)))));
+const CABLE = /^(plugged|car)$/, saysCharger = (h, e) => chargerSays(h.states[e]?.state), ownWord = (h, e) => dom(e) === "sensor" && !unit(h, e) && /^(enum)?$/.test(cls(h, e)) && CHARGE.test(partWords(h, e));
+const charges = (h, l) => l.some((e) => dom(e) === "binary_sensor" && cls(h, e) === "battery_charging" && h.states[e].state === "on") || l.some((e) => dom(e) === "sensor" && !unit(h, e) && saysCharger(h, e) === "charge");
+const plugged = (h, l) => l.some((e) => (dom(e) === "binary_sensor" && cls(h, e) === "plug" && h.states[e].state === "on") || (dom(e) === "sensor" && !unit(h, e) && (CABLE.test(saysCharger(h, e)) || (saysCharger(h, e) === "done" && ownWord(h, e)))));
+const knows = (h, l) => l.some((e) => okS(h.states[e]) && ((dom(e) === "binary_sensor" && /^(battery_charging|plug)$/.test(cls(h, e))) || ownWord(h, e)));
 const charging = (h, l) => (charges(h, l) ? "Charging" : plugged(h, l) ? "Plugged in" : knows(h, l) ? "Not charging" : "");
 /* A charger does something when it charges or has a cable in. */
-const busy = (h, ent) => !!itemState("evCharger", h.states[ent]).v || charges(h, [ent, ...beside(h, ent)]) || plugged(h, [ent, ...beside(h, ent)]);
+const busy = (h, ent) => itemState("evCharger", h.states[ent]).v === 1 || charges(h, [ent, ...beside(h, ent)]) || plugged(h, [ent, ...beside(h, ent)]);
 /* The car at this charger, when there is only one that it can be: one car says that it has a cable in, it is not away, and no other charger has a cable in. Two cars, or two chargers, and nobody knows. */
 function carAt(k, h, ent) {
   const items = placed(k), others = new Set(items.filter((i) => i.type === "evCharger" && i.ent && i.ent !== ent && deviceOf(h, i.ent) !== deviceOf(h, ent)).map((i) => i.ent));
@@ -114,14 +125,20 @@ function carAt(k, h, ent) {
 }
 
 const silent = (h, s) => t(h, s && s.state === "unknown" ? "Unknown" : "Not responding"), join = (l) => l.filter(Boolean).join(" · ");
+/* What a charger says beside that it charges, the most important first. */
+const TOLD = [["wrong", "Needs attention"], ["car", "Waiting for the car"], ["done", "The charging is done"]];
 /* How it is, in words. */
 function stateOf(x) {
   const { h, ent, type, kind, all } = x, s = h.states[ent];
   if (kind === "car") return join([okS(s) && stateWord(h, s), t(h, charging(h, all) || "")]) || silent(h, s);
-  if (kind === "charger") { const own = itemState(type, s), now = own.known && own.v ? "Charging" : plugged(h, [ent, ...all]) ? "Plugged in" : own.known ? "Not charging" : charging(h, all); return now ? t(h, now) : silent(h, s); }
+  if (kind === "charger") {
+    const own = itemState(type, s), told = [...(dom(ent) === "sensor" && !unit(h, ent) ? [ent] : []), ...all.filter((e) => ownWord(h, e))].map((e) => saysCharger(h, e)), word = own.known && own.v === 1 ? "" : TOLD.find(([says]) => told.includes(says))?.[1]; if (word) return t(h, word);
+    if (told[0] === "" && okS(s) && !/^(unknown|none|)$/i.test(s.state) && !own.known && !charging(h, all)) return t(h, "Unknown");   // a word that nobody knows
+    const now = own.known && own.v ? "Charging" : plugged(h, [ent, ...all]) ? "Plugged in" : own.known ? "Not charging" : charging(h, all); return now ? t(h, now) : silent(h, s);
+  }
   if (kind === "grill") return okS(s) ? stateWord(h, s) : silent(h, s);
   if (kind === "cold" || kind === "oven" || (workOf(type) && !x.fits)) {
-    const left = hasTime(type) && s ? timeText(h, type, s) : "", other = !left && kind === "cycle" && all.find((e) => fitsWork(type, e, h.states[e].attributes) && workState(type, h.states[e], undefined, h).known); if (left) return left; if (other) return workText(h, type, h.states[other]);
+    const left = hasTime(type) && s ? timeText(h, type, s) : "", other = !left && kind === "cycle" && all.find((e) => fitsWork(type, e, h.states[e].attributes) && workState(type, h.states[e], undefined, h).known); if (left) return left; const m = kind === "oven" && machineOf(h, ent); if (m && /^(wrong|wait)$/.test(m.says)) return join([t(h, m.says === "wrong" ? "Needs attention" : "Waiting to start"), m.why && t(h, m.why), m.starts && t(h, "starts {k}", { k: hhmm(h, m.starts) })]); if (other) return workText(h, type, h.states[other]);
     const l = doors(x); if (l.length) { x.saysDoor = true; return t(h, l.some((e) => h.states[e].state === "on") ? "Open" : "Closed"); }
     return kind === "cold" || kind === "oven" ? (okS(s) ? stateWord(h, s) : silent(h, s)) : workText(h, type, s);
   }

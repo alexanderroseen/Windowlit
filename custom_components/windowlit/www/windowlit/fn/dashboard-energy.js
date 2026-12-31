@@ -11,7 +11,7 @@ import { fuseOf, phasesNow } from "./system/phases.js";
 import { boundParts, normSystem, okS, visible } from "./system/contract.js";
 import { powerText, watt } from "./system/units.js";
 import { cheapestLeft, payable, typed } from "./system/contract-price.js";
-import { priceHours } from "./system/price-list.js";
+import { listNote, priceHours } from "./system/price-list.js";
 import { saverError } from "./commands.js";
 import { kronor } from "./lang-terms.js";
 import { read } from "./ha-storage.js";
@@ -174,7 +174,7 @@ export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
     if (d.gridOnly) notes.push(t(h, "What the solar panels or the battery give is not measured in kWh, so only bought electricity is shown.")); if (d.estimated) notes.push(t(h, "Worked out from the power, since no meter in kWh was found."));
     if (x.from === "guess") notes.push(t(h, "The meter was found by its name. Check that it is right in the settings of the 3D view."));
   }
-  const cost = costNote(h, x); if (cost) notes.push(cost);
+  const cost = costNote(h, x), list = x.price ? listNote(h, h.states[x.price]) : ""; if (cost) notes.push(cost); if (list) notes.push(list);
   return `<h2>${esc(t(h, d.gridOnly ? "Bought today" : "Today"))}</h2>${d.state === "ok" ? `<p class="sum"><b>${esc(d.total == null ? t(h, "no value") : up(K(d.total)))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p>
     ${sinceLine(h, d, K)}${parts ? `<p class="dim">${esc(parts)}</p>` : ""}` : lacks(h, x)}
     ${plotHtml(h, d, i, prices)}${cheapest(h, x)}${d.hours.length ? tableHtml(h, d, open) : ""}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
@@ -379,11 +379,11 @@ export function usesHtml(h, b, power, lost = 0) {
   const say = !all.length ? t(h, "No appliance measures its power.") : !on.length ? t(h, "No measured appliance uses more than 5 W.") : "";
   return `<h2>${esc(t(h, "Uses the most right now"))}</h2>${house.w != null ? `<p class="sum"><b>${esc(powerText(Math.abs(house.w)))}</b><span class="dim">${esc(t(h, house.w < 0 ? "sold to the grid" : house.gridOnly ? "bought from the grid" : "in the whole home"))}</span></p>` : ""}${energyRows(h, readEnergy(h, b), { power: powerText, number: (v, d) => num(h, v, d) }).filter((x) => /^(sun|battery)$/.test(x.key) || (x.key === "grid" && !house.gridOnly)).map((x) => `<p class="dim">${esc(x.text)}</p>`).join("")}${say ? `<p class="dim">${esc(say)}</p>` : `<ul class="use">${on.slice(0, MOST).map((x) => `<li><button type="button" class="r" data-e="${esc(x.id)}"${lost ? ' aria-disabled="true"' : ""}><span class="n">${esc(x.nameLabel)}</span> <span class="v">${esc([powerText(x.w), share(x)].filter(Boolean).join(", "))}</span>${nextArrow()}</button></li>`).join("")}</ul>`}`;
 }
-/** The current in each phase against the main fuse. "" when the meter does not tell the phases apart. */
+/** The current in each phase, or in the one there is, against the main fuse. "" when the meter does not tell it. */
 export function phasesHtml(h, b, power, fuse) {
   const p = (b && b.parts) || {}, v = phasesNow(h, [power, ...["total", "house", "gridIn"].flatMap((r) => (p[r] || []).map((x) => x.id))], fuse); if (!v) return "";
   const amp = (a) => num(h, a, 1) + "\u00a0A", pct = (x) => num(h, x, 0) + "\u00a0%", m = v.most, say = { near: "{p} is close to what the main fuse is made for", over: "{p} takes more than the main fuse is made for" }[v.level];
-  return `<section class="card eln"><h2>${esc(t(h, "Current per phase"))}</h2>${say ? `<p class="warn">${icon("warning")}<span>${esc(t(h, say, { p: m.name }))}</span></p>` : ""}<dl class="cmp fas">${v.list.map((x) => `<div><dt>${x.name}</dt>${fuse ? `<dd class="br" aria-hidden="true">${x.a === null ? "" : `<i style="width:${Math.min(100, x.share).toFixed(1)}%"></i>`}</dd>` : '<dd class="br" aria-hidden="true" style="background:none"></dd>'}<dd>${x.a === null ? esc(t(h, "not responding")) : esc(amp(x.a) + (fuse ? `, ${pct(x.share)}` : ""))}</dd></div>`).join("")}</dl><p class="note">${esc(fuse ? t(h, "The main fuse is {a}.", { a: num(h, fuse) + "\u00a0A" }) : t(h, "Choose the main fuse in the settings of the card to see how much is left."))}</p></section>`;
+  return `<section class="card eln"><h2>${esc(t(h, v.one ? "Current through the main fuse" : "Current per phase"))}</h2>${say ? `<p class="warn">${icon("warning")}<span>${esc(t(h, say, { p: m.name || t(h, "The whole home") }))}</span></p>` : ""}<dl class="cmp fas">${v.list.map((x) => `<div><dt>${esc(x.name || t(h, "The whole home"))}</dt>${fuse ? `<dd class="br" aria-hidden="true">${x.a === null ? "" : `<i style="width:${Math.min(100, x.share).toFixed(1)}%"></i>`}</dd>` : '<dd class="br" aria-hidden="true" style="background:none"></dd>'}<dd>${x.a === null ? esc(t(h, "not responding")) : esc(amp(x.a) + (fuse ? `, ${pct(x.share)}` : ""))}</dd></div>`).join("")}</dl><p class="note">${esc(fuse ? t(h, "The main fuse is {a}.", { a: num(h, fuse) + "\u00a0A" }) : t(h, "Choose the main fuse in the settings of the card to see how much is left."))}</p></section>`;
 }
 /** The home's own sensor for the month's cost, when the settings name one: it may count fees that the price does not have. */
 function ownCost(h, e) {
@@ -434,7 +434,7 @@ export class EnergyPage {
     // Without a meter the page begins with what is known: what is used right now, then that the meter is missing and the price.
     const uses = `<section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>`, today = `<section class="card eln">${x ? this.curves.day(h) : wait}</section>`;
     const known = !!x && x.day.state === "empty" && (total(h, x.b, power).w != null || usesNow(h, x.b, { total: power }).some(isUsing));
-    const rest = `${known ? "" : uses}${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now,this.card._plan)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}`;
+    const rest = `${known ? "" : uses}${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config, h)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now,this.card._plan)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}`;
     const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2${rest || more.length ? "" : " one"}">${known ? `<div class="side">${uses}${today}</div>` : today}${rest || more.length ? `<div class="side">${rest}</div>` : ""}${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
     if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
   }

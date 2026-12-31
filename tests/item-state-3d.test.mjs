@@ -34,6 +34,7 @@ function home(layer) {
 const points = (meshes) => meshes.filter((m) => m.visible).flatMap((m) => { m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix), p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1e4) || 0).join()); }).sort();
 const NOTHING = [{}, say('binary_sensor.x', 'unknown'), say('binary_sensor.x', 'unavailable')];
 const DOORS = Object.keys(TYPES).filter((type) => kindOf(type) === 'door');
+const LOWER = { topLoadWasher: 0.2 };   // its lid lies 10 cm lower than the top of the panel behind it, so it reaches 23 cm above the machine
 
 test('every door is shut as before, swings out in front, and shuts again; no answer leaves it shut', async () => {
   assert.ok(DOORS.length >= 21);
@@ -44,7 +45,7 @@ test('every door is shut as before, swings out in front, and shuts again; no ans
     await h.at(say('binary_sensor.x', 'on', { device_class: 'door' })); assert.notDeepEqual(points(h.meshes()), shut, type);
     /* How far it reaches in front of the thing, and behind its front, seen from the thing itself. */
     const v = aimDir * Math.PI / 180, front = h.meshes().flatMap((m) => { m.updateMatrix(); const p = m.geometry.clone().applyMatrix4(m.matrix).attributes.position; return own.includes(m) ? Array.from({ length: p.count }, (_, i) => (p.getX(i) - 2) * Math.sin(v) + (p.getZ(i) - 1) * Math.cos(v)) : []; });
-    const half = TYPES[type].m[1] / 200; if (own[0].userData.r === 'back') { assert.ok(Math.min(...front) > -half - 0.005 && h.box().max.y > plain.box().max.y + 0.4, `${type} ${aimDir}: the lid goes up, and not into the wall behind`); await h.at({}); assert.deepEqual(points(h.meshes()), shut, type); continue; }
+    const half = TYPES[type].m[1] / 200; if (own[0].userData.r === 'back') { assert.ok(Math.min(...front) > -half - 0.005 && h.box().max.y > plain.box().max.y + (LOWER[type] ?? 0.4), `${type} ${aimDir}: the lid goes up, and not into the wall behind`); await h.at({}); assert.deepEqual(points(h.meshes()), shut, type); continue; }
     assert.ok(Math.min(...front) > half - 0.12, `${type} ${aimDir}: opens into itself, ${Math.min(...front)}`);
     if (own[0].userData.r === 'slide') assert.ok(Math.max(...front) < half + 0.02, type); else assert.ok(Math.max(...front) > half + 0.15, `${type} ${aimDir}: does not come out, ${Math.max(...front)}`);
     await h.at({}); assert.deepEqual(points(h.meshes()), shut, type + ' shuts when the sensor is gone');

@@ -64,7 +64,8 @@ class CodeFiles(HomeAssistantView):
 
 
 class CheckedStore(Store):
-    """Home Assistant's own store writes a failed save to the log and carries on as if it had worked. Here the one who saves is told.
+    """Home Assistant's own store writes a failed save to the log and carries on as if it had worked, up to 2026.12. From 2027.1 it raises an
+    error of its own, which is no OSError. Here the one who saves is told in the same way in both.
     Atomic: the file is on the disk before it replaces the earlier one, so a power cut leaves one of the two and never half a home."""
     _error = None
 
@@ -80,7 +81,11 @@ class CheckedStore(Store):
 
     async def async_save(self, data):
         self._error = None
-        await super().async_save(data)
+        try:
+            await super().async_save(data)
+        except Exception as err:
+            if err is not self._error:   # not from the writing
+                raise
         if self._error is not None:
             raise NotSaved(str(self._error)) from self._error
 

@@ -3,6 +3,7 @@
 import { esc, nameOn } from "../overview.js";
 import { retrieveHistoryLog, entry, HISTORY_LOG_FULL_DAY } from "./time.js";
 import { say, hhmm, loadLanguage } from "./lang.js";
+import { SAT_SUN, daysOff } from "./land.js";
 
 const MIN = 60e3, FULL_DAY = 24 * 60 * MIN;
 const WINDOW_PANE = 20;
@@ -23,7 +24,9 @@ const GROUP = {
   weekday: ["{a} {b} at {c} on weekdays", "{n} of {m} weekdays", "at least {n} of {m} weekdays"],
   weekend: ["{a} {b} at {c} on weekends", "{n} of {m} weekend days", "at least {n} of {m} weekend days"],
 };
-const WEEK = { alla: null, weekday: ["mon", "tue", "wed", "thu", "fri"], weekend: ["sat", "sun"] };
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** The days of the automation, from Monday, or null for every day. off: the days off in the country of the home (land.js). */
+const week = (group, off = SAT_SUN) => (group === "alla" ? null : DAYS.filter((_, i) => off.includes((i + 1) % 7) === (group === "weekend")));
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16m-.5 3v5.4l4.3 2.6.8-1.3-3.6-2.1V7zM4 4l2 2-1.4 1.4-2-2z"/></svg>';
 const roundTo = (m) => Math.min(1435, Math.max(0, Math.round(m / 5) * 5));
 const spacing = (a, b) => { const d = Math.abs(a - b) % 1440; return Math.min(d, 1440 - d); };
@@ -60,14 +63,20 @@ export function findHabit(events, days, group) {
   return { group, n: bestOf.n, of, time: roundTo(norm(median)), from: norm(bestOf.v[0]), to: norm(bestOf.v[bestOf.v.length - 1]) };
 }
 
-export function suggestion(reply, states, now = Date.now(), tz) {
+/** Does what happens "every day" only happen on the working days? Then the days it was missed are days off, and an automation for every day would wake somebody on them. */
+function onlyWork(events, days, v) {
+  if (!days.length) return false; const width = (((v.to - v.from) % 1440) + 1440) % 1440, hit = new Set(events.filter((e) => (((e.m - v.from) % 1440) + 1440) % 1440 <= width).map((e) => e.day));
+  return days.filter((d) => hit.has(d)).length / days.length < SHARE;
+}
+/** off: the days off in the country of the home, 0 = Sunday. */
+export function suggestion(reply, states, now = Date.now(), tz, off = SAT_SUN) {
   const out = [], today = parts(now, tz).day;
   for (const [id, rad] of Object.entries(reply || {})) {
     const D = DOM[id.split(".")[0]]; if (!D || !rad || rad.length < 2) continue;
     const arr = rad.map(entry), first = midnight(parts(arr[0].u, tz).day + FULL_DAY + 3600e3);
     const days = []; for (let d = first; d < today; d = midnight(d + FULL_DAY + 3600e3)) days.push(d);
     if (days.length < 5) continue;
-    const weekend = (d) => [0, 6].includes(new Date(d).getDay());
+    const weekend = (d) => off.includes(new Date(d).getDay());
     const G = { alla: days, weekday: days.filter((d) => !weekend(d)), weekend: days.filter(weekend) };
     for (const [type, to, from] of [["turnedOn", D[0], D[1]], ["of", D[1], D[0]]]) {
 
@@ -78,8 +87,9 @@ export function suggestion(reply, states, now = Date.now(), tz) {
       }
       if (hand.length < 3) continue;
       const alla = findHabit(hand, G.alla, "alla");
-      const habits = alla ? [alla] : [findHabit(hand, G.weekday, "weekday"), findHabit(hand, G.weekend, "weekend")].filter(Boolean);
-      for (const v of habits) out.push(Object.assign(v, { ent: id, ents: [id], type, nameLabel: nameOn({ states }, id) }));
+      const work = !alla || onlyWork(hand, G.weekend, alla) ? findHabit(hand, G.weekday, "weekday") : null;
+      const habits = alla && !work ? [alla] : [work, findHabit(hand, G.weekend, "weekend")].filter(Boolean);
+      for (const v of habits) out.push(Object.assign(v, off === SAT_SUN ? {} : { off }, { ent: id, ents: [id], type, nameLabel: nameOn({ states }, id) }));
     }
   }
   return strikeTogether(out).sort((a, b) => b.n / b.of - a.n / a.of || b.ents.length - a.ents.length || a.time - b.time);
@@ -122,7 +132,7 @@ export function automation(f, version) {
   const D = DOM[f.ent.split(".")[0]], dom = f.ent.split(".")[0], service = `${dom}.${D[f.type === "turnedOn" ? 4 : 5]}`;
   const cfg = { alias: text(f), description: say("Suggested by Windowlit from {n} days of history: {a}.", { n: HISTORY_LOG_FULL_DAY, a: detail(f) }) };
   cfg[fresh ? "triggers" : "trigger"] = [fresh ? { trigger: "time", at: kl(f.time) + ":00" } : { platform: "time", at: kl(f.time) + ":00" }];
-  cfg[fresh ? "conditions" : "condition"] = WEEK[f.group] ? [{ condition: "time", weekday: WEEK[f.group] }] : [];
+  cfg[fresh ? "conditions" : "condition"] = week(f.group) ? [{ condition: "time", weekday: week(f.group, f.off) }] : [];
   cfg[fresh ? "actions" : "action"] = [Object.assign(fresh ? { action: service } : { service: service }, { target: { entity_id: f.ents.length > 1 ? f.ents : f.ent } })];
   cfg.mode = "single";
   return cfg;
@@ -203,7 +213,7 @@ export default {
     try {
       const now = Date.now(), day = this.today(), reply = ids.length ? await retrieveHistoryLog(live, ids, midnight(now - HISTORY_LOG_FULL_DAY * FULL_DAY), now, false) : {};
       if (nr !== this.nr) return;
-      this.itemList = suggestion(reply, live.states, now, live.config && live.config.time_zone);
+      this.itemList = suggestion(reply, live.states, now, live.config && live.config.time_zone, daysOff(live));
       await this.alreadyAutomation(live);
       if (nr !== this.nr) return;
       this.status = ""; this.day = day;

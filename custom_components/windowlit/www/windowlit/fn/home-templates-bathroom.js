@@ -99,7 +99,7 @@ export const drawings = () => ({
   }),
   /* Fixed glass beside a shower: a profile at the wall and a thin stay from the free corner up to the ceiling. */
   showerGlassStay: model((f, b, d, h) => {
-    const y = h * 5 / 6, e = min(0.02, b * 0.05), w = d / 2, t = min(0.006, d * 0.4); f.box("glassb", e, b, w - t / 2, w + t / 2, 0.006, y); f.box("a", 0, e, 0, d, 0, y); f.box("a", 0, b, w - t, w + t, 0, 0.012); f.box("a", b - 0.03, b, 0, d, y - 0.035, y + 0.005); f.pipe("a", [[b - 0.015, w, y], [b - 0.015, w, h - 0.006]], 0.006, 8); f.pipe("a", [[b - 0.015, w, h - 0.006], [b - 0.015, w, h]], min(0.018, max(0.008, d / 2)), 12);
+    const y = h * 5 / 6, e = min(0.02, b * 0.05), w = d / 2, t = min(0.006, d * 0.4); f.box("glassb", e, b - 0.002, w - t / 2, w + t / 2, 0.006, y); f.box("a", 0, e, 0, d, 0, y); f.box("a", 0, b, w - t, w + t, 0, 0.012); f.box("a", b - 0.03, b, 0, d, y - 0.035, y + 0.005); f.pipe("a", [[b - 0.015, w, y], [b - 0.015, w, h - 0.006]], 0.006, 8); f.pipe("a", [[b - 0.015, w, h - 0.006], [b - 0.015, w, h]], min(0.018, max(0.008, d / 2)), 12);
   }),
   /* Bidet that stands on the floor against the wall: a bowl with a round front, a tap and a drain. */
   bidet: model((f, b, d, h) => {

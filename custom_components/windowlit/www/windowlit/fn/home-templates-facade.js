@@ -23,11 +23,12 @@ export const drawings = () => ({
   crossBracedDoor: model((f, b, d, h) => { const t = min(.09, b * .1), e = d * .35; f.box("a", 0, t, e, d, 0, h - t); f.box("a", b - t, b, e, d, 0, h - t); f.box("a", 0, b, e, d, h - t, h); f.box("a", t, b - t, e, d, .005, h - t); cross(f, "b", t, b - t, .06, h - t - .02, .09, 0, e); }),
   /* Wall clad with lying boards: a thin surface with a joint every 21 cm. */
   lyingBoardCladding: model((f, b, d, h) => { const n = max(1, round(h / .21)), t = min(.004, d * .4), e = .015; f.box("a", 0, b, t, d, 0, h); f.sheet("b", N(n + 1, (k) => k * (h - e) / n).map((y) => [[0, 0, y], [b, 0, y], [b, 0, y + e], [0, 0, y + e]]), [0]); }),
-  /* Entrance porch: a floor with steps, two posts, railings with balusters and a flat roof. The steps are in the left part of the front, equally wide, and the upper one is closed up to the floor. */
+  /* Entrance porch: a floor with steps, two posts, railings with balusters that end a little above the floor, and a flat roof. The posts stand on the floor. The steps are in the left part of the front, equally wide, and the upper one is closed up to the floor. */
   entrancePorch: model((f, b, d, h) => {
-    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.7, 234.3, 60.4, 214, 32, 44); B("b", 24.7, 157.3, 30, 60, 0, 30); B("b", 29.3, 157.3, 60, 62, 29, 32.5); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); f.part("roof", () => B("a", 0, 270.4, 30, 214, 259, 279));
-    for (const u of [17.3, 228.3]) { B("a", u, u + 6, 60, 209, 129, 137); const n = max(4, round(d * .7 / .12)); for (const k of N(n, (k) => 64 + 139 * k / (n - 1) - 0)) B("a", u + 1, u + 5, k, k + 7, 44, 129); }
-    B("a", 23.3, 32.7, 60, 66, 129, 137); B("a", 23.3, 30.3, 61, 65, 44, 129); B("a", 149.3, 228.3, 60, 66, 129, 137); const m = max(2, round(b * .29 / .12)); for (const k of N(m, (k) => 155.3 + 72 * k / m)) B("a", k, k + 7, 61, 65, 44, 129);
+    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.7, 234.3, 60.4, 214, 32, 44); B("b", 24.7, 157.3, 30, 60, 0, 30); B("b", 29.3, 157.3, 60, 62, 29, 32.5); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.9, 221]) B("a", u, u + 12, 61, 73, 44, 259); f.part("roof", () => B("a", 0, 270.4, 30, 214, 259, 279));
+    for (const u of [19, 219]) B("step", u, u + 14, 64, 78, 0, 32);
+    for (const [u, out, back] of [[17.9, 17.9, 20.9], [228.1, 231.1, 228.1]]) { B("a", u, u + 6, 61, 209, 129, 137); B("a", back, back + 3, 73, 209, 54, 59); const n = max(4, round(d * .7 / .12)); for (const k of N(n, (k) => 75 + 127 * k / (n - 1))) B("a", out, out + 3, k, k + 7, 49, 129); }
+    B("a", 149.3, 221, 61, 67, 129, 137); B("a", 149.3, 156.3, 61, 67, 44, 129); B("a", 156.3, 221, 64, 67, 54, 59); const m = max(3, round(b * .23 / .12)); for (const k of N(m, (k) => 160 + 53 * k / (m - 1))) B("a", k, k + 7, 61, 64, 49, 129);
   }),
   /* Flat patio roof of translucent sheets on rafters, a beam and posts along the front. */
   sheetPatioRoof: model((f, b, d, h) => { const t = min(.12, b * .04), n = max(2, round(b / 1.45) + 1), m = max(2, round(b / .6)), q = max(1, round(b / 1.05) - 1); sheetRoof(f, b, d, h, t, N(n, (k) => k * (b - t) / (n - 1) + t / 2), N(m, (k) => (k + .5) * b / m), N(q, (k) => (k + 1) * b / (q + 1))); }),

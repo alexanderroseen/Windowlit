@@ -22,6 +22,12 @@ test('a wall is measured where it stands, seen from the room, and an open side h
   const m = await measured(plan([], [wall('m', [4, 0], [4, 4])])), closed = each(m.L).filter((c) => Math.abs(c.nx) > 0.9 && Math.abs(c.x - m.rooms[1].box[0]) < 0.5);
   assert.deepEqual([...new Set(closed.map((c) => c.nx))].sort(), [-1, 1], 'with a wall there, both of its sides count');
 });
+test('the light by a door that stands further in than the wall lies on the door, not in the air before it', () => {
+  const face = (x0, x1, z) => ({ tri: new Float32Array([x0, 0, z, x1, 0, z, x1, 2.4, z, x0, 0, z, x1, 2.4, z, x0, 2.4, z]), box: new THREE.Box3(new THREE.Vector3(x0, 0, z), new THREE.Vector3(x1, 2.4, z)) });
+  const rooms = [{ box: [0, 0, 4, 3], floor: 0, storey: 0 }], occ = [face(0, 1.37, 0), face(1.37, 2.2, -0.07), face(2.2, 4, 0)], at = (parts) => each(wallCells(rooms, occ, 1.5, parts)).filter((c) => c.nz > 0.9);
+  for (const c of at(6)) { const door = c.x > 1.37 && c.x < 2.2; if (Math.min(Math.abs(c.x - 1.37), Math.abs(c.x - 2.2)) > c.w / 2 + 0.001) assert.ok(Math.abs(c.z - (door ? -0.07 : 0)) < 0.001, `${c.x} is at ${c.z}`); else assert.ok(c.w < 0.05, 'only a narrow strip has both'); }
+  const wide = at(6).filter((c) => c.w > 0.2); assert.ok(wide.length > 60); assert.equal(new Set(at(1).map((c) => c.w)).size, 1, 'the cells that are counted for Light level are whole, as before');
+});
 test('a window gives a hole', async () => {
   const area = (L) => each(L).filter((c) => c.nz > 0.9 && c.room === 0).reduce((s, c) => s + c.w * c.up, 0);
   const whole = area((await measured(plan())).L), holed = area((await measured(plan([{ id: 'o1', wall: 'n', type: 'windowPane', pos: 2, width: 1.4, height: 1.2, sill: 0.9 }]))).L);

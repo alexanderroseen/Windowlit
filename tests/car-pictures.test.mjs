@@ -44,6 +44,10 @@ test('several cars: each comes and goes by itself, the nearest on top, and one w
   assert.deepEqual(Q.carLayers(Q.carAt(h({ [A]: 'home', [B]: 'home' }), p.room.cars), 'p', L).map((x) => x[1]), p.room.cars.map((c) => `p-car-${c.at}-dag`)); assert.deepEqual(Q.carReads(p.room.cars).sort(), [A, B]);
   const all = Q.carAt(h({ [A]: 'home', [B]: 'home' }), p.room.cars), keys = Q.carLayers(all, 'p', L).map((x) => x[0]); assert.equal(new Set(keys).size, 2); assert.notEqual(all.at, p.room.cars[0].at, 'one that leaves is a change');
 });
+test('the light is not worked out again when only the car differs', async () => {
+  const e = await example('villa-1-storey'), [, f] = Object.entries(e.items)[0], drawn = async (items) => { const { k, cars } = await home(e.d, items); let n = 0, now; Object.defineProperty(k, '_sunTime', { get: () => now, set(v) { n++; now = v; } }); const p = await pictures(W, THREE, k, cars); return { n, shown: p.house.shown.length }; };
+  const one = await drawn({ fm_car000a: { ...f, entity: A } }), two = await drawn({ fm_car000a: { ...f, entity: A }, fm_car000b: { ...f, x: f.x - 6, entity: B } }); assert.equal(two.shown, one.shown + 4); assert.equal(two.n, one.n, 'the second car stands in the light of the first');
+});
 test('no answer: in the pictures as in 3D, there it stands where it was put. The car of a ready-made house is only shown when it is said to be at home', () => {
   const put = [{ at: 'fm_x', place: A, choice: '', value: '', room: '', drawn: true }], own = [{ at: 'out', place: A, choice: '', value: '', room: '' }];
   for (const s of ['home', 'not_home', 'work', 'unknown', 'unavailable', '', 'none', undefined]) { const e = s === undefined ? undefined : { entity_id: A, state: s, attributes: {} }; assert.equal(!!Q.carAt(h({ [A]: s }), put), !!itemState('suvCar', e).v, String(s)); assert.equal(!!Q.carAt(h({ [A]: s }), own), s === 'home', String(s)); }

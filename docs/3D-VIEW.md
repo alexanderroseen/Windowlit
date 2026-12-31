@@ -265,7 +265,7 @@ The tools are under **Design** and need an administrator.
 | **Rethink** | Tries a new layout without changing the home |
 | **Network** | [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md) |
 | **Sensor plan** | [Where a sensor is missing](SECURITY.md#where-a-sensor-is-missing) |
-| **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. The five surest come first, and a button shows the others. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
+| **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. The five surest come first, and a button shows the others. Working days and days off are those of your country. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
 | **Automation → Choose a sensor and a light** | Tap a motion sensor, a door or a button in the house and then a light, or choose both in the lists. The editor in Home Assistant opens with it filled in, and nothing is saved before you save it there. Locks, alarms and garage doors cannot be chosen. Off from the start: turn on **Sensor and light → automation** under **Settings → Advanced** |
 | **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves |
 

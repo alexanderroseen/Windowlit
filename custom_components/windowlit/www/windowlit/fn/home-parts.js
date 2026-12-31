@@ -27,6 +27,7 @@ import * as is from "./saved-parts.js";
 import { validLightString } from "./string-shape.js";
 import { norm as normSurfaces } from "./surfaces.js";
 import { normSystem } from "./system/contract.js";
+import { validWall } from "./wall-record.js";
 
 const { isMap } = is, NEVER = /^(__proto__|constructor|prototype)$/, copy = (v) => JSON.parse(JSON.stringify(v)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), empty = (v) => !isMap(v) || !Object.keys(v).length;
 const PART = "some of it cannot be read";
@@ -148,6 +149,7 @@ export const PARTS = {
     },
     put(v, [id], x) { v.schema ??= 1; v.records ??= []; const i = v.records.findIndex((r) => r.kind + ":" + r.id === id); v.records[i < 0 ? v.records.length : i] = x; },
   },
+  sg_home_walls: entries(validWall),
   // Beside what is chosen for each screen, which never goes along. A choice for the whole home: those the home has go first.
   sg_hus_skarmar: {
     only: (raw) => (Array.isArray(raw?.events) && raw.events.length ? { events: raw.events } : {}),

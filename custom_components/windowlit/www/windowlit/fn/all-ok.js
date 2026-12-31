@@ -3,6 +3,7 @@
 import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, ovIndoor, styleEl, strypt } from "../overview.js";
 import { items, itemsIcon } from "./item-names.js";
 import { silentWords } from "./silent-words.js";
+import { amissList } from "./time-left.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
@@ -200,6 +201,9 @@ export default {
     // A robot that is stuck, as on the quick card and on Home. In the winter of the mower its error is no news.
     const robots = Object.fromEntries(L.of(ROBOTS_IN).map((id) => [id, S[id]])), stuck = k._config.noRobot ? null : robotState(robots, k._config, h);
     if (stuck && stuck.error && !(stuck.lawn && winterNow)) { const n = nameOn(h, stuck.ent); add({ keyName: stuck.ent, ent: stuck.ent, text: T("{a} needs help", { a: n }), heading: n, modeKey: T("Needs attention"), cat: sinceKl(when(stuck.ent)), order: 3 }); }
+
+    // A washing machine, another machine or a car charger that says that somebody is needed, and what it is about, as on the quick card and on Home.
+    if (h.timeTravel == null) for (const m of amissList(h, clock())) add({ keyName: "machine:" + m.id, ent: m.id, text: T("{a} needs help", { a: m.name }), heading: m.name, modeKey: m.why ? T(m.why) : T("Needs attention"), cat: sinceKl(when(m.id)), order: 3, icon: m.kind === "charger" ? "car" : "laundry" });
 
     for (const p of this.baths(h, visible, outdoorT, again)) add(p);
 

@@ -6,7 +6,7 @@ const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 import { cycle, loc, say, why } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
-const PLANTS = "sg_vaxter", EVENTS = "sg_hus_skarmar", IN_FILE = [...HOUSE_KEYS, PLANTS, EVENTS];   // of EVENTS only what shows the camera when something happens, never the choices of the screens
+const WALLS = "sg_home_walls", PLANTS = "sg_vaxter", EVENTS = "sg_hus_skarmar", IN_FILE = [...HOUSE_KEYS, PLANTS, EVENTS];   // of EVENTS only what shows the camera when something happens, never the choices of the screens
 const PART_NAME = { ...Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel])), [PLANTS]: "Plants", [EVENTS]: "When something happens" };
 const NOT_WITH = {
   pictures: "Pictures in the media folder of Home Assistant (surfaces, underlays) – the file remembers which ones are used, but not the pictures.",
@@ -18,7 +18,7 @@ const NOT_WITH = {
 };
 const r2 = (v) => Math.round(v * 100) / 100;
 const near = (file) => import(new URL("./" + file + new URL(import.meta.url).search, import.meta.url).href);
-const { groundAt } = await near("fn/ground-height.js"), { PARTS, readPart, merged } = await near("fn/home-parts.js");
+const { groundAt } = await near("fn/ground-height.js"), { PARTS, readPart, merged } = await near("fn/home-parts.js"), { privateView } = await near("fn/private-view.js");
 const ENT_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 const pair = (v, min, max) => Array.isArray(v) && v.length === 2 && number(v[0], min, max) && number(v[1], min, max);
@@ -55,7 +55,7 @@ export async function readStorage(card) {
 }
 
 export async function build(card) {
-  const d = card._data, H = card._twinHelp(), storage = await readStorage(card);
+  const d = card._data, H = card._twinHelp(), storage = await readStorage(card); if (!privateView(card)) storage[WALLS] = {};   // a guest, a child or a babysitter does not get it in a file either
   const nameLabel = storage.sg_namn || {};
   card._entConn = storage.sg_enheter_koppling || {};
   card._scen.updateMatrixWorld(true);
@@ -146,7 +146,7 @@ export function saidAbout(t, { left = [], large = false, houses = 0 } = {}) {
     without: [pictures && say("Pictures in the media folder of Home Assistant: {n}. The file remembers where they belong. Copy the folder too if you move to another Home Assistant.", { n: pictures }), models && say("3D models that you have added yourself: {n}.", { n: models }),
       left.includes(PLANTS) && say("The plant list: there was no room for it. Save it under the plant map instead."),
       say("What is chosen for each screen, and what is chosen for the whole home and not for the house."), say("Drafts in Design."), houses && say("Your other houses. Open each of them and download a file of its own.")].filter(Boolean),
-    about: [plants && !left.includes(PLANTS) && say("The plant list is in the file: {n}.", { n: plants }), notes && say("The home binder is in the file, with everything that is written in it: {n}.", { n: notes }), events && say("What shows the camera when something happens is in the file: {n}.", { n: events }), say("The file shows how the home looks and which devices it has. Give it only to people you trust."),
+    about: [plants && !left.includes(PLANTS) && say("The plant list is in the file: {n}.", { n: plants }), notes && say("The home binder is in the file, with everything that is written in it: {n}.", { n: notes }), Object.keys(st[WALLS] || {}).length && say("What is written about the inside of the walls is in the file: {n}. The photos are not.", { n: Object.keys(st[WALLS]).length }), events && say("What shows the camera when something happens is in the file: {n}.", { n: events }), say("The file shows how the home looks and which devices it has. Give it only to people you trust."),
       large && say("The file is larger than 5 MB and cannot be loaded again. Remove drawings with a name that you do not need, and download it again.")].filter(Boolean),
   };
 }
@@ -303,14 +303,17 @@ async function readFil(card, fil, button) {
 export async function drawing(card, button) { return (await import(new URL("./fn/plan-sheet-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
 /** A box that writes to the home: over the example home it works with the real one. */
 export async function binder(card, button) { return (await import(new URL("./fn/home-binder-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
-function openReal(card, button, heading) { const d = openUpDialog(card, button, heading); card._example?.leave(); d.onClose(() => card._example?.enter()); return d; }
-export function openUpDialog(card, button, heading) {
+function openReal(card, button, heading, whole) { const d = openUpDialog(card, button, heading, whole); card._example?.leave(); d.onClose(() => card._example?.enter()); return d; }
+const PHONE = "(max-width:600px),(max-height:500px)";
+/** whole: a box with much in it, a drawing or a long list, takes the whole screen on a phone. */
+export function openUpDialog(card, button, heading, whole = false) {
   const rotation = card.shadowRoot, frame = rotation.querySelector(".ram"), esc = card._twinHelp().esc;
   card._tvDialog?.close(); rotation.querySelector(".tvdialog")?.remove();
   const el = document.createElement("section");
   el.className = "tvdialog"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "tvrubrik");
   el.innerHTML = `<div class="ph"><h2 id="tvrubrik" tabindex="-1">${esc(heading)}</h2><button type="button" class="x" aria-label="Close" hidden>✕</button></div><div class="tvinne" role="status" aria-live="polite"></div><div class="tvknappar"></div><style>.tvdialog .tvknappar.tvknappar button.tvprim.tvprim{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}</style>`;   // the rule for all buttons of the design is stronger than the one for the main button
   frame.append(el);
+  if (whole && el.showPopover && globalThis.matchMedia?.(PHONE).matches) { el.classList.add("tvhel"); el.popover = "manual"; el.showPopover(); }   // above everything, also when the card is a part of the page
   let reply = null; const closers = [];
   const close = () => { if (card._tvDialog?.close === close) card._tvDialog = null; el.remove(); for (const f of closers.splice(0)) f(); if (button && button.isConnected && !button.hidden) button.focus(); };
   el.addEventListener("keydown", (e) => {

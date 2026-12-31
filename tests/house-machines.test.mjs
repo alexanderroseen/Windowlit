@@ -43,6 +43,6 @@ test('the signs are written again when the state changes, and a name is never ma
 });
 test('the sheet of the room lists its machines with the same words', async () => {
   const { sheet, signature } = await import(W + 'quick-room-sheet.js'), h = home([dish('run', at(47))]); h.user = {}; h.states['light.k'] = { entity_id: 'light.k', state: 'off', attributes: {} }; h.entities['light.k'] = { entity_id: 'light.k', area_id: 'kitchen' };
-  const room = { ...ROOMS[1], lights: ['light.k'], lamps: [] }, html = sheet(h, room, {}, null, [1200, 800]).html; assert.match(html, /Also in the room.*data-e="sensor.dishwasher_program_finish_time".*Dishwasher<\/b><span class="v">4[67] min left, done /s);
+  const room = { ...ROOMS[1], lights: ['light.k'], lamps: [] }, html = sheet(h, room, {}, null, [1200, 800]).html; assert.match(html, /Also in the room.*data-e="sensor.dishwasher_program_finish_time".*Dishwasher<\/b><\/span><span class="v">4[67] min left, done /s);
   const quiet = home([dish('ready')]); quiet.states['light.k'] = h.states['light.k']; quiet.entities['light.k'] = h.entities['light.k']; assert.notEqual(signature(h, room), signature(quiet, room));
 });

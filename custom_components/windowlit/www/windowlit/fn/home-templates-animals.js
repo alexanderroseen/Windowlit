@@ -59,13 +59,13 @@ export const drawings = () => ({
   }),
   /* Insect hotel: a tall case with rooms for bamboo, drilled wood, cones and straw under a pitched roof. */
   insectHotel: model((f, b, d, h) => {
-    const R = ref(f, b, d, h, 45.5, 15, 99), B = R.B, y3 = 72; B("a", 4, 41.5, 13, 14.4, 0, y3); for (const u of [3, 41]) B("a", u, u + 1.5, 2, 14.4, 0, y3); for (const y of [0, 24, 48, 70.5]) B("a", 4.5, 41, 2, 13, y, y + 1.5); B("a", 22, 23.5, 2.4, 13, 25.5, 48); R.loft("a", [2, 14.4].map((w) => [[3, w, y3], [42.5, w, y3], [22.75, w, 92.5]]));
+    const R = ref(f, b, d, h, 45.5, 15, 99), B = R.B, y3 = 72, g = max(0.1, 0.0151 / d); B("a", 4, 41.5, 13, 14.4, 0, y3); for (const u of [3, 41]) B("a", u, u + 1.5, 2, 14.4, 0, y3); for (const y of [0, 24, 48, 70.5]) B("a", 4.5, 41, 2, 13, y, y + 1.5); B("a", 22, 23.5, 2.4, 13, 25.5, 48); R.loft("a", [2, 14.4].map((w) => [[3, w, y3], [42.5, w, y3], [22.75, w, 92.5]]));
     const rows = (u1, u2, y1, y2, r, c) => { const n = Math.floor((u2 - u1) / (2 * r)), m = Math.floor((y2 - y1) / (r * 1.8)); for (const i of N(m, (i) => i)) for (const k of N(n - (i % 2), (k) => k)) c(u1 + r + k * 2 * r + (i % 2) * r, y1 + r + i * r * 1.8, i + k); }, end = (c, u, w, y, r, n = 6) => R.sheet(c, [N(n, (k) => [u + r * cos(2 * PI * k / n), w, y + r * sin(2 * PI * k / n)])], [0]);
-    B("dark", 4.5, 22, 9, 10, 25.5, 48); rows(4.8, 21.8, 26, 47.5, 1.9, (u, y, k) => { end(k % 3 ? "reed" : "b", u, 3.2, y, 1.8); end("dark", u, 3.1, y, 0.9, 5); });
-    B("b", 24, 40.6, 4, 12, 25.6, 47.8); rows(25.6, 39.6, 27, 47, 2.3, (u, y, k) => end("dark", u, 3.9, y, k % 2 ? 0.8 : 0.5, 5));
-    B("dark", 4.5, 41, 9, 10, 1.5, 24); rows(5, 40.6, 1.8, 24, 4.4, (u, y) => { end("log", u, 3.4, y, 4.2, 9); end("reed", u, 3.3, y, 3.5, 9); end("dark", u, 3.2, y + 0.8, 0.5, 5); end("dark", u + 1.5, 3.2, y - 1, 0.4, 5); end("dark", u - 1.5, 3.2, y - 1, 0.4, 5); });
+    B("dark", 4.5, 22, 9, 10, 25.5, 48); rows(4.8, 21.8, 26, 47.5, 1.9, (u, y, k) => { end(k % 3 ? "reed" : "b", u, 3.2, y, 1.8); end("dark", u, 3.2 - g, y, 0.9, 5); });
+    B("b", 24, 40.6, 4, 12, 25.6, 47.8); rows(25.6, 39.6, 27, 47, 2.3, (u, y, k) => end("dark", u, 4 - g, y, k % 2 ? 0.8 : 0.5, 5));
+    B("dark", 4.5, 41, 9, 10, 1.5, 24); rows(5, 40.6, 1.8, 24, 4.4, (u, y) => { end("log", u, 3.4, y, 4.2, 9); end("reed", u, 3.4 - g, y, 3.5, 9); for (const [i, v] of [[0, 0.8], [1.5, -1], [-1.5, -1]]) end("dark", u + i, 3.4 - 2 * g, y + v, i ? 0.4 : 0.5, 5); });
     B("dark", 4.5, 41, 9, 10, 49.5, 70.5); for (const i of [0, 1, 2]) for (const k of N(5 - (i % 2), (k) => k)) { const u = 8.6 + k * 7.1 + (i % 2) * 3.5, y = 49.6 + i * 6.6; R.ring("log", u, 6.5, [[1.2, y], [3.4, y + 1.6], [2.8, y + 4.4], [0.6, y + 7]], 6); }
-    end("b", 22.75, 1.9, 79, 5, 12); end("dark", 22.75, 1.8, 79, 3.4, 12); gable(R, 0, 45.5, 0, 15, 68, 99, 2.2);
+    end("b", 22.75, 2 - g, 79, 5, 12); end("dark", 22.75, 2 - 2 * g, 79, 3.4, 12); gable(R, 0, 45.5, 0, 15, 68, 99, 2.2);
   }),
   /* Automatic pet feeder: a foot with a bowl in front, a round body and a hopper that is seen through, with food in it under a lid. */
   petFeeder: model((f, b, d, h) => {

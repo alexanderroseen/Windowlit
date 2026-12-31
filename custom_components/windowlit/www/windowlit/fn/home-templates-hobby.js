@@ -42,7 +42,7 @@ export const drawings = () => ({
     f.box("a", 0, b * 0.13, w, d, h * 0.31, h * 0.5); f.box("a", b * 0.87, b, w, d, h * 0.31, h * 0.5); f.box("gap", b * 0.13, b * 0.87, q, d, h * 0.31, h * 0.5); f.box("paper", b * 0.26, b * 0.74, d * 0.08, q, h * 0.33, h * 0.345);
     f.box("a", 0, b, w, d, h * 0.5, h * 0.7); f.box("gap", 0.003, b - 0.003, w + 0.003, d - 0.003, h * 0.7, h * 0.715); f.box("a", 0, b, w, d, h * 0.715, h * 0.78);
     f.box("b", b * 0.05, b * 0.34, w - 0.006, w, h * 0.51, h * 0.69); f.box("screen", b * 0.07, b * 0.27, w - 0.008, w - 0.006, h * 0.53, h * 0.67);
-    f.soft("b", b * 0.05, b * 0.62, d * 0.2, d, h * 0.78, h, 0.014); f.loft("b", [b * 0.62, b * 0.95].map((u) => [[u, d * 0.24, h * 0.78], [u, d * 0.96, h * 0.78], [u, d * 0.96, h * (u > b * 0.8 ? 0.93 : 0.86)], [u, d * 0.24, h * (u > b * 0.8 ? 0.93 : 0.86)]])); f.box("gap", b * 0.62, b * 0.622, d * 0.28, d * 0.92, h * 0.87, h * 0.93);
+    f.soft("b", b * 0.05, b * 0.62, d * 0.2, d, h * 0.78, h, 0.014); f.loft("b", [b * 0.62, b * 0.95].map((u) => [[u, d * 0.24, h * 0.78], [u, d * 0.96, h * 0.78], [u, d * 0.96, h * (u > b * 0.8 ? 0.93 : 0.86)], [u, d * 0.24, h * (u > b * 0.8 ? 0.93 : 0.86)]])); f.box("gap", b * 0.62, b * 0.62 + max(b * 0.002, 0.0011), d * 0.28, d * 0.92, h * 0.87, h * 0.93);
   }),
   /* 3D printer in a case: a glass door and a glass lid, a heated plate, a print head on rods and something half printed. */
   enclosedPrinter: model((f, b, d, h) => {

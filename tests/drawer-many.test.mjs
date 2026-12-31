@@ -69,8 +69,8 @@ test("a drawing in the open format is not told that 'locked' is unknown", async 
 });
 test("a door that is in the way is called what the rest of the tool calls it", async () => {
   const { openingMethods: O } = await import(F + "drawer-openings.js"), named = (p) => Object.assign(tool(p), { openingName: O.openingName, openingRoom: O.openingRoom, roomBeside: O.roomBeside }), pane = (id, pos, x = {}) => ({ id, wall: "n1", type: "windowPane", pos, width: 0.5, height: 1, sill: 1, out: 1, ...x });
-  const rt = named(), door = rt.openingName(rt.plan.openings[0]); assert.equal(door, "Door to Kitchen"); rt.many = new Set(["n1"]); assert.equal(M.step(rt, [0, 0.7]), false); assert.equal(rt.said.at(-1), "Nothing is changed. No room in the wall for: Door to Kitchen.");
-  const near = house(); near.openings[0].pos = 0.7; const T = named(near); T.many = new Set(["n1"]); T.write("t", "60"); assert.equal(T.said.at(-1), "1 wall: 60 cm thick. A thicker wall reaches in over: Door to Kitchen. Move what it covers a little.");
+  const rt = named(), door = rt.openingName(rt.plan.openings[0]); assert.equal(door, "Door between Kitchen and Hall"); rt.many = new Set(["n1"]); assert.equal(M.step(rt, [0, 0.7]), false); assert.equal(rt.said.at(-1), "Nothing is changed. No room in the wall for: Door between Kitchen and Hall.");
+  const near = house(); near.openings[0].pos = 0.7; const T = named(near); T.many = new Set(["n1"]); T.write("t", "60"); assert.equal(T.said.at(-1), "1 wall: 60 cm thick. A thicker wall reaches in over: Door between Kitchen and Hall. Move what it covers a little.");
   const copied = (L) => { const p = house(); p.openings.push(...L); const c = named(p); c.many = new Set(["n1", "w"]); c.fields["#rtmn-x"] = field("0"); c.fields["#rtmn-z"] = field("4"); M.click(c, "copy"); return c.said.at(-1); };
   assert.match(copied([pane("p1", 2)]), / Not copied, since a wall stood there: Window in Kitchen\.$/); assert.match(copied([0.5, 1.4, 2.3, 3.2].map((v, i) => pane("p" + i, v))), /: Window 1 in Kitchen, Window 2 in Kitchen, Window 3 in Kitchen and 1 more\.$/);
 });

@@ -11,6 +11,7 @@ import { Split, rows, levelOf, lampSum, lampWords, outdoorLamps } from "./dashbo
 import { SceneDim, sceneHtml } from "./dashboard-scene.js";
 import { canControl } from "./quick-model.js";
 import { words } from "./quick-lamp-sheet.js";
+import { lampRow, lampSwitch, levelWord } from "./lamp-row.js";
 import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
@@ -25,15 +26,14 @@ const DAYS = 14, HISTORY_MS = 3000, FIRST = 2;
 export const CSS = ROOMS_CSS + `
   .lights .scenes{flex:none;display:grid;grid-template-columns:minmax(0,1.2fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-height:none}.lights .scenes .btn{min-width:0;min-height:56px;padding:4px 10px;overflow-wrap:break-word;line-height:1.2}.lights .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}.lights .scenes .btn.main{padding:4px 10px}
   .lights .scenes .soon{border-color:var(--d-line)}.lights .note{flex:none;margin:0;padding:0 4px;font-size:.9375rem;color:var(--d-dim)}.lights .note:empty{display:none}
-  .lights .scene-now{flex:none;padding:4px 12px;border:1px solid var(--d-line);border-radius:16px;background:var(--d-card)}.lights .scene-now:empty{display:none}.lights .btn.on{border-color:var(--d-lit);box-shadow:inset 0 0 0 1px var(--d-lit)}.lights .btn.on>.sg-i{color:var(--d-lit);margin-right:6px}.lights .btn.on>*{vertical-align:middle}
+  .lights .scene-now{flex:none;padding:4px 12px;border:1px solid var(--d-line);border-radius:16px;background:var(--d-card)}.lights .scene-now:empty{display:none}.lights .sc-h{display:flex;align-items:center;gap:12px;min-height:44px}.lights .sc-h>.sg-i{color:var(--d-dim)}.lights .sc-h>div{flex:1;min-width:0}.lights .scene-now h2{margin:0;font-size:1.0625rem;font-weight:600;color:inherit;overflow-wrap:break-word}.lights .scene-now p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:0;font-size:.9375rem;color:var(--d-dim)}.lights .scene-now .v{font-variant-numeric:tabular-nums}.lights .btn.on{border-color:var(--d-lit);box-shadow:inset 0 0 0 1px var(--d-lit)}.lights .btn.on>.sg-i{color:var(--d-lit);margin-right:6px}.lights .btn.on>*{vertical-align:middle}
   /* The house is as large as on Home and Rooms. There the tiles below it are 160 px (the row of the time is 52 and the gap 12); the scenes are lower. */
   .dash:not(.narrow):not(.low) .lights[data-tiles] .house{flex:none;max-height:none;height:max(200px,min(calc((var(--d-w,1024px) - 48px)*.4426),calc(100% - 76px - max(160px,10rem))))}
   /* A scene that is on takes one row, so that it does not take from the house. The note gives way to it (the button still reads it aloud): the line above the rooms says how many are lit outside. */
   .dash:not(.narrow):not(.low):not(.big) .lights .scene-now>div{display:flex;align-items:center;gap:16px}.dash:not(.narrow):not(.low):not(.big) .lights .scene-now>div>*{flex:1;min-width:0}
   .dash:not(.narrow):not(.low):not(.big) .lights .left:has(.scene-now:not(:empty)) .note{display:none}
   .lights .rooms-l li{display:block;min-height:0;padding:8px 0}.lights .rooms-l li.one{padding:4px 0}
-  .lights .ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:min-content;max-width:calc(100% - 34px)}.lights .ln b{display:block;font-weight:500;overflow-wrap:break-word}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
-  .lights .ln .v{flex:none;margin-left:auto;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}
+  .lights .rooms-l li>.ln{flex-wrap:wrap}
   .lights .dim{position:relative;display:flex;align-items:center;height:44px;border-radius:12px}.lights .dim i{position:relative;display:block;width:100%;height:28px;box-sizing:border-box;border-radius:10px;overflow:hidden;background:var(--d-inset);border:1px solid var(--d-edge)}
   .lights .dim i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);background:var(--d-lit)}.lights .dim i::after{content:"";position:absolute;left:clamp(4px,calc(var(--v,0%) - 10px),calc(100% - 10px));top:5px;width:4px;height:16px;border-radius:2px;background:var(--d-card)}
   .lights .dim.none i::after{display:none}
@@ -147,7 +147,7 @@ export function scenesHtml(h, { first, more, off, lost, note, now }) {
 export function rowHtml(h, S, l, lost = 0) {
   const id = esc(l.id), on = S.shown(l), v = on ? S.level(l) : 0, slide = l.dim.length > 0 || S.dims.has(l.id), empty = !slide && l.dims && !l.outside && S.order.lit.includes(l.id);   // a room just turned off keeps its height
   const quiet = l.quiet ? t(h, l.quiet === 1 ? "{n} light is not responding" : "{n} lights are not responding", { n: l.quiet }) : "";
-  return `<li${slide || empty ? ` style="--v:${v}%"` : ' class="one"'}><div class="ln${on ? " on" : ""}">${icon("lightBulb")}<span class="n"><b>${esc(l.name)}</b>${quiet ? `<small>${esc(quiet)}</small>` : ""}</span>${l.usable.length ? `<span class="v">${on ? (slide ? `${v} %` : esc(t(h, "On (light)"))) : esc(t(h, "Off (light)"))}</span><button type="button" class="sw" role="switch" data-sw="${id}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${S.pending.has(l.id) ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</div>${slide || empty
+  return `<li${slide || empty ? ` style="--v:${v}%"` : ' class="one"'}>${lampRow({ on, name: esc(l.name), note: esc(quiet), level: l.usable.length ? levelWord(h, on, v, slide) : "", sw: l.usable.length ? lampSwitch(on, `data-sw="${id}"`, t(h, "Lights in {a}", { a: l.name }), { busy: S.pending.has(l.id), off: !!lost }) : "" })}${slide || empty
     ? `<div class="dim${v ? "" : " none"}"><i></i><input type="range" min="1" max="100" step="1" value="${v || 1}" data-dim="${id}" aria-label="${esc(t(h, "Brightness, {n}", { n: l.name }))}" aria-valuetext="${v ? `${v} %` : esc(t(h, "Off (light)"))}"${lost || !slide || !on ? " disabled" : ""}></div>` : ""}</li>`;
 }
 export function listHtml(h, S, { open = false, lost = 0 } = {}) {

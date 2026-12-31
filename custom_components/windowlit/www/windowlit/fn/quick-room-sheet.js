@@ -9,7 +9,8 @@ import { icon } from "./icons.js";
 import { esc, nameOnce, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
 import { canControl } from "./quick-model.js";
-import { isOn, canDim, pctOf, lampName, sortLamps, unfold, restButton, REST } from "./quick-lamp-sheet.js";
+import { lampName, sortLamps, unfold, restButton, REST } from "./quick-lamp-sheet.js";
+import { CARD, TOUCH, canDim, isOn, lampLevel, lampRow, lampSwitch, pctOf, rowCss } from "./lamp-row.js";
 import { asLight, lampsOnce } from "./quick-room-list.js";
 import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
@@ -19,7 +20,8 @@ import { inArea, onDevice } from "./quick-changes.js";
 import { goalText } from "./home-units.js";
 import { manyRooms } from "./speakers.js";
 
-export const TOUCH = 44, NEAR = 1.2;
+export { TOUCH };
+export const NEAR = 1.2;
 const dom = (e) => String(e).split(".")[0];
 const TOGGLES = new Set(["fan", "switch", "input_boolean", "humidifier"]), SHOWN = new Set([...TOGGLES, "lock", "camera", "vacuum", "lawn_mower", "water_heater"]);
 const PICTURE = { fan: "wind", switch: "lampItem", input_boolean: "trestle", humidifier: "wind", lock: "read", camera: "camera", vacuum: "robot", lawn_mower: "robot", water_heater: "thermometer", cover: "door", climate: "thermometer", media_player: "tv", binary_sensor: "door" };
@@ -37,14 +39,8 @@ export const CSS = VIEW_CSS + `
   .rs-in .knappar{margin:0 0 4px}.rs-in .rs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:14px 0 4px;font:var(--sg-vikt-halv,600) 1rem/1.3 var(--sg-typ-text)}.rs-h span{font-weight:400}
   .rs-l{list-style:none;margin:0;padding:0}.rs-l>li{border-top:1px solid var(--sg-kant);padding:4px 0}.rs-l>li:first-child{border-top:0}
   .rs-l>li.vald{background:var(--sg-kontroll);border-radius:var(--sg-r);box-shadow:inset 3px 0 0 var(--sg-tand-kant)}
-  .rs-r{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.rs-r>:not(.rs-n){margin-left:auto}
-  .ark .rs-n{flex:1;min-width:min-content;max-width:100%;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:4px 8px;border:0;background:none;text-align:left}
-  .rs-n b{flex:1;min-width:min-content;max-width:calc(100% - 34px);font-weight:var(--sg-vikt-halv,600);overflow-wrap:break-word}.rs-n .v{max-width:100%;margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
-  .rs-l>li.pa .rs-n .sg-i{color:var(--sg-tand-kant)}
-  .ark .rs-s{flex:none;width:60px;min-height:44px;padding:0;border:0;background:none;justify-content:center}
-  .rs-s i{position:relative;display:block;box-sizing:border-box;width:48px;height:28px;border-radius:14px;border:2px solid var(--sg-text);background:transparent}
-  .rs-s i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--sg-text)}
-  .rs-s[aria-checked=true] i{background:var(--sg-tand-kant);border-color:var(--sg-tand-kant)}.rs-s[aria-checked=true] i::after{left:23px;background:var(--sg-yta-1)}
+${rowCss(".ark .rs-in", CARD)}
+  .ark .rs-in .ln{gap:0 8px;padding-right:4px}.ark .rs-in .ln .to{min-height:48px;padding:4px 8px;gap:0 10px}.ark .rs-in .ln>:not(.to){margin-left:auto}
   .rs-dim{display:block;padding:0 12px 4px}.ark .rs-dim input{accent-color:var(--sg-tand-kant);margin:0;cursor:pointer}
   .rs-m{margin:8px 0 0}.rs-m:empty{display:none}.rs-m.fel{padding:8px 10px;border:1px solid currentColor;border-radius:var(--sg-r)}
   .ark .rs-d{position:absolute;display:grid;place-items:center;width:44px;height:44px;min-width:0;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none}
@@ -52,8 +48,7 @@ export const CSS = VIEW_CSS + `
   .rs-d i{box-sizing:border-box;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.7);color:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65);font:700 .8125rem/1 var(--sg-typ-text);font-style:normal}
   .rs-d.n i{width:auto;min-width:28px;height:28px;padding:0 6px;border-radius:14px}
   .rs-d.pa i{background:var(--sg-tand);color:#000}.rs-d.vald i{box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 5px #fff,0 0 0 6.5px rgba(0,0,0,.65)}
-  .ark :is(.rs-d,.rs-n,.rs-s,.rs-dim input):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
-  @media (prefers-reduced-motion:no-preference){.rs-s i::after{transition:left .15s ease-out}}
+  .ark :is(.rs-d,.rs-in .ln .to,.rs-in .ln .sw,.rs-dim input):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
   .ark.rs.bredd{align-items:center;box-sizing:border-box;padding:0 var(--safe-area-inset-right,env(safe-area-inset-right,0px)) 0 var(--safe-area-inset-left,env(safe-area-inset-left,0px))}.ark.rs.bredd .panel.rs-p{flex-direction:row;width:auto;max-width:calc(100% - 32px);max-height:none;border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor)}.ark.rs.bredd .rs-in{flex:1;min-width:0}
 `;
 
@@ -135,15 +130,14 @@ export function climateLine(h, f) {
   return o.join(" · ").replace(/ %/g, "\u00a0%");
 }
 
-const turn = (e, on, n, a = "") => `<button type="button" class="rs-s" role="switch" aria-checked="${on}" data-sheet="${a || "sw"}" data-e="${esc(e)}" aria-label="${esc(n)}"><i></i></button>`;
+const turn = (e, on, n, a = "") => lampSwitch(on, `data-sheet="${a || "sw"}" data-e="${esc(e)}"`, n);
 
-function lampRow(h, e, room, st, members = null) {
+function lampOf(h, e, room, st, members = null) {
   const S = h.states[e], ok = canControl(h, e), on = isOn(S), dim = ok && canDim(S), p = pctOf(S), n = lampName(h, e, room.nameLabel), open = dim && st.dim === e;
-  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, "Off (light)"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`, wide = members && (st.unfolded || []).includes(e);
-  return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}"><div class="rs-r">${dim
-    ? `<button type="button" class="rs-n" data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}">${inner}</button>`
-    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${members ? unfold(h, e, members, wide, n) : ""}${ok ? turn(e, on, n, dom(e) === "switch" ? "" : "lamp") : ""}</div>${open
-    ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}${wide ? `<ul class="lv-in">${sortLamps(h, members, room.nameLabel).map((x) => lampRow(h, x, room, st)).join("")}</ul>` : ""}</li>`;
+  const v = lampLevel(h, e), wide = members && (st.unfolded || []).includes(e);
+  return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}">${lampRow({ on, name: esc(n), level: v, more: members ? unfold(h, e, members, wide, n) : "", sw: ok ? turn(e, on, n, dom(e) === "switch" ? "" : "lamp") : "",
+    open: dim ? `data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}"` : `data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}"` })}${open
+    ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}${wide ? `<ul class="lv-in">${sortLamps(h, members, room.nameLabel).map((x) => lampOf(h, x, room, st)).join("")}</ul>` : ""}</li>`;
 }
 
 /** What is listed besides the lamps: the things a person would name, each of them once. One loudspeaker is a player for every integration that knows it, and
@@ -174,18 +168,18 @@ function thingRow(h, x, room) {
   else if (ok && d === "cover" && !ENTRANCE.has(a.device_class)) c = /ing$/.test(S.state) ? (can & 8 ? button("stop_cover", t(h, "Stop")) : "") : S.state === "open" ? (can & 2 ? button("close_cover", t(h, "Close it")) : "") : can & 1 ? button("open_cover", t(h, "Open it")) : "";
   else if (ok && d === "media_player") c = S.state === "playing" && can & 1 ? button("media_pause", t(h, "Pause")) : S.state === "paused" && can & 16384 ? button("media_play", t(h, "Play")) : "";
   if (ok && d === "media_player" && manyRooms(h, e)) c += `<button type="button" data-sheet="rooms" data-e="${esc(e)}" aria-haspopup="dialog" aria-label="${esc(`${t(h, "Play in more rooms")}: ${n}`)}">${icon("rooms")}${esc(t(h, "Play in more rooms"))}</button>`;
-  return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(PICTURE[d] || "ask")}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button>${c}</div></li>`;
+  return `<li>${lampRow({ lead: icon(PICTURE[d] || "ask"), name: esc(n), level: v, open: `data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}"`, sw: c })}</li>`;
 }
 
 function machineRow(h, m) {
   const n = m.label, v = machineSay(h, m);
-  return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(m.entity)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(machineIcon(m))}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button></div></li>`;
+  return `<li>${lampRow({ lead: icon(machineIcon(m)), name: esc(n), level: v, open: `data-sheet="more" data-e="${esc(m.entity)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}"` })}</li>`;
 }
 
 /** The rows of the list, in the order they had when the sheet was opened. A lamp chosen in the picture is always seen: its group, or the rest, is unfolded by the card. */
 function lampList(h, room, st, U) {
   const by = new Map(U.rows.map((u) => [u.entity, u.members])), o = (st.order = lampOrder(h, { ...room, lights: [...by.keys()] }, st.order)), more = (st.unfolded || []).includes(REST);
-  return `${o.length ? `<ul class="rs-l">${o.map((e) => lampRow(h, e, room, st, by.get(e))).join("")}</ul>` : ""}${U.rest.length ? restButton(h, U.rest, more) + (more ? `<ul class="rs-l">${sortLamps(h, U.rest, room.nameLabel).map((e) => lampRow(h, e, room, st)).join("")}</ul>` : "") : ""}`;
+  return `${o.length ? `<ul class="rs-l">${o.map((e) => lampOf(h, e, room, st, by.get(e))).join("")}</ul>` : ""}${U.rest.length ? restButton(h, U.rest, more) + (more ? `<ul class="rs-l">${sortLamps(h, U.rest, room.nameLabel).map((e) => lampOf(h, e, room, st)).join("")}</ul>` : "") : ""}`;
 }
 /** Where a lamp is folded away: the group, the rest, or "" when it has a row of its own. */
 export const foldOf = (U, e) => (U.rows.some((u) => u.entity === e) ? "" : (U.rows.find((u) => u.members && u.members.includes(e)) || {}).entity || (U.rest.includes(e) ? REST : ""));

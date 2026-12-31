@@ -1058,7 +1058,7 @@ class Lamps3d {
     const including = this._lightWith || new Set(this._point.map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
     const floor = (() => { const g = known.filter((k) => !k.outdoor && Number.isFinite(k.floor)).map((k) => k.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; })();
     const down = this._lightOver && !this._view2d && !(this._storeys?.apart && !this._storeys.apart.storeyOnly) ? lightDown(this, this._lightOver.filter((k) => !k.L || !this._isHidden("lamp", k.ent)), (l) => this._lightPoints(st, l, null)) : null;
-    if (this._lightOver) known = onFloor(this, known, floor);
+    known = onFloor(this, known, floor);
     const light = this._lightPoints(st, known, including);
 
     if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if ((l.region || l.rect) && (l.strip || known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2]))) light.push({ ...l, f: l.f * 2.2, spill: l.region || l.rect });

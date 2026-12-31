@@ -36,6 +36,23 @@ export function morePoints(k) {
   return () => { for (const l of extra) { l.removeFromParent(); if (k._lightFord) k._lightFord.place.delete(l); l.dispose(); } if (k._scen === scene) k._point = own; };
 }
 
+/** The graphics card gets to know what is about to be drawn before it is drawn. More lights are other programs for every surface, and drawn at once each of them is waited for in turn:
+ *  45 seconds in a home of 16 lights, with the whole page standing still. Asked for together they are made beside us, and those that are there already cost nothing.
+ *  A theme gives a surface its look when the surface is drawn (scene-look.js), so each is asked first: otherwise they are made for the look before, and once more in the middle of the picture.
+ *  hold: nothing is drawn meanwhile. Without it the view goes on, for whoever takes the new lights away again until it is ready. True when everything was made in time. */
+export async function surfacesReady(k, { signal, hold = true, most = 9e4, every = 30 } = {}) {
+  const r = k._renderer, scene = k._scen, into = k._composer ? k._composer.readBuffer : null; if (!r?.compile || !scene || into === undefined) return false;
+  const list = []; scene.traverseVisible((o) => { if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) list.push(o); });
+  const held = hold && !k._paused, known = new Set(r.info?.programs), was = r.getRenderTarget(), t0 = performance.now(); if (held) k._paused = true; if (held && k._raf) { cancelAnimationFrame(k._raf); k._raf = 0; }
+  try {
+    r.setRenderTarget(into); try { list.forEach((o) => [].concat(o.material).forEach((m) => m?.onBeforeRender?.(r, scene, k._cam, o.geometry, o, null))); r.compile({ traverse: (f) => list.forEach(f), traverseVisible() {} }, k._cam, scene); } finally { r.setRenderTarget(was); }
+    let wait = (r.info?.programs || []).filter((p) => !known.has(p));
+    while ((wait = wait.filter((p) => p.isReady?.() === false)).length && k._scen === scene && !signal?.aborted && performance.now() - t0 < most) await new Promise((ok) => setTimeout(ok, every));
+    return !wait.length;
+  } catch (e) { return false; }   // then they are made as they are drawn
+  finally { if (held) { k._paused = false; k._drawNow?.(); } }
+}
+
 /** The rooms that did not get all their light in the picture that was just drawn, put together in turns with a light for every lamp. rooms: the lamps of each room, a lamp outside is one by itself.
  *  asked: the lamps that wanted a light, missed: those that got none. A room is drawn whole, or it would have its light from two pictures and be darker than the others. */
 export function inTurns(rooms, asked, missed, most = PICTURE_POINTS) {

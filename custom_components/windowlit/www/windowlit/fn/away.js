@@ -6,7 +6,7 @@
 // - Never "nothing has happened" when something did not answer for the whole period, or when the history begins after you left: that is said out loud.
 // - Somebody who is not an administrator never sees who came or went, nor that a door was used by somebody at home.
 //   decide(), absence(), report() and headline() are pure. Away is what a view talks to: it fetches the history, once, and words() is all that is to be drawn.
-import { doorType, doorWord, OPENING, windowWord } from "./door-type.js";
+import { doorType, doorWord, openingKind, OPENING, windowWord } from "./door-type.js";
 import { guestOn, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
@@ -57,9 +57,14 @@ export function watch(h, o = {}) {
   const S = h.states, R = h.entities || {}, other = notHouse(h), W = { doors: [], alarms: [], lamps: o.lamps || [], robots: [], bells: bells(h, o.bell), parcels: parcels(h, o.parcel) };
   const pane = (id, dc) => dc === "window" || ((o.doors || {})._doorType || {})[id] === "windowPane" || (dc === "opening" && paneName(o.name ? o.name(id) : ""));
   const lock = (id) => dom(id) === "lock" || attr(S, id).device_class === "lock", gate = (id) => dom(id) === "cover" && ((o.garage || {})[id] || ["garage", "door", "gate"].includes(attr(S, id).device_class));
+  const kindOf = (id, dc) => {
+    const picked = o.doors?._doorType?.[id];
+    if (picked === "windowPane") return "window"; if (dc === "opening" && picked) return "door";
+    return openingKind(dc, o.name?.(id) || attr(S, id).friendly_name || "") || (pane(id, dc) ? "window" : "door");
+  };
   const own = (l) => (l && l.length ? l.filter((id) => S[id]) : null), locks = own(o.locks), openings = own(o.openings);
   for (const id of locks || []) W.doors.push({ id, kind: "lock" });
-  for (const id of openings || []) W.doors.push({ id, kind: dom(id) === "cover" ? "gate" : pane(id, attr(S, id).device_class) ? "window" : "door" });
+  for (const id of openings || []) W.doors.push({ id, kind: dom(id) === "cover" ? "gate" : kindOf(id, attr(S, id).device_class) });
   for (const id of Object.keys(S)) {
     if (R[id] && (R[id].hidden || R[id].hidden_by || R[id].disabled_by)) continue;
     const d = dom(id), dc = attr(S, id).device_class;
@@ -69,7 +74,7 @@ export function watch(h, o = {}) {
     else if (d === "lock" || (d === "binary_sensor" && lock(id))) { if (!locks) W.doors.push({ id, kind: "lock" }); }
     else if (openings) continue;
     else if (gate(id)) W.doors.push({ id, kind: "gate" });
-    else if (d === "binary_sensor" && OPENING.has(dc) && doorType(o.doors || { _doorType: {} }, id, dc) !== "indoor") W.doors.push({ id, kind: pane(id, dc) ? "window" : "door" });
+    else if (d === "binary_sensor" && OPENING.has(dc) && doorType(o.doors || { _doorType: {} }, id, dc) !== "indoor") W.doors.push({ id, kind: kindOf(id, dc) });
   }
   W.sums = new Set([...W.doors.map((d) => d.id), ...W.alarms].filter((id) => helper(h, id)));   // "Any door open": says what a door of its own already says
   return W;
@@ -230,7 +235,7 @@ export function report(q) {
   }
   if (partOn(conf, "done")) {
     const seen = new Set();   // doneList looks 12 h back: step through a longer period
-    for (let at = now; at > from; at -= 12 * H) for (const x of doneList(S, partEnt(conf, "done"), at)) {
+    for (let at = now; at > from; at -= 12 * H) for (const x of doneList(S, partEnt(conf, "done"), at, h?.entities)) {
       const k = x.kind || x.id; if (x.at < from || seen.has(k)) continue; seen.add(k);
       rows.push({ key: x.id, order: 10, icon: "trestle", ent: x.id, text: x.kind ? [MACHINE[x.kind]] : ["{a} is done", { a: q.name(x.id) }], t: x.at });
     }

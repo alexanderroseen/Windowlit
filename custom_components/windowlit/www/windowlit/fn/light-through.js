@@ -34,8 +34,12 @@ export function hangInOpening(card, lamps) {
     k.pos.y = to; k.sourceRoom = room; k.floor = room.y || 0; if (k.strip) k.strip = k.strip.map(([a, h, b]) => [a, h + up, b]);
   }
 }
-/** Which of the lamps the light map of one floor counts, in a home where a floor is open: those on that floor. The light of the others comes through the openings and nowhere else. */
-export const onFloor = (card, lamps, floor) => lamps.filter((k) => { const r = !k.outdoor && roomOf(card, k); return !r || Math.abs((r.y || 0) - floor) < 1; });
+/** Which of the lamps the light map of one floor counts: those on that floor, and those outside. The light of the others comes through the openings (lightDown) and nowhere else: a closed floor lets nothing through. A step down inside a floor is the same floor. */
+export function onFloor(card, lamps, floor) {
+  const rooms = (card._room || card._data?.room || []).filter((r) => r.box), near = (r) => Math.abs((r.y || 0) - floor) < 1; if (new Set(rooms.map(level)).size < 2) return lamps;
+  const here = new Set(rooms.filter(near).map(level)); if (!here.size) return lamps;
+  return lamps.filter((k) => { if (k.outdoor) return true; const r = roomOf(card, k); return r ? near(r) || here.has(level(r)) : !k.L || here.has(k.L.storey ?? card._lampBase?.(k.L).storey ?? 0); });   // no room under it: the lamp itself knows its floor
+}
 /** The lamps over each opening, as light for the map: [{ y, region, cells, under, over, above, walls, light }]. lights(lamps) gives them as light-map.js wants them (_lightPoints). */
 export function lightDown(card, lamps, lights) {
   const O = openings(card); if (!O) return null; const out = [];

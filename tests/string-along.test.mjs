@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.self ??= globalThis; globalThis.location ??= { search: '' };
 const F = '../custom_components/windowlit/www/windowlit/fn/';
+await (await import(F + 'string-lights.js')).prepareEdges();   // Direct calls bypass the editor button.
 const A = await import(F + 'string-along.js'), E = await import(F + 'string-edges.js'), S = await import(F + 'string-shape.js'), P = await import(F + 'planbuild.js'), { Methods } = await import(F + 'string-lights.js');
 const above = ([x, , z]) => [x * 50, z * 50], long = (l) => S.lengthM({ d: [l] });
 const ring = { kind: 'edge', shut: true, l: [[0, 2, 0], [8, 2, 0], [8, 2, 6], [0, 2, 6], [0, 2, 0]] }, rail = { kind: 'rail', shut: false, l: [[0, 1, 9], [4, 1, 9], [4, 1, 12]] };

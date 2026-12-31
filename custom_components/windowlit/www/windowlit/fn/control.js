@@ -7,6 +7,7 @@ import { linked } from "./inred-ha.js";
 import { cardOf, houseCar, timeText, workOf } from "./item-state.js";
 import { ON_OF, asksOff, OFF_WORDS } from "./ask-first.js";
 import { modeNo } from "./send.js";
+import { lampButton, lampLevel } from "./lamp-row.js";
 
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
 const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
@@ -84,9 +85,8 @@ export class Control {
   }
 
   breaker(ent, o = {}) {
-    const s = this.responding(ent), turnedOn = this.turnedOn(ent), n = o.nameLabel || this.k._name(ent), modeKey = this.modeText(ent), pct = /· (\d+ %)/.exec(modeKey);
-    return `<button type="button" class="sg-brytare" role="switch" aria-checked="${turnedOn}" aria-label="${esc(n)}${pct ? ", " + pct[1] : ""}${s ? "" : `, ${say("not responding")}`}"${s ? "" : ' aria-disabled="true"'}${this.waiting.has(ent) ? ' aria-busy="true"' : ""} data-act="toggle" data-e="${esc(ent)}" data-key="t-${esc(ent)}">` +
-      `<span class="sg-br-namn">${esc(n)}</span><span class="sg-br-lage">${esc(modeKey)}</span><span class="sg-br-spar" aria-hidden="true"></span></button>`;
+    const s = this.responding(ent), turnedOn = this.turnedOn(ent), n = o.nameLabel || this.k._name(ent), lamp = dom(ent) === "light" && !!this.k._stat(ent), modeKey = lamp ? lampLevel({ ...this.k._hass, states: { [ent]: this.k._stat(ent) } }, ent) : this.modeText(ent), pct = /(\d+ %)$/.exec(modeKey);
+    return lampButton({ on: turnedOn, name: n, level: modeKey, lamp, attr: `aria-label="${esc(n)}${pct ? ", " + pct[1] : ""}${s ? "" : `, ${say("not responding")}`}"${s ? "" : ' aria-disabled="true"'}${this.waiting.has(ent) ? ' aria-busy="true"' : ""} data-act="toggle" data-e="${esc(ent)}" data-key="t-${esc(ent)}"` });
   }
 
   timeModule() { const F = this.k._fn, m = F && F.activeOnes && F.activeOnes.get("time"); return m && m.t != null ? m : null; }

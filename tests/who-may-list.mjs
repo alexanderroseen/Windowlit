@@ -52,7 +52,7 @@ export const COMING = l('sg_panel_shut');
 /** Kept in Home Assistant, for the whole home. */
 export const SERVER = {
   anyone: l('fam_adjusted_light fam_screens'),
-  admin: l(`sg_area_map sg_aterstallning sg_dolda sg_dorrtyp sg_electricity_contract sg_enheter_koppling sg_enheter_pos sg_ev_plan sg_finds_shown sg_drawing_names sg_foremal sg_fraga_forst sg_grannskap sg_home_binder sg_house_proposals sg_hus_lista sg_hus_skarmar sg_kameror sg_katalog
+  admin: l(`sg_area_map sg_aterstallning sg_dolda sg_dorrtyp sg_electricity_contract sg_enheter_koppling sg_enheter_pos sg_ev_plan sg_finds_shown sg_drawing_names sg_foremal sg_fraga_forst sg_grannskap sg_home_binder sg_home_walls sg_house_proposals sg_hus_lista sg_hus_skarmar sg_kameror sg_katalog
     sg_klipp_bort sg_ladda_om sg_lamp_ljus sg_lamp_view sg_lampfolj sg_lampmodell sg_lampor_pos sg_las sg_look sg_mobelblock sg_namn sg_nat_pos sg_omraden sg_oversikt sg_person_pictures sg_pets sg_planritning sg_plant_strings
     sg_quiet_sensors sg_regler sg_riktvarden sg_rorstyr sg_scenljus sg_screen_measure sg_skarmslackare sg_snabbkort_jobb sg_system sg_unika sg_utelampor_pos sg_utkast sg_varme sg_vila_vy sg_vrid sg_ytor sg_zigbee_natt sg_zigbee_pos`),
 };

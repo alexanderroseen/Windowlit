@@ -6,6 +6,7 @@ import { check, told, reply } from "./plan-check.js";
 import { KINDS, picture as furnitureIn, readKinds } from "./plan-furniture.js";
 import { say } from "./lang.js";
 import { storeyNames } from "./storey-name.js";
+import { ceilingHere, fillsHere } from "./land-sizes.js";
 import { straightPlan } from "./round-wall.js";
 
 /** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
@@ -87,10 +88,10 @@ Example:
     { "type": "toilet", "x": 7.5, "y": 1, "floor": 0, "facing": "left" }
   ]
 }`;
-/** The instructions with the areas of this home, so that the rooms are linked from the start. */
+/** The instructions with the areas of this home, so that the rooms are linked from the start. The example has the ceiling of the country: an assistant copies what it says. */
 export function instructions(areas) {
-  const A = Object.values(areas || {}).filter((a) => a && a.area_id);
-  return A.length ? INSTRUCTIONS + "\n\nMy areas in Home Assistant, area_id (name):\n" + A.map((a) => `${a.area_id} (${a.name || a.area_id})`).join("\n") : INSTRUCTIONS;
+  const A = Object.values(areas || {}).filter((a) => a && a.area_id), text = fillsHere() ? INSTRUCTIONS.replace('"ceiling": 2.4,', `"ceiling": ${ceilingHere()},`) : INSTRUCTIONS;
+  return A.length ? text + "\n\nMy areas in Home Assistant, area_id (name):\n" + A.map((a) => `${a.area_id} (${a.name || a.area_id})`).join("\n") : text;
 }
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

@@ -32,7 +32,7 @@ export function seen(close, f, z, W, H, aspect) {
 export const may = (nav = navigator) => screenLimit(nav) !== "low" && !oldApple(nav) && !(nav.connection && nav.connection.saveData);
 
 const pct = (v) => +(v * 100).toFixed(4) + "%";
-export const markup = (close, aspect, list) => list.map(({ i, url }) => { const [x, y, w, h] = pieceAt(close, i, aspect); return `<img alt="" decoding="sync" src="${url}" style="object-fit:fill;left:${pct(x)};top:${pct(y)};width:${pct(w)};height:${pct(h)}">`; }).join("");
+export const markup = (close, aspect, list) => list.map(({ i, url }) => { const [x, y, w, h] = pieceAt(close, i, aspect); return `<img data-zoom-piece alt="" decoding="sync" src="${url}" style="object-fit:fill;left:${pct(x)};top:${pct(y)};width:${pct(w)};height:${pct(h)}">`; }).join("");
 
 const ready = (src) => { const i = new Image(); i.src = src; return (i.decode ? i.decode() : new Promise((ok, no) => { i.onload = ok; i.onerror = no; })).then(() => i); };
 
@@ -41,13 +41,18 @@ export class Close {
   constructor(now, changed, load = ready, allowed = may()) { Object.assign(this, { now, changed, load, allowed }); this.on = new Map(); this.key = ""; this.run = 0; }
   /** The pieces that lie on a picture, as markup, or "" when there are none. */
   of(stem) { return this.on.get(stem) || ""; }
-  clear() { this.run++; this.key = ""; if (this.on.size) { this.on = new Map(); this.kept = null; this.changed(); } }
+  clear(redraw = true) {
+    this.run++; this.key = ""; this.source = null; this.kept = null;
+    if (this.on.size) { this.on.clear(); if (redraw) this.changed(); }
+  }
   async look() {
     const n = this.allowed && this.now(); if (!n || !n.close || n.zoom.s < (this.on.size ? UNTIL : FROM)) return this.clear();
-    if (n.busy) return; const stems = n.stems.filter((s) => (n.close.pictures || []).includes(s)), list = seen(n.close, n.frame, n.zoom, n.W, n.H, n.aspect), key = JSON.stringify([stems, list]); if (key === this.key) return;
-    this.key = key; const run = ++this.run, on = new Map(), kept = [];
+    if (n.busy) return; const stems = n.stems.filter((s) => (n.close.pictures || []).includes(s)), list = seen(n.close, n.frame, n.zoom, n.W, n.H, n.aspect), key = JSON.stringify([stems, list]); if (key === this.key && this.source === n.close) return;
+    this.key = key; this.source = n.close;
+    const run = ++this.run, on = new Map(), kept = new Map();
     try {
-      await Promise.all(stems.map(async (s) => { const l = await Promise.all(list.map(async (i) => { const url = await n.address(pieceName(s, i)); if (!url) return null; kept.push(await this.load(url)); return { i, url }; })); on.set(s, markup(n.close, n.aspect, l.filter(Boolean))); }));
+      await Promise.all(stems.map(async (s) => { const l = await Promise.all(list.map(async (i) => { const url = await n.address(pieceName(s, i)); if (!url || run !== this.run) return null;
+        kept.set(url, this.kept?.get(url) ?? await this.load(url)); return { i, url }; })); on.set(s, markup(n.close, n.aspect, l.filter(Boolean))); }));
     } catch (e) { if (run === this.run) { this.key = ""; this.clear(); } return; }   // one that is missing: the ordinary picture is whole
     if (run !== this.run) return; this.on = on; this.kept = kept; this.changed();
   }

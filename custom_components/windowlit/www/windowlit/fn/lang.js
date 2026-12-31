@@ -163,6 +163,7 @@ function loadTexts(h) {
 function loadPack(h, c) {
   if (!h) return Promise.resolve(false);   // a file that is loaded before there is a home: nothing to ask, and no answer to remember
   ASKED = c;
+  if (PACKCODE && PACKCODE !== c && c !== "en") use(null, "");
   if (c === "en") { if (PACKCODE) use(null, ""); return Promise.resolve(false); }
   return (TRIED[c] ||= info(h).then((i) => {
     const u = fileUrl(i, "lang/" + c + ".json");   // listed by the integration: no request (and no 404) when there is no pack
@@ -173,21 +174,41 @@ function loadPack(h, c) {
     if (!d || PACKCODE === c || code(LAST || h) !== c) return false; use(d, c); return true;
   });
 }
-function use(d, c) { PACK = d; PACKCODE = c; ORDER = null; self.sgLoc = loc(LAST); self.sgD = (1.5).toLocaleString(self.sgLoc)[1]; }
+// Literal buttons and t() must switch in the same task, even if name dictionaries
+// or settings have not arrived. Each connected root keeps its own observer.
+const followers = new Set(), registered = new WeakSet();
+function use(d, c) {
+  PACK = d; PACKCODE = c; ORDER = null; self.sgLoc = loc(LAST); self.sgD = (1.5).toLocaleString(self.sgLoc)[1];
+  for (const ref of followers) {
+    const root = ref.deref();
+    if (!root) { followers.delete(ref); continue; }
+    translateRoot(root, c || "en");   // also one that is not in the page yet: Home Assistant gives a card its home before it is put there
+  }
+}
 /** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. data-word on the element: the key of a word that English has in two meanings. */
 export function followLanguage(h, root) {
-  return loadLanguage(h).then((changed) => {
-    const now = lang(LAST || h), before = root && root.__sgFollow;
+  if (root && !registered.has(root)) {
+    registered.add(root); followers.add(new WeakRef(root));
+  }
+  const texts = loadLanguage(h), now = lang(LAST || h);
+  const updated = translateRoot(root, now);
+  return texts.then(() => {
+    const current = lang(LAST || h);
+    return translateRoot(root, current) || updated || current !== now;
+  });
+}
+function translateRoot(root, now) {
+    const before = root && root.__sgFollow;
     if (before) { if (before.code === now) return false; before.code = now; before.back(root); if (now !== "en") before.one(root); before.takeRecords(); return true; }   // another language than last time
     if (now === "en" || !root) return false;
     const attrs = ["aria-label", "title", "placeholder"], tr = (s) => (Object.hasOwn(PACK, s) && typeof PACK[s] === "string" ? PACK[s] : null);
     const done = new WeakMap(), own = (n, a, s) => done.get(n)?.[a] === s, keep = (n, a, s, was) => done.set(n, { ...done.get(n), [a]: s, ["<" + a]: was });   // what is written here is seen again: "Lid" is "Lock" in Swedish, which is not the English "Lock"
     const one = (n) => {
-      if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) return; const x = n.nodeValue.trim(), y = x && tr(n.parentNode?.dataset?.word || x); if (y && y !== x) { const was = n.nodeValue; n.nodeValue = was.replace(x, y); keep(n, "", n.nodeValue, was); } return; }
+      if (n.nodeType === 3) { if (own(n, "", n.nodeValue) || n.parentNode?.isContentEditable || n.parentNode?.tagName === "TEXTAREA") return; const x = n.nodeValue.trim(), y = x && tr(n.parentNode?.dataset?.word || x); if (y && y !== x) { const was = n.nodeValue; n.nodeValue = was.replace(x, y); keep(n, "", n.nodeValue, was); } return; }
       if (n.nodeType === 11) { for (const child of n.childNodes) one(child); return; }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
       for (const a of attrs) { const x = n.getAttribute(a), y = x && !own(n, a, x) && tr(x); if (y && y !== x) { keep(n, a, y, x); n.setAttribute(a, y); } }
-      for (const c of n.childNodes) one(c);
+      if (n.tagName !== "TEXTAREA" && !n.isContentEditable) for (const c of n.childNodes) one(c);   // what somebody has written
     };
     const back = (n) => {   // the English texts again, where the translation still stands
       const d = done.get(n); if (d) { if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) n.nodeValue = d["<"]; } else for (const a of attrs) if (d[a] != null && own(n, a, n.getAttribute(a))) n.setAttribute(a, d["<" + a]); done.delete(n); }
@@ -196,8 +217,7 @@ export function followLanguage(h, root) {
     const on = () => PACK && PACKCODE === code(LAST);   // the language can change later: then the page is left as the card writes it
     root.__sgFollow = new MutationObserver((ms) => { if (!on()) return; for (const m of ms) { if (m.type === "characterData" || m.type === "attributes") one(m.target); else for (const n of m.addedNodes) one(n); } root.__sgFollow.takeRecords(); });
     Object.assign(root.__sgFollow, { code: now, one, back }); root.__sgFollow.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attrs }); one(root);
-    return changed || true;
-  });
+    return true;
 }
 export function assign(e, s, a = "") { if (!e) return; const m = WROTE.get(e) || {}; if (m[a] === s) return; m[a] = s; WROTE.set(e, m); a === "html" ? (e.innerHTML = s) : a ? e.setAttribute(a, s) : (e.textContent = s); }
 export const itemList = (h, a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + t(h, " and ") + a[a.length - 1]);

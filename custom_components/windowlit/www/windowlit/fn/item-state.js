@@ -2,13 +2,14 @@
    An answer that is unknown, unavailable or missing gives the resting state, known: false: the thing looks as it does without a connection. */
 import { doneList, doneText } from "./done.js";
 import { VEHICLES } from "./inred-ha.js";
-import { t } from "./lang.js";
+import { hhmm, t } from "./lang.js";
 import { plainName } from "./name-words.js";
-import { PRINTS, leftText, steady, timeLeft } from "./time-left.js";
+import { chargerSays, machineSays } from "./machine-words.js";
+import { PRINTS, leftText, machineNow, steady, timeLeft } from "./time-left.js";
 
 const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
-  ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
+  ...types("door", "fridge ugn stove dishwasher glassOven doubleWallOven builtInMicrowave ovenBaseCabinet washer topLoadWasher dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
   ...VEHICLES.map(type => [type, "car"]), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
@@ -42,7 +43,7 @@ export function fits(type, entity, attributes = {}) {
 }
 
 /** What the thing shows: { known, v }.
-    door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
+    door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging, "shut" = something is wrong with it. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
     What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off. siren: it sounds. contact: what the sensor is on is open. motion: something moves or somebody is there.
     What only is said in words, and never changes the model: flap: 1 = not locked. bed: 1 = somebody is in it. desk: how high it is, 0 to 1. cold, garage: 1 = the door is open.
     camera: 1 = it answers. Nothing on the model changes: where it is and what it sees is in fn/camera-data.js.
@@ -60,7 +61,7 @@ export function itemState(type, entity, { open, pair = false, m } = {}) {
   if (kind === "charger") {
     if (onOff !== null) return is(onOff);
     if (isPower(a)) { const w = Number(s) * (a.unit_of_measurement === "kW" ? 1000 : 1); return Number.isFinite(w) ? is(+(w >= CHARGES_FROM)) : rest; }
-    return is(+(s === "charging"));
+    const says = chargerSays(s); return !says || says === "gone" ? rest : is(says === "wrong" ? "shut" : +(says === "charge"));
   }
   if (kind === "water") return s === "closed" ? is("shut") : ["open", "opening", "closing"].includes(s) ? is("open") : rest;
   if (kind === "garage" && d === "cover") return s === "closed" ? is(0) : /^(open|opening|closing)$/.test(s) ? is(1) : rest;   // a door on its way is not shut yet
@@ -97,7 +98,7 @@ export function awningAt(item, out) {
 
 /* What a machine is doing, shown as a sign above it: the signs are in fn/thing-signs.js. The thing itself keeps its shape. */
 const WORK = new Map([
-  ...types("cycle", "washer dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace"),
+  ...types("cycle", "washer topLoadWasher dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace kotatsu"),
   ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit poolHeater groundSourceHeatPump portableAirConditioner windowAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery backupPower"), ...types("leak", "waterLeakSensor"),
   ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier gameConsole streamingBox smartDisplay"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel catFlap bed sitStandDesk appliance garageDoorOpener"),
   ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels weatherStation breakerPanel waterTank powerStrip airQualityMonitor"),
@@ -107,7 +108,7 @@ const HEATS_WATER = /^(climate|water_heater)\./;
 /** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
 export const workOf = (type, ent) => { const kind = WORK.get(type) || ""; return kind === "bath" && ent && !HEATS_WATER.test(ent) ? "" : kind; };
 /* What has no sign, but a card of its own when it is tapped (fn/thing-card.js). */
-const CARDS = new Map([...types("cold", "fridge photoFridge twinDoorFridge freezerchest wineFridge"), ...types("oven", "ugn stove glassOven ovenBaseCabinet builtInMicrowave"), ...types("charger", "evCharger"), ...types("grill", "grill")]);
+const CARDS = new Map([...types("cold", "fridge photoFridge twinDoorFridge freezerchest wineFridge"), ...types("oven", "ugn stove glassOven doubleWallOven ovenBaseCabinet builtInMicrowave"), ...types("charger", "evCharger"), ...types("grill", "grill")]);
 /** What a tap on it can tell about, or "": what it does, or a car, a charger, a fridge, an oven or a grill. Everything else has a panel of its own, a menu, or the dialog of Home Assistant: the list is in tests/thing-card.test.mjs. */
 export const cardOf = (type, ent) => workOf(type, ent) || (kindOf(type) === "car" ? "car" : CARDS.get(type) || "");
 /** The car that belongs to the house file itself (car_place) and is not put out as a thing, as if it were one. null when the house has none, or for another entity. */
@@ -153,8 +154,8 @@ const WORKS = { cycle: ["run", "Running"], heat: ["heat", "heating"], tank: ["he
 /* What Home Assistant and the makers call it. */
 const HEATS = ["heat", "heating"], COOLS = ["cool", "cooling"], DRIES = ["dry", "drying"], BLOWS = ["air", "on"], DEFROSTS = ["run", "defrosting"];
 const ACTION = new Map(Object.entries({ heating: HEATS, heat: HEATS, preheating: ["heat", "preheating"], cooling: COOLS, cool: COOLS, drying: DRIES, dry: DRIES, fan: BLOWS, fan_only: BLOWS, defrosting: DEFROSTS, defrost: DEFROSTS, humidifying: ["air", "humidifying"] }));
-const LG = /^device_state_/;   // how the machines of LG begin every word, as in time-left.js
-const RUNS = /^(on|run|running(_\w+)?|in_use|in_progress|active|(pre_?|main_?)?wash(ing)?|rins(e|ing)|spin(ning)?|dry(ing)?|soak(ing)?)$/, RESTS = /^(off|idle|ready|inactive|standby|stop|stopped|pause|paused|power_off|not_running)$/;
+/* How a machine is, for each word of machineSays() in machine-words.js: the sign and the words. The last three only a machine with a programme says. */
+const SAID = { rest: ["", "idle"], pause: ["", "Paused"], off: ["", "Switched off"], on: ["", "on"], wait: ["", "Waiting to start"], hold: ["", "Rinse hold"], stop: ["", "The programme was stopped"], door: ["", "The door is open"] };
 
 const PLAYS = { playing: ["play", "Playing"], buffering: ["play", "Playing"], paused: ["", "Paused"], idle: ["", "idle"], on: ["", "on"], off: ["", "Switched off"], standby: ["", "Switched off"] };
 /* What printers say: IPP, Brother, OctoPrint, PrusaLink and Bambu Lab, see KONTO3-RAPPORT-DELAR.md for where it is written. What means that it prints is PRINTS in time-left.js. */
@@ -275,12 +276,12 @@ export function bubblesOf(h, id) {
   })?.entity_id || "";
 }
 
-/** What the thing is doing: { known, sign, word, level, also }. also: one more word.
+/** What the thing is doing: { known, sign, word, level, also }. also: one more word. starts: when a machine that waits begins (ms). by: the state object that says that it is done, when another entity does.
     h: the home, for a thing that says it in more than one entity. Without it only its own entity is read.
     sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error, and for a bath warming (from and to, in degrees) or degrees (from). word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
     Only a state that says so makes a machine done: watts that go down can be a pause in the programme. */
 export function workState(type, entity, now = Date.now(), h = null) {
-  const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(LG, ""), id = entity?.entity_id, d = domain(id);
+  const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^device_state_/, ""), id = entity?.entity_id, d = domain(id);
   const is = (sign, word) => ({ known: true, sign, word }), rest = { known: false, sign: "", word: s && s !== "unavailable" ? "Unknown" : "Not responding" };
   if (kind === "bath") return bathStatus(type, entity) || rest;
   if (!kind || !id || !fitsWork(type, id, a)) return rest;
@@ -309,22 +310,25 @@ export function workState(type, entity, now = Date.now(), h = null) {
     return d === "humidifier" && s === "on" && !does ? is(...WORKS[kind]) : is("", "on");   // it is on, but does not say if it works right now
   }
   if (d === "sensor" && isPower(a)) { const w = Number(s) * (a.unit_of_measurement === "kW" ? 1000 : 1); return !Number.isFinite(w) ? rest : w >= WORKS_FROM[kind] ? is(...WORKS[kind]) : is("", "idle"); }
+  if (d === "sensor" && kind === "cycle") {
+    const m = machineNow(h, entity, now); if (m.says === "wrong") return { ...is(...WRONG), ...(m.why ? { also: m.why } : {}) }; if (m.says === "gone") return { ...rest, word: "Not responding" };
+    if (m.says === "done") return !doneWords(null, type, entity, Date.parse(m.by.last_changed), m.by) ? rest : doneWords(null, type, entity, now, m.by) ? { ...is("done", ""), by: m.by } : is("", "idle");   // done.js says for how long it is news
+    if (m.says === "wait" && m.starts) return { ...is(...SAID.wait), starts: m.starts };
+    return m.says === "run" || (!m.says && s === "on") ? is(...WORKS.cycle) : SAID[m.says] ? is(...SAID[m.says]) : rest;
+  }
   if (s === "on") return is(...WORKS[kind]);
   if (s === "off" || s === "power_off") return is("", d === "binary_sensor" ? "idle" : "Switched off");
   if (d !== "sensor") return rest;
-  if (kind !== "cycle" && ACTION.has(s)) return is(...ACTION.get(s));
-  if (RUNS.test(s)) return is(...WORKS[kind]);
-  if (RESTS.test(s)) return is("", s.startsWith("pause") ? "Paused" : "idle");
-  if (kind !== "cycle" || !doneWords(null, type, entity, Date.parse(entity.last_changed))) return rest;
-  return doneWords(null, type, entity, now) ? is("done", "") : is("", "idle");   // done.js says for how long it is news
+  if (ACTION.has(s)) return is(...ACTION.get(s));
+  const says = machineSays(s); return says === "run" ? is(...WORKS[kind]) : /^(rest|pause)$/.test(says) ? is(...SAID[says]) : rest;
 }
 /* What done.js says about the machine, or "". */
-function doneWords(h, type, entity, now) {
+function doneWords(h, type, entity, now, by = entity) {
   const key = type === "dishwasher" ? "dish" : type === "dryer" || type === "dryingCabinet" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
-  return doneText(h, { [key]: { state: String(entity.state).replace(LG, ""), last_changed: entity.last_changed, attributes: {} } }, [key], now);
+  return doneText(h, { [key]: { state: by.state, last_changed: by.last_changed, attributes: {} } }, [key], now);
 }
 /* What has a programme or a print with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */
-const OVENS = new Set(["ugn", "stove", "glassOven", "ovenBaseCabinet"]);
+const OVENS = new Set(["ugn", "stove", "glassOven", "doubleWallOven", "ovenBaseCabinet"]);
 export const hasTime = (type) => workOf(type) === "cycle" || type === "enclosedPrinter" || OVENS.has(type);
 /** How long it has left, "25 min left, done 18:40", from the entity it is connected to or another one of the same device. "" when nobody knows, or when its own entity says that it does not run. */
 export function timeText(h, type, entity, now = Date.now()) {
@@ -336,9 +340,9 @@ const speed = ({ entity_id: id, state, attributes: a }) => (domain(id) === "fan"
 const SUN = /^solar(Roof|Ground)Panels$/;
 /** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "On · 40 %" for a fan, "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
-  const { known, sign, word, also, from, to } = workState(type, entity, now, h);
+  const { known, sign, word, also, from, to, by, starts } = workState(type, entity, now, h);
   if (from !== undefined) { const w = t(h, word), unit = h?.config?.unit_system?.temperature || "°C"; return `${w.charAt(0).toUpperCase() + w.slice(1)} · ${to === undefined ? "" : `${from} → `}${to ?? from} ${unit}`; }
   if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? (SUN.test(type) && entity.attributes.device_class === "power" && numberOf(entity) > 0 ? t(h, "The sun gives {a}", { a: reading(h, entity) }) : reading(h, entity)) : `${t(h, word)} · ${reading(h, entity)}`;
-  const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
-  return [text.charAt(0).toUpperCase() + text.slice(1), known && speed(entity), also && t(h, also), left].filter(Boolean).join(" · ");
+  const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now, by) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
+  return [text.charAt(0).toUpperCase() + text.slice(1), known && speed(entity), also && t(h, also), starts && t(h, "starts {k}", { k: hhmm(h, starts) }), left].filter(Boolean).join(" · ");
 }

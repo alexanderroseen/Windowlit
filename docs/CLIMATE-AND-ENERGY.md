@@ -97,10 +97,11 @@ See when electricity is cheap today, and tomorrow when those prices are out.
 - Nord Pool, both the one in Home Assistant and the one in HACS
 - Tibber, Octopus Energy, Zonneplan, EnergyZero, easyEnergy and Green Planet Energy
 - ENTSO-e, EPEX Spot, Energi Data Service and OMIE
+- PVPC in Spain, Amber Electric in Australia (from now on) and Frank Energie in the Netherlands
 
 There is nothing to set. The bars are in the row with the electricity under **Check** in the 3D card, and under **More → Electricity** on the whole dashboard. **Today** and **Tomorrow** change day, and the line below says where the price comes from.
 
-Several price sensors? The one that is chosen in the Energy dashboard goes first. Another sensor per kWh shows only the price now, without the bars.
+Several price sensors? The one that is chosen in the Energy dashboard goes first. Another sensor per kWh shows only the price now, without the bars. If it has a list that Windowlit cannot read, that is said.
 
 What you pay depends on your contract. An administrator opens **More → Electricity** on the whole dashboard, unfolds the row **Electricity contract** and chooses **Hourly price**, **Monthly price** or **Fixed price**. Write the grid fee, the tax and other fees per kWh with VAT, in whole currency: 0.85 and not 85. Until then the price is the one the integration gives, and some give only the price of the exchange.
 
@@ -163,3 +164,8 @@ Is **Charge the car** missing, or is there no line? Go through these in order:
 ## Machines, robots and the car
 
 A washing machine, a dryer or a dishwasher that reports to Home Assistant shows its time left, and says when it is done. [Connect it to its furniture](FURNISH.md#connect-it-to-a-device). The vacuum, the mower and the car are chosen under **Settings → Devices & services → Windowlit → Configure**, step **Entities**. For a map of the robot, see [Robot maps](SETTINGS.md#robot-maps).
+
+- When a machine needs somebody, the thing, its card, Check, the quick card and Home say so. What it is about is said when the machine tells it: no water comes in, the door is open, the salt has run out. An oven is understood too.
+- A machine that waits for its start says that, with the time when it is known. A programme that was stopped is never said to be done.
+- A tap on the machine shows which programme it runs, when Home Assistant knows it. Nothing in Windowlit starts it.
+- A car charger that is connected to its status says whether it charges, is done, waits for the car or has a fault. With a fault the lamp on it is red.

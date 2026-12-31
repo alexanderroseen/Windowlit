@@ -133,6 +133,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
     ...low.map((x) => ({ id: x.battery, kind: "battery", tone: "", icon: "battery", name: guardName(x), ent: x.battery, title: T("Replace battery: {a}", { a: guardName(x) }), text: [T("Replace the battery"), x.left === null ? "" : T("{n} % left", { n: x.left })].filter(Boolean).join(" · ") })),
     ...(need.cold || []).map((e) => { const name = nameOf(h, { entity: e }); return { id: e, tone: "", icon: "thermometer", name, text: T("Cold"), ent: e, title: `${T("Cold")}: ${name}` }; }),
     ...(need.stuck ? [{ id: "help", tone: "", icon: "robot", name: need.stuck.text, text: need.stuck.under, ent: need.stuck.ent, title: need.stuck.text }] : []),
+    ...(need.machines || []).map((m) => ({ id: "machine:" + m.ent, tone: "", icon: m.kind === "charger" ? "car" : "laundry", name: t(h, "{a} needs help", { a: m.name }), text: m.under, ent: m.ent, title: t(h, "{a} needs help", { a: m.name }) })),
     ...chores.map((x) => ({ id: x.entity, tone: "", icon: x.icon || "tasks", name: nameOf(h, x), text: x.text || since(x.entity, "Since {k}", ""), ent: x.entity, busy: busy(x.entity), title: x.title || nameOf(h, x),
       button: /^(input_boolean|switch)\./.test(x.entity) ? { act: "done", label: x.done || T("Done") } : null })),
   ];

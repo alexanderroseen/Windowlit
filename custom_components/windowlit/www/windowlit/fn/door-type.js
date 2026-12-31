@@ -1,6 +1,6 @@
 
 
-import { said } from "./home-words.js";
+import { homeWords, said } from "./home-words.js";
 import { named } from "./name-words.js";
 import { only, validDoor } from "./saved-parts.js";
 
@@ -24,6 +24,16 @@ const DOORS = named("haustür*|tür(?:kontakt|sensor|öffner)*|(?:voor|achter|sc
 // The nine languages with files of their own: the word that says what it is decides, "Window by the door" is a window. "none" is what is only at a window: a blind, a curtain, a robot that cleans it.
 const atHome = (s) => { const own = said("openings", s); return own && (own.all.has("none") ? "none" : own.kind); };
 export const windowWord = (s) => { const own = atHome(s); return own ? own === "window" : WINDOWS(s); }, doorWord = (s) => { const own = atHome(s); return own ? own === "door" : /tür/iu.test(s) || DOORS(s); };
+// In a home with a local opening dictionary, do not call a generic contact a door.
+export function openingKind(dc, name) {
+  if (dc === "window") return "window";
+  if (!["door", "garage_door", "opening"].includes(dc) || !homeWords().some((d) => d.openings)) return null;
+  if (dc !== "opening") return "door";
+  const word = atHome(name);
+  if (word) return word === "none" ? "opening" : word;
+  const window = WINDOW_NAME.test(name) || windowWord(name), door = DOOR_NAME.test(name) || doorWord(name);
+  return window === door ? "opening" : window ? "window" : "door";
+}
 export function windowName(k, id) { const n = String((((k._hass && k._hass.states[id]) || {}).attributes || {}).friendly_name || ""); return WINDOW_NAME.test(n) ? !DOOR_NAME.test(n.replace(WINDOW_NAME, "")) : windowWord(n) && !doorWord(n) && !DOOR_NAME.test(n); }
 /** Which sensors to ask about: not a car, a fridge or a group of doors, and not what the name already answers. One that has an answer stays, so that it can be changed. */
 export function whereAsked(k, ids, others) {

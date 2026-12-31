@@ -2,22 +2,23 @@
 //   timeLeft(h, id)          { entity, device, kind, end, minutes } for the machine that the entity belongs to, or null
 //   timeLeftList(h, choice)  one for each machine in the home that runs and says when it is done, the soonest first
 //   timeLeftText(h, choice)  the same in words: "Washing: 25 min left, done 18:40 · Oven: 5 min left, done 18:20"
+//   machineNow(h, state)     what the machine says about itself, together with its job, its warnings and when it starts
+//   amissList(h)             the machines and car chargers in the home that need somebody, and what it is about
 // The makers say it in three ways: the time when it is done (Home Connect, Miele, LG ThinQ, SmartThings, Electrolux), a number of minutes, hours or seconds
 // (Miele, Electrolux, HomeWhiz), or a text ("1:25"). Which entity says it is known by its translation key, which is the same in every language.
 // Only a machine that says that it runs has time left. A time that has passed, zero, a pause or a word nobody knows gives no answer, and never "done": that is said by done.js.
 import { t, hhmm } from "./lang.js";
+import { listsOf } from "./home-lists.js";
+import { AMISS, CHARGER_WRONG, STATE_KEY, STEP_KEY, chargerSays, doneBy, jobOf, jobOver, machineSays, partOf, rowsBeside, warningOf, whyWrong, word } from "./machine-words.js";
 import { machineOf } from "./name-words.js";
 import { homeWords, says as saysHome, tongues, wordTest } from "./home-words.js";
 
 const MIN = 60e3, DAY = 24 * 60 * MIN, SAME = 90e3;   // SAME: the makers guess anew all the time, so a time that moves less than this is the same time (as in Home Assistant's own Miele)
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-const word = (s) => plain(s).replace(/[\s-]+/g, "_").replace(/^device_state_/, "");
 
 /* The integrations whose keys are known. For the others the end of the entity's name has to say it. */
-const KNOWN = new Set(["home_connect", "miele", "lg_thinq", "smartthings", "electrolux", "homewhiz"]);
+const KNOWN = new Set(["home_connect", "miele", "lg_thinq", "smartthings", "electrolux", "homewhiz", "whirlpool"]);
 const TIME_KEY = /^(program_finish_time|finish|remaining_time|remain(_for_location)?|completion_time|oven_completion_time_cavity_01|washer_sub_completion_time|((upperoven|bottomoven)_)?time_left|end_at|delay_end_time|(washer|dryer|dishwasher|variable)_remaining)$/;
-const STATE_KEY = /^(operation_state|status|state|current_state(_for_location)?|(dishwasher|dryer|washer|washer_sub|oven)_machine_state|oven_machine_state_cavity_01|((upperoven|bottomoven)_)?appliance_state)$/;
-const STEP_KEY = /^((dishwasher|dryer|washer|washer_sub|oven)_job_state|oven_job_state_cavity_01|sub_state|cycle_phase)$/;   // what it does right now: some say here that they are done, while the machine still runs
 const LEFT_NAME = /(remaining(_time)?|remain_time|time_remaining|time_left|time_to_end|aterstaende(_tid)?|tid_kvar|restzeit)$/, END_NAME = /(program_finish_time|completion_time|finish_time|finish_at|end_time|end_at|sluttid)$/, NOT_TIME = /delay|start|filter|preheat|elapsed|running/;
 const STATE_NAME = /(operation_state|operating_state|machine_state|run_state|appliance_state|current_state|current_status|machine_status|operation_status|run_status|_status)$/, STEP_NAME = /(job_state|sub_state)$/, NOT_STATE = /door|lock|connect|wifi|network|filter|battery|update|remote|child/;
 /* The same in the languages of the home, last in the name: [left, end, state]. Nine more are in names/<code>.json. Nobody with these languages as a mother tongue has read the words. */
@@ -36,21 +37,15 @@ const PRINTERS = new Set(["octoprint", "prusalink", "bambu_lab", "moonraker"]), 
 /** What a 3D printer says while it prints. Sending a file to its card is not printing. */
 export const PRINTS = /^(printing(_sd)?|running|prepare|slicing|starting(_sd)?|resuming|finishing)$/;
 
-/* What a machine says when it works, from the lists of the six integrations. Any other word, also one that is new, is no answer. */
-const RUNS = new Set(("run running in_use in_progress active working smart_grid_run wash washing main_wash mainwash pre_wash prewash rinse rinsing spin spinning dry drying night_dry soak soaking softening steam steam_softening presteam detecting weight_sensing "
-  + "checking_turbidity detergent_amount display_loadsize dispensing refreshing cooling cool_down sterilize sanitizing cook cooking cooking_in_progress preheat preheating fast_preheat heating baking proofing stone_heating searing warming").split(" "));
-const OVER = /(^|_)(finish|finished|ended|end|good_appetite|program_sanitized|pause|paused|delay_wash|scheduled_start|wrinkle_prevent|anticrease|anti_creasing|remove_laundry|rinse_hold|cancelling)$|^operation_completed$|time_delay/;
-
 export const LABELS = { washer: "Washing", dryer: "Drying", dish: "Dishes", oven: "Oven", print: "3D print" };
 /* What it is: the first of the keys, the name and the model that says it. */
 const kindOf = (...said) => { for (const s of said) { const k = machineOf(s); if (k !== "") return k === "both" ? "washer" : k || ""; } return ""; };
 
-/* A double oven and a washing machine with two drums say everything twice. */
-const partOf = (key) => (/_cavity_01$/.test(key) ? "cavity" : /^washer_sub_/.test(key) ? "sub" : (/^(upperoven|bottomoven)_/.exec(key) || ["", ""])[1]);
 /** What an entity says about a machine: "end" and "left" (when it is done, how long it has left), "state", "step" or "". */
 function says(id, r, words) {
   const key = plain(r?.translation_key), name = id.slice(id.indexOf(".") + 1), other = !KNOWN.has(r?.platform);
   if (PRINTERS.has(r?.platform)) return PRINT_END.test(key) || (!key && /estimated_finish_time(_\d+)?$/.test(name)) ? "end" : PRINT_LEFT.test(key) ? "left" : PRINT_STATE.test(key) || (!key && /current_state(_\d+)?$/.test(name)) ? "state" : "";
+  if (key === "end_time" && r.platform === "whirlpool") return "end";
   if (TIME_KEY.test(key)) return /remain|left/.test(key) ? "left" : "end";
   if (STATE_KEY.test(key) && (!other || !NOT_STATE.test(name))) return "state";
   if (STEP_KEY.test(key)) return "step";
@@ -99,8 +94,8 @@ const alike = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; 
 
 /* Does this part of the machine run? Without a word that says so nobody knows. */
 function running(S, m, x) {
-  const same = (l) => l.filter((q) => q.part === x.part), near = (l) => same(l).sort((a, b) => alike(b.id, x.id) - alike(a.id, x.id))[0], step = near(m.step), main = near(m.state), works = (id) => { const w = word(S[id]?.state); return RUNS.has(w) || (m.kind === "print" && PRINTS.test(w)); };
-  if (step && OVER.test(word(S[step.id]?.state))) return false;
+  const same = (l) => l.filter((q) => q.part === x.part), near = (l) => same(l).sort((a, b) => alike(b.id, x.id) - alike(a.id, x.id))[0], step = near(m.step), main = near(m.state), works = (id) => machineSays(S[id]?.state) === "run" || (m.kind === "print" && PRINTS.test(word(S[id]?.state)));
+  if (step && jobOver(S[step.id]?.state)) return false;
   if (main) return works(main.id);
   if (step) return works(step.id);
   return m.runs.some((id) => S[id]?.attributes?.device_class === "running" && S[id].state === "on");
@@ -124,6 +119,27 @@ export function timeLeft(h, id, now = Date.now()) {
   return ahead(end, now) ? answer({ entity: id, end }, { kind: kindOf(h.entities?.[id]?.translation_key, s.attributes.friendly_name, id), name: s.attributes.friendly_name || id }, now) : null;
 }
 
+/* When it starts, where the integration says it: the time (Miele, LG, Electrolux, HomeWhiz), or how long it is until then (Miele). */
+const START_AT = /^(start|((upperoven|bottomoven)_)?start_at|(relative|absolute)_to_start(_wm)?(_for_location)?|delay_start_time)$/, START_IN = /^start_time$/;
+function startOf(h, id, now) {
+  const E = h?.entities, d = E?.[id]?.device_id; if (!d || !KNOWN.has(E[id].platform)) return null;
+  const part = partOf(plain(E[id].translation_key)), l = rowsBeside(E, id).filter((r) => partOf(plain(r.translation_key)) === part);
+  for (const [key, what] of [[START_AT, "end"], [START_IN, "left"]]) for (const r of l) { const at = key.test(r.translation_key) ? endOf(h.states[r.entity_id], what) : null; if (ahead(at, now)) return at; }
+  return null;
+}
+/** What the machine of this entity says now: { says, by, why, starts }. says: a word of machineSays(). by: the state object that says so. why: what is wrong, in English, or "". starts: when it starts (ms), or null.
+    An open door is only wrong when a programme is under way: a machine at rest is often left open on purpose. */
+export function machineNow(h, own, now = Date.now()) {
+  const S = h?.states || {}, E = h?.entities, id = own?.entity_id, platform = E?.[id]?.platform, now_ = (says, more) => ({ says, by: own, why: "", starts: null, ...more });
+  let says = machineSays(own?.state, platform); if (!says) return now_("");
+  const warns = says === "off" ? null : warningOf(S, E, id); if (warns) return now_("wrong", warns);
+  if (says === "wrong") return now_(says, { why: whyWrong(S, E, id, own) });
+  if (says === "door") return !/^(done|after)$/.test(jobOf(S, E, id)?.says) && (machines(h).get(E?.[id]?.device_id)?.time || []).some((x) => ahead(endOf(S[x.id], x.what), now)) ? now_("wrong", { why: whyWrong(S, E, id, own) }) : now_(says);
+  const by = doneBy(S, E, id, own); if (by) return now_("done", { by }); if (says === "done") return now_("stop");
+  const job = says === "run" ? jobOf(S, E, id)?.says : ""; if (job === "wait" || job === "hold") says = job;
+  return now_(says, says === "wait" ? { starts: startOf(h, id, now) } : {});
+}
+
 /* What was said last. The number changes when the minute does, and a time that only trembles stays where it is. */
 const told = new Map();
 /** The same answer for a whole minute, so that a text with it changes at most once a minute. memory: for a view with a clock of its own. */
@@ -145,14 +161,35 @@ export function timeLeftList(h, choice, now = Date.now(), memory = told) {
 /** "25 min", "1 h 5 min": the length alone, for a sign. */
 export const shortTime = (h, n) => (n < 60 ? t(h, "{n} min", { n }) : `${Math.floor(n / 60)} h${n % 60 ? " " + t(h, "{n} min", { n: n % 60 }) : ""}`);
 /** Every machine that could say when it is done, also one that rests: { device, kind, name, ids, left, does }. left: as in timeLeftList, or null.
- *  does: "left", "on" (it runs, but does not say for how long), "paused", "off", or "gone" when it does not answer. */
+ *  does: "left", "on" (it runs, but does not say for how long), "paused", "wrong" (it needs somebody), "waits" (for its start), "off", or "gone" when it does not answer. */
 export function machineList(h, now = Date.now()) {
   const S = h?.states; if (!S) return [];
   return [...machines(h)].filter(([, m]) => m.kind).map(([device, m]) => {
     const left = steady(answer(read(S, m, now), m, now), device, now), silent = (id) => !S[id] || S[id].state === "unavailable" || S[id].state === "unknown", says = m.state.length ? m.state.map((x) => x.id) : m.ids;
-    const does = left ? "left" : says.every(silent) ? "gone" : m.time.some((x) => running(S, m, x)) ? "on" : m.state.some((x) => /(^|_)paused?$/.test(word(S[x.id]?.state))) ? "paused" : "off";
+    const said = m.state.map((x) => (S[x.id] ? machineNow(h, { entity_id: x.id, ...S[x.id] }, now).says : ""));
+    const does = said.includes("wrong") ? "wrong" : left ? "left" : says.every(silent) || (said.length && said.every((x) => x === "gone")) ? "gone" : m.time.some((x) => running(S, m, x)) ? "on" : said.includes("wait") ? "waits" : m.state.some((x) => /(^|_)paused?$/.test(word(S[x.id]?.state))) ? "paused" : "off";
     return { device, kind: m.kind, name: m.name, ids: m.ids, says: m.state.map((x) => x.id), left, does };
   });
+}
+/* The machines and car chargers that need somebody. The words are looked for among all sensors, and then it has to be the entity where a machine says how it is: a printer or a robot that says the same has a line of its own. */
+const SAYS_WRONG = { kinds: { sensor: true }, state: (s) => AMISS.test(s?.state) || CHARGER_WRONG.test(s?.state) }, CHARGERS = /^(easee|zaptec|wallbox|ocpp|goecharger(_api2|_mqtt)?|keba|openevse|tesla_wall_connector|peblar|myenergi|lektrico|blue_current|v2c|ohme)$/, CHARGER_STATE = /(status|state|mode|activity|car_value)(_connector(_\d+)?|_detailed|_\d+)?$/;
+const warners = new WeakMap();   // the state of the machines that have warnings in entities of their own: seldom any
+function warnersOf(E) { let l = warners.get(E); if (!l) { l = Object.keys(E).filter((e) => E[e].platform === "homewhiz" && E[e].translation_key === "state"); warners.set(E, l); } return l; }
+/** { id, device, kind, name, why }: kind as machineOf() says it, or "charger". why: what it is about, in English for t(), or "". One line for each device. */
+export function amissList(h, now = Date.now()) {
+  const S = h?.states; if (!S) return []; const E = h.entities || {}, seen = new Set(), out = []; let words = null;
+  for (const id of [...listsOf(h).of(SAYS_WRONG), ...warnersOf(E)]) {
+    const r = E[id], key = plain(r?.translation_key), d = h.devices?.[r?.device_id] || {}, one = r?.device_id || id; if (seen.has(one) || !S[id] || r?.hidden || r?.hidden_by || r?.disabled_by) continue;
+    const charger = CHARGERS.test(r?.platform || ""), name = d.name_by_user || d.name || S[id].attributes?.friendly_name || id; let kind = "", why = "";
+    if (charger) { if (!CHARGER_STATE.test(key || id) || chargerSays(S[id].state) !== "wrong") continue; kind = "charger"; }
+    else {
+      kind = kindOf(key, d.name_by_user, d.name, d.model, S[id].attributes?.friendly_name, id);
+      if (!(KNOWN.has(r?.platform) ? STATE_KEY.test(key) : kind && kind !== "print" && says(id, r, words ||= wordsOf(h)) === "state")) continue;
+      const m = machineNow(h, { entity_id: id, ...S[id] }, now); if (m.says !== "wrong") continue; why = m.why;
+    }
+    seen.add(one); out.push({ id, device: r?.device_id || "", kind, name, why });
+  }
+  return out;
 }
 /** The entities that the answers are read from, for a view that only listens to some. */
 export const timeSources = (h) => [...machines(h).values()].filter((m) => m.kind).flatMap((m) => [...m.time, ...m.state, ...m.step].map((x) => x.id).concat(m.runs));

@@ -35,5 +35,5 @@ test('the room sheet lists lamps, not the parts of a lamp', async () => {
     entities: Object.fromEntries(ids.map((n) => ['light.' + n, { area_id: 'kitchen', ...(n === 'setting' ? { entity_category: 'config' } : {}) }])) };
   assert.deepEqual(roomLights(h, [['light.ceiling']]), [['light.a', 'light.b', 'light.window', 'light.strip']]);
   h.states['light.a'] = light('on', { supported_color_modes: ['onoff'], friendly_name: 'Desk' });
-  assert.match(tile(h, 'light.a', ''), /<small>On<\/small>/);
+  assert.match(tile(h, 'light.a', ''), /<span class="v">On<\/span>/);
 });

@@ -96,14 +96,14 @@ test('a lamp is dimmed with the keyboard, and the value that is read aloud follo
   const {bind, tile} = await import(web + 'fn/quick-lamp-sheet.js');
   const h = {states: {'light.a': {state: 'on', attributes: {friendly_name: 'Lamp', brightness: 128, supported_color_modes: ['brightness']}}}};
   assert.match(tile(h, 'light.a', ''), /role="slider"[^>]*aria-valuenow="50" aria-valuetext="50 %"/);
-  const parts = {'.lb-f': new El('SPAN'), small: new El('SMALL'), '.lb-p': new El('SPAN')};
+  const parts = {'.lb-f': new El('SPAN'), '.v': new El('SPAN'), '.lb-p': new El('SPAN')};
   const el = new El('DIV', {dataset: {e: 'light.a'}, parentElement: new El('LI')});
   el.querySelector = sel => parts[sel]; el.setAttribute('data-dim', 'light.a'); el.setAttribute('aria-valuenow', 50);
   const calls = [];
   bind({querySelectorAll: () => [el]}, () => h, {toggle: (e, want) => calls.push(['toggle', want]), dim: (e, p) => calls.push(p), busy() {}});
   const press = key => { assert.equal(el.fire('keydown', {key}).prevented, true, key); return el.getAttribute('aria-valuetext'); };
   assert.equal(press('ArrowUp'), '60 %');
-  assert.equal(parts.small.textContent, '60 %');
+  assert.equal(parts['.v'].textContent, '60 %');
   assert.equal(press('PageDown'), '40 %');
   assert.equal(press('End'), '100 %');
   assert.equal(press('Home'), 'Off');

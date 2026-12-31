@@ -15,7 +15,7 @@ await templates({ a: { type: "upDownWallLamp" } });
 
 test('the drawn things can be moved, and what has a tool of its own or belongs to the ground stays', () => {
   const { d, nameLabel } = layerOn(house(), {}), can = Object.keys(d.furnishings).filter((g) => canBeMoved(d, g));
-  assert.deepEqual(can.sort(), ['item_chest', 'item_floorlamp', 'item_matta_carpet', 'item_tele1', 'mobel_bank']);
+  assert.deepEqual(can.sort(), ['item_chest', 'item_floorlamp', 'item_matta_carpet', 'item_pendant', 'item_tele1', 'mobel_bank']);
   assert.equal(furnitureOf(d, 'fm_chest'), 'item_chest'); assert.ok(canBeMoved(d, 'fm_chest'), 'a tap hits the shape'); assert.ok(!can.some((g) => FM_ID.test(g)));
   assert.equal(nameLabel.item_chest, 'The chest'); assert.equal(nameLabel.fm_chest, 'The chest');
   assert.ok(canBeHidden(d, 'item_chest')); assert.ok(!canBeHidden(d, 'item_tele1'), 'the TV is tied to a player'); assert.ok(!canBeMoved(d, 'fm_unknown'));
@@ -55,7 +55,7 @@ test('two things with the same name are said once when something collides with t
 test('a wall lamp of the house is moved and replaced like the rest, and leaves no light behind', () => {
   const h = house(); h.object.push(box('fm_sconce', 5, 5, 1)); h.planItems.fm_sconce = { ...item('upDownWallLamp', 'By the door', 5, 5, 1), ent: 'light.c' };
   h.hooks.lampObject.fm_sconce = 'light.c'; h.lamps.push({ object: 'fm_sconce', x: 5.4, y: 1.5, z: 5.24 });
-  const { d } = layerOn(h, {}); assert.ok(canBeMoved(d, 'fm_sconce')); assert.ok(canBeHidden(d, 'item_sconce')); assert.ok(!canBeMoved(d, 'fm_pendant'), 'a lamp in the ceiling stays');
+  const { d } = layerOn(h, {}); assert.ok(canBeMoved(d, 'fm_sconce')); assert.ok(canBeHidden(d, 'item_sconce')); assert.ok(canBeMoved(d, 'fm_pendant'), 'and so is a lamp in the ceiling');
   const c = layerOn(h, { fm_newone1: { ...item('upDownWallLamp', 'By the door', 8, 8, 1), ent: 'light.c', replaces: 'item_sconce' } }).d;
   assert.ok(!c.object.some((o) => o.n === 'fm_sconce')); assert.ok(!c.lamps.some((l) => l.object === 'fm_sconce')); assert.equal(c.hooks.lampObject.fm_newone1, 'light.c'); assert.equal(c.lamps.length, 1);
 });

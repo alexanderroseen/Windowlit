@@ -158,3 +158,6 @@ test('twenty everyday objects in each new language, fetching only that home’s 
     assert.equal(withWords(find), find);
   }
 });
+test('a washing machine that is filled from the top, a wall bed and a double oven are found in every language', () => {
+  for (const [c, d] of Object.entries(files)) for (const [en, first] of [['top load washer', 'topLoadWasher'], ['wall bed', 'wallBedClosed'], ['double wall oven', 'doubleWallOven'], ['toaster oven', 'mikro'], ['kotatsu', 'kotatsu']]) for (const text of d.words[en].split(', ')) { const r = withWords(find, [d])(text); assert.ok(!r.near && r.hits[0] === first, `${c} ${text}: ${r.hits.slice(0, 3)}`); }
+});

@@ -123,7 +123,7 @@ export class Common {
     const k = this.k, S = k._control, lit = this.lamps().filter((e) => S.turnedOn(e)).length;
     const group = (id, nameLabel, L) => {
       const n = L.filter((e) => S.turnedOn(e)).length;
-      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(say("{a}, {n} of {m} on", { a: nameLabel, n, m: L.length }))}" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? say("{n} of {m} lit", { n, m: L.length }) : say("On (light)")) : say("Off (light)")}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
+      return `<div class="sg-rad"><button type="button" class="sg-brytare ljus" role="switch" aria-checked="${n > 0}" aria-label="${esc(say("{a}, {n} of {m} on", { a: nameLabel, n, m: L.length }))}" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? say("{n} of {m} lit", { n, m: L.length }) : say("On (light)")) : say("Off (light)")}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
     };
     const room = k._data.roomGroups.map((g) => [g, g.light.filter((e) => this.finns(e))]).filter((x) => x[1].length), outdoor = this.outdoor();
     const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => byName(k._name(a), k._name(b)));

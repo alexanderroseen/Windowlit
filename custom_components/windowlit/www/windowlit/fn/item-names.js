@@ -7,7 +7,7 @@ import { nameOn } from "../overview.js";
 import { say } from "./lang.js";
 import { feelAgain } from "./lamp-models.js";
 import { thumbnail, thumbnailMesh } from "./lamp-build.js";
-import { doorWord, windowWord } from "./door-type.js";
+import { doorWord, openingKind, windowWord } from "./door-type.js";
 import { named } from "./name-words.js";
 
 
@@ -67,7 +67,9 @@ export function itemsIcon(k, p) {
   if (dc === "battery") return "battery";
   if (dc === "moisture") return "leak";
   if (dc === "humidity") return "damp";
-  if (dc === "window" || /f[öo]nster/i.test(nameOn(h, p.ent))) return "fonster-oppet";
+  const kind = openingKind(dc, nameOn(h, p.ent));
+  if (kind) return kind === "window" ? "fonster-oppet" : kind === "door" ? "dorr-oppen" : "";
+  if (/f[öo]nster/i.test(nameOn(h, p.ent))) return "fonster-oppet";
   if (["door", "garage_door", "opening"].includes(dc)) return "dorr-oppen";
   return "";
 }
@@ -80,6 +82,8 @@ export function needRoom(k, p) {
 
 export function sensorKind(nameLabel, dc) {
   if (BY_CLASS[dc]) return say(BY_CLASS[dc]);   // what Home Assistant says goes before the name
+  const kind = openingKind(dc, nameLabel);
+  if (kind) return say(BY_CLASS[kind] || "opening sensor");
   const s = KIND.find(([re]) => re.test(String(nameLabel || "")));
   return s ? say(s[1]) : "";
 }

@@ -78,5 +78,6 @@ export function connect(k) {
   if (!k._scen) return;
   k._paintGroundSnow = paintGroundSnow;
   k._mergedSnow = mergedSnow;
+  if (k._snow_on) k._apply();   // the house was painted before this was here
   k._groundSnow = snowOf; cards.add(k); timer ||= setInterval(look, LOOK); look();
 }

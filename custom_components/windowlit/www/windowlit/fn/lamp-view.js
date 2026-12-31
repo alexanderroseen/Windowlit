@@ -86,9 +86,9 @@ export const CSS = `
   .lv{margin:0 0 8px;padding:4px 12px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.lv fieldset{margin:0;padding:0;border:0;min-width:0}.lv legend{padding:10px 0 2px;font-weight:var(--sg-vikt-halv,600)}
   .lv label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}.lv label.in{margin-left:34px}.lv input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--sg-tand-kant)}.lv label span{flex:1;min-width:0}.lv small{display:block;font-size:.875rem}
   .lv input:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark .rs-h .lv-k{margin-left:auto}.rs-h:has(.lv-k){align-items:center}
-  .lv-in{list-style:none;margin:0;padding:0 0 4px 34px}.lv-in>li{border-top:1px solid var(--sg-kant)}.ark .lv-u{flex:none;width:44px;min-width:44px;min-height:44px;padding:0;border:0;background:none;justify-content:center}
+  .lv-in{list-style:none;margin:0;padding:0 0 4px 34px}.lv-in>li{border-top:1px solid var(--sg-kant)}.ark .ln .lv-u{flex:none;width:44px;min-width:44px;min-height:44px;padding:0;border:0;background:none;justify-content:center}
   .lv-u i{width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.lv-u[aria-expanded=true] i{transform:translateY(2px) rotate(225deg)}
-  .ark .lampor li.lb.lb-gr{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .ark .lampor li.lb.lb-gr{grid-column:1/-1}
 `;
 const WORDS = { groups: "Groups together", each: "Every light on its own", own: "Choose which" };
 /** name(e): what the lamp is called in this room. */

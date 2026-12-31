@@ -782,7 +782,8 @@
     "hög byrå",
     "byrå",
     "lådor",
-    "chest of drawers"
+    "chest of drawers",
+    "tallboy"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/storklinta-chest-of-6-drawers-white-70627545/"
@@ -939,7 +940,8 @@
    "search": [
     "bänkskiva",
     "köksbänk",
-    "countertop"
+    "countertop",
+    "benchtop"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/saeljan-worktop-oak-effect-laminate-60439173/"
@@ -988,7 +990,8 @@
    "template": "kitchenIsland",
    "search": [
     "köksö",
-    "island"
+    "island",
+    "breakfast bar"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/vadholma-kitchen-island-black-oak-20359154/"
@@ -1020,7 +1023,9 @@
     "howardsoffa",
     "tygsoffa",
     "skinnsoffa",
-    "futon"
+    "futon",
+    "lounge suite",
+    "low sofa"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/landskrona-3-seat-sofa-gunnared-dark-grey-wood-s19270313/"
@@ -1078,7 +1083,9 @@
     "bord",
     "table",
     "living room table",
-    "vardagsbord"
+    "vardagsbord",
+    "low table",
+    "chabudai"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-soffbord-vit-110x60x45-cm-massivt-mangotra/8720286068212.html"
@@ -1192,7 +1199,9 @@
     "enkelsäng",
     "double bed",
     "single bed",
-    "sovplats"
+    "sovplats",
+    "doona",
+    "duvet"
    ],
    "source": [
     "https://www.ikea.com/nl/en/p/malm-bed-frame-high-grey-stained-lonset-s39385780/"
@@ -1246,7 +1255,9 @@
     "lådor",
     "dresser",
     "byrålåda",
-    "lådbyrå"
+    "lådbyrå",
+    "chest",
+    "tansu"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/fagelfjaellet-chest-of-3-drawers-off-white-40611640/"
@@ -1306,7 +1317,10 @@
     "tv-möbel",
     "tvmöbel",
     "tv unit",
-    "tv table"
+    "tv table",
+    "entertainment center",
+    "entertainment unit",
+    "tv board"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-tv-bank-brun-ek-1805x40x46-cm-konstruerat-tra/8721102923104.html"
@@ -1389,7 +1403,8 @@
     "lampa",
     "lamp",
     "uplight",
-    "läslampa"
+    "läslampa",
+    "standard lamp"
    ],
    "form": [
     [
@@ -1542,7 +1557,9 @@
     "lamp",
     "köksbordslampa",
     "matbordslampa",
-    "pendant light"
+    "pendant light",
+    "paper lantern",
+    "lampshade"
    ],
    "source": [
     "https://www.bauhaus.se/taklampa-globo-gina-o35cm-svart"
@@ -1987,7 +2004,9 @@
     "sunshade",
     "umbrella",
     "solparasoll",
-    "patio umbrella"
+    "patio umbrella",
+    "market umbrella",
+    "shade sail"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/joggesoe-parasol-light-grey-beige-90531896/"
@@ -2076,7 +2095,10 @@
     "icebox",
     "frysskåp",
     "refridgerator",
-    "kylfrys"
+    "kylfrys",
+    "mini fridge",
+    "bar fridge",
+    "larder fridge"
    ],
    "linking": "binary_sensor",
    "source": [
@@ -2163,7 +2185,9 @@
    "modeKey": "floor",
    "template": "integrated",
    "search": [
-    "diskmaskin"
+    "diskmaskin",
+    "built-in dishwasher",
+    "integrated dishwasher"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/lagan-integrated-dishwasher-00627365/"
@@ -2189,7 +2213,10 @@
     "mikro",
     "micro",
     "microvågsugn",
-    "micro oven"
+    "micro oven",
+    "toaster oven",
+    "mini oven",
+    "countertop oven"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/gatebo-microwave-oven-air-fry-function-ikea-500-black-00603519/"
@@ -2302,7 +2329,9 @@
    "search": [
     "badkar",
     "bath",
-    "bath tub"
+    "bath tub",
+    "ofuro",
+    "furo"
    ],
    "source": [
     "https://www.bauhaus.se/badkar-nortiq-fleura-fristaende-vit-170cm"
@@ -2397,10 +2426,47 @@
     "laundry machine",
     "tvättpelare",
     "top loader washing machine",
-    "top-loading washing machine"
+    "top-loading washing machine",
+    "front load washer",
+    "front loader",
+    "washer dryer combo"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/uddarp-washing-machine-ikea-300-40523766/"
+   ]
+  },
+  "topLoadWasher": {
+   "nameLabel": "Top-loading washing machine",
+   "group": "Laundry",
+   "shelf": "laundry",
+   "m": [
+    69,
+    67,
+    108
+   ],
+   "f": [
+    "#f4f4f2",
+    "#3a3d42"
+   ],
+   "linking": [
+    "binary_sensor",
+    "sensor"
+   ],
+   "modeKey": "floor",
+   "template": "topLoadWasher",
+   "pal": {
+    "metal": "#c4c8cc"
+   },
+   "search": [
+    "toppmatad tvättmaskin",
+    "tvättmaskin",
+    "top load washer",
+    "top loader",
+    "agitator washer",
+    "washer"
+   ],
+   "source": [
+    "https://www.abt.com/Whirlpool-4.2-4.3-Cu.-Ft.-Top-Load-Washer-with-Removable-Agitator-in-White-WTW4307SW/p/237904.html"
    ]
   },
   "dryer": {
@@ -2597,7 +2663,9 @@
     "gjutjärnskamin",
     "täljstenskamin",
     "pelletskamin",
-    "log burner"
+    "log burner",
+    "wood burning stove",
+    "wood heater"
    ],
    "source": [
     "https://www.bauhaus.se/braskamin-aduro-9-3-svart-pa-piedestal"
@@ -2626,7 +2694,8 @@
     "mörkläggningsgardin",
     "window curtain",
     "gardinstång",
-    "curtain rail"
+    "curtain rail",
+    "noren"
    ],
    "noSource": "fitted"
   },
@@ -2775,11 +2844,13 @@
     "soptunna",
     "sopkärl",
     "trash can",
+    "bin",
     "soptunnan",
     "garbage bin",
     "rubbish bin",
     "sophink",
-    "papperskorg"
+    "papperskorg",
+    "trash compactor"
    ],
    "source": [
     "https://denios.co.uk/large-wheelie-bin-in-plastic-30200250301150/116202"
@@ -3087,7 +3158,9 @@
     "avställningsbord",
     "telefonbord",
     "brickbord",
-    "console table"
+    "console table",
+    "nest of tables",
+    "nesting tables"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-sidobord-48x48x56-cm-massivt-akaciatra/8720286201039.html"
@@ -3142,7 +3215,9 @@
     "glasskåp",
     "porslinsskåp",
     "linneskåp",
-    "china cabinet"
+    "china cabinet",
+    "welsh dresser",
+    "china hutch"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-dokumentskap-antracit-90x40x180-cm-stal-och-hardat-glas/8720286563724.html"
@@ -3906,7 +3981,9 @@
     "oljeradiator",
     "konvektor",
     "oil radiator",
-    "convector"
+    "convector",
+    "storage heater",
+    "electric radiator"
    ],
    "form": [
     [
@@ -3995,7 +4072,9 @@
     "bordsfläkt",
     "golvfläkt",
     "standing fan",
-    "pedestal fan"
+    "pedestal fan",
+    "circulator",
+    "air circulator"
    ],
    "form": [
     [
@@ -4167,7 +4246,7 @@
       "-d*0.4",
       0.03,
       "h*0.25",
-      0.03
+      0.026
      ]
     ],
     [
@@ -6098,7 +6177,8 @@
     "skjutdörr",
     "fönsterdörr",
     "sliding door",
-    "storm door"
+    "storm door",
+    "french doors"
    ],
    "form": [
     [
@@ -6170,7 +6250,11 @@
     "door",
     "entredörr",
     "dörren",
-    "husdörr"
+    "husdörr",
+    "screen door",
+    "fly screen door",
+    "security door",
+    "stable door"
    ],
    "form": [
     [
@@ -8143,7 +8227,8 @@
     "paraplyaralia",
     "schefflera",
     "krukväxt",
-    "house plant"
+    "house plant",
+    "bonsai"
    ],
    "source": [
     "https://www.rhs.org.uk/plants/70437/umbrella-tree/details",
@@ -8706,7 +8791,8 @@
     "cooker hood",
     "kolfilterfläkt",
     "kitchen fan",
-    "köksfläkten"
+    "köksfläkten",
+    "vent hood"
    ],
    "source": [
     "https://www.smeg.com/ie/products/KI120XE"
@@ -9168,7 +9254,8 @@
     "trädgårdsstol",
     "garden chair",
     "rottingstol",
-    "korgstol"
+    "korgstol",
+    "adirondack chair"
    ],
    "source": [
     "https://www.bauhaus.se/loungestol-sunfun-string-svart"
@@ -9412,7 +9499,9 @@
     "tuftad gavel",
     "continental bed",
     "double bed",
-    "resårsäng"
+    "resårsäng",
+    "ensemble",
+    "mattress ensemble"
    ],
    "source": [
     "own drawing"
@@ -9803,7 +9892,8 @@
     "badrumshylla",
     "handdukshängare",
     "hylla",
-    "towel rack"
+    "towel rack",
+    "towel bar"
    ],
    "source": [
     "own drawing"
@@ -9835,6 +9925,38 @@
    "linking": "binary_sensor",
    "source": [
     "own drawing"
+   ]
+  },
+  "doubleWallOven": {
+   "nameLabel": "Double wall oven",
+   "group": "Kitchen",
+   "shelf": "appliances",
+   "m": [
+    75.6,
+    68,
+    129.2
+   ],
+   "f": [
+    "#b9bdc1",
+    "#141518"
+   ],
+   "modeKey": "floor",
+   "template": "doubleWallOven",
+   "pal": {
+    "case": "#2b2d30",
+    "screen": "#1c2d5c"
+   },
+   "linking": "binary_sensor",
+   "search": [
+    "dubbelugn",
+    "dubbel inbyggnadsugn",
+    "inbyggnadsugn",
+    "ugn",
+    "double oven",
+    "wall oven"
+   ],
+   "source": [
+    "https://www.abt.com/Maytag-10-Cu.-Ft.-Double-Wall-Oven-with-EvenAir-True-Convection-30-Inch-in-Fingerprint-Resistant-Stainless-MOED4030TZ/p/247538.html"
    ]
   },
   "builtInMicrowave": {
@@ -10792,7 +10914,8 @@
     "duplex outlet",
     "us outlet",
     "nema 5-15",
-    "duplex receptacle"
+    "duplex receptacle",
+    "outlet"
    ],
    "source": [
     "https://www.homedepot.com/c/ab/types-of-wall-plates/9ba683603be9fa5395fab90229344b7",
@@ -11376,7 +11499,8 @@
     "trädgårdsbord",
     "plankbord",
     "utebord",
-    "outdoor table"
+    "outdoor table",
+    "outdoor setting"
    ],
    "source": [
     "photo"
@@ -13335,6 +13459,36 @@
     "own drawing"
    ]
   },
+  "ovenMicroHousing": {
+   "nameLabel": "Tall housing for oven and microwave",
+   "group": "Kitchen",
+   "shelf": "kitchenUnits",
+   "m": [
+    60,
+    62,
+    208
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "ovenMicroHousing",
+   "pal": {
+    "groove": "#c9c6be"
+   },
+   "search": [
+    "högskåp för ugn och mikro",
+    "ugnsskåp",
+    "högskåp",
+    "oven cabinet",
+    "oven tower",
+    "microwave cabinet"
+   ],
+   "source": [
+    "https://www.ikea.com/pt/en/p/metod-maximera-high-cab-f-oven-micro-w-dr-2-drwrs-white-voxtorp-high-gloss-white-s19461628"
+   ]
+  },
   "rollShutterCabinet": {
    "nameLabel": "Drying cabinet with roller shutter",
    "group": "Kitchen",
@@ -13383,7 +13537,8 @@
     "tvättho",
     "tvättstuga",
     "utslagsback",
-    "laundry tub"
+    "laundry tub",
+    "laundry trough"
    ],
    "source": [
     "own drawing"
@@ -13521,7 +13676,9 @@
     "kyl och frys",
     "refrigerator",
     "frysskåp",
-    "french door refrigerator"
+    "french door refrigerator",
+    "american fridge",
+    "american style fridge freezer"
    ],
    "source": [
     "own drawing"
@@ -13841,7 +13998,8 @@
     "coat rack",
     "kapphylla",
     "klädhylla",
-    "rockhängare"
+    "rockhängare",
+    "coat stand"
    ],
    "source": [
     "own drawing"
@@ -13960,7 +14118,10 @@
     "plisségardin",
     "plisse",
     "pleated blind",
-    "skylight blind"
+    "skylight blind",
+    "window shade",
+    "roller shade",
+    "roman blind"
    ],
    "noSource": "fitted"
   },
@@ -14847,7 +15008,9 @@
     "skjul",
     "verktygsbod",
     "förrådsbod",
-    "cykelförråd"
+    "cykelförråd",
+    "summerhouse",
+    "garden room"
    ],
    "source": [
     "own drawing"
@@ -16223,6 +16386,39 @@
     "https://www.ikea.com/gb/en/p/metod-base-cabinet-f-sink-w-2-doors-front-white-havstorp-beige-s69469863/"
    ]
   },
+  "topHandleBaseCabinet": {
+   "nameLabel": "Base cabinet with handles at the top",
+   "group": "Kitchen",
+   "shelf": "kitchenUnits",
+   "m": [
+    80,
+    62,
+    90
+   ],
+   "f": [
+    "#fdfbf6",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "topHandleBaseCabinet",
+   "pal": {
+    "carcass": "#f1efe9",
+    "plinth": "#f7f5f0",
+    "groove": "#c9c6be"
+   },
+   "search": [
+    "vit sockel",
+    "greppkant",
+    "underskåp",
+    "köksskåp",
+    "bänkskåp",
+    "white plinth",
+    "handleless base cabinet"
+   ],
+   "source": [
+    "https://www.ikea.com/gb/en/p/metod-maximera-base-cabinet-with-drawer-2-doors-white-voxtorp-high-gloss-white-s39455508/"
+   ]
+  },
   "ovenBaseCabinet": {
    "nameLabel": "Base cabinet with oven and hob",
    "group": "Kitchen",
@@ -16321,7 +16517,8 @@
     "vinkelkök",
     "köksmodul",
     "l-shaped kitchen",
-    "corner unit"
+    "corner unit",
+    "lazy susan"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/metod-corner-base-cabinet-with-shelf-white-voxtorp-matt-white-s89584819/"
@@ -17041,7 +17238,8 @@
     "glashus",
     "glasshouse",
     "hothouse",
-    "orangery"
+    "orangery",
+    "conservatory"
    ],
    "source": [
     "https://www.shedsdirect.co.uk/product/64-x-10a-6-halls-popular-106-greenhouse-1-93-x-3-19m-2/",
@@ -17415,7 +17613,8 @@
     "aluminiumbåt",
     "roddbåt",
     "motorboat",
-    "boat trailer"
+    "boat trailer",
+    "tinny"
    ],
    "source": [
     "https://www.brenderup.com/gb/trailer/boattrailer/braked-boat-trailers/201500b-311974",
@@ -18277,7 +18476,8 @@
     "rostat bröd",
     "rosta bröd",
     "toast",
-    "bread toaster"
+    "bread toaster",
+    "sandwich press"
    ],
    "source": [
     "https://thebrick.com/products/smeg-2-slice-traditional-toaster-tsf01grus"
@@ -18377,7 +18577,8 @@
     "dish drainer",
     "dish drying rack",
     "draining rack",
-    "plate rack"
+    "plate rack",
+    "dish dryer"
    ],
    "source": [
     "https://www.wayfair.co.uk/pdp/-id-QC98338830.html"
@@ -20100,12 +20301,12 @@
    },
    "search": [
     "bikupa",
-    "bin",
     "biodling",
     "honung",
     "bee hive",
     "bees",
-    "apiary"
+    "apiary",
+    "bin"
    ],
    "source": [
     "https://carolinahoneybees.com/langstroth-hive-dimensions-ins-and-outs/"
@@ -22036,7 +22237,9 @@
     "puffsäck",
     "sittpuff",
     "beanbag",
-    "bean bag chair"
+    "bean bag chair",
+    "zaisu",
+    "floor chair"
    ],
    "source": [
     "https://designingidea.com/bean-bag-dimensions"
@@ -22602,7 +22805,8 @@
     "rumsavdelare",
     "room divider",
     "shoji",
-    "shoji screen"
+    "shoji screen",
+    "byobu"
    ],
    "source": [
     "https://www.diy.com/departments/homcom-4-panel-folding-room-dividers-for-wall-privacy-screen-panels-brown/5056602912383_BQ.prd"
@@ -24033,7 +24237,8 @@
     "torkställ",
     "tvättstuga",
     "wall airer",
-    "laundry"
+    "laundry",
+    "laundry pole"
    ],
    "source": [
     "https://www.bygghemma.se/kok-och-bad/kok-och-tvattstuga/tork-och-tvattillbehor/torkstallning-och-tvattstallning/torkstallning-juwel-vagghangd-och-hopfallbar-80-cm-stal-silver/p-1877258"
@@ -24437,7 +24642,9 @@
     "cushion",
     "pillow",
     "throw pillow",
-    "sofa cushion"
+    "sofa cushion",
+    "zabuton",
+    "floor cushion"
    ],
    "source": [
     "photo"
@@ -24812,7 +25019,10 @@
     "ac",
     "aircondition",
     "klimatanläggning",
-    "mini split"
+    "mini split",
+    "split system",
+    "reverse cycle air conditioner",
+    "ducted air conditioning"
    ],
    "source": [
     "https://dkc-klima.dk/professionel/wp-content/uploads/sites/4/2021/03/Nordic-Airisecompressed.pdf"
@@ -24890,7 +25100,10 @@
     "water tank",
     "boiler",
     "värmepanna",
-    "elpanna"
+    "elpanna",
+    "immersion heater",
+    "hot water system",
+    "hot water cylinder"
    ],
    "source": [
     "https://www.ahlsell.se/products/varme--sanitet/varme/vattenvarmareberedare/varmvattenberedare-slutet-sys/6949755"
@@ -26867,6 +27080,70 @@
    ],
    "template": "daybed"
   },
+  "wallBedClosed": {
+   "nameLabel": "Wall bed, folded up",
+   "group": "Furniture",
+   "shelf": "beds",
+   "m": [
+    177,
+    40,
+    221.3
+   ],
+   "f": [
+    "#f4f3ef",
+    "#fdfcf8"
+   ],
+   "modeKey": "floor",
+   "template": "wallBedClosed",
+   "pal": {
+    "gap": "#8d8a83",
+    "metal": "#26282b"
+   },
+   "search": [
+    "väggsäng",
+    "skåpsäng",
+    "fällsäng",
+    "murphy bed",
+    "fold-away bed",
+    "pull-down bed"
+   ],
+   "source": [
+    "https://smartbett.co.uk/murphy_beds/murphy_bed_160x200_vertical_m1_white"
+   ]
+  },
+  "wallBedOpen": {
+   "nameLabel": "Wall bed, folded down",
+   "group": "Furniture",
+   "shelf": "beds",
+   "m": [
+    177,
+    231.8,
+    221.3
+   ],
+   "f": [
+    "#f4f3ef",
+    "#fdfcf8"
+   ],
+   "modeKey": "floor",
+   "template": "wallBedOpen",
+   "pal": {
+    "linen": "#e9e8e4",
+    "cover": "#55585e",
+    "pillow": "#74777d",
+    "metal": "#d5d6d6"
+   },
+   "search": [
+    "väggsäng",
+    "skåpsäng",
+    "fällsäng",
+    "murphy bed",
+    "fold-away bed",
+    "pull-down bed"
+   ],
+   "source": [
+    "https://smartbett.co.uk/murphy_beds/murphy_bed_160x200_vertical_m1_white"
+   ]
+  },
   "gatelegTable": {
    "nameLabel": "Gateleg table with drawers",
    "group": "Furniture",
@@ -26893,6 +27170,44 @@
     "https://www.ikea.com/ee/en/p/norden-gateleg-table-white-10423886/"
    ],
    "template": "gatelegTable"
+  },
+  "kotatsu": {
+   "nameLabel": "Kotatsu",
+   "group": "Furniture",
+   "shelf": "tables",
+   "m": [
+    175,
+    145,
+    37
+   ],
+   "f": [
+    "#6e4a30",
+    "#c7ab84"
+   ],
+   "linking": [
+    "climate",
+    "binary_sensor",
+    "sensor"
+   ],
+   "modeKey": "floor",
+   "template": "kotatsu",
+   "pal": {
+    "band": "#4b423d"
+   },
+   "search": [
+    "kotatsubord",
+    "japanskt värmebord",
+    "värmebord",
+    "heated table",
+    "japanese table",
+    "こたつ",
+    "コタツ",
+    "炬燵"
+   ],
+   "source": [
+    "https://www.superdelivery.com/en/r/pd_p/12870107",
+    "https://www.nitori-net.jp/ec/product/2113300024183/"
+   ]
   },
   "venetianBlind": {
    "nameLabel": "Venetian blind",
@@ -27100,7 +27415,10 @@
     "häcksax",
     "häcktrimmer",
     "hedge cutter",
-    "hedge shears"
+    "hedge shears",
+    "strimmer",
+    "string trimmer",
+    "whipper snipper"
    ],
    "source": [
     "https://s1.kaercher-media.com/documents/datasheets/machines/sv_SE/1.444-250.0_PI_sv_SE.pdf"
@@ -29145,7 +29463,9 @@
     "kalkfilter",
     "mjukt vatten",
     "softener",
-    "water softening"
+    "water softening",
+    "water purifier",
+    "water filter"
    ],
    "source": [
     "https://www.ecosoft.com/uk/product/ecosoft-pink-100-water-softener"
@@ -29456,7 +29776,8 @@
     "insektsnät",
     "bed net",
     "insect net",
-    "mosquito canopy"
+    "mosquito canopy",
+    "flyscreen"
    ],
    "source": [
     "https://www.cotswoldoutdoor.com/p/lifesystems-mosquito-boxnet-double-E7214023.html"

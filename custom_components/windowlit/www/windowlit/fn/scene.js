@@ -9,7 +9,7 @@ import { isCut, paintTurf, plotCut } from "./plot-cut.js";
 import { refit } from "./plot-fit.js";
 import { inStudio, studioColours, under } from "./studio.js";
 
-const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 140, HOME_R = 30;
+const FAR_R = 200, SOFT = 0.8, WHOLE = 0.4, UNDER = 0.05, FOG_NEAR = 60, FOG_FAR = 140, HOME_R = 30;
 /** Where the distance fog begins and ends for a camera this far from what it looks at: behind the home, also when a narrow screen needs a camera far away. */
 const CLOUDS = { up: [new THREE.Color(0x11141a), new THREE.Color(0xa3aeb8)], down: [new THREE.Color(0x1c2027), new THREE.Color(0xc6cdd2)] };
 /** Clouds take the blue out of the sky, from a little more than half clouded. The pictures of the home and the themes with a look of their own keep theirs. */
@@ -140,9 +140,10 @@ export class Scen {
       let nx = n1[0] / l1 + n2[0] / l2, nz = n1[1] / l1 + n2[1] / l2; const l = Math.hypot(nx, nz) || 1; nx = (nx / l) * sg; nz = (nz / l) * sg;
       const k = Math.min(3, 1 / Math.max(0.35, (nx * n1[0] / l1 + nz * n1[1] / l1) * sg));
       const ox = x - nx * SOFT * k, oz = z - nz * SOFT * k;
-      pos.push(x, y + 0.012 + h, z, ox, y + 0.012 + groundRise(d, ox, oz), oz);
-      col.push(1, 1, 1, 0.9, 1, 1, 1, 0); nor.push(0, 1, 0, 0, 1, 0);
-      const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1);
+      const wx = x + (ox - x) * WHOLE, wz = z + (oz - z) * WHOLE;   // whole for the first part, so that the step down to the ground outside is not seen through it as a line round the plot. It begins a little inside the edge, or the edge itself is a hair line
+      pos.push(x + nx * UNDER * k, y + 0.012 + h, z + nz * UNDER * k, wx, y + 0.012 + groundRise(d, wx, wz), wz, ox, y + 0.012 + groundRise(d, ox, oz), oz);
+      col.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0); nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+      const a = i * 3, b = ((i + 1) % n) * 3; for (const o of [0, 1]) idx.push(a + o, a + o + 1, b + o, b + o, a + o + 1, b + o + 1);
     }
     // the top must be the front face: otherwise it is lit from below and turns dark
     const [i0, i1, i2] = idx, up = (pos[i2 * 3] - pos[i0 * 3]) * (pos[i1 * 3 + 2] - pos[i0 * 3 + 2]) - (pos[i1 * 3] - pos[i0 * 3]) * (pos[i2 * 3 + 2] - pos[i0 * 3 + 2]);

@@ -75,3 +75,16 @@ for (const [where, neighbours] of [['cut at the plot', 'dolt'], ['faded neighbou
   assert.ok(robots > 2 && needles > 3, 'the robot vacuum and the room names were drawn');
   assert.deepEqual(seen.at(-1), seen[1]);
 });
+
+/** Everything that is drawn, in its order: shapes, places, colours and what they are called. */
+async function drawnAs(k) {
+  const { createHash } = await import('node:crypto'), h = createHash('sha256'); let n = 0; k._scen.updateMatrixWorld(true);
+  k._scen.traverse((o) => { if (!o.isMesh) return; n++; const g = o.geometry; h.update(JSON.stringify([o.name, o.matrixWorld.elements, o.visible, o.castShadow, o.receiveShadow, [o.material].flat().map((m) => [m.color?.getHex(), m.opacity, m.transparent, m.visible, m.userData])])); for (const a of [...Object.values(g.attributes), g.index]) if (a) h.update(Buffer.from(a.array.buffer, a.array.byteOffset, a.array.byteLength)); });
+  h.update(JSON.stringify([Object.keys(k._meshPerName), k._pickGoal.map((m) => m.name), Object.keys(k._roomGroup), k._floor.length, k._windowPane.length, k._snow.length])); return [n, h.digest('hex')];
+}
+test('a house that is built a little at a time is the one that is built at once, and one that is stopped on the way leaves nothing', async (t) => {
+  for (const n of ['error', 'warn']) t.mock.method(console, n, quiet);
+  const once = await home('show-home'), parts = await home('show-home'), k = parts; once._buildScen(once._data); const want = await drawnAs(once); assert.ok(want[0] > 40, `${want[0]} meshes`); k._startId = 1;
+  for (const stop of [1, 2, 4]) { const before = Object.keys(k).sort(); let n = 0; assert.equal(await k._buildInParts(k._data, 1, async () => { if (++n === stop) k._startId = 2; }), false); assert.deepEqual(Object.keys(k).sort(), before, `stopped after ${stop}`); assert.equal(k._scen, undefined); k._startId = 1; }
+  let steps = 0; assert.equal(await k._buildInParts(k._data, 1, async () => { steps++; assert.equal(k._scen, undefined, 'a house that is not ready is never seen'); }), true); assert.ok(steps > 2, `${steps} parts`); assert.deepEqual(await drawnAs(k), want);
+});

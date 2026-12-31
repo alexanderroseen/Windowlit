@@ -341,7 +341,7 @@ export default {
       if (!sp.isSprite || !sp.visible || !sp.name.startsWith("kamera_")) continue;   // a symbol that is hidden cannot be pressed
       v.copy(sp.position); const l = v.distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1) continue;
       const pxm = r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * l) * (k._cam.zoom || 1), half = Math.max(24, sp.scale.x / 2 * pxm);
-      const dx = Math.abs((v.x + 1) / 2 * r.width - x), dy = Math.abs((1 - v.y) / 2 * r.height - y);
+      const w = sp.scale.x * pxm, dx = Math.abs((v.x + 1) / 2 * r.width + (0.5 - sp.center.x) * w - x), dy = Math.abs((1 - v.y) / 2 * r.height - (0.5 - sp.center.y) * w - y);   // center: moved aside from another camera (sign-room.js)
       if (dx <= half && dy <= half && dx + dy < spacing) { spacing = dx + dy; bestOf = sp.name.slice(7); }
     }
     return bestOf;

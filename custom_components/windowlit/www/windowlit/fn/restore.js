@@ -93,6 +93,9 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
   if (!card.isAdmin()) { card._message("Only an administrator can change this."); setTimeout(() => card._message(""), 3000); return; }
   const L = await SOURCE, esc = card._twinHelp().esc, source = await card._source(), meta = { display: card.displayName() };
   const entry = (p) => entryName(card, p);
+  /** The walls of the home binder have the rooms they stand between, and the rows of the binder are not told apart. */
+  const roomsOf = (s) => (s ? String(s).split(", ").map((x) => say(x)).join(", ") : say("outdoors"));
+  const named1 = (key, id, x) => (key === "sg_home_walls" ? (x?.sides ? say("A wall between {a} and {b}", { a: roomsOf(x.sides.plus), b: roomsOf(x.sides.minus) }) : say("Wall")) : key === "sg_home_binder" ? "" : entry(id));
   const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);
   /** The house shown, by the name in the list of houses. */
   const unknownText = async () => {
@@ -114,14 +117,14 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
     if (!v.points.length) h += `<p class="sam">No changes saved yet.</p>`;
     else h += `<h3 class="tvh3">Latest changes</h3><ul class="tvpunkter">${v.points.map((p) => {
       const b = p.desc || {}, parts = [b.edited && say("{n} changed", { n: b.edited }), b.freshOnes && say("{n} new", { n: b.freshOnes }), b.gone && say("{n} removed", { n: b.gone })].filter(Boolean);
-      const which = (b.poster || []).slice(0, 3).map(entry).join(", ");
+      const which = (b.poster || []).slice(0, 3).map((id) => named1(p.keyName, id, p.before?.[id])).filter(Boolean).join(", ");
       const what = p.parts ? `${p.parts.map((d) => partName(d.keyName)).join(", ")}${p.reason ? ` – ${p.reason}` : ""}`
         : `${partName(p.keyName)}: ${parts.join(", ") || say("changed")}${which ? ` (${which}${(b.poster || []).length > 3 ? " …" : ""})` : ""}${p.reason ? ` – ${p.reason}` : ""}`;
       const can = p.before !== null && p.before !== undefined;
       return `<li><span><span class="tvtid">${esc(time(p.t))} · ${esc(p.display)}${p.unknownHouse ? ` · ${esc(say("unknown house"))}` : ""}</span><br>${esc(what)}</span>${can ? `<button type="button" data-tv="p:${esc(p.id)}" aria-label="${say(p.parts ? "Restore {n} parts more before {b}" : "Restore {a} more before {b}", { n: p.parts && p.parts.length, a: esc(partName(p.keyName)), b: esc(time(p.t)) })}">Restore</button>` : `<span class="sam">too large to restore</span>`}</li>`;
     }).join("")}</ul>`;
     if (v.basket.length) h += `<h3 class="tvh3">${say("Recycle bin ({n} days)", { n: L.BASKET_MS / 86400e3 })}</h3><ul class="tvpunkter">${v.basket.slice(0, 30).map((x) =>
-      `<li><span><span class="tvtid">${esc(entry(x.entry))}</span><br>${esc(partName(x.keyName))} · ${say("removed {a} on {b}", { a: esc(since(x.t)), b: esc(x.display) })}${x.unknownHouse ? ` · ${esc(say("unknown house"))}` : ""}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="${say("Put back")} ${esc(entry(x.entry))}">Put back</button></li>`).join("")}</ul>`;
+      `<li><span><span class="tvtid">${esc(named1(x.keyName, x.entry, x.varde))}</span><br>${esc(partName(x.keyName))} · ${say("removed {a} on {b}", { a: esc(since(x.t)), b: esc(x.display) })}${x.unknownHouse ? ` · ${esc(say("unknown house"))}` : ""}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="${say("Put back")} ${esc(named1(x.keyName, x.entry, x.varde))}">Put back</button></li>`).join("")}</ul>`;
     const choice = await dlg.content(h, [["close", "Close"]]);
     if (!choice || choice === "close") return;
     notice = "";
@@ -131,7 +134,7 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       let moves = [], unread = false;
       try { for (const d of p.parts || [p]) moves.push(...restoredMoves(card, d.keyName, await source.readOut(d.keyName), d.before)); } catch (e) { moves = []; unread = true; }
       moves = named(card, moves);
-      const rest = (b.poster || []).filter((id) => !moves.some((m) => m.id === id)).map(entry).join(", "), names = !moves.length ? changedNames(b, entry) : rest ? tr(card._hass, "Also changes: {a}.", { a: rest }) : "";
+      const known = (id) => named1(p.keyName, id, p.before?.[id]), rest = (b.poster || []).filter((id) => !moves.some((m) => m.id === id)).map(known).join(", "), names = !moves.length ? (p.keyName === "sg_home_binder" ? "" : changedNames(b, known)) : rest ? tr(card._hass, "Also changes: {a}.", { a: rest }) : "";
       const list = moveList(card, moves)
         + (unread ? `<p class="sam">${esc(tr(card._hass, "The places now could not be compared with the places before."))}</p>` : "");
       const answer = dlg.content(`${p.unknownHouse ? `<p class="tvfel">${esc(await unknownText())}</p>` : ""}<p class="sam">${say("Restore <strong>{a}</strong> to the state before {b} (changed on {c})?", { a: esc(whatName), b: esc(time(p.t)), c: esc(p.display) })}</p>`
@@ -147,9 +150,9 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       }
     } else if (choice.startsWith("k:")) {
       const thing = v.basket.find((y) => y.id === choice.slice(2)), unsure = !!(thing && thing.unknownHouse);
-      if (unsure && (await dlg.content(`<p class="tvfel">${esc(await unknownText())}</p><p class="sam">${say("Put back")}: <strong>${esc(entry(thing.entry))}</strong></p>`, [["cancel", "Cancel"], ["read", "Put back"]])) !== "read") continue;
+      if (unsure && (await dlg.content(`<p class="tvfel">${esc(await unknownText())}</p><p class="sam">${say("Put back")}: <strong>${esc(named1(thing.keyName, thing.entry, thing.varde))}</strong></p>`, [["cancel", "Cancel"], ["read", "Put back"]])) !== "read") continue;
       dlg.content(`<p class="sam">Putting back …</p>`, []);
-      try { const x = thing; await L.restoreBasket(source, choice.slice(2), unsure ? { ...meta, unknownHouse: true } : meta); await rebuild(card); notice = say("{a} is back.", { a: x ? entry(x.entry) : say("The entry") }); }
+      try { const x = thing; await L.restoreBasket(source, choice.slice(2), unsure ? { ...meta, unknownHouse: true } : meta); await rebuild(card); notice = say("{a} is back.", { a: x ? named1(x.keyName, x.entry, x.varde) : say("The entry") }); }
       catch (e) { notice = say("Could not put back: {a}.", { a: why(e) }); }
     }
   }

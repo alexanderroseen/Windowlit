@@ -16,6 +16,7 @@ import { alarmList } from "../alarm.js";
 import { needsYou } from "../entity-names.js";
 import { button, section, row } from "./ui.js";
 import { icon } from "../icons.js";
+import { CARD, lampRow, lampSwitch, roomWord, rowCss } from "../lamp-row.js";
 import { KOL_CSS } from "./tema-kol.js";
 import { lampImage, itemsIcon, needRoom } from "../item-names.js";
 import { statusMode, statusChipsHtml } from "./statusrad.js";
@@ -54,7 +55,9 @@ const CSS = `
   .sgber li .txt .chev{margin-inline-start:4px;vertical-align:-.1em;color:var(--sg-text-3)}
   .sgber li .lage{font-weight:var(--sg-vikt-fet)}
   .sgber li .lage.viktig{color:var(--sg-varning)}
-  .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-fet)}
+  .sgber li.lampor{display:block}${rowCss(".sgber .lampor", CARD)}
+  .sgber .lampor .ln{gap:0 12px;flex-wrap:nowrap}.sgber .lampor .ln .to{min-width:0;min-height:3.5rem;font-size:var(--sg-fs);line-height:1.35}.sgber .lampor .bilder{flex:none;width:1.75rem}.sgber .lampor .ln .n{min-width:min-content}.sgber .lampor .ln b{font-weight:var(--sg-vikt-halv)}.sgber .lampor .chev{--sg-ikon-storlek:1.125em;margin-inline-start:4px;vertical-align:-.2em;color:var(--sg-text-3)}
+  @media (hover:hover){.sgber .lampor .to:hover b{text-decoration:underline;text-underline-offset:.2em}}.sgber .lampor :is(.to,.sw):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
   .sgber .fler{margin:2px 0 0;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .sgber .genv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin-top:8px}
   .sgber ul+.genv{margin-top:12px}.sgber .genv.ensam{margin-top:16px}
@@ -199,9 +202,10 @@ export class ControlPanel {
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = L.isLit.length && en && en.h && en.perRoom ? en.perRoom() : null;
     const litRows = L.isLit.slice(0, MAX_IS_LIT).map(({ g, p }) => {
       const note = litNote(H, p.map((e) => k._stat(e)), per && per.get(g.id) ? per.get(g.id).w : 0), id = esc(g.id);
-      return row({ icon: "lampa-pa", tone: "tand", img: represent(H, p).map((e) => lampImage(k, e)).find(Boolean), title: g.nameLabel,
-        sub: `<span class="tand">${turnOnTxt(p.length)}</span>${T(H, " of {n}", { n: g.light.length })}${note ? " · " + esc(note) : ""}`, attr: `data-b="room" data-g="${id}" data-key="r-${id}"`,
-        action: button(T(H, "Turn off"), { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) }) });
+      const img = represent(H, p).map((e) => lampImage(k, e)).find(Boolean), stat = { ...H, states: Object.fromEntries(p.map((e) => [e, k._stat(e)])) };
+      return `<li class="lampor">${lampRow({ on: true, lead: `<span class="bilder tand" aria-hidden="true">${img ? `<img src="${img}" alt="">` : icon("lampa-pa")}</span>`, name: esc(g.nameLabel) + icon("pil-h", { cls: "chev" }),
+        note: `${esc(turnOnTxt(p.length))}${esc(T(H, " of {n}", { n: g.light.length }))}${note ? " · " + esc(note) : ""}`, level: roomWord(stat, p, true), open: `data-b="room" data-g="${id}" data-key="r-${id}"`,
+        sw: lampSwitch(true, `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, T(H, "Lights in {a}", { a: g.nameLabel })) })}</li>`;
     }).join("");
     const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
     const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? L.out ? T(H, "{n} indoors", { n: L.lit }) : T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, L.out ? "Off indoors" : "All off") : L.waits || L.outside ? "" : T(H, "No lights connected"), L.out ? T(H, "{n} outdoors", { n: L.out }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");

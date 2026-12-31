@@ -43,6 +43,13 @@ class LightsRest:
         self.cancel = None
         await self.back()
 
+    async def _write_down(self):
+        """A full disk is no reason to leave a lamp dark: what is not written down is only lost if Home Assistant restarts."""
+        try:
+            await self.store.async_save(self.resting)
+        except Exception as x:   # Home Assistant only writes it to the log, up to 2026.12
+            _LOGGER.warning("The lamps that rest could not be saved: %s", x or type(x).__name__)
+
     async def rest(self, lamps, minutes, context=None):
         """Turns off the ones that are lit. Returns how many that was. A lamp that rests already keeps how it was before."""
         until, lit = self.clock() + minutes * 60, []
@@ -52,18 +59,18 @@ class LightsRest:
                 self.resting[e] = [until, how(s)]
                 lit.append(e)
         if lit:
-            await self.store.async_save(self.resting)       # before they go out: what is not written down does not come back
+            await self._write_down()       # before they go out: what is not written down does not come back
             self._plan()
             await self.hass.services.async_call("light", "turn_off", {"entity_id": lit}, blocking=True, context=context)
         return len(lit)
 
-    async def back(self, everything=False):
-        """Lights those whose time has come. One that somebody has lit since is left as it is."""
+    async def back(self, everything=False, may=lambda lamp: True):
+        """Lights those whose time has come. One that somebody has lit since is left as it is. may: whether the one who asks may light this lamp."""
         now = self.clock()
-        due = {e: v for e, v in self.resting.items() if everything or v[0] <= now + 1}
+        due = {e: v for e, v in self.resting.items() if (everything or v[0] <= now + 1) and may(e)}
         for e in due:
             del self.resting[e]
-        await self.store.async_save(self.resting)
+        await self._write_down()
         self._plan()
         for e, (_, data) in due.items():
             s = self.hass.states.get(e)
@@ -107,7 +114,7 @@ def register(hass):
     @websocket_api.async_response
     @changes
     async def _back(hass, connection, msg):
-        connection.send_result(msg["id"], {"on": await rest.back(True)})
+        connection.send_result(msg["id"], {"on": await rest.back(True, lambda e: connection.user.permissions.check_entity(e, POLICY_CONTROL))})
 
     add_command(hass, _rest, "lights_rest", "lights_rest_start",
                 {vol.Required("lamps"): vol.All(cv.entities_domain("light"), vol.Length(min=1, max=200)), vol.Required("minutes"): vol.All(int, vol.Range(min=1, max=LONGEST))})

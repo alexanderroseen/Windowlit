@@ -4,6 +4,22 @@ import { N, model, ref, wheel, disc } from "./home-templates-base.js";
 const { PI, sin, cos, min, max, round } = Math;
 
 export const drawings = () => ({
+  /* Wall oven with two ovens above each other: a panel with a clock at the top, two doors with a window and a round handle each, and a grille at the bottom. */
+  doubleWallOven: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 75.6, 68, 129.2), B = R.B; B("case", 1.4, 74.2, 9.6, 68, 0.4, 128.8); B("a", 0, 75.6, 6.1, 9.6, 118.7, 129.2); B("b", 5.2, 70.4, 5.7, 6.1, 119.9, 128); B("screen", 33.6, 41.6, 5.3, 5.7, 121.6, 125.4); B("a", 0.3, 75.3, 6.8, 9.6, 0, 3.4); B("case", 5, 70.6, 6.4, 6.8, 1.2, 2.2);
+    const door = (y1, y2) => { B("a", 0.3, 75.3, 6.1, 9.4, y1, y2); B("b", 5.2, 70.4, 5.7, 6.1, y1 + 17.3, y2 - 7); R.pipe("a", [[4.6, 1.5, y2 - 2.8], [71, 1.5, y2 - 2.8]], 0.013, 10); for (const u of [5.4, 67.2]) B("a", u, u + 3, 1.5, 6.1, y2 - 3.7, y2 - 1.9); }; door(4, 60.2); f.part("down", () => door(61, 118));
+  }),
+  /* Tall cabinet for an oven and a microwave: two drawers, a place for each of them and a cupboard door over the microwave. The fronts have a groove to hold instead of handles. */
+  ovenMicroHousing: model((f, b, d, h) => {
+    const { B } = ref(f, b, d, h, 60, 62, 208), front = (y1, y2, low) => { B("a", 0.2, 59.8, 0, 1.9, low ? y1 + 3 : y1, low ? y2 : y2 - 3); B("groove", 0.2, 59.8, 1.1, 1.9, low ? y1 : y2 - 3, low ? y1 + 3 : y2); };
+    for (const u of [0, 58.2]) B("b", u, u + 1.8, 2, 62, 8, 208); B("b", 1.8, 58.2, 61, 62, 8, 208); for (const y of [8, 67.2, 127.2, 167.2, 206.2]) B("b", 1.8, 58.2, 2, 61, y, y + 1.8); B("b", 0.4, 59.6, 7, 61, 0, 8);
+    front(8.2, 47.8); front(48.2, 67.8); front(168.2, 207.8, true);
+  }),
+  /* Base cabinet with a drawer over its doors. What one holds is a groove along the top of every front, and the plinth is white. */
+  topHandleBaseCabinet: model((f, b, d, h) => {
+    const t = min(0.04, h * 0.06), p = min(0.1, h * 0.12), e = 0.03, y = h - t, m = y - (y - p) * 0.27, g = min(0.03, h * 0.05), n = max(1, round(b / 0.45)), s = b / n; f.box("b", 0, b, 0, d, y, h); f.box("carcass", 0, b, e + 0.02, d, p, y); f.box("plinth", 0.004, b - 0.004, e + 0.06, d, 0, p);
+    const front = (u1, u2, y1, y2) => { f.box("a", u1 + 0.002, u2 - 0.002, e, e + 0.019, y1 + 0.002, y2 - g); f.box("groove", u1 + 0.002, u2 - 0.002, e + 0.011, e + 0.019, y2 - g, y2 - 0.002); }; front(0, b, m, y); N(n, (k) => front(k * s, (k + 1) * s, p, m));
+  }),
   /* Kettle on its round base: a body that gets narrower, a spout on the left and a handle on the right. */
   kettle: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 23.8, 15.8, 25.8), u = 9.9, w = 7.9;
@@ -91,7 +107,7 @@ export const drawings = () => ({
   /* Wine rack: a wooden grid that lets the bottles lie down. The size decides how many. */
   wineRack: model((f, b, d, h) => {
     const n = max(1, round(b / .11)), m = max(1, round(h / .113)), s = (b - .016) / n, v = (h - .012) / m, r = min(s, v) * .36;
-    for (const w of [.02, d - .038]) { N(n + 1, (k) => f.box("a", k * s, k * s + .016, w, w + .018, 0, h)); N(m, (k) => f.box("b", 0, b, w - .008, w, k * v + .004, k * v + .016)); }
+    for (const w of [.02, d - .038]) { N(n + 1, (k) => f.box("a", k * s, k * s + .016, w, w + .018, 0, h)); N(m, (k) => f.box("b", .002, b - .002, w - .008, w, k * v + .004, k * v + .016)); }
     for (const u of [0, b - .016]) for (const y of [.004, h - .02]) f.box("a", u, u + .016, 0, d, y, y + .014);
     N(n * m, (q) => { const i = q % n, k = (q / n) | 0; if ((i * 2 + k) % 3 === 1 || n * m > 24) return; const u = i * s + s / 2 + .008, y = k * v + .016 + r; f.pipe("bottle", [[u, .001, y], [u, d * .28, y], [u, d * .4, y], [u, d - .002, y]], [r * .38, r * .38, r, r], 8); });
   }),
@@ -100,6 +116,9 @@ export const drawings = () => ({
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   kettle: {"group":"Kitchen","m":[23.8,15.8,25.8],"f":["#c9cdd0","#232427"],"modeKey":"surface","pal":{"water":"#8fa9b8"},"template":"kettle"},
+  doubleWallOven: {"group":"Kitchen","m":[75.6,68,129.2],"f":["#b9bdc1","#141518"],"modeKey":"floor","template":"doubleWallOven","pal":{"case":"#2b2d30","screen":"#1c2d5c"},"linking":"binary_sensor"},
+  ovenMicroHousing: {"group":"Kitchen","m":[60,62,208],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"ovenMicroHousing","pal":{"groove":"#c9c6be"}},
+  topHandleBaseCabinet: {"group":"Kitchen","m":[80,62,90],"f":["#fdfbf6","#b88c60"],"modeKey":"floor","template":"topHandleBaseCabinet","pal":{"carcass":"#f1efe9","plinth":"#f7f5f0","groove":"#c9c6be"}},
   toaster: {"group":"Kitchen","m":[31,19.5,19.8],"f":["#d8dadb","#3a3c40"],"modeKey":"surface","pal":{"slot":"#1b1c1e"},"template":"toaster"},
   airFryer: {"group":"Kitchen","m":[26.4,36,29.5],"f":["#232427","#34363a"],"modeKey":"surface","pal":{"grip":"#4a4d52","screen":"#101113","mark":"#d5dde2"},"template":"airFryer"},
   standMixer: {"group":"Kitchen","m":[24,37,36],"f":["#b23a35","#c3c7cb"],"modeKey":"surface","pal":{"in":"#8f959a"},"template":"standMixer"},

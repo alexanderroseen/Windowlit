@@ -3,6 +3,7 @@ import { step, list, units } from "./plan-import-ifc-step.js";
 import { geometry, span, sub, dot, point } from "./plan-import-ifc-geometry.js";
 import { SLAB } from "./storey-heights.js";
 import { LIMIT, inside } from "./planbuild.js";
+import { ceilingHere, fillsHere } from "./land-sizes.js";
 import { HOLES, LEAST, floorArea } from "./floor-holes.js";
 import { counted } from "./plan-import-sh3d.js";
 import { extras } from "./plan-import-ifc-items.js";
@@ -19,7 +20,7 @@ function links({ all, args }, rel, children, parent) {
   return links;
 }
 
-export async function read(file, { areas, kinds } = {}) {
+export async function read(file, { areas, kinds, home = {} } = {}) {
   const db = await step(file), { all, args, type } = db, g = geometry(db);
   const buildings = all("BUILDING"), own = args(all("PROJECT")[0])[2] === "Windowlit";
   if (buildings.length > (own ? LIMIT.bodyList : 1)) throw new Error("The IFC file contains several buildings. Export one building at a time");
@@ -186,12 +187,13 @@ export async function read(file, { areas, kinds } = {}) {
   const unclear = floors.filter((f,i)=>f.missing || !own && i>0 && f.z===floors[i-1].z);
   if (unclear.length) warnings.push(["Missing or unclear floor levels. Check the floor order and heights: {a}.",
     {a:unclear.map(f=>f.name || f.id).join(", ")}]);
+  const usual = fillsHere(home) ? ceilingHere(home) : 2.5;   // where the file has no height
   const dimensions = levels => levels.map((f,i) => {
     if (f.ceiling) return f.ceiling;
     const rise = (levels[i+1]?.z - f.z) * scale - SLAB;
     if (rise >= 2 && rise <= 5) return round(rise);
     if (!f.height) defaults.add(f.name || f.id || String(i+1));
-    return f.height || 2.5;
+    return f.height || usual;
   });
   const ceilings = dimensions(floors);
   const building = { id: "k1", floors: floors.length, ceiling: ceilings[0], ceilings };
@@ -211,7 +213,8 @@ export async function read(file, { areas, kinds } = {}) {
   else if (north.size) warnings.push(["The north directions are missing data or disagree. North was not imported."]);
   extras({ db, shape: id => safe(() => g.shape(id)), metres, floorOf, parent, roofIndex: own ? id => bodies.findIndex(b=>b.levels.some(f=>f.id===container.get(id))) : null }, drawing, kinds, left, skipped);
   if (!own && drawing.bodies.some(b=>b.roof && b.roof.shape !== "flat")) { for (const w of walls) delete w.tops; uneven.length = 0; }   // the slope of the roof decides how high they go
-  if (defaults.size) warnings.push(["No ceiling height was found. Used 2.5 m for {a}.",{a:[...defaults].join(", ")}]);
+  if (defaults.size && fillsHere(home)) for (const b of drawing.bodies) b.ceiling_from = "guess";
+  if (defaults.size) warnings.push(fillsHere(home) ? ["No ceiling height was found for {a}. {b} m was used, which is a guess: measure it.",{a:[...defaults].join(", "),b:usual.toLocaleString(home.locale?.language || home.language || "en",{minimumFractionDigits:1,maximumFractionDigits:2})}] : ["No ceiling height was found. Used 2.5 m for {a}.",{a:[...defaults].join(", ")}]);
   if (estimated.size) warnings.push(["The floor was estimated from the elevation for {a}.",{a:[...estimated].join(", ")}]);
   if (uneven.length) warnings.push(["Walls with a top that bends were drawn with a level top ({n}): {a}.",{n:uneven.length,a:counted(uneven)}]);
   for (const warning of warnings) left.push(warning);

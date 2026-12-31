@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, drawn, lampHome } from './lamp-home.mjs';
 const F = '../custom_components/windowlit/www/windowlit/fn/';
+await (await import(F + 'string-lights.js')).prepareEdges();   // Direct calls bypass the editor button.
 const I = await import(F + 'indoor-edges.js'), S = await import(F + 'string-shape.js'), K = await import(F + 'kit.js'), P = await import(F + 'planbuild.js'), { CORNER } = await import(F + 'lamp-corner.js'), { cornerWorld, cornerLength } = await import(F + 'lamp-bend.js'), { drawerY } = P, { skin } = await import(F + 'planbuild-materials.js');
 
 /* Two rooms beside each other, 5 x 4 m and 4 x 4 m, with a door between them. Walls are 0.2 m, so the kitchen is 0.1–4.9 inside. */

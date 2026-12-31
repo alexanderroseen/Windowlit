@@ -22,6 +22,12 @@ const familyExtendingTable = (rounded) => model((f, b, d, h) => {
 });
 
 export const drawings = () => ({
+  /* Low Japanese table with a heater under its top: a quilt hangs from it on all sides and lies out on the floor, with folds at the corners. The size is that of the quilt. */
+  kotatsu: model((f, b, d, h) => {
+    const q = min(0.35, b * 0.2, d * 0.24), t = min(0.035, h * 0.1), ring = (i, y, r, fold) => { const A = b / 2 - i, D = d / 2 - i, c = min(r, A * 0.9, D * 0.9); return [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([s, v], k) => N(9, (j) => { const a = (k - 1) * PI / 2 + j * PI / 16, l = c - fold * (1 - cos(j * PI / 2)) / 2; return [b / 2 + s * (A - c) + l * cos(a), d / 2 + v * (D - c) + l * sin(a), y]; })); };
+    f.loft("a", [ring(q + 0.008, h - t, 0.04, 0), ring(q, h - t * 0.6, 0.045, 0), ring(q, h - t * 0.3, 0.045, 0), ring(q + 0.012, h, 0.04, 0)]);
+    f.loft("b", [ring(q + 0.012, h - t, 0.04, 0), ring(q * 0.94, h * 0.84, 0.05, 0.006), ring(q * 0.66, h * 0.36, 0.11, 0.03)]); f.loft("band", [ring(q * 0.66, h * 0.36, 0.11, 0.03), ring(q * 0.4, h * 0.1, 0.16, 0.045), ring(q * 0.1, h * 0.075, 0.2, 0.035), ring(0, h * 0.03, 0.2, 0.03), ring(0, 0, 0.2, 0.03)]);
+  }),
   ladderBackChair: model((f, b, d, h) => {
     const t = .035, s = min(.46, h * .55);
     for (const u of [0, b - t]) { f.box("b", u, u + t, .02, .02 + t, 0, s - .04); f.box("b", u, u + t, d - t, d, 0, h); }
@@ -87,6 +93,7 @@ export const drawings = () => ({
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
 export const rows = {
   ladderBackChair: {"group":"Furniture","m":[42,42,85],"f":["#2f3033","#2f3033"],"modeKey":"floor","template":"ladderBackChair"},
+  kotatsu: {"group":"Furniture","m":[175,145,37],"f":["#6e4a30","#c7ab84"],"linking":["climate","binary_sensor","sensor"],"modeKey":"floor","template":"kotatsu","pal":{"band":"#4b423d"}},
   roundGlassTable: {"group":"Furniture","m":[75,75,46],"f":["#5c666e","#f0f0ee"],"modeKey":"floor","template":"roundGlassTable"},
   curvedBackChair: {"group":"Furniture","m":[48,52,77],"f":["#3f424a","#cfb595"],"modeKey":"floor","template":"curvedBackChair"},
   solidWoodTable: {"group":"Furniture","m":[230,100,72],"f":["#d2a871","#2f3033"],"modeKey":"floor","template":"solidWoodTable"},

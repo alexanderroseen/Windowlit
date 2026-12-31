@@ -15,7 +15,7 @@ test('the day is green whatever lies outside now, the snow picture is white, and
   assert.deepEqual([groundSnow(undefined, true, north), groundSnow({ snow: 1 }, false, north), groundSnow(undefined, false, north), groundSnow(undefined, false, south), groundSnow({}, false, null)], [false, true, true, false, false]);
 });
 test('the car is not part of a saved picture, only of the one that is its own', () => {
-  const r = read('fn/quick-render.js'); assert.ok(r.indexOf('for (const c of [k._carU, k._carG]) if (c) c.visible = c === car') < r.indexOf('const cv = capture(k, R)')); assert.match(r, /modeKey = async \(turnedOn, t, text, car = null, pieces = false\)/); assert.match(r, /modeKey\(\[\], TIME\[set\], "day picture", null, true\)/); assert.match(r, /modeKey\(\[\], TIME\.evening, "evening picture without lights", null, true\)/);
+  const r = read('fn/quick-render.js'); const hid = r.indexOf('for (const c of standing) if (c) c.visible = c === car'); assert.ok(hid > 0 && hid < r.indexOf('const cv = capture(k, R,')); assert.match(r, /modeKey = async \(turnedOn, t, text, car = null, pieces = false\)/); assert.match(r, /modeKey\(\[\], TIME\[set\], "day picture", null, true\)/); assert.match(r, /modeKey\(\[\], TIME\.evening, "evening picture without lights", null, true\)/);
 });
 test('snow is seen at night: paler ground than the night without it, and no dark ring round a lit lamp', () => {
   const r = read('fn/quick-render.js'), c = read('windowlit-card.js'), q = read('fn/quick-card.js'), white = [0xf4, 0xf8, 0xfd], night = [0x34, 0x40, 0x6a], own = Number(/"natt-sno": \{.*nightSnow: ([\d.]+)/.exec(r)[1]), other = Number(/_dygnGrad\?\.nightSnow \?\? ([\d.]+)\) \* this\._night/.exec(c)[1]);

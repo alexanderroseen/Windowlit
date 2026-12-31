@@ -4,6 +4,17 @@ import { N, model, ref, disc } from "./home-templates-base.js";
 const { PI, sin, cos, min, max, round } = Math;
 
 export const drawings = () => ({
+  /* Wall bed that is folded up: a white cabinet whose front is the underside of the bed, in five boards with a handle. */
+  wallBedClosed: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 177, 40, 221.3), B = R.B; for (const u of [0, 174.8]) B("a", u, u + 2.2, 2.6, 40, 0, 221.3); B("a", 2.2, 174.8, 2.6, 40, 219.1, 221.3); B("a", 2.2, 174.8, 3.4, 40, 0, 5); B("gap", 2.2, 174.8, 5, 40, 5, 219.1);
+    N(5, (k) => B("b", 2.6, 174.4, 3, 5, 5.3 + 42.7 * k, 47.7 + 42.7 * k)); R.pipe("metal", [[70, 0.7, 170], [107, 0.7, 170]], 0.006, 8); for (const u of [72, 104]) B("metal", u, u + 1, 0.7, 3, 169.5, 170.5);
+  }),
+  /* Wall bed that is folded down: the open cabinet, the front under the bed, a mattress with a bedspread and pillows, and a bent tube to stand on. */
+  wallBedOpen: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 177, 231.8, 221.3), B = R.B, z = 194.4; for (const u of [0, 174.8]) B("a", u, u + 2.2, z, 231.8, 0, 221.3); B("a", 2.2, 174.8, z, 231.8, 219.1, 221.3); B("a", 2.2, 174.8, 229.8, 231.8, 0, 219.1); B("a", 2.2, 174.8, z + 0.8, 229.8, 0, 5); for (const y of [92, 142, 192]) B("b", 2.2, 174.8, 228.6, 229.8, y, y + 20);
+    B("b", 3, 174, 7, 219, 22, 24); for (const u of [6, 168]) B("a", u, u + 3, 9, 217, 24, 31); B("a", 9, 168, 9, 12, 24, 31); R.soft("linen", 8.5, 168.5, 13, 213, 26, 47, 0.04); R.soft("cover", 6.6, 170.4, 11, 158, 31.5, 50, 0.04); R.soft("cover", 7.6, 169.4, 140, 160, 48, 52.4, 0.02);
+    for (const u of [16, 92]) { R.soft("pillow", u, u + 69, 174, 214, 46, 58, 0.05); R.soft("linen", u + 4, u + 65, 165, 192, 46, 55, 0.045); } R.pipe("metal", [[5, 16, 27], [3, 2.6, 13], [9, 1.3, 1.3], [168, 1.3, 1.3], [174, 2.6, 13], [172, 16, 27]], 0.012, 8);
+  }),
   /* Wooden rocking chair: two runners, turned legs, arms, and a high back with one spindle for every 7 cm. */
   rockingChair: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 60.5, 82, 114), run = (w) => 1.6 + 9 * ((w - 38) / 44) ** 2, back = (y) => 57 + 21 * (y - 44) / 70, n = max(4, round(b * 0.7 / 0.07));
@@ -93,6 +104,8 @@ export const drawings = () => ({
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   rockingChair: {"group":"Furniture","m":[60.5,82,114],"f":["#8a5a38","#d8cdb8"],"modeKey":"floor","template":"rockingChair"},
+  wallBedClosed: {"group":"Furniture","m":[177,40,221.3],"f":["#f4f3ef","#fdfcf8"],"modeKey":"floor","template":"wallBedClosed","pal":{"gap":"#8d8a83","metal":"#26282b"}},
+  wallBedOpen: {"group":"Furniture","m":[177,231.8,221.3],"f":["#f4f3ef","#fdfcf8"],"modeKey":"floor","template":"wallBedOpen","pal":{"linen":"#e9e8e4","cover":"#55585e","pillow":"#74777d","metal":"#d5d6d6"}},
   floorMirror: {"group":"Furniture","m":[50,40,160],"f":["#bcd3dd","#2b2c2f"],"modeKey":"floor","pal":{"back":"#4a4d52"},"template":"floorMirror"},
   umbrellaStand: {"group":"Furniture","m":[26.5,26.5,85],"f":["#3a3c40","#8f3438"],"modeKey":"floor","pal":{"in":"#1d1e20","cloth":"#2f4a6b"},"template":"umbrellaStand"},
   suitcase: {"group":"Furniture","m":[45,27,67],"f":["#5a6f78","#26282b"],"modeKey":"floor","template":"suitcase"},

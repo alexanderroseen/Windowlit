@@ -27,7 +27,7 @@ export const filMethods = {
   async exportIfc() {
     if (!this.plan.wallList.length && !this.plan.room.length) return this.notify("There are no walls or rooms to save yet.");
     try {
-      const { writeIfc } = await import("./plan-export-ifc.js"), url = URL.createObjectURL(new Blob([writeIfc(this.plan, this.k._fmStorage)], { type: "application/x-step" })), a = document.createElement("a");
+      const { writeIfc } = await import("./plan-export-ifc.js"), url = URL.createObjectURL(new Blob([writeIfc(this.plan, this.k._fmStorage, this.k._hassLive || this.k._hass)], { type: "application/x-step" })), a = document.createElement("a");
       a.href = url; a.download = "home.ifc"; this.dlg.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
       this.notify(say("The file {a} has been sent to the browser (usually Downloads).", { a: a.download }));
     } catch (e) { console.error("windowlit: the drawing as IFC", e); this.notify("The drawing could not be saved as IFC. Use Save as file instead.", true); }

@@ -1,5 +1,6 @@
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
 import { FOLD_ARROW } from "./fold-arrow.js";
+import { CARD, trackCss } from "./lamp-row.js";
 import { measuresOn, sceneLookOf, screenMode, setMode, wear } from "./themes.js";
 
 
@@ -41,10 +42,9 @@ export const STYLE_PARTS = `
   @media (hover:hover){button.sg-brytare:hover{background:var(--sg-kontroll)}}
   .sg-brytare .sg-br-namn{flex:1 1 8ch;min-width:0;overflow-wrap:anywhere}
   .sg-brytare .sg-br-lage{flex:0 0 auto;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
-  .sg-brytare .sg-br-spar{flex:0 0 auto;position:relative;width:46px;height:26px;box-sizing:border-box;border-radius:13px;border:2px solid var(--sg-kant);background:var(--sg-kontroll)}
-  .sg-brytare .sg-br-spar::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--sg-kant);transition:transform .15s}
-  .sg-brytare[aria-checked="true"] .sg-br-spar{background:var(--sg-aktiv);border-color:var(--sg-aktiv)}
-  .sg-brytare[aria-checked="true"] .sg-br-spar::after{transform:translateX(20px);background:var(--sg-aktiv-text)}
+${trackCss(".sg-brytare .sg-br-spar", '.sg-brytare[aria-checked="true"] .sg-br-spar', { edge: "var(--sg-kant)", lit: "var(--sg-aktiv)", card: "var(--sg-aktiv-text)" })}
+  .sg-brytare.ljus .sg-br-spar{border-color:${CARD.edge}}.sg-brytare.ljus .sg-br-spar::after{background:${CARD.edge}}
+  .sg-brytare.ljus[aria-checked="true"] .sg-br-spar{background:${CARD.lit};border-color:${CARD.lit}}.sg-brytare.ljus[aria-checked="true"] .sg-br-spar::after{background:${CARD.card}}
   .sg-brytare[aria-busy="true"] .sg-br-spar{border-style:dashed;border-color:var(--sg-text)}
   .sg-brytare:is(:disabled,[aria-disabled="true"]){cursor:not-allowed}
   .sg-brytare:is(:disabled,[aria-disabled="true"]) .sg-br-spar{opacity:.4}
@@ -267,6 +267,9 @@ export const CARD_CSS = `${FOLD_ARROW}
   .tvdialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;background:var(--sg-yta-panel);color:var(--sg-text);border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);padding:10px 12px 12px;font-size:var(--sg-fs);z-index:4;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   .tvdialog>.ph{position:sticky;top:-10px;z-index:2;margin:-10px -12px 8px;padding:4px 4px 4px 12px;min-height:44px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje)}   
   .tvdialog>.ph .x{min-width:44px;min-height:44px}.tvdialog>.ph .x[hidden]{display:none}.tvdialog{scroll-padding:64px 0 12px}
+  .tvdialog.tvhel{position:fixed;inset:0;display:flex;flex-direction:column;transform:none;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:solid transparent;border-width:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border-radius:0;box-shadow:none;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund)}
+  .tvdialog.tvhel>*{flex:none}
+  .tvdialog.tvhel>.tvknappar{position:sticky;bottom:-12px;z-index:1;margin:auto -12px -12px;padding:8px 12px 12px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-top:1px solid var(--sg-linje)}
   .tvdialog h2:focus{outline:none}
   .tvdialog h2:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .tvlista{margin:6px 0;padding-left:20px;line-height:1.4}.tvlista li{margin:3px 0}.tvdel{font-weight:600}

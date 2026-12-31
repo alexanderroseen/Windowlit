@@ -1,5 +1,36 @@
 # Windowlit changelog
 
+## 1.0.20
+
+- **A lamp looks the same everywhere**: its name, how bright it is, and a switch, in Control, in the room, on Home and on the quick card. A light scene has a heading of its own.
+- **Light no longer comes through a closed floor** when many lamps are lit upstairs. Through an opening in the floor it still does.
+- **The ceiling lamps of the house can be moved** under Move, Lights, like those from the catalogue. The connection follows, and the move stays when the house file is changed.
+- **Ready for Home Assistant 2027.1**: when the disk is full you are told that nothing was saved, as before.
+- **An account that may only look can no longer light the lamps that rest**, and a full disk does not keep them dark.
+- **The current is shown in more homes**: with phases called A, B, C or R, S, T, with two legs as in North America, and with one phase. The main fuse has the sizes of your country. An inverter, a battery or a charger is never taken for the meter.
+- **Prices hour by hour from PVPC, Amber Electric and Frank Energie.** A price list that cannot be read is said.
+- **A habit of the working days is suggested for the working days**, and no longer for every day. The days off are those of your country.
+- **A drawing without measures gets the usual ceiling and doors of your country**, marked as guesses. A file saved as IFC has the floor names used there.
+- **What is inside a wall can be written down**: its layers, hidden wires and pipes, and photos from before it was closed. It is in the home binder and follows the wall when you change the drawing. The binder has Undo.
+- **Outer walls of different thickness meet cleanly.** The thicker one stood out at the corner like a plank, or left a notch.
+- **With the walls lowered, the tablet on the wall stays on it, and flat spotlights go away with the ceiling.** The light on a wall no longer hangs in the air before a door.
+- **The page no longer stands still while the pictures of the quick card are drawn**, or when the plan is drawn live in a home with many lit lamps. The surfaces are prepared beside the page. In one home it stood still for 46 seconds before; now it does not, and the first picture comes in half the time. The pictures of the themes are also made faster.
+- **No sign in 3D lies under a button**, such as the name of a pet under Inside, and two cameras at the same place are both seen.
+- **The drawing with measures, the home binder and the rooms for the devices take the whole screen on a phone.**
+- **Garden furniture that is put away for the winter is away in every picture of the quick card.** It could be there in some of them and not in others.
+- **The quick card holds less in memory when you zoom.** A piece that is still in view is not read again, and a card you leave lets go of its pieces.
+- **The 3D view takes a finger sooner while the house is being built.** Its walls and rooms come in parts.
+- **A door between two rooms is named after both of them** in the drawing tool, such as "Door between Hall and Kitchen".
+- **Window or door is said right in nine more languages** when the sensor only says "opening". If it cannot be known, it says opening.
+- **The drawing tool gets your language all at once** when you open it right after the page has loaded.
+- **A washing machine, a dryer, a dishwasher or an oven says when it needs somebody**, and what it is about when the machine tells: on the thing, in its card, under Check, on the quick card and on Home. Before, it said Unknown. Miele, Home Connect, Electrolux, LG, SmartThings, Whirlpool and HomeWhiz.
+- **A machine that waits for its start says so**, with the time when it is known. One that was stopped is never said to be done.
+- **The programme is on the card of the machine** when Home Assistant knows it.
+- **A car charger tells apart** charging, done, waiting for the car and a fault, in thirteen integrations. The lamp on the charger is red when something is wrong.
+- **In snow there are no lines round paving, gravel or the plot**, and edging stones in gravel no longer go away when you look from a distance.
+- **Steps along a deck are mitred where they meet at a corner**, so that the lines between their boards meet, and two outer walls in one line have no thin line where they join.
+- **The entrance porch has a neater railing**, and ornamental grass has stalks up to its plumes.
+
 ## 1.0.19
 
 - **The quick card is sharp when you zoom in.** The house is drawn once more in larger pieces, and only those you look at are fetched. It takes effect the next time the pictures are drawn: **Update the quick card picture** in the settings of the 3D card.

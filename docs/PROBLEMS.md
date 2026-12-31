@@ -49,7 +49,7 @@ Windowlit chooses the weather, the lock, the car and other devices by itself. It
 
 - **Before a large change:** save the drawing with **Save as file**, and the home with **Design → File and export → Download the twin file (.json)**.
 - **After it:** load the file again in the same place. You see what will move before anything is changed. What is not in the file stays in your home.
-- **What the twin file has:** the drawing, furniture, lamps, rooms, systems, the plant list and the home binder of the house you see, and which camera is shown when something happens. Whoever has the file can read all of it.
+- **What the twin file has:** the drawing, furniture, lamps, rooms, systems, the plant list and the home binder of the house you see, with what is inside the walls, and which camera is shown when something happens. Whoever has the file can read all of it.
 - **What it leaves out** is said when you download it: pictures in the media folder, your own 3D models, what each screen has chosen, drafts and your other houses. Take a file from each house.
 - **A damaged file:** what cannot be read is skipped and named, and the rest is loaded. A file from a newer Windowlit changes nothing: update Windowlit first.
 - **One change:** **Design → File and export → Undo changes** lists the latest ones, from every screen.

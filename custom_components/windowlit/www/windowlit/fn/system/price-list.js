@@ -2,11 +2,13 @@
 //   priceHours(h, s, "today")        what is known now, without waiting. [] when the sensor has no list, or one in a form that is not known here.
 //   await askPrices(h, id)           for integrations without a list: asks their action. Called only by what shows the price. true: there is something new.
 //   priceUnit(h, s)  unitText(h, s)  priceNow(h, s)  sourceName(h, s)
-// First the lists in the attributes, then those of a sensor beside it (Octopus Energy, ENTSO-e), last the answer of the action.
+//   unknownList(h, s)                the sensor has a list that cannot be read here: that is said (listNote), and never passed over in silence
+// First the lists in the attributes, then those of a sensor beside it (Octopus Energy, ENTSO-e, Amber), last the answer of the action.
 // The answer is kept until tomorrow's prices can be out, and those until they are used up. What went wrong is tried again after a while.
 // The action wants the id of the integration's settings. Everybody who is signed in may read it from the entity registry, and may call the action.
 import { hourIn, midnight } from "../night-hours.js";
-import { zoneOf } from "../lang.js";
+import { t as tr, zoneOf } from "../lang.js";
+import { swedish } from "../land.js";
 import { kronor } from "../lang-terms.js";
 const H = 3600e3, RETRY = 5 * 60e3, AGAIN = 20 * 60e3, OUT_FROM = 11, WAIT = 10000;   // tomorrow's prices come around 13 in Central Europe, 11–12 in Portugal
 
@@ -21,15 +23,26 @@ const LISTS = [
   { all: ["prices_today", "prices_tomorrow"], t: "time", v: "price" },      // ENTSO-e
   { all: ["data"], t: "start_time", v: "price_per_kwh" },                   // EPEX Spot
   { all: ["rates"], t: "start", v: "value_inc_vat" },                       // Octopus Energy, on its events
+  // Read 2026-12-31 in the integrations' own code:
+  { all: ["forecasts"], t: "start_time", v: "per_kwh" },                    // Amber, from the next interval on: github.com/home-assistant/core/blob/dev/homeassistant/components/amberelectric/sensor.py
+  { all: ["prices"], t: "from", v: "price" },                               // Frank Energie, "from" and "till": github.com/HiDiHo01/python-frank-energie/blob/main/python_frank_energie/models.py (asdict), used by github.com/bajansen/home-assistant-frank_energie and github.com/HiDiHo01/home-assistant-frank_energie
 ];
+// PVPC has an attribute for each hour and no list: price_00h … price_23h and price_next_day_00h …, by the clock of the home; the hour that comes twice in October has _d the second time.
+// github.com/home-assistant/core/blob/dev/homeassistant/components/pvpc_hourly_pricing/sensor.py and github.com/azogue/aiopvpc/blob/master/aiopvpc/prices.py
+const byClock = (a) => "price_12h" in a;
+function clockRows(a, now, zone) {
+  const out = [];
+  for (const n of [0, 1]) { const to = midnight(now, n + 1, zone), seen = new Set(); for (let t = midnight(now, n, zone); t < to; t += H) { const k = `price_${n ? "next_day_" : ""}${String(hourIn(t, zone)).padStart(2, "0")}h`, key = seen.has(k) ? k + "_d" : k; seen.add(k); if (a[key] != null) out.push({ start: new Date(t).toISOString(), value: a[key] }); } }
+  return out;
+}
 const rowsOf = (a, f) => (Array.isArray(a[f]) ? a[f] : []);
-const formOf = (a) => LISTS.find((l) => (l.days || l.all).some((f) => rowsOf(a, f).some((r) => r && r[l.t] != null && l.v in r))) || null;
+const formOf = (a) => (byClock(a) ? { clock: true } : null) || LISTS.find((l) => (l.days || l.all).some((f) => rowsOf(a, f).some((r) => r && r[l.t] != null && l.v in r))) || null;
 
 /** Rows to whole hours, start → { t, to, sum, n }. Quarters and half hours become the mean of the hour; a row longer than an hour counts in each. */
 function perHour(rows, kt, kv, per = new Map()) {
   for (const r of rows) {
     const t = time(r && r[kt]), v = amount(r && r[kv]); if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
-    const first = Math.floor(t / H) * H, end = time(r.end ?? r.end_time);
+    const first = Math.floor(t / H) * H, end = time(r.end ?? r.end_time ?? r.till);
     for (let x = first, i = 0; i < 48 && (x === first || x < end); x += H, i++) { const p = per.get(x) || { t: x, to: x + H, sum: 0, n: 0 }; p.sum += v; p.n++; per.set(x, p); }
   }
   return per;
@@ -42,6 +55,10 @@ const platformOf = (h, id) => { const r = h && h.entities && h.entities[id]; ret
 function holders(h, s) {
   const a = (s && s.attributes) || {}, id = s && s.entity_id; if (formOf(a) || !h || !id || !h.states) return [a];
   const p = platformOf(h, id), S = h.states, there = (e) => S[e] && S[e].attributes && formOf(S[e].attributes);
+  if (p === "amberelectric") {   // the price now has its own interval, and the forecast of the same channel the ones after it. They have no device.
+    const key = h.entities[id].translation_key, all = Object.values(h.entities).filter((r) => r.platform === p && r.translation_key === key && r.entity_id !== id && there(r.entity_id)), pair = all.find((r) => r.entity_id === id.replace(/_price$/, "_forecast")) || (all.length === 1 ? all[0] : null);
+    return pair && a.per_kwh != null ? [{ forecasts: [{ start_time: a.start_time, end_time: a.end_time, per_kwh: a.per_kwh }] }, S[pair.entity_id].attributes] : [a];
+  }
   if (p !== "octopus_energy" && p !== "entsoe") return [a];
   const base = p === "octopus_energy" && /^sensor\.(.+)_current_rate$/.exec(id), named = base ? ["current", "next"].map((d) => `event.${base[1]}_${d}_day_rates`).filter(there) : [];
   if (named.length) return named.map((e) => S[e].attributes);
@@ -52,7 +69,7 @@ function found(h, s, day, now) {
   if (!s) return []; const per = new Map(); let known = false, split = true;
   for (const a of holders(h, s)) {
     const l = formOf(a); if (!l) continue; known = true;
-    if (l.days) { split = false; if (day !== "tomorrow" || a.tomorrow_valid !== false) perHour(rowsOf(a, l.days[day === "tomorrow" ? 1 : 0]), l.t, l.v, per); } else for (const f of l.all) perHour(rowsOf(a, f), l.t, l.v, per);
+    if (l.clock) perHour(clockRows(a, now, h?.config?.time_zone), "start", "value", per); else if (l.days) { split = false; if (day !== "tomorrow" || a.tomorrow_valid !== false) perHour(rowsOf(a, l.days[day === "tomorrow" ? 1 : 0]), l.t, l.v, per); } else for (const f of l.all) perHour(rowsOf(a, f), l.t, l.v, per);
   }
   if (known) return split ? within(sorted(per), day, now) : sorted(per);
   const x = h && KEPT.get(h.connection || h), y = x && x.get(s.entity_id), u = y && y.hours.size && canAsk(h, s.entity_id) ? priceUnit(h, s) : null;
@@ -62,8 +79,22 @@ export const priceHours = (h, s, day = "today", now = Date.now()) => found(h, s,
 /** The prices are written for every quarter of an hour. */
 export const inQuarters = (h, s, day = "today", now = Date.now()) => found(h, s, day, now).some((p) => p.n === 4);
 export const hasList = (h, s) => holders(h, s).some((a) => !!formOf(a));
+const priced = (v) => Number.isFinite(amount(v)), looksPriced = (x) => { const l = Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x) : []; return l.length >= 12 && l.every((r) => priced(r) || (r && typeof r === "object" && Object.values(r).some(priced))); };
+/** The names of the attributes that look like prices hour by hour and that nothing here can read, or null. A Swedish home is answered as before (assignment 248). */
+export function unknownList(h, s) {
+  if (!h || !s || !s.attributes || swedish(h) || hasList(h, s) || canAsk(h, s.entity_id)) return null; const l = Object.keys(s.attributes).filter((k) => looksPriced(s.attributes[k])); return l.length ? l : null;
+}
+/** That it cannot be read, in words, or "". */
+export const listNote = (h, s) => { const l = unknownList(h, s); return l ? tr(h, "The price sensor has a list that Windowlit cannot read ({a}), so only the price now is shown.", { a: l.slice(0, 3).join(", ") }) : ""; };
+/** What is not the price of the electricity the home buys, by the integration's own words: what is paid for sold electricity, a tax, or the price for the water heater alone. */
+export function notBought(h, id) {
+  const p = platformOf(h, id), key = (p && h.entities[id].translation_key) || "";
+  return p === "amberelectric" ? key !== "general" : p === "pvpc_hourly_pricing" ? /injection|mag_tax/.test(id) : false;
+}
 
-const CENT = /^(öre|øre|cents?|ct|c|¢|p|pence)$/i, MAJOR = { "öre": "SEK", "€": "EUR", "£": "GBP", "$": "USD" };
+const CENT = /^(öre|øre|cents?|ct|c|¢|p|pence)$/i, MAJOR = { "öre": "SEK", "€": "EUR", "£": "GBP" };
+/** "$" is the dollar or the peso of the home, else that of the US. */
+const dollar = (own) => { try { return own && new Intl.NumberFormat("en", { style: "currency", currency: own, currencyDisplay: "narrowSymbol" }).formatToParts(1).some((x) => x.type === "currency" && x.value === "$") ? own : "USD"; } catch (e) { return "USD"; } };
 /** The unit as it is written. A sensor that says nothing has the currency of the home, never one of ours. */
 export function unitText(h, s) {
   const a = (s && s.attributes) || {}, own = a.currency || (h && h.config && h.config.currency);
@@ -73,7 +104,7 @@ export function unitText(h, s) {
 export function priceUnit(h, s) {
   const a = (s && s.attributes) || {}, says = a.unit_of_measurement || (a.current_price != null || formOf(a) ? unitText(h, s) : ""), m = /^(.+?)\s*\/\s*([kM])Wh$/i.exec(String(says).trim()); if (!m) return null;
   const cents = CENT.test(m[1]) || !!a.price_in_cents, own = h && h.config && h.config.currency, by = (cents ? 0.01 : 1) * (/M/.test(m[2]) ? 0.001 : 1);
-  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : /^kr$/i.test(m[1]) ? kronor("kr", own).code : MAJOR[m[1]] || m[1] };
+  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : /^kr$/i.test(m[1]) ? kronor("kr", own).code : m[1] === "$" ? dollar(own) : MAJOR[m[1]] || m[1] };
 }
 /** ENTSO-e has its list on the sensor for the average of the day: its state is not what electricity costs now. */
 export const tellsNow = (s) => !(s && s.attributes && Array.isArray(s.attributes.prices_today));
@@ -82,13 +113,13 @@ export function priceNow(h, s, now = Date.now()) {
   const p = priceHours(h, s, "today", now).find((x) => now >= x.t && now < x.to); return p ? p.v : NaN;
 }
 
-const NAMES = { nordpool: "Nord Pool", energidataservice: "Energi Data Service", entsoe: "ENTSO-e", epex_spot: "EPEX Spot", octopus_energy: "Octopus Energy", tibber: "Tibber", energyzero: "EnergyZero", easyenergy: "easyEnergy", zonneplan: "Zonneplan", omie: "OMIE", green_planet_energy: "Green Planet Energy" };
+const NAMES = { nordpool: "Nord Pool", energidataservice: "Energi Data Service", entsoe: "ENTSO-e", epex_spot: "EPEX Spot", octopus_energy: "Octopus Energy", tibber: "Tibber", energyzero: "EnergyZero", easyenergy: "easyEnergy", zonneplan: "Zonneplan", omie: "OMIE", green_planet_energy: "Green Planet Energy", pvpc_hourly_pricing: "PVPC", amberelectric: "Amber Electric", frank_energie: "Frank Energie" };
 /** Who the price comes from: the integration with the sensor's name, or only the name when the integration is not known. */
 export function sourceName(h, s, label) { const p = platformOf(h, s && s.entity_id), n = p && Object.hasOwn(NAMES, p) ? NAMES[p] : null; return n ? `${n} (${label})` : label; }
 /** Only the price of the exchange, as far as the integration says. Tibber, Zonneplan, Octopus Energy and others give what is paid, with taxes. */
 export function isSpot(h, s) {
   const id = (s && s.entity_id) || "", p = platformOf(h, id), key = `${id} ${(p && h.entities[id].translation_key) || ""}`;
-  return ["nordpool", "omie", "entsoe"].includes(p) || (["energyzero", "easyenergy"].includes(p) && !/all_in|invoice/.test(key)) || (p === "epex_spot" && /market/.test(key));
+  return ["nordpool", "omie", "entsoe"].includes(p) || (["energyzero", "easyenergy"].includes(p) && !/all_in|invoice/.test(key)) || (p === "epex_spot" && /market/.test(key)) || (p === "frank_energie" && /market_?price/.test(key)) || (p === "pvpc_hourly_pricing" && /omie/.test(id));
 }
 
 const only = (r, fits) => { const k = Object.keys(r || {}), hit = k.length === 1 ? k[0] : k.find(fits); if (hit === undefined) throw new Error("the answer has no prices for this sensor"); return r[hit]; };

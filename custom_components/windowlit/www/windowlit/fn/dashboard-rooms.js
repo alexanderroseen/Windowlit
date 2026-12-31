@@ -14,7 +14,7 @@ import { turnOffRoom } from "./quick-room-state.js";
 import { choices, risky, question, outdated } from "./ask-first.js";
 import { countWord } from "./quick-room-list.js";
 import { crop } from "./quick-room-sheet.js";
-import { isOn } from "./quick-lamp-sheet.js";
+import { DASH, isOn, lampRow, lampSwitch, roomWord, rowCss } from "./lamp-row.js";
 import { icon } from "./icons.js";
 import { phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
@@ -29,14 +29,10 @@ export const CSS = HOME_CSS + `
   .rooms .rooms-h{flex:none;display:flex;align-items:center;gap:12px;padding-right:${INSET}}.rooms .rooms-h>div{flex:1;min-width:0}.rooms h1{margin:0;font-size:1.75rem;font-weight:600;line-height:1.15}.rooms .rooms-h p{margin:0;font-size:.9375rem;color:var(--d-dim)}
   .rooms .rooms-l{container-type:inline-size;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 ${INSET} 8px 0;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
   .rooms h2{margin:16px 0 2px;font-size:.9375rem;font-weight:600;color:var(--d-dim)}.rooms ul{margin:0;padding:0;list-style:none}
-  .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}
-  .rooms .rm{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
-  .rooms .rm>span.room-label{flex:1;min-width:0}.rooms .rm b{display:block;font-weight:500;overflow-wrap:anywhere}.rooms .rm small{display:block;font-size:.9375rem;color:var(--d-dim)}
+  .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}${rowCss(".rooms", DASH)}
+  .rooms li>.ln{flex:1;min-width:0;flex-wrap:nowrap}.rooms .ln .to[data-room]{min-width:0;min-height:56px;flex-wrap:nowrap}.rooms .ln .to[data-room] .n{min-width:0;overflow-wrap:anywhere}.big .rooms .ln .to[data-room]{flex-wrap:wrap}.big .rooms .ln .to[data-room] .n{min-width:min-content}
   .rooms .pic{flex:none;position:relative;width:${PIC_W}px;height:${PIC_H}px;border-radius:10px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.rooms .pic img{position:absolute;max-width:none;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-  .rooms .sw{flex:none;width:52px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center}
-  .rooms .sw i{position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:15px;border:2px solid var(--d-edge)}.rooms .sw i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--d-edge)}
-  .rooms .sw[aria-checked=true] i{background:var(--d-lit);border-color:var(--d-lit)}.rooms .sw[aria-checked=true] i::after{left:26px;background:var(--d-card)}
-  .lost .rooms .sw{opacity:.5}@media (prefers-reduced-motion:no-preference){.rooms .sw i::after{transition:left .15s ease-out}}
+  .lost .rooms .sw{opacity:.5}
   .big .rooms .pic{display:none}
   .rooms .rooms-l .none{display:none}.narrow .rooms .rooms-l .none{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px 0}.narrow .rooms .rooms-l .none+.wait{display:none}   /* on a phone the frame of the house is not seen: the list says it */
   .low .rooms .rooms-c{padding:8px 0 0 ${INSET}}
@@ -44,11 +40,12 @@ export const CSS = HOME_CSS + `
   .narrow .home.rooms .left{display:block;position:absolute;left:0;top:0;width:100%;height:300px;overflow:hidden;visibility:hidden;pointer-events:none}.narrow .home.rooms .house{height:max(480px,calc(var(--d-w,390px)*1.2));min-height:0;max-height:none}.narrow .rooms .left>:not(.house){display:none}
 `;
 
-export function lineText(h, l) {
+/** row: the level stands beside it (lamp-row.js), so that all are off is not said twice. */
+export function lineText(h, l, row = false) {
   const o = l.temperature === null ? [] : [new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(l.temperature).replace("-", "−") + "°"];
   if (!l.total) o.push(t(h, "no lights"));
   else if (l.on) o.push(l.quiet ? t(h, "{n} lit", { n: l.on }) : countWord(h, l.on));   // with lamps that do not answer the words are the short ones, as on Home: beside the picture there is room for two rows
-  else if (l.off) o.push(l.quiet ? t(h, "{n} off", { n: l.off }) : t(h, "off (light)"));
+  else if (l.off && (l.quiet || !row)) o.push(l.quiet ? t(h, "{n} off", { n: l.off }) : t(h, "off (light)"));
   if (l.quiet && l.on + l.off) o.push(t(h, "{n} not responding", { n: l.quiet }));
   else if (l.quiet) o.push(t(h, l.quiet === 1 ? "{n} light is not responding" : "{n} lights are not responding", { n: l.quiet }));
   return o.join(", ");
@@ -162,7 +159,8 @@ export function headHtml(h, S, lost = 0) {
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));
   const row = (id) => { const l = by.get(id), on = S.shown(l), busy = S.pending.has(id);
-    return `<li><button type="button" class="rm" data-room="${esc(id)}" aria-haspopup="dialog">${thumb(l, pic)}<span class="room-label"><b>${esc(l.name)}</b><small>${phrases(lineText(h, l))}</small></span>${nextArrow()}</button>${l.usable.length ? `<button type="button" class="sw" role="switch" data-sw="${esc(id)}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${busy ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</li>`; };
+    return `<li>${lampRow({ on, lead: thumb(l, pic), name: esc(l.name), note: phrases(lineText(h, l, l.usable.length > 0)), level: l.usable.length ? roomWord(h, l.usable, on) : "", open: `data-room="${esc(id)}" aria-haspopup="dialog"`, arrow: nextArrow(),
+      sw: l.usable.length ? lampSwitch(on, `data-sw="${esc(id)}"`, t(h, "Lights in {a}", { a: l.name }), { busy, off: !!lost }) : "" })}</li>`; };
   return GROUPS.filter(([g]) => S.order[g].length).map(([g, name]) => `<h2>${esc(t(h, name))}</h2><ul>${S.order[g].map(row).join("")}</ul>`).join("");
 }
 

@@ -15,7 +15,7 @@ export const drawings = () => ({
   parcelBox: model((f, b, d, h) => {
     const t = 0.012, w = min(0.32, b * 0.84), z1 = h - 0.24, z2 = h - 0.085, flat = (c, u1, u2, y1, y2, o) => f.sheet(c, [[[u1, o, y1], [u2, o, y1], [u2, o, y2], [u1, o, y2]]], [0, 1]), m = b / 2; f.box("b", 0.02, b - 0.02, 0.03, d - 0.02, 0, 0.03); f.box("a", 0, b, t, d, 0.03, h - 0.035); f.loft("a", [0, b].map((u) => [[u, 0, h - 0.035], [u, d, h - 0.035], [u, d, h], [u, 0, h - 0.02]]));
     flat("b", m - w / 2 - 0.006, m + w / 2 + 0.006, z1 - 0.006, z2 + 0.006, t - 0.002); f.box("a", m - w / 2, m + w / 2, 0.002, t, z1, z2); f.box("metal", m - 0.07, m + 0.07, 0, 0.004, z2 - 0.035, z2 - 0.02); disc(f, "metal", m, 0, 0.004, z1 + 0.035, 0.011, 10);
-    const s = min(0.07, b * 0.2), y = h * 0.5; flat("label", m - s, m + s, y - s, y + s, t - 0.002); flat("b", m - s * 0.62, m + s * 0.62, y - s * 0.55, y + s * 0.5, t - 0.003); flat("label", m - s * 0.1, m + s * 0.1, y, y + s * 0.5, t - 0.004); flat("label", m - s * 0.62, m + s * 0.62, y + s * 0.1, y + s * 0.15, t - 0.004);
+    const s = min(0.07, b * 0.2), y = h * 0.5; flat("label", m - s, m + s, y - s, y + s, t - 0.002); flat("b", m - s * 0.62, m + s * 0.62, y - s * 0.55, y + s * 0.5, t - 0.0032); flat("label", m - s * 0.1, m + s * 0.1, y, y + s * 0.5, t - 0.0044); flat("label", m - s * 0.62, m + s * 0.62, y + s * 0.1, y + s * 0.15, t - 0.0044);
   }),
   /* One cardboard parcel with tape and an address label. */
   parcel: model((f, b, d, h) => { carton(f, "a", 0, b, 0, d, 0, h); }),

@@ -16,7 +16,7 @@ A new thing starts in a room it belongs in, for example a sofa in the living roo
 
 To add a lamp, choose **Add lamp** at the top and search for its maker or model number, or pick the shape that is most alike.
 
-To move a wall lamp to another wall, choose **Design → Move**, then **Lights**, and tap the lamp or choose it in the list. Drag it: it follows the wall, also round a corner, and turns the right way by itself.
+To move a wall lamp to another wall, choose **Design → Move**, then **Lights**, and tap the lamp or choose it in the list. Drag it: it follows the wall, also round a corner, and turns the right way by itself. A lamp in the ceiling is moved in the same way and stays at the ceiling, whether you added it or it came with the house.
 
 For a deck there are two: **Deck light** lies in the boards and shines up, and **Deck edge light** shines out over the grass. Drag the second one near the edge of the deck, or choose **To the nearest wall**, and it goes into place. For the rest of the garden there are **Step light**, **Ground spotlight** and **Bollard light**.
 
@@ -121,7 +121,7 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 | Thing | What you see |
 |---|---|
 | Lamp, TV | Lit when it is on |
-| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done |
+| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done. A washing machine, dryer or dishwasher also says when it needs somebody |
 | Curtain, blind, roller shutter | As far open as the device says |
 | Garage door | Open or closed |
 | Hot tub, pool | How warm the water is when you are near, and 37 → 39° while it heats |

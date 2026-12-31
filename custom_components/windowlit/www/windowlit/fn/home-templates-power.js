@@ -89,7 +89,7 @@ export const drawings = () => ({
   }),
   /* Exit sign: a flat case with a green front, a person who runs out through a door, and an arrow. */
   exitSign: model((f, b, d, h) => {
-    const R = ref(f, b, d, h, 39, 6, 19), W = -0.05, line = (a, c, t) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / l * t / 2, y = (c[0] - a[0]) / l * t / 2; return [[a[0] + x, W, a[1] + y], [a[0] - x, W, a[1] - y], [c[0] - x, W, c[1] - y], [c[0] + x, W, c[1] + y]]; };
+    const R = ref(f, b, d, h, 39, 6, 19), W = -0.0066 / d, line = (a, c, t) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / l * t / 2, y = (c[0] - a[0]) / l * t / 2; return [[a[0] + x, W, a[1] + y], [a[0] - x, W, a[1] - y], [c[0] - x, W, c[1] - y], [c[0] + x, W, c[1] + y]]; };
     R.soft("b", 0, 39, 0.4, 6, 0, 19, 0.008); R.B("a", 1.2, 37.8, 0, 0.6, 1.2, 17.8); R.drum("white", 15.4, W, 0.1, 14.4, 1.2, 10);
     R.sheet("white", [line([14.6, 12.8], [13, 8.6], 2), line([14.4, 12.2], [17.4, 10.6], 0.9), line([17.4, 10.6], [18.8, 12], 0.8), line([14, 12.4], [11, 12], 0.9), line([11, 12], [10.2, 9.8], 0.8), line([13.3, 9], [16, 6.8], 1.2), line([16, 6.8], [15.4, 3.4], 1), line([12.9, 9], [11.4, 6], 1.2), line([11.4, 6], [8, 5.4], 1), line([20.6, 3], [20.6, 16.4], 0.8), line([20.2, 16], [27, 16], 0.8), line([26.6, 3], [26.6, 16.4], 0.8), line([29, 9.5], [34.6, 9.5], 1), line([32.2, 12.2], [35, 9.2], 1), line([32.2, 6.8], [35, 9.8], 1)]);
   }),

@@ -29,7 +29,7 @@ export function assignRooms(doc, picks, areas) {
 export async function show(card, button, { openUpDialog }) {
   if (!card.isAdmin() || !card._hass?.mqtt) return;
   const esc = card._twinHelp().esc, areas = areasOf(card._room), rows = deviceRows(card._hass && card._hass.devices, areas);
-  const dlg = openUpDialog(card, button, "Rooms for the devices");
+  const dlg = openUpDialog(card, button, "Rooms for the devices", true);
   if (!rows.length || !areas.length) { dlg.content(`<p class="sam">${rows.length ? "The house has no rooms yet. Draw a room first." : "No devices have been found on the broker yet."}</p>`, [["close", "Close"]]); return; }
   const left = rows.filter((r) => !r.area).length;
   const options = (sel) => `<option value="">No room</option>${areas.map((a) => `<option value="${a.id}"${a.id === sel ? " selected" : ""}>${esc(a.nameLabel)}</option>`).join("")}`;

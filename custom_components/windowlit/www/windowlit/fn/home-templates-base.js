@@ -25,6 +25,8 @@ export const curve = (p, n = 2) => p.slice(1).flatMap((_, i) => N(n, (k) => {
 export function frame(b, d) {
   const out = [], P = (u, w, y) => [u - b / 2, y, d / 2 - w];
   const box = (c, u1, u2, w1, w2, y1, y2) => { if (u2 - u1 > 1e-4 && w2 - w1 > 1e-4 && y2 - y1 > 1e-4) out.push(solid([y1, y2].map((y) => [P(u1, w1, y), P(u2, w1, y), P(u2, w2, y), P(u1, w2, y)]), c)); };
+  /* A board whose ends may be cut askew: a and b give the left and the right end at a distance inwards. */
+  const board = (c, a, b, w1, w2, y1, y2) => out.push(solid([y1, y2].map((y) => [P(a(w1), w1, y), P(b(w1), w1, y), P(b(w2), w2, y), P(a(w2), w2, y)]), c));
   const sheet = (c, quads, sides = [0, 1]) => {
     const p = [], i = [];
     for (const side of sides) for (const q of quads) { const o = p.length / 3, m = q.length; for (const v of q) p.push(...P(...v)); for (let k = 1; k < m - 1; k++) i.push(o, o + (side ? k + 1 : k), o + (side ? k : k + 1)); }
@@ -72,7 +74,7 @@ export function frame(b, d) {
   /* What opens or lights up is a part of its own: the words for where are in CATALOGUE.md. Only the first n of what draw makes, if n is given.
      The shape is the same with and without: the card takes the parts apart when a sensor is connected. */
   const part = (where, draw, n = Infinity) => { const from = out.length, done = draw(); out.slice(from).forEach((p, k) => { if (k < n) p.move = where; }); return done; };
-  return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, knob, shell, spot };
+  return { out, part, box, board, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, knob, shell, spot };
 }
 export const model = (fn) => (b, d, h, roof, _lift, _open, _season, letter, sunk, variant) => { const f = frame(b, d); fn(f, b, d, h, roof, letter, sunk, variant || 0); if (!f.out.some((q) => q.p.length)) f.box("a", 0, b, 0, d, 0, h); return f.out; };   // too small for any of its parts: a plain block. sunk: how deep the bowl of a sink goes into the worktop, in metres (worktop-sinks.js). variant: 1, 2 … beside one of the same kind, for what must not look copied
 export const cabinet = (grip) => model((f, b, d, h) => {
