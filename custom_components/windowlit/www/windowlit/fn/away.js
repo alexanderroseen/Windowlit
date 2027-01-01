@@ -55,7 +55,7 @@ export const extras = (h) => [...bells(h), ...parcels(h)].map((x) => x.id);
 /** Everything that is followed. o: { doors: what doorType() reads, garage: ids of drawn garage doors, locks, openings: chosen in the settings, lamps: [{ room, ids }], bell, parcel, name(id) } */
 export function watch(h, o = {}) {
   const S = h.states, R = h.entities || {}, other = notHouse(h), W = { doors: [], alarms: [], lamps: o.lamps || [], robots: [], bells: bells(h, o.bell), parcels: parcels(h, o.parcel) };
-  const pane = (id, dc) => dc === "window" || ((o.doors || {})._doorType || {})[id] === "windowPane" || (dc === "opening" && paneName(o.name ? o.name(id) : ""));
+  const pane = (id, dc) => dc === "window" || ((o.doors || {})._doorType || {})[id] === "windowPane" || (dc === "opening" && paneName(o.name?.(id) || attr(S, id).friendly_name || ""));
   const lock = (id) => dom(id) === "lock" || attr(S, id).device_class === "lock", gate = (id) => dom(id) === "cover" && ((o.garage || {})[id] || ["garage", "door", "gate"].includes(attr(S, id).device_class));
   const kindOf = (id, dc) => {
     const picked = o.doors?._doorType?.[id];

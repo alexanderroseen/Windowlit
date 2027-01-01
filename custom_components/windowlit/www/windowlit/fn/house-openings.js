@@ -15,8 +15,8 @@ function thing(h, e, name) {
   if (dom(e) === "binary_sensor" && (/child_?lock/.test(key) || CHILD.test(name))) return true;   // the buttons of a plug or a radiator, not a door
   return dom(e) !== "cover" && !HOUSE.has(((h.states[e] || {}).attributes || {}).device_class) && notADoor(name);
 }
-const SENSOR = /^(?:magnet(?:ic)?[ -]?sensor|magnet(?:kontakt|sensor)|(?:door|window|contact|opening)(?: and window)?[ -]?(?:sensor|contact)|dörr(?:sensor|kontakt|givare)|fönster(?:sensor|kontakt|givare)|öppningssensor|türsensor|fenstersensor)\s+(?=\S)/iu;
-const CLASS = /\s+(?:contact|kontakt|door|dörr|window|fönster|opening|öppning|tür|fenster)$/iu;
+const SENSOR = /^(?:magnet(?:ic)?[ -]?sensor|magnet(?:kontakt|sensor)|(?:door|window|contact|opening)(?: and window)?[ -]?(?:sensor|contact)|dörr(?:sensor|kontakt|givare)|fönster(?:sensor|kontakt|givare)|öppningssensor|türsensor|fenstersensor|capteur (?:de )?(?:porte|fenêtre)|sensor (?:de )?(?:puerta|ventana)|sensore (?:porta|finestra)|(?:deur|raam|dør|vindu|vindue)sensor|(?:ovi|ikkuna)anturi|czujnik (?:drzwi|okna))\s+(?=\S)/iu;
+const CLASS = /\s+(?:contact|kontakt|door|dörr|window|fönster|opening|öppning|tür|fenster|porte|contacto|contatto|kosketin)$/iu;
 
 const deviceOf = (h, e) => ((h.entities || {})[e] || {}).device_id || null;
 const isOpening = (h, e) => kindOf(e, h.states[e]) === "opening";

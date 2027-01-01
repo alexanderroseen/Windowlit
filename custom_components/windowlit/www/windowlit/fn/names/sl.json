@@ -1,4 +1,5 @@
 {
+"home": {"harm": "zamrzovalnik*|hladilnik*|usmerjevalnik*|modem*|bojler*|črpalka|alarm*|akvarij*"},
 "machines": {
 "none": "pralnic*|košar*|posod*|pomival*|prašek|deterg*|okn*",
 "washer": "pralni stroj|pralnega stroja|pralnem stroju"

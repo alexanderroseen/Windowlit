@@ -1,5 +1,6 @@
 // "While you were away" at the top of Control in the 3D card. The rules and the words are in away.js; this draws them, and flies to the place of a row.
 // Started by Time travel (time.js), whose history is used again when it is there. Otherwise only what is needed is asked for: see least() in away.js.
+import { lockLabel } from "./entity-names.js";
 import { Away, watch } from "./away.js";
 import { doorRead } from "./door-type.js";
 import { items } from "./item-names.js";
@@ -54,7 +55,7 @@ export class AwaySection {
   }
   name(id) {
     const h = this.k._hassLive || this.k._hass, raw = nameOn(h, id), n = /^(binary_sensor|lock|cover)\./.test(id) ? items(this.k, id).thing || raw : raw;   // the thing, not the sensor: as in "Needs you"
-    return id.startsWith("lock.") ? n.replace(/(\S)\s+(lås|las|lock|dörrlås|door lock)$/i, "$1") : n;
+    return id.startsWith("lock.") ? lockLabel(n) : n;
   }
   // Time travel's own history, when somebody has opened it, it is fresh and it reaches far enough back (a copy: that one is trimmed and replaced)
   async reuse(from, ids, now) {

@@ -6,6 +6,7 @@ import { icon } from "./icons.js";
 import { say } from "./lang.js";
 import { LONG, SCALE, beside, boundsOf, cloudAt, cloudsAt, cloudsFor, hold, kmAcross, kmBetween, liftOver, ringLabel, ringOf, scaleBar, worldOf, zoomAt } from "./area-math.js";
 import { cloudColours, cloudPicture, coloursOf, drawGround, drawNames, drawRing, namesIn } from "./area-draw.js";
+import { blockColours, blockOf, closest, drawBlock, drawStreetNames, pinAt, streetNames } from "./area-block.js";
 import { cardWeather, cloudCover } from "./weather-state.js";
 import { inMiles } from "./home-units.js";
 import { AreaRain, CSS as RAIN } from "./area-rain.js";
@@ -45,7 +46,7 @@ const SEEDS = [7, 31, 101];   // the three clouds that are drawn, and used again
 export class AreaMap {
   /** map: what Home Assistant kept. k: the card. */
   constructor(k, map) {
-    const c = k._hass.config; this.k = k; this.home = worldOf(Number(c.latitude), Number(c.longitude)); this.tiles = map.tiles.map((t) => beside(t, this.home.x)); this.bounds = boundsOf(this.tiles); this.source = map.source; this.fine = map.tiles.some((t) => t.z === 12);
+    const c = k._hass.areaPlace || k._hass.config; this.k = k; this.home = worldOf(Number(c.latitude), Number(c.longitude)); this.tiles = map.tiles.map((t) => beside(t, this.home.x)); this.bounds = boundsOf(this.tiles); this.source = map.source; this.fine = map.tiles.some((t) => t.z === 12);
     this.part = 0; this.fingers = new Map(); this.build();
   }
   build() {
@@ -60,13 +61,14 @@ export class AreaMap {
     q(".amback").addEventListener("click", () => this.leave()); this.pin.addEventListener("click", () => this.leave()); this.back.addEventListener("click", () => this.toHome());
     this.plus.addEventListener("click", () => this.step(1.6)); this.minus.addEventListener("click", () => this.step(1 / 1.6)); this.kind.addEventListener("click", () => this.otherGround()); this.listen();
     this.drawn_ = drawnChosen(); this.photo = new AreaPhoto(k, this.home, () => this.sharp()); this.photo.read().then(() => this.kinds(), () => {});   // an integration from before the picture has only the drawn map
-    this.canAsk = k.isAdmin();
+    this.canAsk = !k._hass.demo && k.isAdmin();
   }
   // ---- the satellite picture or the drawn map ----
   get pictured() { return this.photo.there && !this.drawn_; }
   /** The button says what it changes to. Somebody who may not fetch the picture is not offered one that is not there. */
   kinds() { this.known = true; this.kind.hidden = !this.photo.there && !this.canAsk; this.kind.querySelector("span").textContent = this.pictured ? say("Drawn map") : say("Satellite"); this.C = null; if (this.view) { this.sharp(); this.rained(); } }
   async otherGround() {
+    if (this.k._hass.demo) return;
     const k = this.k; this.touched(); if (this.photo.there) { this.drawn_ = this.pictured; chooseDrawn(this.drawn_); if (this.drawn_) this.photo.close(); this.kinds(); return; }
     if (this.fetching || !(await ask(k, { title: say("Fetch a satellite picture of the area?"), text: say(PHOTO_TOLD), ja: say("Fetch"), no: say("Cancel") }))) return;
     await this.fetchPhoto(true);
@@ -107,7 +109,7 @@ export class AreaMap {
      const was = this.part; this.part = p; const on = p > 0 && p < 1;
     if (on && this.veil.hidden) { this.veil.hidden = false; this.clouds(); } const a = cloudsAt(p); if (on) { this.cover.style.opacity = a.veil; if (this.way.length) this.drawClouds(p); } else if (!this.veil.hidden) { this.veil.hidden = true; this.sky.width = this.sky.height = 0; }
     if (a.map !== was >= 0.5) this.show(a.map);
-    if (a.map && this.w && this.h) this.look(mapLeg(this.home, this.w, this.h, this.returnView || this.start(), 2*p-1));
+    if (a.map && this.w && this.h) this.look(mapLeg(this.home, this.w, this.h, this.returnView || this.start(), 2*p-1, this.near()));
   }
   /** Goes the rest of the way by itself. */
   trip(to, done) {
@@ -149,7 +151,9 @@ export class AreaMap {
   /** How far above the middle the home stands, so that the box of the rain never covers it. */
   get lift() { return liftOver(this.h, this.low || 0); }
   /** A map without the fine tiles has nothing to show closer than it did before them. */
-  near() { return this.fine ? mapRoute(this.home, this.w, this.h, 1) : { ...this.home, s: SCALE.rough }; }
+  near() { const v = this.fine ? mapRoute(this.home, this.w, this.h, 1) : { ...this.home, s: SCALE.rough }; return this.block() ? { ...v, s: this.w * kmAcross(this.home.y) / closest(this.w) } : v; }
+  /** The houses and the streets around the home, from the house that is shown in 3D. */
+  block() { const d = this.k._data; if (this.blockFrom !== d) { this.blockFrom = d; this.block_ = null; try { this.block_ = blockOf(d, this.home); } catch (e) { this.k._error?.("the block on the map", e); } } return this.block_; }
   start() { const v = mapRoute(this.home, this.w, this.h, this.fine ? 2 : 3); return { ...v, y: v.y + liftOver(this.h, this.low || 0) / v.s }; }
   remove() { this.rain.stop(); this.el.remove(); this.veil.remove(); this.style.remove(); }
   look(v) { this.view = hold({ ...v, s: Math.min(this.near().s, v.s) }, this.bounds, this.w, this.h); this.draw(); }
@@ -157,7 +161,7 @@ export class AreaMap {
   step(f) { this.look(zoomAt(this.view, f, 0, -this.lift)); this.touched(); }
   colours() {
     if (this.C) return this.C; const s = getComputedStyle(this.el); this.font = NAMES.replace("var-font", s.fontFamily || "sans-serif");
-    return (this.C = this.pictured ? photoColours(this.night()) : coloursOf(s.backgroundColor, s.color));
+    this.C = this.pictured ? photoColours(this.night()) : coloursOf(s.backgroundColor, s.color); this.C.block = blockColours(this.C, s.getPropertyValue("--sg-aktiv").trim() || this.C.text, this.night()); return this.C;
   }
   night() { return Math.min(1, Math.max(0, this.k._night || 0)); }
   /** The ground is drawn a little larger than the window and moved as a picture while the fingers are at work. */
@@ -165,7 +169,7 @@ export class AreaMap {
     if (!this.view || this.el.hidden) return; clearTimeout(this.late); const m = 1 + 2 * MARGIN, w = Math.round(this.w * m), h = Math.round(this.h * m), g = this.ground, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr);
     if (g.width !== W || g.height !== H) { g.width = W; g.height = H; }
     if (this.pictured) this.C = null;   // the night has moved on
-    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); this.drawn = { ...this.view, w, h }; this.draw();
+    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, photo: this.C.photo }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
   }
   /** The rain has something new to say: the scale stands above its panel, and its source is named. */
   rained() {
@@ -182,14 +186,15 @@ export class AreaMap {
       clearTimeout(this.late); this.late = setTimeout(() => this.sharp(), STILL);
     }
     const c = this.canvas.getContext("2d", { alpha: false }), C = this.colours(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = f !== 1; c.drawImage(this.ground, Math.round(L * dpr), Math.round(T * dpr), Math.round(d.w * f * dpr), Math.round(d.h * f * dpr));
-    this.rain.colours(C.day, C.text); this.rain.draw(c, v, w, h, dpr); c.font = this.font; const x = (this.home.x - v.x) * v.s + w / 2, y = (this.home.y - v.y) * v.s + h / 2, pin = [x - 24, y - 24, x + 24, y + 24], miles = inMiles(this.k._hass) ? "mi" : "km", ring = ringOf(this.home, v, w, h, miles);
+    this.rain.colours(C.day, C.text); this.rain.draw(c, v, w, h, dpr); c.font = this.font; const x = (this.home.x - v.x) * v.s + w / 2, y = (this.home.y - v.y) * v.s + h / 2, [px, py] = this.block() ? pinAt(this.block(), v, w, h, x, y) : [x, y], pin = [px - 24, py - 24, px + 24, py + 24], miles = inMiles(this.k._hass) ? "mi" : "km", ring = ringOf(this.home, v, w, h, miles);
     const taken = [pin, [0, 0, 150, 64], [0, h - 76 - (this.low || 0), w * 0.6, h], w < 560 ? [w - 124, 0, w, 64] : [w - 64, h - 124, w, h], this.kindBox(w), [0, h - (this.low || 0), w, h]], at = ring && ringLabel(x, y, ring.r, w, h, taken);
     if (ring) { drawRing(c, x, y, ring.r, at && `${ring.n} ${miles}`, at, C, dpr, this.font); if (at) taken.push([at[0] - 34, at[1] - 12, at[0] + 34, at[1] + 12]); }
+    if (this.block()) { const l = streetNames(this.block(), v, w, h, (s) => c.measureText(s).width, taken); drawStreetNames(c, l, C, dpr, this.font); for (const q of l) taken.push(q.box); }
     drawNames(c, namesIn(this.tiles, v, w, h, (s) => c.measureText(s).width, taken), C, dpr, this.font); this.rain.sky.draw(c, v, w, h, dpr, C, this.font);
-    const seen = x > 0 && y > 0 && x < w && y < h, unit = miles, bar = scaleBar(v, 90, unit); this.pin.style.transform = `translate(${Math.round(x - 24)}px,${Math.round(y - 24)}px)`; this.pin.hidden = !seen;
+    const seen = px > 0 && py > 0 && px < w && py < h, unit = miles, bar = scaleBar(v, 90, unit); this.pin.style.transform = `translate(${Math.round(px - 24)}px,${Math.round(py - 24)}px)`; this.pin.hidden = !seen;
     const far = Math.hypot(x - w / 2, y - h / 2 + this.lift) > Math.min(w, h) * 0.3; if (this.back.hidden === far) this.back.hidden = !far;
     if (far) { const n = kmBetween(v, this.home) / LONG[unit], s = say("Home, {n}", { n: `${n < 10 ? Math.round(n) : Math.round(n / 10) * 10} ${unit}` }); if (this.back.textContent !== s) this.back.textContent = s; }
-    this.foot.textContent = `${bar.n} ${unit}`; this.foot.style.minWidth = `${Math.round(bar.px)}px`; this.plus.setAttribute("aria-disabled", String(v.s >= this.near().s * 0.999)); this.minus.setAttribute("aria-disabled", String(hold({ ...v, s: v.s * 0.9 }, this.bounds, w, h).s >= v.s * 0.999));
+    this.foot.textContent = `${bar.n} ${bar.unit}`; this.foot.style.minWidth = `${Math.round(bar.px)}px`; this.plus.setAttribute("aria-disabled", String(v.s >= this.near().s * 0.999)); this.minus.setAttribute("aria-disabled", String(hold({ ...v, s: v.s * 0.9 }, this.bounds, w, h).s >= v.s * 0.999));
   }
   kindBox(w) { const e = this.kind, y = w < 560 ? 66 : 10; return e.hidden ? [0, 0, 0, 0] : [w - 10 - e.offsetWidth, y, w, y + 52]; }
   /** Zoomed in as far as it goes with the home in the middle: the next pinch goes down through the clouds. */

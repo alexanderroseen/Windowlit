@@ -114,6 +114,12 @@ Is the car [connected to its tracker](#connect-it-to-a-device) as well, it drive
 
 A drawing from a file can have the same car twice, with the name of its place on each. It is read as one car with two places. Tap it and choose what tells the place.
 
+## Indoor plants
+
+Select a potted plant and choose a Home Assistant plant or individual sensors for soil moisture, light, temperature, conductivity and battery. Suggestions use the name and room. Leave the links empty for a decoration. A leak detector is never a soil probe.
+
+A drop appears when moisture falls below the plant's minimum or, if none is supplied, the percentage you chose. With no limit the card just reports the reading. Tap the pot for details and a day of soil moisture history when a moisture sensor is linked. A break in the line means that readings are missing. **Watered** records the date for this pot. **Undo** restores the previous date unless someone else has already changed it.
+
 ## Connect it to a device
 
 Under **Connect to Home Assistant (optional)**, choose the device. The thing then shows what the device says, and a tap opens it:

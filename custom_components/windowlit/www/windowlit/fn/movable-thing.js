@@ -1,3 +1,4 @@
+import { isPot } from "./indoor-plant.js";
 import { linked, syncItem } from "./inred-ha.js";
 import { awningAt, itemState, kindOf, workOf } from "./item-state.js";
 import { buildObject } from "./kit.js";
@@ -93,7 +94,7 @@ export function update(k, glb) {
   const rest = moves.filter((c) => !first.includes(c));
   if (moveThings(k, layer)) { said.get(k).late = rest; k._drawNow(); return movable.update.call({ k }); }   // it stands in its other place now: what it shows is drawn again there
   for (const [id, raw] of Object.entries(layer)) {
-    const f = placed(k, linked(raw)); if (f.ent && workOf(f.type, f.ent) && updateSign(k, id, f)) a = true;
+    const f = placed(k, linked(raw)); if (f.ent && (isPot(f.type) || workOf(f.type, f.ent)) && updateSign(k, id, f)) a = true;
     if (f.ent && kindOf(f.type)) { if (follow(k, id, f, layer)) a = true; continue; }
     if (known(k, id, f)) a = true;
   }

@@ -1,4 +1,5 @@
 {
+"home": {"harm": "zamrzivač*|hladnjak*|usmjerivač*|ruter*|modem*|bojler*|pumpa|alarm*|akvarij*"},
 "machines": {
 "none": "praonic*|košar*|suđ*|posuđ*|sudj*|posudj*|sudov*|sude|posude|deterdžent*|prozor*|auto*",
 "washer": "perilic(?:a|e|i|u)(?! (?:za )?(?:pos|su))|(?:stroj|mašina) za (?:pranje )?(?:rublja|rublje|veš|veša)|veš mašina"

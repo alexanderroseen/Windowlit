@@ -11,7 +11,8 @@ import { breakerHere, fuseOf, phasesNow } from "./system/phases.js";
 import { boundParts, normSystem, okS, visible } from "./system/contract.js";
 import { powerText, watt } from "./system/units.js";
 import { cheapestLeft, payable, typed } from "./system/contract-price.js";
-import { listNote, priceHours } from "./system/price-list.js";
+import { stripHtml, timeKey, timeWords } from "./time-strip.js";
+import { listNote, priceHours, priceStops } from "./system/price-list.js";
 import { saverError } from "./commands.js";
 import { kronor } from "./lang-terms.js";
 import { read } from "./ha-storage.js";
@@ -39,7 +40,7 @@ export const CSS = `
   .eln .cols u{position:absolute;left:0;right:0;height:3px;margin-bottom:-1.5px;background:var(--e-dim);box-shadow:0 0 0 1px var(--d-card,var(--sg-yta-panel,transparent))}.eln .cols s{position:absolute;left:0;right:0;bottom:3px;text-align:center;text-decoration:none;font-size:.875rem;line-height:1;color:var(--e-dim)}
   .eln svg.st{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.eln svg.st path{fill:none;stroke:var(--e-ink);stroke-width:2;vector-effect:non-scaling-stroke}
   .eln .now{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--e-edge)}
-  .eln .hrs{position:relative;height:1.4em;margin:4px 3.6rem 0 0;font-size:.875rem;color:var(--e-dim)}.eln .hrs span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.eln .hrs span:first-child{transform:none}.eln .hrs span:last-child{transform:translateX(-100%)}
+  .eln .daytrack{margin-right:3.6rem}.eln .hrs{position:relative;height:1.4em;margin:4px 3.6rem 0 0;font-size:.875rem;color:var(--e-dim)}.eln .hrs span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.eln .hrs span:first-child{transform:none}.eln .hrs span:last-child{transform:translateX(-100%)}
   .eln .read{display:flex;flex-wrap:wrap;gap:0 12px;min-height:2.7em;align-content:flex-start;margin-top:8px}.eln .read b{font-weight:600}
   .eln .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:.9375rem;color:var(--e-dim)}.eln .key li{display:flex;align-items:center;gap:6px;border:0!important}.eln .key i{position:relative;width:14px;height:14px;flex:none;font-style:normal;text-align:center;line-height:14px}
   .eln .key .a{background:var(--e-ink);border-radius:3px 3px 0 0}.eln .key .p{background:repeating-linear-gradient(135deg,var(--e-ink) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--e-ink);border-radius:3px 3px 0 0}.eln .key .y::before{content:"";position:absolute;left:0;right:0;top:5.5px;height:3px;background:var(--e-dim)}
@@ -120,12 +121,20 @@ function priceDraw(h, d, at) {
   return `<div class="draw pr">${lines([[0, short(hi)], [y(0), "0", true], ...(lo < 0 ? [[100, -lo / (hi - lo) > 0.25 ? short(lo) : ""]] : [])])}<div class="cols">${d.hours.map((x, i) => `<i class="${i === at ? "on" : ""}"></i>`).join("")}</div>${nowLine(d)}<svg class="st" aria-hidden="true" viewBox="0 0 ${n} 100" preserveAspectRatio="none" focusable="false"><path d="${path}"/></svg></div>`;
 }
 /** Both drawings above one row of hours. One stop for the keyboard: the arrows go from hour to hour. */
-function plotHtml(h, d, at, prices, name = "Electricity hour by hour", of = "") {
+function plotHtml(h, d, at, prices, name = "Electricity hour by hour", of = "", sensor = null, stop = null) {
   const use = d.state === "ok", cost = prices && !d.flat && d.hours.some((x) => x.price != null);   // one price all day needs no drawing
   if (!use && !cost) return "";
   const missing = d.hours.some((x) => x.v == null && x.to <= d.now), key = [["a", t(h, "Today")], ["y", t(h, "Yesterday")], ["p", t(h, "The hour that is going on")]];
-  return `<div class="plot" role="slider" tabindex="0" data-of="${esc(of)}" aria-label="${esc(t(h, use ? name : "Electricity price hour by hour"))}" aria-valuemin="0" aria-valuemax="${d.hours.length - 1}" aria-valuenow="${at}" aria-valuetext="${esc(hourWords(h, d, at).join(", "))}">${use ? `<h3 aria-hidden="true">${esc(t(h, d.gridOnly ? "Bought per hour" : "Used per hour"))}</h3>${usageDraw(h, d, at)}` : ""}${cost ? `<h3 aria-hidden="true">${esc(t(h, "Price per hour"))}</h3>${priceDraw(h, d, at)}` : ""}<div class="hrs" aria-hidden="true">${axis(d)}</div></div>
-    <p class="read" aria-hidden="true">${hourWords(h, d, at).map((s, i) => (i ? `<span>${esc(s)}</span>` : `<b>${esc(s)}</b>`)).join("")}</p>
+  const q = prices && !d.flat && priceStops(h, sensor, "today", d.now);
+  const per = q?.size ? 4 : 1, hour = d.hours[at], words = hourWords(h, d, at);
+  const pos = per === 1 ? at : Math.min(d.hours.length * per - 1, stop ?? (at * per + Math.max(0, Math.min(3, Math.floor((d.now - hour.t) / 900000)))));
+  const instant = hour.t + pos % per * 900000;
+  const { clock, phase } = timeWords(h, instant, null, d.hours.length > 24);
+  if (per === 4) words.unshift(clock + " · " + (q.has(instant) ? priceFmt(h, [...q.values()], d.costUnit)(q.get(instant) * (priceUnit(h, sensor)?.by ?? 1)) : t(h, "no value")));
+  if (phase) words.push(phase);
+  if (instant <= d.now && d.now < instant + 3600000 / per) words.push(t(h, "now"));
+  return `<div class="plot" data-of="${esc(of)}" data-per="${per}">${use ? `<h3 aria-hidden="true">${esc(t(h, d.gridOnly ? "Bought per hour" : "Used per hour"))}</h3>${usageDraw(h, d, at)}` : ""}${cost ? `<h3 aria-hidden="true">${esc(t(h, "Price per hour"))}</h3>${priceDraw(h, d, at)}` : ""}<div class="hrs" aria-hidden="true">${axis(d)}</div>${stripHtml(h, esc(t(h, use ? name : "Electricity price hour by hour")), d.hours.length * per - 1, pos, esc(words.join(", ")), d.hours[0].t, d.hours.at(-1).to, [], 1, true)}</div>
+    <p class="read" aria-hidden="true">${words.map((s, i) => (i ? `<span>${esc(s)}</span>` : `<b>${esc(s)}</b>`)).join("")}</p>
     ${use ? `<ul class="key">${key.map(([c, s]) => `<li><i class="${c}" aria-hidden="true"></i>${esc(s)}</li>`).join("")}${missing ? `<li><i aria-hidden="true">×</i>${esc(t(h, "The value is missing"))}</li>` : ""}</ul>` : ""}`;
 }
 function tableHtml(h, d, open, name = "Electricity hour by hour", of = "") {
@@ -168,7 +177,8 @@ function partsLine(h, d) {
   return FROM.map(([role, name]) => { const l = d.hours.map((x) => x.parts && x.parts[role]).filter((v) => v != null); return l.length ? t(h, "{a}: {b}", { a: t(h, name), b: kwh(h, l.reduce((a, v) => a + v, 0)) }) : ""; }).filter(Boolean).join(" · ");
 }
 export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
-  x = { ...x, day: begun(x.day) }; const d = x.day, i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => about(h, d.estimated, kwh(h, v)), notes = [], parts = d.state === "ok" ? partsLine(h, d) : "";
+  x = { ...x, day: begun(x.day) };
+  const per = prices && !x.day.flat && priceStops(h, h.states?.[x.price], "today", x.day.now).size ? 4 : 1; const d = x.day, i = at == null ? Math.max(0, d.index) : Math.min(Math.floor(at / per), d.hours.length - 1), K = (v) => about(h, d.estimated, kwh(h, v)), notes = [], parts = d.state === "ok" ? partsLine(h, d) : "";
   if (d.state === "ok") {
     if (d.stale) notes.push(t(h, "The latest values could not be fetched. This is what was known before.")); if (d.missing) notes.push(t(h, d.missing === 1 ? "1 hour today has no value." : "{n} hours today have no value.", { n: d.missing }));
     if (d.gridOnly) notes.push(t(h, "What the solar panels or the battery give is not measured in kWh, so only bought electricity is shown.")); if (d.estimated) notes.push(t(h, "Worked out from the power, since no meter in kWh was found."));
@@ -177,7 +187,7 @@ export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
   const cost = costNote(h, x), list = x.price ? listNote(h, h.states[x.price]) : ""; if (cost) notes.push(cost); if (list) notes.push(list);
   return `<h2>${esc(t(h, d.gridOnly ? "Bought today" : "Today"))}</h2>${d.state === "ok" ? `<p class="sum"><b>${esc(d.total == null ? t(h, "no value") : up(K(d.total)))}</b>${d.cost != null ? `<span>${esc(t(h, "about {v}", { v: money(h, d.cost, d.costUnit) }))}</span>` : ""}</p>
     ${sinceLine(h, d, K)}${parts ? `<p class="dim">${esc(parts)}</p>` : ""}` : lacks(h, x)}
-    ${plotHtml(h, d, i, prices)}${cheapest(h, x)}${d.hours.length ? tableHtml(h, d, open) : ""}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
+    ${plotHtml(h, d, i, prices, undefined, "", h.states?.[x.price], at)}${cheapest(h, x)}${d.hours.length ? tableHtml(h, d, open) : ""}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
 }
 const OF = { water: { name: "Water", today: "Water today", hours: "Water hour by hour", none: "The water meter has no history yet.", silent: "The water meter is not responding." }, gas: { name: "Gas", today: "Gas today", hours: "Gas hour by hour", none: "The gas meter has no history yet.", silent: "The gas meter is not responding." } };
 /** Since when a meter has been silent: the time today, else the day. */
@@ -257,10 +267,16 @@ export function shortWords(h, x) {
 /** A finger, a mouse and the keys choose an hour in a drawing. The drawing says whose hours it shows (data-of). on: { count(of), at(of), pick(of, hour) } */
 export function wirePlot(el, on) {
   const plot = (e) => { const p = e.target.closest && e.target.closest(".plot"); return p && el.contains(p) ? p : null; };
-  const hit = (e) => { const p = plot(e); if (!p) return; const of = p.dataset.of || "", r = p.querySelector(".draw").getBoundingClientRect(); if (r.width) on.pick(of, Math.floor(((e.clientX - r.left) / r.width) * on.count(of))); };
+  const hit = (e) => { const p = plot(e); if (!p || e.target.closest(".daytrack")) return; const of = p.dataset.of || "", r = p.querySelector(".draw").getBoundingClientRect(); if (r.width) on.pick(of, Math.floor(((e.clientX - r.left) / r.width) * on.count(of))); };
+  el.addEventListener("input", e => {
+    const p = plot(e);
+    if (p && e.target.classList.contains("daystrip")) on.pick(p.dataset.of || "", Number(e.target.value));
+  });
   el.addEventListener("pointerdown", hit); el.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) hit(e); });
   el.addEventListener("keydown", (e) => {
-    const p = plot(e), of = p && (p.dataset.of || ""), n = p ? on.count(of) : 0; if (!n) return; const now = on.at(of), to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, PageUp: now + 6, PageDown: now - 6, Home: 0, End: n - 1 }[e.key];
+    const p = plot(e), of = p && (p.dataset.of || ""), n = p ? on.count(of) : 0;
+    if (!n || e.altKey || e.ctrlKey || e.metaKey) return;
+    const to = timeKey(e.key, on.at(of), n - 1, 1, Number(p.dataset.per || 6));
     if (to == null) return; e.preventDefault(); e.stopPropagation(); on.pick(of, to);
   });
 }
@@ -271,15 +287,15 @@ export class EnergyCurves {
   ask(h, o = {}, force = false) {
     const now = Date.now(), key = JSON.stringify([o.power || null, o.saved || null]); if (!force && this.key === key && (this.asking || now - this.asked < REFRESH)) return;
     const turn = (this.turn = (this.turn || 0) + 1); this.key = key; this.asked = now; this.asking = true;
-    electricityNow(h, { ...o, now }).then((x) => { if (turn !== this.turn) return; const was = this.x; if (was && was.day.hours.length !== x.day.hours.length) this.at = null; this.x = x; }, (e) => { console.error("windowlit: electricity", e); if (turn === this.turn) this.x ||= { from: null, b: null, day: { state: "error", hours: [], yesterday: [], index: -1, now }, month: { state: "error", start: now, lastStart: now, now } }; })
+    electricityNow(h, { ...o, now }).then((x) => { if (turn !== this.turn) return; const was = this.x; if (was && was.day.hours.length !== x.day.hours.length) this.at = null; this.per = !x.day.flat && priceStops(h, h.states?.[x.price], "today", x.day.now).size ? 4 : 1; this.x = x; }, (e) => { console.error("windowlit: electricity", e); if (turn === this.turn) this.x ||= { from: null, b: null, day: { state: "error", hours: [], yesterday: [], index: -1, now }, month: { state: "error", start: now, lastStart: now, now } }; })
       .then(() => { if (turn === this.turn) { this.asking = false; this.redraw(); } });
   }
-  day(h, o) { return dayHtml(h, this.x, { at: this.at, open: this.open, ...o }); }
+  day(h, o) { this.factor = o?.prices === false ? 1 : this.per || 1; return dayHtml(h, this.x, { at: this.at, open: this.open, ...o }); }
   _of(of) { return of ? this.more[of] : this.x && { hours: this.x.day.hours, index: this.x.day.index, at: this.at }; }
   _at(o) { return o.at == null ? Math.max(0, o.index) : o.at; }
-  pick(i, of = "") { const o = this._of(of), n = o ? o.hours.length : 0; if (!n) return; const k = Math.max(0, Math.min(n - 1, i)); if (k === o.at) return; if (of) o.at = k; else this.at = k; this.redraw(); }
+  pick(i, of = "") { const o = this._of(of), n = o ? o.hours.length * (of ? 1 : this.factor || 1) : 0; if (!n) return; const k = Math.max(0, Math.min(n - 1, i)); if (k === o.at) return; if (of) o.at = k; else this.at = k; this.redraw(); }
   wire(el) {
-    wirePlot(el, { count: (of) => { const o = this._of(of); return o ? o.hours.length : 0; }, at: (of) => this._at(this._of(of)), pick: (of, i) => this.pick(i, of) });
+    wirePlot(el, { count: (of) => { const o = this._of(of); return o ? o.hours.length * (of ? 1 : this.factor || 1) : 0; }, at: (of) => Number(el.querySelector(`.plot[data-of="${of}"] input`)?.getAttribute("aria-valuenow") ?? this._at(this._of(of))), pick: (of, i) => this.pick(i, of) });
     el.addEventListener("toggle", (e) => { const d = e.target.dataset; if (!d || d.fold !== "table") return; if (d.of) { if (this.more[d.of]) this.more[d.of].open = e.target.open; } else this.open = e.target.open; }, true);
   }
 }

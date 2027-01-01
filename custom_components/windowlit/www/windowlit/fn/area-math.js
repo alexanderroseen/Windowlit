@@ -13,11 +13,11 @@ export function kmBetween(a, b) {
   const p = placeOf(a), q = placeOf(b), s = Math.sin((q.lat - p.lat) * R / 2) ** 2 + Math.cos(p.lat * R) * Math.cos(q.lat * R) * Math.sin((q.lon - p.lon) * R / 2) ** 2;
   return AROUND / Math.PI * Math.asin(Math.min(1, Math.sqrt(s)));
 }
-export const LONG = { km: 1, mi: 1.609344 };   // km
-/** The longest round number that fits in `px` pixels, and how long it is drawn. */
+export const LONG = { km: 1, mi: 1.609344, m: 0.001, ft: 0.0003048 };   // km
+/** The longest round number that fits in `px` pixels, its unit, and how long it is drawn. Less than one km is said in metres, and less than one mile in feet. */
 export function scaleBar(view, px = 90, unit = "km") {
   const per = kmAcross(view.y) / view.s / LONG[unit], most = per * px, ten = 10 ** Math.floor(Math.log10(most)), n = [5, 2, 1].find((x) => x * ten <= most * 1.0001) * ten;
-  return { n, px: n / per };
+  const short = n < 1 && { km: "m", mi: "ft" }[unit]; return short ? scaleBar(view, px, short) : { n, unit, px: n / per };
 }
 /** One ring around the home says how far things are: a round number, the largest that is seen whole. { n, r in pixels }, or null when none fits. */
 export function ringOf(home, view, w, h, unit = "km") {

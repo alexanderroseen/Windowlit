@@ -35,7 +35,7 @@ test('the lawn, the ground round it and the hedge have a structure on Medium, Hi
 });
 test('what lies on the ground and has a structure on Ultra has one on Medium and High too', () => {
   const real = readFileSync(new URL('realism.js', dir), 'utf8'), s = create(card());
-  for (const n of ['grass', 'mark', 'hedge', 'asphalt', 'gravel', 'tiles']) { assert.match(real, new RegExp('\\b' + n + ': \\{[^}]*s: "')); assert.equal(s.apply(n, new THREE.MeshLambertMaterial()).customProgramCacheKey(), 'sg-light-surface', n); }
+  for (const n of ['grass', 'mark', 'hedge', 'asphalt', 'gravel', 'tiles', 'deck', 'deck_z']) { assert.match(real, new RegExp('\\b' + n + ': \\{[^}]*s: "')); assert.equal(s.apply(n, new THREE.MeshLambertMaterial()).customProgramCacheKey(), 'sg-light-surface', n); }
 });
 test('shader names do not collide between surface texture and screensaver fade', () => {
   const m = create(card()).apply('wall', new THREE.MeshLambertMaterial());

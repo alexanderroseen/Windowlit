@@ -1,4 +1,5 @@
 
+import { stripHtml, bindStrip, timeKey } from "./time-strip.js";
 import { esc, kl } from "../overview.js";
 import { camera } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
@@ -23,17 +24,33 @@ async function dayFor(k,c,t,h) {
   return recordings=>cameraDay({at:t,zone:zone(h),now,recordings,availability:rows(c.image),
     sensors:Object.fromEntries(sensors.map(([type,id])=>[type,rows(id)]))});
 }
+// The time zone is only said on a day when the clocks change, where 02:30 can come twice.
+function dayClock(h,day) {
+  const o={timeZone:zone(h)||undefined,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:cycle(h)};
+  const named=new Intl.DateTimeFormat(h.language||"en",{...o,timeZoneName:"short"});
+  const name=t=>named.formatToParts(t).find(q=>q.type==="timeZoneName")?.value;
+  return name(day.start)===name(day.end) ? new Intl.DateTimeFormat(h.language||"en",o) : named;
+}
 export function cameraDayHtml(h,day) {
   if(!day) return "";
-  const time=new Intl.DateTimeFormat(h.language||"en",{timeZone:zone(h)||undefined,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:cycle(h),timeZoneName:"short"});
+  const time=dayClock(h,day);
   const names={offline:"Camera not responding",unrecorded:"No recording",unknown:"Coverage unknown"};
   const rows=[...day.gaps,...day.events].sort((a,b)=>a.start-b.start);
   const items=rows.map(q=>{
     const label=q.reason?tr(h,names[q.reason]):[tr(h,"Event"),...q.types.map(s=>tr(h,s))].join(" · ");
     return `<li><b>${esc(label)}</b> ${esc(time.format(q.start))}–${esc(time.format(q.end))}</li>`;
   });
-  return `<p>${esc(tr(h,"Events and gaps can overlap. A sensor event does not guarantee a recording."))}</p>
-    <ol style="overflow-wrap:anywhere">${items.join("")}</ol>`;
+  const max = day.end - day.start;
+  const slider = max > 0 ? stripHtml(h, esc(tr(h, "Camera day")), max, 0, esc(time.format(day.start)), day.start, day.end, day.events.map(q => q.start - day.start)) : "";
+  return `${slider}<output></output><button type="button" class="dayplay" hidden style="min-width:44px;min-height:44px">${esc(tr(h,"Play"))}</button><p>${esc(tr(h,"Events and gaps can overlap. A sensor event does not guarantee a recording."))}</p>
+    <ol style="overflow-wrap:anywhere;padding:0;list-style:none">${items.join("")}</ol>`;
+}
+
+export function eventKey(day, key, value) {
+  const max = day.end - day.start, marks = day.events.map(q => q.start - day.start);
+  if (key === "ArrowRight" || key === "ArrowUp") return marks.find(n => n > value) ?? max;
+  if (key === "ArrowLeft" || key === "ArrowDown") return marks.reverse().find(n => n < value) ?? 0;
+  return timeKey(key, value, max, 1, 3600000);
 }
 
 const ROTATION = "media-source://reolink";
@@ -191,6 +208,35 @@ export class Clips {
   wireDay(panel) {
     const K=this.v,c=this.sourceCamera;
     if(!panel || !K || !c || K.id!==c.id) return;
+    const wire = () => {
+      const day = K.day, range = panel.querySelector?.(".daystrip");
+      if (!range || !day || !clipsAllowed(this.k,c)) return;
+      const h = this.k._hass;
+      const time = dayClock(h,day);
+      const select = n => {
+        if (this.v !== K || !clipsAllowed(this.k,c)) return;
+        const at = day.start + n, event = day.events.find(q => q.start <= at && at < q.end);
+        const gap = day.gaps.find(q => q.start <= at && at < q.end);
+        const label = [time.format(at), ...(event?.types || []).map(s => tr(h,s)),
+          gap && tr(h, { offline:"Camera not responding", unknown:"Coverage unknown", unrecorded:"No recording" }[gap.reason])].filter(Boolean).join(" · ");
+        K.cursor = n; range.value = n;
+        range.setAttribute("aria-valuenow", n);
+        range.setAttribute("aria-valuetext", label);
+        panel.querySelector("output").textContent = label;
+        const button = panel.querySelector(".dayplay");
+        const recording = K.recordings?.find(x => x.start - 5000 <= at && at <= x.end + 30000);
+        button.hidden = !recording;
+        button.onclick = () => {
+          if (!recording || this.v !== K || !clipsAllowed(this.k,c)) return;
+          if (!K.mow.includes(recording)) K.mow = [recording, ...K.mow.slice(0, 3)];
+          K.covered = recording; K.t = at; K.playing = null;
+          this.play(c, K.mow.indexOf(recording));
+        };
+      };
+      bindStrip(range, select, (key, value) => eventKey(day, key, value));
+      select(K.cursor ?? Math.max(0, Math.min(day.end - day.start, K.t - day.start)));
+    };
+    if (K.day) wire();
     const show=async()=>{
       if(this.v!==K || !clipsAllowed(this.k,c)) return;
       K.expanded=panel.open;
@@ -204,6 +250,7 @@ export class Clips {
       K.day=make?.(K.recordings??null);
       slot.innerHTML=K.day ? cameraDayHtml(h,K.day) : esc(tr(h,"Coverage unknown"));
       slot.removeAttribute("aria-busy");
+      wire();
     };
     panel.ontoggle=show;
     if(panel.open) show();

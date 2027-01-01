@@ -57,13 +57,13 @@ export const isRug = (type) => type === "rug" || type === "roundRug";
 const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Lighting" : "" }])), ...LM_TYPES };
 /* What can be connected, known also where the catalogue is not read: without it, a connected thing is not drawn for people who only look at the home. The same as in catalog.json. */
-for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
+for (const [linking, list] of [[["plant", "sensor"], "plantItem"], ["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
   [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"], [["sensor", "binary_sensor"], "appliance"],
   ["binary_sensor", "bed fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
 /** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. A lamp can also be on a smart wall switch or in a smart plug: then its switch is the lamp. */
 export const linksOf = (t) => (t ? t.lm || t.group === "Lighting" ? [...new Set([].concat(t.linking || "light", "switch"))] : [].concat(t.linking || []) : []);
 /** A sensor, a valve or a tracker says how a thing is. It is not a lamp: nothing shines because it is on. */
-export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera|device_tracker)\./.test(ent || "");
+export const tellsState = (ent) => /^(binary_sensor|sensor|plant|valve|camera|device_tracker)\./.test(ent || "");
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
 /** The lamps on a wall that shine up or down, the same as shines in catalog.json. A home that is read from a file has its models drawn already and never fetches their rows, so this is known without them. */
 export const SHINES = { wallLantern: "down", downWallLamp: "down", upDownWallLamp: "upDown" };
@@ -124,7 +124,7 @@ export const nameError = (x) => (typeof x.nameLabel !== "string" || !x.nameLabel
 /** What can stand in one of two places: a thing on the floor or the ground. A lamp shines where it is, what hangs has its wall or its ceiling, and a plant is drawn again with the season. */
 const ONE_PLACE = /^(robotMower|mowZone|curtain|openCurtain|pool|groundSourceHeatPump|fence|plankDeck|deckStep|deckRail|yardManhole)$|stair/i;
 export const canStandInTwo = (type) => { const t = TYPES[type]; return !!t && !ONE_PLACE.test(type) && !t.lm && !t.seasons && !t.line && !t.mount && t.group !== "Lighting" && !["roof", "height"].includes(t.modeKey); };
-const FIELDS = new Set(["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", "season", "second", "row", ...LAMP_FIELD]);
+const FIELDS = new Set(["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", "season", "second", "row", "plantSensors", "minMoisture", ...LAMP_FIELD]);
 /** A thing without the fields that are not known here, from a script or a newer version: it is drawn as far as it is understood. The saved thing is not touched. */
 export const understood = (x) => (x && typeof x === "object" && x.type ? Object.fromEntries(Object.entries(x).filter(([k]) => FIELDS.has(k) || k === "open" || k === "ground" || k === "entity")) : x);
 
@@ -153,6 +153,18 @@ export function validItems(id, x) {
   if (!validOnesMeasure(x.m, t)) return "the size is not three numbers (cm)";
   if (!validOnesColors(x.f)) return "the colours are not #rrggbb";
   if (typeof x.ent === "string" && !linksOf(t).some((d) => x.ent.startsWith(d + "."))) return "Invalid entity domain";
+  if ("plantSensors" in x || "minMoisture" in x) {
+    if (!linksOf(t).includes("plant")) return "invalid plant";
+    if ("minMoisture" in x && !number(x.minMoisture, 0, 100)) return "invalid moisture limit";
+    if ("plantSensors" in x) {
+      const links = x.plantSensors;
+      if (!links || typeof links !== "object" || Array.isArray(links) || !Object.values(links).includes(x.ent)) return "invalid plant links";
+      for (const [role, id] of Object.entries(links)) {
+        if (!/^(plant|moisture|illuminance|temperature|conductivity|battery)$/.test(role) || typeof id !== "string" ||
+          !(role === "plant" ? /^plant\.[a-z0-9_]{1,200}$/ : /^sensor\.[a-z0-9_]{1,200}$/).test(id)) return "invalid plant sensor";
+      }
+    }
+  }
   const lf = lampField(x, t, true); if (lf !== true) return lf;
   if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "the link is not a web address";
   if (glbError(x)) return glbError(x);

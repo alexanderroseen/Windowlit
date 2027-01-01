@@ -49,7 +49,8 @@ function perHour(rows, kt, kv, per = new Map()) {
   for (const r of rows) {
     const t = time(r && r[kt]), v = amount(r && r[kv]); if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
     const first = Math.floor(t / H) * H, end = time(r.end ?? r.end_time ?? r.till);
-    for (let x = first, i = 0; i < 48 && (x === first || x < end); x += H, i++) { const p = per.get(x) || { t: x, to: x + H, sum: 0, n: 0 }; p.sum += v; p.n++; per.set(x, p); }
+    for (let x = first, i = 0; i < 48 && (x === first || x < end); x += H, i++) { const p = per.get(x) || { t: x, to: x + H, sum: 0, n: 0 }; p.sum += v; p.n++;
+      (p.samples ??= []).push([Math.max(t, x), v, end]); per.set(x, p); }
   }
   return per;
 }
@@ -79,7 +80,16 @@ function found(h, s, day, now) {
   }
   if (known) return split ? within(sorted(per), day, now) : sorted(per);
   const x = h && KEPT.get(h.connection || h), y = x && x.get(s.entity_id), u = y && y.hours.size && canAsk(h, s.entity_id) ? priceUnit(h, s) : null;
-  return u ? within(sorted(y.hours), day, now).map((p) => ({ ...p, sum: p.sum / u.by })) : [];
+  return u ? within(sorted(y.hours), day, now).map((p) => ({ ...p, sum: p.sum / u.by, samples: p.samples?.map(([at, v, end]) => [at, v / u.by, end]) })) : [];
+}
+// A missing quarter stays empty. The hourly mean continues to drive bills and bars.
+export function priceStops(h, s, day, now) {
+  const rows = found(h, s, day, now), map = new Map();
+  const quarter = rows.some(p => p.samples?.some(([at, , end]) => (at - p.t) % (H / 2) === H / 4 || end - at === H / 4));
+  if (quarter) {
+    for (const p of rows) for (const [at, v] of p.samples || []) map.set(at, v);
+  }
+  return map;
 }
 export const priceHours = (h, s, day = "today", now = Date.now()) => found(h, s, day, now).map((p) => ({ t: p.t, to: p.to, v: p.sum / p.n }));
 /** The prices are written for every quarter of an hour. */
@@ -157,7 +167,7 @@ async function fetchPrices(h, id, x, now) {
   if (A.entry && !x.q.entry) throw new Error("the sensor has no settings to ask with");
   const ask = async (what) => {
     const r = await inTime(h.callWS({ type: "call_service", domain: p, service: A.service, service_data: { ...(A.entry ? { [A.entry]: x.q.entry } : {}), ...A.data(x.q, what) }, return_response: true })), l = A.rows((r && r.response) || {}, x.q);
-    for (const [t, y] of perHour(Array.isArray(l) ? l : [], A.t, "price")) if (y.to > midnight(now) && !((x.hours.get(t) || {}).n > y.n)) { if (!x.hours.has(t)) x.fresh = true; x.hours.set(t, { ...y, sum: y.sum / (A.per || 1) }); }   // half of the hour going on never replaces the whole
+    for (const [t, y] of perHour(Array.isArray(l) ? l : [], A.t, "price")) if (y.to > midnight(now) && !((x.hours.get(t) || {}).n > y.n)) { if (!x.hours.has(t)) x.fresh = true; x.hours.set(t, { ...y, sum: y.sum / (A.per || 1), samples: y.samples.map(([at, v, end]) => [at, v / (A.per || 1), end]) }); }   // half of the hour going on never replaces the whole
   };
   for (const t of [...x.hours.keys()]) if (t + H <= midnight(now)) x.hours.delete(t);
   if (A.whole) return ask(now);

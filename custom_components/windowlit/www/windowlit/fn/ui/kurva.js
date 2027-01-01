@@ -32,11 +32,13 @@ export const CURVE_CSS = `
   ${X} .sgkurva .stap{position:absolute;inset:0;display:flex;gap:2px;align-items:stretch}
   ${X} .sgkurva .stap>span{flex:1 1 0;position:relative;min-width:0}
   ${X} .sgkurva .stap>span:hover{background:var(--sg-yta-svag)}
+  ${X} .sgkurva .stap>.on{background:var(--sg-yta-svag);box-shadow:0 0 0 1px var(--sg-text-gra)}
   ${X} .sgkurva .stap i{position:absolute;left:12%;right:12%;max-width:24px;margin:0 auto;background:var(--sg-text-gra);border-radius:var(--sg-r-xs,4px) 4px 0 0}
   ${X} .sgkurva .stap i.neg{border-radius:0 0 4px 4px}
   ${X} .sgkurva .stap .nu i{background:var(--sg-aktiv)}
   ${X} .sgkurva .stap .nu::after{content:attr(data-now);position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
   ${X} .sgkurva .xa{display:flex;justify-content:space-between;margin:4px 34px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra);font-variant-numeric:tabular-nums;white-space:nowrap}
+  ${X} .sgkurva .daytrack{margin-right:34px}
   ${X} .sgkurva .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
   ${X} .sgkurva details{margin-top:4px}
   ${X} .sgkurva summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--sg-text-2)}
@@ -79,7 +81,7 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
   const middle = (lo + hi) / 2, spanWidth = Math.max(minSpanWidth, hi - lo);
   const run = minSpanWidth >= 100 ? 50 : 1; lo = Math.floor((middle - spanWidth / 2 - 0.25 * run) / run) * run; hi = Math.ceil((middle + spanWidth / 2 + 0.25 * run) / run) * run;
   const x = (t) => ((t - t0) / Math.max(1, t1 - t0)) * 300, y = (v) => 100 - ((v - lo) / (hi - lo)) * 100;
-  const d = p.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("");
+  const d = p.map((q, i) => `${i && !q.gap ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("");
   const mn = p.reduce((a, b) => (b.v < a.v ? b : a)), mx = p.reduce((a, b) => (b.v > a.v ? b : a)), last = p[p.length - 1];
   const f = (v) => `${number(v, dec)} ${device}`;
   const summary = say("Lowest {a} at {k} · highest {b} at {l}", { a: f(mn.v), k: kl(mn.t), b: f(mx.v), l: kl(mx.t) });
@@ -88,7 +90,7 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
     <p class="kh"><span>${esc(label)}</span><span>${esc(summary)}</span></p>
     <div class="yta" aria-hidden="true"><svg viewBox="0 0 300 100" preserveAspectRatio="none" focusable="false">
       <line class="grid" x1="0" x2="300" y1="0" y2="0"/><line class="grid" x1="0" x2="300" y1="100" y2="100"/>
-      <path class="ytf" d="${d}L300,100L0,100Z"/><path class="lin" d="${d}"/>${out.length > 1 ? `<path class="refl" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" d="${out.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("")}"/>` : ""}</svg>
+      ${p.some(q => q.gap) ? "" : `<path class="ytf" d="${d}L300,100L0,100Z"/>`}<path class="lin" d="${d}"/>${out.length > 1 ? `<path class="refl" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" d="${out.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("")}"/>` : ""}</svg>
       <span class="yl" style="top:0">${number(hi, 0)}${ax}</span><span class="yl" style="top:100%">${number(lo, 0)}${ax}</span>
       <span class="prick" style="left:${(x(last.t) / 3).toFixed(2)}%;top:${y(last.v).toFixed(2)}%"></span>
       <div class="traff">${p.map((q) => `<span title="${esc(`${kl(q.t)}: ${f(q.v)}`)}"></span>`).join("")}</div></div>

@@ -19,6 +19,7 @@ const R = [
   ["skyDome", "Himlen", "Sky", "Sun, moon, clouds, stars and northern lights at the top of the view.", "Sun, moon, clouds, stars and northern lights at the top of the picture.", null],
   ["norrsken", "Norrsken", "Northern lights", "Green shimmer in the sky when the sensor is on.", "A green shimmer in the sky when the sensor is on.", "binary_sensor"],
   ["frost", "Frost", "Frost", "Ice crystals in the corners at −15 °C or colder.", "Ice in the corners at −15 °C or colder.", null],
+  ["thirsty", "Thirsty plants", "Thirsty plants", "One reminder for the whole home.", "One reminder for the whole home.", null],
   ["warning", "Varningar", "Warnings", "E.g. risk of slipperiness. Shown under the weather.", "E.g. risk of ice. Shown below the weather.", "binary_sensor"],
   ["behover", "Alarm", "Alarms", "Smoke, gas, water and burglary. Takes priority over everything else and gets its own band.", "Smoke, gas, water and burglary. Goes before everything else and gets its own band.", null],
   ["larmvad", "The alarm says what and where", "Alarm says what and where", "E.g. Water leak, laundry room. Break-in is always shown without details.", "E.g. Water leak, laundry room. Burglary is always shown without details.", null],

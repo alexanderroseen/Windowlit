@@ -3,6 +3,7 @@
    The floor of the house can stand higher or lower above the ground. The house stays at zero and the ground moves, so what belongs to the ground follows it and what belongs to the house stays:
    a deck against the house keeps its height to the door, one that lies by itself keeps its height to the grass, and every thing, lamp and symbol outdoors goes with what it stands on or hangs on.
    Loaded when the height is changed in the drawing tool, and when the drawing is saved. */
+import { deckHeight as height } from "./deck-steps.js";
 import { groundRise } from "./ground-height.js";
 import { groundLevel, inside, normPlan, planMode } from "./planbuild.js";
 import { say } from "./lang.js";
@@ -12,7 +13,7 @@ import { arcOf, flat, openingAt } from "./wall-arc.js";
 const { abs, hypot, max, min, round } = Math, cm = (v) => round(v * 100) / 100, DECK = [0, 3], NEAR = 0.3, NOT_HOUSE = /^(garage|shed|carport|patioRoof)$/, STAIRS = /^(deck)?(stairs|step)$|(Stairs|Step|Steps)$/, DOORS = new Set(["door", "slidingDoor", "garageDoor"]);
 const from = (q, a, b) => { const x = b[0] - a[0], z = b[1] - a[1], t = max(0, min(1, ((q[0] - a[0]) * x + (q[1] - a[1]) * z) / (x * x + z * z || 1))); return hypot(q[0] - a[0] - t * x, q[1] - a[1] - t * z); };
 const along = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
-const edges = (p) => p.map((q, i) => [q, p[(i + 1) % p.length]]), height = (d) => max(0.05, min(3, Number.isFinite(d.h) ? d.h : 0.3));
+const edges = (p) => p.map((q, i) => [q, p[(i + 1) % p.length]]);
 const every = (p) => edges(p).flatMap(([a, b]) => { const n = max(1, round(hypot(b[0] - a[0], b[1] - a[1]) / 0.25)); return Array.from({ length: n }, (_, i) => along(a, b, i / n)); });
 
 const narrow = (p) => [0, 1].some((i) => max(...p.map((q) => q[i])) - min(...p.map((q) => q[i])) <= 0.8);   // as deep as two steps at the most

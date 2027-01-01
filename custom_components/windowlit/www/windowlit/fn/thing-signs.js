@@ -1,6 +1,7 @@
 /* The signs above things that work: a small round plate with a figure in it, turned towards the viewer. What a state means is in fn/item-state.js.
    Every sign has an outline of its own, so that it can be told apart without its colour, and the same is said in words when the thing is tapped.
    One draw call for each sign that is shown, and none for a thing at rest. Nothing moves: a sign is drawn when the state changes. */
+import { isPot, plantReadings } from "./indoor-plant.js";
 import { THREE, esc, heedSign, release, tagSign } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { linked } from "./inred-ha.js";
@@ -78,7 +79,9 @@ function build(sign, level, text) {
 /** Shows, changes or takes away the sign of a thing. item: with ent. Returns true when something changed. */
 export function updateSign(k, id, item) {
   const meshes = (k._meshPerName || {})[id] || [], on = meshes.find((m) => !m.userData.r) || meshes[0]; if (!on) return false;
-  const { sign, level = 0, from, to } = workState(item.type, k._stat(item.ent), undefined, k._hass), text = /^(warming|degrees)$/.test(sign) ? `${from}${to === undefined ? "" : `>${to}`}°` : "", step = Math.ceil(level * 10 - 0.5) / 10, key = sign && `${sign} ${text || step}`, old = on.userData.sign;
+  const { sign, level = 0, from, to } = isPot(item.type)
+    ? { sign: plantReadings(k._hass, item, e => !e || !k._hides?.(e)).dry ? "dry" : "" }
+    : workState(item.type, k._stat(item.ent), undefined, k._hass), text = /^(warming|degrees)$/.test(sign) ? `${from}${to === undefined ? "" : `>${to}`}°` : "", step = Math.ceil(level * 10 - 0.5) / 10, key = sign && `${sign} ${text || step}`, old = on.userData.sign;
   const tub = workOf(item.type) === "bath" && updateTub(k, on, item);
   if ((old?.userData.key || "") === key) return tub;
   if (old) { release(old); delete on.userData.sign; }

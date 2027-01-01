@@ -63,7 +63,7 @@ test('the map opens 4 km wide and reaches 30 km with the home in the middle, wha
   const { AreaMap } = await import(WWW + 'fn/area-map.js'), b = M.boundsOf(around(HOME)); for (const w of [390, 1024]) { const v = AreaMap.prototype.start.call({ home: HOME, fine: true, w, h: 700 }), at = M.hold(v, b, w, 700); near(M.kmAcross(HOME.y) * w / at.s, 4, 0.01); const region = M.hold(M.zoomAt(at, 4 / 30, 0, 0), b, w, 700); near(M.kmAcross(HOME.y) * w / region.s, 30, 0.01); near(region.x, HOME.x, 1e-9); near(region.y, HOME.y, 1e-9); near(at.x, HOME.x, 1e-9); near(at.y, HOME.y, 1e-9); }
 });
 test('a map from before the fine tiles opens 30 km wide and goes no closer than it did', async () => {
-  const { AreaMap } = await import(WWW + 'fn/area-map.js'), old = { home: HOME, fine: false, w: 390, h: 700 }; near(M.kmAcross(HOME.y) * 390 / AreaMap.prototype.start.call(old).s, 30, 0.01); assert.equal(AreaMap.prototype.near.call(old).s, 128 * 5600);
+  const { AreaMap } = await import(WWW + 'fn/area-map.js'), old = { home: HOME, fine: false, w: 390, h: 700, block: () => null }; near(M.kmAcross(HOME.y) * 390 / AreaMap.prototype.start.call(old).s, 30, 0.01); assert.equal(AreaMap.prototype.near.call(old).s, 128 * 5600);
 });
 test('the map is fetched on the way out, before the furthest place', () => {
   const { g, cam } = played(); let n = 0; g.map = null; g.load = () => { n++; return Promise.resolve(); }; cam.d = 60; g.out(1.1); assert.equal(n, 0); cam.d = 80; g.out(0.9); assert.equal(n, 0); assert.equal(g.out(1.1), false); assert.equal(n, 1);
@@ -88,4 +88,41 @@ test('the home stands above the box at the bottom, and the distance of the ring 
   for (const [h, low] of [[310, 40], [310, 188], [768, 210], [620, 400]]) { const y = h / 2 - M.liftOver(h, low); assert.ok(y <= h / 2 && y >= Math.min(90, h / 2), `${h} ${low}: ${y}`); if (h - low > 115) assert.ok(y + 24 <= h - low, `${h} ${low}: ${y}`); }
   const box = [0, 300, 390, 600]; assert.deepEqual(M.ringLabel(195, 200, 120, 390, 600, [box]), [195, 80]); const at = M.ringLabel(195, 120, 130, 390, 600, [box]); assert.ok(at && at[1] > 16 && at[1] < 288);
   assert.equal(M.ringLabel(195, 200, 120, 390, 600, [[0, 0, 390, 600]]), null);
+});
+
+test("demo gates stay local through every map level, including across the date line", async t => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { demoSource } = await import(WWW + "datasource/demo.js");
+  const dir = new URL(WWW + "demo_homes/");
+  let requests = 0;
+  t.mock.method(globalThis,"fetch",async () => { requests++; throw Error("offline"); });
+  t.mock.method(document,"createElement",() => ({ dataset:{}, lastChild:{}, setAttribute(){},addEventListener(){} }));
+  const files = readdirSync(dir).filter(name => name.endsWith(".json"));
+  assert.ok(files.length);
+  for (const [i,file] of files.entries()) {
+    const plan = JSON.parse(readFileSync(new URL(file,dir),"utf8"));
+    const home = [undefined,{latitude:84,longitude:179.9},{latitude:-45,longitude:-179.9}][i%3];
+    const src = await demoSource({plan,home,language:"en",permanent:false});
+    const h = src.hass, gate = new AreaGate({_hass:h,shadowRoot:{querySelector:()=>({querySelector:()=>({before(){}})})}});
+    await gate.start();
+    assert.ok(gate.button,file); assert.equal(h.areaFlights(),undefined);
+    const ask = key => h.callWS({type:"windowlit/area_"+key});
+    const {map} = await ask("map");
+    assert.deepEqual([...new Set(map.tiles.map(q => q.z))],[3,5,7,12]);
+    assert.equal((await ask("photo")).exists,false);
+    assert.equal(h.areaFlights().attributes.flights.length,2);
+    assert.equal((await ask("lightning")).flashes.length,3);
+    const a = M.worldOf(h.areaPlace.latitude,h.areaPlace.longitude), tiles = map.tiles.map(q => M.beside(q,a.x));
+    for (const km of [.6,4,50,400,3500]) {
+      const v = {...a,s:800*M.kmAcross(a.y)/km};
+      assert.ok(M.tilesIn(tiles,v,800,600).length);
+      D.namesIn(tiles,v,800,600,s => 8*s.length);
+    }
+    for (const state of ["sunny","rainy"]) {
+      src.assignWeather(state);
+      const rain = await ask("rain_home");
+      assert.equal(rain.rain.find(q => q[0] === rain.latest)[1] > 0,state==="rainy");
+    }
+  }
+  assert.equal(requests,0);
 });

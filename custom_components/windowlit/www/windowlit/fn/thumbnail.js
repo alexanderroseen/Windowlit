@@ -5,15 +5,17 @@ import { buildObject } from "./kit.js";
 const COS = Math.cos(Math.PI / 6), SIN = 0.5, MAX_TRI = 400, cache = new Map();
 const shade = (hex, k) => "#" + [1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("");
 
-export function thumb(type, def) {
-  if (cache.has(type)) return cache.get(type);
+/** most: how many triangles it may have. A bigger picture takes more. */
+export function thumb(type, def, most = MAX_TRI) {
+  const key = [type, most, def?.f].join("|");
+  if (cache.has(key)) return cache.get(key);
   let svg = "";
-  try { svg = draw(type, def); } catch (e) {   }
-  if (svg) cache.set(type, svg);
+  try { svg = draw(type, def, most); } catch (e) {   }
+  if (svg) cache.set(key, svg);
   return svg;
 }
 
-function draw(type, def) {
+function draw(type, def, most) {
   if (!def || !def.m) return "";
   const { o, material } = buildObject("mini", { type, m: def.m, f: def.f, x: 0, y: 0, z: 0 });
   const tris = [];
@@ -23,11 +25,11 @@ function draw(type, def) {
       const v = [0, 1, 2].map((k) => p.slice(i[t + k] * 3, i[t + k] * 3 + 3));
       const [a, b, c] = v, u = [0, 1, 2].map((k) => b[k] - a[k]), w = [0, 1, 2].map((k) => c[k] - a[k]);
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...n) || 1;
-      tris.push({ v, depth: v.reduce((s, q) => s + q[0] + q[2] + q[1], 0), color: shade(hex, 0.62 + 0.38 * Math.abs(n[1] / len) + 0.14 * Math.abs(n[2] / len)) });
+      tris.push({ v, size: len, depth: v.reduce((s, q) => s + q[0] + q[2] + q[1], 0), color: shade(hex, 0.62 + 0.38 * Math.abs(n[1] / len) + 0.14 * Math.abs(n[2] / len)) });
     }
   }
   if (!tris.length) return "";
-  const step = Math.ceil(tris.length / MAX_TRI), list = step > 1 ? tris.filter((t, k) => k % step === 0) : tris;
+  const list = tris.length > most ? tris.sort((a, b) => b.size - a.size).slice(0, most) : tris;   // the small parts are left out, so that no hole comes in a side
   list.sort((a, b) => a.depth - b.depth);
   const pt = (q) => [(q[0] - q[2]) * COS, (q[0] + q[2]) * SIN - q[1]];
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;

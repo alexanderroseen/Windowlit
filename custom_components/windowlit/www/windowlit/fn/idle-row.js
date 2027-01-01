@@ -134,7 +134,11 @@ function batteries(k, h, c) {
 }
 
 
-export const persons = (st, c) => { const not = [].concat((c && c.persons_not) || []); return Object.keys(st).filter((e) => e.startsWith("person.") && !not.includes(e) && !NOT_PERSON.test(`${e} ${(st[e].attributes || {}).friendly_name || ""}`)); };
+export const persons = (st, c) => {
+  const not = [].concat(c?.persons_not || []), chosen = [].concat(c?.persons || []).map(p => p?.entity || p);
+  return Object.keys(st).filter(e => e.startsWith("person.") && (chosen.includes(e) ||
+    (!not.includes(e) && !NOT_PERSON.test(e + " " + (st[e].attributes?.friendly_name || "")))));
+};
 
 export function homeLine(h, st, c, name) {
   const all = persons(st, c), indoor = all.filter((e) => st[e].state === "home"), g = guestOn(st, c);
@@ -152,6 +156,15 @@ export { robotState };
 
 
 const K = {
+  thirsty(V, h) {
+    const k = V.k;
+    if (k._childMode?.() || k._sitterMode?.() || guestOn(h.states, k._config || {}) || (k._fn?.profile && k._fn.profile() !== "alla")) return;
+    if (!V.water) {
+      V.waterLoad ||= import("./indoor-plant.js").then(m => { V.water = m; if (V.idling) V.update(); }, () => { V.waterLoad = null; });
+      return;
+    }
+    if (V.water.needsWater(k,h)) return { p:4, t:esc(t(h,"Thirsty plants")) };
+  },
 
   bus(V, h) {
     const k = V.k, m = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus"), now = Date.now();

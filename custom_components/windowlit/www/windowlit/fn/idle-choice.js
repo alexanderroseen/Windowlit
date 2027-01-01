@@ -16,7 +16,7 @@ import { mirrorParts, otherName } from "./idle-names.js";
 
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");
-const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
+const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "thirsty", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
   ["Alarms, locks and events", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Bus, bins, power and to-do", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "mower", "own", "entry", "el", "elgraf"]],
   ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
 const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), saved = (v) => theRight(v, validIdle);

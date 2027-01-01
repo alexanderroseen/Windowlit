@@ -1,4 +1,5 @@
 {
+"home": {"harm": "saldētava|ledusskapis|maršrutētājs|rūteris|modems|serveris|sūknis|akvārijs"},
 "machines": {
 "none": "telp*|istab*|groz*|trauk*|pulver*|žāv*",
 "washer": "veļas ?(?:mazgājam(?:ā|ās) |mazgāšanas )?mašīn(?:a|as|u|ā)"

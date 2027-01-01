@@ -1,4 +1,5 @@
 
+import { isPot } from "./indoor-plant.js";
 import { linked, syncItem } from "./inred-ha.js";
 import { itemState, kindOf, workOf } from "./item-state.js";
 import { drawnIn, inSecond, placed } from "./two-places.js";
@@ -50,7 +51,7 @@ export default {
       const f = placed(k, linked(raw));
       if (f.ent && syncItem(k,id,f)) a = true;
       glb ||= f.glb; if (f.second) thing = 1;
-      if (f.ent && (kindOf(f.type) || workOf(f.type) || /^(wasteBin|grill|pool|mowZone)$/.test(f.type))) { thing = 1; continue; }
+      if (f.ent && (isPot(f.type) || kindOf(f.type) || workOf(f.type) || /^(wasteBin|grill|pool|mowZone)$/.test(f.type))) { thing = 1; continue; }
       if (f.ent && syncLeaf(k, id, f)) a = true;
     }
     if (glb || thing) import("./movable-thing.js").then((m) => m.update(k, glb));

@@ -13,12 +13,13 @@ const wood = (d, n) => [...new Set(d.object.find((o) => o.n === n).d.map((q) => 
 
 test('the boards, the railing and the stairs have the colour of the deck, and are still wood', async () => {
   const d = await buildHouse(plan({ colour: '#8A5F3C' }));
-  for (const n of ['dack_d1', 'racke_d1', 'trappa_d1']) { const [m, more] = wood(d, n); assert.equal(more, undefined, n); assert.equal(d.material[m].c, '#8a5f3c', n); assert.equal(textureName(m), 'wood', n); }
+  assert.deepEqual(wood(d, 'dack_d1').map(textureName), ['deck', 'wood']); for (const m of wood(d, 'dack_d1')) assert.equal(d.material[m].c, '#8a5f3c');
+  for (const n of ['racke_d1', 'trappa_d1']) { const [m, more] = wood(d, n); assert.equal(more, undefined, n); assert.equal(d.material[m].c, '#8a5f3c', n); assert.equal(textureName(m), 'wood', n); }
 });
 test('without a colour, or with one that is not a colour, the deck is as before', async () => {
   const plain = await buildHouse(plan({}));
   for (const colour of [undefined, 'red', '#fff', 7, 'url(x)']) { const p = plan({ colour }), d = await buildHouse(p); assert.ok(!('colour' in normOutdoor(p).deck[0]), String(colour)); assert.deepEqual(d.object, plain.object); assert.deepEqual(d.material, plain.material); }
-  assert.deepEqual(wood(plain, 'dack_d1'), ['wood']);
+  assert.deepEqual(wood(plain, 'dack_d1'), ['deck', 'wood']);
 });
 test('the colour is in the saved file and comes back', () => {
   const p = plan({ colour: '#335577' }), kept = JSON.parse(JSON.stringify(planToStorage(p)));
@@ -33,8 +34,17 @@ test('the field in the drawing tool changes the colour, and the change can be un
 test('a deck that lies high stands on posts in its own colour, from the ground up to the boards, and none at the wall', async () => {
   const build = (more) => buildHouse(plan({ colour: '#8A5F3C', ...more })), legs = (d) => d.object.find((o) => o.n === 'dackben_d1');
   for (const h of [0.3, 0.5]) assert.equal(legs(await build({ h })), undefined, `${h} m is a step up, not a platform`);
-  const d = await build({ h: 1.2 }), l = legs(d), ys = l.d.flatMap((q) => q.p.filter((_, i) => i % 3 === 1)); assert.deepEqual(wood(d, 'dackben_d1'), wood(d, 'dack_d1'));
+  const d = await build({ h: 1.2 }), l = legs(d), ys = l.d.flatMap((q) => q.p.filter((_, i) => i % 3 === 1)); assert.deepEqual(wood(d, 'dackben_d1'), wood(d, 'dack_d1').slice(1));
   assert.equal(Math.min(...ys), Math.round(d.mark.level * 100)); assert.equal(Math.max(...ys), Math.round((d.mark.level + 1.2 - 0.15) * 100)); assert.ok(l.d.length >= 5 && l.d.length <= 8, `${l.d.length} posts under 6 x 2.8 m`);
   const boards = d.object.find((o) => o.n === 'dack_d1').d[0].p, zs = boards.filter((_, i) => i % 3 === 2), wallSide = Math.min(...zs), xs = boards.filter((_, i) => i % 3 === 0);
   for (const q of l.d) { const x = q.p.filter((_, i) => i % 3 === 0), z = q.p.filter((_, i) => i % 3 === 2); assert.ok(Math.min(...x) >= Math.min(...xs) && Math.max(...x) <= Math.max(...xs) && Math.max(...z) <= Math.max(...zs), 'inside the edge'); assert.ok(Math.min(...z) > wallSide + 25, 'the house carries that side'); }
+});
+
+test('the boards lie along the longest side, only they have gaps and only they are white in snow; the shape is the same as before', async () => {
+  for (const [p, m] of [[P, 'deck'], [[[0, 8.2], [2, 8.2], [2, 14], [0, 14]], 'deck_z']]) {
+    const d = await buildHouse(plan({ p })), [top, rest, more] = d.object.find((o) => o.n === 'dack_d1').d, ys = (q) => [...new Set(q.p.filter((_, i) => i % 3 === 1))];
+    assert.equal(more, undefined); assert.equal(top.m, m); assert.equal(top.snow, true); assert.ok(!rest.snow); assert.ok(!('dack_d1' in d.snow)); assert.ok(d.material[m].c);
+    assert.equal(ys(top).length, 1); assert.deepEqual(ys(rest).sort((a, b) => b - a), [ys(top)[0], ys(top)[0] - 15]);
+    for (let i = 0; i < rest.i.length; i += 3) assert.ok(!rest.i.slice(i, i + 3).every((k) => rest.p[3 * k + 1] === ys(top)[0]), 'the top is drawn once');
+  }
 });

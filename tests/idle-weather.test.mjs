@@ -133,3 +133,17 @@ test('the clouds drift in at most two layers, and every cloud is still there', (
   }
   assert.equal(CSS.match(/[;{]animation:sg-moln/g).length, 1); assert.match(CSS, /\.vmd\{[^}]*animation:sg-moln/); assert.match(CSS, /reduce\)\{\.vilo-himmel \.vmd\{animation:none\}\}/);
 });
+
+test('the snow falls in a thread of its own, and in the page when that thread fails', () => {
+  const was = { document: globalThis.document, Worker: globalThis.Worker, style: globalThis.getComputedStyle, raf: globalThis.requestAnimationFrame }, workers = [], frames = [];
+  const canvas = (given) => ({ setAttribute() {}, remove() {}, getContext: () => ({ setTransform() {} }), ...(given ? { transferControlToOffscreen: () => ({ off: true }) } : {}) });
+  let c = canvas(true); const d = { isConnected: true, clientWidth: 100, clientHeight: 50, setAttribute() {}, querySelector: () => c, append(x) { c = x; } };
+  try {
+    globalThis.document = { hidden: false, createElement: (n) => (n === 'div' ? d : canvas(false)) };
+    globalThis.getComputedStyle = () => ({ color: 'white' }); globalThis.requestAnimationFrame = (f) => frames.push(f);
+    globalThis.Worker = class { constructor(url) { this.url = String(url); this.sent = []; workers.push(this); } postMessage(m) { this.sent.push(m); } terminate() { this.ended = true; } };
+    snowLayer({ prepend() {} });
+    assert.equal(workers.length, 1); assert.match(workers[0].url, /snow-worker\.js$/); assert.deepEqual([workers[0].sent[0].w, workers[0].sent[0].h], [100, 50]); assert.equal(frames.length, 0);
+    workers[0].onerror(); assert.ok(workers[0].ended); assert.equal(frames.length, 1, 'drawn in the page instead');
+  } finally { globalThis.document = was.document; globalThis.Worker = was.Worker; globalThis.getComputedStyle = was.style; globalThis.requestAnimationFrame = was.raf; }
+});

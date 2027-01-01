@@ -7,7 +7,7 @@ import { kronor } from "./lang-terms.js";
 
 
 import { morph } from "./quick-morph.js";
-import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
+import { wirePrice, powerPriceCurve, hasMorning } from "./ui/price-bars.js";
 import { METER, findPrice } from "./system/energy-find.js";
 import { energyWords, wholeHome } from "./system/energy-words.js";
 import { askPrices, isSpot, priceHours, priceNow, priceUnit, unitText } from "./system/price-list.js";
@@ -142,6 +142,7 @@ export default {
     if (n === this.elKey) return;
     const fok = this.elEl.contains(this.k.shadowRoot.activeElement) && this.k.shadowRoot.activeElement.dataset.eldag;
     this.elKey = n; this.elEl.innerHTML = n ? powerPriceCurve(s, nameOn(this.h, this.c.price), this.elDay, this.h) : "";
+    if (n) wirePrice(this.elEl, this.h, s, this.elDay);
     if (fok) { const b = this.elEl.querySelector(`[data-eldag="${fok}"]`); if (b) b.focus({ preventScroll: true }); }
   },
   price() {

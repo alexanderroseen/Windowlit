@@ -52,6 +52,8 @@ const FALTEN = [
   ["widthCm", "Width (cm)", "cm", "Leave empty and the width follows the height."],
   ["latin", "Latin name", "text", ""],
   ["place", "Location", "text", "In your own words, e.g. by the shed door. You set the position on the map by dragging."],
+  ["soilSensor", "Soil moisture sensor", "sensor", "Optional"],
+  ["minMoisture", "Water below (%)", "text", "Optional, 0 to 100"],
   ["goodToKnow", "Good to know", "area", "Care, pruning, fertilising"],
   ["other", "Other", "area", ""],
 ];
@@ -712,10 +714,14 @@ class SgVaxterKarta extends HTMLElement {
     const k = (id, t, cls = "") => `<button type="button" class="k ${cls}" data-g="${id}">${t}</button>`;
     box.innerHTML = `<h3><span class="p" style="display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:${colour};--mdc-icon-size:18px"><ha-icon icon="${ik}" aria-hidden="true"></ha-icon></span>${esc(this._namn(v))}</h3>
       <dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Planted", v.planted)}${rad("Height (cm)", v.heightCm)}${rad("Width (cm)", v.widthCm)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad("Position", placeState)}${rad("Changed", v.changed)}</dl>
-      ${this._infoAnalys(v)}
+      <div data-watering style="margin:10px 0"></div>${this._infoAnalys(v)}
       ${adm ? `<div class="rad">${k("andra", "Edit details")}${!p ? k("satt", "Place on the map", "pri") : ""}${this._G ? k("hit", "Place where I stand") : ""}${p && !this._gissad(v.id) && v.guess ? k("giss", "Back to the guessed position") : ""}${p ? k("ta", "Remove from the map") : ""}${k("bort", "Delete the plant…", "fara")}</div>` : ""}
       <div class="fraga" hidden></div>`;
     box.hidden = false;
+    const slot = box.querySelector("[data-watering]");
+    if (slot && !this._offline) part("indoor-plant.js").then(m => {
+      if (slot === box.querySelector("[data-watering]")) m.gardenWater(this.homeCard || this, box, v);
+    }).catch(() => {});
     box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => this._info(b.dataset.g, v)));
     this._placeButtons(box);
     if (focused) ((focusedButton && box.querySelector(`[data-g="${focusedButton}"]`)) || (moved && box.querySelector(`[data-earlier="${moved}"]`)) || box).focus({ preventScroll: true });
@@ -925,6 +931,10 @@ class SgVaxterKarta extends HTMLElement {
     s.getElementById("dlgok").textContent = v ? "Save" : "Save and place";
     const typer = [...new Set(this._data.map((x) => x.type).filter(Boolean))].sort((a, b) => this._order(this._tr(a), this._tr(b)));
     const katt = [...new Set([...Object.keys(KAT), ...this._data.map((x) => x.category).filter(Boolean)])];
+    const S = this._hass?.states || {}, soil = Object.keys(S).filter((id) => id.startsWith("plant.") || (id.startsWith("sensor.") && S[id].attributes?.device_class === "moisture"));
+    if (v?.soilSensor && !soil.includes(v.soilSensor)) soil.push(v.soilSensor);   // a sensor that is away stays chosen
+    const soilName = (id) => S[id]?.attributes?.friendly_name || id;
+    soil.sort((a, b) => this._order(soilName(a), soilName(b)));
     const yearNo = new Date().getFullYear();
     krop.innerHTML = FALTEN.map(([k, l, t, h]) => {
       const val = v ? v[k] || "" : k === "planted" ? String(yearNo) : "";
@@ -932,6 +942,7 @@ class SgVaxterKarta extends HTMLElement {
       const kraver = k === "category" ? " required" : "";
       let f;
       if (t === "select") f = `<select id="f-${k}" name="${k}"${kraver}><option value="">Choose a category</option>${katt.map((x) => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+      else if (t === "sensor") f = `<select id="f-${k}" name="${k}"${hid}><option value="">No sensor</option>${soil.map((x) => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(soilName(x))}</option>`).join("")}</select>`;
       else if (t === "area") f = `<textarea id="f-${k}" name="${k}"${hid}>${esc(val)}</textarea>`;
       else if (t === "year") f = `<input id="f-${k}" name="${k}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" value="${esc(val)}">`;
       else if (t === "cm") f = `<input id="f-${k}" name="${k}" inputmode="numeric" maxlength="7" autocomplete="off"${hid} value="${esc(val)}">`;
@@ -949,6 +960,7 @@ class SgVaxterKarta extends HTMLElement {
     if (ok.getAttribute("aria-disabled") === "true") return;
     const val = {}; for (const [k] of FALTEN) val[k] = s.getElementById("f-" + k).value.trim();
     const fel = {};
+    if (val.minMoisture && !/^(100|[1-9]?\d)$/.test(val.minMoisture)) fel.minMoisture = "Enter a whole number from 0 to 100.";
     if (!val.nameLabel && !val.type) fel.nameLabel = "Enter a name or a type.";
     if (!val.category) fel.category = "Choose a category.";
     if (val.planted && !/^\d{4}$/.test(val.planted)) fel.planted = "Enter the year with four digits, e.g. 2026.";

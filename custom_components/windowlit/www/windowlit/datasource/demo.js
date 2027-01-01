@@ -445,7 +445,17 @@ export async function demoSource(opt = {}) {
     },
   };
   const serviceReply = new Map([["roborock.get_vacuum_current_position", () => ({ "vacuum.saros_10r": { x: 26410, y: 25650 } })]]);
+  let area, areaWeather;
+  const skyHere = () => S["weather.smhi_home"] || S[skies[0]];
   async function callWS(m) {
+    if (m.type === "windowlit/area_photo") return { exists:false };
+    if (m.type === "windowlit/area_map") {
+      if (m.only_whether) return { exists:true, detail:true };
+      area ||= await import("../fn/demo-area.js");
+    }
+    if (area && /^windowlit\/area_(map|rain|rain_home|lightning)$/.test(m.type))
+      return area.answer(m, site(), skyHere()?.state || areaWeather || weatherAt(Date.now(), site()).state);
+    if (!area && m.type === "windowlit/area_rain_home") return { source:null, rain:[] };
 
     if (m.type === "windowlit/data_info") { const pk = new URLSearchParams(location.search).get("pack"); return pk ? { url: new URL("./", location.href).href, files: { ["lang/" + pk + ".json"]: 1 } } : { url: "", files: {} }; }
     if (m.type === "frontend/get_system_data") return { value: await readOut(m.key) };
@@ -484,7 +494,7 @@ export async function demoSource(opt = {}) {
     const config = configOf(home, madeUp);
     states[E.sun] = { entity_id: E.sun, ...sunState() };
     if (E.snow) states[E.snow] = { entity_id: E.snow, state: snow ? "on" : "off", attributes: {} };
-    return { states, user, areas, devices, entities, callWS, connection, fetchWithAuth, language: opt.language || "sv", demo: true, ...(config ? { config } : {}),
+    return { states, user, areas, devices, entities, callWS, connection, fetchWithAuth, language: opt.language || "sv", demo: true, areaPlace:site(), areaFlights:() => area?.flights(site()), ...(config ? { config } : {}),
       callService: (dom, t, data) => { service(dom, t, data); return Promise.resolve(); } };
   }
   let hass = buildHass();
@@ -533,7 +543,7 @@ export async function demoSource(opt = {}) {
     assignSnow(v) { snow = !!v; },
 
     assignBus(o) { const b = S["sensor.bus_departures_demo"]; if (b) { Object.assign(b.attributes, busAttr(o.about || [7], o)); b.state = String((o.about || [7])[0]); } },
-    assignWeather(state, attr) { const w = S["weather.smhi_home"] || S[skies[0]]; if (w) { chosen.add(w.entity_id); if (state) w.state = state; Object.assign(w.attributes, attr || {}); } },
+    assignWeather(state, attr) { const w = skyHere(); if (!w && state) areaWeather = state; if (w) { chosen.add(w.entity_id); if (state) w.state = state; Object.assign(w.attributes, attr || {}); } },
     changed,
     /** The home of the person has got other measures, other money or another place. */
     measures(next) {

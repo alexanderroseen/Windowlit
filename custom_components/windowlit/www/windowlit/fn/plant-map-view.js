@@ -7,7 +7,7 @@ export class PlantMapView {
   constructor(k) { this.k = k; }
   mount(goal) {
     if (!this.el) {
-      this.el = document.createElement("windowlit-plant-map"); this.el._inMenu = true; this.el.style.padding = "0"; this.el.style.setProperty("--karta-topp", "60px");   // the head of the menu
+      this.el = document.createElement("windowlit-plant-map"); this.el.homeCard = this.k; this.el._inMenu = true; this.el.style.padding = "0"; this.el.style.setProperty("--karta-topp", "60px");   // the head of the menu
       for (const [to, from] of Object.entries(COLOURS)) this.el.style.setProperty(to, `var(${from})`);
       this.el.setConfig({});
     }

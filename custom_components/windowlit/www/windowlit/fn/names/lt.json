@@ -1,4 +1,5 @@
 {
+"home": {"harm": "šaldiklis|šaldytuvas|maršrutizatorius|modemas|serveris|siurblys|signalizacija|akvariumas"},
 "machines": {
 "none": "skalbykl(?:a|os|oje)|krepš*|ind(?:ai|ų|aplov*)|milteli*|kambar*",
 "washer": "skalbykl(?:ė|ės|ę|ėje)|skalbimo mašin(?:a|os|ą|oje)"

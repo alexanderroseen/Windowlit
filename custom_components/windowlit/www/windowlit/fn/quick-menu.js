@@ -119,7 +119,10 @@ export class QuickMenu {
     } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volume</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
     else if (d === "lock" && codeWord(k._hass, e, "lock")) { if (!k._childMode?.()) out.push(`<div class="sgm-kn">${kn("more", codeWord(k._hass, e, s.state === "locked" ? "unlock" : "lock"), ' data-v="code"', 'aria-haspopup="dialog"')}</div>`); }
     else if (d === "lock") out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
-    else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
+    else if (d === "cover") {
+      if (Number.isFinite(a.current_position) && a.current_position >= 0 && a.current_position <= 100) out.push(`<p>${a.current_position} %</p>`);
+      out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
+    }
     out.push(whyHtml(k), roomHtml(k, e));
     const V = k._common;
     if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usuals" : "Add to My usuals")}</div>`);

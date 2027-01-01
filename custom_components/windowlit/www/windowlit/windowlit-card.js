@@ -2421,7 +2421,11 @@ class SgHouse3d extends HTMLElement {
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
       ${this._plantMove ? this._finHtml("plantItem", id, "Move the plant", 'data-act="vflytt"', "Drag the plant along the ground, or use the arrows and the measurements. If dropped near one of the lawn mower's rings, it snaps to it.") : ""}
       <div class="vx"><dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad("Planted", v.planted)}</dl></div>
-      ${this._plantAwayButton(id, nameLabel)}`;
+      <div data-watering></div>${this._plantAwayButton(id, nameLabel)}`;
+    const slot = this._panel.querySelector("[data-watering]");
+    import("./fn/indoor-plant.js").then(m => {
+      if (slot && slot === this._panel?.querySelector("[data-watering]")) m.gardenWater(this, this._panel, v);
+    }).catch(() => {});
     this._plantStrings?.panel(this._panel, "plant:" + id);
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });

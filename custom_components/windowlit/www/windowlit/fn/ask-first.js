@@ -9,7 +9,7 @@ export const ON_OF = new Set(["switch", "fan", "input_boolean", "humidifier"]);
 // What does harm when it is switched off by mistake. Fridges and hot water are in name-words.js; here is the rest: aquariums, ventilation and boilers, pumps, networks, alarms and
 // medical equipment. The first line reads parts of words, so "Kylpyhuone" (a bathroom), "Decoration", "Pumpkin" and "Servering" are taken out. A fan ("Lüfter", "Ventilador") is not ventilation.
 const IMPORTANT = /frys|kyl(?!py|ie|e(?!n|l))|freezer|fridge|router|modem|server(?!ing)|proxmox|\bnas\b|deco(?!r)|unifi|pump(?!kin)|varmvatten|akvari|larm|ventilation|ftx/i;
-const HARM = named("kühl(?:truhe|box)*|koelvries*|kylmiö*|kylmäkaap*|viinikaap*|chłodziark*|heladera|surgelatore"
+const HARM = named("deep freeze|furnace|immersion heater|kühl(?:truhe|box)*|koelvries*|kylmiö*|kylmäkaap*|viinikaap*|chłodziark*|heladera|surgelatore"
   + "|*a(?:qu|kv|kw)ari*|*akvaario*|acuario*|acquari*|terrari*|terraario*|pecera"
   + "|*lüftung(?:s*)?|kwl|*ventilatiesysteem|*ventilatie(?:box|unit)?|wtw|*ventilasjon*|*ilmanvaihto*|vmc|ventilación|ventilazione|wentylacj*|rekuperat*|mvhr"
   + "|boiler(?! ?(?:room|raum|ruimte))*|*heizkessel*|durchlauferhitzer*|cv ?ketel|chaudière|cumulus|caldera|caldaia|calentador(?: de agua)?|termo eléctrico|bojler*|kocioł|kotła|podgrzewacz* wody|*varaaja*|vandvarmer*|varmt(?:vands|vanns)*"

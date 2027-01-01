@@ -15,6 +15,7 @@ export function pieces(box, list) {
 function attrs(a, b) {
   for (const n of [...a.attributes].map((x) => x.name)) if (!b.hasAttribute(n)) a.removeAttribute(n);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  if (a.type === "range" && a.className === "daystrip" && a.value !== a.getAttribute("value")) a.value = a.getAttribute("value");   // a slider that has been dragged no longer follows its attribute
 }
 function sync(a, b) {
   const ac = a.childNodes, bc = b.childNodes;

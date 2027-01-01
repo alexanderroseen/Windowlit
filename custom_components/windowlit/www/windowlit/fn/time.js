@@ -3,10 +3,11 @@
 import { cameraMode } from "./camera-live.js";
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
-import { sunMode } from "./sun.js";
+import { sunMode, sunGeo } from "./sun.js";
 import { cardWeather } from "./weather-state.js";
 import { dateText, t as tr, loc as locOf, loadLanguage, say, zoneOf } from "./lang.js";
-import { isoDay, isoTime } from "./home-date.js";
+import { timeSpan, momentAt, minutesAt, stripStyle, bindStrip, paintStrip, readStrip, playLabel } from "./time-strip.js";
+import { isoDay } from "./home-date.js";
 import { sameDay } from "./night-hours.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 import { extras } from "./away.js";
@@ -84,7 +85,7 @@ export default {
     this.buildRow();
     this.marker = document.createElement("div"); this.marker.className = "tidmarke"; this.marker.hidden = true;
     this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Back to now">Now</button>';
-    this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) this.assign(null); });
+    this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) { this.play(false); this.assign(null); } });
     k._frame_el.append(this.marker);
     this.interval(); this.halted = false; this.wasOpen = false; this.closedFor = 0; this.drawStatus();
     const seen = () => this.look(), styr = this.el.styr;   // the history is asked for when somebody opens the row, or chooses a time
@@ -99,7 +100,7 @@ export default {
 
   buildRow() {
     const r = this.rad;
-    r.innerHTML = ICON + `<span class="ovt tidst"></span>
+    r.innerHTML = ICON + stripStyle + `<span class="ovt tidst"></span>
       <div class="tidstyr">
         <span class="ovk" role="group" aria-label="How far back">
           <button type="button" data-l="24h" aria-pressed="true">24 h</button>
@@ -112,7 +113,7 @@ export default {
           <select class="tidfart" aria-label="Playback speed"><option value="60" aria-label="60 times faster, 1 hour in 1 minute">×60 (1 h in 1 min)</option><option value="600" aria-label="600 times faster, 10 hours in 1 minute">×600 (10 h in 1 min)</option></select>
           <button type="button" data-act="now" hidden>Back to now</button>
         </span>
-        <div class="tidsp"><input type="range" class="tidreg" min="0" max="1440" step="1" value="1440" aria-label="Time"></div>
+        <div class="tidsp"><input type="range" class="tidreg daystrip" min="0" max="1440" step="1" value="1440" aria-label="Time"><span class="tidphase"></span></div>
         <div class="tidspar" aria-hidden="true"></div>
         <button type="button" data-act="again" hidden>Try again</button>
         <details class="ovlista tidlista"><summary>Events</summary><label class="tidfilt">Show <select aria-label="Show events from"><option value="">all tracks</option></select></label><ul></ul><button type="button" class="tidfler" data-act="multi" hidden></button></details>
@@ -122,6 +123,7 @@ export default {
     this.el = { st: r.querySelector(".tidst"), reg: r.querySelector(".tidreg"), day: r.querySelector(".tiddag"), saver: r.querySelector(".tidspar"),
       itemList: r.querySelector(".tidlista"), ul: r.querySelector(".tidlista ul"), sum: r.querySelector(".tidlista summary"), status: r.querySelector(".ovstatus"),
       play: r.querySelector("[data-act=play]"), now: r.querySelector(".tidstyr [data-act=now]"), speed: r.querySelector(".tidfart") };
+    this.el.phase = r.querySelector(".tidphase");
     this.el.styr = r.querySelector(".tidstyr"); this.el.again = r.querySelector("[data-act=again]"); this.el.blanket = r.querySelector(".tidfilt select"); this.el.multi = r.querySelector(".tidfler");
     this.show = 20; this.filter = "";
     this.el.blanket.addEventListener("change", () => { this.filter = this.el.blanket.value; this.show = 20; this.drawList(); });
@@ -129,20 +131,14 @@ export default {
     r.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.l) this.chooseMode(b.dataset.l);
-      else if (b.dataset.act === "now") this.assign(null);
+      else if (b.dataset.act === "now") { this.play(false); this.assign(null); }
       else if (b.dataset.act === "play") this.play(!this.playing);
       else if (b.dataset.act === "again") { this.interval(); this.load(); this.el.sum.focus(); }
       else if (b.dataset.act === "multi") { const f = this.show; this.show += 20; this.drawList(); const n = this.el.ul.querySelectorAll("button")[f]; if (n) n.focus(); }
       else if (b.dataset.t) this.skip(Number(b.dataset.t), b.dataset.ent, b.dataset.rum, b.dataset.kam);
     });
-    this.el.reg.addEventListener("input", () => { this.play(false); this.fromSlider(); });
-    this.el.reg.addEventListener("keydown", (e) => {
-      if (e.key !== "PageUp" && e.key !== "PageDown") return;
-      e.preventDefault(); this.play(false);
-      const v = Number(this.el.reg.value) + (e.key === "PageUp" ? 60 : -60);
-      this.el.reg.value = Math.max(0, Math.min(Number(this.el.reg.max), v)); this.fromSlider();
-    });
-    this.el.day.addEventListener("change", () => { if (this.el.day.value) { this.t = null; this.interval(); this.load(); this.assign(this.middle()); } });
+    bindStrip(this.el.reg, () => { this.play(false); this.fromSlider(); });
+    this.el.day.addEventListener("change", () => { if (this.el.day.value) { this.play(false); this.t = null; this.interval(); this.load(); this.assign(this.middle()); } });
     this.el.speed.addEventListener("change", () => { this.speed = Number(this.el.speed.value); });
     this.el.saver.addEventListener("click", (e) => {
       const sv = e.target.closest("svg"); if (!sv) return;
@@ -160,9 +156,11 @@ export default {
     const now = Date.now();
     if (this.modeKey === "day") {
       const day = this.el.day.value || this.today(), z = this.zone();
-      this.from = isoTime(day, {}, z); this.to = isoTime(day, { days: 1 }, z); this.middleT = isoTime(day, { h: 12 }, z);
+      const span = timeSpan(day, z); this.from = span.from; this.to = span.to; this.middleT = span.noon;
     } else if (this.t == null || this.from == null) { this.to = now; this.from = now - (this.modeKey === "7d" ? 7 : 1) * FULL_DAY; }
-    const max = Math.round((this.to - this.from) / MIN);
+    const max = minutesAt(this.from, this.to);
+    this.stripGeo = sunGeo(this.k._data, this.k._hassLive || this.k._hass);
+    paintStrip(this.el.reg, this.from, this.to, this.stripGeo);
     this.el.reg.max = max; this.el.reg.step = 1;
     this.el.reg.value = this.t == null ? (this.modeKey === "day" ? Math.round(Math.min(max, Math.max(0, (now - this.from) / MIN))) : max) : Math.round((this.t - this.from) / MIN);
   },
@@ -179,7 +177,7 @@ export default {
     else this.assign(this.t);
   },
   fromSlider() {
-    const t = this.from + Number(this.el.reg.value) * MIN;
+    const t = momentAt(this.from, Number(this.el.reg.value));
     if (this.modeKey !== "day" && Number(this.el.reg.value) >= Number(this.el.reg.max)) this.assign(null);
     else this.assign(t);
   },
@@ -370,7 +368,7 @@ export default {
   play(turnedOn) {
     clearInterval(this.st); this.st = 0;
     this.playing = !!turnedOn;
-    this.el.play.setAttribute("aria-pressed", String(this.playing));
+    playLabel(this.el.play, this.k._hass, this.playing);
     if (!turnedOn) return;
     let t = this.t != null ? this.t : this.from, latest = performance.now();
     if (t >= this.to - MIN) t = this.from;
@@ -600,15 +598,16 @@ export default {
     el.now.hidden = t == null; if (el.again) el.again.hidden = !this.errorText;
     this.marker.hidden = t == null;
     if (t != null) this.marker.firstElementChild.textContent = `${T("Time travel")} · ${timeText(t, now)}`;
-    const v = t == null ? Number(el.reg.max) : Math.round((t - this.from) / MIN);
+    const day = this.modeKey === "day";
+    const v = t == null ? day ? Math.min(Number(el.reg.max), Math.max(0, minutesAt(this.from, now))) : Number(el.reg.max) : minutesAt(this.from, t);
     if (Number(el.reg.value) !== v && document.activeElement !== el.reg && this.k.shadowRoot.activeElement !== el.reg) el.reg.value = v;
-    HS = this.k._hass; const lang = (ms) => `${dateText(HS, ms, { weekday: "long", day: "numeric", month: "long" })} ${kl(ms)}`;
-    el.reg.setAttribute("aria-valuetext", t == null ? (this.modeKey === "day" ? lang(this.from + Number(el.reg.value) * MIN) : T("now")) : lang(t));
+    readStrip(el.reg, null, el.phase, this.k._hassLive || this.k._hass, t ?? momentAt(this.from, v), this.stripGeo, day && Number(el.reg.max) > 1440, t == null && !day);
   },
 
   stop(suspending = false) {
     const k = this.k; if (!k || (this.suspended && !suspending)) return;
-    this.halted = true; if (this.whileAway) this.whileAway.stop(); this.whileAway = this.roomDay = null;
+    this.halted = true; if (this.el?.reg) this.el.reg.oninput = this.el.reg.onkeydown = null;
+    if (this.whileAway) this.whileAway.stop(); this.whileAway = this.roomDay = null;
     clearInterval(this.tm); clearInterval(this.st); clearTimeout(this.waitTm); clearTimeout(this.withTm); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect(); this.mo = this.io = null;
     if (this.spTm) { clearTimeout(this.spTm); k._message(""); }
     if (this.drawTm) cancelAnimationFrame(this.drawTm);

@@ -1,6 +1,6 @@
 
 
-import { DEAD, OPENING, ALARM, NOT_PERSON, amiss, dom, flatOnes, hidden as aside, kindOf, nameLabel, large } from "./entity-names.js";
+import { batteryLabel, DEAD, OPENING, ALARM, NOT_PERSON, amiss, dom, flatOnes, hidden as aside, kindOf, nameLabel, large } from "./entity-names.js";
 export { DEAD, OPENING, ALARM, NOT_PERSON, dom, nameLabel, large };
 import { houseDoors, notHouse, summed } from "./house-openings.js";
 import { guestOn, robotState } from "./home-state.js";
@@ -60,7 +60,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   // "Nothing needs you" is a promise: at least one alarm or battery has to answer first.
   const watch = by.alarm.concat(by.battery);
   const batteryCell = flatOnes(h, by.battery, limit);
-  const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)( level| low)?\s*$/i, "") || nameLabel(h, e), left = (e) => (dom(e) === "sensor" ? Math.round(parseFloat(st[e].state)) : null);   // null: it only says that it is low
+  const batteryCellName = (e) => batteryLabel(nameLabel(h, e)), left = (e) => (dom(e) === "sensor" ? Math.round(parseFloat(st[e].state)) : null);   // null: it only says that it is low
 
   const robot = c.noRobot ? null : robotState(st, c, h), stuck = robot && robot.error ? robot.ent : null;
   // A washing machine or a car charger that has stopped and says that somebody is needed.

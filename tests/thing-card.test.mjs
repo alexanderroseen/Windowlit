@@ -136,14 +136,37 @@ test('a tap on a thing with a card sends nothing, whatever it is connected to an
   assert.ok(n > 120, String(n));
 });
 test('a fan, a coffee maker, a plug and a grill have a switch in the card, and it asks first where control.js asks', async () => {
-  for (const [type, ent] of [['ceilingFan', 'fan.x'], ['coffeeMaker', 'switch.x'], ['smartPlug', 'switch.x'], ['grill', 'switch.x'], ['humidifier', 'humidifier.x'], ['radiator', 'switch.x']]) {
-    const x = home({ d: { name: 'Thing', e: { [ent]: ['off'], 'sensor.x_temperature': ['41', T()], 'sensor.x_power': ['5', P] } } }, { fm_1: [type, ent] }); await x.tap(ent); assert.deepEqual(x.read().buttons, [ent], type); assert.equal(x.read().rows.power, '5 W', type); if (type === 'smartPlug') assert.equal('temperature' in x.read().rows, false, 'how warm a plug is inside says nothing');
-    const b = x.panel.nodes.find((q) => q.a.role === 'switch'); assert.equal(b.a['data-act'], 'toggle'); assert.equal(b.a['aria-checked'], 'false'); await x.c.toggle(ent); for (const p of x.c.waiting.values()) clearTimeout(p.t); assert.deepEqual(x.h.sent, [[ent.split('.')[0], 'turn_on', { entity_id: ent }]]);
-    x.c.waiting.clear(); x.set(ent, 'on'); assert.equal(x.panel.nodes.find((q) => q.a.role === 'switch').a['aria-checked'], 'true', 'the switch follows');
-  }
   /* A question as in a browser: it is put, and it is answered by a press on one of its two buttons. */
   const asked = []; class Question extends EventTarget { setAttribute() {} querySelector() { return { focus() {} }; } remove() {} getRootNode() { return page; } set innerHTML(v) { this.html = v; } showModal() { asked.push(this); } close() { queueMicrotask(() => this.dispatchEvent(new Event('close'))); } answer(i) { const e = new Event('click'); Object.defineProperty(e, 'target', { value: { closest: () => ({ dataset: { i: String(i) } }) } }); this.dispatchEvent(e); } }
   const page = { nodeType: 11, activeElement: null, appendChild() {} }; globalThis.document ??= { hidden: false, body: page, addEventListener() {}, removeEventListener() {}, createElement: () => new Question() };
+  for (const [type, ent] of [['ceilingFan', 'fan.x'], ['coffeeMaker', 'switch.x'], ['smartPlug', 'switch.x'], ['grill', 'switch.x'], ['humidifier', 'humidifier.x'], ['radiator', 'switch.x']]) {
+    const x = home({ d: { name: 'Thing', e: { [ent]: ['off'], 'sensor.x_temperature': ['41', T()], 'sensor.x_power': ['5', P] } } }, { fm_1: [type, ent] }); await x.tap(ent); assert.deepEqual(x.read().buttons, [ent], type); assert.equal(x.read().rows.power, '5 W', type); if (type === 'smartPlug') assert.equal('temperature' in x.read().rows, false, 'how warm a plug is inside says nothing');
+    const b = x.panel.nodes.find((q) => q.a.role === 'switch'); assert.equal(b.a['data-act'], 'toggle'); assert.equal(b.a['aria-checked'], 'false');
+    Object.assign(x.k.shadowRoot, page);
+    const toggled = x.c.toggle(ent);
+    if (type === 'radiator') {
+      await new Promise(ok => setImmediate(ok)); assert.equal(asked.length, 1); assert.deepEqual(x.h.sent, []);
+      asked.pop().answer(0);
+    }
+    await toggled; for (const p of x.c.waiting.values()) clearTimeout(p.t); assert.deepEqual(x.h.sent, [[ent.split('.')[0], 'turn_on', { entity_id: ent }]]);
+    x.c.waiting.clear(); x.set(ent, 'on'); assert.equal(x.panel.nodes.find((q) => q.a.role === 'switch').a['aria-checked'], 'true', 'the switch follows');
+  }
+  for (const type of ['garageDoorOpener', 'gardenGate', 'doubleGate']) {
+    const x = home({ d: { name: 'Gate', e: { 'cover.gate': ['closed'] } } }, { fm_1: [type, 'cover.gate'] });
+    Object.assign(x.k.shadowRoot, page);
+    await x.tap('cover.gate'); assert.deepEqual(x.h.sent, []);
+    const done = x.c.service('cover', 'open_cover', 'cover.gate');
+    await new Promise(ok => setImmediate(ok)); assert.equal(asked.length, 1); assert.deepEqual(x.h.sent, []);
+    asked.pop().answer(1); await done; assert.deepEqual(x.h.sent, []);
+  }
+  for (const type of ['evCharger', 'waterHeater', 'saunaHeater']) {
+    const x = home({ d: { name: 'Unit', e: { 'switch.unit': ['off'] } } }, { fm_1: [type, 'switch.unit'] });
+    Object.assign(x.k.shadowRoot, page);
+    await x.tap('switch.unit'); assert.deepEqual(x.h.sent, []);
+    const done = x.c.toggle('switch.unit');
+    await new Promise(ok => setImmediate(ok)); assert.equal(asked.length, 1); assert.deepEqual(x.h.sent, []);
+    asked.pop().answer(1); await done; assert.deepEqual(x.h.sent, []);
+  }
   for (const [reply, sent] of [[1, []], [0, [['switch', 'turn_off', { entity_id: 'switch.freezer' }]]]]) {
     const x = home({ d: { name: 'Freezer', e: { 'switch.freezer': ['on'], 'sensor.freezer_power': ['60', P] } } }, { fm_1: ['smartPlug', 'switch.freezer'] }); Object.assign(x.k.shadowRoot, page); await x.tap('switch.freezer'); assert.equal(asked.length, 0, 'the tap asks nothing, it only shows');
     const done = x.c.toggle('switch.freezer'); await new Promise((ok) => setImmediate(ok)); assert.equal(asked.length, 1); assert.match(asked[0].html, /Turn off Freezer/); assert.deepEqual(x.h.sent, [], 'nothing before the answer'); asked.pop().answer(reply); await done; for (const p of x.c.waiting.values()) clearTimeout(p.t); assert.deepEqual(x.h.sent, sent);
@@ -186,8 +209,8 @@ test('the screen of a child or a babysitter: the car is blocked, and what is blo
 const WITHOUT = {
   'a lamp: turned on and off with two taps': (type) => linksOf(TYPES[type])[0] === 'light',
   'the panel of the robot, or Home Assistant': 'robotVacuum robotMower mowZone', 'its player': 'tv tvWall', 'the menu with Open and Close, which asks first': 'curtain openCurtain slidingPanel awningOpen awningClosed rolledBlind projectorScreen externalBlind venetianBlind rollerShutter',
-  'the picture of the camera': 'babyCamera bulletCamera domeCamera', 'which kind of door it is, or Home Assistant': 'doorSensor singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe gardenGate doubleGate',
-  'Home Assistant, for its only entity': 'motionSensor cornerMotionSensor ceilingMotionSensor wifiRouter meshNode networkCabinet nasBox smartHub parcel parcelPile videoDoorbell siren smokeAlarm waterMeterShutoff wasteBin',
+  'the picture of the camera': 'babyCamera bulletCamera domeCamera',
+  'Home Assistant, for its only entity': 'parcel parcelPile waterMeterShutoff wasteBin',
 };
 test('every type that can be connected has a card, or is on the list of those that have something else', () => {
   const listed = Object.values(WITHOUT).filter((v) => typeof v === 'string').flatMap((v) => v.split(' ')), lamp = Object.values(WITHOUT).find((v) => typeof v === 'function'); assert.equal(new Set(listed).size, listed.length);
@@ -212,4 +235,55 @@ test('a name in the list of devices opens the same card, and never turns anythin
   await open('fan.f'); assert.equal(x.panel.hidden, false); assert.equal(x.panel.querySelector('[data-thing]').a['data-thing'], 'fan.f'); assert.deepEqual(x.more, []);
   for (const e of ['light.l', 'switch.s']) { await open(e); assert.equal(x.panel.hidden, true); assert.deepEqual(x.more, [e]); } assert.deepEqual(x.h.sent, []);
   assert.match(await readFile(new URL(W + 'devices3d.js', import.meta.url), 'utf8'), /this\._control\.open\(b\.dataset\.e\)/);
+});
+
+test('smoke, network, bell, contacts and gates keep their own state and a silent battery is not empty', async () => {
+  for (const [type, dc] of [['smokeAlarm', 'smoke'], ['wifiRouter', 'connectivity'], ['videoDoorbell', 'motion'], ['gardenGate', 'opening'], ['doubleGate', 'opening'], ['garageDoorOpener', 'garage_door']]) {
+    const x = home({ d: { name: 'Thing', e: { 'binary_sensor.x': ['on', B(dc)], 'sensor.level': ['23', PCT] } } }, { fm_1: [type, 'binary_sensor.x'] });
+    await x.tap('binary_sensor.x'); assert.equal(x.read().rows.battery, '23 %', type);
+    x.set('sensor.level', 'unavailable'); assert.equal(x.read().rows.battery, 'Not responding');
+    x.set('binary_sensor.x', 'unavailable'); assert.equal(x.read().state, 'Not responding');
+    assert.deepEqual(x.h.sent, []); assert.deepEqual(x.read().buttons, []);
+  }
+});
+
+test('each tyre keeps its unit, only the car raises an alarm, guests never see it, the place or a lock', async () => {
+  for (const unit of ['bar', 'kPa', 'psi']) {
+    const x = home({ d: { name: 'Car', e: { 'device_tracker.car': ['School'], 'sensor.tyre_pressure': ['1', { unit_of_measurement: unit }], 'binary_sensor.tpms': ['off', B('problem')], 'lock.car': ['unlocked'], 'sensor.oil_pressure': ['3', { unit_of_measurement: 'bar' }] } } }, { fm_1: ['carSedan', 'device_tracker.car'] }, { states: { 'input_boolean.guest_mode': { ...GUEST['input_boolean.guest_mode'], state: 'off' } } });
+    await x.tap('device_tracker.car'); assert.equal(x.read().state, 'School');
+    assert.deepEqual(Object.values(x.read().rows), ['1 ' + unit, 'Unlocked']); assert.match(x.panel.html, /Last heard/);
+    x.set('binary_sensor.tpms', 'on'); assert.deepEqual(Object.values(x.read().rows), ['1 ' + unit, 'Needs attention', 'Unlocked']);
+    x.set('input_boolean.guest_mode', 'on'); assert.doesNotMatch(x.panel.html, /School|Unlocked|attention|Last heard|data-day/);
+  }
+});
+
+test('one history call on opening, its response cannot change a different panel or a closed one', async () => {
+  const { points } = await import(W + 'thing-details.js');
+  assert.deepEqual(points([null, { lu: 1, s: ' ' }, { lu: 2, s: 'unknown' }, { lu: 3, s: '0' }], 1000, 4000), [{ t: 3000, v: 0 }]);
+  await import(W + 'time.js');
+  for (const how of ['close', 'replace', 'empty', 'error', 'ok']) {
+    const x = garage({}), calls = []; let resolve;
+    const pending = new Promise((ok) => { resolve = ok; });
+    x.h.callWS = async (q) => { calls.push(q); await pending; if (how === 'error') throw Error('offline'); return how === 'empty' ? {} : { 'sensor.volt_battery': [{ lu: Date.now() / 1000 - 7200, s: '4' }] }; };
+    cardFor(x.k, 'device_tracker.volt'); assert.equal(calls.length, 0);
+    await x.tap('device_tracker.volt'); assert.equal(calls.length, 1); assert.deepEqual(calls[0].entity_ids, ['sensor.volt_battery']);
+    assert.equal(Date.parse(calls[0].end_time) - Date.parse(calls[0].start_time), 86400000);
+    if (how === 'close') x.panel.hidden = true;
+    if (how === 'replace') x.panel.innerHTML = '<div data-day></div>';
+    const was = x.panel.wrote;
+    resolve(); await new Promise(ok => setImmediate(ok));
+    if (how === 'replace' || how === 'close') assert.equal(x.panel.wrote, was);
+    else if (how === 'ok') assert.ok(x.panel.querySelector('[aria-label]') && x.panel.nodes.some(n => n.tag === 'figure'));
+    else assert.ok(x.panel.nodes.some(n => n.tag === 'p' && n.textContent === (how === 'error' ? 'Could not load history' : 'No history available')));
+  }
+});
+
+test("the line breaks where the sensor did not answer, and not where the value stood still", async () => {
+  const { points } = await import(W + 'thing-details.js');
+  const read = (list, now) => points(list.map(([lu, s]) => ({ lu, s })), 0, 9e7, now).map(p => !!p.gap);
+  const still = { t: 9e7 };
+  assert.deepEqual(read([[1, "62"], [301, "61"], [40000, "60"]], still), [false, false, false]); assert.equal(still.gap, undefined);
+  assert.deepEqual(read([[1, "unavailable"], [301, "10"], [901, "unavailable"], [1801, "12"], [2701, "13"]]), [false, true, false]);
+  assert.deepEqual(read([[1, "10"], [50, "unknown"], [99, "11"], [120, "12"]]), [true], "one point per five minutes keeps the break");
+  const now = { t: 9e7 }; read([[1, "10"], [901, "unavailable"]], now); assert.equal(now.gap, true);
 });

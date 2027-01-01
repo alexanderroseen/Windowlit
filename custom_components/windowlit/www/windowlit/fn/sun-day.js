@@ -1,12 +1,12 @@
-/* The sun of a day somebody chooses: the hours of sun on the plot, the shadows at any time of that day, and the day played from sunrise to sunset.
+/* The sun of a day somebody chooses: the hours of sun on the plot, the shadows at any time of that day, and the daylight hours played on a full local day.
    Opened from the row "Real sun" and fetched the first time. The clock is the card's own (k._sunTime), so the light, the shadows, the path of the sun and the sun in the rooms all follow.
    While it is open the sky is clear (k._sunDay, see weather.js): the question is where the sun can reach, not what the weather is today. */
 import { THREE, release, kl } from "../overview.js";
-import { say, byName } from "./lang.js";
+import { say, byName, zoneOf } from "./lang.js";
 import { isoDay, isoTime } from "./home-date.js";
 import { midnight, minutesIn } from "./night-hours.js";
 import { esc } from "./text.js";
-import { sunFullDay } from "./sun.js";
+import { timeSpan, momentAt, minutesAt, stripStyle, bindStrip, lightBands, paintStrip, readStrip, playLabel } from "./time-strip.js";
 import { south } from "./home-units.js";
 import { groundRise, slopes, within } from "./ground-height.js";
 import { plantHeights } from "./plant-heights.js";
@@ -91,26 +91,26 @@ export function hoursMesh(data, res) {
 
 const STYLE = `<style>.sunday{flex:1 1 100%;display:flex;flex-direction:column;gap:10px;margin-top:6px}.sunday[hidden]{display:none}.sunday p,.sunday ul{margin:0}.sunday .sdrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sunday label{display:inline-flex;align-items:center;gap:8px;min-height:44px}.sunday input[type=date]{min-height:44px;font:inherit;color:inherit;background:var(--sg-yta-2);border:1px solid currentColor;border-radius:var(--sg-r-xs,4px);padding:0 10px;box-sizing:border-box}
-.sunday input[type=range]{flex:1 1 10rem;min-width:0;height:44px;margin:0;accent-color:var(--sg-aktiv)}.sunday input[type=checkbox]{width:22px;height:22px;margin:0}.sunday output{font-weight:700;min-width:3.5em}
+.sunday input[type=range]{flex:1 1 15rem;min-width:0;height:44px;margin:0;accent-color:var(--sg-aktiv)}.sunday input[type=checkbox]{width:22px;height:22px;margin:0}.sunday output{font-weight:700;min-width:3.5em}
 .sunday ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}.sunday .sdkey i{display:inline-block;width:18px;height:18px;border:1px solid currentColor;border-radius:4px;margin-right:6px;vertical-align:-4px}.sunday .sdplaces{flex-direction:column}</style>`;
 
 export class SunDay {
   /** sun = the module "sun" of the card, box = where the controls go, closed() is called when it has closed itself. */
   constructor(k, sun, box, closed) {
     this.k = k; this.sun = sun; this.box = box; this.closed = closed; this.time0 = k._sunTime; this.month = k._seasonMonth(); this.hours = true;
-    const now = sun.now(); this.min = minutesIn(now); this.day = isoDay(now); this.nr = 0;
+    const now = sun.now(); this.zone = zoneOf(k._hass); this.day = isoDay(now, this.zone); this.at = +now; this.nr = 0;
     k._sunDay = this;
     this.build(); this.choose(this.day);
   }
 
   build() {
     const button = (act, text) => `<button type="button" data-sd="${act}">${esc(say(text))}</button>`;
-    this.box.innerHTML = `${STYLE}<div class="sdrow"><label>${esc(say("Day"))} <input type="date" data-sd="date" required></label>${button("today", "Today")}${button("long", "Longest day")}${button("short", "Shortest day")}</div>
-      <div class="sdrow">${button("play", "Play the day")}<input type="range" min="0" max="1435" step="5" data-sd="time" aria-label="${esc(say("Time of day"))}"><output></output></div>
+    this.box.innerHTML = `${STYLE}${stripStyle}<div class="sdrow"><label>${esc(say("Day"))} <input type="date" data-sd="date" required></label>${button("today", "Today")}${button("long", "Longest day")}${button("short", "Shortest day")}</div>
+      <div class="sdrow">${button("play", "Play the day")}<input class="daystrip" type="range" min="0" step="1" data-sd="time" aria-label="${esc(say("Time of day"))}"><output aria-live="off"></output><span class="sdphase"></span></div>
       <p class="sdsun"></p><label hidden><input type="checkbox" data-sd="hours" checked> ${esc(say("Hours of sun on the ground"))}</label><p class="sdstate" role="status"></p><ul class="sdkey"></ul><ul class="sdplaces"></ul><p class="ovs sdbase"></p>`;
     this.el = (s) => this.box.querySelector(s);
     this.box.onclick = (e) => { const b = e.target.closest("button[data-sd]"); if (b) this.press(b.dataset.sd); };
-    this.box.oninput = (e) => { if (e.target.dataset.sd === "time") { this.play(false); this.go(Number(e.target.value)); } };
+    bindStrip(this.el("[data-sd=time]"), min => { this.play(false); this.go(min); });
     this.box.onchange = (e) => {
       const { sd } = e.target.dataset;
       if (sd === "date") { if (/^\d{4}-\d\d-\d\d$/.test(e.target.value) && e.target.validity?.valid !== false) this.choose(e.target.value); }
@@ -122,17 +122,24 @@ export class SunDay {
   press(act) {
     if (act === "play") return this.play(!this.timer);
     const y = Number(this.day.slice(0, 4)), upside = south(this.k._hass, this.k._data);
-    this.choose(act === "today" ? isoDay(Date.now()) : `${y}-${(act === "long") !== !!upside ? "06-21" : "12-21"}`);
+    this.choose(act === "today" ? isoDay(Date.now(), this.zone) : `${y}-${(act === "long") !== !!upside ? "06-21" : "12-21"}`);
   }
 
-  /** Another day: the ends of the slider are where the sun goes up and down. */
+  /** Keep the wall clock on another date, the exact occurrence on the same date. */
   choose(day) {
-    this.play(false); this.day = day; this.el("[data-sd=date]").value = day;
-    const g = this.sun.g, noon = new Date(isoTime(day, { h: 12 })), { up, down } = sunFullDay(noon, g.lat, g.lon), m = (d) => minutesIn(d), r = this.el("[data-sd=time]");
-    [this.from, this.to] = up && down && m(down) > m(up) ? [Math.floor(m(up) / 5) * 5, Math.min(1435, Math.ceil(m(down) / 5) * 5)] : [0, 1435];
-    r.min = this.from; r.max = this.to;
-    this.nearNow = Math.abs(noon - Date.now()) < 15 * 864e5;
-    this.go(Math.min(this.to, Math.max(this.from, this.min))); this.season(); this.count();
+    this.play(false);
+    const at = this.day === day ? this.at : isoTime(day, { min: minutesIn(this.at, this.zone) }, this.zone);
+    this.day = day; this.el("[data-sd=date]").value = day;
+    const span = this.span = timeSpan(day, this.zone), r = this.el("[data-sd=time]");
+    r.min = 0; r.max = span.minutes - 1; r.step = 1;
+    // Keep the entire day within reach. Play follows the sun when there is a single daylight interval.
+    const bands = lightBands(span.from, span.to, this.sun.g), daylight = bands.filter(b => b.phase === "Day");
+    this.from = daylight.length === 1 ? minutesAt(span.from, daylight[0].start) : 0;
+    this.to = daylight.length === 1 ? Math.min(r.max, minutesAt(span.from, daylight[0].end)) : Number(r.max);
+    paintStrip(r, span.from, span.to, this.sun.g, bands);
+    this.nearNow = Math.abs(span.noon - Date.now()) < 15 * 864e5;
+    this.go(Math.min(r.max, Math.max(0, minutesAt(span.from, Math.floor(at / 60000) * 60000))));
+    this.season(); this.count();
   }
 
   /** The leaves, the grass and the snow are those of the day: no snow on a day in July. */
@@ -143,15 +150,16 @@ export class SunDay {
   }
 
   go(min) {
-    this.min = min; const t = this.at = this.k._sunTime = isoTime(this.day, { min });
-    const r = this.el("[data-sd=time]"), said = kl(t); r.value = min; r.setAttribute("aria-valuetext", said); this.el("output").textContent = said;
+    this.min = min; const t = this.at = this.k._sunTime = momentAt(this.span.from, min);
+    const r = this.el("[data-sd=time]"); r.value = min;
+    readStrip(r, this.el("output"), this.el(".sdphase"), this.k._hass, t, this.sun.g, this.span.minutes > 1440);
     this.sun.tick();
   }
 
   play(on) {
-    clearInterval(this.timer); this.timer = 0; const b = this.el("[data-sd=play]"); b.textContent = say(on ? "Pause" : "Play the day"); b.setAttribute("aria-pressed", String(on)); if (!on) return;
+    clearInterval(this.timer); this.timer = 0; playLabel(this.el("[data-sd=play]"), this.k._hass, on, "Play the day"); if (!on) return;
     const calm = this.k._withoutMotion(), leap = calm ? 60 : 5;   // with reduced motion the day is shown hour by hour
-    if (this.min >= this.to) this.go(this.from);
+    if (this.min < this.from || this.min >= this.to) this.go(this.from);
     this.timer = setInterval(() => { this.go(Math.min(this.to, this.min + leap)); if (this.min >= this.to) this.play(false); }, calm ? 1500 : 100);
   }
 
@@ -174,7 +182,7 @@ export class SunDay {
     this.res = null; this.draw(); this.words(); state.textContent = ""; if (!plot || !this.hours) return;
     state.textContent = say("Counting the hours of sun …"); this.box.setAttribute("aria-busy", "true");
     try {
-      const res = await sunHours(k._data, new Date(isoTime(this.day, { h: 12 })), this.sun.g, { green: this.green(), going: () => nr === this.nr });
+      const res = await sunHours(k._data, new Date(this.span.noon), this.sun.g, { green: this.green(), going: () => nr === this.nr });
       if (nr !== this.nr) return; this.res = res; state.textContent = ""; this.draw(); this.words();
     } catch (e) { if (nr !== this.nr) return; k._error("the hours of sun", e); state.textContent = say("Could not count the hours of sun."); }
     this.box.setAttribute("aria-busy", "false");
@@ -199,6 +207,7 @@ export class SunDay {
   /** taken = the clock belongs to somebody else now, and is left as it is. */
   close(taken = false) {
     if (this.over) return; this.over = true; this.nr++; clearInterval(this.timer); this.timer = 0; const k = this.k;
+    const range = this.el("[data-sd=time]"); range.oninput = range.onkeydown = null;
     release(this.mesh); this.mesh = null; this.box.innerHTML = ""; this.box.onclick = this.box.oninput = this.box.onchange = null; this.box.setAttribute("aria-busy", "false");
     if (k._sunDay === this) k._sunDay = null; k._pictureSnow = null; if (!taken) k._sunTime = this.time0;
     if (k._scen) { const w = k._fn?.activeOnes.get("weather"); if (w?.update) w.update(k._hass); if (k._seasonMonth() !== this.month) k._assignSeason(k._season); else k._apply(); }

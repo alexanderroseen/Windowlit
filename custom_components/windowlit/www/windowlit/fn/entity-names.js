@@ -2,7 +2,11 @@
 export const DEAD = new Set(["unavailable", "unknown"]);
 export const OPENING = new Set(["door", "window", "garage_door", "opening"]);
 export const ALARM = new Set(["smoke", "gas", "moisture", "carbon_monoxide", "heat", "safety"]);
-export const NOT_PERSON = /mqtt|tablet|platta|surf|kiosk|gast/i;
+export const NOT_PERSON = /mqtt|tablet|kiosk|(?<![\p{L}\p{M}])(?:\p{L}*platta|surf|g[äa]st|guest|invit[ée]|invitad[oa]|ospite|gość)(?![\p{L}\p{M}])/iu;
+
+const shortLabel = (label, suffix) => String(label).replace(suffix, "").trim() || label;
+export const lockLabel = label => shortLabel(label, /\s+(?:lås|las|dörrlås|(?:door )?lock|schloss|türschloss|serrure|cerradura|serratura|slot|zamek|lukko)$/iu);
+export const batteryLabel = label => shortLabel(label, /(?:\s*(?:batteri|battery)(?: level| low)?|\s+(?:batterie|batería|batteria|batterij|bateria|paristo|akku))\s*$/iu);
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };   // asked for every entity at every change: no list is made
 export const nameLabel = (h, e) => { const s = h && h.states[e]; return String((s && s.attributes?.friendly_name) || e.split(".")[1].replace(/_/g, " ")).trim(); };
 export const large = (t) => t.charAt(0).toUpperCase() + t.slice(1);

@@ -12,7 +12,7 @@ import { validNr } from "./saved-parts.js";
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent", "by"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
+const ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|vacuum|lawn_mower|binary_sensor|sensor|plant|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export { validNr };
 

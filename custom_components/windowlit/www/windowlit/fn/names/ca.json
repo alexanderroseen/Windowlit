@@ -1,4 +1,5 @@
 {
+"home": {"harm": "congelador*|nevera|frigorífic*|encaminador*|mòdem|servidor*|caldera|alarma|aquari*"},
 "machines": {
 "none": "plats|vaixella|cistell*|cubell*|habitació*|cotxes?",
 "washer": "rentador(?:a|es)|màquina de rentar(?! (?:els )?plats| vaixella)"

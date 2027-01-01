@@ -72,7 +72,14 @@ export class Control {
   responding(ent) { const s = this.k._stat(ent); return !!s && !DEAD.has(s.state); }
   turnedOn(ent) { return this.responding(ent) && onMode(ent, this.k._stat(ent)); }
 
-  askFirst(ent, turnedOn) { const v = this.k._common && this.k._common.ask[ent]; return turnedOn ? v === true : asksOff(ent, this.k._name(ent), v); }   // the quick card and the dashboard have the same rule for off
+  askFirst(ent, turnedOn) {
+    const k = this.k, v = k._common?.ask?.[ent];
+    if (!turnedOn) return asksOff(ent, k._name(ent), v);
+    return v === true || (dom(ent) !== "light" && Object.values({ ...k._data?.planItems, ...k._fmStorage }).some(f => {
+      if (!f?.type || linked(f).ent !== ent) return false;
+      return /^(heat|tank|pump|sauna|thermo|charger)$/.test(cardOf(f.type, ent)) || /^(smartLock|gardenGate|doubleGate|garageDoorOpener)$/.test(f.type);
+    }));
+  }   // the quick card and the dashboard have the same rule for off
 
   modeText(ent) {
     const s = this.k._stat(ent); if (!s) return "Does not exist";
@@ -133,7 +140,7 @@ export class Control {
   /** A thing from the catalogue with a card of its own (thing-card.js). A tap on it never starts anything, whatever it is connected to: what can be turned on or off has a button in the card. */
   hasCard(ent) {
     const k = this.k; if (dom(ent) === "media_player" || this.timeTravel() || (k._fn && k._fn.only()) || !k.profileAllows(ent)) return false;
-    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && cardOf(f.type, ent)) || !!houseCar(k, ent);
+    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && cardOf(f.type, ent) && (cardOf(f.type, ent) !== "detail" || k._hass?.demo || k._hass?.entities?.[ent]?.device_id)) || !!houseCar(k, ent);
   }
 
   /** A name in a list beside the house: the same card as a tap on the thing in 3D, and Home Assistant's box for everything else. A name in a list never turns anything on or off. */

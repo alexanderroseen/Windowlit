@@ -108,9 +108,11 @@ const HEATS_WATER = /^(climate|water_heater)\./;
 /** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
 export const workOf = (type, ent) => { const kind = WORK.get(type) || ""; return kind === "bath" && ent && !HEATS_WATER.test(ent) ? "" : kind; };
 /* What has no sign, but a card of its own when it is tapped (fn/thing-card.js). */
-const CARDS = new Map([...types("cold", "fridge photoFridge twinDoorFridge freezerchest wineFridge"), ...types("oven", "ugn stove glassOven doubleWallOven ovenBaseCabinet builtInMicrowave"), ...types("charger", "evCharger"), ...types("grill", "grill")]);
+const DETAILS = types("detail", "smokeAlarm videoDoorbell wifiRouter meshNode networkCabinet nasBox smartHub siren motionSensor cornerMotionSensor ceilingMotionSensor gardenGate doubleGate doorSensor singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe");
+import { isPot } from "./indoor-plant.js";
+const CARDS = new Map([...DETAILS, ...types("cold", "fridge photoFridge twinDoorFridge freezerchest wineFridge"), ...types("oven", "ugn stove glassOven doubleWallOven ovenBaseCabinet builtInMicrowave"), ...types("charger", "evCharger"), ...types("grill", "grill")]);
 /** What a tap on it can tell about, or "": what it does, or a car, a charger, a fridge, an oven or a grill. Everything else has a panel of its own, a menu, or the dialog of Home Assistant: the list is in tests/thing-card.test.mjs. */
-export const cardOf = (type, ent) => workOf(type, ent) || (kindOf(type) === "car" ? "car" : CARDS.get(type) || "");
+export const cardOf = (type, ent) => isPot(type) ? "plant" : workOf(type, ent) || (kindOf(type) === "car" ? "car" : CARDS.get(type) || "");
 /** The car that belongs to the house file itself (car_place) and is not put out as a thing, as if it were one. null when the house has none, or for another entity. */
 export const houseCar = (k, ent) => { const e = k._data?.entityList?.car_place; return e && e === ent ? { type: "car", nameLabel: t(k._hass, "Car"), ent: e } : null; };
 /* The kinds of entity that say something about it, the usual one first. No switch for what heats the home, the water or the terrace, prints or shows a film: one tap in 3D would turn it on or off. A lock and an alarm only say how it is, and a tap never changes them.

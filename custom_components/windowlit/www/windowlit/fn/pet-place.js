@@ -12,7 +12,7 @@ export const COATS = { brown: "Brown", black: "Black", white: "White", grey: "Gr
 export const ROLES = ["flap", "room", "tracker"];
 const GPS_OLD_MS = 3 * 3600e3, ROUGH_M = 60, BESIDE_M = 4, OWN_ID = /^[a-z0-9]{1,24}$/, ENTITY = /^[a-z_]+\.[a-z0-9_]{1,250}$/;
 const SILENT = new Set(["", "unknown", "unavailable", "none"]);
-const IN = new Set(["inside", "indoor", "indoors", "in", "home", "hemma", "inne"]), OUT = new Set(["outside", "outdoor", "outdoors", "out", "not_home", "away", "borta", "ute"]);
+const IN = new Set(["inside", "indoor", "indoors", "in", "home", "hemma", "inne", "drinnen", "intérieur", "dedans", "dentro", "binnen", "sisällä"]), OUT = new Set(["outside", "outdoor", "outdoors", "out", "not_home", "away", "borta", "ute", "draußen", "draussen", "dehors", "fuera", "fuori", "buiten", "ulkona"]);
 const num = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const low = (s) => String(s ?? "").trim().toLowerCase();
 export const flat = (s) => low(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();

@@ -21,6 +21,9 @@ const large = (t) => String(t || "").replace(/^./, (c) => c.toUpperCase());
 const rent = (n) => String(n || "").replace(/\s*\(.*\)$/, "");
 
 const CSS = `.akrad{position:absolute;top:8px;left:8px;right:8px;z-index:8;display:flex;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .akrad.spelar{flex-wrap:wrap}
+  .akrad .daytrack{flex:1 0 100%;pointer-events:auto;background:var(--sg-yta-panel)}
+  .akrad.ned .akinsp{top:100%}
   .akrad p{margin:0;flex:1 1 0;min-width:0;line-height:1.3}
   .akrad p span{display:block}
   .akrad,.akrad p,.akrad [data-a=bakom],.akrad [data-a=lugn]{transition:opacity .5s,background-color .5s,box-shadow .5s}
@@ -43,6 +46,7 @@ const CSS = `.akrad{position:absolute;top:8px;left:8px;right:8px;z-index:8;displ
   .kort.smal .akrad{top:4px;left:4px;right:4px;flex-wrap:wrap;justify-content:space-between;padding:4px 6px;font-size:var(--sg-fs)}
   .kort.smal .akrad p{order:5;flex-basis:100%}
   .kort.smal .akrad.spelar{column-gap:4px}
+  .kort.smal .akrad.spelar p{padding:0 8px 6px}
   .kort.smal .akrad.spelar button{padding:0 6px}
   .kort.smal .akinsp{top:56px}`;
 
@@ -185,9 +189,10 @@ export class Ak {
     surface.setAttribute("aria-label", [say("You are riding with {a}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot.", { a: this.nameLabel }), this.insp ? say("Space pauses and plays.") : "", say("Press Esc to get off.")].filter(Boolean).join(" "));
     this.tone = fresh("div", "akton");
     const rad = this.rad = fresh("div", this.insp ? "akrad spelar" : "akrad");
-    rad.innerHTML = `<button type="button" data-a="of">${icon("x")} <span>Get off</span></button>${this.insp ? `<button type="button" data-a="pause">Pause</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Slower</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Behind the robot</button>${this.insp ? `<span class="akinsp" aria-hidden="true"></span>` : ""}`;
+    rad.innerHTML = `<button type="button" data-a="of">${icon("x")} <span>Get off</span></button>${this.insp ? `<button type="button" data-a="pause">Pause</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Slower</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Behind the robot</button>${this.insp ? `${this.insp.slider()}<span class="akinsp" aria-hidden="true"></span>` : ""}`;
     this.txt = rad.querySelector("p"); this.sr = fresh("div", "aksr"); this.sr.setAttribute("role", "status"); this.sr.setAttribute("aria-live", "polite");
     k._frame_el.append(style, surface, this.tone, rad, this.sr); this.ui = [style, surface, this.tone, rad, this.sr];
+    if (this.insp) this.insp.wire(rad);
     rad.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "of") return this.of(); if (b.dataset.a === "pause") this.doPause(); else if (b.dataset.a === "lugn") this.calmer(b); else this.swapView(); if (e.detail) surface.focus({ preventScroll: true }); });
     rad.addEventListener("focusin", () => this.showRow()); rad.addEventListener("focusout", () => this.showRow());
     rad.addEventListener("pointerenter", (e) => { this.mouseOn = e.pointerType === "mouse"; }); rad.addEventListener("pointerleave", () => { this.mouseOn = false; this.showRow(); });
@@ -247,11 +252,11 @@ export class Ak {
     const i = this.insp, room = this.nameOfRoom(), da = kl(new Date(i.time())), modeKey = i.modeKey(), now = Date.now(), assign = (e, t) => assignE(e, t);
     const html = `<b>${esc(room || this.nameLabel)}</b> · ${da}<span>${esc(`${say("Recording from {k}", { k: i.when })}${modeKey ? ` · ${modeKey}` : ""}`)}</span>`;
     if (html !== this.txtH || !this.txt.firstChild) { this.txtH = html; this.txt.innerHTML = html; }
-    assign(this.rad.querySelector("[data-a=pause]"), i.button()); assign(this.rad.querySelector(".akinsp"), say("Recording, {k}", { k: da }));
+    i.sync(this.rad.querySelector("[data-a=pause]")); assign(this.rad.querySelector(".akinsp"), say("Recording, {k}", { k: da }));
     if (this.phase === "up") return;
-    const t = modeKey !== this.modeSpoken ? modeKey && `${large(modeKey)}.` || (this.modeSpoken === "pausad" ? "Playing." : "") : "";
+    const t = modeKey !== this.modeSpoken ? modeKey && `${large(modeKey)}.` || (this.wasPaused && !i.pause && !i.done ? "Playing." : "") : "";
     if (t) { this.said(t); this.roomT = now; } else if (room && room !== this.roomSpoken && now - (this.roomT || 0) > 5000) { if (this.roomSpoken) this.said(room); this.roomSpoken = room; this.roomT = now; }
-    this.modeSpoken = modeKey; this.weightSpoken = i.pause || i.done; if (modeKey !== this.rowSig) { this.rowSig = modeKey; this.showRow(); }
+    this.modeSpoken = modeKey; this.wasPaused = i.pause; this.weightSpoken = i.pause || i.done; if (modeKey !== this.rowSig) { this.rowSig = modeKey; this.showRow(); }
   }
 
   view() {

@@ -35,7 +35,7 @@ export const CARDS = {   // Home Assistant lets nobody but an administrator edit
     data-onlyhouse=1 data-pic data-pic=weather data-place data-plan data-reset data-reset=all data-sel data-show data-title data-undo=1 data-up`),
   'quick card form': l(`title actions photo plot theme view3d persons read openings battery show_heading visa_atHome visa_sakert visa_need show_source`),
   'light card': l(`room whole_theHouse groups`),
-  '3D card': l(`modeKey vila_vecka vila_flaggdag vila_tradgard vila_dygn vila_tradfram vila_flaggstang vila_advent vila_weather vila_wind vila_nederbord vila_sun vila_moon vila_skyDome vila_norrsken vila_frost vila_warning
+  '3D card': l(`modeKey vila_vecka vila_flaggdag vila_tradgard vila_dygn vila_tradfram vila_flaggstang vila_advent vila_weather vila_wind vila_nederbord vila_sun vila_moon vila_skyDome vila_norrsken vila_frost vila_thirsty vila_warning
     vila_behover vila_larmvad vila_battery vila_bus vila_bussbild vila_bussljus vila_camera vila_kameraljus vila_isOpen vila_lugn vila_press vila_todo vila_atHome vila_el vila_elgraf vila_own vila_entry vila_waste
     vila_karl vila_robot vila_ring vila_done vila_since vila_guest vila_windowPane vila_night vila_nightFrom vila_nightTo vila_mangd vila_forst vila_text vila_grannskap vila_omrade vila_kvalitet vila_bild
     vila_rorelse flaggdag_ent norrsken_ent warning_ent camera_ent todo_ent own_ent entry_ent waste_ent robot_ent done_ent since_ent guest_ent kamera_styr bussfarg busstext start look quality aspect chips animera

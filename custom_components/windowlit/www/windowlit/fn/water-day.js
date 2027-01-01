@@ -61,7 +61,7 @@ export function irrigation(states,now,areas={}) {
     if(!id.startsWith("valve.")||!s) continue;
     const a=s.attributes||{},name=a.friendly_name||id;
     const known=a.device_class==="irrigation" || Object.hasOwn(areas,id) || a.irrigation_zone!=null;
-    if(!known && !/irrigat|sprinkl|watering|bevatt|bewässer|bewaesser|beregen|sproei|rasensprenger/i.test(id+" "+name)) continue;
+    if(!known && !/irrigat|sprinkl|watering|bevatt|bewässer|bewaesser|beregen|sproei|rasensprenger|(?<!\p{L})(?:arrosage|riego|irrigazione|nawadnianie|zraszacz|vanning|(?:have)?vanding|kastelu|z[áa]vlaha|rega|[öo]nt[öo]z[ée]s|полив)(?!\p{L})/iu.test(id+" "+name)) continue;
     const running=s.state==="open", elapsed=running?seconds((now-Date.parse(s.last_changed))/1000):null;
     const pause=yes(a.rain_pause)||yes(a.rain_delay)||Date.parse(a.rain_delay_until)>now;
     let remaining=running?seconds(a.remaining_seconds??a.remaining_duration):null, estimated=false;

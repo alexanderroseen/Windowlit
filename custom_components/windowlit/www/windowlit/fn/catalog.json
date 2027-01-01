@@ -1594,6 +1594,10 @@
    "nameLabel": "Potted plant",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     40,
     40,
@@ -7763,6 +7767,10 @@
    "nameLabel": "Monstera",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     85,
     93,
@@ -7795,6 +7803,10 @@
    "nameLabel": "Canary palm",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     144,
     116,
@@ -7829,6 +7841,10 @@
    "nameLabel": "Yucca",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     102,
     103,
@@ -7857,6 +7873,10 @@
    "nameLabel": "Bird of paradise",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     133,
     103,
@@ -7888,6 +7908,10 @@
    "nameLabel": "Elephant ear",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     133,
     130,
@@ -7918,6 +7942,10 @@
    "nameLabel": "Fern",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     60,
     60,
@@ -7943,6 +7971,10 @@
    "nameLabel": "Snake plant",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     28,
     28,
@@ -7975,6 +8007,10 @@
    "nameLabel": "ZZ plant",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     65,
     65,
@@ -8005,6 +8041,10 @@
    "nameLabel": "Moth orchid",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     46,
     30,
@@ -8040,6 +8080,10 @@
    "nameLabel": "Pelargonium",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     38,
     38,
@@ -8076,6 +8120,10 @@
    "nameLabel": "Fiddle-leaf fig",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     75,
     75,
@@ -8109,6 +8157,10 @@
    "nameLabel": "Peace lily",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     60,
     60,
@@ -8141,6 +8193,10 @@
    "nameLabel": "Golden pothos, hanging",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     40,
     40,
@@ -8176,6 +8232,10 @@
    "nameLabel": "Spider plant",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     58,
     58,
@@ -8207,6 +8267,10 @@
    "nameLabel": "Dwarf umbrella tree",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     45,
     45,
@@ -8239,6 +8303,10 @@
    "nameLabel": "Ponytail palm",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     75,
     75,
@@ -8270,6 +8338,10 @@
    "nameLabel": "Aloe vera",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     38,
     38,
@@ -8302,6 +8374,10 @@
    "nameLabel": "Column cactus",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     18,
     14,
@@ -8337,6 +8413,10 @@
    "nameLabel": "Poinsettia",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     36,
     36,
@@ -8370,6 +8450,10 @@
    "nameLabel": "Hyacinth",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     16,
     16,
@@ -8404,6 +8488,10 @@
    "nameLabel": "Amaryllis",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     40,
     40,
@@ -28517,6 +28605,10 @@
    "nameLabel": "Dragon tree",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     70,
     70,
@@ -28551,6 +28643,10 @@
    "nameLabel": "Rubber plant",
    "group": "Other",
    "shelf": "pottedPlants",
+   "linking": [
+    "plant",
+    "sensor"
+   ],
    "m": [
     75,
     75,

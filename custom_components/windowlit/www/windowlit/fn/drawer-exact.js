@@ -11,6 +11,7 @@ import { alignTo } from "./draw-align.js";
 import { lengthOf, nearest } from "./round-wall.js";
 import { splitWall } from "./wall-split.js";
 import { deckPoint, deckSides, deckStart, setDeckSide } from "./deck-measure.js";
+import { moveSteps } from "./deck-steps.js";
 import { middleNear, onPicture, settled, suggestThickness, wallNear } from "./picture-walls.js";
 
 const m2 = (v) => number(v, 2), WALL_NEAR = 0.3, T = [0.05, 1], cm = (t, feet) => number(t * 100, feet ? 2 : Math.abs(t * 100 - Math.round(t * 100)) < 0.05 ? 0 : 1);
@@ -76,7 +77,7 @@ export const exactMethods = {
       this.drawSide(); return true;
     }
     if (!r.by) { this.drawSide(); return true; }
-    this.before(); d.p = r.p; d.stairs = r.stairs; this.outdoorNewItem();
+    const same = d.p.map((_, i) => i); this.before(); moveSteps(this.plan.deck, d, { ...r, place: same, edge: same }); d.p = r.p; d.stairs = r.stairs; this.outdoorNewItem();
     this.notify(say(r.by > 0 ? "Edge {n} is {a} m. Edge {b} moved {c} m outwards." : "Edge {n} is {a} m. Edge {b} moved {c} m inwards.", { n, a: m2(num(t.value)), b: r.moved + 1, c: m2(Math.abs(r.by)) })); return true;
   },
   /** The number and the length of every edge in the drawing, while decks are drawn. */

@@ -77,6 +77,10 @@ A valve that has the attribute `zone_polygon`, with the corners in metres in the
 
 Two decks that lie against each other and are as high can be one, for example an L round the corner of the house: select one of them and choose **Join with** the other. The stairs stay where they are, and the colour and the railing are those of the deck you selected.
 
+The boards lie along the longest side of the deck. When it snows the boards are white and the edge stays wood.
+
+A step is a narrow, lower deck along the side. It goes along when you change the deck: out with its side, as long as the side when it reaches from corner to corner, and together with the next step round a corner. Type the corners as numbers, and the steps stay where they are.
+
 A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Design → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
 
 ## A kerb

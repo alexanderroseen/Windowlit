@@ -31,7 +31,7 @@ const KEEP = "windowlit_rough_map", kept = () => { try { return !!localStorage.g
 export class AreaGate {
   constructor(k) { this.k = k; this.gate = new Gate(); this.there = null; }
   async start() {
-    const k = this.k, side = k.shadowRoot?.querySelector(".hoger"), c = k._hass?.config; if (!side || !c || c.latitude == null || c.longitude == null || !k._hass.callWS) return;
+    const k = this.k, side = k.shadowRoot?.querySelector(".hoger"), c = k._hass?.areaPlace || k._hass?.config; if (!side || !c || c.latitude == null || c.longitude == null || !k._hass.callWS) return;
     try { const r = await command(k._hass, "area_map", { only_whether: true }); this.there = !!r.exists; this.rough = this.there && r.detail === false && k.isAdmin() && !kept(); } catch (e) { return; }   // a demo, or a Home Assistant that has not restarted since the update
     if (!this.there && !k.isAdmin()) return;
     const b = (this.button = document.createElement("button")); b.type = "button"; b.className = "kartk sg-bildknapp"; b.dataset.sg = "area-map"; b.title = say("Map of the area"); b.setAttribute("aria-label", b.title); b.innerHTML = `${icon("area")}<span></span>`; b.lastChild.textContent = say("Map");

@@ -17,7 +17,7 @@ const SPECIES_LIST = { pine: "Pine", spruce: "Spruce", birch: "Birch", rowan: "R
 const LAYER = { grass: 0, asphalt: 1, gravel: 2, sand: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
 export const MATERIAL = {
   grass: { c: "#6f9a4a" }, gravel: { c: "#b8ad98" }, tiles: { c: "#a9a39a" }, asphalt: { c: "#55585c" }, flowerbed: { c: "#5b4334" },
-  sand: { c: "#d9c9a0" }, water: { c: "#4f8fb8" }, wood: { c: "#9a7350" }, hedge: { c: "#3f6a3a" }, masonry: { c: "#9c9690" },
+  sand: { c: "#d9c9a0" }, water: { c: "#4f8fb8" }, wood: { c: "#9a7350" }, deck: { c: "#9a7350" }, deck_z: { c: "#9a7350" }, hedge: { c: "#3f6a3a" }, masonry: { c: "#9c9690" },
 };
 const SNOW = "#e6eefa";
 /** How high a surface lies when nobody has said anything else, in metres above the ground: each kind a centimetre above the one before, so that they can lie on each other. */
@@ -128,11 +128,14 @@ export function buildGround(d, plan, yard) {
     const pp = y.p.map(m), h = Math.max(0.05, y.h), mx = pp.reduce((s, q) => s + q[0], 0) / pp.length, mz = pp.reduce((s, q) => s + q[1], 0) / pp.length;
     const g = mark + H(mx, mz), planks = { p: pp, i: triangles(pp) }, n = pp.length, pos = [];
     for (const y1 of [g + h, g + Math.max(0, h - 0.15)]) for (const [x, z] of planks.p) pos.push(cm(x), cm(y1), cm(z));
-    const idx = [...planks.i, ...planks.i.map((k) => k + n)];
+    const idx = planks.i.map((k) => k + n);
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; idx.push(k, k2, n + k2, k, n + k2, n + k); }
     // a colour of its own: boards in that colour, named as a model from the catalogue names them (material-names.js)
     const wood = y.colour ? `fm_${y.colour.slice(1)}__wood` : "wood"; if (y.colour) d.material[wood] = { c: y.colour };
-    newItem(`dack_${y.id}`, wood, [{ p: pos, i: idx }], true);
+    // The boards are a part of their own, along the longest side: only they have gaps between them, and only they are white when it has snowed.
+    const [a, b] = pp.map((q, k) => [q, pp[(k + 1) % n]]).sort((q, r) => Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]) - Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]))[0];
+    const way = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? "deck" : "deck_z", boards = y.colour ? `fm_${y.colour.slice(1)}__${way}` : way; if (y.colour) d.material[boards] = { c: y.colour };
+    newItem(`dack_${y.id}`, wood, [{ m: boards, p: pos.slice(0, 3 * n), i: planks.i, snow: true }, { p: pos, i: idx }]);
     // a deck that lies high stands on posts, just inside its edge and at most 2.4 m apart. None where the wall of the house carries it
     if (h > 0.5) {
       const legs = [];

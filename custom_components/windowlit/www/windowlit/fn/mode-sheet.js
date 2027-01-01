@@ -31,6 +31,8 @@ const CSS = `
   .sglan-inre>.chips .lbl{display:none!important}
   .sglan-inre>.entlista{margin:0}
   .sglan-knappar{display:flex;flex-wrap:wrap;gap:6px}
+  .sglan-knappar.dayviews button{min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;border:1px solid currentColor}
+  .sglan-knappar.dayviews button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sglan-tom,.sglan-m{margin:0;color:var(--sg-text-2)}
   .sglan-tom[hidden]{display:none}
   .check-setup:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
@@ -452,6 +454,19 @@ export class ExploreSheet extends ModeSheet {
       if (this.plantMap) this.plantMap.mount(goal);
       else tryAgain("plant-map-view.js", (tail) => import("./plant-map-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.plantMap ||= new m.PlantMapView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: plant-map-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
       return;
+    }
+    // Use the sheet's own switch so that the previous tool closes first.
+    if ((tab === "time" || tab === "sun") && this.rad("time") && this.rad("sun")?.querySelector("[data-act=sunday]")) {
+      const group = document.createElement("div"); group.className = "sglan-knappar dayviews";
+      group.setAttribute("role", "group"); group.setAttribute("aria-label", tr(this.k._hass, "Time of day"));
+      for (const [id, label] of [["time", "Time travel"], ["sun", "Sun"]]) {
+        const b = document.createElement("button"); b.type = "button";
+        b.textContent = tr(this.k._hass, label); b.setAttribute("aria-pressed", String(id === tab));
+        if (id === tab) b.style.textDecoration = "underline";
+        else b.onclick = () => this.k._sheet.chooseTab(id, true);
+        group.appendChild(b);
+      }
+      inner.appendChild(group);
     }
     const f = U_TABS.find((x) => x.id === tab);
     if (!f) { const r = this.restRow(tab); if (r) this.borrowRow(r, inner); return; }

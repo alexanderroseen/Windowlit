@@ -1,4 +1,5 @@
 {
+"home": {"harm": "sügavkülmik*|külmik*|külmkapp*|ruuter*|modem*|server*|pump|boiler*|akvaarium*"},
 "machines": {
 "none": "ruum|tuba|köök|korv|nõude*|nõud*|pulber",
 "washer": "pesumasin(?:a|as|al|ad)?"

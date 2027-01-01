@@ -12,7 +12,7 @@ export async function plantFile(hass, url) {
 
 export const KEY_VAXTER = "sg_vaxter";
 export const KEY_POS = "sg_vaxt_pos";
-export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted", "heightCm", "widthCm"];
+export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted", "heightCm", "widthCm", "soilSensor", "minMoisture"];
 const OLDFIELDS = {"namn": "nameLabel", "kategori": "category", "typ": "type", "plats": "place", "bra": "goodToKnow", "ovrigt": "other", "planterad": "planted", "gissning": "guess", "andrad": "changed", "borttagen": "removed", "vaxter": "plants", "kalla": "source", "klipp_fast": "mow_fixed", "tomtgrans": "plotBoundary"};
 const upgrade = (o) => (Array.isArray(o) ? o.map(upgrade) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [Object.hasOwn(OLDFIELDS, k) ? OLDFIELDS[k] : k, upgrade(v)])) : o);
 const ID = /^V\d{3,}$/;
@@ -23,7 +23,7 @@ const punkt = (p) => (Array.isArray(p) && p.length === 2 && p.every((x) => typeo
 export function rensa(id, v) {
   if (!ID.test(id) || !v || typeof v !== "object" || v.removed) return null;
   const ut = { id };
-  for (const f of FALT) ut[f] = text(v[f]);
+  for (const f of FALT) if (f !== "soilSensor" && f !== "minMoisture" || text(v[f])) ut[f] = text(v[f]);
   if (!ut.nameLabel && !ut.type) return null;
   const g = punkt(v.guess);
   if (g) ut.guess = g;

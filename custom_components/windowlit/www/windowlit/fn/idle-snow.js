@@ -35,7 +35,7 @@ function layerOf(kind, el) {
 // The snow is drawn here, picture by picture. As animations of the browser, first three sheets (1.0.3) and then one per flake (1.0.5 to 1.0.9), it stood still on an iPad
 // after a while, and nothing in the page can tell: the browser says that they run. What is drawn moves as long as the page does.
 export const FLAKES = 56;
-const PACE = 33;   // ms between two pictures at the least: snow falls slowly
+export const PACE = 33;   // ms between two pictures at the least: snow falls slowly
 const SNOW = `.vilo-sno{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--sg-vila-sno,#fff)}
 .vilo-sno canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.vilo-sno{display:none}}`;
@@ -45,23 +45,55 @@ export const flake = (rnd = Math.random) => { const near = rnd(); return { x: rn
 /** Where it is after so many seconds, in px on a screen of w x h: it comes in above the edge and leaves below it. */
 export const flakeAt = (q, seconds, w, h) => { const p = (q.f + seconds / q.t) % 1; return [q.x * w + q.d * p, p * (h + 2 * q.s) - q.s]; };
 
-export default function snowLayer(el) {
-  const d = document.createElement("div"); d.className = "vilo-sno"; d.setAttribute("aria-hidden", "true"); d.innerHTML = `<style>${SNOW}</style><canvas aria-hidden="true"></canvas>`;
-  el.prepend(d);
-  const c = d.querySelector?.("canvas"), g = c?.getContext("2d"); if (!g) return d;
-  const flakes = Array.from({ length: FLAKES }, () => flake()); let last = 0, looked = -1e9, w = 0, h = 0, colour = "#fff";
+/** One picture of the snow. */
+export function drawSnow(g, flakes, seconds, w, h, colour) {
+  g.clearRect(0, 0, w, h); g.fillStyle = colour;
+  for (const q of flakes) { const [x, y] = flakeAt(q, seconds, w, h); g.globalAlpha = q.o; g.beginPath(); g.arc(x, y, q.s / 2, 0, 6.2832); g.fill(); }
+}
+const sizeOf = (d) => ({ w: d.clientWidth, h: d.clientHeight, r: Math.min(2, globalThis.devicePixelRatio || 1), colour: getComputedStyle(d).color || "#fff" });
+const fresh = (d) => { d.querySelector("canvas")?.remove(); const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); d.append(c); return c; };
+
+/** In the thread of the page: each picture of the house holds the flakes up. Only where the other way does not work. */
+function snowHere(d, c) {
+  const g = c?.getContext("2d"); if (!g) return;
+  const flakes = Array.from({ length: FLAKES }, () => flake()); let last = 0, looked = -1e9, s = { w: 0, h: 0 };
   const step = (now) => {
     if (!d.isConnected) return;   // taken away: nothing goes on
     requestAnimationFrame(step); if (now - last < PACE) return; last = now;
     if (now - looked > 1000) {   // the size and the colour of the theme, once a second
-      looked = now; colour = getComputedStyle(d).color || colour; const r = Math.min(2, globalThis.devicePixelRatio || 1), W = d.clientWidth, H = d.clientHeight;
-      if (W !== w || H !== h || c.width !== Math.round(W * r)) { w = W; h = H; c.width = Math.round(W * r); c.height = Math.round(H * r); g.setTransform(r, 0, 0, r, 0, 0); }
+      looked = now; s = sizeOf(d); const W = Math.round(s.w * s.r), H = Math.round(s.h * s.r);
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; g.setTransform(s.r, 0, 0, s.r, 0, 0); }
     }
-    if (!w || !h) return;
-    g.clearRect(0, 0, w, h); g.fillStyle = colour;
-    for (const q of flakes) { const [x, y] = flakeAt(q, now / 1000, w, h); g.globalAlpha = q.o; g.beginPath(); g.arc(x, y, q.s / 2, 0, 6.2832); g.fill(); }
+    if (s.w && s.h) drawSnow(g, flakes, now / 1000, s.w, s.h, s.colour);
   };
   requestAnimationFrame(step);
+}
+const SILENT = 5000;   // ms without a word from the worker while the page is seen: it does not draw
+
+/** In a thread of its own, so that the snow falls evenly however long a picture of the house takes. false: the browser cannot. */
+function snowApart(d, c) {
+  if (!c?.transferControlToOffscreen || typeof Worker !== "function") return false;
+  let worker, timer, heard = performance.now(), last = heard;
+  const stop = () => { clearInterval(timer); worker.terminate(); };
+  const back = () => { stop(); if (d.isConnected) snowHere(d, fresh(d)); };   // a canvas that was given away cannot be taken back
+  try { worker = new Worker(new URL("./snow-worker.js", import.meta.url), { type: "module" }); } catch (e) { return false; }
+  worker.onerror = back; worker.onmessage = () => { heard = performance.now(); };
+  const off = c.transferControlToOffscreen(); worker.postMessage({ canvas: off, ...sizeOf(d) }, [off]);
+  timer = setInterval(() => {
+    if (!d.isConnected) return stop();
+    const now = performance.now();
+    if (document.hidden || now - last > 2000) heard = now;   // the page slept or was busy itself
+    last = now;
+    if (now - heard > SILENT) return back();
+    worker.postMessage(sizeOf(d));
+  }, 1000);
+  return true;
+}
+
+export default function snowLayer(el) {
+  const d = document.createElement("div"); d.className = "vilo-sno"; d.setAttribute("aria-hidden", "true"); d.innerHTML = `<style>${SNOW}</style><canvas aria-hidden="true"></canvas>`;
+  el.prepend(d);
+  const c = d.querySelector?.("canvas"); if (!snowApart(d, c)) snowHere(d, c);
   return d;
 }
 export function rainLayer(el) { return layerOf(KINDS.rain, el); }

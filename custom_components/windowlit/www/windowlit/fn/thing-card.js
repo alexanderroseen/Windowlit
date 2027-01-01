@@ -3,6 +3,8 @@
    A value that is missing or does not answer has no row. When the device has nothing more to say than before, showCard gives the panel of thing-signs.js or false, and the tap does what it always did.
    Nothing here starts anything. A button in the card goes through control.js, with its questions and its blocks.
    Fetched at the first tap. */
+import { plantReadings, drawWatering } from "./indoor-plant.js";
+import { chartOf, deviceRows, drawDetails, historyHtml, lastHeard } from "./thing-details.js";
 import { esc } from "../overview.js";
 import { asksDoor, doorHtml, doorIn } from "./door-choice.js";
 import { roomHtml, roomIn } from "./area-button.js";
@@ -130,7 +132,8 @@ const TOLD = [["wrong", "Needs attention"], ["car", "Waiting for the car"], ["do
 /* How it is, in words. */
 function stateOf(x) {
   const { h, ent, type, kind, all } = x, s = h.states[ent];
-  if (kind === "car") return join([okS(s) && stateWord(h, s), t(h, charging(h, all) || "")]) || silent(h, s);
+  if (kind === "detail") return okS(s) ? stateWord(h, s) : silent(h, s);
+  if (kind === "car") return join([okS(s) ? stateWord(h, s) : silent(h, s), t(h, charging(h, all) || "")]) || silent(h, s);
   if (kind === "charger") {
     const own = itemState(type, s), told = [...(dom(ent) === "sensor" && !unit(h, ent) ? [ent] : []), ...all.filter((e) => ownWord(h, e))].map((e) => saysCharger(h, e)), word = own.known && own.v === 1 ? "" : TOLD.find(([says]) => told.includes(says))?.[1]; if (word) return t(h, word);
     if (told[0] === "" && okS(s) && !/^(unknown|none|)$/i.test(s.state) && !own.known && !charging(h, all)) return t(h, "Unknown");   // a word that nobody knows
@@ -157,26 +160,39 @@ export function cardFor(k, ent, control = k._control) {
   const kind = cardOf(f.type, ent), mode = hiding(k, live), gone = mode ? hiddenOnes(h) : new Set(), secret = (e) => !!e && gone.has(e) && !(mode === "sitter" && isLock(h, e));
   const base = { ent, kind, type: f.type, name: f.nameLabel, state: "", rows: [], buttons: [], secret: "" };
   if (mode && (kind === "car" || secret(ent))) return { ...base, secret: mode };
+  if (kind === "plant") {
+    const pot = Object.keys({ ...k._data?.planItems, ...k._fmStorage }).find(id => {
+      const row = k._fmStorage?.[id] || k._data?.planItems?.[id];
+      return row.type === f.type && (row.entity || row.ent) === ent;
+    });
+    const data = plantReadings(h, f, e => !e || (!secret(e) && !k._hides?.(e)));
+    const limited = mode || control?.timeTravel?.() || k._hides?.(ent);
+    return { ...base, ...data, pot: limited ? null : pot, canWater: !limited && !live.demo, history: limited ? null : data.history };
+  }
   const s = h.states[ent], a = s?.attributes || {}, x = { k, h, ent, kind, type: f.type, device: deviceOf(h, ent), fits: fitsWork(f.type, ent, a), all: beside(h, ent).filter((e) => !secret(e) && !k._hides?.(e)) };
   x.said = workOf(f.type) && s ? workState(f.type, s, undefined, h) : {};
   const [want, classes] = LOOK[f.type] || LOOK[kind] || [[], []], state = stateOf(x), rows = want.flatMap((key) => ROWS[key](x) || []).filter((r) => r && r.text && !(mode && (r.secret || r.key === "charged")) && !(r.from && (secret(r.from) || k._hides?.(r.from))));
+  deviceRows(x, rows);
   const bubbles = kind === "bath" ? bubblesOf(h, ent) : "", may = (e) => !!e && !secret(e) && !k._hides?.(e), buttons = [];
-  if (control?.controllable(ent) === "turnedOn" && may(ent)) buttons.push({ ent, name: f.nameLabel });
+  if (control?.controllable(ent) === "turnedOn" && may(ent) && !/^(car|detail)$/.test(kind) && !/^(smartLock|garageDoorOpener)$/.test(f.type)) buttons.push({ ent, name: f.nameLabel });
   if (/^(switch|fan)\./.test(bubbles) && h.states[bubbles] && may(bubbles)) buttons.push({ ent: bubbles, name: t(h, "Bubbles") });
   // Without a panel of our own before, Home Assistant's box told all about its own entity: only what comes from another one is more.
   // Home Assistant does not know the things of an example home and has no box for them: there the card always comes.
   const more = live?.demo || buttons.length || rows.some((r) => workOf(f.type) || r.from !== ent) || (x.saysDoor && workOf(f.type)) || x.all.some((e) => DEAD.has(h.states[e].state) && classes.includes(cls(h, e)));
-  return more ? { ...base, state, rows: rows.map(({ key, label, text }) => ({ key, label: t(h, label), text })), buttons } : null;
+  const history = !mode && !k._hides?.(ent) && !control?.timeTravel?.() ? chartOf(h, rows, ent) : null;
+  return more ? { ...base, state, history, heard: kind === "car" ? lastHeard(h, ent) : "", rows: rows.map(({ key, label, text }) => ({ key, label: t(h, label), text })), buttons } : null;
 }
 
-const shape = (c) => [c.secret, c.rows.map((r) => r.key), c.buttons.map((b) => b.ent)].join("|");
+const shape = (c) => [c.secret, c.pot, c.canWater, c.history?.ent, c.history?.unit, c.rows.map((r) => [r.key, r.label]), !!c.heard, c.buttons.map((b) => b.ent)].join("|");
 const button = (control, b) => `<div class="sg-rad" data-control="${esc(b.ent)}">${control.breaker(b.ent, { nameLabel: b.name })}</div>`;
 function draw(k, c, control) {
-  const h = k._hass, P = k._panel, ask = !c.secret && /^(cold|oven)$/.test(c.kind) && asksDoor(k, c.ent);   // the box of a door asked which kind of door it is, and still does
-  const rows = c.rows.map((r) => `<dt>${esc(r.label)}</dt><dd data-value="${r.key}">${esc(r.text)}</dd>`).join(""), under = c.buttons.map((b) => button(control, b)).join("") + (ask ? doorHtml(k, c.ent) + whyHtml(k) + roomHtml(k, c.ent) : "");
+  const h = k._hass, P = k._panel, ask = !c.secret && /^(cold|oven|detail)$/.test(c.kind) && asksDoor(k, c.ent);   // the box of a door asked which kind of door it is, and still does
+  const rows = c.rows.map((r) => `<dt>${esc(r.label)}</dt><dd data-value="${r.key}">${esc(r.text)}</dd>`).join(""), under = historyHtml(c) + (c.pot ? '<div data-watering><p></p><span role="status"></span><button type="button" class="alla" data-key="water" style="min-height:44px;min-width:44px;white-space:normal" disabled>' + esc(t(h, "Watered")) + '</button></div>' : "") + c.buttons.map((b) => button(control, b)).join("") + (ask ? doorHtml(k, c.ent) + whyHtml(k) + roomHtml(k, c.ent) : "");
   if (!ask) whyOut(k);
   P.setAttribute("aria-label", c.name);
   P.innerHTML = panelHtml(h, { name: c.name, ent: c.ent, state: c.secret ? t(h, c.secret === "sitter" ? "Babysitter mode is on" : "Guest mode is on") : c.state, rows, under, info: !c.secret && !k._hides?.(c.ent) });
+  drawDetails(k, c, thingOf(k, c.ent)?.f);
+  if (c.pot) drawWatering(k, c);
   if (ask) { doorIn(k, P, c.ent); whyIn(k, P, c.ent); roomIn(k, P, c.ent); }
 }
 const byKey = (P, key) => [...(P.querySelectorAll?.("[data-key]") || [])].find((q) => q.dataset.key === key);
@@ -187,9 +203,10 @@ export function showCard(k, ent, control = k._control) {
   /* Follows the home while it is open. Only what has changed is written, so that the finger, the focus and a screen reader stay where they are. */
   const mine = (k._thingCard = () => {
     const P = k._panel, dd = !P.hidden && P.querySelector?.("[data-thing]"); if (!dd || dd.dataset.thing !== ent || k._thingCard !== mine) { if (k._thingCard === mine) k._thingCard = null; return false; }
-    const now = cardFor(k, ent, control) || { ...c, rows: [], state: workOf(c.type) ? workText(k._hass, c.type, k._stat(ent)) : silent(k._hass, k._stat(ent)) }, active = k.shadowRoot?.activeElement, key = active && P.contains?.(active) ? active.dataset?.key : "";
+    const now = cardFor(k, ent, control) || { ...c, rows: [], history: null, heard: "", state: workOf(c.type) ? workText(k._hass, c.type, k._stat(ent)) : silent(k._hass, k._stat(ent)) }, active = k.shadowRoot?.activeElement, key = active && P.contains?.(active) ? active.dataset?.key : "";
     if (shape(now) !== was) { c = now; was = shape(now); draw(k, now, control); if (key) (byKey(P, key) || P.querySelector(".x"))?.focus({ preventScroll: true }); return true; }
     if (!now.secret && dd.textContent !== now.state) dd.textContent = now.state;
+    const heard = now.heard && P.querySelector("[data-heard]"); if (heard && heard.textContent !== now.heard) heard.textContent = now.heard;
     for (const r of now.rows) { const at = P.querySelector(`[data-value="${r.key}"]`); if (at && at.textContent !== r.text) at.textContent = r.text; }
     for (const b of now.buttons) {
       const at = [...(P.querySelectorAll?.("[data-control]") || [])].find((q) => q.dataset.control === b.ent), html = control.breaker(b.ent, { nameLabel: b.name }), had = c.html?.[b.ent];

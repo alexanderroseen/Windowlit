@@ -14,8 +14,7 @@ export function mapRoute(home, width, height, stop, { north = 0, reduced = false
 }
 
 /** Return to the same pan and zoom if a gesture reverses under the clouds. */
-export function mapLeg(home, w, h, start, progress) {
-  const near=mapRoute(home,w,h,1);
+export function mapLeg(home, w, h, start, progress, near=mapRoute(home,w,h,1)) {
   const t=Math.max(0,Math.min(1,progress));
   const dx=start.x-home.x;
   return { x:home.x + (dx-Math.round(dx))*t, y:home.y+(start.y-home.y)*t,

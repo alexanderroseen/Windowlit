@@ -110,7 +110,7 @@ function baseRing(o) {
 // Project onto its long axis so the same test works after rotation.
 function spansWater(deck, ring) {
   const part = deck.d[0];
-  if (deck.deck || part?.p.length !== 24) return false;
+  if (deck.deck || part?.p.length !== 12) return false;   // the boards of a deck with four corners (planbuild-ground.js)
   const corners = [0, 3, 6, 9].map(j => [part.p[j], part.p[j + 2]]);
   const [x, z] = corners[0];
   for (const [a, b] of [corners[1], corners[3]]) {

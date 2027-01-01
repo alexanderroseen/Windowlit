@@ -7,6 +7,7 @@ import { num } from "./opening-type.js";
 import { say } from "./lang.js";
 import { alignTo } from "./draw-align.js";
 import { deckPoint, deckSides, deckStart, setDeckSide } from "./deck-measure.js";
+import { moveSteps, stepIds } from "./deck-steps.js";
 import { LINE, SPECIES } from "./drawer-green.js";
 import { zoneLost } from "./drawer-outdoor.js";
 import { html as also, press } from "./drawer-under.js";
@@ -81,6 +82,7 @@ function set(rt, s, r, whole) {
     if (!p) { const back = moveBack(o, was), q = back && follow(was, r, { ...o, p: back.p }); p = q && moveIn({ ...o, p: q }, r.p)?.p; }   // a hedge just inside the boundary goes along too
     if (p && o.way) { const ring = pathOutline(p, o.way.w); if (ring) { o.item.way = { ...o.item.way, p }; o.item.p = ring; } } else if (p) o.item.p = o.loop ? [...p, p[0].slice()] : p;
   }
+  if (s.kind === "deck") moveSteps(plan.deck, x, r, whole);   // the steps against its side go along
   if (x.stairs && !whole) x.stairs = stairsAfter(x.stairs, was, r); x.p = s.loop ? [...r.p, r.p[0].slice()] : r.p;
 }
 /** A change from a button, a field or a key: one step back. place: what is chosen afterwards. */
@@ -89,7 +91,7 @@ function change(rt, s, got, then, whole) { const r = fit(s, got); if (!r.ok) { r
 // ---- where a drag goes: in line with corners and the house first, then whole steps
 function near(rt) { return min((rt.finger ? 12 : 8) / rt.view.s, 0.15); }
 /** The corners of the house and of everything else on the plot. own: also those of the shape itself, but for the one that is dragged. */
-function corners(rt, s, but, own = true) { return [...rt.corner(true), ...shapesOf(rt.plan).flatMap((o) => (o.kind === s.kind && o.id === s.id ? (own ? o.p.filter((_, k) => k !== but) : []) : o.p))]; }
+function corners(rt, s, but, own = true) { const along = s.kind === "deck" ? stepIds(rt.plan.deck, s.item) : new Set(); return [...rt.corner(true), ...shapesOf(rt.plan).flatMap((o) => (o.kind === "deck" && along.has(o.id) ? [] : o.kind === s.kind && o.id === s.id ? (own ? o.p.filter((_, k) => k !== but) : []) : o.p))]; }
 const grid = (rt) => { const c = rt.gridCell(); return (v) => round(v / c) * c; };
 function guide(rt, at, lines) { rt.mark = at; rt.guides = { at, lines: lines.filter((q) => hypot(q[0] - at[0], q[1] - at[1]) > 0.005) }; }
 function cornerTo(rt, g, p) {

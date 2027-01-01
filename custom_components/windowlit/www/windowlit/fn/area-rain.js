@@ -159,14 +159,14 @@ export class AreaRain {
   index() { const t = this.t ?? this.now; return this.bars.reduce((a, b, i) => (b.t <= t ? i : a), 0); }
   choose(i) { const b = this.bars[i]; this.t = this.now - b.t >= 0 && this.now - b.t < STEP ? null : b.t; this.mark(); this.redraw(); }
   show() {
-    if (!this.el) return; const s = this.said, h = this.k._hass, may = !!this.k.isAdmin?.(), none = !s?.source, waits = !s && this.on && !this.lost; this.el.hidden = !waits && (!s || (none && !may)); if (this.el.hidden) return this.changed?.();
+    if (!this.el) return; const s = this.said, h = this.k._hass, may = !h.demo && !!this.k.isAdmin?.(), none = !s?.source, waits = !s && this.on && !this.lost; this.el.hidden = !waits && (!s || (none && !may)); if (this.el.hidden) return this.changed?.();
     this.fold.hidden = true; this.el.classList.remove("compact");
     if (waits) { this.pickEl.hidden = this.strip.hidden = true; this.el.classList.remove("bare"); this.el.querySelector("b").textContent = say("Fetching the rain radar …"); this.el.querySelector("span").textContent = ""; return this.changed?.(); }
-    this.pickEl.hidden = !may; if (this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
+    this.pickEl.hidden = !may; if (may && this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
     if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
     const w = words(h, s, this.now, this.kind());
     const near = thunder(h, s, this.now) || this.sky.flashes.some(([t,lat,lon]) =>
-      this.now-t >= 0 && this.now-t <= 1200 && farAndWay({lat:h.config.latitude,lon:h.config.longitude},{lat,lon}).far <= 30000);
+      this.now-t >= 0 && this.now-t <= 1200 && farAndWay({lat:(h.areaPlace || h.config).latitude,lon:(h.areaPlace || h.config).longitude},{lat,lon}).far <= 30000);
     const air = this.sky?.said?.(), flash = flashSaid(h, this.sky?.flashes || [], this.now);
     const compact = compactWeather(w,near,this.expanded,this.t != null || this.held || this.strip.matches(":focus"));
     this.fold.hidden = !compactWeather(w,near,false,this.t != null || this.held);

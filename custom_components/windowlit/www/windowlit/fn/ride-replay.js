@@ -1,6 +1,7 @@
 
 
 import { THREE, kl } from "../overview.js";
+import { stripHtml, bindStrip, playLabel, timeKey } from "./time-strip.js";
 import { say } from "./lang.js";
 import { retrieveHistoryLog } from "./time.js";
 import { floorMeasure, floorMaterial } from "./ride-floor.js";
@@ -119,9 +120,43 @@ export class Playback {
     this.ak = ak; this.nudge = nudge; this.pieces = theRoad(this.d.pkt, nudge); let m = 0;
     for (const b of this.pieces) b.forEach((p, i) => { if (i) m += Math.hypot(p[0] - b[i - 1][0], p[1] - b[i - 1][1]); p[3] = m; });
     this.lengthM = m; if (!(m > 0)) return null;
-    this.speed = Math.max(MIN_SPEED, m / LENGTH_S); this.calm = false; this.pause = this.done = false; this.v = 0; this.hatch = null;
+    this.speed = Math.max(MIN_SPEED, m / LENGTH_S); this.calm = false; this.pause = !!ak.k._withoutMotion?.(); this.done = false; this.v = 0; this.hatch = null;
     this.nr = this.next(-1); if (this.nr < 0) this.nr = this.pieces.reduce((a, b, i, B) => (this.measure(b) > this.measure(B[a]) ? i : a), 0);
     this.s = this.pieces[this.nr][0][3]; const p = this.place(this.s); return { ...p, angle: this.direction(p) };
+  }
+  slider() {
+    this.seconds = Math.max(1, Math.ceil((this.d.to - this.d.from) / 1000));
+    return stripHtml(this.ak.k._hass, say("Recording, {k}", { k: this.when }), this.seconds, 0, "0:00");
+  }
+  wire(row) {
+    this.range = row.querySelector(".daystrip");
+    if (this.range) bindStrip(this.range, n => this.seek(n), (key, v, max) => timeKey(key, v, max, 1, 60));
+  }
+  sync(button) {
+    playLabel(button, this.ak.k._hass, !this.pause && !this.done, this.button());
+    if (!this.range) return;
+    const n = Math.max(0, Math.min(this.seconds, Math.round((this.time() - this.d.from) / 1000)));
+    this.range.value = n;
+    const at = `calc(9px + (100% - 18px) * ${n / this.seconds})`;   // what has been shown is filled, up to the middle of the handle
+    this.range.style?.setProperty("--day-band", `linear-gradient(to right,var(--sg-aktiv) ${at},color-mix(in srgb,currentColor 50%,transparent) ${at})`);
+    this.range.setAttribute("aria-valuenow", n);
+    this.range.setAttribute("aria-valuetext", say("{n} min", { n: Math.floor(n / 60) }) + " " + say("{n} s", { n: n % 60 }));
+  }
+  seek(seconds) {
+    const ak = this.ak;
+    if (ak.insp !== this || ak.phase !== "ak" || ak.toneT) return;
+    const at = this.d.from + seconds * 1000;
+    let i = this.pieces.findIndex(b => b.at(-1)[2] >= at);
+    if (i < 0) i = this.pieces.length - 1;
+    const b = this.pieces[i], j = b.findIndex(p => p[2] >= at);
+    let s = (j < 0 ? b.at(-1) : b[j])[3];
+    if (j > 0) {
+      const a = b[j - 1], z = b[j];
+      s = a[3] + (z[3] - a[3]) * (at - a[2]) / (z[2] - a[2]);
+    }
+    this.away(); this.hatch = null; this.v = 0;
+    this.done = seconds >= this.seconds; this.pause = true;
+    this.jump(i, s); ak.k._drawNow();
   }
   measure(b) { return b[b.length - 1][3] - b[0][3]; }
   pace() { return this.speed * (this.calm ? CALM : 1); }
@@ -177,7 +212,7 @@ export class Playback {
   }
   button() { return this.done ? "Play again" : this.pause ? "Play" : "Pause"; }
   modeKey() {
-    if (this.done) return "end"; if (this.pause) return "pausad"; const l = this.hatch;
+    if (this.done) return say("the end"); if (this.pause) return say("paused"); const l = this.hatch;
     if (!l || Date.now() - l.t > HATCH_TEXT_MS) return ""; const a = kl(new Date(l.from)), b = kl(new Date(l.to)); return l.to - l.from > SPARSE_MS ? say("the position is missing {a}", { a: a === b ? a : `${a}–${b}` }) : say("the path between two states is unknown");
   }
   away() { clearTimeout(this.imageT); this.imageT = 0; }

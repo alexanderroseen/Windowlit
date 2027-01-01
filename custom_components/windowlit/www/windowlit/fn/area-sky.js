@@ -82,7 +82,7 @@ export class AreaSky {
   }
   allowed(o) {
     const h = this.k._hass;
-    return h?.states?.[o.source] && !hidden(h,o.source) && !this.k._fn?.only?.() && !this.k._fn?.limited?.();
+    return (h?.demo && o.source === "sensor.example_sky" || h?.states?.[o.source] && !hidden(h,o.source)) && !this.k._fn?.only?.() && !this.k._fn?.limited?.();
   }
   showFlights(v,w,h) {
     if (!this.layer || !this.on) return;
@@ -139,10 +139,10 @@ export class AreaSky {
   stop() { this.on = false; this.request = null;
     clearTimeout(this.motion); this.motion = null; this.closeFlight(false);
     this.text && (this.text.textContent = ""); this.planes = new Aircraft(); this.tracks?.rows.clear(); this.buttons?.clear(); this.layer?.replaceChildren(); clearInterval(this.timer); clearInterval(this.tick); this.flashes = []; }
-  look() { const h = this.k._hass; return this.planes.read(Object.values(h?.states || {}).filter((s) => s && /^(sensor|switch)\./.test(s.entity_id) && listIn(s) && !hidden(h, s.entity_id))); }
+  look() { const h = this.k._hass; if (h?.demo && h.areaFlights) return this.planes.read([h.areaFlights()]); return this.planes.read(Object.values(h?.states || {}).filter((s) => s && /^(sensor|switch)\./.test(s.entity_id) && listIn(s) && !hidden(h, s.entity_id))); }
   async fetch() {
     const request = this.request = {};
-    const own = strikes(this.k._hass || {}); if (own.length) { this.source = "Blitzortung.org"; this.flashes = own.map((s) => [s.t, s.lat, s.lon]); return this.redraw(); }
+    const own = this.k._hass.demo ? [] : strikes(this.k._hass || {}); if (own.length) { this.source = "Blitzortung.org"; this.flashes = own.map((s) => [s.t, s.lat, s.lon]); return this.redraw(); }
     try { const r = await command(this.k._hass, "area_lightning"); if (!this.on || request !== this.request) return; this.source = r.source ? r.credit : null; this.flashes = r.flashes || []; } catch (e) { if (request !== this.request) return; this.flashes = []; }
     if (this.on) this.redraw();
   }

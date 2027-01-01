@@ -63,6 +63,14 @@ Without your own data it shows the fictional demo garden. Care tips come from a 
 
 The map is also under **Explore → Plant map** in the 3D card.
 
+### When to water
+
+Choose **Edit details** on a plant to give it a **Soil moisture sensor** and a limit, **Water below (%)**. Both are optional.
+
+Tap the plant, on the map or in the 3D view, to see how dry the soil is and when it was watered. **Watered** saves the date for everybody, and **Undo** takes it back. If a rain gauge in Home Assistant counted rain during the night, it says so.
+
+The screensaver can remind you with one line, **Thirsty plants**. It is off until you choose it in the settings of the screensaver.
+
 ### Your own plot
 
 Have you [drawn your plot](docs/PLOT.md)? Then the map shows it, with your house, and there is nothing to set. A plot of another kind can be written in the card YAML:

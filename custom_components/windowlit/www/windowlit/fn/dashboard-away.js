@@ -1,6 +1,7 @@
 // "While you were away" on Home: one line when you have just come home, and a sheet with at most five things. The rules and the words are in away.js.
 // Shown once for every time you come home: until it has been read or closed, and for half an hour at most. Fetched only when the account has a person in
 // Home Assistant: a wall tablet's account has none, and it does not know who is looking. away: false in the settings turns it off.
+import { lockLabel } from "./entity-names.js";
 import { Away, watch, personOf } from "./away.js";
 import { doorRead } from "./door-type.js";
 import { TOUCH_KEY } from "./motion-control.js";
@@ -46,7 +47,7 @@ export class HomeAgain {
       watch: (h) => watch(h, { doors: this.doors, name: (id) => this.name(id), locks: ids(c.locks), openings: ids(c.openings), bell: one((c.doorbell || {}).entity ? c.doorbell : null), parcel: one(c.parcels),
         lamps: (view.lamps() || []).filter((l) => !l.outside).map((l) => ({ room: l.name, ids: l.lights.filter((e) => h.states[e] && !this.always.has(e)) })) }) });
   }
-  name(id) { const n = this.names.get(id) || deviceLabel(this.card.hass, id); return id.startsWith("lock.") ? n.replace(/(\S)\s+(lås|las|lock|dörrlås|door lock)$/i, "$1") : n; }
+  name(id) { const n = this.names.get(id) || deviceLabel(this.card.hass, id); return id.startsWith("lock.") ? lockLabel(n) : n; }
   get open() { return !!(this.dialog && this.dialog.open); }
   /** With every drawing of Home while there is contact. Asks once for every time you come home. rings: an alarm goes first. */
   take(rings) {

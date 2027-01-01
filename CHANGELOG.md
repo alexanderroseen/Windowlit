@@ -1,5 +1,21 @@
 # Windowlit changelog
 
+## 1.0.22
+
+- **Link a potted plant to its sensors.** Tap the plant to see how moist the soil is, how the day has been and when it was watered. A plant that needs water has a drop in the room and a line in **Check**.
+- **The plants in the garden too**: choose a soil moisture sensor and when to water, mark the plant as watered on the map or in 3D, and undo it. It says if it rained in the night. The screen saver can say **Thirsty plants**, if you choose it.
+- **A break in a curve means that readings are missing**, and it says so.
+- **The snow in the screen saver falls evenly** also on a slow tablet: it no longer waits for the picture of the house.
+- **Every linked thing has the same kind of card**: what it is, its readings, the last 24 hours and its buttons. The card of a car says if it is locked, the pressure of its tyres and when it was last heard from.
+- **Time travel and The sun on a day have the same strip**: day, dusk and night as a band, with the clock of your home, also on the days when the clocks change.
+- **The same strip for electricity, cameras and a cleaning that is played again**: drag to an hour, a quarter with its own price, an event of the camera or a moment of the tour. The strip of a cleaning fills as it is played.
+- **A deck you have drawn has boards**, along its longest side, and when it snows its edge stays wood.
+- **The steps of a deck go along** when you change the deck: out with its side, as long as the side, and together round a corner.
+- **Your own block on the map**: zoom in to see the houses with their roofs, the streets with their width and names, the trees, your plot and your home. It is what the 3D view already has, and nothing more is fetched. The scale is in metres or feet close up.
+- **The example homes have a map**: a made-up coast with rain, lightning and two aircraft. Nothing is fetched.
+- **You are asked before a freezer, a fridge or a router is turned off in eleven more languages**, and before a deep freeze, a furnace or an immersion heater.
+- **A person called Gaston is shown at home**: a name that only has the word for a guest in it is no guest.
+
 ## 1.0.21
 
 - **A list of what you have changed in the drawing**, with the time of each change. Tap one to go back to how it was then, and go forward again if you want.

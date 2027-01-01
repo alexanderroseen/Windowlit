@@ -167,7 +167,7 @@ export function giveWay(material, box, fine) {
  *  Only where there is a deck (k.top), and only when the boards themselves have a pattern: the same one, at the same place. */
 const BOARD = 0.8;
 function onBoards(material, k, card) {
-  const wood = (card._allMat || []).find((m) => m.userData.surface === "wood" && m.surfacePattern); if (!k.top || !wood) return null;
+  const wood = ["deck", "deck_z", "wood"].map((n) => (card._allMat || []).find((m) => m.userData.surface === n && m.surfacePattern)).find(Boolean); if (!k.top || !wood) return null;
   const where = new Uint8Array(k.nx * k.nz * 4); for (let q = 0; q < k.nx * k.nz; q++) where[q * 4] = k.top[q] ? 255 : 0;
   const at = new THREE.DataTexture(where, k.nx, k.nz, THREE.RGBAFormat), { uSgTex, uSgScale } = wood.surfacePattern;
   at.magFilter = at.minFilter = THREE.LinearFilter; at.needsUpdate = true;

@@ -1,12 +1,13 @@
 
 
+import { thirstyRooms } from "./indoor-plant.js";
 import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, ovIndoor, styleEl, strypt } from "../overview.js";
 import { items, itemsIcon } from "./item-names.js";
 import { silentWords } from "./silent-words.js";
 import { amissList } from "./time-left.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
-import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
+import { batteryLabel, lockLabel, ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
 import { robotState } from "./home-state.js";
 import { doubled, houseDoors, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
@@ -31,7 +32,6 @@ let HS = null;
 const T = (s, v) => tr(HS, s, v);
 const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? T("{n} min", { n: m }) : m < 2880 ? T("{n} h", { n: Math.round(m / 60) }) : T("{n} days", { n: Math.round(m / 1440) }); };
 
-const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
 const sinceKl = (iso) => { if (!iso) return ""; const t = new Date(iso || 0); return sameDay(t, clock(), zoneOf(HS)) ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
@@ -141,7 +141,7 @@ export default {
       const room = F && F.room, rk = (t) => room ? [room.nameLabel, t].filter(Boolean).join(" · ") : t;
       if (twin.has(id)) continue;
       if (kind === "lock")
-        { const nl = withoutType(n), l = T(what === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(when(id))), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: when(id) }); }
+        { const nl = lockLabel(n), l = T(what === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(when(id))), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: when(id) }); }
       else if (dom === "cover" && (dc !== "window" || E.garageDoor[id])) { if (gate(id, dc))
         add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) }); }
       else if (kind === "opening") { if (twice.has(id) || (ot = doorType(k, id, dc)) === "indoor") continue;
@@ -157,10 +157,10 @@ export default {
         { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
       else if (dom === "sensor" && flat.has(id)) {
         const v = parseFloat(s.state);
-        const l = T("Battery {v} %", { v: number(v, 0) }), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( level)?$/i, "");
+        const l = T("Battery {v} %", { v: number(v, 0) }), bn = F ? F.kind || n : batteryLabel(n);
         add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), important: v < 5, order: 5 });
       } else if (dom === "binary_sensor" && flat.has(id))
-        { const l = T("Low battery"), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( low)?$/i, ""); add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), order: 5 }); }
+        { const l = T("Low battery"), bn = F ? F.kind || n : batteryLabel(n); add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), order: 5 }); }
     }
 
     const motion = {};
@@ -223,6 +223,7 @@ export default {
       const dev = D[dv], n = dev ? dev.name_by_user || dev.name || nameOn(h, x.ids[0]) : nameOn(h, x.ids[0]);
       add({ keyName: "svarar:" + dv, ent: x.ids[0], text: `${T("Not responding")}: ${n}`, heading: n, modeKey: T("Not responding"), cat: `${x.ids.length > 1 ? T("{n} parts", { n: x.ids.length }) + " · " : ""}${T("for {d}", { d: since(x.latest) })}`, order: 7 });
     }
+    for (const row of thirstyRooms(k, h)) add(row);
     return out.sort((a, b) => (b.important - a.important) || a.order - b.order || byName(a.text, b.text));
   },
   /** The baths that get colder although they are on, and those that are off and could freeze. The rule is in bath-cools.js, fetched when the home has something that could be a bath. */
