@@ -14,6 +14,7 @@ export const STD = {
   leak: { modeKey: "floor" },
   brand: { modeKey: "roof" },
   temp: { modeKey: "wall", h: 1.5 },
+  air: { modeKey: "wall", h: 1.5 },
 };
 export const SENSOR = new Set(Object.keys(STD));
 export const AIMABLE = new Set(["motion"]);

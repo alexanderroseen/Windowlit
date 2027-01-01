@@ -43,7 +43,7 @@ export const CARDS = {   // Home Assistant lets nobody but an administrator edit
   'dashboard': l(`parcels groups pages fuse layout theme look only time dots signs far view3d locks openings persons temperatures media calendars bins scenes camera guest childGuard_entity doorbell`),
 };
 /** Kept in this browser: for this screen, by anyone. */
-export const BROWSER = l(`windowlit_map_drawn windowlit_rough_map windowlit-live sg_ak_vy sg_bildlage sg_energy_colour sg_first_view sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt
+export const BROWSER = l(`windowlit_map_drawn windowlit_map_light windowlit_rough_map windowlit-live sg_ak_vy sg_bildlage sg_energy_colour sg_first_view sg_fm_used sg_ga sg_hus_kvalitet sg_hus_lager sg_hus_skarm_egna sg_hus_skarm_id sg_hus_skarm_typ sg_hus_skarm_vy sg_hus_skarmar_cache sg_hus_solbana sg_hus_sprak sg_hus_takt
   sg_hus_look_slow sg_hus_takt_low sg_hus_tema sg_hus_vaxter sg_hus_verktyg_oppen sg_idle_screen sg_koll_oppna sg_larm_sett sg_led_watts sg_ljuslage sg_look sg_look_colour sg_look_evening sg_look_measures sg_mina_vanliga sg_monster_dolda sg_mower_fit sg_mower_turn sg_nat_val sg_nat_visa
   sg_paminn sg_panel_dold sg_r3_bredvid sg_r3_tillval sg_redtips sg_rum_senast sg_sk_vy sg_skottat sg_skyltar sg_snabb_namn sg_start_box sg_tips_stangd windowlit-dashboard windowlit-doors-often windowlit-far windowlit-home:
   windowlit-last-move windowlit-saver windowlit-screen windowlit_pages`);

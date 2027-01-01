@@ -19,16 +19,18 @@ import { doorHtml, doorIn } from "./door-choice.js";
 import { character, sprite, cloth } from "../overview.js";
 import { withoutClass } from "./item-names.js";
 import { TOUCHES } from "./home-lists.js";
+import { deviceSays, drawDevice, kindName, kindOfDevice, layerOf, rank, shareKey } from "./device-signs.js";
 let itemsName, esc, CSS_escape;
 export function dependencies(d) { ({ itemsName, esc, CSS_escape } = d); }
 
 const ENT_LS = "sg_hus_lager";
 const ENT_POS = "sg_enheter_pos";
 const ENT_CAT = [["lamps", "Lights"], ["tv", "TV"], ["speaker", "Speakers"], ["read", "Locks and gates"], ["camera", "Cameras"], ["motion", "Motion"],
-  ["opening", "Doors and windows"], ["leak", "Leak"], ["temp", "Temperature"], ["button", "Buttons and dimmers"], ["brand", "Smoke alarms"], ["robot", "Robots"], ["climate", "Climate"]];
+  ["opening", "Doors and windows"], ["leak", "Leak"], ["temp", "Temperature"], ["air", "Air quality"], ["valve", "Valves"], ["button", "Buttons and dimmers"], ["brand", "Alarms and sirens"], ["robot", "Robots"], ["climate", "Climate"]];
 const ENT_CAT_NAME = Object.fromEntries(ENT_CAT);
-export const ENT_HEIGHT = { tv: 1.2, speaker: 1.0, read: 1.1, camera: 2.4, motion: 2.1, opening: 1.2, leak: 0.1, temp: 1.5, button: 1.2, brand: 2.4, robot: 0.15, climate: 0.8 };
-function entCat(id, st, dev) {
+export const ENT_HEIGHT = { tv: 1.2, speaker: 1.0, read: 1.1, camera: 2.4, motion: 2.1, opening: 1.2, leak: 0.1, temp: 1.5, air: 1.5, valve: 0.5, button: 1.2, brand: 2.4, robot: 0.15, climate: 0.8 };
+export function entCat(id, st, dev) {
+  const kind = kindOfDevice(id, st); if (kind) return kind === "air" && dev && dev.entry_type === "service" ? null : layerOf(kind);   // the air in the town, from a service on the net, is not a thing at home
   const dom = id.split(".")[0], dc = st.attributes.device_class || "";
   if (dom === "media_player") {
     const mod = String((dev && dev.model) || "");
@@ -37,7 +39,7 @@ function entCat(id, st, dev) {
   }
   if (dom === "lock" || dom === "cover") return "read";
   if (dom === "camera") return /_map/.test(id) ? null : "camera";
-  if (dom === "binary_sensor") return TOUCHES.has(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "smoke" ? "brand" : dc === "moisture" ? "leak" : null;
+  if (dom === "binary_sensor") return TOUCHES.has(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "moisture" ? "leak" : null;
   if (dom === "sensor") return dc === "temperature" ? "temp" : null;
   if (dom === "event") return /_action$/.test(id) ? "button" : null;
   if (dom === "vacuum" || dom === "lawn_mower") return "robot";
@@ -52,14 +54,14 @@ export function entCondition(cat, st, opt = {}) {
     if (s === "error" || s === "unavailable") out.detail = s === "error" ? "reports an error (normal when it is switched off)" : "not responding (normal when it is switched off)";
     return out;
   }
-  const word = (m) => m[s] || s;
+  const word = (m) => m[s] || s, kind = st && st.entity_id ? kindOfDevice(st.entity_id, st) : "";
+  if (kind) { if (kind === "valve") out.desc = word({ open: "open", closed: "closed", opening: "opening", closing: "closing" }); deviceSays(kind, st, out, opt.h); if (s === "unavailable") out.desc = "not responding"; return out; }
   if (cat === "tv" || cat === "speaker") { out.active = ["playing", "on", "paused", "buffering"].includes(s); out.desc = word({ playing: "playing", paused: "paused", on: "on", off: "off", idle: "idle", standby: "standby", buffering: "loading" }); }
   else if (cat === "read" && st && st.entity_id.startsWith("lock.")) { out.active = s !== "locked"; out.error ||= s === "jammed"; out.desc = word({ locked: "locked", unlocked: "unlocked", open: "open", jammed: "is jammed", locking: "locking", unlocking: "unlocking" }); }
   else if (cat === "read") { out.active = s !== "closed"; out.desc = word({ closed: "closed", open: "open", opening: "opening", closing: "closing" }); }
   else if (cat === "camera") out.desc = word({ idle: "idle", recording: "recording", streaming: "streaming" });
   else if (cat === "motion") { out.active = s === "on"; out.desc = out.active ? "motion now" : "no motion"; }
   else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
-  else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
   else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "dry"; }
   else if (cat === "temp") { const v = opt.h ? tempHome(opt.h, st) : parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", globalThis.sgD || ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " " + tempUnit(opt.h)) : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
   else if (cat === "button") out.desc = st && st.attributes.event_type ? say("latest: {a}", { a: st.attributes.event_type }) : "no press yet";
@@ -68,7 +70,7 @@ export function entCondition(cat, st, opt = {}) {
   if (s === "unavailable") out.desc = "not responding";
   return out;
 }
-function entDraw(x, cat, t) {
+function entDraw(x, cat, t, kind) {
   x.clearRect(0, 0, 128, 128);
   const alarm = !!t.alarm, fg = alarm ? "#ffffff" : t.active ? "#171512" : "#ffffff";
   x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = alarm ? "#c62828" : t.active ? "#efe4d0" : "rgba(23,21,18,.9)"; x.fill();
@@ -76,7 +78,8 @@ function entDraw(x, cat, t) {
   x.strokeStyle = fg; x.fillStyle = fg; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round";
   const rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
   const ring = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); fill ? x.fill() : x.stroke(); };
-  if (cat === "tv") { rr(28, 36, 72, 46, 6); x.stroke(); x.beginPath(); x.moveTo(50, 94); x.lineTo(78, 94); x.stroke(); }
+  if (drawDevice(x, kind, t)) { /* drawn there */ }
+  else if (cat === "tv") { rr(28, 36, 72, 46, 6); x.stroke(); x.beginPath(); x.moveTo(50, 94); x.lineTo(78, 94); x.stroke(); }
   else if (cat === "speaker") { rr(42, 26, 44, 76, 10); x.stroke(); ring(64, 74, 12); ring(64, 44, 5, true); }
   else if (cat === "read") { x.beginPath(); x.arc(64, 52, 15, Math.PI, 0); x.lineTo(79, 62); x.moveTo(49, 62); x.lineTo(49, 52); x.stroke(); rr(40, 60, 48, 38, 6); x.fill(); x.fillStyle = t.active ? "#efe4d0" : "#171512"; ring(64, 76, 6, true); }
   else if (cat === "camera") { rr(26, 46, 54, 36, 6); x.stroke(); x.beginPath(); x.moveTo(82, 58); x.lineTo(100, 46); x.lineTo(100, 82); x.lineTo(82, 70); x.closePath(); x.stroke(); }
@@ -192,40 +195,45 @@ class Devices3d {
     const h = this._hass, d = this._data;
     if (!h || !h.entities || !h.states) return [];
     const dev = (e) => (e.device_id && h.devices && h.devices[e.device_id]) || null;
-    const hasCamera = new Set(), hasSensor = new Set(), alla = [], moisture = {};
+    const hasCamera = new Set(), hasSensor = new Set(), alla = [], moisture = {}, more = new Set();
     for (const e of Object.values(h.entities)) {
       const st = h.states[e.entity_id];
       const winterMower = e.entity_id.startsWith("lawn_mower.") && mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate());
       if (!st || !e.device_id || e.hidden || e.entity_category || (st.state === "unavailable" && !winterMower && !(keep && keep.has(e.entity_id)))) continue;
       const dv = dev(e), cat = entCat(e.entity_id, st, dv);
-      if (!cat) { if (e.entity_id.startsWith("sensor.") && st.attributes.device_class === "humidity") moisture[e.device_id] ||= e.entity_id; continue; }
+      const kind = kindOfDevice(e.entity_id, st), damp = kind === "air" && st.attributes.device_class === "humidity";
+      if (damp) moisture[e.device_id] ||= e.entity_id;
+      if (!cat) continue;
+      if (!damp && kind !== "siren") more.add(e.device_id);
       if (cat === "camera") hasCamera.add(e.device_id);
       if (cat === "motion" || cat === "brand" || cat === "leak") hasSensor.add(e.device_id);
-      alla.push({ e, st, dv, cat });
+      alla.push({ e, st, dv, cat, kind, damp });
     }
     {
       const dd = new Set();
       for (const n of Object.keys(this._hiddenOnes || {})) {
         if (!n.startsWith("ent:")) continue;
         const e = h.entities[n.slice(4)], st = e && h.states[e.entity_id];
-        if (e && e.device_id) dd.add(e.device_id + "|" + ((st && entCat(e.entity_id, st, dev(e))) || "*"));
+        if (!e || !e.device_id) continue;
+        const c = st && entCat(e.entity_id, st, dev(e)); dd.add(c ? shareKey(e.entity_id, c, kindOfDevice(e.entity_id, st), e.device_id) : "*|" + e.device_id);
       }
-      if (dd.size) for (let i = alla.length - 1; i >= 0; i--) { const x = alla[i]; if (dd.has(x.e.device_id + "|" + x.cat) || dd.has(x.e.device_id + "|*")) alla.splice(i, 1); }
+      if (dd.size) for (let i = alla.length - 1; i >= 0; i--) { const x = alla[i]; if (dd.has(shareKey(x.e.entity_id, x.cat, x.kind, x.e.device_id)) || dd.has("*|" + x.e.device_id)) alla.splice(i, 1); }
     }
     const click = new Set(Object.values(d.clickable || {})), own = new Set(this._entCatalogue().map(([ent]) => ent));   // of two that say the same on one device, the one that a thing in the home is connected to: the symbol sits on the thing
-    const prio = (x) => (own.has(x.e.entity_id) ? -100 : 0) + (click.has(x.e.entity_id) ? 0 : 20) + (x.e.platform === "music_assistant" ? 10 : 0) + (/_(main|clear)$/.test(x.e.entity_id) ? 0 : 2) + (/_(rorelse|occupancy|motion)$/.test(x.e.entity_id) ? 0 : 1);
+    const prio = (x) => rank(x.kind, x.st) + (own.has(x.e.entity_id) ? -100 : 0) + (click.has(x.e.entity_id) ? 0 : 20) + (x.e.platform === "music_assistant" ? 10 : 0) + (/_(main|clear)$/.test(x.e.entity_id) ? 0 : 2) + (/_(rorelse|occupancy|motion)$/.test(x.e.entity_id) ? 0 : 1);
     const bestOf = {};
     for (const x of alla) {
       if (x.cat === "motion" && hasCamera.has(x.e.device_id)) continue;
       if (x.cat === "temp" && hasSensor.has(x.e.device_id)) continue;
+      if ((x.damp || x.kind === "siren") && more.has(x.e.device_id) && !own.has(x.e.entity_id)) continue;   // a thermometer says its humidity itself, and an alarm or a camera has its siren in it
       const dn = x.dv && (x.dv.name_by_user || x.dv.name);
-      const keyName = x.cat === "tv" || x.cat === "speaker" ? "m|" + String(dn || x.e.entity_id).trim().toLowerCase() : x.cat + "|" + x.e.device_id;
+      const keyName = x.cat === "tv" || x.cat === "speaker" ? "m|" + String(dn || x.e.entity_id).trim().toLowerCase() : shareKey(x.e.entity_id, x.cat, x.kind, x.e.device_id);
       if (!bestOf[keyName] || prio(x) < prio(bestOf[keyName])) bestOf[keyName] = x;
     }
     return Object.values(bestOf).filter((x) => !this._isHidden("ent", x.e.entity_id)).map((x) => {
       const dn = x.dv && (x.dv.name_by_user || x.dv.name), fn = String(x.st.attributes.friendly_name || x.e.entity_id);
-      const nameLabel = (["tv", "speaker", "camera", "button", "robot", "read"].includes(x.cat) && dn ? dn : withoutClass(fn)).trim();
-      const out = { id: x.e.entity_id, cat: x.cat, nameLabel, area: x.e.area_id || (x.dv && x.dv.area_id) || null };
+      const nameLabel = ((["tv", "speaker", "camera", "button", "robot", "read"].includes(x.cat) || ["siren", "moist", "dry", "boiler"].includes(x.kind)) && dn ? dn : withoutClass(fn)).trim();
+      const out = { id: x.e.entity_id, cat: x.cat, kind: x.kind, nameLabel, area: x.e.area_id || (x.dv && x.dv.area_id) || null };
       if (x.cat === "temp" && moisture[x.e.device_id]) out.moisture = moisture[x.e.device_id];
       if (x.cat === "motion") out.cone = SP.coneFor(x.e.entity_id, x.st.attributes.device_class, x.dv && x.dv.model);
       return out;
@@ -322,7 +330,7 @@ class Devices3d {
       const t = entCondition(u.cat, this._stat(u.id), { h: this._hass, winter: mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate()), moisture: fu && fu.state }), k = `${t.active}|${t.error}|${t.idle}|${t.text}|${t.alarm}|${t.desc}`;
       u.t = t;
       if (k === u.keyName) continue;
-      u.keyName = k; entDraw(u.c.getContext("2d"), u.cat, t); u.tex.needsUpdate = true; modified = true;
+      u.keyName = k; entDraw(u.c.getContext("2d"), u.cat, t, u.kind); u.tex.needsUpdate = true; modified = true;
       this._entConeShown(part); this._entFrame(part);
     }
     const puls = this._config.animera !== false && !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -371,7 +379,7 @@ class Devices3d {
     for (const part of (this._entMesh || new Map()).values()) {
       const u = part.userData;
       if (!part.visible || !this._entChoice.has(u.cat)) continue;
-      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: say(ENT_CAT_NAME[u.cat]), desc: say((u.t && u.t.desc) || ""), active: !!(u.t && u.t.active), zoneArea: u.items ? say("on {a}", { a: say(this._entItemsName(u.items)) }) : (u.starI = this._starI(part.position.x, part.position.z, u.area, part.position.y)) ? say("in {a}", { a: u.starI }) : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
+      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: say(kindName(u.kind) || ENT_CAT_NAME[u.cat]), desc: say((u.t && u.t.desc) || ""), active: !!(u.t && u.t.active), zoneArea: u.items ? say("on {a}", { a: say(this._entItemsName(u.items)) }) : (u.starI = this._starI(part.position.x, part.position.z, u.area, part.position.y)) ? say("in {a}", { a: u.starI }) : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
     }
     det.hidden = !rows.length;
     const sig = rows.map((r) => r.id + r.desc + r.active + r.zoneArea).join("|");
@@ -441,7 +449,7 @@ class Devices3d {
       ${u.place === "saved" ? `<button type="button" class="alla" data-act="ereset" data-key="er">Reset automatic mode</button>` : ""}
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">${say("Next to place ({n} left)", { n: this._entNotExposed().length })}</button>` : ""}` : ""}
       ${conn}
-      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
+      <div class="vx"><dl>${rad("Type", kindName(u.kind) || ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
       ${this._entMove ? "" : doorHtml(this, u.id) + whyHtml(this) + roomHtml(this, u.id)}
       ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
@@ -579,7 +587,7 @@ Object.assign(Devices3d.prototype, {
     const hj = { opening: "Drag the sensor to the door or window – it attaches to the upper corner of the frame, and the opening is marked when it is open.",
       motion: "Drag it against a wall or into a corner – it attaches there and looks out into the room. Rotate with the buttons, the R key or Shift + left/right arrow. The cone shows roughly what it sees.",
       leak: "Stands on the floor. Near a dishwasher, sink, washing machine or water heater it is placed next to it.",
-      brand: "Mounted on the ceiling.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
+      brand: "Mounted on the ceiling.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat === "air" ? "temp" : u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
     return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>${say("Position: {a}", { a: esc(say(SP.MODES_ENT[p.modeKey] || "")) })}</summary>
       <div class="lagen" role="group" aria-label="Where it is mounted">${SP.modesFor(u.cat).map((k) => `<button type="button" data-act="elage" data-l="${k}" data-key="el${k}" aria-pressed="${p.modeKey === k}">${SP.MODES_ENT[k]}</button>`).join("")}</div>
       ${height ? `<div class="lhojd"><label>Height above the floor (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${over}" data-ehojd data-key="eh2"></label>

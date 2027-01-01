@@ -126,3 +126,30 @@ test("demo gates stay local through every map level, including across the date l
   }
   assert.equal(requests,0);
 });
+
+test("the demo radar agrees with the home forecast across the date line", async t => {
+  const { answer } = await import(WWW + "fn/demo-area.js");
+  const now = 1760123456000, z = 7;
+  for (const [latitude, longitude, state] of [[84, 179.99, "sunny"], [-45, -179.99, "rainy"]]) {
+    const p = { latitude, longitude }, a = M.worldOf(latitude, longitude);
+    const x = Math.floor((1 + a.x * 2 ** z % 1) * 48), y = Math.floor((1 + a.y * 2 ** z % 1) * 48);
+    const levels = [];
+    const canvas = () => {
+      let red = 0;
+      const ctx = { fillRect(i, j) { if (i === x && j === y) red = Number(this.fillStyle.match(/\d+/)[0]); } };
+      return { getContext: () => ctx, toDataURL(type) {
+        assert.equal(type, "image/png");
+        levels.push(red / 50);
+        return "data:image/png;base64,AA==";
+      } };
+    };
+    const mock = t.mock.method(document, "createElement", canvas);
+    const radar = answer({ type: "windowlit/area_rain", z }, p, state, now);
+    mock.mock.restore();
+    const forecast = answer({ type: "windowlit/area_rain_home" }, p, state, now);
+    assert.equal(radar.frames.length, 19);
+    assert.deepEqual(radar.frames.map(([time], i) => [time, levels[i]]), forecast.rain);
+    assert.equal(levels[6] > 0, state === "rainy");
+    assert.ok(levels.some(level => level > 0));
+  }
+});

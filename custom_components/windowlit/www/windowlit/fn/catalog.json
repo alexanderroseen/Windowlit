@@ -2643,6 +2643,11 @@
    "noSource": "fitted"
   },
   "fireplace": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Stove",
    "group": "Heating",
    "shelf": "fireplaces",
@@ -10857,6 +10862,10 @@
     "#f6f6f2",
     "#a3aab3"
    ],
+   "linking": [
+    "switch",
+    "light"
+   ],
    "modeKey": "floor",
    "mount": "wall",
    "up": 100,
@@ -10887,6 +10896,10 @@
    "f": [
     "#f6f6f2",
     "#fdfbf6"
+   ],
+   "linking": [
+    "switch",
+    "light"
    ],
    "modeKey": "floor",
    "mount": "wall",
@@ -14840,6 +14853,11 @@
    ]
   },
   "hoodedFireplace": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Open fire with a wide hood",
    "group": "Heating",
    "shelf": "fireplaces",
@@ -14894,6 +14912,11 @@
    ]
   },
   "cornerBrickFireplace": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Painted brick corner fireplace",
    "group": "Heating",
    "shelf": "fireplaces",
@@ -19398,6 +19421,11 @@
    "template": "christmasTree"
   },
   "roundTiledStove": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Round tiled stove",
    "group": "Heating",
    "shelf": "fireplaces",
@@ -19431,6 +19459,11 @@
    "template": "roundTiledStove"
   },
   "cornerTiledStove": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Corner tiled stove",
    "group": "Heating",
    "shelf": "fireplaces",
@@ -20768,6 +20801,9 @@
    "template": "tvAntenna"
   },
   "homeWindTurbine": {
+   "linking": [
+    "sensor"
+   ],
    "nameLabel": "Wind turbine",
    "group": "Outdoor",
    "shelf": "energy",
@@ -20900,6 +20936,11 @@
    "template": "cargoBike"
   },
   "woodCooker": {
+   "linking": [
+    "sensor",
+    "binary_sensor",
+    "climate"
+   ],
    "nameLabel": "Wood-burning cooker",
    "group": "Kitchen",
    "shelf": "appliances",
@@ -21911,6 +21952,11 @@
    "template": "poolLadder"
   },
   "poolRobot": {
+   "linking": [
+    "vacuum",
+    "binary_sensor",
+    "sensor"
+   ],
    "nameLabel": "Pool cleaner",
    "group": "Outdoor",
    "shelf": "pools",

@@ -103,11 +103,18 @@ export async function watering(h, id, action = null) {
       await write(h, single, { plant: key, date: action.date });
       return action.date;
     }
-    // The home had an older server before: the date lies in the record of the plant.
-    if (previous == null) { const row = (await readVersion(h, single)).value; if (row?.plant === key && Number.isSafeInteger(row.date)) previous = row.date; }
+    // Until the first versioned edit the per-plant record supersedes the
+    // old shared log, including a cleared date. Mark the handover in the
+    // same conditional write so an undo cannot revive that record.
+    const migrated = "migrated_" + key;
+    const row = value?.[migrated] ? null : (await readVersion(h, single)).value;
+    const legacy = row?.plant === key;
+    // An earlier version may already have saved a newer date without a marker.
+    if (legacy && (row.date === null || (Number.isSafeInteger(row.date) && (previous == null || row.date > previous)))) previous = row.date;
     if (!action) return previous;
     if (previous !== action.expected) throw Error("The watering date has changed");
     const next = { ...value };
+    if (legacy) next[migrated] = true;
     if (action.date == null) delete next[key]; else next[key] = action.date;
     try { await write(h, store, next, version); return action.date; }
     catch (e) { if (attempt || !conflict(e)) throw e; }

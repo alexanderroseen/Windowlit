@@ -17,3 +17,11 @@ test('The map of a robot is fitted by the rooms of the same name', () => {
   const map = [['Kitchen', 0, 0, 6000, 4000], ['Living room', 0, 4000, 6000, 8000], ['Hall', 6000, 0, 9000, 8000]].map(([name, x0, y0, x1, y1]) => ({ name, x0, y0, x1, y1 })), fit = fitIn(map, R);
   assert.ok(fit); assert.ok(!fit.error || fit.error < 0.01, JSON.stringify(fit));
 });
+test('The robot of the pool is not a robot of the house, and the others still are', async () => {
+  const { default: robots } = await import('../custom_components/windowlit/www/windowlit/fn/robots.js');
+  const st = (entity_id) => [entity_id, { entity_id, state: 'docked', attributes: {} }], h = { states: Object.fromEntries(['vacuum.hall', 'vacuum.pool', 'lawn_mower.lawn'].map(st)), entities: {} };
+  const ids = (layer, config = {}) => Object.assign(Object.create(robots), { k: { _config: config, _fmStorage: layer } }).find(h).map((r) => r.id);
+  assert.deepEqual(ids({}), ['vacuum.hall', 'vacuum.pool', 'lawn_mower.lawn']);
+  assert.deepEqual(ids({ fm_a: { type: 'poolRobot', ent: 'vacuum.pool' }, fm_b: { type: 'robotVacuum', ent: 'vacuum.hall' } }), ['vacuum.hall', 'lawn_mower.lawn']);
+  assert.deepEqual(ids({ fm_a: { type: 'poolRobot' } }), ['vacuum.hall', 'vacuum.pool', 'lawn_mower.lawn'], 'one without a connection says nothing about any robot');
+});

@@ -259,7 +259,7 @@ test('small things on a worktop or a shelf are light, and twelve of them weigh l
   const later = ['espressoMachine', 'riceCooker', 'blender', 'fruitBowl', 'iceMaker', 'streamingBox']; for (const type of later) { assert.equal(registry[type].modeKey, 'surface', type); assert.ok(count(type) <= 400, `${type} has ${count(type)} triangles`); }
   assert.ok([...later, ...later].reduce((n, type) => n + count(type), 0) <= 4800);
 });
-test('what heats, and a machine on the worktop, cannot be switched on by a tap in 3D', () => { for (const type of ['kettle', 'toaster', 'airFryer', 'standMixer', 'roundTiledStove', 'cornerTiledStove', 'subwoofer', 'stairLiftRight', 'stairLiftLeft']) assert.ok(!('linking' in registry[type]), type); for (const type of ['amplifier', 'gameConsole', 'streamingBox']) assert.deepEqual(registry[type].linking, ['media_player']); });
+test('what heats, and a machine on the worktop, cannot be switched on by a tap in 3D', () => { for (const type of ['kettle', 'toaster', 'airFryer', 'standMixer', 'subwoofer', 'stairLiftRight', 'stairLiftLeft']) assert.ok(!('linking' in registry[type]), type); for (const type of ['roundTiledStove', 'cornerTiledStove', 'fireplace', 'hoodedFireplace', 'cornerBrickFireplace']) assert.ok(registry[type].linking.length && !registry[type].linking.some((d) => /^(switch|light|fan|input_boolean)$/.test(d)), type); for (const type of ['amplifier', 'gameConsole', 'streamingBox']) assert.deepEqual(registry[type].linking, ['media_player']); });
 test('nothing in the catalogue that heats, waters or moves can follow a switch', () => { for (const type of ['saunaHeater', 'barrelSauna', 'aquarium', 'lawnSprinkler', 'sitStandDesk', 'backupPower', 'litterBox', 'catFlap', 'bed', 'appliance']) assert.ok(registry[type].linking.length && ![].concat(registry[type].linking).some((d) => /^(switch|light|input_boolean|fan)$/.test(d)), type); });
 test('at Christmas only the candles, the star and the small lights shine, and a tree without lights is the same as before', () => {
   const build = (type) => { const { o, material } = buildObject('fm_test', { type, m: registry[type].m, f: registry[type].f, ent: 'light.test', x: 0, y: 0, z: 0 }); return { lit: o.d.filter((part) => !part.dark), dark: o.d.filter((part) => part.dark), material }; };
@@ -275,7 +275,8 @@ test('a stair lift goes along the stairs in the catalogue, and left is right tur
   assert.ok(registry.stairLiftRight.m[0] >= b && registry.stairLiftRight.m[2] >= h, 'the rail is as long as the stairs');
 });
 test('a tool, a vehicle, a machine or a game cannot be switched on by a tap in 3D, and only the lava lamp of the new things is a lamp', () => {
-  for (const type of ['woodCooker', 'espressoMachine', 'riceCooker', 'blender', 'iceMaker', 'waterCooler', 'chainsaw', 'logSplitter', 'poolRobot', 'snowmobile', 'waterScooter', 'pinballMachine', 'arcadeMachine', 'handWaterPump']) assert.ok(!('linking' in registry[type]), type);
+  for (const type of ['woodCooker', 'poolRobot']) assert.ok(registry[type].linking.length && !registry[type].linking.some((d) => /^(switch|light|fan|input_boolean)$/.test(d)), type);
+  for (const type of ['espressoMachine', 'riceCooker', 'blender', 'iceMaker', 'waterCooler', 'chainsaw', 'logSplitter', 'snowmobile', 'waterScooter', 'pinballMachine', 'arcadeMachine', 'handWaterPump']) assert.ok(!('linking' in registry[type]), type);
   assert.deepEqual([].concat(registry.lavaLamp.linking), ['light']);
 });
 test('a dartboard hangs with its middle at 173 cm, and a pool ladder has its feet at the bottom of the pool', () => {

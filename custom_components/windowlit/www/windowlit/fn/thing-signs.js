@@ -87,8 +87,8 @@ export function updateSign(k, id, item) {
   if (old) { release(old); delete on.userData.sign; }
   if (!key) return true;
   const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
-  const m = build(sign, step, text), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, out = d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = HANGS_HIGH.has(item.type);   // in front of what is flat, so that the wall behind does not cut it; below what hangs under the ceiling
-  box.getCenter(m.position); m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
+  const m = build(sign, step, text), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, tall = workOf(item.type) === "fire" && box.max.y - box.min.y > 1.9, out = tall ? d / 2 + 0.16 : d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = HANGS_HIGH.has(item.type);   // in front of what is flat, so that the wall behind does not cut it, and of a stove up to the ceiling; below what hangs under the ceiling
+  box.getCenter(m.position); m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = tall ? box.min.y + 1.7 : low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
   m.userData.key = key; if (sign !== "leak" && sign !== "error") tagSign(m, "work", id); else heedSign(m);   // a warning is never hidden
   on.userData.sign = m; on.add(m); return true;
 }

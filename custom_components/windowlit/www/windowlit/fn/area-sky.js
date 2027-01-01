@@ -29,7 +29,7 @@ const styles = `
 .sgam .flights svg{width:32px;height:32px;border-radius:50%;background:var(--sg-yta-panel);stroke:none;fill:currentColor;box-shadow:0 0 0 2px var(--sg-text),2px 4px 3px rgb(0 0 0 / 40%)}
 .sgam .flights i{position:absolute;top:40px;height:36px;width:4px;background:linear-gradient(white,transparent);border-inline:1px solid var(--sg-text);mask-image:linear-gradient(black,transparent);pointer-events:none}
 .sgam .flights span{position:absolute;left:45px;padding:2px 5px;background:var(--sg-yta-panel);color:var(--sg-text);border-radius:4px;pointer-events:none;white-space:nowrap;max-width:12em;text-overflow:ellipsis;overflow:hidden}
-.sgam .flight-info{position:absolute;z-index:4;inset:10px 10px auto auto;box-sizing:border-box;width:max-content;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;background:var(--sg-yta-panel);color:var(--sg-text);padding:4px 4px 12px 14px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-l);overflow-wrap:anywhere}
+.sgam .flight-info{position:absolute;z-index:4;inset:10px 10px auto auto;box-sizing:border-box;width:max-content;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;background:linear-gradient(var(--sg-yta-panel) 0 0),var(--sg-bakgrund);color:var(--sg-text);padding:4px 4px 12px 14px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-l);overflow-wrap:anywhere}
 .sgam.narrow .flight-info{top:66px;max-height:calc(100% - 76px)}
 .sgam .flight-info:focus-visible{outline:3px solid var(--sg-text);outline-offset:2px}
 .sgam .flight-info button{position:static;flex:none;width:44px;height:44px;padding:0;border:0;background:none}
@@ -112,9 +112,9 @@ export class AreaSky {
         b.name = name; b.at = p.at; b.dense = rows.length>12;
         b.setAttribute("aria-label",[name,p.flight,p.from,p.to].filter(Boolean).join(", "));
         b.querySelector("path").setAttribute("d",outlines[aircraftKind(p)]);
-        b.lastChild.textContent = b.dense ? "" : name; b.lastChild.hidden = b.dense;
+        b.lastChild.textContent = b.dense ? "" : name; b.lastChild.hidden = b.dense; b.wide = b.dense ? 0 : b.lastChild.offsetWidth + 25;
       }
-      b.classList.toggle("west", x > w-170);   // the name goes to the other side near the edge, where the zoom buttons are
+      b.classList.toggle("west", x + b.wide > w - (w < 600 ? 4 : 64) && x > b.wide);   // the name goes to the other side near the edge, where the zoom buttons are on a wide map
       b.style.transform = "translate("+(x-24)+"px,"+(y-24)+"px)";
       b.querySelector("svg").style.transform = "rotate("+turn+"deg)";
       b.firstChild.style.transformOrigin = "50% -16px";

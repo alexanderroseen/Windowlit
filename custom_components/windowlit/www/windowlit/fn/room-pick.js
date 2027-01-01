@@ -108,3 +108,16 @@ export class RoomPick {
   clear() { this.shape = ""; if (!this.edge) return; this.edge.removeFromParent(); this.edge.geometry.dispose(); this.edge.material.dispose(); this.edge = null; }
   off() { this.clear(); OF.delete(this.scen); if (given === this.list) given = null; }
 }
+
+/** The same line in every other look, on the floor itself: in an open plan nothing else shows where a room ends, and a floor that is painted bright is taken for a lit one. No surface changes. */
+export class RoomLine {
+  constructor(k) { this.k = k; this.scen = k._scen; this.key = ""; this.edge = null; }
+  update() {
+    const k = this.k, id = k._selected, g = id && k._groupData ? k._groupData(id) : null, data = k._data, storey = g && data ? shownStorey(k) : 0;
+    const rooms = g && data && k._displayMode === 1 && !k._gaOn && !k._lookIs?.pick && !k._rest?.idling ? (data.room || []).filter((r) => g.room?.includes(r.id) && (r.box || r.poly) && ((r.storey || 0) === storey || k._storeys?.apart && !k._storeys.apart.storeyOnly)) : [], wide = rooms.length ? RoomPick.prototype.wide.call({ k }) : 0;
+    const key = rooms.length ? [id, storey, wide, rooms.map((r) => r.id)].join("|") : ""; if (key === this.key && this.data === data && this.scen === k._scen) return; this.off(); this.key = key; this.data = data; this.scen = k._scen; if (!key) return;
+    const shape = edgeOf(rooms, wide, new THREE.Color("#f4efe4"), new THREE.Color("#0c0d10"), 0.02); if (!shape) return;
+    const m = (this.edge = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }))); m.name = "room_line"; m.raycast = () => {}; m.renderOrder = 5; this.scen.add(m);
+  }
+  off() { this.key = ""; if (!this.edge) return; this.edge.removeFromParent(); this.edge.geometry.dispose(); this.edge.material.dispose(); this.edge = null; }
+}

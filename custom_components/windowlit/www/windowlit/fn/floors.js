@@ -7,6 +7,7 @@ import { OF_ROOF } from "./room-at.js";
 import { TOUCHES, listsOf, seesPeople } from "./home-lists.js";
 import { groundAt } from "./ground-height.js";
 import { loopsOf } from "./floor-holes.js";
+import { needsYou } from "./entity-names.js";
 import { groundStorey, LEVEL, storeyFigure, storeyNames } from "./storey-name.js";
 
 const CSS = `
@@ -27,6 +28,8 @@ const CSS = `
   .sgvn svg path{fill:var(--sg-yta-2,transparent);stroke:var(--sg-text-2);stroke-width:1.5;vector-effect:non-scaling-stroke}
   .sgvn button[aria-pressed=true] svg path{stroke:var(--sg-aktiv)}
   .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning);border:2px solid var(--sg-yta-panel)}
+  /* How many things on the floor need somebody: dark figures on the panel and a ring in the colour of a warning, so that they are read in every look. */
+  .sgvn .pr.nd{top:-7px;right:-7px;z-index:2;box-sizing:border-box;width:auto;min-width:calc(1.25em + 6px);padding:1px 5px;border-radius:1em;border-color:var(--sg-varning);color:var(--sg-text);background:var(--sg-yta-panel);font-size:max(13px,calc(var(--sg-fs-s) * .95));font-weight:700;line-height:1.25;text-align:center}
   .sgvn .hv{font-size:max(11px,calc(var(--sg-fs-s) * .9));color:var(--sg-text-2);line-height:1.1}
   .sgvn .alla{min-height:44px;justify-content:center}
   .sgvn .hus path{fill:none}
@@ -94,6 +97,16 @@ export class Storeys {
     return out;
   }
 
+  /** How many things need somebody on each floor: the list of Check with its rule and its words (all-ok.js). A thing in rooms on two floors is told on both, one without a room on none. */
+  needs() {
+    const k = this.k, out = {}, told = k._fn?.activeOnes?.get("everythingOk")?.poster; if (!Array.isArray(told) || !k._entRoom) return out;
+    const at = new Map((k._data.room || []).map((r) => [r.id, r.storey || 0]));
+    for (const p of told) if (needsYou(p)) for (const v of new Set([p.ent, ...(p.turnOff || [])].map((e) => e && at.get(k._entRoom(e))))) if (v != null) out[v] = (out[v] || 0) + 1;
+    return out;
+  }
+  /** Check has gone through the home. */
+  counted() { if (!this.el.hidden && !this.stopped && JSON.stringify(this.needs()) !== this.told) this.update(this.k._hass); }
+
   svg(v) {
     const R = (this.k._data.room || []).filter((r) => (r.storey || 0) === v && r.poly && r.poly.length > 2);
     const alla = (this.k._data.room || []).filter((r) => r.poly).flatMap((r) => r.poly); if (!alla.length) return "";
@@ -114,13 +127,13 @@ export class Storeys {
     if (this.apart && ((v ? v.n : 1) !== this.apart.info.n || v && (v.h !== this.apart.info.h || String(v.at) !== String(this.apart.info.at)) || this.k._scen !== this.scene)) this.together();   // the drawing was changed
     if (!v) { if (this.selected >= 0) this.choose(-1); if (!(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors
     if (v && this.toGround(v)) return;
-    const H = (this.open = this.events(h)), name = storeyNames(this.k._data, h || this.k._hass);
+    const H = (this.open = this.events(h)), N = this.needs(), name = storeyNames(this.k._data, h || this.k._hass);
     const house = v && !(this.k._isLgh && this.k._isLgh());   // a flat on two floors has neither roof nor ground of its own
-    let s = house ? GABLE : "";
+    let s = house ? GABLE : ""; this.told = JSON.stringify(N);
     for (let i = v ? v.n - 1 : -1; i >= 0; i--) {
-      const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = name(i);
-      s += `<button type="button" class="vn" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
-        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i, h || this.k._hass)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
+      const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = name(i), need = N[i] || 0;
+      s += `<button type="button" class="vn" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${need ? `, ${esc(need === 1 ? say("1 thing needs you") : say("{n} things need you", { n: need }))}` : ""}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
+        + `${this.svg(i)}<b class="nr" aria-hidden="true">${storeyFigure(this.k._data, i, h || this.k._hass)}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span>` : ""}${need ? `<span class="pr nd" aria-hidden="true">${need}</span>` : hv ? `<span class="pr" aria-hidden="true"></span>` : ""}</button>${house && i === v.ground ? GROUND_LINE : ""}`;
     }
     if (v) s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart && !this.apart.storeyOnly}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
     if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!(this.apart?.storeyOnly || this.apart?.combined)}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;

@@ -7,7 +7,22 @@ class Canvas {
   getContext() {
     const c = this, own = {
       getImageData: (x, y, w, h) => ({ data: c.px.slice(), width: w, height: h }), putImageData: (im) => { c.px.set(im.data); }, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
-      drawImage(s, ...a) { const [sx, sy, sw, sh, , , dw, dh] = a.length > 4 ? a : [0, 0, s.width, s.height, 0, 0, a[2] ?? s.width, a[3] ?? s.height]; for (let y = 0; y < Math.min(dh, c.height); y++) for (let x = 0; x < Math.min(dw, c.width); x++) { const q = ((sy + Math.floor(y * sh / dh)) * s.width + sx + Math.floor(x * sw / dw)) * 4, p = (y * c.width + x) * 4; for (let i = 0; i < 4; i++) c.px[p + i] = s.px[q + i]; } },
+      drawImage(s, ...a) {
+        const [sx, sy, sw, sh, , , dw, dh] = a.length > 4 ? a : [0, 0, s.width, s.height, 0, 0, a[2] ?? s.width, a[3] ?? s.height];
+        const from = s.px, to = c.px, w = Math.min(dw, c.width), h = Math.min(dh, c.height);
+        // Keep the same nearest-neighbour sampling, including crop and scaling.
+        if (from !== to && !sx && !sy && sw === dw && sh === dh && dw === s.width && dh === s.height && dw === c.width && dh === c.height) {
+          to.set(from);
+          return;
+        }
+        for (let y = 0; y < h; y++) {
+          const row = (sy + Math.floor(y * sh / dh)) * s.width + sx;
+          for (let x = 0; x < w; x++) {
+            const q = (row + Math.floor(x * sw / dw)) * 4, p = (y * c.width + x) * 4;
+            for (let i = 0; i < 4; i++) to[p + i] = from[q + i];
+          }
+        }
+      },
     };
     return new Proxy(own, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: () => true });
   }
@@ -26,7 +41,9 @@ export async function pictures(W, THREE, k, cars, sets = ['house'], more = {}) {
       const seen = cars.filter((c) => c.meshes().some((m) => { let o = m; while (o && o.visible) o = o.parent; return !o; })); shown.push(seen.map((c) => c.name).join());
       for (const { c, box } of seen.map((c) => { const box = new THREE.Box3(); for (const m of c.meshes()) box.expandByObject(m); return { c, box, far: box.distanceToPoint(cam.position) }; }).sort((a, b) => b.far - a.far)) {
         const q = [box.min, box.max].flatMap((a) => [box.min, box.max].flatMap((b) => [box.min, box.max].map((e) => v.set(a.x, b.y, e.z).project(cam).clone()))), xs = q.map((t) => (t.x + 1) / 2 * dom.width), ys = q.map((t) => (1 - t.y) / 2 * dom.height), col = c.meshes()[0].material.isMeshBasicMaterial ? [200, 0, 200] : c.colour.map((t) => t * night);
-        for (let y = Math.max(0, Math.round(Math.min(...ys))); y < Math.min(dom.height, Math.max(...ys)); y++) for (let x = Math.max(0, Math.round(Math.min(...xs))); x < Math.min(dom.width, Math.max(...xs)); x++) p.set(col, (y * dom.width + x) * 4);
+        const left = Math.max(0, Math.round(Math.min(...xs))), right = Math.min(dom.width, Math.max(...xs));
+        const top = Math.max(0, Math.round(Math.min(...ys))), bottom = Math.min(dom.height, Math.max(...ys));
+        for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) p.set(col, (y * dom.width + x) * 4);
       }
     } };
   const cam = new THREE.PerspectiveCamera(30, 1.6, 0.5, 500), goal = new THREE.Vector3(); cam.position.set(10, 40, 40); cam.lookAt(goal);

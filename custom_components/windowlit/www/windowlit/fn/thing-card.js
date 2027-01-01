@@ -58,9 +58,9 @@ const LOOK = {
   car: [["battery", "fuel", "power", "range"], ["battery", "distance", "battery_charging", "plug"]], charger: [["power", "charged", "car"], ["power", "energy", "plug", "battery_charging"]],
   pump: [["outside", "inside", "goal", "power"], ["temperature", "power"]], bath: [["goal", "bubbles", "power"], ["temperature", "power"]],
   cold: [["temperature", "power"], ["temperature", "power"]], cycle: [["program", "door", "power"], ["door", "power"]], oven: [["program", "door", "temperature", "power"], ["temperature", "power"]],
-  ...Object.fromEntries(["thermo", "heat", "tank", "sauna", "fish"].map((kind) => [kind, [["temperature", "goal", "power"], ["temperature", "power"]]])),
+  ...Object.fromEntries(["thermo", "heat", "tank", "sauna", "fish", "fire"].map((kind) => [kind, [["temperature", "goal", "power"], ["temperature", "power"]]])),
   ...Object.fromEntries(["air", "dry", "moist"].map((kind) => [kind, [["humidity", "power"], ["humidity", "power"]]])), gauge: [["temperature", "humidity", "power"], ["temperature", "humidity", "power"]],
-  appliance: [["door", "temperature", "power"], ["temperature", "power"]], ...Object.fromEntries(["show", "battery", "print", "flow", "grill"].map((kind) => [kind, [["power"], ["power"]]])),
+  appliance: [["door", "temperature", "power"], ["temperature", "power"]], ...Object.fromEntries(["show", "battery", "print", "flow", "grill"].map((kind) => [kind, [["power"], ["power"]]])), clean: [["battery", "power"], ["battery", "power"]],
 };
 const row = (key, label, text, from) => ({ key, label, text, from });
 const ROWS = {

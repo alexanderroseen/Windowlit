@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const W = '../custom_components/windowlit/www/windowlit/', { THREE } = await import(W + 'overview.js'), { RoomPick, edgeOf, givePick, inside, pickNumbers, pickStyles } = await import(W + 'fn/room-pick.js'), { SceneLook } = await import(W + 'fn/scene-look.js'), { PICTURE_LOOKS, SCENE_LOOKS, pictureLooks } = await import(W + 'fn/themes.js');
+const W = '../custom_components/windowlit/www/windowlit/', { THREE } = await import(W + 'overview.js'), { RoomLine, RoomPick, edgeOf, givePick, inside, pickNumbers, pickStyles } = await import(W + 'fn/room-pick.js'), { SceneLook } = await import(W + 'fn/scene-look.js'), { PICTURE_LOOKS, SCENE_LOOKS, pictureLooks } = await import(W + 'fn/themes.js');
 const L = { id: 'l', poly: [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]] }, box = (id, x, z = 0, more = {}) => ({ id, box: [x, z, x + 4, z + 4], ...more });
 const home = (over = {}) => ({ _scen: new THREE.Scene(), _renderer: {}, _displayMode: 1, _selected: null, _data: { room: [box('a', 0), box('b', 4), box('c', 8), box('up', 0, 0, { storey: 1, y: 2.6 }), box('deck', 0, 4, { outdoor: true })], object: [] }, _groupData: (id) => ({ ab: { id, room: ['a', 'b'] }, c: { id, room: ['c'] }, up: { id, room: ['up'] } })[id], _scen5: { focusGrad: (on) => (on ? 1 : 0) }, _canvas: { clientHeight: 600 }, _cam: { position: new THREE.Vector3(6, 20, 2), fov: 45 }, _controls: { target: new THREE.Vector3(6, 0, 2) }, ...over });
 const line = (k) => k._scen.children.filter((o) => o.name === 'look_room');
@@ -32,3 +32,11 @@ test('both Focus themes have it, no other does, and close to the chosen room the
 test('Focus green has the pictures of Focus', () => {
   assert.ok(!PICTURE_LOOKS.includes('focus-green') && PICTURE_LOOKS.length === SCENE_LOOKS.length - 1); assert.deepEqual(pictureLooks({ getAttribute: (n) => (n === 'data-look' ? 'focus-green' : 'isDark') }), ['focus']);
 });
+test('every other look has the line on the floor: it follows the choice, touches no surface, and is gone with it', () => {
+  const k = home(), l = new RoomLine(k), on = () => k._scen.children.filter((o) => o.name === 'room_line'); l.update(); assert.equal(on().length, 0);
+  k._selected = 'ab'; l.update(); assert.equal(on().length, 1); const m = on()[0]; l.update(); assert.equal(on()[0], m, 'nothing new while it is the same'); m.geometry.computeBoundingBox(); assert.ok(m.geometry.boundingBox.max.y < 0.1, 'on the floor'); assert.equal(m.material.depthTest, false); assert.equal(OF_NONE(k), true);
+  k._selected = 'c'; l.update(); assert.equal(on().length, 1); assert.notEqual(on()[0], m);
+  for (const over of [{ _gaOn: true }, { _displayMode: 0 }, { _lookIs: { pick: {} } }]) { const was = Object.fromEntries(Object.keys(over).map((n) => [n, k[n]])); Object.assign(k, over); l.update(); assert.equal(on().length, 0, Object.keys(over)[0]); Object.assign(k, was); l.update(); assert.equal(on().length, 1); }
+  k._selected = null; l.update(); assert.equal(on().length, 0);
+});
+const OF_NONE = (k) => { const was = [...THREE.ShaderLib.standard.uniforms.pickRoom.value]; givePick(k._scen); return was.every((v, i) => v === THREE.ShaderLib.standard.uniforms.pickRoom.value[i]); };

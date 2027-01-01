@@ -1,5 +1,19 @@
 # Windowlit changelog
 
+## 1.0.23
+
+- **The button of a floor says how many things on it need you**, the same as in **Check**: an open garage door downstairs, a leak in the cellar, a lamp left on upstairs.
+- **More of your devices have a symbol in the 3D view**: alarms for carbon monoxide and gas, sirens, carbon dioxide, particles and humidity, valves, humidifiers and water heaters. Turn them on under **Layers**: **Air quality**, **Valves**, **Alarms and sirens** and **Climate**. An alarm that has not said anything no longer says that there is no smoke.
+- **Connect a switch on the wall**: a rocker switch or a dimmer from the catalogue can be connected to a lamp or a switch in Home Assistant, and a tap on it in 3D turns that on or off.
+- **Connect a stove, an open fire, a wind turbine and a pool cleaner** from the catalogue. A thermometer on the stove or in the flue says how warm it is, and a sign stands above it from 40 °C. The wind turbine says what it gives, and the pool cleaner when it is cleaning. The robot of the pool is no longer shown as a robot in the house.
+- **The satellite picture is lighter at night**, so that roads and houses can be told apart, and **Lighter map** shows it as in the day. The choice is kept on each screen.
+- **The room you choose has a line round it** on the floor, and its floor is no longer painted bright: what shines is the light of the lamps.
+- **Tap a room and the card of a robot, a plant or a camera closes.** To turn or zoom keeps it open, so that you can follow the robot.
+- **Softer light on the floor**: the shadows of furniture and doorways fade out instead of ending in a jagged edge, and a strip under the kitchen units shines for its whole length.
+- **Walk up to a thing and it tells how it is**: under **Walk around** a small panel stands by the camera, the robot, the plant, the car or the machine you are next to, with one button for what you most likely want. A lock, a door or a gate asks before anything moves. Turn it off under **Help**.
+- **Trees, railings and the spa keep their detail** while you turn the house on a phone: the picture is made only a little coarser while your finger moves, and no longer so coarse that twigs and bars disappear.
+- **The map has more room on a phone**: the box about the rain is a third lower, and the card of an aircraft no longer lies on top of it. The names of aircraft stay inside the picture, nothing is covered when the phone lies down, and the times can be read with large text.
+
 ## 1.0.22
 
 - **Link a potted plant to its sensors.** Tap the plant to see how moist the soil is, how the day has been and when it was watered. A plant that needs water has a drop in the room and a line in **Check**.

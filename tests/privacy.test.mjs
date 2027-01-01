@@ -239,6 +239,7 @@ const reviewed = {
   "fn/two-places-form.js": {"presence": 1},
   "fn/two-places.js": {"presence": 4},
   "fn/walk-map.js": {"control": 1},
+  "fn/walk-panel.js": {"camera": 2, "control": 4, "navigation": 1},   // profileAllows, _hides and secret() for each thing, canSe() for a camera; asked again at the press
   "fn/walk.js": {"control": 6, "navigation": 5},
   "fn/wall-record-view.js": {"camera": 1},
   "fn/wall-view.js": {"navigation": 1},

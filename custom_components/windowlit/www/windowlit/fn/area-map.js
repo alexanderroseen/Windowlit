@@ -10,7 +10,7 @@ import { blockColours, blockOf, closest, drawBlock, drawStreetNames, pinAt, stre
 import { cardWeather, cloudCover } from "./weather-state.js";
 import { inMiles } from "./home-units.js";
 import { AreaRain, CSS as RAIN } from "./area-rain.js";
-import { AreaPhoto, chooseDrawn, drawnChosen, photoColours } from "./area-photo.js";
+import { AreaPhoto, chooseDrawn, chooseLight, drawnChosen, lightChosen, photoColours } from "./area-photo.js";
 import { ask } from "./style.js";
 
 const MARGIN = 0.25;      // of the window: how much more ground is drawn on each side, to have something to move in
@@ -30,14 +30,14 @@ const CSS = `
   .sgam svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .sgam .amback{left:10px;top:10px}.sgam .amin,.sgam .amout{right:10px;width:48px;padding:0}.sgam .amin{bottom:66px}.sgam .amout{bottom:10px}
   .sgam .amhome{right:10px;bottom:122px;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
-  .sgam .amkind{right:10px;top:10px}.sgam.narrow .amkind{top:66px}
+  .sgam .amways{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100% - 170px);pointer-events:none}.sgam.narrow .amways{top:66px;max-width:calc(100% - 20px)}.sgam .amways button{position:static;pointer-events:auto}.sgam .amlight[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .sgam .ampin{left:0;top:0;min-width:48px;width:48px;padding:0;border-radius:50%;background:none;border:0;will-change:transform}
   .sgam .ampin i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sg-text);color:var(--sg-bakgrund);box-shadow:0 0 0 3px var(--sg-bakgrund)}
   .sgam .amfoot{position:absolute;left:10px;bottom:calc(10px + var(--am-low,0px));display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;max-width:calc(100% - 84px);box-sizing:border-box;padding:0 0 0 10px;border-radius:var(--sg-r-l);background:var(--sg-yta-panel);font-size:var(--sg-fs-s);line-height:1.35;pointer-events:none}
   .sgam .amfoot b{width:max-content;box-sizing:border-box;padding:0 2px 1px;border:solid var(--sg-text);border-width:0 2px 2px;font-weight:600;white-space:nowrap}
   .sgam .amfoot button{position:static;min-width:44px;min-height:44px;padding:0;border:0;background:none;pointer-events:auto}
   .sgam .amfoot span{flex:1 1 100%;padding:0 10px 8px 0;color:var(--sg-text-2);overflow-wrap:anywhere}.sgam .amfoot span[hidden]{display:none}.sgam .amfoot:has(span:not([hidden])){z-index:3}
-  .sgam.narrow .amin,.sgam.narrow .amout{top:10px;bottom:auto}.sgam.narrow .amin{right:66px}.sgam.narrow .amhome{bottom:calc(10px + var(--am-low,0px))}.sgam.narrow .amfoot{max-width:calc(100% - 20px)}
+  .sgam.narrow .amin,.sgam.narrow .amout{top:10px;bottom:auto}.sgam.narrow .amin{right:66px}.sgam.narrow .amhome{bottom:calc(10px + var(--am-low,0px))}.sgam.narrow .amfoot{max-width:calc(100% - 20px)}.sgam.short .amfoot{left:auto;right:68px;bottom:10px}   /* a phone that lies down: beside the panel, there is no room above it */
   .sgclouds{z-index:41;pointer-events:none}.sgclouds>*{position:absolute;inset:0;will-change:opacity,transform}
   .sgclouds canvas{width:100%;height:100%}`;
 const PHOTO_TOLD = "Home Assistant fetches nine pictures from EOX, 2 to 4 MB, once and keeps them. They were taken from space in 2016 and 2017. The server can infer the neighbourhood from a tile about 3 to 10 km wide at most latitudes. No name or address is sent. It usually takes 10 to 40 seconds.";
@@ -52,21 +52,23 @@ export class AreaMap {
   build() {
     const k = this.k, el = (this.el = document.createElement("section")); el.className = "sgam"; el.hidden = true; el.setAttribute("aria-label", say("The area around the home"));
     el.innerHTML = `<canvas tabindex="0" role="application" aria-label="${say("Map of the area around the home. Arrows move, + and − zoom, Home shows the home, Escape goes back to the house.")}"></canvas><button type="button" class="ampin" aria-label="${say("Home. Back to the house")}"><i>${icon("home")}</i></button><button type="button" class="amback">${icon("pil-v")}<span>${say("The house")}</span></button>
-      <button type="button" class="amhome" hidden>${say("Home")}</button><button type="button" class="amin" aria-label="${say("Zoom in")}">${icon("plus")}</button><button type="button" class="amout" aria-label="${say("Zoom out")}">${icon("minus")}</button><button type="button" class="amkind" hidden>${icon("layer")}<span>${say("Satellite")}</span></button><div class="amfoot"><b></b><button type="button" aria-expanded="false" aria-controls="am-who" aria-label="${say("Where the map comes from")}">${icon("info")}</button><span id="am-who" hidden></span></div>`;
+      <button type="button" class="amhome" hidden>${say("Home")}</button><button type="button" class="amin" aria-label="${say("Zoom in")}">${icon("plus")}</button><button type="button" class="amout" aria-label="${say("Zoom out")}">${icon("minus")}</button><div class="amways"><button type="button" class="amlight" aria-pressed="false" hidden>${icon("sun")}<span>${say("Lighter map")}</span></button><button type="button" class="amkind" hidden>${icon("layer")}<span>${say("Satellite")}</span></button></div><div class="amfoot"><b></b><button type="button" aria-expanded="false" aria-controls="am-who" aria-label="${say("Where the map comes from")}">${icon("info")}</button><span id="am-who" hidden></span></div>`;
     const q = (s) => el.querySelector(s);
-    this.canvas = q("canvas"); this.pin = q(".ampin"); this.back = q(".amhome"); this.foot = q(".amfoot b"); this.plus = q(".amin"); this.minus = q(".amout"); this.kind = q(".amkind"); this.ground = document.createElement("canvas");
+    this.canvas = q("canvas"); this.pin = q(".ampin"); this.back = q(".amhome"); this.foot = q(".amfoot b"); this.plus = q(".amin"); this.minus = q(".amout"); this.kind = q(".amkind"); this.lightBtn = q(".amlight"); this.ground = document.createElement("canvas");
     this.who = q(".amfoot span"); this.who.textContent = this.source; this.info = q(".amfoot button"); this.info.addEventListener("click", () => { this.touched(); this.tell(this.who.hidden); }); for (const b of [this.plus, this.minus, this.pin, this.info]) b.title = b.getAttribute("aria-label");
     const veil = (this.veil = document.createElement("div")); veil.className = "sgclouds"; veil.hidden = true; veil.setAttribute("aria-hidden", "true");
     this.style = styleEl(CSS + RAIN); const box = document.createElement("div"); el.append(box); this.rain = new AreaRain(k, this.home, () => this.draw()); this.rain.sky.attach(el, this.canvas, () => this.touched()); this.rain.build(box, () => this.rained()); k._frame_el.append(this.style, el, veil);
     q(".amback").addEventListener("click", () => this.leave()); this.pin.addEventListener("click", () => this.leave()); this.back.addEventListener("click", () => this.toHome());
-    this.plus.addEventListener("click", () => this.step(1.6)); this.minus.addEventListener("click", () => this.step(1 / 1.6)); this.kind.addEventListener("click", () => this.otherGround()); this.listen();
-    this.drawn_ = drawnChosen(); this.photo = new AreaPhoto(k, this.home, () => this.sharp()); this.photo.read().then(() => this.kinds(), () => {});   // an integration from before the picture has only the drawn map
+    this.plus.addEventListener("click", () => this.step(1.6)); this.minus.addEventListener("click", () => this.step(1 / 1.6)); this.kind.addEventListener("click", () => this.otherGround()); this.lightBtn.addEventListener("click", () => { this.touched(); this.light = !this.light; chooseLight(this.light); this.kinds(); }); this.listen();
+    this.drawn_ = drawnChosen(); this.light = lightChosen(); this.photo = new AreaPhoto(k, this.home, () => this.sharp()); this.photo.read().then(() => this.kinds(), () => {});   // an integration from before the picture has only the drawn map
     this.canAsk = !k._hass.demo && k.isAdmin();
   }
   // ---- the satellite picture or the drawn map ----
   get pictured() { return this.photo.there && !this.drawn_; }
   /** The button says what it changes to. Somebody who may not fetch the picture is not offered one that is not there. */
-  kinds() { this.known = true; this.kind.hidden = !this.photo.there && !this.canAsk; this.kind.querySelector("span").textContent = this.pictured ? say("Drawn map") : say("Satellite"); this.C = null; if (this.view) { this.sharp(); this.rained(); } }
+  kinds() { this.known = true; this.kind.hidden = !this.photo.there && !this.canAsk; this.kind.querySelector("span").textContent = this.pictured ? say("Drawn map") : say("Satellite"); this.lightShown(); this.C = null; if (this.view) { this.sharp(); this.rained(); } }
+  /** Lighter map is only offered when it changes something: over the satellite picture, and when it is not full day. */
+  lightShown() { this.lightBtn.hidden = !this.pictured || this.dusk() < 0.05; this.lightBtn.setAttribute("aria-pressed", String(this.light)); }
   async otherGround() {
     if (this.k._hass.demo) return;
     const k = this.k; this.touched(); if (this.photo.there) { this.drawn_ = this.pictured; chooseDrawn(this.drawn_); if (this.drawn_) this.photo.close(); this.kinds(); return; }
@@ -145,7 +147,7 @@ export class AreaMap {
 
   // ---- the map ----
   fit() {
-    const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.el.classList.toggle("narrow", w < 560); this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.el.classList.toggle("narrow", w < 560); this.el.classList.toggle("short", w >= 560 && h < 340); this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr); this.look(this.view || (this.part < 1 ? this.near() : this.start())); this.sharp();
   }
   /** How far above the middle the home stands, so that the box of the rain never covers it. */
@@ -163,12 +165,13 @@ export class AreaMap {
     if (this.C) return this.C; const s = getComputedStyle(this.el); this.font = NAMES.replace("var-font", s.fontFamily || "sans-serif");
     this.C = this.pictured ? photoColours(this.night()) : coloursOf(s.backgroundColor, s.color); this.C.block = blockColours(this.C, s.getPropertyValue("--sg-aktiv").trim() || this.C.text, this.night()); return this.C;
   }
-  night() { return Math.min(1, Math.max(0, this.k._night || 0)); }
+  dusk() { return Math.min(1, Math.max(0, this.k._night || 0)); }
+  night() { return this.light && this.pictured ? 0 : this.dusk(); }
   /** The ground is drawn a little larger than the window and moved as a picture while the fingers are at work. */
   sharp() {
     if (!this.view || this.el.hidden) return; clearTimeout(this.late); const m = 1 + 2 * MARGIN, w = Math.round(this.w * m), h = Math.round(this.h * m), g = this.ground, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr);
     if (g.width !== W || g.height !== H) { g.width = W; g.height = H; }
-    if (this.pictured) this.C = null;   // the night has moved on
+    if (this.pictured) { this.C = null; this.lightShown(); }   // the night has moved on
     drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, photo: this.C.photo }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
   }
   /** The rain has something new to say: the scale stands above its panel, and its source is named. */

@@ -55,3 +55,28 @@ test("guest and sitter modes never request, expose or play media, even for an ad
   }
   h.states={};k._fn={profile:()=>"barnvakt"};await clips.find(c,0);assert.equal(calls,0);
 });
+
+test("a day strip stops offering its clip if access changes while the sheet is open", () => {
+  const h = { language: "en", states: {} }, k = { _hass: h, isAdmin: () => true, profileAllows: () => true };
+  const c = { id: "door", image: "camera.door", nameLabel: "Door" };
+  const clips = new Clips(k, () => {}, () => {});
+  const range = { setAttribute() {}, max: 90000, step: 1 }, button = {}, output = {};
+  const controls = { ".daystrip": range, ".dayplay": button, output };
+  const day = { start: 0, end: 90000, events: [], gaps: [] };
+  clips.pending = clips.sourceCamera = c;
+  clips.v = { id: c.id, t: 0, mow: [], day, recordings: [{ start: 10000, end: 20000 }] };
+  clips.wireDay({ querySelector: key => controls[key] });
+  for (const [at, hidden] of [[4999, true], [5000, false], [50000, false], [50001, true], [15000, false]]) {
+    range.value = at;
+    range.oninput();
+    assert.equal(button.hidden, hidden);
+  }
+  let plays = 0;
+  clips.play = () => { plays++; };
+  h.states["input_boolean.guest_mode"] = { state: "on", attributes: {} };
+  button.onclick();
+  assert.equal(plays, 0);
+  clips.check();
+  assert.equal(clips.v, null);
+  assert.equal(clips.pending, null);
+});

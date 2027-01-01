@@ -8,7 +8,7 @@ const stop = (t, s) => { const moves = t.frame(s.now += 50, false, true, 1.5), s
 
 test('a slow screen turns the house in fewer pixels, and it is sharp when it stands still', () => {
   const t = new TurnSize(), s = { now: 1000 }; assert.equal(t.limit(1.5), 1.5);
-  assert.deepEqual(turn(t, s, 60, (on) => on ? 30 : 50), [FRAMES], 'changed once and kept'); assert.equal(t.helps, true); assert.equal(t.limit(1.5), 1);
+  assert.deepEqual(turn(t, s, 60, (on) => on ? 30 : 50), [FRAMES], 'changed once and kept'); assert.equal(t.helps, true); assert.equal(t.limit(2), 1.5); assert.equal(t.limit(1.2), 1, 'never under one');
   assert.deepEqual(stop(t, s), [false, true], 'not while it still glides'); assert.equal(t.limit(1.5), 1.5); assert.equal(t.frame(s.now += 50, false, false, 1.5), false, 'only once');
   assert.deepEqual(turn(t, s, 60, (on) => on ? 30 : 50), [FRAMES], 'the next turn too');
 });
@@ -34,4 +34,14 @@ test('a fast screen, a tap and a picture with few pixels change nothing', () => 
 });
 test('a pause in the drawing is not a slow frame', () => {
   const t = new TurnSize(), s = { now: 1000 }; let i = 0; assert.deepEqual(turn(t, s, 40, () => ++i % 5 ? 17 : 4000), []);
+});
+test('one pixel per point is only for a screen that still jerks a lot after the small step', () => {
+  const t = new TurnSize(), s = { now: 1000 }, by = [90, 60, 30]; const ms = () => by[t.step];
+  assert.deepEqual(turn(t, s, 60, ms, 2), [FRAMES, FRAMES * 2 + SETTLE]); assert.equal(t.limit(2), 1); assert.equal(t.deep, true);
+  assert.deepEqual(stop(t, s), [false, true]); assert.equal(t.limit(2), 2); assert.deepEqual(turn(t, s, 60, ms, 2), [FRAMES], 'straight there the next time'); assert.equal(t.step, 2);
+});
+test('a second step that does not help is taken back, and not tried again', () => {
+  const t = new TurnSize(), s = { now: 1000 }, by = [90, 60, 58]; const ms = () => by[t.step];
+  assert.equal(turn(t, s, 80, ms, 2).length, 3); assert.equal(t.step, 1); assert.equal(t.deep, false);
+  stop(t, s); assert.deepEqual(turn(t, s, 80, ms, 2), [FRAMES]); assert.equal(t.step, 1);
 });

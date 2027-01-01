@@ -11,7 +11,7 @@ const { ControlPanel } = await import(WWW + 'fn/ui/styrpanel.js');
 const card = readFileSync(new URL(WWW + 'windowlit-card.js', import.meta.url), 'utf8');
 const method = (name) => { const m = new RegExp(`\\n  ${name}\\([^\\n]*\\{\\r?\\n[\\s\\S]*?\\n  \\}`).exec(card); assert.ok(m, name); return m[0]; };
 class V3 { constructor(x, y, z) { Object.assign(this, { x, y, z }); } clone() { return new V3(this.x, this.y, this.z); } sub() { return this; } normalize() { return this; } addScaledVector() { return this; } }
-const CardPart = new Function('THREE', 'focusBack', `return class {${method('_chooseGroup')}${method('_closePanel')}\n  _renderPanel(focusOn) { this._statusRow.show(focusOn); }}`)({ Vector3: V3 }, () => {});
+const CardPart = new Function('THREE', 'focusBack', `return class {${method('_chooseGroup')}\n  _thingOpen() { return !this._panel.hidden; }${method('_closePanel')}\n  _renderPanel(focusOn) { this._statusRow.show(focusOn); }}`)({ Vector3: V3 }, () => {});
 
 const tick = () => new Promise((r) => setTimeout(r, 20));
 const ROOMS = ['kitchen', 'office'].map((id) => ({ id, nameLabel: id, room: [id], light: ['light.' + id] }));

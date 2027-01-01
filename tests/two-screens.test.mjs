@@ -7,7 +7,7 @@ globalThis.localStorage ??= {};
 Object.defineProperty(globalThis, "navigator", { value: { userAgent: "test" }, configurable: true });
 const W = new URL("../custom_components/windowlit/www/windowlit/", import.meta.url);
 const { adaptSource } = await import(new URL("fn/field-names.js", W).href);
-const pause = (ms) => new Promise((r) => setTimeout(r, ms)), copy = (v) => (v === undefined ? null : structuredClone(v));
+const pause = (ms) => ms === 0 ? new Promise(resolve => setImmediate(resolve)) : new Promise((r) => setTimeout(r, ms)), copy = (v) => (v === undefined ? null : structuredClone(v));
 const refuse = (code) => { throw Object.assign(new Error(code), { code }); };
 
 /** Home Assistant with Windowlit, as store.py answers. old: an integration without versions. */

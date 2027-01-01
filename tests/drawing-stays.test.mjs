@@ -6,7 +6,10 @@ import { CHANGES, HOMES, Tool, steps } from "./drawing-promises.mjs";
 const F = "../custom_components/windowlit/www/windowlit/fn/", load = (n) => import(F + n), { planForm, planToStorage } = await load("planbuild-format.js"), { PLAN_KEY, DRAWN_CENTRE, buildHouse, buildHouseEverything, normPlan, planMode } = await load("planbuild.js"), H = await load("house-place.js");
 const { asNew } = await load("old-words.js"), stays = await load("drawer-stays.js"), { still } = await load("left-behind.js"), { showLinks } = await load("unlinked-view.js"), { roadsOf } = await load("planbuild-neighbors.js"), { zbRecalc, frameIPlan } = await load("planbuild-ground.js"), { gpsPlace } = await load("pet-place.js"), { houseDegrees } = await load("mower.js");
 const copy = (v) => JSON.parse(JSON.stringify(v)), N = Number(process.env.STAYS_CHANGES) || 1000, SEED = Number(process.env.STAYS_SEED) || 1, BUTTON = () => ({ dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} }, setAttribute() {}, removeAttribute() {}, getAttribute: () => null });
-const at = (plan, w) => { const { m } = planMode(plan); return [...m(w.a), ...m(w.b)]; }, inScene = (plan) => new Map(plan.wallList.map((w) => [w.id, { w, at: at(plan, w) }])), apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+const at = (plan, w) => { const { m } = planMode(plan); return [...m(w.a), ...m(w.b)]; }, inScene = (plan) => {
+  const { m } = planMode(plan);
+  return new Map(plan.wallList.map(w => [w.id, { w, at: [...m(w.a), ...m(w.b)] }]));
+}, apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
 
 /** Home Assistant with every store, and the tool on top of it as it is when somebody opens it. The stores are only changed by the tool. */
 async function home(name, stores = {}, change = (p) => p) {
@@ -43,9 +46,10 @@ test(`${N} random changes in five homes: the walls that nobody touched stand whe
         const text = T.text(); T.said.length = 0; await CHANGES[what][1](T, r); await new Promise((ok) => setImmediate(ok)); if (T.text() !== text) { changes++; done++; }
         if (n % 4 !== 3 && done < N / HOMES.length) continue;
         await T.save(); saves++; const now = await T.read(), A = inScene(was), B = inScene(now), nowSolid = solid(now), old = planMode({ ...was, origin: undefined }), auto = planMode({ ...now, origin: undefined }); if (now.origin) locked++; if (Math.hypot(auto.dx - old.dx, auto.dz - old.dz) > 0.01) before++;
+        const alike = JSON.stringify([was.room.map((v) => [v.p, v.storey, v.type]), was.bodyList]) === JSON.stringify([now.room.map((v) => [v.p, v.storey, v.type]), now.bodyList]);
         for (const [id, { w, at: p }] of A) {
           const q = B.get(id); if (!q || apart([...w.a, ...w.b], [...q.w.a, ...q.w.b]) > 1e-9) continue; walls++; const by = apart(p, q.at); worst = Math.max(worst, by); assert.ok(by < 0.01, `${name}, change ${n} (${what}): ${id} is ${(by * 100).toFixed(1)} cm from where it was`);
-          const a = wasSolid.get(id), b = nowSolid.get(id), alike = JSON.stringify([was.room.map((v) => [v.p, v.storey, v.type]), was.bodyList]) === JSON.stringify([now.room.map((v) => [v.p, v.storey, v.type]), now.bodyList]), k = Math.abs(w.a[0] - w.b[0]) < 1e-6 ? 0 : Math.abs(w.a[1] - w.b[1]) < 1e-6 ? 1 : null; if (!a || !b || !alike || k == null || w.t !== q.w.t) continue;   // its two faces: how long it is built depends on the corners it shares, and how thick on what is on its other side
+          const a = wasSolid.get(id), b = nowSolid.get(id), k = Math.abs(w.a[0] - w.b[0]) < 1e-6 ? 0 : Math.abs(w.a[1] - w.b[1]) < 1e-6 ? 1 : null; if (!a || !b || !alike || k == null || w.t !== q.w.t) continue;   // its two faces: how long it is built depends on the corners it shares, and how thick on what is on its other side
           built++; const off = Math.max(Math.abs(a[k] - b[k]), Math.abs(a[k + 2] - b[k + 2])); assert.ok(off <= 1, `${name}, change ${n} (${what}): ${id} is built ${off} cm from where it was`);
         }
         assert.equal(flat(T.S), first, "nothing that is saved was moved"); was = now; wasSolid = nowSolid; if (!now.wallList.length) break; await T.open();

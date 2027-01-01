@@ -170,5 +170,5 @@ export const rows = {
   glassWallCabinet: {"group":"Kitchen","m":[80,37,80],"f":["#ece9e2","#b88c60"],"modeKey":"floor","mount":"wall","up":140,"template":"glassWallCabinet","pal":{"metal":"#9aa0a8"}},
   wineFridge: {"group":"Kitchen","m":[59,56.3,88.5],"f":["#232427","#c39a68"],"modeKey":"floor","linking":"binary_sensor","pal":{"dark":"#2f3136","bottle":"#3f5a45","metal":"#b9bbbf","led":"#9fc4e8"},"template":"wineFridge"},
   coffeeMaker: {"group":"Kitchen","m":[32,17,36],"f":["#c9cdd0","#232427"],"modeKey":"surface","linking":["switch","binary_sensor"],"pal":{"water":"#b9ccd6","metal":"#a9aeb4","coffee":"#3a2418","led":"#e8a33d"},"template":"coffeeMaker"},
-  woodCooker: {"group":"Kitchen","m":[90,60,87],"f":["#eeebe2","#2b2c2f"],"modeKey":"floor","pal":{"steel":"#b9bec3","fire":"#7a3a1c","ring":"#3b3c40","face":"#f4f2ea"},"template":"woodCooker"},
+  woodCooker: {"linking":["sensor","binary_sensor","climate"],"group":"Kitchen","m":[90,60,87],"f":["#eeebe2","#2b2c2f"],"modeKey":"floor","pal":{"steel":"#b9bec3","fire":"#7a3a1c","ring":"#3b3c40","face":"#f4f2ea"},"template":"woodCooker"},
 };

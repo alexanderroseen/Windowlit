@@ -99,7 +99,7 @@ export default {
 
     const alla = this.verification(h), hiddenOnes = new Set(this.g.hiddenOnes), T = this.g.hiddenOnesTo, hidden = (p) => hiddenOnes.has(p.keyName) || (p.order > 0 && T[p.keyName] === this.stamp(p, h));
     this.poster = alla.filter((p) => !hidden(p)); this.hiddenOnes = alla.filter(hidden);
-    this.draw();
+    this.draw(); this.k._storeys?.counted();   // the button of each floor tells how many there are on it
   },
   stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6 || p.daily) return dateHere(clock(), zoneOf(h)).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
   verification(h) {

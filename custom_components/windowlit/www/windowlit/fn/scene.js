@@ -199,7 +199,7 @@ export class Scen {
 
   focus(g, selectedHas, selected, hov, c, i, dim, turnOn) {
     if (this.k._lookIs?.pick) { this.focusGrad(selectedHas); return [c, i, dim]; }
-    if (selected && !turnOn) return [LEG, Math.max(i, 0.45), dim];
+    if (selected && !turnOn) return [LEG, i, dim];
     const f = this.focusGrad(selectedHas);
     if (f <= 0 || selected || hov || !g.group) return [c, i, dim];
     return [new THREE.Color(c).lerp(ASIDE.gray, ASIDE.tint * f), i * (1 - ASIDE.light * f), dim * (1 - ASIDE.dim * f)];

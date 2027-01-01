@@ -1730,17 +1730,18 @@ class SgHouse3d extends HTMLElement {
       else if (s > 0 && this._gaOn) { c = g.room.colour; i = 0.35 + 0.4 * s; }
       else if (s > 0) { c = g.room.floorColor; i = map ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0, map); }
       else if (ex) { c = ex.c; i = ex.i * (ex.soft ? 1 - 0.8 * (this._night || 0) : 1); }   // soft: the picture is lifted at night, and the same mark would turn a dark room white
-      const over = !!(ex && ex.over); own.push({ g, light: g.room.floorColor, i: s > 0 && !over && !this._gaOn ? i : 0, dim, plain: !!(selected || hov || over || this._gaOn || this._lookIs) });
+      const over = !!(ex && ex.over); own.push({ g, light: g.room.floorColor, i: s > 0 && !over && !this._gaOn ? i : 0, dim, plain: !!(hov || over || this._gaOn || this._lookIs) });
       if ((selected || hov) && !(selected && this._lookIs?.pick && !(ex && ex.over))) {   // Focus has a line round the chosen room, and its floor as the lamps light it
-        const lift = selected ? 0.55 : 0.28;
+        const lift = selected ? 0.1 : 0.28;   // the line round it (RoomLine in room-pick.js) says that it is chosen: its floor is as the lamps light it
         c = ex && ex.over && ex.i > 0 ? new THREE.Color(ex.c).lerp(new THREE.Color(0xffffff), lift * 0.6)
           : s > 0 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), lift) : new THREE.Color(0x8fc0ff);
-        i = Math.max(i, selected ? 0.7 : 0.4);
+        i = Math.max(i, selected ? 0.1 : 0.4);
       }
       if (this._scen5 && !this._gaOn && !(ex && ex.over)) [c, i, dim] = this._scen5.focus(g, !!this._selected, selected, hov, c, i, dim, s > 0);
       g.m.emissive.set(c); g.m.emissiveIntensity = i;
       if (g.m.userData.baseColor) g.m.color.copy(g.m.userData.baseColor).multiplyScalar(dim);
     }
+    if (this._selected && !this._roomLine) import("./fn/room-pick.js").then((m) => { this._roomLine ||= new m.RoomLine(this); this._drawNow(); }, () => {});
     this._flow?.update(own, this._scen5 && !this._gaOn ? this._scen5.focusGrad(!!this._selected) : 0, night, map);
     if (this._scen5) this._scen5.focusWalls();
   }
@@ -1851,7 +1852,7 @@ class SgHouse3d extends HTMLElement {
       } else for (const c of u.pts.children) tryOut(c.position.x + o.x, c.position.y + o.y, c.position.z + o.z, u.ent[0]);
     }
     this._lampInit();
-    for (const [ent, L] of [...this._lampM, ...this._lampFm, ...(this._thingFm || [])]) {
+    for (const [ent, L] of [...this._lampM, ...this._lampFm, ...((!choice.light && this._thingFm) || [])]) {
       const m0 = L.meshes[0], arm = (L.arm || [])[0];
       if (arm && arm.m.visible) tryOut(arm.c.x + arm.m.position.x - arm.x0, arm.c.y + arm.m.position.y - arm.y0 + lower(L), arm.c.z + arm.m.position.z - arm.z0, ent);   // the fixture itself, also when its light falls elsewhere
       if (choice.light && L.outdoor) continue;
@@ -1940,8 +1941,11 @@ class SgHouse3d extends HTMLElement {
     if (tm) return this._showTree(Number(tm[1]));
     const g = this._group(this._pickUp(e));
     if (g) this._chooseGroup(g, true);
-    else if (this._selected) this._closePanel(false);
+    else if (this._selected || this._thingOpen()) this._closePanel(false);
   }
+
+  /** Is the card of a thing open, and nothing being moved or placed? To turn or zoom never closes it, so a robot can be followed. */
+  _thingOpen() { return !!this._panel && !this._panel.hidden && !this._moveAll && !this._entMove && !this._entChoosing && !this._pressHook; }
 
   /** The room to choose when a lamp in it is tapped from afar, or null when the lamp is the button (fn/room-at.js). */
   _roomBefore(ent) {
@@ -1956,6 +1960,7 @@ class SgHouse3d extends HTMLElement {
     if (this._fn && this._fn.profile() === "barn" && !this._fn.kidGroups().includes(g)) return this._interlockMedd();
     const L = this._statusRow;
     if (L && L.active && this._mode.modeKey !== "styr") { this._mode.swap("styr").then((ok) => { if (ok) this._chooseGroup(id, fly); }, (e) => console.error("sg-hus-3d: mode switch", e)); return; }
+    if (this._thingOpen()) this._closePanel(false);   // one thing at a time: the card of a robot or a plant gives way to the room
     if (L) L.noteChoice(id);
     this._selected = id; this._lampWord = null;
     if (fly) {
@@ -3194,6 +3199,7 @@ class SgHouse3d extends HTMLElement {
     this._zbScale(); this._lampScale(); this._entScale(); if (this._networkLayer) this._networkLayer.scale(); if (this._networkPanelModule) this._networkPanelModule.frame(); this._handSync(); this._multiSync();
     this._hiddenOnesBefore(); this._signRoom.frame();
     if (this._scen5) this._scen5.block();
+    this._roomLine?.update();
     this._plantStrings?.frame(now);
     if (t && this._calm?.prepare()) return;   // without a time it is asked for at once: the size has just changed
     if (this._turnSize?.frame(now, !!this._touch && !this._rest, continued, this._sharpPr)) this._size();

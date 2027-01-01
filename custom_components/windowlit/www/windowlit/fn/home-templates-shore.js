@@ -82,6 +82,6 @@ export const rows = {
   surfboard: {"group":"Outdoor","m":[274.3,58.4,27],"f":["#f1efe8","#3f7fa8"],"modeKey":"floor","pal":{"line":"#a57f55"},"template":"surfboard"},
   waterScooter: {"group":"Outdoor","m":[305,118,104.5],"f":["#e8ebec","#2f6f9c"],"modeKey":"floor","pal":{"trim":"#1f2124","seat":"#2f3236","mat":"#4a4d52"},"template":"waterScooter"},
   poolLadder: {"group":"Outdoor","m":[64,55,147],"f":["#c3c7cb","#e6e8e9"],"modeKey":"floor","template":"poolLadder"},
-  poolRobot: {"group":"Outdoor","m":[43,38,23],"f":["#e9ecee","#2f6f9c"],"modeKey":"floor","pal":{"wheel":"#1d1e20","lid":"#4a4d52","brush":"#8fb0bf","light":"#6fbf73"},"template":"poolRobot"},
+  poolRobot: {"linking":["vacuum","binary_sensor","sensor"],"group":"Outdoor","m":[43,38,23],"f":["#e9ecee","#2f6f9c"],"modeKey":"floor","pal":{"wheel":"#1d1e20","lid":"#4a4d52","brush":"#8fb0bf","light":"#6fbf73"},"template":"poolRobot"},
   poolPump: {"linking":["sensor","binary_sensor"],"group":"Outdoor","m":[63.3,27,29.7],"f":["#2b2e32","#4a5058"],"modeKey":"floor","pal":{"lid":"#b9cdd4","hole":"#121315","screen":"#7fa8bf"},"template":"poolPump"},
 };

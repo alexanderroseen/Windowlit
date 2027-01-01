@@ -4,10 +4,17 @@ import { beside } from "./area-math.js";
 import { command } from "./commands.js";
 
 const ENOUGH = 360;       // pixels: a tile narrower than this on the screen leaves the work to the level above it
-const KEEP = "windowlit_map_drawn";
+const KEEP = "windowlit_map_drawn", LIGHT = "windowlit_map_light";
 /** What everybody who looks at this screen last chose. */
 export const drawnChosen = () => { try { return !!localStorage.getItem(KEEP); } catch (e) { return false; } };
 export const chooseDrawn = (on) => { try { if (on) localStorage.setItem(KEEP, "1"); else localStorage.removeItem(KEEP); } catch (e) { /* the choice lasts as long as the page */ } };
+
+/** Somebody who wants to see the picture as in the day also at night, on this screen. */
+export const lightChosen = () => { try { return !!localStorage.getItem(LIGHT); } catch (e) { return false; } };
+export const chooseLight = (on) => { try { if (on) localStorage.setItem(LIGHT, "1"); else localStorage.removeItem(LIGHT); } catch (e) { /* the choice lasts as long as the page */ } };
+
+/** How the picture is toned. It is taken at noon in summer and is dark: lift makes it lighter, and at night it is blue, but never darker than that roads and houses are still told apart. */
+export const toneOf = (night = 0) => ({ lift: 104, over: [156, 174, 212].map((v) => Math.round(255 + (v - 255) * night)) });
 
 /** Lines and names over the picture. It has every colour between snow and deep water, so the names bring their own dark edge. In the dark the roads are what gives light. */
 export function photoColours(night = 0) {
@@ -69,10 +76,8 @@ export class AreaPhoto {
       const n = 2 ** p.z, at = (v, c, half) => Math.round(((v / n - c) * view.s + half) * dpr), x0 = at(p.x, view.x, w / 2), x1 = at(p.x + p.wide, view.x, w / 2), y0 = at(p.y, view.y, h / 2), y1 = at(p.y + p.high, view.y, h / 2);
       ctx.drawImage(o.image, x0, y0, x1 - x0, y1 - y0); full ||= x0 <= 0 && y0 <= 0 && x1 >= w * dpr && y1 >= h * dpr;
     }
-    // The pictures are taken at noon in summer and are a little dark: lighter in the day, blue and dim at night.
     const tone = (way, c) => { ctx.globalCompositeOperation = way; ctx.fillStyle = c; ctx.fillRect(0, 0, w * dpr, h * dpr); };
-    if (night < 1) tone("color-dodge", `rgb(${[0, 1, 2].map(() => Math.round(62 * (1 - night))).join(",")})`);
-    if (night > 0) tone("multiply", `rgb(${[84, 104, 150].map((v) => Math.round(255 + (v - 255) * night)).join(",")})`);
+    const { lift, over } = toneOf(night); tone("color-dodge", `rgb(${lift},${lift},${lift})`); if (night > 0) tone("multiply", `rgb(${over.join(",")})`);
     ctx.globalCompositeOperation = "source-over"; return full;
   }
   /** Gives the memory back. */

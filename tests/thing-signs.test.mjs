@@ -22,7 +22,7 @@ function home(layer) {
   Object.assign(k, { _level: { shadows: false }, _e: 0, _roofMat: [], _fmStorage: layer, _data: d, _hass: { states: {} } });
   Object.defineProperties(k, { _neighbourVision: { value: () => { throw stop; } }, _poleVision: { value() {} }, _drawNow: { value: () => { drawn++; } } });
   assert.throws(() => k._buildScen(d), (e) => e === stop); const m = Object.assign(Object.create(movable), { k }), id0 = Object.keys(layer)[0];
-  const at = async (states) => { k._hass = { states }; m.update(); await new Promise((ok) => setTimeout(ok)); thing.update(k); };
+  const at = async (states) => { k._hass = { states }; m.update(); await new Promise(resolve => setImmediate(resolve)); thing.update(k); };
   const signs = () => { const l = []; k._scen.traverse((o) => { if (o.name === 'thing_sign') l.push(o); }); return l; };
   /* Everything the renderer would be asked to draw: one call for each mesh that is seen. */
   const calls = () => { let n = 0; k._scen.traverseVisible((o) => { if (o.isMesh) n++; }); return n; };
@@ -32,11 +32,11 @@ const points = (meshes) => meshes.filter((m) => m.visible).flatMap((m) => { m.up
 const POWER = { device_class: 'power', unit_of_measurement: 'W' }, PERCENT = { device_class: 'battery', unit_of_measurement: '%' };
 /* One entity for each kind that makes it work, and the sign. */
 const WORKS = { cycle: ['sensor.x', 'running', {}, 'run'], heat: ['climate.x', 'heat', { hvac_action: 'heating' }, 'heat'], tank: ['sensor.x', '2000', POWER, 'heat'], pump: ['climate.x', 'cool', { hvac_action: 'cooling' }, 'cool'], air: ['fan.x', 'on', {}, 'air'], dry: ['humidifier.x', 'on', {}, 'dry'], moist: ['humidifier.x', 'on', { device_class: 'humidifier' }, 'air'], battery: ['sensor.x', '64', PERCENT, 'level'], leak: ['binary_sensor.x', 'on', { device_class: 'moisture' }, 'leak'], play: ['media_player.x', 'playing', {}, 'play'], print: ['sensor.x', 'printing', { device_class: 'enum' }, 'print'], thermo: ['climate.x', 'heat', { hvac_action: 'heating' }, 'heat'], bath: ['climate.x', 'heat', { hvac_action: 'heating', current_temperature: 37, temperature: 39 }, 'warming'],
-  sauna: ['climate.x', 'heat', { hvac_action: 'heating', current_temperature: 41, temperature: 80 }, 'warming'], fish: ['climate.x', 'auto', { hvac_action: 'heating', current_temperature: 23, temperature: 26 }, 'warming'], post: ['binary_sensor.x', 'on', {}, 'done'], sprinkle: ['valve.x', 'open', {}, 'run'], litter: ['sensor.x', 'dfs', { device_class: 'enum' }, 'error'], flow: ['sensor.x', '300', POWER, 'run'], salt: ['binary_sensor.x', 'on', {}, 'error'] };
+  sauna: ['climate.x', 'heat', { hvac_action: 'heating', current_temperature: 41, temperature: 80 }, 'warming'], fish: ['climate.x', 'auto', { hvac_action: 'heating', current_temperature: 23, temperature: 26 }, 'warming'], post: ['binary_sensor.x', 'on', {}, 'done'], sprinkle: ['valve.x', 'open', {}, 'run'], litter: ['sensor.x', 'dfs', { device_class: 'enum' }, 'error'], flow: ['sensor.x', '300', POWER, 'run'], salt: ['binary_sensor.x', 'on', {}, 'error'], fire: ['sensor.x', '62', { device_class: 'temperature', unit_of_measurement: '°C' }, 'heat'], clean: ['vacuum.x', 'cleaning', {}, 'run'] };
 const MACHINES = Object.keys(TYPES).filter((type) => workOf(type) && !/^(show|gauge|food)$/.test(workOf(type)) && linksOf(TYPES[type]).length);   // a projector, a coffee maker, a lock and an alarm panel have no sign: a lamp in them shines. What measures has none either, nor what feeds a pet: a tap says its value
 
 test('every machine keeps its shape, and gets one sign, one more thing to draw, only while there is something to say', async () => {
-  assert.equal(MACHINES.length, 66);
+  assert.equal(MACHINES.length, 73);
   for (const type of MACHINES) for (const aimDir of [0, 130]) {
     const [ent, state, attributes, sign] = WORKS[workOf(type)], plain = home({ fm_plain01: item(type, { aimDir }) }), h = home({ fm_thing001: item(type, { aimDir, ent }) }), shape = points(plain.meshes()), extra = h.calls() - plain.calls();
     assert.equal(validItems('fm_thing001', item(type, { ent })), true, type); assert.ok(extra <= (/^(cycle|bath)$/.test(workOf(type)) ? 2 : 1), `${type} at rest: ${extra}`); if (workOf(type) === 'bath') await h.at({}); const rest = h.calls();
@@ -44,6 +44,12 @@ test('every machine keeps its shape, and gets one sign, one more thing to draw, 
     await h.at(say(ent, state, attributes)); assert.equal(h.sign().split(' ')[0], sign, type); assert.equal(h.calls(), rest + 1); assert.deepEqual(points(h.meshes()), shape, type);
     const n = h.drawn(); for (let i = 0; i < 4; i++) await h.at(say(ent, state, attributes)); assert.equal(h.drawn(), n, `${type}: nothing is drawn again without a change`);
     await h.at(say(ent, 'unavailable', attributes)); assert.equal(h.signs().length, 0); assert.equal(h.calls(), rest); assert.ok(h.drawn() > n);
+  }
+});
+test('the sign of a stove that reaches the ceiling stands in front of it, and that of a low one above it', async () => {
+  for (const [type, tall] of [['roundTiledStove', true], ['cornerTiledStove', true], ['hoodedFireplace', true], ['cornerBrickFireplace', true], ['fireplace', true], ['woodCooker', false]]) {   // the flue of the stove goes up to the ceiling of its room
+    const h = home({ fm_thing001: item(type, { ent: 'sensor.x' }) }), [, state, attributes] = WORKS.fire; const box = new THREE.Box3(); for (const m of h.meshes()) box.expandByObject(m); await h.at(say('sensor.x', state, attributes));
+    const s = h.signs()[0], at = s.parent.localToWorld(s.position.clone()); assert.equal(at.y < box.max.y, tall, type); if (tall) assert.ok(at.y > 1.4 && at.y < 2, type);
   }
 });
 test('running and done are two signs, and a power sensor never says done', async () => {
@@ -153,9 +159,10 @@ const HAS = { saunaHeater: ['climate.x', 'heat', { current_temperature: 78, temp
   aquarium: ['sensor.x', '25', { device_class: 'temperature', unit_of_measurement: '°C' }, '25 °C'], litterBox: ['sensor.x', 'dfs', { device_class: 'enum' }, 'The drawer is full'], backupPower: ['sensor.x', '90', PERCENT, '90 %'], bed: ['binary_sensor.x', 'on', { device_class: 'occupancy' }, 'Somebody is in the bed'], catFlap: ['lock.x', 'locked', {}, 'Locked'], weatherStation: ['sensor.x', '6.4', { device_class: 'wind_speed', unit_of_measurement: 'm/s' }, '6.4 m/s'],
   gameConsole: ['media_player.x', 'playing', {}, ''], streamingBox: ['media_player.x', 'playing', {}, ''], boatOnTrailer: ['device_tracker.x', 'home', {}, ''], electricBicycle: ['device_tracker.x', 'home', {}, ''],
   garageDoorOpener: ['cover.x', 'open', { device_class: 'garage' }, 'Open'], irrigationController: ['valve.x', 'open', { device_class: 'water' }, 'Watering'], powerStrip: ['sensor.x', '86', { device_class: 'power', unit_of_measurement: 'W' }, '86 W'], airQualityMonitor: ['sensor.x', '640', { device_class: 'carbon_dioxide', unit_of_measurement: 'ppm' }, 'The air is good · 640 ppm'], petFeeder: ['sensor.x', '64', { unit_of_measurement: '%' }, '64 %'],
-  baseboardHeater: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], spaceHeater: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], wallFireplace: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], smartDisplay: ['media_player.x', 'playing', {}, ''], carMinivan: ['device_tracker.x', 'home', {}, ''] };
+  baseboardHeater: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], spaceHeater: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], wallFireplace: ['climate.x', 'heat', { hvac_action: 'heating' }, 'Heating'], smartDisplay: ['media_player.x', 'playing', {}, ''], carMinivan: ['device_tracker.x', 'home', {}, ''],
+  cornerTiledStove: ['sensor.x', '62', { device_class: 'temperature', unit_of_measurement: '°C' }, 'Warm · 62 °C'], homeWindTurbine: ['sensor.x', '740', { device_class: 'power', unit_of_measurement: 'W' }, 'The wind gives 740 W'], poolRobot: ['vacuum.x', 'cleaning', {}, 'Cleaning'] };
 test('the twenty newer things say how they are when they are tapped, are never lamps, and nothing in the home changes', async () => {
-  assert.equal(Object.keys(HAS).length, 30);
+  assert.equal(Object.keys(HAS).length, 33);
   for (const [type, [ent, state, attributes, text]] of Object.entries(HAS)) {
     const plain = home({ fm_plain01: item(type) }), h = home({ fm_thing001: item(type, { ent }) }), { k, at } = h, shape = points(plain.meshes()), done = []; let dd = null; assert.equal(validItems('fm_thing001', item(type, { ent })), true, type); assert.notEqual(validItems('fm_thing001', item(type, { ent: 'switch.x' })), true, type); assert.notEqual(validItems('fm_thing001', item(type, { ent: 'light.x' })), true, type);
     const panel = { hidden: true, setAttribute() {}, set innerHTML(v) { dd = { dataset: { thing: /data-thing="([^"]+)"/.exec(v)[1] }, textContent: /data-thing="[^"]+">([^<]*)</.exec(v)[1] }; }, querySelector: (s) => (s === '[data-thing]' ? dd : null) };

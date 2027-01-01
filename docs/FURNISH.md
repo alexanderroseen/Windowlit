@@ -133,6 +133,9 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 | Hot tub, pool | How warm the water is when you are near, and 37 → 39° while it heats |
 | Fridge, freezer | How cold it is, or that the door is open |
 | Motion sensor on a wall, in a corner or on the ceiling | A light when something moves |
+| Stove, open fire, tiled stove, wood-burning cooker | How warm it is, with a sign from 40 °C (104 °F). Choose a thermometer on it or in the flue, a sensor that says that it is lit, or the thermostat of a pellet stove |
+| Solar panels, wind turbine | What the sun or the wind gives now |
+| Pool cleaner | A sign while it is cleaning. It is not shown among the robots of the house |
 | Robot vacuum, robot mower | The thing is put away while the robot is shown where it is |
 | Wheeled bin, letter box | That it is time for collection, or that something has come |
 | Fan, ventilation unit, cooker hood | Off, on and its speed |
@@ -140,6 +143,8 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 ![The curtains in the living room are connected to their motor, and are drawn as far as it says](../images/connect-curtain.webp)
 
 A lamp can also be on a smart wall switch or in a smart plug: choose the switch, and it counts as a lamp everywhere.
+
+A rocker switch or a dimmer on the wall can be connected to a lamp or a switch. Tap it in 3D to turn that on or off. The lamp keeps its own place, and one that is a light asks you to tap once more.
 
 A tap on a car, a charger, a heat pump, a hot tub or an appliance shows a card with how it is and its most important values, such as the battery of the car or the temperature in the freezer. A tap never starts a fan, a plug, a coffee maker or a grill: the card has a switch for that. In guest mode the card says nothing about the car.
 

@@ -85,12 +85,17 @@ async function todaysMow(h, cam, t) {
     .filter((x) => Number.isFinite(x.start)).sort((a, b) => a.start - b.start);
 }
 
+// Use the same tolerance for the event button and the day strip.
+function clipAt(items, at) {
+  return items?.find(x => x.start - 5000 <= at && at <= x.end + 30000) || null;
+}
+
 export async function mowAt(h, cctv, t, count = 4, includeDay = false) {
   const m = await camerasIMedia(h), cam = m[norm(cctv.nameLabel)] || m[norm(cctv.id)];
   if (!cam) return { missing: true };
   let itemList = await todaysMow(h, cam, t);
   if (hourIn(t, zone(h)) < 1) itemList = (await todaysMow(h, cam, t - 3600e3).catch(() => [])).concat(itemList);
-  const covered = itemList.find((x) => x.start - 5e3 <= t && t <= x.end + 30e3) || null;
+  const covered = clipAt(itemList, t);
   const near = itemList.filter((x) => x !== covered).sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t)).slice(0, count - (covered ? 1 : 0));
   return { covered, mow: (covered ? [covered] : []).concat(near).sort((a, b) => a.start - b.start), theDay: itemList.length, ...(includeDay ? {recordings:itemList} : {}) };
 }
@@ -224,7 +229,7 @@ export class Clips {
         range.setAttribute("aria-valuetext", label);
         panel.querySelector("output").textContent = label;
         const button = panel.querySelector(".dayplay");
-        const recording = K.recordings?.find(x => x.start - 5000 <= at && at <= x.end + 30000);
+        const recording = clipAt(K.recordings, at);
         button.hidden = !recording;
         button.onclick = () => {
           if (!recording || this.v !== K || !clipsAllowed(this.k,c)) return;

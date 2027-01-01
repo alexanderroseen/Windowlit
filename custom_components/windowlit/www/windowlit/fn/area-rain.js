@@ -4,6 +4,7 @@ import { rainPixels, compactWeather } from "./radar-edge.js";
 import { command } from "./commands.js";
 import { hhmm, say } from "./lang.js";
 import { ask } from "./style.js";
+import { icon } from "./icons.js";
 import { AreaSky } from "./area-sky.js";
 import { snowing, thunder, farAndWay, flashSaid } from "./rain-now.js";
 import { strength, words } from "./rain-words.js";
@@ -16,21 +17,23 @@ export const CSS = `
   .sgam .amrain.compact,.sgam.narrow .amrain.compact:not(.bare){padding:2px 6px}
   .sgam .amrain.compact,.sgam.narrow .amrain.compact:not(.bare){width:auto}
   .sgam .amrain.compact .amtop{display:none}
-  .sgam .amrain{max-height:70%;overflow:auto}
+  .sgam .amrain{--am-clock:max(16px,1.3 * var(--sg-fs-s));max-height:70%;overflow:hidden auto}.sgam.narrow .amrain{max-height:60%}
+  .sgam.narrow:has(.flight-info:not([hidden])) .amrain{visibility:hidden}
   .sgam .amrain .amfold[hidden]{display:none}.sgam .amrain:not(.compact) .amfold{margin-bottom:8px}
 
   .sgam .amrain{position:absolute;left:10px;bottom:10px;width:min(620px,calc(100% - 84px));box-sizing:border-box;padding:10px 12px 6px;border-radius:var(--sg-r-l);background:var(--sg-yta-panel);color:var(--sg-text)}.sgam .amrain[hidden]{display:none}
-  .sgam .amtop{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 12px}.sgam .amrain .amsource{position:static;min-height:44px;margin:-6px -6px 0 auto;padding:0 10px;border:0;background:none;color:var(--sg-text-2,var(--sg-text));font:inherit;font-size:var(--sg-fs-s);text-decoration:underline;text-underline-offset:3px;text-align:right}.sgam .amrain .amsource[hidden]{display:none}
+  .sgam .amtop{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 12px}.sgam .amrain .amsource{position:static;min-height:44px;margin:-6px -6px 0 auto;padding:0 10px;border:0;background:none;color:var(--sg-text-2,var(--sg-text));font:inherit;font-size:var(--sg-fs-s);text-decoration:underline;text-underline-offset:3px;text-align:right}.sgam .amrain .amsource[hidden],.sgam .amsource svg{display:none}
   .sgam.narrow .amrain:not(.bare){left:6px;bottom:6px;width:calc(100% - 12px);padding:8px 10px 6px}
-  .sgam.narrow .amtop{flex-wrap:nowrap}.sgam.narrow .amsaid{flex:1 1 0;margin-bottom:2px}.sgam.narrow .amsaid b{font-size:16px}.sgam.narrow .amrain .amsource{flex:0 1 auto;max-width:42%}.sgam.narrow .amtimes{height:54px}.sgam.narrow .ambars{bottom:20px}.sgam.narrow .ambars .l3{height:32px}.sgam.narrow .ambars .l2{height:22px}.sgam.narrow .ambars .l1{height:12px}
+  .sgam.narrow .amtop{flex-wrap:nowrap}.sgam.narrow .amsaid{flex:1 1 0;margin-bottom:2px}.sgam.narrow .amsaid b{font-size:max(16px,var(--sg-fs))}.sgam:is(.narrow,.short) .amrain:not(.bare) .amsource{flex:none;width:44px;padding:0;margin:-6px -6px 0 0}.sgam:is(.narrow,.short) .amrain:not(.bare) .amsource span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sgam:is(.narrow,.short) .amrain:not(.bare) .amsource svg{display:block}.sgam.narrow .amtimes{height:calc(38px + var(--am-clock))}.sgam.narrow .ambars{bottom:calc(4px + var(--am-clock))}.sgam.narrow .ambars .l3{height:32px}.sgam.narrow .ambars .l2{height:22px}.sgam.narrow .ambars .l1{height:12px}
+  .sgam.short .amrain{width:min(620px,calc(100% - 230px))}.sgam.short .amtop{flex-wrap:nowrap}
   .sgam .amrain.bare{width:auto;padding:4px 8px}.sgam .amrain.bare .amsaid{display:none}.sgam .amrain.bare .amsource{margin:0}
   .sgam .amsaid{margin:0 0 6px;flex:1 1 180px;line-height:1.3}.sgam .amsaid b{display:block;font-size:var(--sg-fs-l,18px);font-weight:600}.sgam .amsaid span{font-size:var(--sg-fs-s);color:var(--sg-text-2,var(--sg-text))}
-  .sgam .amtimes{position:relative;height:62px;touch-action:none;cursor:pointer;border-radius:8px}.sgam .amtimes[hidden]{display:none}.sgam .amtimes:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:3px}
-  .sgam .ambars{position:absolute;inset:0 0 22px;display:flex;align-items:flex-end;gap:2px}.sgam .ambars i{flex:1;height:3px;border-radius:2px;box-sizing:border-box;background:var(--sg-text-3)}
+  .sgam .amtimes{position:relative;height:calc(46px + var(--am-clock));touch-action:none;cursor:pointer;border-radius:8px}.sgam .amtimes[hidden]{display:none}.sgam .amtimes:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:3px}
+  .sgam .ambars{position:absolute;inset:0 0 calc(6px + var(--am-clock));display:flex;align-items:flex-end;gap:2px}.sgam .ambars i{flex:1;height:3px;border-radius:2px;box-sizing:border-box;background:var(--sg-text-3)}
   .sgam .ambars .l1{height:14px;background:var(--am1)}.sgam .ambars .l2{height:26px;background:var(--am2)}.sgam .ambars .l3{height:40px;background:var(--am3)}.sgam .ambars .lx{background:none}
   .sgam .ambars .maybe{background:none;border:1.5px dashed var(--sg-text-3);border-bottom-style:solid}.sgam .ambars .l0.maybe{border-width:0 0 1.5px;border-bottom-style:dashed}.sgam .ambars .l1.maybe,.sgam .ambars .l2.maybe,.sgam .ambars .l3.maybe{border-color:var(--am2)}
-  .sgam .amhand{position:absolute;top:0;bottom:20px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--sg-text);pointer-events:none}.sgam .amhand::after{content:"";position:absolute;left:-5px;bottom:-6px;width:13px;height:13px;border-radius:50%;background:var(--sg-text)}
-  .sgam .amclock{position:absolute;inset:auto 0 0;height:16px;font-size:var(--sg-fs-s);line-height:16px;color:var(--sg-text-3);pointer-events:none}.sgam .amclock span{position:absolute;transform:translateX(-50%);white-space:nowrap}.sgam .amclock .chosen{color:var(--sg-text);font-weight:600}
+  .sgam .amhand{position:absolute;top:0;bottom:calc(4px + var(--am-clock));width:3px;margin-left:-1.5px;border-radius:2px;background:var(--sg-text);pointer-events:none}.sgam .amhand::after{content:"";position:absolute;left:-5px;bottom:-6px;width:13px;height:13px;border-radius:50%;background:var(--sg-text)}
+  .sgam .amclock{position:absolute;inset:auto 0 0;height:var(--am-clock);font-size:var(--sg-fs-s);line-height:var(--am-clock);color:var(--sg-text-3);pointer-events:none}.sgam .amclock span{position:absolute;transform:translateX(-50%);white-space:nowrap}.sgam .amclock .chosen{color:var(--sg-text);font-weight:600}
 `;
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
@@ -134,7 +137,7 @@ export class AreaRain {
 
   // ---- the sentence and the times ----
   build(el, changed) {
-    this.changed = changed; this.el = el; el.className = "amrain"; el.innerHTML = `<div class="amtop"><p class="amsaid" role="status"><b></b><span></span></p><button type="button" class="amsource" aria-haspopup="dialog" hidden>${say("Rain radar: off")}</button></div><div class="amtimes" role="slider" tabindex="0" aria-label="${say("Rain at home. Choose a time")}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="ambars"></div><i class="amhand"></i><div class="amclock" aria-hidden="true"></div></div>`; el.hidden = true;
+    this.changed = changed; this.el = el; el.className = "amrain"; el.innerHTML = `<div class="amtop"><p class="amsaid" role="status"><b></b><span></span></p><button type="button" class="amsource" aria-haspopup="dialog" hidden>${icon("slider")}<span>${say("Rain radar: off")}</span></button></div><div class="amtimes" role="slider" tabindex="0" aria-label="${say("Rain at home. Choose a time")}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="ambars"></div><i class="amhand"></i><div class="amclock" aria-hidden="true"></div></div>`; el.hidden = true;
     this.fold = document.createElement("button");
     this.fold.type = "button"; this.fold.setAttribute("aria-label", say("Show details")); this.fold.className = "amfold"; this.fold.hidden = true;
     el.prepend(this.fold);
@@ -162,7 +165,7 @@ export class AreaRain {
     if (!this.el) return; const s = this.said, h = this.k._hass, may = !h.demo && !!this.k.isAdmin?.(), none = !s?.source, waits = !s && this.on && !this.lost; this.el.hidden = !waits && (!s || (none && !may)); if (this.el.hidden) return this.changed?.();
     this.fold.hidden = true; this.el.classList.remove("compact");
     if (waits) { this.pickEl.hidden = this.strip.hidden = true; this.el.classList.remove("bare"); this.el.querySelector("b").textContent = say("Fetching the rain radar …"); this.el.querySelector("span").textContent = ""; return this.changed?.(); }
-    this.pickEl.hidden = !may; if (may && this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
+    this.pickEl.hidden = !may; if (may && this.pickEl.title !== sourceSaid(s)) this.pickEl.lastChild.textContent = this.pickEl.title = sourceSaid(s); this.el.classList.toggle("bare", none);
     if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
     const w = words(h, s, this.now, this.kind());
     const near = thunder(h, s, this.now) || this.sky.flashes.some(([t,lat,lon]) =>
@@ -186,7 +189,7 @@ export class AreaRain {
   mark() {
     if (!this.bars?.length) return; const i = this.index(), b = this.bars[i], n = this.bars.length, h = this.k._hass, time = this.t === null ? say("Now") : hhmm(h, b.t * 1000);
     this.el.querySelector(".amhand").style.left = `${(i + 0.5) / n * 100}%`;
-    const c = this.el.querySelector(".amclock"); c.replaceChildren(...[[0, hhmm(h, this.bars[0].t * 1000)], [i, time], [n - 1, hhmm(h, this.bars[n - 1].t * 1000)]].filter(([j], q) => q === 1 || Math.abs(j - i) > n * 0.2).map(([j, s]) => { const e = document.createElement("span"); e.textContent = s; e.style.left = `${Math.max(5, Math.min(95, (j + 0.5) / n * 100))}%`; if (j === i) e.className = "chosen"; return e; }));
+    const c = this.el.querySelector(".amclock"); c.replaceChildren(...[[0, hhmm(h, this.bars[0].t * 1000)], [i, time], [n - 1, hhmm(h, this.bars[n - 1].t * 1000)]].filter(([j], q) => q === 1 || Math.abs(j - i) > n * 0.2).map(([j, s]) => { const e = document.createElement("span"); e.textContent = s; e.style.left = `${(j + 0.5) / n * 100}%`; e.style.transform = `translateX(${-Math.round((j + 0.5) / n * 100)}%)`; if (j === i) e.className = "chosen"; return e; }));
     const what = b.level === null ? say("Not known") : strength(b.level, this.kind()); this.strip.setAttribute("aria-valuenow", String(i)); this.strip.setAttribute("aria-valuetext", `${time}, ${what}${b.sure ? "" : `, ${say("uncertain")}`}`);
   }
   kind() { return snowing(this.k._hass) ? "snow" : "rain"; }

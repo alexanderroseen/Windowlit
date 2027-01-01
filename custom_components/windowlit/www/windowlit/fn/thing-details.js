@@ -111,6 +111,7 @@ export function drawDetails(k, c, colours) {
   if (head) {
     const start = performance.now(), def = TYPES[c.type], svg = thumb(c.type, colours && def ? { ...def, f: colours } : def, 1600);
     if (svg && performance.now() - start <= 50) head.insertAdjacentHTML("afterend", '<div aria-hidden="true" style="width:5rem;max-width:100%;margin:auto">' + svg + '</div>');
+    const drawn = svg && head.nextElementSibling?.firstElementChild; if (drawn?.style) Object.assign(drawn.style, { display: "block", width: "100%", maxHeight: "5rem" });   // what is high, such as a stove or a mast, must not push down how it is
   }
   if (day && c.history) history(k, c, day);
 }

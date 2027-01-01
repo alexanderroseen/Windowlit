@@ -13,7 +13,7 @@ import { say } from "./lang.js";
 import { asLight, partLight } from "./light-parts.js";
 import { loadNames } from "./home-words.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
-import { TYPES, FM_ID, aloft, SHINES, givesLight, tellsState } from "./kit.js";
+import { TYPES, FM_ID, aloft, SHINES, givesLight, isSwitch, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
@@ -39,6 +39,8 @@ export const stripSides = (S, x, z, turn = 0) => S.map((s) => [-0.5, 0.5].flatMa
   const a = s.x + Math.cos(s.v) * t * s.len, b = s.z - Math.sin(s.v) * t * s.len, c = Math.cos(turn), n = Math.sin(turn);
   return [x + a * c + b * n, z + b * c - a * n];
 }));
+/** How many metres a strip is, without the jumps between its parts: eight metres under the kitchen units give eight times the light of one. */
+export const lineLength = (p) => Math.min(30, Math.max(1, p.reduce((l, q, i) => { const d = i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1], q[2] - p[i - 1][2]) : 0; return d <= 1 ? l + d : l; }, 0)));
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
 /** The rooms of the storey whose floor the light map lies on: a balcony upstairs is not floor downstairs. */
 /** The floor most of the lamps are on, in metres. */
@@ -138,7 +140,8 @@ class Lamps3d {
   _lampInit() {
     if (this._lampM) return;
     this._lampM = new Map(); this._lampFm = []; this._thingFm = [];   // _thingFm: what is connected and is no lamp. Only a tap close to it asks for it.
-    for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject)) {
+    const buttons = Object.entries(this._data.clickable || {}).filter(([n]) => isSwitch((this._fmStorage?.[n] || this._data.planItems?.[n])?.type));   // a switch on the wall for a lamp: small, so a tap beside it counts
+    for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject).concat(buttons)) {
       const item = this._fmStorage?.[nameLabel] || this._data.planItems?.[nameLabel];
       if (tellsState(ent) || (item && workOf(item.type, ent))) continue;   // a door that is open gives no light, nor does a fan that runs
       const meshes = this._meshPerName[nameLabel] || [], box = new THREE.Box3();
@@ -1091,7 +1094,7 @@ class Lamps3d {
     for (const k of known) {
       if (k.b == null || including && (k.room || including.has(k))) continue;
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
-      const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
+      const type = lightType(k), d = lightData(k.ent, type, own, k.line ? lineLength(k.line) : 1), f = lightFactor(d.lm, k.b) * montF(k, type);
       const q = k.upDown && k.spotPos ? k.spotPos : k.force && k.spotAimDir ? k.pos.clone().addScaledVector(k.spotAimDir, .75 * (k.pos.y - groundAt(this._data, k.pos.x, k.pos.z))) : k.pos;
       light.push({ ent: k.ent, ...(k.strip ? { strip: true } : {}), ...(k.aim ? { aim: k.aim } : {}), ...(k.region ? { region: k.region } : {}), p: k.strip || k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : (k.L && k.sourceRoom?.box) || iRoom(k.pos.x, k.pos.z, k.pos.y),
         stream: d.lm * (k.flow ?? k.b), angle: d.angle, roof: !!(k.roof || k.room), type, estimated: d.estimated });

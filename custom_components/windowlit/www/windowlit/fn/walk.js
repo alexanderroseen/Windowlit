@@ -437,7 +437,7 @@ export default {
     this.ctx = ctx; this.k = ctx.card; this.turnedOn = false; this.stopped = false;
     let ins = {}; try { ins = JSON.parse(localStorage.getItem("sg_ga") || "{}"); } catch (e) {   }
     if (ins.ogon || ins.syn) ins = { eyes: ins.ogon === "vuxen" ? "adult" : ins.ogon, vision: { "smalt": "narrowly", "normalt": "normal", "brett": "widely" }[ins.syn], tips: ins.tips, mapData: ins["karta"] };
-    this.eyes = EYES[ins.eyes] ? ins.eyes : "adult"; this.vision = VISION[ins.vision] ? ins.vision : "normal"; this.settTips = !!ins.tips; this.mapOn = ins.mapData !== false;
+    this.eyes = EYES[ins.eyes] ? ins.eyes : "adult"; this.vision = VISION[ins.vision] ? ins.vision : "normal"; this.settTips = !!ins.tips; this.mapOn = ins.mapData !== false; this.panelOn = ins.panel !== false;
     this.rad = this.k._ovRow("ga");
     this.rad.innerHTML = `${GA_ICON}<span class="ovt"><b>Walk around</b> – stand in the house at eye level and walk between the rooms.</span><div class="ovk"><button type="button">Walk around</button><span class="gapagar" role="status" hidden>In progress – finish at the top left of the view</span></div>`;
     this.ongoing = this.rad.querySelector(".gapagar");
@@ -453,7 +453,7 @@ export default {
     const attempt = (n) => { this.linkT = 0; if (this.stopped) return; if (this.k._scen && this.k._data) this.onKind(q || null); else if (n < 40) this.linkT = setTimeout(() => attempt(n + 1), 250); };
     attempt(0);
   },
-  save() { try { localStorage.setItem("sg_ga", JSON.stringify({ eyes: this.eyes, vision: this.vision, tips: this.settTips, mapData: this.mapOn })); } catch (e) {   } },
+  save() { try { localStorage.setItem("sg_ga", JSON.stringify({ eyes: this.eyes, vision: this.vision, tips: this.settTips, mapData: this.mapOn, panel: this.panelOn })); } catch (e) {   } },
 
 
   onKind(roomId) {
@@ -527,16 +527,18 @@ export default {
     const tips = document.createElement("section"); tips.className = "gatips"; tips.id = "gatips"; tips.hidden = true; tips.setAttribute("aria-labelledby", "gatipsr");
     tips.innerHTML = `<h3 id="gatipsr" tabindex="-1">How to walk around</h3>
       <ul><li><b>Tap where you want to go</b> – on the floor or against a door.</li><li><b>Drag</b> to look in another direction.</li>
-      <li class="gatb">Keyboard: <b>W A S D</b> or the arrow keys to move, <b>Q/E</b> to turn, <b>Shift</b> to move faster.</li><li><b>Lights:</b> look at one and tap the button that appears, or tap the lamp.<span class="gatb"> Keyboard: <b>L</b> next lamp, <b>F</b> on/off.</span></li>
+      <li class="gatb">Keyboard: <b>W A S D</b> or the arrow keys to move, <b>Q/E</b> to turn, <b>Shift</b> to move faster.</li><li><b>Lights:</b> look at one and tap the button that appears, or tap the lamp.<span class="gatb"> Keyboard: <b>L</b> next lamp, <b>F</b> on/off.</span></li><li><b>Things:</b> stand by a camera, a robot, a plant or a car to see how it is.</li>
       <li><b>Go to</b> selects a room or an outdoor spot, or tap <b>the map</b>. <b>Esc</b> or Exit takes you back.</li></ul>
       <div class="gainst"><label>Eye height <select data-g="eyes">${Object.entries(EYES).map(([v, [, n]]) => `<option value="${v}"${v === this.eyes ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label>Field of view <select data-g="vision">${Object.entries(VISION).map(([v, [, n]]) => `<option value="${v}"${v === this.vision ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" data-g="mapData"${this.mapOn ? " checked" : ""}> Show the map</label>
+      <label><input type="checkbox" data-g="panel"${this.panelOn ? " checked" : ""}> Show a panel by what you stand at</label>
       <button type="button" data-g="ok">Got it</button></div>`;
     const sightline = document.createElement("button"); sightline.type = "button"; sightline.className = "gasikte"; sightline.hidden = true;
     const mapData = document.createElement("div"); mapData.className = "gakarta"; mapData.hidden = !this.mapOn; mapData.setAttribute("role", "img"); mapData.setAttribute("aria-label", "Map");
     el.append(style, surface, cross, tone, sightline, mapData, rad, tips);
-    this.ui = [style, surface, cross, tone, sightline, mapData, rad, tips]; this.sightlineEl = sightline; this.mapEl = mapData;
+    this.ui = [style, surface, cross, tone, sightline, mapData, rad, tips]; this.sightlineEl = sightline; this.mapEl = mapData; this.rad2 = rad;
+    import("./walk-panel.js").then((m) => { if (this.ui?.[1] !== surface || this.panel) return; this.panel = new m.WalkPanel(this); const own = this.panel.mount(); sightline.after(...own); this.ui.push(...own); this.aimAtSoon(); }).catch((e) => console.error("sg-hus-3d: walk panel", e));
     sightline.addEventListener("click", () => { this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); });
     mapData.addEventListener("click", (e) => this.mapPress(e)); this.surface = surface; this.tone = tone; this.tipsEl = tips; this.status = rad.querySelector("p"); this.to = rad.querySelector("select");
     this.helpButton = rad.querySelector('[data-g="help"]');
@@ -548,16 +550,17 @@ export default {
     tips.addEventListener("change", (e) => {
       const s = e.target; if (s.dataset.g === "eyes") { this.eyes = s.value; this.save(); this.y = this.floorAt(this.p.x, this.p.z) + EYES[this.eyes][0]; this.camera(); }
       if (s.dataset.g === "mapData") { this.mapOn = s.checked; this.save(); this.mapEl.hidden = !s.checked; this.mapIsDrawn = true; k._drawNow(); }
+      if (s.dataset.g === "panel") { this.panelOn = s.checked; this.save(); this.aimAtSoon(); }
       if (s.dataset.g === "vision") { this.vision = s.value; this.save(); k._size(); k._drawNow(); }
     });
     const esc_ = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!this.tipsEl.hidden) this.showTips(false); else this.of(); } };
     rad.addEventListener("keydown", esc_);
-    sightline.addEventListener("keydown", (e) => {
+    this.panelKey = (e) => {
       if (e.key === "Enter" || e.key === " ") { if (e.repeat) e.preventDefault(); return; }
       if (e.key === "Tab" || e.key === "Shift" || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") return esc_(e);
       this.surface.focus({ preventScroll: true }); this.tangentDownward(e);
-    }); tips.addEventListener("keydown", esc_);
+    }; sightline.addEventListener("keydown", this.panelKey); tips.addEventListener("keydown", esc_);
     surface.addEventListener("keydown", (e) => this.tangentDownward(e));
     surface.addEventListener("keyup", (e) => { this.keypad.delete(this.tangentName(e)); });
     surface.addEventListener("blur", () => this.keypad.clear());
@@ -570,7 +573,7 @@ export default {
   teardownUi() {
     if (this.partSwap) { this.k.removeEventListener("sg-lage", this.partSwap); this.partSwap = null; }
     for (const e of this.ui || []) e.remove();
-    this.ui = null; this.sightlineEl = this.mapEl = null; this.surface = this.status = this.to = this.tipsEl = this.tone = null;
+    this.panel?.stop(); this.panel = null; this.rad2 = null; this.ui = null; this.sightlineEl = this.mapEl = null; this.surface = this.status = this.to = this.tipsEl = this.tone = null;
   },
   showTips(turnedOn) {
     if (!this.tipsEl) return;
@@ -589,7 +592,7 @@ export default {
     if (t === "f" || t === "l") {
       e.preventDefault(); if (e.repeat) return;
       if (t === "l") return this.nextLampItem();
-      this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); else this.said("No lamp in view. Press L to look at the next lamp.");
+      this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); else if (!this.panel?.main()) this.said("No lamp in view. Press L to look at the next lamp.");
       return;
     }
     if (!"wasdqe".includes(t) || t.length !== 1) return;
@@ -679,6 +682,11 @@ export default {
   gaze() { return [this.p.x, this.p.z, this.yaw, this.pitch].map((q) => q.toFixed(3)).join(); },
   aimAtSoon() { if (!this.sightlineT) this.sightlineT = setTimeout(() => { this.sightlineT = 0; if (this.turnedOn) this.aimAt(); }, 200); },
   aimAt() {
+    this.aimLamp(); const P = this.panel, was = this.sightlineE; if (!P) return; P.aim();
+    if (!was || was.startsWith("light.") || !P.q) return;
+    this.sightlineE = null; const b = this.sightlineEl, f = b.matches(":focus"); b.hidden = true; if (f) this.surface.focus(); P.aim();   // the panel has the button for it, and one F is enough
+  },
+  aimLamp() {
     const k = this.k, b = this.sightlineEl; if (!b) return;
     const r = k._canvas.getBoundingClientRect();
     let e = inReach(k,{clientX:r.left+r.width/2,clientY:r.top+r.height/2},LAMP_M);
@@ -812,6 +820,7 @@ export default {
   instant(now) {
     if (!this.turnedOn) return;
     if (this.mapIsDrawn) this.drawMap();
+    this.panel?.place();
     const dt = this.latest ? Math.min(0.1, (now - this.latest) / 1000) : 0; this.latest = now;
     let more = false;
     const T = this.keypad;

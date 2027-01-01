@@ -3,7 +3,7 @@
 import * as THREE from "../three.module.min.js";
 import { esc } from "../overview.js";
 import { partLight } from "./light-parts.js";
-import { FM_ID, TYPES, linksOf } from "./kit.js";
+import { FM_ID, TYPES, isSwitch, linksOf } from "./kit.js";
 import { isPot, plantRole } from "./indoor-plant.js";
 import { fits, fitsWork, kindOf, workOf } from "./item-state.js";
 import { FAMILIES, catalogEntries, formSource, loadCatalog } from "./lamp-models.js";
@@ -28,13 +28,14 @@ const SHOWS = { door: ["door sensor", "The door is open when the sensor says so"
   awning: ["awning", "It is as far out as its position"], blind: ["blind", "It is up as far as its position"], parcel: ["sensor", "Shown when there is a parcel"], car: SORT.device_tracker, lens: ["media player or sensor", "The lens shines when it is on"],
   smoke: ["smoke sensor", "It shines red when there is smoke"], ring: ["sensor", "The button shines when somebody rings"], online: ["sensor", "The lamps shine when it answers"], power: ["switch or sensor", "The lamp shines when it is on"],
   latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"], siren: ["sensor", "The lamp shines when it sounds"], contact: ["door sensor", "The lamp shines when it is open"], motion: ["movement sensor", "The lamp shines when something moves"], camera: ["camera", "Its field of view starts here"],
-  flap: ["lock", "It says whether it is locked"], bed: ["bed sensor", "It says whether somebody is in the bed"], desk: ["desk or height sensor", "It says how high it is"], cold: ["thermometer or door sensor", "It says how cold it is, or whether the door is open"], garage: ["garage door or sensor", "It says whether the garage door is open"] };
+  flap: ["lock", "It says whether it is locked"], bed: ["bed sensor", "It says whether somebody is in the bed"], desk: ["desk or height sensor", "It says how high it is"], cold: ["thermometer or door sensor", "It says how cold it is, or whether the door is open"], garage: ["garage door or sensor", "It says whether the garage door is open"],
+  switch: ["lamp or switch", ""] };
 const AWAY = "It is put away while the robot is shown where it is", ROBOT = { robotVacuum: ["robot vacuum", AWAY], robotMower: ["robot mower", AWAY] };
 const LAMP_OR_DOOR = ["lamp or door sensor", ""];
 /* The same for what works, with a sign above it. */
 const WORKS = ["sensor or device", "A sign shows when it is working"], SIGNS = { cycle: ["door or status sensor", "A sign shows when it is running and when it is done"], heat: WORKS, tank: WORKS, pump: WORKS, air: WORKS, dry: WORKS, moist: WORKS, battery: ["battery sensor", "A sign shows how full it is"], thermo: ["thermostat", "A sign shows when it is heating"], bath: ["thermostat", "A sign shows when it is heating"], gauge: ["sensor", "It says what it measures"], airPurifier: ["sensor or device", "It shows when it works or how the air is"], leak: ["leak sensor", "A sign is seen through the furniture when it is wet"],
   play: ["mediaspelare", "A note shows when it is playing"], print: ["status sensor", "A sign shows when it is printing and when something is wrong"],
-  sauna: ["thermostat or thermometer", "It says how warm the sauna is"], fish: ["thermostat or thermometer", "It says how warm the water is"], post: ["sensor", "A sign shows when something has arrived"], sprinkle: ["valve or sensor", "A sign shows when it is watering"], flow: WORKS, salt: ["salt sensor", "It says when the salt is running low"], food: ["food sensor", "It says how much food is left"], litter: ["status sensor", "A sign shows when it is cleaning and when the drawer is full"] };
+  sauna: ["thermostat or thermometer", "It says how warm the sauna is"], fish: ["thermostat or thermometer", "It says how warm the water is"], post: ["sensor", "A sign shows when something has arrived"], sprinkle: ["valve or sensor", "A sign shows when it is watering"], flow: WORKS, salt: ["salt sensor", "It says when the salt is running low"], food: ["food sensor", "It says how much food is left"], fire: ["thermometer or sensor", "A sign shows when it is warm"], clean: ["robot or sensor", "A sign shows when it is cleaning"], litter: ["status sensor", "A sign shows when it is cleaning and when the drawer is full"] };
 
 const PLANT_FIELDS = { plant: "Plant", moisture: "Soil moisture", illuminance: "Light", temperature: "Temperature", conductivity: "Conductivity", battery: "Battery" };
 const plantLinks = (k, u) => {
@@ -168,9 +169,9 @@ export const LAMP = {
     for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => byName(a[1], b[1])).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
-    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] && links[1] !== "switch" ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || (!light && (SHOWS[kindOf(u.type)] || ROBOT[u.type])) || SORT[dom] || SORT.light;
+    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] && links[1] !== "switch" ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || ((!light || isSwitch(u.type)) && (SHOWS[kindOf(u.type)] || ROBOT[u.type])) || SORT[dom] || SORT.light;
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
-      <p>${u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
+      <p>${u.ent && isSwitch(u.type) ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. Tap it in 3D to turn this on or off." : "Connected to <strong>{a}</strong> (not found now).", { a: esc(k._name(u.ent)) }) : u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
       ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
   },
   lampSource() {

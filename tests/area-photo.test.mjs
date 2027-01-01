@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The satellite picture under the map: which pictures are drawn, how they are put beside the home, and that the names can be read on them.
 const WWW = process.env.CARD_WWW || new URL('../custom_components/windowlit/www/windowlit/', import.meta.url).href;
-const { AreaPhoto, evenSea, photoColours, picturesIn } = await import(WWW + 'fn/area-photo.js'), M = await import(WWW + 'fn/area-math.js');
+const { AreaPhoto, chooseLight, evenSea, lightChosen, photoColours, picturesIn, toneOf } = await import(WWW + 'fn/area-photo.js'), M = await import(WWW + 'fn/area-math.js');
 const LEVELS = [3, 5, 6, 7, 8, 9, 10, 11, 12], HOME = M.worldOf(59, 15);
 const around = (p) => LEVELS.map((z) => { const n = 2 ** z; return { z, x: Math.floor(p.x * n) - 1, y: Math.floor(p.y * n) - 1, wide: 3, high: 3, name: String(z) }; });
 const view = (km, w) => ({ ...HOME, s: w * M.kmAcross(HOME.y) / km });
@@ -41,4 +41,13 @@ test('the names have an edge that is dark enough whatever the picture shows, day
 test('the painted sea far out gets the colour of the real one, and land and real sea stay as they are', () => {
   assert.deepEqual([...evenSea(new Uint8ClampedArray([24, 44, 77, 255, 23, 43, 76, 255]))], [10, 26, 42, 255, 10, 26, 42, 255]);
   for (const c of [[10, 26, 42], [70, 90, 60], [255, 255, 255], [60, 62, 75], [20, 40, 30]]) assert.deepEqual([...evenSea(new Uint8ClampedArray([...c, 255]))], [...c, 255]);
+});
+test('at night the picture is still light enough to tell a road from the wood beside it, and no lighter than in the day', () => {
+  const show = (v, night) => { const { lift, over } = toneOf(night); return over.map((o) => Math.min(255, v * 255 / (255 - lift)) * o / 255); }, sum = (v, n) => show(v, n).reduce((a, b) => a + b);
+  const WOOD = 24, ROAD = 70; for (const n of [0, 0.5, 1]) assert.ok(show(ROAD, n)[1] - show(WOOD, n)[1] > 40, `${n}: ${show(ROAD, n)} beside ${show(WOOD, n)}`);
+  assert.ok(sum(ROAD, 1) < sum(ROAD, 0.5) && sum(ROAD, 0.5) < sum(ROAD, 0)); assert.ok(show(ROAD, 1)[2] > show(ROAD, 1)[0], 'the night is blue');
+});
+test('a lighter map is a choice of this screen, and off from the start', () => {
+  const kept = new Map(); globalThis.localStorage = { getItem: (n) => kept.get(n) ?? null, setItem: (n, v) => kept.set(n, v), removeItem: (n) => kept.delete(n) };
+  assert.equal(lightChosen(), false); chooseLight(true); assert.equal(lightChosen(), true); chooseLight(false); assert.equal(lightChosen(), false); assert.equal(kept.size, 0);
 });

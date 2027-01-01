@@ -247,10 +247,12 @@ function tally(job) {
       }
       return false;
     };
-    const sight = (p, h, x, z, end) => {
+    // A lamp is as large as its shade: seen from several places in it, so that a shadow fades out and is not cut. A strip is many lamps already. A place behind a wall beside the lamp is none.
+    const near3 = [[0, 0.13], [0.13, -0.08], [-0.08, -0.08]], wide = [[0, 0], [0.2, 0], [0.1, 0.17], [-0.1, 0.17], [-0.2, 0], [-0.1, -0.17], [0.1, -0.17]];
+    const sight = (p, h, x, z, end, from, beside) => {
       let ser = 0;
-      for (let s = 0; s < 3; s++) {
-        const px = p[0] + [0, 0.13, -0.08][s], pz = p[2] + [0.13, -0.08, -0.08][s];
+      for (const [u, w] of from) {
+        const px = p[0] + u, pz = p[2] + w; if (beside?.length && blocked(beside, px, pz, x, z)) continue;
         const dx = x - px, dz = z - pz, l = Math.sqrt(dx*dx+dz*dz), m = Math.ceil(l / step);
         let free = 1;
         for (let q = 1; q < m; q++) {
@@ -260,7 +262,7 @@ function tally(job) {
         }
         ser += free;
       }
-      return ser / 3;
+      return ser / from.length;
     };
     const r = new Float32Array(n), g = new Float32Array(n), b = new Float32Array(n), indoor = new Uint8Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -276,10 +278,12 @@ function tally(job) {
       const rr = occ ? null : L.rect, notI = occ ? L.spill : null, weak = L.even ? 0.0005 : 0.003;
       for (let n0 = 0; n0 < L.p.length; n0++) {
         const p = L.p[n0], per = L.even ? L.f * L.even[n0] : L.f / L.p.length, h = Math.max(0.25, p[1] - y), rad = L.even ? Math.min(L.rad, 4) : Math.min(L.rad, Math.max(1, Math.cbrt(per * h / 0.004)));
+        const around = L.p.length > 3 || L.even || !mask ? near3 : wide;
         const near = !k.through && walls?.filter(w => Math.min(w[0],w[2]) <= p[0]+(rad+step*2) && Math.max(w[0],w[2]) >= p[0]-(rad+step*2) &&
           Math.min(w[1],w[3]) <= p[2]+(rad+step*2) && Math.max(w[1],w[3]) >= p[2]-(rad+step*2));
         const i1 = Math.max(0, Math.floor((p[0] - rad - x0) / step)), i2 = Math.min(nx - 1, Math.ceil((p[0] + rad - x0) / step));
         const j1 = Math.max(0, Math.floor((p[2] - rad - z0) / step)), j2 = Math.min(nz - 1, Math.ceil((p[2] + rad - z0) / step));
+        const from = around === wide && near?.length ? wide.filter(([u, w]) => !blocked(near, p[0], p[2], p[0] + u, p[2] + w)) : around;
         // a small lamp in the edge of a deck shines along the boards: the deck itself hides the ground beside it, and that is what makes the edge show
         let edge = false; if (top && !L.aim) { const a = Math.floor((p[0] - x0) / step), c = Math.floor((p[2] - z0) / step), m = Math.max(1, Math.round(0.2 / step)); for (let j = Math.max(0, c - m); j <= Math.min(nz - 1, c + m) && !edge; j++) for (let i = Math.max(0, a - m); i <= Math.min(nx - 1, a + m); i++) { const T = top[j * nx + i]; if (T > 0.05 && p[1] - y - T < 0.4 && p[1] - y - T > -0.2) { edge = true; break; } } }
         for (let j = j1; j <= j2; j++) {
@@ -301,7 +305,7 @@ function tally(job) {
             }
             if (near?.length && blocked(near,p[0],p[2],x,z)) continue;
             if (k.through) { e *= roomWeight(L.region, x, y, z); if (e < 1e-5) continue; e *= seenThrough(L, walls, p, x, y, z, blocked); if (!e) continue; }
-            if (occ) { if (e < weak) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
+            if (occ) { if (e < weak) continue; e *= sight(p, end ? hu + end : h, x, z, end, from, around === wide ? near : null); }
             if (L.aim) e *= 0.3 * (0.25 + 0.75 * ahead / Math.hypot(dx, dz));   // a small lamp: a pool of its own for each
             if (edge) e *= end ? 0.35 : 0.05;   // a small lamp: a pool of its own for each, not one bright band
             r[q] += e * L.c[0]; g[q] += e * L.c[1]; b[q] += e * L.c[2];

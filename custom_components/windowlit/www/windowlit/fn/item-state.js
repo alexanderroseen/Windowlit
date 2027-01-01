@@ -13,12 +13,13 @@ const KIND = new Map([
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
   ...VEHICLES.map(type => [type, "car"]), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
-  ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"), ...types("garage", "garageDoorOpener"),
+  ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"), ...types("garage", "garageDoorOpener"), ...types("switch", "rockerSwitch wallDimmer"),
 ]);
 /* The kinds of entity that say something about each kind of thing, the usual one first. */
 export const LINKS = { door: ["binary_sensor"], lid: ["lock", "binary_sensor"], charger: ["binary_sensor", "sensor"], water: ["valve"], awning: ["cover"], blind: ["cover"], parcel: ["binary_sensor", "sensor"], car: ["device_tracker"], lens: ["media_player", "binary_sensor"],
   smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"], siren: ["binary_sensor"], contact: ["binary_sensor"], motion: ["binary_sensor"],
-  flap: ["lock"], bed: ["binary_sensor"], desk: ["cover"], cold: ["binary_sensor"], garage: ["cover", "binary_sensor"] };
+  flap: ["lock"], bed: ["binary_sensor"], desk: ["cover"], cold: ["binary_sensor"], garage: ["cover", "binary_sensor"],
+  switch: ["switch", "light"] };
 export const kindOf = (type) => KIND.get(type) || "";
 
 /* A sensor may measure something else than what the thing shows: a washing machine that runs does not have its door open. A sensor without a class is what the person says it is. */
@@ -45,7 +46,7 @@ export function fits(type, entity, attributes = {}) {
 /** What the thing shows: { known, v }.
     door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging, "shut" = something is wrong with it. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
     What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off. siren: it sounds. contact: what the sensor is on is open. motion: something moves or somebody is there.
-    What only is said in words, and never changes the model: flap: 1 = not locked. bed: 1 = somebody is in it. desk: how high it is, 0 to 1. cold, garage: 1 = the door is open.
+    What only is said in words, and never changes the model: flap: 1 = not locked. bed: 1 = somebody is in it. desk: how high it is, 0 to 1. cold, garage: 1 = the door is open. switch: 1 = what it controls is on.
     camera: 1 = it answers. Nothing on the model changes: where it is and what it sees is in fn/camera-data.js.
     type: the id in the catalogue. entity: the state object of Home Assistant, or nothing. open: the choice made by hand for a lid. pair: the other parcel model listens to the same sensor. m: the size, for a blind that is drawn with its cloth down. */
 export function itemState(type, entity, { open, pair = false, m } = {}) {
@@ -101,8 +102,9 @@ const WORK = new Map([
   ...types("cycle", "washer topLoadWasher dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace kotatsu"),
   ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit poolHeater groundSourceHeatPump portableAirConditioner windowAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery backupPower"), ...types("leak", "waterLeakSensor"),
   ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier gameConsole streamingBox smartDisplay"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel catFlap bed sitStandDesk appliance garageDoorOpener"),
-  ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels weatherStation breakerPanel waterTank powerStrip airQualityMonitor"),
+  ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels homeWindTurbine weatherStation breakerPanel waterTank powerStrip airQualityMonitor"),
   ...types("sauna", "saunaHeater barrelSauna"), ...types("fish", "aquarium"), ...types("post", "yardMailbox mailboxBank parcelBox"), ...types("sprinkle", "lawnSprinkler irrigationController irrigationValve"), ...types("litter", "litterBox"), ...types("flow", "poolPump submersiblePump"), ...types("salt", "waterSoftener"), ...types("food", "petFeeder"),
+  ...types("fire", "fireplace hoodedFireplace cornerBrickFireplace roundTiledStove cornerTiledStove woodCooker"), ...types("clean", "poolRobot"),
 ]);
 const HEATS_WATER = /^(climate|water_heater)\./;
 /** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
@@ -118,23 +120,25 @@ export const houseCar = (k, ent) => { const e = k._data?.entityList?.car_place; 
 /* The kinds of entity that say something about it, the usual one first. No switch for what heats the home, the water or the terrace, prints or shows a film: one tap in 3D would turn it on or off. A lock and an alarm only say how it is, and a tap never changes them.
    show: no sign, only its own lamp if it has one, and the word. thermo: a thermostat on the wall, only from what steers the heat, and a tap tells and never changes it. gauge: no sign, only its value in words.
    sauna, fish: a thermostat or a thermometer, and never a switch: a tap must not start a sauna. sprinkle, flow: no switch either, a tap must not start the water or a pump. salt: how much salt a water softener has left, or only whether it is running low. food: how much a pet feeder has left.
+   fire: a thermometer on it or in the flue, a sensor, or the thermostat of a pellet stove, and never a switch: a tap must not light a fire. clean: the robot itself, or what says that it runs.
    A garage door is only told about, and never opened by a tap on its motor. A power strip only says what it uses: nobody knows what is plugged into it. */
 export const WORK_LINKS = { cycle: ["sensor", "binary_sensor"], thermo: ["climate"], bath: ["climate", "water_heater"], gauge: ["sensor"], heat: ["climate", "switch", "binary_sensor", "sensor"], tank: ["water_heater", "climate", "binary_sensor", "sensor"], pump: ["climate", "water_heater", "binary_sensor", "sensor"],
   air: ["fan", "switch", "binary_sensor", "sensor"], dry: ["humidifier", "switch", "binary_sensor", "sensor"], moist: ["humidifier", "switch", "binary_sensor", "sensor"], battery: ["sensor"], leak: ["binary_sensor"], play: ["media_player"], print: ["sensor", "binary_sensor"], show: [...new Set(["lens", "power", "latch", "alarm", "flap", "bed", "desk", "cold", "garage"].flatMap((kind) => LINKS[kind])), "sensor"],
-  sauna: ["climate", "sensor"], fish: ["climate", "sensor"], post: ["binary_sensor", "sensor"], sprinkle: ["valve", "binary_sensor"], litter: ["sensor"], flow: ["sensor", "binary_sensor"], salt: ["binary_sensor", "sensor"], food: ["sensor"] };
+  sauna: ["climate", "sensor"], fish: ["climate", "sensor"], post: ["binary_sensor", "sensor"], sprinkle: ["valve", "binary_sensor"], litter: ["sensor"], flow: ["sensor", "binary_sensor"], salt: ["binary_sensor", "sensor"], food: ["sensor"], fire: ["sensor", "binary_sensor", "climate"], clean: ["vacuum", "binary_sensor", "sensor"] };
 /* What each thing measures: the classes of Home Assistant that it can show, and the units that they come in. Another class or unit is something else, and shows nothing. */
 const AIR = ["pm25", "pm10", "carbon_dioxide"], MEASURES = { gasMeter: ["gas"], electricityMeterCabinet: ["energy", "power"], solarInverter: ["power", "energy"], wallThermometer: ["temperature"], roundWallSensor: ["temperature", "humidity", ...AIR], airPurifier: AIR,
-  solarRoofPanels: ["power", "energy"], solarGroundPanels: ["power", "energy"], weatherStation: ["temperature", "humidity", "wind_speed"], saunaHeater: ["temperature"], barrelSauna: ["temperature"], aquarium: ["temperature"], appliance: ["temperature"], sitStandDesk: ["distance"],
+  solarRoofPanels: ["power", "energy"], solarGroundPanels: ["power", "energy"], homeWindTurbine: ["power", "energy"], weatherStation: ["temperature", "humidity", "wind_speed"], saunaHeater: ["temperature"], barrelSauna: ["temperature"], aquarium: ["temperature"], appliance: ["temperature"], sitStandDesk: ["distance"],
   breakerPanel: ["power", "energy"], waterTank: ["volume_storage"], solarWaterHeater: ["temperature"],
-  powerStrip: ["power", "energy"], airQualityMonitor: [...AIR, "temperature", "humidity", "radon", "volatile_organic_compounds_parts"] };
+  powerStrip: ["power", "energy"], airQualityMonitor: [...AIR, "temperature", "humidity", "radon", "volatile_organic_compounds_parts"],
+  ...Object.fromEntries("fireplace hoodedFireplace cornerBrickFireplace roundTiledStove cornerTiledStove woodCooker".split(" ").map((type) => [type, ["temperature"]])) };
 const DUST = /^[µμ]g\/m³$/, UNITS = { gas: /^(m³|ft³|CCF|MCF|L)$/, volume_storage: /^(m³|ft³|CCF|MCF|L|mL|gal|fl\. oz\.)$/, energy: /^([mkMGT]?Wh|[kMG]?J|[kMG]?cal)$/, power: /^[mkMGT]?W$/, temperature: /^(°C|°F|K)$/, humidity: /^%$/, pm25: DUST, pm10: DUST, carbon_dioxide: /^ppm$/, radon: /^(Bq\/m³|pCi\/L)$/, volatile_organic_compounds_parts: /^pp[bm]$/, wind_speed: /^(m\/s|km\/h|mph|kn|ft\/s|Beaufort)$/, distance: /^(mm|cm|m|in|ft)$/ };
 const measures = (type, a) => !!MEASURES[type]?.includes(a.device_class) && UNITS[a.device_class].test(a.unit_of_measurement || "");
 /** Good air up to the first number, and poor air above the second. Carbon dioxide (ppm): the same as LIMITS.co2 in system/day.js, which is not read at the start; a test keeps them alike.
     Particles (µg/m³): good up to what the World Health Organization recommends for a day (2021, https://www.ncbi.nlm.nih.gov/books/NBK574591/), poor where the European Air Quality Index says poor (https://airindex.eea.europa.eu/). */
 export const AIR_LIMITS = { carbon_dioxide: { good: 1000, poor: 1400 }, pm25: { good: 15, poor: 50 }, pm10: { good: 45, poor: 120 } };
-const AIR_WORDS = ["The air is good", "The air could be better", "The air is poor"];
+export const AIR_WORDS = ["The air is good", "The air could be better", "The air is poor"];
 /* 0 = good, 1 = worse, 2 = poor, or -1 when it is not a sensor for the air, or says nothing. Air without any carbon dioxide does not exist: then the sensor has not started. */
-function airLevel(entity) {
+export function airLevel(entity) {
   const a = entity?.attributes || {}, l = AIR.includes(a.device_class) && UNITS[a.device_class].test(a.unit_of_measurement || "") && AIR_LIMITS[a.device_class], n = numberOf(entity);
   return !l || n === null || n < 0 || (n === 0 && a.device_class === "carbon_dioxide") ? -1 : +(n > l.good) + +(n > l.poor);
 }
@@ -150,12 +154,16 @@ function airBeside(h, entity) {
   return Object.values(h.entities).filter((x) => x.device_id === device && x.entity_id !== id).map((x) => h.states?.[x.entity_id]).filter((x) => airLevel(x) >= 0).sort((a, b) => airLevel(b) - airLevel(a))[0] || null;
 }
 /* From how many watts it works. Below that it is on standby, or only a fan or a pump in it runs. */
-const WORKS_FROM = { cycle: 10, heat: 50, tank: 100, pump: 100, air: 3, dry: 50, moist: 5, flow: 20 };
+const WORKS_FROM = { cycle: 10, heat: 50, tank: 100, pump: 100, air: 3, dry: 50, moist: 5, flow: 20, fire: 20, clean: 20 };
 /* The sign and the word when it works. A heat pump that only says that it runs may heat or cool. */
-const WORKS = { cycle: ["run", "Running"], heat: ["heat", "heating"], tank: ["heat", "heating"], pump: ["run", "Running"], air: ["air", "on"], dry: ["dry", "drying"], moist: ["air", "humidifying"], sprinkle: ["run", "Watering"], flow: ["run", "Running"] };
+const WORKS = { cycle: ["run", "Running"], heat: ["heat", "heating"], tank: ["heat", "heating"], pump: ["run", "Running"], air: ["air", "on"], dry: ["dry", "drying"], moist: ["air", "humidifying"], sprinkle: ["run", "Watering"], flow: ["run", "Running"], fire: ["heat", "The fire is lit"], clean: ["run", "Cleaning"] };
 /* What Home Assistant and the makers call it. */
 const HEATS = ["heat", "heating"], COOLS = ["cool", "cooling"], DRIES = ["dry", "drying"], BLOWS = ["air", "on"], DEFROSTS = ["run", "defrosting"];
 const ACTION = new Map(Object.entries({ heating: HEATS, heat: HEATS, preheating: ["heat", "preheating"], cooling: COOLS, cool: COOLS, drying: DRIES, dry: DRIES, fan: BLOWS, fan_only: BLOWS, defrosting: DEFROSTS, defrost: DEFROSTS, humidifying: ["air", "humidifying"] }));
+/* What a robot says, as a vacuum in Home Assistant. */
+const ROBOT = { cleaning: WORKS.clean, returning: ["run", "returning home"], docked: ["", "docked"], idle: ["", "idle"], paused: ["", "Paused"], error: ["error", "Needs attention"] };
+/* From this many degrees a stove is warm: no room is, and a hand on it feels it. */
+const STOVE_WARM = 40, celsius = (n, unit) => (unit === "°F" ? (n - 32) / 1.8 : unit === "K" ? n - 273.15 : n);
 /* How a machine is, for each word of machineSays() in machine-words.js: the sign and the words. The last three only a machine with a programme says. */
 const SAID = { rest: ["", "idle"], pause: ["", "Paused"], off: ["", "Switched off"], on: ["", "on"], wait: ["", "Waiting to start"], hold: ["", "Rinse hold"], stop: ["", "The programme was stopped"], door: ["", "The door is open"] };
 
@@ -229,6 +237,7 @@ export function fitsWork(type, entity, attributes = {}) {
   if (kind === "salt") return d === "sensor" ? a.unit_of_measurement === "%" && !a.device_class : !a.device_class || a.device_class === "problem";
   if (kind === "food") return a.unit_of_measurement === "%" && !a.device_class;
   if (d === "valve") return a.device_class !== "gas";
+  if (kind === "fire" && d === "binary_sensor") return !a.device_class || /^(heat|running|power)$/.test(a.device_class);
   if (kind === "play") return !/^(tv|projector)$/.test(a.device_class || "");
   if (kind === "print") return a.device_class ? a.device_class === (d === "sensor" ? "enum" : "problem") : !a.unit_of_measurement;   // not the class running: Bambu Lab has it on the sensor that says that the printer is online
   if (d === "binary_sensor") return kind === "leak" ? !a.device_class || a.device_class === "moisture" : a.device_class ? /^(running|power)$/.test(a.device_class) : !kindOf(type);
@@ -290,6 +299,10 @@ export function workState(type, entity, now = Date.now(), h = null) {
   const all = kind === "print" && brother(h, id, now); if (all) return { ...is(all[0], all[1]), ...(all[2] ? { also: all[2] } : {}) };
   if (NO_ANSWER.has(s)) return rest;
   if (kind === "battery") { const n = Number(s); return n >= 0 && n <= 100 ? { ...is("level", `${Math.round(n)} %`), level: n / 100 } : rest; }
+  if (kind === "fire" && d === "sensor" && measures(type, a)) { const n = numberOf(entity); return n === null ? rest : celsius(n, a.unit_of_measurement) >= STOVE_WARM ? is("heat", "Warm") : is("", reading(null, entity)); }
+  if (kind === "fire" && d === "binary_sensor") return s === "on" ? is("heat", a.device_class === "heat" ? "Warm" : WORKS.fire[1]) : s === "off" ? is("", a.device_class === "heat" ? "Cold" : "The fire is not lit") : rest;
+  if (kind === "clean" && ROBOT[s]) return is(...ROBOT[s]);
+  if (d === "vacuum") return rest;
   if (d === "sensor" && measures(type, a)) { const air = AIR.includes(a.device_class), n = air ? airLevel(entity) : numberOf(entity) === null ? -1 : 0; return n < 0 ? rest : is("", air ? AIR_WORDS[n] : reading(null, entity)); }
   if (kind === "salt") { const n = numberOf(entity); return d === "sensor" ? (n !== null && n >= 0 && n <= 100 ? is("", `${Math.round(n)} %`) : rest) : s === "on" ? is("error", "The salt is running low") : s === "off" ? is("", "There is enough salt") : rest; }
   if (kind === "food") { const n = numberOf(entity); return n !== null && n >= 0 && n <= 100 ? is("", `${Math.round(n)} %`) : rest; }
@@ -339,12 +352,12 @@ export function timeText(h, type, entity, now = Date.now()) {
 }
 /* How fast a fan runs, as Home Assistant says it, or "" when it is off or has no speeds. */
 const speed = ({ entity_id: id, state, attributes: a }) => (domain(id) === "fan" && String(state).toLowerCase() === "on" && Number.isFinite(a?.percentage) && a.percentage > 0 ? `${Math.round(a.percentage)} %` : "");
-const SUN = /^solar(Roof|Ground)Panels$/;
+const GIVES = { solarRoofPanels: "The sun gives {a}", solarGroundPanels: "The sun gives {a}", homeWindTurbine: "The wind gives {a}" };
 /** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "On · 40 %" for a fan, "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
   const { known, sign, word, also, from, to, by, starts } = workState(type, entity, now, h);
   if (from !== undefined) { const w = t(h, word), unit = h?.config?.unit_system?.temperature || "°C"; return `${w.charAt(0).toUpperCase() + w.slice(1)} · ${to === undefined ? "" : `${from} → `}${to ?? from} ${unit}`; }
-  if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? (SUN.test(type) && entity.attributes.device_class === "power" && numberOf(entity) > 0 ? t(h, "The sun gives {a}", { a: reading(h, entity) }) : reading(h, entity)) : `${t(h, word)} · ${reading(h, entity)}`;
+  if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? (sign === "heat" ? `${t(h, word)} · ${reading(h, entity)}` : GIVES[type] && entity.attributes.device_class === "power" && numberOf(entity) > 0 ? t(h, GIVES[type], { a: reading(h, entity) }) : reading(h, entity)) : `${t(h, word)} · ${reading(h, entity)}`;
   const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now, by) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
   return [text.charAt(0).toUpperCase() + text.slice(1), known && speed(entity), also && t(h, also), starts && t(h, "starts {k}", { k: hhmm(h, starts) }), left].filter(Boolean).join(" · ");
 }

@@ -210,6 +210,7 @@ const WITHOUT = {
   'a lamp: turned on and off with two taps': (type) => linksOf(TYPES[type])[0] === 'light',
   'the panel of the robot, or Home Assistant': 'robotVacuum robotMower mowZone', 'its player': 'tv tvWall', 'the menu with Open and Close, which asks first': 'curtain openCurtain slidingPanel awningOpen awningClosed rolledBlind projectorScreen externalBlind venetianBlind rollerShutter',
   'the picture of the camera': 'babyCamera bulletCamera domeCamera',
+  'what it controls, turned on and off': 'rockerSwitch wallDimmer',
   'Home Assistant, for its only entity': 'parcel parcelPile waterMeterShutoff wasteBin',
 };
 test('every type that can be connected has a card, or is on the list of those that have something else', () => {

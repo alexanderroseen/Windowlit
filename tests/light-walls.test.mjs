@@ -54,3 +54,13 @@ test("a wall, a doorway and the edge beside the wall", () => {
   for (let i = 24; i < 30; i++) { assert.ok(Math.abs(wall(row + i) - open(row + i)) <= 2, "no dark band along the wall"); assert.ok(Math.abs(wall(row + i) - wall(row + i - 1)) <= 3); }
   assert.equal(door(row + 38), open(row + 38)); assert.ok(door(row + 38) > 0);
 });
+
+test("the shadow of a wardrobe fades out from a lamp, and a strip under the units shines for all its metres", async () => {
+  const step = 0.1, nx = 60, nz = 60, occ = new Float32Array(nx * nz); for (let j = 20; j < 24; j++) for (let i = 20; i < 40; i++) occ[j * nx + i] = 1.2;   // 2 m wide, 2 m from the lamp
+  const at = red({ light: [lamp(3, 1.6, 0.5)], maps: [{ id: "indoor", x0: 0, z0: 0, step, nx, nz, y: 0, mask: [[0, 0, 6, 6]], occ, walls: [] }] });
+  const row = Array.from({ length: nx }, (_, i) => at(35 * nx + i)), jumps = row.slice(1).map((v, i) => Math.abs(v - row[i])), least = Math.min(...row.slice(15, 45)), most = Math.max(...row);
+  assert.ok(most - least > 8, `there is a shadow: ${row}`); assert.ok(Math.max(...jumps) < 0.45 * (most - least), `no edge is cut: ${row}`);
+  globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} }; globalThis.window ??= globalThis; globalThis.location ??= new URL("http://localhost/");
+  const { lineLength } = await import(new URL("fn/lamps3d.js", root)), strip = (n, x = 0) => Array.from({ length: n }, (_, i) => [x + i * 0.25, 0.1, 0]);
+  assert.equal(lineLength(strip(25)), 6); assert.equal(lineLength([...strip(9), ...strip(9, 8)]), 4, "the gap between two strips gives no light"); assert.equal(lineLength(strip(2)), 1); assert.equal(lineLength(strip(400)), 30);
+});

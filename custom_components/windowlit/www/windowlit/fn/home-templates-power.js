@@ -121,8 +121,8 @@ export const drawings = () => ({
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   wallThermometer: {"group":"Other","m":[6,2,6],"f":["#f6f6f2","#5f6b66"],"modeKey":"floor","mount":"wall","up":150,"template":"wallThermometer","linking":"sensor"},
-  wallDimmer: {"group":"Other","m":[7,2,12],"f":["#f6f6f2","#a3aab3"],"modeKey":"floor","mount":"wall","up":100,"template":"wallDimmer"},
-  rockerSwitch: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":100,"template":"rockerSwitch","pal":{"gap":"#c4c1b9"}},
+  wallDimmer: {"group":"Other","m":[7,2,12],"f":["#f6f6f2","#a3aab3"],"linking":["switch","light"],"modeKey":"floor","mount":"wall","up":100,"template":"wallDimmer"},
+  rockerSwitch: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#fdfbf6"],"linking":["switch","light"],"modeKey":"floor","mount":"wall","up":100,"template":"rockerSwitch","pal":{"gap":"#c4c1b9"}},
   wallSocket: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#dfe1da"],"modeKey":"floor","mount":"wall","up":20,"template":"wallSocket","pal":{"hole":"#50525b"}},
   hangingCable: {"group":"Other","m":[4,2,120],"f":["#2f3033","#151517"],"modeKey":"floor","mount":"wall","up":15,"template":"hangingCable"},
   babyCamera: {"group":"Other","m":[9,9,12],"f":["#f6f6f2","#151517"],"linking":"camera","modeKey":"surface","template":"babyCamera"},

@@ -114,3 +114,35 @@ test("the date follows when an old server gets versions", async () => {
   assert.equal(await watering(h, "a"), 30);
   assert.equal(values.get("fam_plant_watered").pot_a, 30);
 });
+
+test("upgrading preserves a cleared date and undo cannot revive a legacy record", async () => {
+  const store = "fam_plant_watered", values = new Map([[store, { pot_a: 12, pot_b: 14 }]]);
+  let version = 0, clash = true;
+  const h = { callWS: async q => {
+    if (q.type === "windowlit/read") return { exists: true, value: values.get(q.key), version };
+    if (version) {
+      assert.equal(q.version, version++);
+      if (clash) {
+        clash = false;
+        values.set(store, { ...values.get(store), pot_c: 25 });
+        throw { code: "conflict" };
+      }
+    }
+    values.set(q.key, q.value);
+  } };
+  await watering(h, "a", { expected: 12, date: 21 });
+  await watering(h, "b", { expected: 14, date: null });
+  await watering(h, "garden:d", { expected: null, date: 23 });
+  await watering(h, "e", { expected: null, date: 24 });
+  values.set(store, { ...values.get(store), pot_e: 38 });
+  version = 1;
+  assert.equal(await watering(h, "e"), 38);
+  assert.equal(await watering(h, "a"), 21);
+  assert.equal(await watering(h, "b"), null);
+  await watering(h, "garden:d", { expected: 23, date: null });
+  assert.equal(await watering(h, "garden:d"), null);
+  assert.equal(await watering(h, "c"), 25);
+  await watering(h, "a", { expected: 21, date: 33 });
+  assert.equal(await watering(h, "a"), 33);
+  await assert.rejects(watering(h, "a", { expected: 21, date: null }), /changed/);
+});

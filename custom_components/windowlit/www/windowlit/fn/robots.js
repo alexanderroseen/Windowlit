@@ -81,7 +81,7 @@ function dockFurniture(d) {
   return { x: x1 / 100 - 0.18 + 0.175, z: cz, cx: (x0 + x1) / 200, cz };
 }
 /* What somebody has placed from the catalogue: the dock of a robot, or the robot itself. This layer draws both where they really are, so each of them is only shown once. */
-const DOCKS = /^(vacuumDock|dock)$/, ROBOTS = /^robotVacuum$/, MOWERS = /^robotMower$/;
+const DOCKS = /^(vacuumDock|dock)$/, ROBOTS = /^robotVacuum$/, MOWERS = /^robotMower$/, IN_POOL = /^poolRobot$/;
 /** The thing of these types that is closest to at, or null. layer: what is placed, by id. max: how far away it can be, in metres. */
 export function closestOwn(layer, types, at, { max = Infinity, taken = new Set() } = {}) {
   let id = null, best = max;
@@ -242,11 +242,11 @@ export default {
   },
 
   find(h) {
-    const S = (h && h.states) || {}, E = (h && h.entities) || {}, out = [];
+    const S = (h && h.states) || {}, E = (h && h.entities) || {}, out = [], wet = new Set(connectedOnes({ ...this.k?._data?.planItems, ...this.k?._fmStorage }, IN_POOL).map(([, ent]) => ent));   // the robot of the pool stays in the pool
     for (const id of [...listsOf(h).of(ROBOT_IDS)].sort()) {
       const dom = id.split(".")[0]; if (dom !== "vacuum" && dom !== "lawn_mower") continue;
       const preferred = this.k?._config?.[dom === "vacuum" ? "robot" : "mower"];
-      if (preferred && id !== preferred) continue;
+      if ((preferred && id !== preferred) || wet.has(id)) continue;
       if (E[id] && (E[id].hidden || E[id].entity_category)) continue;
       const o = id.split(".")[1], st = S[id];
       let mapData = S[`camera.${o}_map`];

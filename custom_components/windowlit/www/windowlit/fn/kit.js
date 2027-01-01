@@ -29,7 +29,7 @@ for (const type of "returnStairs openCurtain".split(" ")) INDOOR[type] = type;
 Object.assign(TEMPLATE_OF, INDOOR);
 let fitRoom, sinks;   // sinks: worktop-sinks.js, once the kitchen is fetched
 import { PARTS, partsFor, loadPart } from "./home-templates-parts.js";
-import { workOf } from "./item-state.js";
+import { kindOf, workOf } from "./item-state.js";
 import { binLabels, binLetter } from "./bin-name.js";
 const added = new Set();
 /* One part of the catalogue: its drawings, and its rows without names. The names come with catalog.json, when somebody opens the catalogue. */
@@ -58,7 +58,7 @@ const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Lighting" : "" }])), ...LM_TYPES };
 /* What can be connected, known also where the catalogue is not read: without it, a connected thing is not drawn for people who only look at the home. The same as in catalog.json. */
 for (const [linking, list] of [[["plant", "sensor"], "plantItem"], ["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
-  [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"], [["sensor", "binary_sensor"], "appliance"],
+  [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"], [["sensor", "binary_sensor"], "appliance"], [["sensor", "binary_sensor", "climate"], "fireplace"],
   ["binary_sensor", "bed fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
 /** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. A lamp can also be on a smart wall switch or in a smart plug: then its switch is the lamp. */
 export const linksOf = (t) => (t ? t.lm || t.group === "Lighting" ? [...new Set([].concat(t.linking || "light", "switch"))] : [].concat(t.linking || []) : []);
@@ -67,9 +67,11 @@ export const tellsState = (ent) => /^(binary_sensor|sensor|plant|valve|camera|de
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
 /** The lamps on a wall that shine up or down, the same as shines in catalog.json. A home that is read from a file has its models drawn already and never fetches their rows, so this is known without them. */
 export const SHINES = { wallLantern: "down", downWallLamp: "down", upDownWallLamp: "upDown" };
+/** A switch or a dimmer on the wall. What it is connected to is somewhere else. */
+export const isSwitch = (type) => kindOf(type) === "switch";
 /** Does what is connected give light? A light does, and a switch on a lamp. Everything else shows how it is and can be tapped, but it is not one of the lamps that are counted, shine and are put out:
  *  a blind, a television, the lock of a hot tub, a bin, a grill. type = the id in the catalogue. Without one it is something the house itself draws, and only its lamps are connected there. */
-export const givesLight = (type, ent) => !!ent && !tellsState(ent) && (!type || (!workOf(type, ent) && (/^light\./.test(ent) || (/^switch\./.test(ent) && linksOf(TYPES[type])[0] === "light"))));
+export const givesLight = (type, ent) => !!ent && !tellsState(ent) && (!type || (!isSwitch(type) && !workOf(type, ent) && (/^light\./.test(ent) || (/^switch\./.test(ent) && linksOf(TYPES[type])[0] === "light"))));
 /** Machines that hang so high that their sign goes below them: those with a sign that hang from the ceiling (modeKey roof) or have up of at least 150 in catalog.json. Known without the catalogue for the same reason as SHINES. */
 export const HANGS_HIGH = new Set(["infraredHeater", "airHeatPumpIndoorUnit", "bathroomFan", "ceilingFan", "cookerHood", "chimneyHood"]);
 TYPES.woodshed.carries = "roof";
@@ -697,8 +699,10 @@ export function layerOn(house, layer, season) {
     freshOnes.push(o); nameLabel[id] = f.nameLabel;
     if (f.ent && !["curtain","openCurtain"].includes(f.type)) linksOf(TYPES[f.type])[0] === "media_player" && !workOf(f.type) ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
   }
+  /* A switch on the wall that is connected to a lamp is a button for it, and never the lamp itself: the lamp keeps its own place, its own glow and its own room. */
+  const types = new Map(poster.map(([id, f]) => [id, f.type])), press = Object.fromEntries(Object.entries(conn).filter(([id, e]) => e.startsWith("light.") && isSwitch(types.get(id)))); for (const id in press) delete conn[id];
   const object = remaining.concat(freshOnes), out = Object.assign({}, d, { object, material, lamps }, tv.length ? { tv: (d.tv || []).concat(tv) } : {}, outdoorLamps ? { outdoorLamps } : {}, patios ? { patios } : {}, d.planItems && (turned.size || hiddenOnes.size) ? { planItems: planItemsNow(d.planItems, turned, hiddenOnes) } : {},
-    Object.keys(conn).length ? { hooks: Object.assign({}, d.hooks, { lampObject: Object.assign({}, d.hooks && d.hooks.lampObject, conn) }) } : {});
+    Object.keys(press).length ? { clickable: { ...d.clickable, ...press } } : {}, Object.keys(conn).length ? { hooks: Object.assign({}, d.hooks, { lampObject: Object.assign({}, d.hooks && d.hooks.lampObject, conn) }) } : {});
   if (org.size) Object.defineProperty(out, "_fmOrg", { value: org, enumerable: false });
   const items = { ...out.planItems, ...Object.fromEntries(poster.filter(([, f]) => f.type)) };
   if (Object.values(items).some(f => f?.type === "pool")) insetPools(object, new Map(), items, (out.mark?.level || 0) * 100);
