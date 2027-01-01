@@ -131,3 +131,15 @@ test('besides the lamps a room lists each thing once, and no settings', async ()
   const r = thingsOf({ states, entities, devices: {} }, { covers: [], climate: [], openings: [], media, others });
   assert.deepEqual(r.here.map((x) => x.entity), ['media_player.tv', 'media_player.c', 'switch.washer_power', 'switch.pump', 'camera.clear']); assert.deepEqual(r.gone.map((x) => x.entity), ['switch.fan']);
 });
+
+test('a speaker with two buttons keeps its name and state on one line: the buttons go below on a phone', () => {
+  assert.match(S.CSS, /\.ln:has\(>\[data-sheet=rooms\]\)>\.to\{flex-basis:14rem\}/);
+});
+
+test('the picture in the list sheet has the whole room inside its box, also when it is higher than the box', () => {
+  const kitchen = '0.6759,0.254 0.6899,0.4117 0.519,0.4117 0.5176,0.254', hall = '0.1,0.5 0.9,0.5 0.9,0.56 0.1,0.56', tower = '0.4,0.1 0.5,0.1 0.5,0.9 0.4,0.9';
+  for (const fa of [0.75, 1.5]) for (const W of [300, 358, 900]) for (const H of [110, 260]) for (const p of [kitchen, hall, tower]) {
+    const { a, css } = S.framed(p, fa, W, H), wide = Math.min(W, H * a), [w, left, top] = css.match(/-?[\d.]+(?=%)/g).map((v) => v / 100), h = wide / a, high = (wide * w) / fa; assert.ok(h <= H + 0.5, `${h} in ${H}`);
+    for (const [x, y] of p.split(' ').map((q) => q.split(',').map(Number))) { const X = left * wide + x * wide * w, Y = top * h + y * high; assert.ok(X >= -1 && X <= wide + 1 && (Y >= -1 && Y <= h + 1), JSON.stringify([fa, W, H, p, X, Y, h])); }
+  }
+});

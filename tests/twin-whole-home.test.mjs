@@ -13,7 +13,7 @@ test("every part of a home has a rule for the twin file: a new key needs a row i
 for (const which of [0, 1]) test(`a home with something in every part goes out, into an empty home and out again, letter for letter (${which + 1})`, async () => {
   const start = full(which), a = home(start), first = await a.out(); for (const k of ALL) assert.deepEqual(first.storage[k], start[k], k + " in the file");
   const b = home(), said = await b.load(JSON.stringify(first)); assert.doesNotMatch(said, /skipped|Not loaded|in part|Could not/, said);
-  for (const k of ALL) assert.equal(JSON.stringify(b.data[k]), JSON.stringify(start[k]), k); assert.equal(same(await b.out()), same(first)); assert.ok(b.rebuilt);
+  for (const k of ALL) assert.equal(JSON.stringify(b.data[k]), JSON.stringify(start[k]), k); assert.equal(same(await b.out()), same(first)); assert.ok(b.built);
   const again = await b.load(JSON.stringify(first)); assert.match(again, /Nothing to change/);
 });
 test("a file goes into a home that has its own things: what both have comes from the file, and the rest stays", async () => {
@@ -125,7 +125,7 @@ test("the plant list has room in the file, and a file above 5 MB is made smaller
 });
 test("all that is written from a file can be undone, except the plant list, and that is said", async () => {
   const B = full(1), h = home(B, { items: () => true }), said = await h.load(JSON.stringify(await home(full(0)).out())); assert.match(said, /plant list is not in Undo changes/);
-  const v = await S.readPoints(h.source); assert.equal(v.points.length, 1); assert.deepEqual(v.points[0].parts.map((p) => p.keyName).sort(), [...S.HOUSE_KEYS].sort()); await S.restorePoint(h.source, v.points[0]); for (const k of S.HOUSE_KEYS) assert.deepEqual(h.data[k], B[k], k);
+  const v = await S.readPoints(h.source); assert.equal(v.points.length, 1); assert.deepEqual(v.points[0].parts.map((p) => p.keyName).sort(), [...S.HOUSE_KEYS, EVENTS].sort()); await S.restorePoint(h.source, v.points[0]); for (const k of [...S.HOUSE_KEYS, EVENTS]) assert.deepEqual(h.data[k], B[k], k);
 });
 test("a bus route that is drawn or removed can be undone, as every other part", async () => {
   const B = await at("fn/bus-draw.js"), h = home({ sg_buss: full().sg_buss }), press = async (act, p) => { globalThis.document = { addEventListener() {}, removeEventListener() {} }; const mod = { k: Object.assign(h.card, { _scen: { add() {} }, _drawNow() {} }), text() {}, assign() {} }; B.begin(mod); await mod.drawing.seen; if (p) { mod.drawing.p = p; mod.drawing.hold = 1; } await B.click(mod, act); };

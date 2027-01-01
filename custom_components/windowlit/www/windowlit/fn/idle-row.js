@@ -53,8 +53,9 @@ const CSS = `
   .larm .vlag .sg-i{--sg-ikon-storlek:3em}
   .larm .vlag b{display:block;font-size:2.2em;line-height:1.1}
   .larm .vlag .vm{color:var(--sg-vila-ljus,#fff)}
-  .vilo-vader{z-index:1;top:26px;right:32px;text-align:right;isolation:isolate;text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6))}
-  .vilo-vader:not(:empty)::before{content:"";position:absolute;z-index:-1;top:-26px;bottom:-90px;right:-32px;left:-150px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
+  .vilo-vader>*{position:relative;z-index:2}
+  .vilo-vader{top:26px;right:32px;max-width:46%;text-align:right;text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6))}
+  .vilo-vader:not(:empty)::before{content:"";position:absolute;z-index:1;top:-26px;bottom:-90px;right:-32px;left:-150px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no~.vilo-vader:not(:empty)::before{right:-150px;left:-32px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no~.vilo-vader{right:auto;left:32px;text-align:left}
   .vilo-vader .vgr{display:block;font-size:2.4em;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
@@ -64,8 +65,9 @@ const CSS = `
   .vel i{flex:1 1 0;min-height:2px;background:var(--sg-vila-stapel,#8f8b84);border-radius:var(--sg-r-xxs,2px) 2px 0 0}
   .vel i.nu{background:var(--sg-vila-ljus)}
   .vilo-dol{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  @media (max-width:640px){.vilo-kol{font-size:calc(1.2rem * var(--vs,1));padding:20px 18px}.vlag{flex-wrap:wrap}.vnu{margin-left:0}.vlag b{flex:1 1 60%}
+  @media (max-width:640px){.vilo-kol{font-size:calc(1.2rem * var(--vs,1));padding:20px 18px}.larm .vlag{flex-wrap:wrap}.vlag>span{min-width:0}.vnu{margin-left:0}
     .vilo .vilo-info{max-width:calc(66% - 22px)}.vilo-vader{font-size:1.1rem;right:18px;max-width:calc(32% - 18px)}.vilo-vader .vgr{font-size:2em}.vilo-info.vh-no~.vilo-vader{left:18px}}
+  @media (max-width:900px){.vilo-vader .vpart{display:block}.vilo-vader .vdot{display:none}}
 `;
 
 
@@ -113,7 +115,7 @@ export function theMode(V) {
     const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st), quiet: quietOf(h) })[1];
     if (P && P.length) {
       if (soft && !P.some((x) => x.important)) return soft;
-      const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : p.modeKey === t(h, "Open") ? t(h, "{a} is open", { a: p.heading }) : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });   // a key of its own: many languages bend "open" after the thing
+      const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : p.modeKey === t(h, "Open (window)") || p.modeKey === t(h, "Open") ? t(h, "{a} is open", { a: p.heading }) : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });   // a key of its own: many languages bend "open" after the thing
       return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent, ents: [...new Set([p, ...P.filter((x) => x.type !== "read" && st[x.ent] && ["on", "open", "opening"].includes(st[x.ent].state))].map((x) => x.ent))] };
     }
     if (!P && Date.now() - V.rowDone < 20e3) return null;
@@ -247,6 +249,9 @@ function forecast(V, h, id) {
   return V.fc ? V.fc.list : [];
 }
 
+/** What is said on one line with dots between, and on a phone one below the other, without dots. */
+const parts = (list) => list.map((x) => `<span class="vpart">${esc(x)}</span>`).join('<span class="vdot"> · </span>');
+
 function weather(V, h, st, c) {
   const atPos = cardWeather(V.k, h), v = st[atPos], rad = [];
   const temp = v ? tempHome(h, v, v.attributes.temperature) : NaN;
@@ -254,11 +259,11 @@ function weather(V, h, st, c) {
     const number = String(Math.round(temp)).replace("-", "−"), want = weatherName(h, v.state), wind = windMs(h, v.attributes);
     rad.push(`<span class="vgr"><span class="vilo-dol">${tempWords(h, t(h, "Outside {v} °C", { v: number }))}</span><span aria-hidden="true">${number}°</span></span>`);
     const u = [CRITERION[v.state] ? want : "", partOn(c, "wind") && Number.isFinite(wind) ? `${Math.round(windHome(h, wind))} ${windUnit(h)}` : ""].filter(Boolean);
-    if (u.length) rad.push(`<span class="vv">${u.join(" · ")}</span>`);
+    if (u.length) rad.push(`<span class="vv">${parts(u)}</span>`);
     const p = forecastLine(forecast(V, h, atPos), new Date(), (x) => tempHome(h, v, x), zoneOf(h));
     if (p) {
       const deg = (x) => String(x).replace("-", "−") + "°", range = p.low == null ? deg(p.high) : `${deg(p.high)} / ${deg(p.low)}`;
-      rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? weatherName(h, p.condition) : "", range].filter(Boolean).join(" · "))}</span>`);
+      rad.push(`<span class="vv">${parts([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? weatherName(h, p.condition) : "", range].filter(Boolean))}</span>`);
     }
   }
   if (partOn(c, "warning")) {

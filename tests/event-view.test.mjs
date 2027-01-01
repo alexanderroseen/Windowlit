@@ -52,6 +52,11 @@ test('three things at once: one picture, the gate first, and a line for each for
   await pass(9 * 60); assert.deepEqual(k.rows(), [], 'a car that stands at home is no news after ten minutes'); assert.equal(k.el().hidden, true);
 });
 
+test('the house is drawn once more when a line or the picture comes or goes, so that its signs make room, and not every second', async () => {
+  const k = await card(); let n = 0; k._drawNow = () => n++; await pass(3); assert.equal(n, 0); await k.next({ [GATE]: 'open' }); assert.equal(n, 1); await pass(5); assert.equal(n, 1);
+  k.close(); assert.equal(n, 2, 'the picture is gone and the line is left'); await k.next({ [GATE]: 'closed' }); assert.equal(n, 3); await pass(5); assert.equal(n, 3);
+});
+
 test('a more important thing takes over the picture, a less important one does not', async () => {
   const k = await card(); await k.next({ [BOX]: 'on' }); await pass(5); await k.next({ [GATE]: 'open' }); assert.equal(asked().at(-1), 'camera.garage'); assert.equal(k.shown().getAttribute('aria-label'), 'Close the picture from garage');
   await k.next({ [CAR]: 'home' }); assert.equal(asked().at(-1), 'camera.garage'); await pass(14); assert.ok(k.shown()); await pass(1); assert.equal(!!k.shown(), false);

@@ -1,7 +1,7 @@
 
 
 import { CRITERION, weatherName } from "./weather-labels.js";
-import { hhmm, zoneOf, t as tr } from "./lang.js";
+import { dateLoc, hhmm, zoneOf, t as tr } from "./lang.js";
 import { tempHome, tempWords } from "./home-units.js";
 import { cardWeather } from "./weather-state.js";
 
@@ -21,7 +21,7 @@ export function wall(k) {
   const draw = () => {
     const now = new Date(), s = (k._hass && k._hass.states) || {};
     q(".vt").textContent = hhmm(k._hass, now);
-    q(".vd").textContent = now.toLocaleDateString(globalThis.sgLoc || "sv-SE", { weekday: "long", day: "numeric", month: "long", timeZone: zoneOf(k._hass) || undefined });
+    q(".vd").textContent = now.toLocaleDateString(dateLoc(k._hass), { weekday: "long", day: "numeric", month: "long", timeZone: zoneOf(k._hass) || undefined });
     const id = cardWeather(k, k._hass), v = id && s[id];
     const t = v && tempHome(k._hass, v, v.attributes && v.attributes.temperature), ok = v && v.state !== "unavailable" && v.state !== "unknown" && Number.isFinite(t);
     q(".vu").hidden = !ok;

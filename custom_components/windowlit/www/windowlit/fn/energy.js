@@ -9,6 +9,7 @@ import { kronor } from "./lang-terms.js";
 import { morph } from "./quick-morph.js";
 import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
 import { METER, findPrice } from "./system/energy-find.js";
+import { energyWords, wholeHome } from "./system/energy-words.js";
 import { askPrices, isSpot, priceHours, priceNow, priceUnit, unitText } from "./system/price-list.js";
 import { contractNow, lacks, payable } from "./system/contract-price.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
@@ -74,10 +75,11 @@ export default {
     if (!c.price && this.curves && this.curves.x) c.price = this.curves.x.price;   // the price that the day and the month are counted with
     if (!c.total && !sys) {
 
-      if (!this.meters || this.metersOf !== h.entities) {   // which sensors can be the meter of the house: looked for again only when the home has got other things
-        this.metersOf = h.entities;
+      if (!this.meters || this.metersOf !== h.entities || this.metersIn !== energyWords()) {   // which sensors can be the meter of the house: looked for again only when the home has got other things
+        this.metersOf = h.entities; this.metersIn = energyWords();
         const withBreaker = new Set(Object.values(R).filter((e) => /^(switch|light)\./.test(e.entity_id) && e.device_id).map((e) => e.device_id));
-        this.meters = [...new Set([...Object.keys(S), ...Object.keys(R)])].filter((id) => id.startsWith("sensor.") && METER.test(id.slice(7)) && !(R[id] && withBreaker.has(R[id].device_id)));
+        const all = [...new Set([...Object.keys(S), ...Object.keys(R)])].filter((id) => id.startsWith("sensor.") && !(R[id] && withBreaker.has(R[id].device_id)));
+        this.meters = all.filter((id) => METER.test(id.slice(7))); if (!this.meters.length) this.meters = all.filter((id) => wholeHome(h, id) === "grid");
       }
       if (!this.autoTotal) {   // a meter that is silent when the page opens is found when it answers; the one that has been found stays
         const power = (id) => (S[id] && S[id].attributes.device_class === "power" && S[id].attributes.state_class === "measurement" ? watt(S[id]) : null);

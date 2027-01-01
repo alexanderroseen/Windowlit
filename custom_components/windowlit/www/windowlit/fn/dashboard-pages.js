@@ -18,8 +18,8 @@ export const CSS = `
   .mer .pages[hidden]{display:none}.mer .pages .top{align-items:center;gap:4px 12px;margin-bottom:12px}.mer .pages .top h1{flex:1;min-width:min-content;overflow-wrap:anywhere}.mer .pages .top p:empty{display:none}
   .mer .pages .grid{--primary-text-color:var(--d-text);--secondary-text-color:var(--d-dim);--primary-background-color:var(--d-bg);--secondary-background-color:var(--d-inset);--card-background-color:var(--d-card);--ha-card-background:var(--d-card);--divider-color:var(--d-line);--ha-card-border-color:var(--d-line);--ha-card-border-radius:20px;--ha-card-box-shadow:none;--primary-color:var(--d-main);--text-primary-color:var(--d-main-text);
     display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:${GAP}px;align-items:start}.narrow .mer .pages .grid{grid-template-columns:repeat(12,minmax(0,1fr))}
-  .mer .pages .cell{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-column:span var(--w,12);min-height:var(--t,0)}.mer .pages .cell.full{grid-column:1/-1}.mer .pages .cell:has(>[hidden]){display:none}
-  .mer .pages .bad{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px}.mer .pages .bad.alert>.sg-i{color:var(--d-alert)}.mer .pages .bad p{flex:1 1 12rem;min-width:0;margin:0;overflow-wrap:anywhere}.mer .pages .bad b{display:block;font-weight:600}.mer .pages .bad span{color:var(--d-dim)}.mer .pages .wait{margin:0}
+  .mer .pages .cell{direction:var(--direction,ltr);display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-column:span var(--w,12);min-height:var(--t,0)}.mer .pages .cell.full{grid-column:1/-1}.mer .pages .cell:has(>[hidden]){display:none}
+  .mer .pages .bad{direction:ltr;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px}.mer .pages .bad.alert>.sg-i{color:var(--d-alert)}.mer .pages .bad p{flex:1 1 12rem;min-width:0;margin:0;overflow-wrap:anywhere}.mer .pages .bad b{display:block;font-weight:600}.mer .pages .bad span{color:var(--d-dim)}.mer .pages .wait{margin:0}
 `;
 
 const text = (v) => (typeof v === "string" ? v.trim() : ""), isCard = (c) => !!c && typeof c === "object" && !Array.isArray(c);

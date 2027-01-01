@@ -59,8 +59,11 @@ test('out through the clouds: only from the furthest place, and not by a small s
   const { g, cam, trips } = played(); assert.equal(g.out(1.3), false); cam.d = 120; assert.equal(g.out(0.9), false); assert.equal(g.out(1.1), true); assert.ok(g.map.part > 0 && g.map.part < 0.1, 'the first clouds come at once'); g.letGo(); assert.deepEqual(trips, [0]);
   for (let i = 0; i < 6; i++) g.out(1.12); assert.ok(g.map.part > 0.5); g.letGo(); assert.equal(trips.at(-1), 1); assert.equal(g.gate.held, false);
 });
-test('the map opens 30 km wide with the home in the middle, whatever the window is', async () => {
-  const { AreaMap } = await import(WWW + 'fn/area-map.js'), b = M.boundsOf(around(HOME)); for (const w of [390, 1024]) { const v = AreaMap.prototype.start.call({ home: HOME, lift: 0, w }), at = M.hold(v, b, w, 700); near(M.kmAcross(HOME.y) * w / at.s, 30, 0.01); near(at.x, HOME.x, 1e-9); near(at.y, HOME.y, 1e-9); }
+test('the map opens 4 km wide and reaches 30 km with the home in the middle, whatever the window is', async () => {
+  const { AreaMap } = await import(WWW + 'fn/area-map.js'), b = M.boundsOf(around(HOME)); for (const w of [390, 1024]) { const v = AreaMap.prototype.start.call({ home: HOME, fine: true, w, h: 700 }), at = M.hold(v, b, w, 700); near(M.kmAcross(HOME.y) * w / at.s, 4, 0.01); const region = M.hold(M.zoomAt(at, 4 / 30, 0, 0), b, w, 700); near(M.kmAcross(HOME.y) * w / region.s, 30, 0.01); near(region.x, HOME.x, 1e-9); near(region.y, HOME.y, 1e-9); near(at.x, HOME.x, 1e-9); near(at.y, HOME.y, 1e-9); }
+});
+test('a map from before the fine tiles opens 30 km wide and goes no closer than it did', async () => {
+  const { AreaMap } = await import(WWW + 'fn/area-map.js'), old = { home: HOME, fine: false, w: 390, h: 700 }; near(M.kmAcross(HOME.y) * 390 / AreaMap.prototype.start.call(old).s, 30, 0.01); assert.equal(AreaMap.prototype.near.call(old).s, 128 * 5600);
 });
 test('the map is fetched on the way out, before the furthest place', () => {
   const { g, cam } = played(); let n = 0; g.map = null; g.load = () => { n++; return Promise.resolve(); }; cam.d = 60; g.out(1.1); assert.equal(n, 0); cam.d = 80; g.out(0.9); assert.equal(n, 0); assert.equal(g.out(1.1), false); assert.equal(n, 1);
@@ -75,4 +78,14 @@ test('in through the clouds: only with the home in the middle', () => {
 test('nothing happens without a map, or while something is moved or walked through', () => {
   const { g, k, cam } = played(); cam.d = 120; g.there = false; assert.equal(g.out(1.5), false); g.there = true;
   for (const no of ['_gaOn', '_fmUp', '_rest', '_imageModeOn', '_pressHook']) { k[no] = true; assert.equal(g.out(1.5), false, no); k[no] = false; } assert.equal(g.out(1.5), true);
+});
+test('one ring around the home says how far it is, as large as can be seen whole', () => {
+  const at = (km, w = 390, h = 700, u = 'km') => M.ringOf(HOME, { ...HOME, s: w * M.kmAcross(HOME.y) / km }, w, h, u);
+  assert.equal(at(4).n, 1); assert.equal(at(30).n, 10); assert.equal(at(300).n, 100); near(at(30).r, 130, 0.01); assert.equal(at(0.6), null); near(at(30, 390, 700, 'mi').r, 130 * 1.609 / 2, 0.1);
+  for (let km = 2.5; km < 800; km *= 1.1) { const r = at(km); assert.ok(r && r.r <= 180 && r.r >= 48, `${km}: ${r?.r}`); }
+});
+test('the home stands above the box at the bottom, and the distance of the ring is written where it can be read', () => {
+  for (const [h, low] of [[310, 40], [310, 188], [768, 210], [620, 400]]) { const y = h / 2 - M.liftOver(h, low); assert.ok(y <= h / 2 && y >= Math.min(90, h / 2), `${h} ${low}: ${y}`); if (h - low > 115) assert.ok(y + 24 <= h - low, `${h} ${low}: ${y}`); }
+  const box = [0, 300, 390, 600]; assert.deepEqual(M.ringLabel(195, 200, 120, 390, 600, [box]), [195, 80]); const at = M.ringLabel(195, 120, 130, 390, 600, [box]); assert.ok(at && at[1] > 16 && at[1] < 288);
+  assert.equal(M.ringLabel(195, 200, 120, 390, 600, [[0, 0, 390, 600]]), null);
 });

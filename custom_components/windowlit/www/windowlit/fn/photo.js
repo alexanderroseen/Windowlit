@@ -30,6 +30,8 @@ const CSS = `.fotopanel{flex:1 1 100%;box-sizing:border-box;padding:4px 0 6px;co
   .fotopanel input[type=checkbox]{width:22px;height:22px;accent-color:var(--sg-aktiv)}
   .fotopanel select{min-height:44px;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px}
   .fotopanel .fs{margin:6px 0 0;min-height:1.3em;color:var(--sg-text)}
+  .fotoljus{position:absolute;pointer-events:none}
+  .fotoljus[hidden]{display:none}
   .fotofokus{position:absolute;inset:0;z-index:4;cursor:crosshair;background:transparent}
   .fotodolj{visibility:hidden!important}
   @media (prefers-reduced-motion:reduce){.fotopanel *{transition:none!important}}`;
@@ -56,12 +58,12 @@ void main() {
 }`;
 
 class CursorPass extends Pass {
-  constructor(part) { super(); this.part = part; this.needsSwap = false; }
+  constructor(part) { super(); this.part = part; this.needsSwap = false; this.photo = true; }
   render(r, w, read) { this.part.depth = read.depthTexture || null; }
 }
 class DofPass extends Pass {
   constructor(part) {
-    super(); this.part = part;
+    super(); this.part = part; this.photo = true;   // photo: left out where the light is worked out, there the lens is real
     this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOF_FRAG, depthTest: false, depthWrite: false,
       uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: 1 }, uFar: { value: 300 }, uFocus: { value: 10 }, uMax: { value: 8 }, uPx: { value: new THREE.Vector2() } } });
     this.q = new FullScreenQuad(this.m);
@@ -89,7 +91,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 export const withYear = (h, d) => { const s = shortDate(h, d); return s + (/^\d+\.\d+\.$/.test(s) ? "" : /\d$/.test(s) ? ", " : " ") + d.getFullYear(); };
 const nowText = () => new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");
 
-const SYMBOL = /^(cameras|energy|kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|^robot/;
+const SYMBOL = /^(cameras|energy|kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|_sign$|^robot/;
 const TRACKS ={ around: "Around the house", in: "Fly-in", custom: "My views" };
 
 export default {
@@ -99,13 +101,14 @@ export default {
     this.rad.innerHTML = `${CAMERA}<span class="ovt"><b>Photo mode</b> – free camera, depth of field, high-resolution image and video.</span><div class="ovk"><button type="button" data-foto="toggle" aria-pressed="false">Photo mode</button></div>`;
     this.rowButton = this.rad.querySelector("button");
     this.rowButton.addEventListener("click", () => (this.turnedOn ? this.of() : this.onKind()));
+    this.unmode = this.k._mode?.register?.({ id: "photo", nameLabel: "Photo mode", active: () => this.turnedOn, close: () => this.of(true) });   // leaving its page ends it: the buttons in the picture of the house come back
   },
 
 
   onKind() {
     const k = this.k; if (this.turnedOn || !k._scen || !k._controls) return;
     if (k._gaOn) { occupied(this.rad); return; }
-    this.turnedOn = true; this.rowButton.setAttribute("aria-pressed", "true"); this.rowButton.textContent = "Exit photo mode";
+    this.turnedOn = true; this.light = false; this.saving = null; this.rowButton.setAttribute("aria-pressed", "true"); this.rowButton.textContent = "Exit photo mode";
     const c = k._controls;
     this.before = { min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle, fov: k._cam.fov, gr: k._panLimit };
     this.free = false; this.dof = false; this.opening = 0.5; this.autoFocus = true; this.focusM = 12; this.symbols = false;
@@ -113,19 +116,22 @@ export default {
 
     const org = Object.getPrototypeOf(k)._size;
     k._size = function () { org.call(this); if (this._photoFov) { this._cam.fov = this._photoFov; this._cam.updateProjectionMatrix(); } };
+    const self = this, before = Object.getPrototypeOf(k)._hiddenOnesBefore;   // some symbols are shown again when they are scaled, just before the house is drawn
+    k._hiddenOnesBefore = function () { before.call(this); if (!self.symbols) self.symbolsShow(false); };
     this.hide(true);
     this.symbolsShow(false);
     this.buildPanel();
     this.tangent = (e) => this.tangentDownward(e);
     k._canvas.addEventListener("keydown", this.tangent);
     this.status("Photo mode is on. The buttons are not shown in the image.");
-    k._sheet?.step?.("photo", { open: () => this.turnedOn && (!this.focusSurface.hidden || !!this.film), close: () => this.inward() });
+    k._sheet?.step?.("photo", { open: () => this.turnedOn && (!this.focusSurface.hidden || !!this.film || !!this.saving), close: () => this.inward() });
     k._drawNow();
   },
-  /** Choosing the focus or a film that plays is stopped first. True when there was one. */
+  /** Choosing the focus, a film that plays or an image that is being saved is stopped first. True when there was one. */
   inward() {
     if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); this.q("choose").focus(); return true; }
     if (this.film) { this.haltFilm(); return true; }
+    if (this.saving) { this.haltSaving(); return true; }
     return false;
   },
   /** Escape in the photo panel and in the picture: the same step as the arrow in the panel. */
@@ -133,10 +139,10 @@ export default {
   of(silent) {
     const k = this.k; if (!this.turnedOn) return;
     k._sheet?.step?.("photo", null);
-    this.haltFilm(true);
+    this.haltFilm(true); this.haltSaving(); this.assignLight(false, true);
     this.turnedOn = false; this.rowButton.setAttribute("aria-pressed", "false"); this.rowButton.textContent = "Photo mode";
     this.assignFree(false); this.assignDof(false);
-    delete k._size; k._photoFov = null;
+    delete k._size; delete k._hiddenOnesBefore; k._photoFov = null;
     if (k._cam) { k._size(); }
     this.symbolsShow(true);
     this.hide(false);
@@ -186,6 +192,7 @@ export default {
       <fieldset><legend>Image</legend>
         <label>Size <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
         ${this.k.getAttribute("data-design") === "2" ? `<label><input type="checkbox" data-f="word" checked> The house name and date in the corner</label>` : ""}
+        <button type="button" data-f="light" aria-pressed="false">Photo-like light</button>
         <button type="button" data-f="image">Save image</button></fieldset>
       <fieldset><legend>Film with camera flight</legend>
         <label>Path <select data-f="track">${Object.entries(TRACKS).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></label>
@@ -213,10 +220,11 @@ export default {
     if (f === "symb") { this.symbols = !this.symbols; b.setAttribute("aria-pressed", String(this.symbols)); this.symbolsShow(this.symbols); this.k._drawNow(); return this.status(this.symbols ? "Symbols and labels are shown in the image." : "Symbols and labels are hidden in the image."); }
     if (f === "dof") { this.assignDof(!this.dof); return; }
     if (f === "choose") { this.focusSurface.hidden = false; return this.status("Tap the image on what should be in focus. Esc cancels. With keyboard: use the Focus slider."); }
-    if (f === "image") return this.saveImage();
+    if (f === "light") return this.assignLight(!this.light);
+    if (f === "image") return this.saving ? this.haltSaving() : this.saveImage();
     if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(say(this.views.length < 2 ? "View {n} added. The film travels through the views in order – add at least one more." : "View {n} added. The film travels through the views in order.", { n: this.views.length })); }
     if (f === "clear") { this.views = []; this.q("clear").disabled = true; this.q("view").focus(); return this.status("My views are cleared."); }
-    if (f === "play" || f === "spela-in") return this.film ? this.haltFilm() : this.play(f === "spela-in");
+    if ((f === "play" || f === "spela-in") && !this.saving) return this.film ? this.haltFilm() : this.play(f === "spela-in");
   },
   others(t) {
     const f = t.dataset.f, k = this.k;
@@ -317,6 +325,51 @@ export default {
     out.push(mk("High", Math.min(2560, g)), mk("Full HD", 1920), mk("Screen size", Math.round(Math.max(w, h) * Math.min(2, window.devicePixelRatio || 1))));
     return out.filter((s, i) => out.findIndex((x) => x.w === s.w) === i);
   },
+  /** The photo-like light: while the camera is still the view is worked out, over the house in the picture, better and better. When the camera moves the ordinary picture is back. */
+  async assignLight(turnedOn, silent) {
+    const k = this.k; if (!!this.light === turnedOn) return; this.light = turnedOn; this.q("light")?.setAttribute("aria-pressed", String(turnedOn)); clearTimeout(this.lightT);
+    if (!turnedOn) { this.lightAway(); this.shown?.remove(); this.shown = null; this.sig = null; if (!silent) this.status("Photo-like light off."); k._drawNow(); return; }
+    this.status("Photo-like light is on. Hold the camera still while the light is worked out.");
+    try { this.Light ||= (await import(new URL("./photo-light.js" + new URL(import.meta.url).search, import.meta.url).href)).PhotoLight; } catch (e) { return this.noLight(e); }
+    if (!this.light || !this.turnedOn || this.shown) return;
+    this.shown = document.createElement("canvas"); this.shown.className = "fotoljus"; this.shown.hidden = true; this.shown.setAttribute("aria-hidden", "true"); k._canvas.after(this.shown); this.lightStep();
+  },
+  noLight(e) { console.error("windowlit: photo light", e); this.assignLight(false, true); this.status("The light could not be worked out on this screen."); },
+  lightAway() { this.work?.stop(); this.work = null; },
+  lens() { return this.dof ? { opening: this.opening, focus: this.focusDistance() } : null; },
+  lightStep() {
+    const k = this.k; if (!this.light || !this.shown || !this.turnedOn) return; const next = (ms) => { clearTimeout(this.lightT); this.lightT = setTimeout(() => this.lightStep(), ms); };
+    if (this.film || this.saving) { this.shown.hidden = true; this.lightAway(); this.sig = null; }
+    if (document.hidden || this.film || this.saving || !k._scen || !k._cam) return next(300);
+    const c = k._canvas, l = this.lens(), sig = [...[...k._cam.matrixWorld.elements, ...k._cam.projectionMatrix.elements].map((v) => v.toFixed(4)), c.width, c.height, this.symbols, l?.opening, l?.focus.toFixed(2)].join();
+    if (sig !== this.sig) { this.sig = sig; this.shown.hidden = true; this.lightAway(); this.ready = false; return next(350); }
+    if (this.ready) return next(200);
+    try {
+      this.work ||= new this.Light(k, { w: c.width, h: c.height, n: 96, lens: l });
+      if (!this.symbols) this.symbolsShow(false);
+      const done = this.work.step(40), now = performance.now(), s = this.shown;
+      if (done || (this.work.i >= 12 && now - (this.painted || 0) > 400)) {
+        this.work.show(); if (s.width !== c.width || s.height !== c.height) { s.width = c.width; s.height = c.height; }
+        Object.assign(s.style, { left: c.offsetLeft + "px", top: c.offsetTop + "px", width: c.offsetWidth + "px", height: c.offsetHeight + "px" }); s.getContext("2d").drawImage(c, 0, 0); s.hidden = false; this.painted = now; k._drawNow();
+      }
+      if (done) { this.lightAway(); this.ready = true; this.status("The light is worked out. Save image gives the same picture in the size you choose."); }
+    } catch (e) { return this.noLight(e); }
+    next(0);
+  },
+  haltSaving() { if (this.saving) this.saving.stop = true; },
+  /** Works the light out in the size that is being saved. False when it was stopped. */
+  async lightImage(s) {
+    const job = this.saving = { stop: false }, b = this.q("image"), k = this.k, lens = this.lens(); this.lightAway(); b.disabled = false; b.textContent = "Stop"; let W = null, told = 0;
+    try {
+      W = new this.Light(k, { w: s.w, h: s.h, n: 128, lens });
+      for (;;) {
+        if (job.stop || !this.turnedOn) return false; if (!this.symbols) this.symbolsShow(false); const done = W.step(60), p = Math.floor(W.part * 10) * 10; if (done) break;
+        if (p > told) { told = p; this.status(say("Working out the light: {a} %", { a: p })); }
+        await new Promise((ok) => setTimeout(ok, 0));
+      }
+      const r = k._renderer; r.setPixelRatio(1); r.setSize(s.w, s.h, false); if (k._composer) { k._composer.setPixelRatio(1); k._composer.setSize(s.w, s.h); } W.show(); return true;
+    } finally { W?.stop(); this.saving = null; if (b.isConnected) b.textContent = "Save image"; }
+  },
   async saveImage() {
     const k = this.k, r = k._renderer, s = this.sizes()[+this.q("stl").value || 0], b = this.q("image");
     b.disabled = true; b.setAttribute("aria-busy", "true"); this.status(say("Rendering image at {a} …", { a: `${s.w}×${s.h}` }));
@@ -325,8 +378,11 @@ export default {
     let out = null;
     try {
       if (!this.symbols) this.symbolsShow(false);
-      r.setPixelRatio(1); r.setSize(s.w, s.h, false);
-      if (k._composer) { k._composer.setPixelRatio(1); k._composer.setSize(s.w, s.h); k._composer.render(); } else r.render(k._scen, k._cam);
+      if (this.light && this.Light) { if (!(await this.lightImage(s))) { if (this.turnedOn) { b.disabled = false; b.removeAttribute("aria-busy"); this.status("Saving was stopped. No image was saved."); } return; } }
+      else {
+        r.setPixelRatio(1); r.setSize(s.w, s.h, false);
+        if (k._composer) { k._composer.setPixelRatio(1); k._composer.setSize(s.w, s.h); k._composer.render(); } else r.render(k._scen, k._cam);
+      }
       out = document.createElement("canvas"); out.width = s.w; out.height = s.h; out.getContext("2d").drawImage(k._canvas, 0, 0);
     } catch (e) { console.error("sg-hus-3d photo: image", e); out = null; }
     finally { k._size(); k._drawNow(); }
@@ -344,7 +400,7 @@ export default {
     const c = cv.getContext("2d"), H = cv.height, s = Math.round(H * 0.036), m = Math.round(H * 0.035), d = Math.round(s * 0.46);
     const nameLabel = String((this.k._data && this.k._data.nameLabel) || "The house"), day = withYear(this.k._hass, new Date());
     try { await Promise.all([document.fonts.load(`${s}px "SG Instrument Serif"`), document.fonts.load(`${d}px "SG Geist"`)]); } catch (e) {   }
-    c.save(); c.fillStyle = "rgba(255,255,255,.94)"; c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = Math.round(s * 0.35); c.textBaseline = "alphabetic";
+    c.save(); c.fillStyle = "rgba(255,255,255,.94)"; c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = Math.round(s * 0.35); c.textBaseline = "alphabetic"; c.direction = "ltr";   // the page may go from the right
     c.font = `400 ${s}px "SG Instrument Serif",Georgia,serif`; c.fillText(nameLabel, m, H - m - d * 1.5);
     c.font = `400 ${d}px "SG Geist",system-ui,sans-serif`; c.fillText(day, m + Math.round(s * 0.04), H - m);
     c.restore();
@@ -440,7 +496,7 @@ export default {
 
   update() {},
   stop() {
-    this.of(true);
+    this.of(true); this.unmode?.();
     this.k && this.k._ovTakeAway("photo");
   },
 };

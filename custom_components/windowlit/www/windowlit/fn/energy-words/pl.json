@@ -1,0 +1,23 @@
+{
+"sun": "fotowolt*|(?:panel|panele|paneli) (?:słoneczn*|fotowolt*|pv)|elektrowni* słoneczn*|energia słoneczna|produkcja (?:słoneczna|pv)|instalacja (?:pv|słoneczna)",
+"notSun": "lamp*|oświetlen*|światł*|girland*|ogród*|ogrod*|prognoz*|promieniowan*|nasłoneczn*|kolektor*|pomp*|ładowark*",
+"store": "magazyn* (?:energii|prądu)|domow* (?:magazyn*|bateri*|akumulator*)|bateri* (?:domow*|dom|domu|słoneczn*|pv)|akumulator* (?:domow*|pv)|bank energii",
+"meter": "licznik*|z sieci (?:energetyczn*|elektryczn*)|z sieci|sie(?:ć|ci) (?:energetyczn*|elektryczn*)|pobór sieci|moc sieci|import sieci|przyłącz*|rozdzielni* główn*|smart ?meter|p1",
+"house": "zużycie (?:domu|dom|całkowite|prądu|energii|całego domu)|pobór (?:domu|mocy domu|całkowity)|cał(?:y|ego) dom*|dom (?:zużycie|moc|pobór)|moc domu",
+"fill": "moc|mocy|czynna|aktualn*|bieżąc*|chwilow*|zużycie|pobór|prąd|prądu|energi*|elektryczn*|dom|domu|domowy|główn*|całkowit*|razem|suma|z|w|kw|wat|watt|sensor|czujnik|teraz|import|inteligentn*|tauron|pge|enea|energa",
+"pump": "pomp[ay]? ciepła",
+"ground": "geoterm*|gruntow*",
+"airWater": "powietrze ?woda",
+"airAir": "powietrze ?powietrze",
+"gas": "(?:kocioł|kotła|piec|piecyk|ogrzewanie)(?: kondensacyjn*| dwufunkcyjn*)? gazow*|kocioł na gaz",
+"oil": "(?:kocioł|kotła|piec|ogrzewanie) (?:olejow*|na olej*)",
+"boiler": "kocioł|kotła|kotły|piec co|piec centralnego ogrzewania",
+"electricBoiler": "(?:kocioł|kotła|piec) elektryczn*",
+"wood": "(?:kocioł|kotła|piec|piecyk|kominek) (?:na )?(?:pelet*|pellet*|drewno|drewn*|biomas*)|pellet*|pelet*",
+"hearth": "kominek*|kominka|piec",
+"electric": "grzejnik* (?:elektryczn*|olejow*)|ogrzewanie elektryczne|farelk*|termowentylator*|konwektor*|promiennik*",
+"district": "ciepło (?:miejskie|systemowe|sieciowe)|ogrzewanie miejskie|węzeł cieplny|sieć ciepłownicza",
+"else": "basen*|jacuzzi|spa|balia|saun*|akwari*|terrari*|samoch*|auta|pojazd*|suszark*|pralk*|pralko*|szklarni*|osuszacz*|piekarnik*|czajnik*|drukark*|grill*|kamper*|przyczep*|kotłowni*",
+"charger": "ładowark*(?: do| dla)? (?:samoch*|auta|auto|aut|ev|tesl*|elektryk*|pojazd*)|(?:stacj*|punkt) ładowania|ładowani*(?: do)? (?:samoch*|auta|auto|ev|tesl*|pojazd*)|samochód elektryczny|auto elektryczne|(?:auto|samochód) ładowanie",
+"notCar": "rower*|hulajnog*|telefon*|komórk*|robot*|odkurzacz*|kosiark*|tablet*|skuter*|laptop*|akumulator*|bateri*|szczotecz*|golark*|narzędzi*|motocykl*"
+}

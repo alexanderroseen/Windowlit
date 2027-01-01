@@ -17,7 +17,7 @@
 | `quick` | `custom:windowlit-quick-card` | Heading, 3D destination and actions |
 | `idle` | `custom:windowlit-card` | Panel with `modeKey: idle` |
 | `plants` | `custom:windowlit-plant-map` | No options in the template |
-| `adjust` | `custom:windowlit-adjust-card` | All real light groups by default. [Choose a single light](README.md#adjust-a-light) with `room`. |
+| `adjust` | `custom:windowlit-adjust-card` | All real light groups by default. [Choose a single light](#adjust-a-light) with `room`. |
 
 ## Notes
 
@@ -35,7 +35,7 @@
 | Whole dashboard, `windowlit-dashboard-card` | Everything on one page | [Settings of the whole dashboard](#settings-of-the-whole-dashboard) |
 | Plant map, `windowlit-plant-map` | The garden from above, with care | [Your own plot](PLANTS.md#your-own-plot), in YAML |
 | Zigbee, `windowlit-zigbee-map` | Zigbee devices with their link quality | [Find a Zigbee device](NETWORK.md#find-a-zigbee-device), in YAML |
-| Adjust light, `windowlit-adjust-card` | A little more or less light | [Adjust a light](README.md#adjust-a-light) |
+| Adjust light, `windowlit-adjust-card` | A little more or less light | [Adjust a light](#adjust-a-light) |
 
 No card needs any settings to work.
 
@@ -68,6 +68,8 @@ What is chosen in the card itself, under **Settings** and **Layers**, counts for
 ## The whole dashboard as one card
 
 `custom:windowlit-dashboard-card` fills the screen with four tabs: Home, Rooms, Lighting and More. It is made for a tablet on the wall and works on a phone.
+
+![Home on a phone in the morning: an open bedroom window, the house from above with the temperature of each room, and the lights that are on](images/home-phone.webp)
 
 ![Home on a wall tablet in the evening: the house with its lit rooms, the lock, the doors, the lights and the laundry](images/home-tablet.webp)
 
@@ -112,7 +114,7 @@ Edit the dashboard and open the card. These are the ones that are most often cha
 | **Doorbell** | Shows the camera when [someone rings](docs/SECURITY.md#when-someone-rings) |
 | **Guest mode** and **Babysitter mode** | The switches that [hide what is private](docs/SECURITY.md#guests-can-see-a-wall) |
 | **Light scenes** | The two first get a button of their own |
-| **Main fuse** | Shown when the meter tells the current of three phases, two legs or one phase. **Electricity** then says how near each phase is to the fuse. The sizes are those of your country |
+| **Main fuse**, or **Main breaker** in the US and Canada | Shown when the meter tells the current of three phases, two legs or one phase. **Electricity** then says how near each phase is to the fuse. The sizes are those of your country |
 | **Layout of Home** | [Overview or Full picture](#the-house-over-the-whole-page) |
 | **When nobody is near** | Large text after a minute, to be read from three metres |
 | **Choose the rows myself** | Your own names, order and pages under **More**. A group of more than eight rows is one line that opens |
@@ -144,6 +146,24 @@ Under **Your own cards** in the editor you can add pages with any card from Home
 A card that is missing or breaks shows its name and what was wrong. The rest of the page works. The size of a card follows its `grid_options`, as in a section in Home Assistant.
 
 The pages are not shown in guest mode or babysitter mode unless you turn that on for a page. Windowlit cannot know what a card from somebody else shows.
+
+## The quick card in YAML
+
+The quick card shows the rooms, the status of the home and up to six actions.
+
+```yaml
+type: custom:windowlit-quick-card
+title: Home
+view3d: /windowlit
+actions:
+  - light.living_room
+```
+
+The 3D buttons open the Windowlit page in the sidebar, `/windowlit`. Set `view3d` only if your 3D card is on another page.
+
+Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. Zoom in and the picture gets sharp where you look, when it has been drawn with version 1.0.19 or later. A card added from the card picker shows a picture of the room above its lights; in YAML, add `image: { room_sheet: picture }`. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [layout and sections](#quick-card-layout-and-sections).
+
+![The quick card in the evening: the house from above with its lit rooms and lamps, the rooms upstairs as buttons, the status of the home and three actions](images/quick-card.webp)
 
 ## Quick card: layout and sections
 
@@ -206,6 +226,19 @@ Tapping a room still opens its sheet. If you hide `warnings`, the card no longer
 1. Save a copy of your dashboard: open **⋮ → Raw configuration editor** and copy the text to a file.
 2. Add the quick card above your buttons. In the card editor, open **Actions** and choose **Import from dashboard**. It reads the buttons on the current dashboard (administrator only) and lets you pick up to six.
 3. Use both for a while, then remove the buttons you no longer need. If you change your mind, use your copy.
+
+## Adjust a light
+
+The adjustment card controls **real Home Assistant lights**, even beside a simulated 3D card. Replace the example ID before saving.
+
+```yaml
+type: custom:windowlit-adjust-card
+room: light.desk
+```
+
+Turn on a dimmable light first. Use **+** and **−** or the slider to change the brightness in steps of 10 %, up to 50 % brighter or dimmer than the starting level. **Reset to the scene** returns to that level.
+
+`room` takes a light or a light group, not an area name. Without `room` the card adjusts all light groups. If you have no light groups, choose a single light.
 
 ## Only function
 

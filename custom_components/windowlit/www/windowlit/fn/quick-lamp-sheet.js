@@ -94,7 +94,7 @@ export function roomPoints(poly) {
 export function clipOf(poly) {
   const p = roomPoints(poly); return p.length < 3 ? "" : `clip-path:polygon(${p.map((q) => `${+(q[0] * 100).toFixed(2)}% ${+(q[1] * 100).toFixed(2)}%`).join(",")})`;
 }
-const ROUND = 0.7, FILL = 0.35;
+const ROUND = 0.7, FILL = 0.35, SAME_WALL = 0.05;
 /** Does a strip go round the room: along most of it both ways? Then it lights all of the room a little, and every side of it as far in. */
 const goesRound = (l, b, fa) => { if (l.legs.length < 3) return false; const P = l.legs.flat(), wide = (i) => Math.max(...P.map((p) => p[i])) - Math.min(...P.map((p) => p[i])); return wide(0) >= ROUND * (b[2] - b[0]) && wide(1) >= ROUND * (b[3] - b[1]) / fa; };
 /** parts: a list that gets the same light for a canvas (quick-mask-join.js): { round: [x, y, wide, high], strong }, { svg } or { flat }, and { clip } with the outline of the room. It stays empty when the whole room is lit, except by day, where the floor cuts the light: then it is all of the floor.
@@ -115,13 +115,15 @@ export function maskCss(h, r, fa, url, daylight = false, parts = null) {
   // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off or weaker, or that one's light would show as well
   // At the next weaker lamp leave about 10% of the peak. With a linear
   // fade after 25% of the radius this puts the neighbour at 92.5%.
-  const reach = (p, leg, most) => {
+  // A strip round the room shines on the wall that a mirror or a picture has its own lamp on: that one does not end it, or all four sides went out.
+  const reach = (p, leg, most, round = false) => {
+    const near = round ? SAME_WALL * size : 1e-6, along = round ? p.legs : [leg];
     const neighbours = [...dark, ...L.filter(l => l.pct <= p.pct - SAME_PCT).flatMap(l => l.legs)];
-    const nearest = Math.min(Infinity, ...neighbours.map(q => gap(leg, q)).filter(d => d > 1e-6));
+    const nearest = Math.min(Infinity, ...neighbours.filter(q => along.every(own => gap(own, q) > near)).map(q => gap(leg, q)));
     return Math.max(0.001, Math.min(most * size, nearest / 0.925));
   };
   const part = (pct) => strengthOf(pct) / strengthOf(top), floor = all ? part(low) : Math.max(0, ...L.filter((l) => goesRound(l, b, fa)).map((l) => FILL * part(l.pct)));   // all lit: the whole room as the weakest one, and the stronger ones on top of that
-  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = Math.max(0, part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) { const R = l.legs.map((leg) => reach(l, leg, 0.35)), even = goesRound(l, b, fa) && Math.min(...R), css = alongCss(l.legs.map((leg, i) => ({ leg, R: even || R[i] })), strong, fa); parts?.push({ svg: css.slice(5, -2) }); return css; } const R = reach(l, l.legs[0], 0.41); parts?.push({ round: [...l.xy, R, R * fa], strong }); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
+  const g = L.filter((l) => !all || l.pct - low >= SAME_PCT).map((l) => { const strong = Math.max(0, part(l.pct) - floor) / (1 - floor); if (l.legs.length > 1 || l.legs[0][0].join() !== l.legs[0][1].join()) { const round = goesRound(l, b, fa), R = l.legs.map((leg) => reach(l, leg, 0.35, round)), even = round && Math.min(...R), css = alongCss(l.legs.map((leg, i) => ({ leg, R: even || R[i] })), strong, fa); parts?.push({ svg: css.slice(5, -2) }); return css; } const R = reach(l, l.legs[0], 0.41); parts?.push({ round: [...l.xy, R, R * fa], strong }); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(l.xy[0] * 100).toFixed(1)}% ${(l.xy[1] * 100).toFixed(1)}%,rgba(0,0,0,${strong.toFixed(2)}) 25%,transparent)`; });
   if (floor) parts?.push({ flat: floor }); if (clip) parts?.push(outline);
   if (floor) g.push(`linear-gradient(rgba(0,0,0,${floor.toFixed(2)}),rgba(0,0,0,${floor.toFixed(2)}))`);
   if (url === null) return `-webkit-mask-image:${g.join(",")};mask-image:${g.join(",")}`;   // layers of a mask add up by themselves

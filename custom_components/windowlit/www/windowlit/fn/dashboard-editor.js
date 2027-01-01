@@ -6,7 +6,7 @@
 //   pages                       the home's own pages with any cards (dashboard-pages.js): a card is chosen in a list, and its settings are written in Home Assistant's own YAML field
 //   ownGroups(h, c)             the rows of More as they are now, written so that they can be changed
 // A picker comes from Home Assistant (ha-form). The rest is drawn here, and a field is never replaced while someone is writing in it.
-import { anyPhases, fuseOf, fusesHere } from "./system/phases.js";
+import { anyPhases, breakerHere, fuseOf, fusesHere } from "./system/phases.js";
 import { FOLD_ARROW } from "./fold-arrow.js";
 import { watched, people, temperatures, entries, entry, nameOf } from "./dashboard-state.js";
 import { lightScenes } from "./dashboard-lighting.js";
@@ -19,6 +19,7 @@ import { icon } from "./icons.js";
 import { TIMES, ONLY_NAMES, onlyWas, onlyState, onlyOn, onlyOff, onlyKept } from "./quick-model.js";
 import { LAYOUTS, homeLayout } from "./home-layout.js";
 import { t, lang, loadLanguage } from "./lang.js";
+import { keepNames } from "./text.js";
 import { needText } from "./feature-needs.js";
 import { LOOKS } from "./themes.js";
 
@@ -70,11 +71,11 @@ export function setDashOnly(c, on) {
 export function keepDashOnly(before, c) { const was = onlyWas(c.only_function_before), w = onlyKept(four(before), onlyWas(before.only_function_before), four(c), was, PLAIN); return !w === !was ? c : put(c, "only_function_before", w); }
 
 const CSS = `${FOLD_ARROW}
-  :host{display:block;color:var(--primary-text-color);font-size:1rem;line-height:1.4}*{box-sizing:border-box}
+  :host{display:block;direction:ltr;color:var(--primary-text-color);font-size:1rem;line-height:1.4}*{box-sizing:border-box}
   p{margin:4px 0 10px;overflow-wrap:anywhere}.help{color:var(--secondary-text-color);font-size:.875rem}
   details{border:1px solid var(--divider-color);border-radius:12px;margin:8px 0;padding:0 12px}details[open]{padding-bottom:12px}
   summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;overflow-wrap:anywhere}summary::-webkit-details-marker{display:none}summary small{margin-left:auto;font-weight:400;color:var(--secondary-text-color);text-align:right}
-  h4{margin:14px 0 2px;font-size:1rem;font-weight:500}ha-form{display:block;margin:6px 0}
+  h4{margin:14px 0 2px;font-size:1rem;font-weight:500}ha-form{display:block;margin:6px 0;direction:var(--direction,ltr)}
   label.f{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0}label.f>span{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
   input,select{flex:2 1 11rem;min-width:0;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--secondary-text-color);border-radius:8px;background:var(--card-background-color);color:inherit;font:inherit}
   button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--secondary-text-color);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}button[aria-disabled=true]{opacity:.5;cursor:default}
@@ -88,11 +89,11 @@ const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag)
 export class DashboardEditor extends HTMLElement {
   setConfig(c) { this.c = c || {}; if (this.shadowRoot && this.h) this.draw(); }
   set hass(h) {
-    const first = !this.h; this.h = h; if (first) { const was = lang(h); loadLanguage(h).then((changed) => { if (changed || lang(this.h) !== was) this.fresh(); }); }   // the card beside it may have asked for the language first
+    const first = !this.h; this.h = h; keepNames(h, this.shadowRoot); if (first) { const was = lang(h); loadLanguage(h).then((changed) => { if (changed || lang(this.h) !== was) this.fresh(); }); }   // the card beside it may have asked for the language first
     if (first && this.shadowRoot && this.c) this.draw(); else if (this.forms) for (const f of this.forms.values()) f.hass = h;
     this.tellGuest?.();
   }
-  connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }); if (this.h && this.c) this.draw(); }
+  connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }); keepNames(this.h, this.shadowRoot); if (this.h && this.c) this.draw(); }
   disconnectedCallback() { clearTimeout(this.undoT); }
   T(s, v) { return t(this.h, s, v); }
   fresh() { this.sig = ""; if (this.c && this.shadowRoot) this.draw(); }
@@ -165,7 +166,7 @@ export class DashboardEditor extends HTMLElement {
     const p = el("p", { role: "status" }), tell = this.tellGuest = () => { const s = guestNote(this.h, this.c); if (p.textContent !== s) p.textContent = s; p.hidden = !s; }; this.values.push(tell); return p;
   }
   /** Only in a home where a meter tells the phases apart. */
-  fuse() { if (!anyPhases(this.h) && !fuseOf(this.c, this.h)) return []; const now = () => String(fuseOf(this.c, this.h) || ""), all = [...new Set([...fusesHere(this.h), fuseOf(this.c, this.h)])].filter(Boolean).sort((a, b) => a - b); return [this.select("fuse", this.T("Main fuse"), [["", this.T("Not chosen")], ...all.map((n) => [String(n), `${n} A`])], now, (v) => this.save(put(this.c, "main_fuse", Number(v) || undefined))), el("p", { class: "help" }, this.T("Electricity then shows how near each phase is to the fuse. The size is on the fuse or in the contract with the grid company."))]; }
+  fuse() { if (!anyPhases(this.h) && !fuseOf(this.c, this.h)) return []; const now = () => String(fuseOf(this.c, this.h) || ""), all = [...new Set([...fusesHere(this.h), fuseOf(this.c, this.h)])].filter(Boolean).sort((a, b) => a - b); return [this.select("fuse", this.T(breakerHere(this.h) ? "Main breaker" : "Main fuse"), [["", this.T("Not chosen")], ...all.map((n) => [String(n), `${n} A`])], now, (v) => this.save(put(this.c, "main_fuse", Number(v) || undefined))), el("p", { class: "help" }, this.T(breakerHere(this.h) ? "Electricity then shows how near each leg is to the breaker. The size is on the handle of the breaker at the top or bottom of the panel." : "Electricity then shows how near each phase is to the fuse. The size is on the fuse or in the contract with the grid company."))]; }
   layout() { return [this.select("layout", this.T("Layout of Home"), LAYOUTS.map(([v, s]) => [v, this.T(s)]), () => homeLayout(this.c), (v) => this.save(put(this.c, "home_layout", v === "overview" ? undefined : v))), el("p", { class: "help" }, this.T("Full picture shows the house over the whole page, with the cards on top of it. A screen can choose for itself under More, Settings."))]; }
   theme() { return [this.select("theme", this.T("Colour theme"), [["", this.T("Follow Home Assistant")], ["light", this.T("Light")], ["dark", this.T("Dark")]], () => (/^(light|dark)$/.test(this.c.theme) ? this.c.theme : ""), (v) => this.save(put(this.c, "theme", v)))]; }
   look() { return [this.select("look", this.T("Colours of this card"), LOOKS.map(([v, s]) => [v, this.T(s)]), () => (LOOKS.some(([v]) => v === this.c.look) ? this.c.look : ""), (v) => this.save(put(this.c, "look", v || undefined)))]; }

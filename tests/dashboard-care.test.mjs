@@ -23,8 +23,8 @@ const remote = (battery, o = {}) => ({ name: 'Remote', area: 'hall', ents: { 'se
 test('silent with a high battery value is a fault: when the alarm is gone but the battery still says 60 %, and when nothing says it is gone', () => {
   const half = smoke('unavailable', '60', 14 * 24); half.ents['sensor.smoke_battery'][2] = 15 * 24;
   let n = care(home({ a: half })); assert.equal(n.count, 1); assert.equal(n.battery.length, 0);
-  assert.deepEqual([n.silent[0].name, n.silent[0].room, n.silent[0].what, n.silent[0].when, n.silent[0].guard], ['Smoke alarm', 'Garage', 'Try a new battery, then test it', 'No answer since 9 Dec 16:20', true]);
-  n = care(home({ a: smoke('off', '60', 14 * 24, 14 * 24) })); assert.equal(n.silent[0].when, 'Last answered 9 Dec 16:20', 'it shows "off" and 60 %, but was last heard from two weeks ago');
+  assert.deepEqual([n.silent[0].name, n.silent[0].room, n.silent[0].what, n.silent[0].when, n.silent[0].guard], ['Smoke alarm', 'Garage', 'Try a new battery, then test it', 'No answer since Dec 9 16:20', true]);
+  n = care(home({ a: smoke('off', '60', 14 * 24, 14 * 24) })); assert.equal(n.silent[0].when, 'Last answered Dec 9 16:20', 'it shows "off" and 60 %, but was last heard from two weeks ago');
   assert.equal(care(home({ a: smoke('off', '60', 14 * 24, 5) })).count, 0, 'an alarm that has not changed for two weeks but was heard from today is fine');
   assert.equal(care(home({ a: smoke('unavailable', '60', 0.01) })).count, 1, 'a warner is told at once');
   assert.equal(care(home({ a: { name: 'Sensor', ents: { 'sensor.x': ['4', {}, 300], 'sensor.x_battery': ['90', P, 300], 'sensor.x_last_seen': [ago(300), { device_class: 'timestamp' }] } } })).silent.length, 1, 'any battery device with a time that old');
@@ -67,8 +67,8 @@ test('after a restart the time is asked for, and never made up', async () => {
   const h = home({ a: smoke('unavailable', '60', 2) }, { loose: Object.fromEntries([1, 2, 3, 4, 5].map((i) => ['sensor.s' + i, ['1', {}, 2]])) }); delete h.states['sun.sun'];
   const n = care(h); assert.equal(n.silent[0].when, 'Not known when it last answered'); assert.equal(n.silent[0].ask, true);
   const at = (d) => (NOW - d * 24 * H) / 1000, ask = (rows) => C.askHeard({ callWS: async () => ({ 'binary_sensor.smoke': rows }) }, ['binary_sensor.smoke'], NOW);
-  assert.equal(care(h, {}, await ask([{ s: 'off', lu: at(20) }, { s: 'unavailable', lu: at(14) }, { s: 'unknown', lu: at(1) }])).silent[0].when, 'Last answered 9 Dec 16:20');
-  assert.equal(care(h, {}, await ask([{ s: 'unavailable', lu: at(10) }])).silent[0].when, 'No answer since 13 Dec 16:20, or longer'); assert.equal((await ask([])).size, 0);
+  assert.equal(care(h, {}, await ask([{ s: 'off', lu: at(20) }, { s: 'unavailable', lu: at(14) }, { s: 'unknown', lu: at(1) }])).silent[0].when, 'Last answered Dec 9 16:20');
+  assert.equal(care(h, {}, await ask([{ s: 'unavailable', lu: at(10) }])).silent[0].when, 'No answer since Dec 13 16:20, or longer'); assert.equal((await ask([])).size, 0);
 });
 
 test('warners without a device, and one that has gone from Home Assistant, are told too', () => {
@@ -79,7 +79,7 @@ test('warners without a device, and one that has gone from Home Assistant, are t
 test('Home tells about a warner or a lock with a flat battery before all is quiet, and about one that has only stopped reporting', () => {
   const now = (d, c = {}) => S.homeNow(home(d), c, { now: NOW }), weak = now({ a: smoke('off', '8'), b: remote('3') });
   assert.equal(weak.tone, 'todo'); assert.equal(weak.title, 'Replace battery: Smoke alarm'); assert.deepEqual(weak.urgent.map((r) => [r.name, r.text]), [['Smoke alarm', 'Replace the battery · 8 % left']], 'the remote is not a matter for the top');
-  const old = now({ a: smoke('off', '60', 14 * 24, 14 * 24) }); assert.equal(old.title, 'Smoke alarm is not responding'); assert.equal(old.urgent[0].text, 'No answer since 9 Dec 16:20'); assert.equal(old.urgent[0].button, null);
+  const old = now({ a: smoke('off', '60', 14 * 24, 14 * 24) }); assert.equal(old.title, 'Smoke alarm is not responding'); assert.equal(old.urgent[0].text, 'No answer since Dec 9 16:20'); assert.equal(old.urgent[0].button, null);
   const both = now({ a: smoke('unavailable', '8') }); assert.equal(both.urgent.length, 1, 'said once'); assert.equal(now({ a: smoke('on', '60', 1, 14 * 24) }).urgent[0].id, 'alarm', 'one that rings is not silent');
   const lock = { name: 'Front door', ents: { 'lock.f': ['locked', {}, 90], 'sensor.f_battery': ['50', P, 90], 'sensor.f_last_seen': [ago(90), { device_class: 'timestamp' }] } }, l = now({ a: lock }); assert.equal(l.tone, 'silent'); assert.ok(!l.calm.some((r) => r.id === 'locks'), 'an old "locked" is not a promise');
   const few = new S.Few({}), h = home({ a: smoke('off', '60', 5, 14 * 24), b: { name: 'Leak', ents: { 'binary_sensor.leak': ['off', { device_class: 'moisture' }], 'binary_sensor.leak_battery': ['on', { device_class: 'battery' }] } } }), r = S.homeNow(few.take(h, NOW).h, {}, { now: NOW }); assert.deepEqual(r.urgent.map((x) => x.name.replace('binary sensor.', '')).length, 2, 'the few states the card reads are enough for it');
@@ -100,7 +100,7 @@ test('a TV that is off and an old Chromecast are not silent, by domain alone; on
 test('silent for 20 days: a smoke alarm, a leak sensor and a lock are counted and red, an ordinary sensor lies under "Gone for a long time"', () => {
   for (const [e, a] of [['binary_sensor.x', { device_class: 'smoke' }], ['binary_sensor.x', { device_class: 'moisture' }], ['lock.x', {}]]) { const h = home({ a: { name: 'Guard', ents: { [e]: ['unavailable', a, D20] } } }), n = care(h); assert.deepEqual([n.count, n.silent.length, n.long.length, n.urgent], [1, 1, 0, true]); assert.equal(rowOf(h, 'care').alert, true); }
   const h = home({ a: plain(D20), b: smoke('off', '80') }), n = care(h); assert.deepEqual([n.count, n.silent.length, n.urgent], [0, 0, false]); assert.deepEqual(names(n.long), ['Thermometer']); const r = rowOf(h, 'care'); assert.equal(r.value, 'Nothing right now'); assert.ok(!r.alert);
-  const x = C.careHtml(h, n, 0, NOW), y = C.careHtml(h, n, 0, NOW, {}, true); assert.match(x, /Nothing needs doing/); assert.match(x, /aria-expanded="false".*Gone for a long time <span>1</); assert.ok(!x.includes('Thermometer')); assert.match(y, /aria-expanded="true"/); assert.match(y, /Thermometer.*No answer since 3 Dec 16:20/); assert.ok(!y.includes('Try a new battery'));
+  const x = C.careHtml(h, n, 0, NOW), y = C.careHtml(h, n, 0, NOW, {}, true); assert.match(x, /Nothing needs doing/); assert.match(x, /aria-expanded="false".*Gone for a long time <span>1</); assert.ok(!x.includes('Thermometer')); assert.match(y, /aria-expanded="true"/); assert.match(y, /Thermometer.*No answer since Dec 3 16:20/); assert.ok(!y.includes('Try a new battery'));
   const edge = (d) => care(home({ a: plain(d * 24) })); assert.equal(edge(13.9).count, 1); assert.equal(edge(14.1).count, 0);
 });
 

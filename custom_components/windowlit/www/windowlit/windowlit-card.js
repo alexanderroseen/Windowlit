@@ -1,5 +1,5 @@
-import { glowTex, fallTex, nearSign, number } from "./overview.js";
-import { nameOnce } from "./fn/text.js";
+import { glowTex, fallTex, nearSign, number, signsAgain } from "./overview.js";
+import { nameOnce, keepNames } from "./fn/text.js";
 import { linkedPlan, outdoorAreas } from "./fn/room-areas.js";
 import { asNew, settings } from "./fn/old-words.js";
 import { adaptSource } from "./fn/new-source.js";
@@ -47,7 +47,7 @@ import { ORDER_CSS, ovAdd, arrange, ovOpenUp } from "./fn/order.js";
 import { SCENE_LOOKS, sceneLookOf } from "./fn/themes.js";
 import { STYLE_VAR, STYLE_PARTS, CARD_CSS, assignTheme, closeQuestions } from "./fn/style.js";
 import { DESIGN2_CSS, assignDesign } from "./fn/design2.js";
-import { UI_CSS, mountSegment } from "./fn/ui/ui.js";
+import { UI_CSS, mountSegment, ringForKeys } from "./fn/ui/ui.js";
 import { icon, phHtml } from "./fn/icons.js";
 import { Scen, designOn } from "./fn/scene.js";
 import { Motion, MOTION_CSS, easeOut, CAMERA_MS } from "./fn/motion.js";
@@ -440,8 +440,8 @@ class SgHouse3d extends HTMLElement {
     if (this._calm?.later(h) || (this._gather ||= new Gather((x) => { this.hass = x; }, () => this._hassLive, { busy: () => this._control?.waiting?.size > 0 })).later(h) || (this._readings ||= new Readings(this)).later(h)) return;
     const back = offline(this._hassLive) && !offline(h);
     this._hassLive = h;
-    { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
-    if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); this._spoken = followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
+    { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); } keepNames(h, this.shadowRoot);
+    if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); this._spoken = followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { signsAgain(); this._sig = null; this.hass = this._hassLive; if (this._scen) this._drawNow(); } }); }
     if (!this._feet && this.shadowRoot && inMiles(h)) { this._feet = true; Promise.resolve(this._spoken).then(() => import(new URL("./fn/feet.js" + new URL(import.meta.url).search, import.meta.url).href)).then((m) => m.watch(this.shadowRoot)).catch((e) => { this._feet = false; console.error("windowlit: feet", e); }); }   // after the language: what is said in feet is no longer a text that the pack knows
     if (this._timeFilter) h = this._timeFilter(h);
     if (this._control && !(h && h.timeTravel != null)) h = this._control.over(h);
@@ -593,6 +593,7 @@ class SgHouse3d extends HTMLElement {
     this._panel.addEventListener("click", (e) => this._panelClick(e));
     this._panel.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "nnamn") { e.preventDefault(); this._nameSave(e.target.value); } });
     this._panel.addEventListener("change", (e) => { if (e.target.dataset.act === "ekopp" && this._entSelected) this._entConnect(this._entSelected, e.target.value || null); });
+    ringForKeys(s, s.querySelector("canvas"));
     this._panel.addEventListener("pointerdown", (e) => this._longPressStart(e));
     for (const ev of ["pointerup", "pointercancel", "pointerleave", "pointermove"]) this._panel.addEventListener(ev, () => this._longPressStop());
     s.addEventListener("keydown", (e) => {
@@ -2640,7 +2641,7 @@ class SgHouse3d extends HTMLElement {
   }
 
   /* y = height in metres. Without it: the floor of the thing in the hand, the floor chosen beside the picture, or the lowest. */
-  _roomAt(x, z, y) { return roomAt(this._data.room, x, z, { y, storey: storeyNow(this) }); }
+  _roomAt(x, z, y, hangs) { return roomAt(this._data.room, x, z, { y, storey: storeyNow(this), hangs }); }
 
   _seasonalApply() {
     if (!this._data || !this._meshPerName) return;
@@ -2707,7 +2708,8 @@ class SgHouse3d extends HTMLElement {
   }
   async _buildAbout() {
     stay(this); const warm = canKeep(this); if (warm) hold(this._renderer);
-    this._stop(warm);
+    const box = this._tvDialog; this._tvDialog = null;   // a box that is open stays: it may be the one that says what was done
+    this._stop(warm); this._tvDialog = box;
     if (!warm) this._newCanvas();
     await this._start();
   }

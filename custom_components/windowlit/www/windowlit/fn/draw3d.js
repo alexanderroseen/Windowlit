@@ -120,7 +120,7 @@ export const r3Methods = {
     view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-label="3D preview" aria-roledescription="3D preview" aria-describedby="r3hj"></canvas>
       <p class="r3not" aria-hidden="true">3D · preview</p><p class="r3tom" hidden>Draw a wall and it is shown here in 3D.</p></div>
       <div class="r3knapp" role="group" aria-label="Show in 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Roof</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Plot</button><button type="button" class="rtk" data-r3="indoor">See from inside</button></div>
-      <p class="rthj" id="r3hj">${HJ}</p>`;
+      <p class="rthj" id="r3hj">${this.r3Help(HJ)}</p>`;
     const cv = view.querySelector("canvas");
     view.querySelector(".r3knapp").addEventListener("click", (e) => { const b = e.target.closest("[data-r3]"); if (b) b.dataset.r3 === "indoor" ? this.r3Inside() : this.r3Toggle2(b.dataset.r3); });
     let clean; try { clean = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) {
@@ -247,10 +247,12 @@ export const r3Methods = {
     }
     this.r3Button();
   },
+  /** The help under the picture. It names the button that saves, which has another name in a proposal and in a house with proposals. */
+  r3Help(t) { return this._prop ? say(t).replace(say("Save the drawing"), this._prop.saveText(this)) : say(t); },
   r3Button() {
     const r = this.r3, view = r.cv.closest(".r3vy"), b = view.querySelector('[data-r3="indoor"]'), hj = view.querySelector("#r3hj"), i = r.indoor;
     if (b) b.textContent = i ? "Back to the overview" : "See from inside";
-    if (hj) hj.textContent = i ? say(touchOnly() ? "You are in {a} at eye level. Drag to look around, pinch to zoom." : "You are in {a} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.", { a: i.nameLabel }) : this.krMode === "plot" && this.r3Option().plot ? say(PLOT_HJ) : HJ;
+    if (hj) hj.textContent = i ? say(touchOnly() ? "You are in {a} at eye level. Drag to look around, pinch to zoom." : "You are in {a} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.", { a: i.nameLabel }) : this.krMode === "plot" && this.r3Option().plot ? this.r3Help(PLOT_HJ) : this.r3Help(HJ);
     if (i) r.cv.setAttribute("aria-label", say("3D from inside {a} at eye level", { a: i.nameLabel }));
   },
   r3Inside() {

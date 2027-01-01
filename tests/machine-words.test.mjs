@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 process.env.TZ = 'UTC'; globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/'); globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
 const fn = '../custom_components/windowlit/www/windowlit/fn/', { chargerSays, machineSays } = await import(fn + 'machine-words.js'), { amissList, machineList, timeLeftList } = await import(fn + 'time-left.js'), { itemState, workState, workText } = await import(fn + 'item-state.js');
-const { doneList, doneText } = await import(fn + 'done.js'), { cardFor } = await import(fn + 'thing-card.js'), { homeStatus } = await import(fn + 'home-status.js'), { homeNow } = await import(fn + 'dashboard-state.js'), { default: ok, STANDARD } = await import(fn + 'all-ok.js'), { machineSay, machinesNow } = await import(fn + 'room-machines.js');
+const { doneList, doneText } = await import(fn + 'done.js'), { cardFor } = await import(fn + 'thing-card.js'), { homeStatus } = await import(fn + 'home-status.js'), { Few, homeNow } = await import(fn + 'dashboard-state.js'), { default: ok, STANDARD } = await import(fn + 'all-ok.js'), { machineSay, machinesNow } = await import(fn + 'room-machines.js');
 
 /* integration: [the file, "state@line", what it says about its job]. A space in a state is written ~. */
 const SOURCES = {
@@ -61,6 +61,12 @@ const CHARGES = {
     '': 'Waiting for temperature|Check RCD|Importing|Waiting for limit|EV vent|Restarting|EV preconditioning|Phase switching in progress|Not operative' },
 };
 const split = (l) => l.split(/[|]/.test(l) || /,/.test(l) ? '|' : ' ').filter(Boolean), flat = (m) => Object.fromEntries(Object.entries(m).flatMap(([says, l]) => (says === 'car' && !l.includes('|') && / /.test(l) ? [l] : split(l)).map((w) => [w, says])));
+/** Home gets only a few of the entities in the home (Few), and has to say the same: also when everything was well when the page was opened. */
+const same = (h, at) => {
+  const calm = { ...h, states: Object.fromEntries(Object.entries(h.states).map(([e, s]) => [e, { ...s, state: 'was' }])) }, few = new Few({}); few.take(calm, NOW); const f = few.take(h, NOW + 1000);
+  assert.deepEqual(amissList(f.h, NOW), amissList(h, NOW), `${at}: what Home is given`); assert.ok(f.own, `${at}: Home is drawn again`);
+};
+
 test('every state of every integration has a source and a meaning, and none is left out', () => {
   for (const [table, list] of [[MEANS, MACHINES], [CHARGES, CHARGERS]]) for (const p of list) {
     const [url, l, steps] = SOURCES[p], own = words(l), means = flat(table[p]); assert.match(url, /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{12}\//, p);
@@ -89,7 +95,7 @@ test('the thing, its card, Check, the quick card and Home say the same about eve
   let n = 0;
   for (const p of MACHINES) for (const [w, says] of Object.entries(flat(MEANS[p]))) {
     const h = home(p, w), [s, t] = SHOWS[says], at = `${p} ${w}`; n++; assert.equal(sign(h), s, at); if (t instanceof RegExp) assert.match(text(h), t, at); else assert.equal(text(h), t, at);
-    const wrong = says === 'wrong'; assert.equal(amissList(h, NOW).length, +wrong, at); assert.equal(check(h).length, +wrong, at); assert.equal((need(h).machines || []).length, +wrong, at); assert.equal(homeNow(h, {}, { now: NOW }).urgent.filter((x) => x.id.startsWith('machine:')).length, +wrong, at);
+    const wrong = says === 'wrong'; assert.equal(amissList(h, NOW).length, +wrong, at); assert.equal(check(h).length, +wrong, at); assert.equal((need(h).machines || []).length, +wrong, at); assert.equal(homeNow(h, {}, { now: NOW }).urgent.filter((x) => x.id.startsWith('machine:')).length, +wrong, at); same(h, at);
     assert.equal(doneText(h, h.states, ['sensor.m_state'], NOW) !== '', says === 'done', `${at} done`); if (says !== 'done') assert.equal(doneText(h, h.states, null, NOW), '', at);
   }
   assert.ok(n > 150, String(n));
@@ -109,7 +115,7 @@ test('what it is about is said when the machine says it, and only then', () => {
     ['homewhiz', 'device_state_running', { 'binary_sensor.m_w': ['washer_warning_no_water', 'on'] }, WATER], ['homewhiz', 'device_state_paused', { 'binary_sensor.m_w': ['dryer_warning_tankfull', 'on'] }, 'The water tank is full'],
   ];
   for (const [p, w, rows, why] of cases) {
-    const h = home(p, w, rows), said = why ? `Needs attention · ${why}` : 'Needs attention', at = `${p} ${w} ${JSON.stringify(rows)}`; assert.equal(text(h), said, at); assert.equal(sign(h), 'error', at); assert.equal(amissList(h, NOW)[0].why, why, at);
+    const h = home(p, w, rows), said = why ? `Needs attention · ${why}` : 'Needs attention', at = `${p} ${w} ${JSON.stringify(rows)}`; assert.equal(text(h), said, at); assert.equal(sign(h), 'error', at); assert.equal(amissList(h, NOW)[0].why, why, at); same(h, at);
     const [row] = check(h); assert.equal(row.text, 'Washing machine needs help', at); assert.equal(row.modeKey, why || 'Needs attention', at); assert.equal(need(h).text, why ? `Washing machine needs help: ${why}` : 'Washing machine needs help', at); assert.equal(need(h).level, 'warning');
     assert.equal(machineList({ ...h, states: { ...h.states } }, NOW).length, 0, 'no time, no row under the picture'); if (cardOf(h)) assert.equal(cardOf(h).state, said, at);
   }
@@ -119,6 +125,10 @@ test('an open door is wrong while a programme is under way, and nothing to be to
   const left = (n) => ({ 'sensor.m_left': ['washer_remaining', n, { device_class: 'duration', unit_of_measurement: 'min' }] }), at = (n, more = {}) => home('homewhiz', 'device_state_door_open', { ...left(n), ...more });
   assert.equal(text(at(25)), 'Needs attention · The door is open'); assert.equal(check(at(25)).length, 1); assert.equal(text(at(0)), 'The door is open'); assert.equal(sign(at(0)), ''); assert.deepEqual(check(at(0)), []);
   assert.deepEqual(check(at(25, { 'sensor.m_sub': ['sub_state', 'washer_substate_remove_laundry', ENUM] })), [], 'it is done, and somebody has opened it');
+});
+test('Home is told about a machine that is in no registry, and reads nothing of what cannot say that something is wrong', () => {
+  const s = (e, state, a = {}) => ({ entity_id: e, state, attributes: a, last_changed: iso(NOW - MIN), last_updated: iso(NOW - MIN) }), h = { ...home('miele', 'in_use'), entities: {}, states: { 'sensor.washing_machine_state': s('sensor.washing_machine_state', 'error'), 'sensor.power': s('sensor.power', '12', { device_class: 'power' }) } };
+  assert.equal(amissList(h, NOW).length, 1); same(h, 'yaml'); const few = new Few({}); assert.deepEqual(Object.keys(few.take(h, NOW).h.states), ['sensor.washing_machine_state']);
 });
 test('hidden machines, printers, robots and other things that say error have no line here, and one machine has one line', () => {
   const h = home('miele', 'failure', { 'sensor.m_second': ['status', 'failure', ENUM] }); assert.equal(amissList(h, NOW).length, 1); h.entities = { ...h.entities, 'sensor.m_state': { ...h.entities['sensor.m_state'], hidden: true }, 'sensor.m_second': { ...h.entities['sensor.m_second'], hidden: true } }; assert.deepEqual(amissList(h, NOW), []);
@@ -178,7 +188,7 @@ test('a car charger: charging, done, waiting for the car and a fault are told ap
   for (const p of CHARGERS) for (const [w, says] of Object.entries(flat(CHARGES[p]))) {
     const h = home(p.replace('_detailed', ''), w, { 'sensor.m_power': ['power', 0, { device_class: 'power', unit_of_measurement: 'W' }] }, { type: 'evCharger', name: 'Box', key: 'status' }), at = `${p} ${w}`; n++;
     assert.equal(itemState('evCharger', own(h)).v, LAMP[says] ?? 0, at); if (CARD[says]) assert.equal(cardOf(h).state, CARD[says], at); else assert.match(cardOf(h).state, /^(Unknown|Not responding)$/, at);
-    const l = check(h); assert.equal(l.length, +(says === 'wrong'), at); if (l.length) assert.equal(l[0].icon, 'car'); assert.deepEqual(amissList(h, NOW).map((x) => x.kind), says === 'wrong' ? ['charger'] : [], at);
+    const l = check(h); assert.equal(l.length, +(says === 'wrong'), at); if (l.length) assert.equal(l[0].icon, 'car'); assert.deepEqual(amissList(h, NOW).map((x) => x.kind), says === 'wrong' ? ['charger'] : [], at); same(h, at);
   }
   assert.ok(n > 120, String(n));
 });

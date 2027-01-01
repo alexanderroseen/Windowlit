@@ -1,6 +1,7 @@
 // Graphite is calm, and white walls against white walls run together when the whole home is seen from above. A thin line along the top of the walls tells the rooms apart: dark by day and pale at night.
 // Only in Graphite, the other themes have a look of their own (scene-look.js), and not in the pictures of the quick card, on Low or while somebody walks around.
 import { THREE } from "../overview.js";
+import { openWithWalls } from "./see-through-walls.js";
 
 const WALL = /^(vagg_|samling_v\|(vagg|wall)$|samlat_(vagg|wall))/, DAY = new THREE.Color("#101012"), NIGHT = new THREE.Color("#ecebe8"), BY_DAY = 0.4, AT_NIGHT = 0.24, HIGH = 1.8;   // metres over the floor: lower than that it is a window sill
 /** The outline of what faces up at the top of a wall. place: the wall in the house. floors: how high the floors are. */
@@ -25,7 +26,7 @@ export class RoomEdges {
     this.m.visible = much > 0.02; this.m.opacity = much; this.m.color.copy(night > 0.5 ? NIGHT : DAY);
   }
   build() {
-    const k = this.k; this.scen = k._scen; this.m = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }); const floors = [...new Set((k._data?.room || []).map((r) => r.y || 0))], walls = [];
+    const k = this.k; this.scen = k._scen; this.m = openWithWalls(k, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false })); const floors = [...new Set((k._data?.room || []).map((r) => r.y || 0))], walls = [];
     this.scen.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && WALL.test(o.name || "")) walls.push(o); });
     for (const o of walls) {
       if (o.matrixAutoUpdate) o.updateMatrix(); const g = topEdges(o.geometry, o.matrix, floors); if (!g.getAttribute("position").count) { g.dispose(); continue; } g.applyMatrix4(o.matrix.clone().invert());

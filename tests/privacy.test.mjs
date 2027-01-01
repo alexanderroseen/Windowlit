@@ -120,6 +120,7 @@ const reviewed = {
   "fn/all-ok.js": {"control": 2},
   "fn/area-map.js": {"navigation": 1},
   "fn/area-rain.js": {"navigation": 1},
+  "fn/drawer-log.js": {"navigation": 1},
   "fn/automation-view.js": {"presence": 2, "navigation": 1},
   "fn/away-section.js": {"presence": 3},
   "fn/away.js": {"history": 1, "presence": 5},

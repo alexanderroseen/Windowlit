@@ -1,0 +1,23 @@
+{
+"sun": "panneaux? (?:solaires?|photovolta*|pv)|photovolta*|(?:production|puissance|énergie|centrale|installation|toiture|toit) solaires?|modules? solaires?|solaire",
+"notSun": "chauffe eau|volets?|stores?|rideau*|pergola|ballon|thermique*|lampe*|éclairage*|lumière*|guirlande*|borne*|spots?|projecteur*|jardin|prévi*|prévu*|estimé*|estimation*|rayonnement|irradiance|douche*|pompe*|chauffage|piscine*",
+"store": "batteries? (?:de (?:la )?)?(?:maison|domestiques?|solaires?|stockage|résidentielles?|domicile)|stockage (?:d )?(?:énergie|solaire|batterie*)",
+"meter": "compteurs?|linky|réseau électrique|(?:puissance|consommation|import|importation|soutirage|depuis le|du) réseau|soutirage|disjoncteur (?:général|principal)|tableau (?:général|principal|électrique)|téléinfo*|smart ?meter|p1",
+"house": "consommation (?:de la |totale de la )?maison|consommation (?:totale|générale|électrique|du foyer|du logement)|maison (?:consommation|puissance|entière)|puissance (?:de la )?maison|toute la maison",
+"fill": "puissance|active|actuel*|instantanée*|consommation|totale?|électri*|énergie|courante|maison|de|la|le|du|des|d|l|en|depuis|logement|foyer|général*|principal*|soutirée?|import*|watts?|w|kw|capteur|communicant|intelligent|temps réel|enedis|edf",
+"pump": "pompes? à chaleur|pac|aérothermi*|thermopompe*",
+"ground": "géotherm*|eau glycolée",
+"airWater": "air eau|aérothermi*",
+"airAir": "air air|clim(?:atisation)? réversible",
+"gas": "chaudières?(?: à| au)?(?: condensation)? (?:gaz|propane)|chauffage (?:au )?gaz|poêles? à gaz|radiateurs? (?:au )?gaz",
+"oil": "chaudières?(?: à| au)? (?:fioul|fuel|mazout)|chauffage (?:au )?(?:fioul|mazout)|poêles? à (?:pétrole|mazout|fioul)|brûleur fioul",
+"boiler": "chaudières?",
+"electricBoiler": "chaudières? électriques?",
+"wood": "(?:poêles?|chaudières?|inserts?|cheminée)(?: à)? (?:bois|granulés?|pellets?|bûches)|granulés?|pellets?",
+"hearth": "cheminées?|foyer fermé|poêles?",
+"electric": "radiateurs? (?:électriques?|à inertie)|convecteur*|chauffage (?:électrique|d appoint)|sèche serviettes?|panneau rayonnant",
+"district": "chauffage (?:urbain|collectif)|réseau de chaleur",
+"else": "piscine*|jacuzzi|spa|sauna*|aquarium*|terrarium*|voiture*|véhicule*|sèche linge|lave linge|lavante séchante|serres?|déshumidificateur*|four|bouilloire*|cafetière*|imprimante*|barbecue*|camping ?car|caravane*|chaufferie",
+"charger": "bornes?(?: de)? (?:re)?charge|borne (?:ve|voiture|véhicule|électrique)|(?:re)?charg(?:e|eur)(?: de| du| de la| pour| pour la)? (?:voitures?|véhicules?|auto|ve|ev|tesla)|prises?(?: de)?(?: recharge)? (?:voiture|véhicule|ve|green ?up)|voiture(?: électrique)? (?:re)?charge|voitures? électriques?|(?:station|point) de (?:re)?charge",
+"notCar": "vélo*|trottinette*|téléphone*|portable*|robot*|aspirateur*|tondeuse*|tablette*|moto|motos|scooter*|piles?|batteries?|brosse*|rasoir*|outils?|outillage"
+}

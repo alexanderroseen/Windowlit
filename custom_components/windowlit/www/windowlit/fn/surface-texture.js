@@ -37,6 +37,7 @@ export function draw(type, N = 256) {
     else if (type === "woodUp") z = 0.5 + 0.35 * (fbm(x, y, 20, 1) - 0.5) * 2 + 0.1 * Math.sin((v * 40 + 6 * b(x, y, 4)));   // boards that stand up
     else if (type === "tiles") { const fu = (u * 2) % 1, fv = (v * 2) % 1; z = Math.min(fu, 1 - fu, fv, 1 - fv) < 0.02 ? 0.1 : 0.6 + 0.2 * fbm(x, y, 8); }
     else if (type === "grass") z = 0.3 + 0.7 * Math.pow(fbm(x, y, 64), 1.5) + 0.25 * (b(x, y, 32) - 0.5);
+    else if (type === "leaves") z = 0.15 + 0.55 * Math.pow(fbm(x, y, 9), 1.2) + 0.4 * b(x, y, 40);   // a clipped hedge: tufts with leaves on them
     else if (type === "gravel") z = Math.pow(b(x, y, 48), 2.2) * 0.8 + 0.2 * b(x, y, 16);
     else if (type === "asphalt") z = 0.5 + 0.35 * (b(x, y, 64) - 0.5) + 0.15 * (b(x, y, 8) - 0.5);
     else if (type === "concrete") z = 0.5 + 0.3 * (fbm(x, y, 4) - 0.5) + 0.12 * (b(x, y, 64) - 0.5);
@@ -55,6 +56,7 @@ export function draw(type, N = 256) {
 const LIGHT = {
   roof: ["roof", 0.75, 0.42], shed_roof: ["falsplat", 0.6, 0.16], roof_sheet: ["falsplat", 0.8, 0.34], roof_sheet_x: ["falsplatX", 0.8, 0.34], roof_felt: ["concrete", 1.5, 0.12], wall: ["puts", 1.5, 0.14], shed: ["panel", 0.6, 0.3],
   lap: ["lap", 0.6, 0.34], stone: ["stone", 0.9, 0.36],
+  grass: ["grass", 2.4, 0.26], mark: ["grass", 2.4, 0.26], hedge: ["leaves", 1.1, 0.5], asphalt: ["asphalt", 1.5, 0.2], gravel: ["gravel", 0.9, 0.34], tiles: ["tiles", 0.8, 0.26],
   wood: ["wood", 1.2, 0.3], wood_up: ["woodUp", 1.2, 0.2], fence: ["panel", 0.6, 0.3], brick: ["brick", 0.5, 0.4], pinePanel: ["wood", 1.2, 0.2],
 };
 const M = 128;   // half of Ultra: a quarter of the memory and of the time at start

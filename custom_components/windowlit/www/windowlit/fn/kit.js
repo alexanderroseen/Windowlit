@@ -509,6 +509,8 @@ function overlaps(p, q) {
   }
   return true;
 }
+/** A thing of this type has something other than a floor to hold it up: the ceiling, a wall, or a height of its own. For roomAt in room-at.js. */
+export const aloft = (type) => { const t = TYPES[type]; return !!t && (t.modeKey === "roof" || t.modeKey === "height" || t.mount === "wall" || t.mount === "ceiling" || HANGS_HIGH.has(type)); };
 const LOW = 6;   // cm: a floor is 4 cm thick, so what is lower than this would be hidden in it, or nearly
 /** A rug or a mat saved at the height of the room is drawn on top of its floor, not inside it. The saved place is untouched. */
 export function onFloor(d, f) {

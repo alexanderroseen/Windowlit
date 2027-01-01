@@ -35,10 +35,10 @@ export function makeRoom(list, fixed = []) {
 }
 
 const upon = (q, l) => l.some((t) => hits(q, [t], 0) > 0.25 * (q[2] - q[0]) * (q[3] - q[1]));
-/** The buttons that lie on the picture, as rectangles in it, in the size they are seen: a sign goes out from under them. */
+/** The buttons that lie on the picture, and the lines of text of event-view.js, as rectangles in it, in the size they are seen: a sign goes out from under them. */
 export function buttonsOn(root, frame) {
   const f = frame.getBoundingClientRect?.(), list = []; if (!f?.width || !root?.querySelectorAll) return list; const dx = frame.clientWidth / f.width, dy = frame.clientHeight / f.height;
-  for (const b of root.querySelectorAll("button, [role=button], summary, input, select, a[href]")) {
+  for (const b of root.querySelectorAll("button, [role=button], summary, input, select, a[href], .sgev li")) {
     const r = b.getBoundingClientRect(); if (!r.width || !r.height || r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom) continue;
     list.push([(r.left - f.left) * dx, (r.top - f.top) * dy, (r.right - f.left) * dx, (r.bottom - f.top) * dy].map(Math.round));
   }

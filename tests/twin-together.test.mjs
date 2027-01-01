@@ -29,7 +29,7 @@ test("a proposal, a hole in the floor, the chosen camera and a valve go out in t
 test("what is chosen for each screen is never in the file, and a file never touches it", async () => {
   const start = everything(), text = JSON.stringify(await home(start).out()); assert.doesNotMatch(text, /hall_tablet|The tablet in the hall/); assert.ok(!("standard" in JSON.parse(text).storage[EVENTS]));
   const mine = { standard: { bus: true }, displays: { mine: { nameLabel: "Phone" } } }, h = home({ [EVENTS]: { ...mine, events: [{ ...GATE, camera: "camera.old" }, { kind: "car", id: "device_tracker.car", camera: null }] } }), said = await h.load(text);
-  assert.deepEqual(h.data[EVENTS], { ...mine, events: [GATE, { kind: "car", id: "device_tracker.car", camera: null }, PARCEL] }); assert.match(said, /not in Undo changes\. Change it under Settings/);
+  assert.deepEqual(h.data[EVENTS], { ...mine, events: [GATE, { kind: "car", id: "device_tracker.car", camera: null }, PARCEL] }); assert.doesNotMatch(said, /camera when something happens is not in Undo changes/);
   const own = home({ [EVENTS]: mine }); await own.load(JSON.stringify({ format: "sg-twin", version: 3, storage: { [EVENTS]: { ...SCREENS, events: [GATE] } } })); assert.deepEqual(own.data[EVENTS], { ...mine, events: [GATE] }, "somebody has put the screens in the file by hand");
   const none = home({ [EVENTS]: mine }); assert.deepEqual((await none.out()).storage[EVENTS], {}); assert.doesNotMatch((await none.download()).html, /What shows the camera/);
 });

@@ -3,8 +3,8 @@
 // file only then. It shows and never controls: no action of Home Assistant is called from here.
 //   start()       listen, or stop listening, as this screen has chosen. May be called again at any time
 //   control(h)    the name as it is asked for in the settings;  choose(name) keeps it
-import { t, lang } from "./lang.js";
-import { esc } from "./text.js";
+import { homeNow, t, lang } from "./lang.js";
+import { esc, keepNames } from "./text.js";
 import { patiently } from "./commands.js";
 
 export const KEY = "windowlit-screen", ID = "wl-screen", NAME_MAX = 40;
@@ -123,7 +123,7 @@ async function rest() {
 // They lie above the page and take neither the focus nor a press beside them, so whoever draws or writes goes on. A dialog that is open makes everything
 // outside it dead to a press and to a screen reader: then they lie in that dialog, and move out when it closes.
 const CSS = `
-  :host{display:block;box-sizing:border-box;position:fixed;inset:calc(12px + env(safe-area-inset-top,0px)) 0 auto 0;z-index:2147483647;width:min(36rem,calc(100vw - 24px));max-width:none;height:auto;max-height:calc(100vh - 24px);margin:0 auto;padding:0;border:0;overflow:visible;background:none;color:var(--primary-text-color,#1b1b1b);font:400 1.125rem/1.4 var(--ha-font-family-body,Roboto,system-ui,sans-serif);text-align:start}
+  :host{display:block;direction:ltr;box-sizing:border-box;position:fixed;inset:calc(12px + env(safe-area-inset-top,0px)) 0 auto 0;z-index:2147483647;width:min(36rem,calc(100vw - 24px));max-width:none;height:auto;max-height:calc(100vh - 24px);margin:0 auto;padding:0;border:0;overflow:visible;background:none;color:var(--primary-text-color,#1b1b1b);font:400 1.125rem/1.4 var(--ha-font-family-body,Roboto,system-ui,sans-serif);text-align:start}
   ul{box-sizing:border-box;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto;overscroll-behavior:contain}
   li{box-sizing:border-box;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 16px;border:2px solid currentColor;border-radius:16px;background:var(--ha-card-background,var(--card-background-color,#fff));background-clip:padding-box}
   li>div{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere;white-space:pre-line}h2,p{margin:0;font-size:inherit}h2{font-weight:700;font-size:1.25rem}
@@ -138,7 +138,7 @@ const el = (n, o = {}, ...inside) => { const e = Object.assign(document.createEl
 function build() {
   box = document.createElement("windowlit-message-popup"); box.open = true;   // the screensaver waits for whatever is called a popup and is open
   box.setAttribute("popover", "manual"); const sr = box.attachShadow({ mode: "open" });
-  list = el("ul"); said = el("div", { className: "said" }); said.setAttribute("role", "log"); said.setAttribute("aria-live", "polite"); sr.append(el("style", { textContent: CSS }), list, said);
+  list = el("ul"); said = el("div", { className: "said" }); said.setAttribute("role", "log"); said.setAttribute("aria-live", "polite"); sr.append(el("style", { textContent: CSS }), list, said); keepNames(homeNow(), sr);
   for (const n of ["click", "pointerdown", "pointerup"]) box.addEventListener(n, (e) => e.stopPropagation());   // not for the page or the dialog it lies in
   box.addEventListener("keydown", (e) => { const r = rows.find((x) => x.button === sr.activeElement); if (e.key !== "Escape" || !r) return; e.preventDefault(); e.stopPropagation(); close(r); });
   box.addEventListener("pointerenter", (e) => { over = e.pointerType === "mouse"; }); box.addEventListener("pointerleave", () => { over = false; });

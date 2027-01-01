@@ -11,6 +11,8 @@
 
 Optional map of the area © [OpenMapTiles](https://openmaptiles.org/) © OpenStreetMap contributors, served by [OpenFreeMap](https://openfreemap.org/), fetched on request.
 
+Optional satellite picture under that map: [EOxCloudless](https://cloudless.eox.at) 2016 by [EOX IT Services GmbH](https://eox.at) (contains modified Copernicus Sentinel data 2016 & 2017), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), fetched on request and toned by day and night.
+
 Rain radar, lightning and rain ahead on that map, fetched by Home Assistant while somebody looks and changed to three strengths around the home: [SMHI](https://www.smhi.se/) (CC BY 4.0), [EUMETNET OPERA](https://www.eumetnet.eu/) (CC BY 4.0), [NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/) (public domain), [MET Norway](https://api.met.no/) (CC BY 4.0), [DMI](https://opendatadocs.govcloud.dk/) (CC BY 4.0) and, only when chosen, [RainViewer](https://www.rainviewer.com/) (private use).
 
 Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright), fetched on request.

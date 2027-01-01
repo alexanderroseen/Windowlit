@@ -1,0 +1,23 @@
+{
+"sun": "saules (?:panel*|elektrostacij*|enerģij*|baterij*|modu*|park*)|fotovolt*",
+"notSun": "lamp*|gaism*|apgaismojum*|dārz*|prognoz*|starojum*|kolektor*|sūkn*|duša*",
+"store": "(?:mājas|māju) (?:baterij*|akumulator*)|enerģijas (?:uzkrā*|krātuv*)|baterij* (?:mājai|mājas|uzkrājēj*)|saules akumulator*",
+"meter": "(?:elektro)?skaitītāj*|no tīkla|elektrotīkl*|elektrības tīkl*|tīkla (?:jauda|patēriņš)|galvenais (?:sadalis|slēdzis)|smart ?meter|p1",
+"house": "(?:mājas|māju) (?:patēriņš|jauda|elektrības patēriņš)|kopējais patēriņš|visa māja|(?:elektrības|elektroenerģijas|mājsaimniecības) patēriņš",
+"fill": "jaud*|aktīv*|pašreizēj*|momentān*|patēriņ*|elektr*|enerģij*|kopēj*|kopā|māj*|dzīvok*|galven*|tagad|no|import*|w|kw|vat*|sensor*|vied*",
+"pump": "siltumsūkn*|siltuma sūkn*",
+"ground": "ģeoterm*|zeme ūdens|zemes siltum*",
+"airWater": "gaiss ūdens",
+"airAir": "gaiss gaiss",
+"gas": "gāzes (?:katl*|apkur*|krāsn*)|kondensācijas katl*",
+"oil": "(?:dīzeļ*|šķidrā kurināmā) (?:katl*|apkur*)",
+"boiler": "katls|katla|katli",
+"electricBoiler": "elektrisk* katl*",
+"wood": "(?:malkas|granulu|cietā kurināmā|koksnes) (?:katl*|krāsn*|apkur*|kamīn*)|granul*|malkas plīts",
+"hearth": "kamīn*|(?<!(?:elektriska|gazes) )krāsn*",
+"electric": "elektrisk* (?:radiator*|sildītāj*|apkur*|konvektor*|krāsn*)|konvektor*|eļļas radiator*",
+"district": "centr(?:ālā|alizētā) (?:apkur*|siltum*)|centrālapkur*|pilsētas apkure|siltummezgl*",
+"else": "basein*|džakuzi|kubl*|spa|saun*|pirt*|akvārij*|terārij*|automašīn*|elektroauto*|elektromobil*|transportlīdz*|žāvētāj*|veļas*|siltumnīc*|mitruma savācēj*|cepeškrāsn*|tējkann*|printer*|gril*|kemper*|katlu*|katla telpa",
+"charger": "uzlādes (?:stacij*|punkt*|kast*)|(?:auto|automašīnas|elektroauto|elektromobi*|ev|tesla*) (?:uzlād*|lādē*)|lādētājs (?:auto|automašīnai|elektroauto)|elektroauto*|elektromobi*",
+"notCar": "*velosipēd*|skrejrit*|skūter*|telefon*|tālrun*|robot*|putekļsūcēj*|*pļāvēj*|planšet*|portatīv*|baterij*|akumulator*|birst*|skuvekl*|instrument*|motocikl*"
+}

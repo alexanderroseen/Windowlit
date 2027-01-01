@@ -87,7 +87,7 @@ export default {
     const W = k._frame_el.clientWidth, H = k._frame_el.clientHeight, taken = [];
 
     const R = k._frame_el.getBoundingClientRect();
-    for (const q of k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk")) { const r = q.getBoundingClientRect(); if (r.width) taken.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
+    for (const q of k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.sgev button,.sgev li")) { const r = q.getBoundingClientRect(); if (r.width) taken.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
 
     const now = performance.now(); if (!this.signT || now - this.signT > 3000) { this.signT = now; this.signs = []; k._scen.traverse((o) => { if (o.isSprite && o.material.map && o.scale.x > 1.3 * o.scale.y) this.signs.push(o); }); }
     const px = H / (2 * Math.tan(k._cam.fov * Math.PI / 360));

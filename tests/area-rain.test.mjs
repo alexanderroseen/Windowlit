@@ -37,3 +37,9 @@ test("the sheet says every line, and turns off outside only on that button",asyn
  await openSky(h,L,[],ask(false),()=>{});assert.ok(asked[2].choice);await openSky(h,L,["light.a"],ask(true),()=>{});assert.deepEqual(sent.map((m)=>m.lamps),[["light.a"]])});
 test("lightning pales and goes",()=>{assert.equal(age(T,T-60),1);assert.ok(age(T,T-1700)<.4&&age(T,T-1700)>.3);assert.equal(age(T,T-1900),0);assert.equal(age(T,T+60),1)});
 test("the source in words",()=>{assert.equal(sourceSaid({source:"smhi",choice:"auto"}),"Source: automatic, SMHI");assert.equal(sourceSaid({source:"opera",choice:"opera"}),"Source: EUMETNET OPERA");assert.equal(sourceSaid({source:null,choice:"off"}),"Rain radar: off");assert.equal(sourceSaid({source:null,choice:"auto"}),"Rain radar: none here")});
+import {rainOver} from "../custom_components/windowlit/www/windowlit/fn/area-rain.js";
+test("near home the streets are seen through the rain",()=>{assert.equal(rainOver(1),1);assert.equal(rainOver(8),1);assert.ok(rainOver(24)<1&&rainOver(24)>rainOver(48));assert.equal(rainOver(64),rainOver(900));assert.ok(rainOver(900)>0.4&&rainOver(900)<0.5)});
+import {flashSaid} from "../custom_components/windowlit/www/windowlit/fn/rain-now.js";
+test("the nearest lightning is said with how far, which way and how long ago",()=>{const h={config:{latitude:59,longitude:15},states:{},locale:{language:"en"}},T=1e6;
+  assert.equal(flashSaid(h,[],T),"");assert.match(flashSaid(h,[[T-200,59.5,15],[T-60,59,15.9]],T),/^Nearest lightning 5\d km to the east, 1 min ago\.$|^Nearest lightning 52 km to the east, 1 min ago\.$/);
+  assert.match(flashSaid(h,[[T-10,58.9,15]],T),/11 km to the south, just now/);assert.equal(flashSaid(h,[[T-1900,59,15.1],[T-10,62,15]],T),"","too old, and too far away")});

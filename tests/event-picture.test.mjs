@@ -48,3 +48,14 @@ test('gate before arrival before parcel, stable ties and no interrupted gate',()
   const twin={...car,id:'a'}, both=step(null,[off[0],{...off[0],id:'a'}]);
   for(const order of [[twin,car],[car,twin]]) assert.equal(step(both,order).picture.id,'a');
 });
+const gateAt = (state) => [{ ...gate, state }], pictures = (...states) => { let was = step(null, gateAt("closed")), n = 0, id = null; const told = []; states.forEach((s, i) => { const [state, now] = Array.isArray(s) ? s : [s, 1000 * (i + 1)]; was = step(was, gateAt(state), { now }); if (was.picture && was.picture.since !== id) { n++; id = was.picture.since; } told.push(was.picture ? was.picture.since : 0); }); return { n, told, was }; };
+test('a gate has its picture when it begins to open, and no second one when it is up',()=>{
+  const p = pictures('opening', 'opening', 'open'); assert.deepEqual(p.told, [1000, 1000, 1000]); assert.equal(p.n, 1); assert.equal(p.was.picture.until, 1000 + PICTURE_MS);
+  assert.deepEqual(pictures('opening').was.active, [], 'it is not said to be open before it is'); assert.deepEqual(p.was.active, [{ id: gate.id, kind: 'gate' }]);
+  assert.equal(pictures('opening', ['open', 20000]).was.picture, null, 'a slow gate: the picture has had its time'); assert.equal(pictures('open').n, 1, 'a gate that never says that it is opening');
+});
+test('a gate that turns, gets stuck or loses contact has one picture, not two',()=>{
+  for (const [why, ...states] of [['turns', 'opening', 'closing', 'opening', 'open'], ['turns and shuts', 'opening', 'closing', 'closed', 'opening', 'open'], ['shuts at once', 'opening', 'closed', 'opening', 'open'], ['loses contact', 'opening', 'unavailable', 'opening', 'open'], ['comes back open', 'opening', 'unknown', 'open'], ['turns late', 'opening', ['closing', 17000], ['opening', 19000], ['open', 30000]], ['lost for long', 'opening', ['unavailable', 5000], ['open', 60000]], ['stuck', 'opening', ['opening', 60000], ['opening', 600000], ['open', 700000]]]) assert.equal(pictures(...states).n, 1, why);
+  assert.deepEqual(pictures('opening', 'unavailable', 'closing').told, [1000, 1000, 1000], 'it stays while nobody knows'); assert.deepEqual(pictures('opening', 'closed', 'opening').told, [1000, 0, 1000], 'shut takes it away, and what is left of its time comes back');
+  assert.equal(pictures('opening', 'open', ['closed', 40000], ['opening', 50000]).n, 2, 'the next time it opens is another one'); assert.equal(step(step(null, gateAt('unavailable')), gateAt('opening')).picture, null, 'nobody saw it closed'); assert.equal(step(null, gateAt('opening')).picture, null);
+});

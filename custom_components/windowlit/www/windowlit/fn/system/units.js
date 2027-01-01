@@ -11,5 +11,8 @@ export const isPower = (s) => !!s && Object.hasOwn(W, unit(s));
 export const unitOf = unit;
 export const powerText = (w) => { const a = Math.abs(w), t = a >= 1000 ? `${number(a / 1000, a >= 10000 ? 0 : 1)} kW` : `${Math.round(a)} W`; return (w < 0 ? "−" : "") + t; };
 export const name = (h, id) => { const s = h.states[id]; return (s && s.attributes && s.attributes.friendly_name) || id; };
+// Letters that are no other letter with an accent, as Home Assistant writes them in an id. Korean and Japanese letters are put together again.
+const ONE = { ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ð: "d", þ: "th", ı: "i" };
+export const letters = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[łøæœßđðþı]/g, (c) => ONE[c]);
 /** Words without case, accents or separators, to look for "heat pump" in whatever the sensor is called. */
-export const plain = (...a) => a.filter(Boolean).join(" | ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, " ").trim();
+export const plain = (...a) => letters(a.filter(Boolean).join(" | ")).replace(/[^\p{L}\p{N}|]+/gu, " ").trim();

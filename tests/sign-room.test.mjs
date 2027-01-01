@@ -51,6 +51,10 @@ test('a sign goes out from under a button and no further, the others stay, and t
   const r = new SignRoom(k); r.frame(); assert.ok(apart(seen(k, pet), [button.left, button.top, button.right, button.bottom])); assert.ok(Math.abs(pet.center.y - 0.5) < 2.5);
   for (const s of [far, beside]) assert.deepEqual(s.center.toArray(), [0.5, 0.5], s.userData.one); r.frame(); r.frame(); assert.equal(asked, 1);
 });
+test('the signs, the pins and the aircraft all make room for the camera picture and the lines of text when something happens', async () => {
+  const { readFileSync } = await import('node:fs'), ask = (f) => readFileSync(new URL(W + 'fn/' + f, import.meta.url), 'utf8').split('\n').filter((l) => l.includes('querySelectorAll(')).join('\n');
+  for (const f of ['sign-room.js', 'plan-signs.js', 'ui/nalar.js', 'room-names.js', 'aircraft.js']) assert.match(ask(f), /\.sgev li/, f);
+});
 test('two cameras at the same place are both seen and pressed where they are seen; one alone does not move', async () => {
   store.clear(); const k = cardOf(), cam = (x, id) => { const s = sprite(k, x, 0, 'cameras', id); s.scale.set(1, 1, 1); s.name = 'kamera_' + id; return s; }, a = cam(0, 'a'), b = cam(0.1, 'b'), c = cam(4, 'c'), d = cam(4.9, 'd'), r = new SignRoom(k); r.frame();
   for (const s of [a, c, d]) assert.deepEqual(s.center.toArray(), [0.5, 0.5], s.name); assert.ok(Math.abs(b.center.y - 0.5) >= 1, 'whole beside it'); assert.ok(a.material.visible && b.material.visible);
@@ -76,5 +80,5 @@ test('what stands open warns: its sign stays, and the temperature outdoors moves
   globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({ measureText: () => ({ width: 50 }) }, { get: (o, n) => o[n] ?? (() => {}), set: () => true }) }) };
   store.clear(); const k = cardOf(), out = sprite(k, 0, 0, 'outdoor', 't'), open = O.heedSign(O.textSign(['Open'], { width: 240, height: 96, scale: 0.9 })); k._scen.add(open); new SignRoom(k).frame();
   assert.deepEqual(open.center.toArray(), [0.5, 0.5]); assert.notDeepEqual(out.center.toArray(), [0.5, 0.5]); assert.equal(out.material.visible, true);
-  assert.match(readFileSync(new URL(W + 'fn/open-surface.js', import.meta.url), 'utf8'), /heedSign\(textSign\(\[say\("Open"\)\]/);
+  assert.match(readFileSync(new URL(W + 'fn/open-surface.js', import.meta.url), 'utf8'), /heedSign\(textSign\(\(\) => \[openWord\(/);
 });

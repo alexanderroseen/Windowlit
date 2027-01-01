@@ -1,13 +1,16 @@
 // IFC2X3 and IFC4 share the product, placement and relationship fields used here.
+import { latin } from "./lang.js";
 import { step, list, units } from "./plan-import-ifc-step.js";
 import { geometry, span, sub, dot, point } from "./plan-import-ifc-geometry.js";
 import { SLAB } from "./storey-heights.js";
+import { TOPS } from "./wall-top.js";
 import { LIMIT, inside } from "./planbuild.js";
 import { ceilingHere, fillsHere } from "./land-sizes.js";
 import { HOLES, LEAST, floorArea } from "./floor-holes.js";
 import { counted } from "./plan-import-sh3d.js";
 import { extras } from "./plan-import-ifc-items.js";
 
+const BESIDE = .05, PART = .3;   // metres: a window or a door is this far from the end of its wall, and the shortest part of a wall that bends
 const round = x => Math.round(x * 1000) / 1000;
 const safe = f => { try { return f(); } catch (e) { if (!(e instanceof RangeError)) throw e; } };
 const label = s => typeof s === "string" ? s.trim().slice(0, LIMIT.nameLabel) : "";
@@ -18,6 +21,24 @@ function links({ all, args }, rel, children, parent) {
     for (const child of [].concat(row[children])) if (child) links.set(child, row[parent]);
   }
   return links;
+}
+
+/** Where a wall with one bend is made into two, in metres from a: at the bend, or beside the window or the door that is there, on the side that is nearest and where all of them are under the top. Null when there is no such place. */
+function jointOf({ wall, at, tops: [a,peak,b] }, openings) {
+  const length = Math.hypot(wall.b[0]-wall.a[0], wall.b[1]-wall.a[1]), bend = at*length, taken = openings.map(o => [o.pos-o.width/2-BESIDE, o.pos+o.width/2+BESIDE]);
+  const free = s => s >= PART && s <= length-PART && !taken.some(([l,r]) => s > l+1e-6 && s < r-1e-6);
+  const under = s => openings.every(o => [o.pos-o.width/2, o.pos+o.width/2].every(x => (o.sill || 0)+o.height <= (x < s ? a+(peak-a)*x/s : b+(peak-b)*(length-x)/(length-s))+.01));
+  if (free(bend)) return { s: bend, moved: 0 };
+  const s = taken.flat().filter(q => free(q) && under(q)).sort((p,q) => Math.abs(p-bend)-Math.abs(q-bend))[0];
+  return s == null ? null : { s, moved: Math.abs(s-bend) };
+}
+/** The wall as two that meet where it bends, each with its windows and doors in the same place as before. */
+function fold({ wall, tops, joint: { s } }, walls, openings) {
+  const length = Math.hypot(wall.b[0]-wall.a[0], wall.b[1]-wall.a[1]), middle = [0,1].map(i => round(wall.a[i]+(wall.b[i]-wall.a[i])*s/length));
+  const next = { ...wall, id: "w"+(walls.length+1), a: middle, tops: [tops[1],tops[2]] };
+  Object.assign(wall, { b: [...middle], tops: [tops[0],tops[1]] });
+  walls.splice(walls.indexOf(wall)+1, 0, next);
+  for (const o of openings) if (o.wall === wall.id && o.pos > s) { o.wall = next.id; o.pos = round(o.pos-s); }
 }
 
 export async function read(file, { areas, kinds, home = {} } = {}) {
@@ -69,15 +90,21 @@ export async function read(file, { areas, kinds, home = {} } = {}) {
   const told = own ? links(db, "RELDEFINESBYPROPERTIES", 4, 5) : new Map();   // what plan-export-ifc.js says of a round wall
   const ownWords = id => { const set = args(told.get(id)); return set[2] === "Windowlit" ? Object.fromEntries(list(set[4]).map(p => [args(p)[0], type(p) === "PROPERTYLISTVALUE" ? list(args(p)[2]).flat() : list(args(p)[2])[0]])) : {}; };
   for (const f of floors) { const { ceiling } = f.id ? ownWords(f.id) : {}; if (ceiling > 0) f.ceiling = round(ceiling); }
-  const walls = [], rooms = [], openings = [], wallById = new Map(), notes = [], left = [], skipped = [], uneven = [];
-  /** How high the top of a wall is at its two ends over the floor, when it goes straight from one height to another; null for a level one, and false when it bends on the way, as in a gable. */
+  const walls = [], rooms = [], openings = [], wallById = new Map(), notes = [], left = [], skipped = [], uneven = [], bends = [];
+  /** How high the top of a wall is at its two ends over the floor, when it goes straight from one height to another; null for a level one. With one bend on the way, as in a gable: { at, tops }, where it bends (0 to 1) and how high it is at a, there and at b. False when it bends more than that. */
   function topsOf({ body, cuts }, line, z) {
     if (!body.top && !cuts) return null;
-    const at = s => line[0].map((n,i) => n + (line[1][i]-n)*s), S = [.02,.25,.5,.75,.98], high = body.p[0][2] + body.rise[2];
-    const [a,,m,,b] = S.map(s => Math.min(body.top?.(at(s)) ?? high, ...(cuts || []).map(c => c(at(s))))), slope = (b-a)/.96, to = n => metres(n-z);
-    if (S.some((s,i) => Math.abs(Math.min(body.top?.(at(s)) ?? high, ...(cuts || []).map(c => c(at(s)))) - (a+slope*(s-.02))) * scale > .01)) return false;
-    return Math.abs(slope) * scale > .01 && m > z ? [to(a-slope*.02), to(b+slope*.02)] : null;
+    const high = body.p[0][2] + body.rise[2], to = n => metres(n-z), near = (n,m) => Math.abs(n-m) * scale <= .01;
+    const top = s => { const q = line[0].map((n,i) => n + (line[1][i]-n)*s); return Math.min(body.top?.(q) ?? high, ...(cuts || []).map(c => c(q))); };
+    const [a,m,b] = [.02,.5,.98].map(top), slope = (b-a)/.96;
+    if ([.25,.5,.75].every(s => near(top(s), a+slope*(s-.02)))) return Math.abs(slope) * scale > .01 && m > z ? [to(a-slope*.02), to(b+slope*.02)] : null;
+    const side = (s,t) => { const k = (top(t)-top(s))/(t-s); return [top(s)-k*s, k]; }, [p,k] = side(.03,.06), [q,l] = side(.97,.94), at = (q-p)/(k-l), tops = [p,p+k*at,q+l].map(to);
+    if (!(at > .06 && at < .94 && tops.every(h => h >= TOPS[0] && h <= TOPS[1]))) return false;
+    for (let s = .02; s < .99; s += .02) if (!near(top(s), s < at ? p+k*s : q+l*s)) return false;
+    return { at, tops };
   }
+  /** A storey is as high as its walls. One whose top leans says it with its low end: the rest of it is under the roof. */
+  function reaches(floor, tops, rise) { const low = Math.min(...(tops || [])); floors[floor].height = Math.max(floors[floor].height, tops && low >= 2 ? Math.min(low, rise) : rise); }
   for (const id of wallIds.sort((a,b) => Number(a.slice(1)) - Number(b.slice(1)))) {
     const shape = safe(() => g.shape(id));
     if (!shape) { skipped.push(id); continue; }
@@ -88,9 +115,10 @@ export async function read(file, { areas, kinds, home = {} } = {}) {
     if (t > 0) wall.t = t;
     const bent = ownWords(id), tops = !own && body ? topsOf(shape, line, floors[floor].z) : null;
     if ([bent.top_a,bent.top_b].every(Number.isFinite)) wall.tops = [bent.top_a,bent.top_b].map(round);
+    else if (tops?.tops) bends.push({ wall, floor, ...tops, name: label(args(id)[2]) || id, rise: metres(Math.abs(body.rise[2])) });
     else if (tops) wall.tops = tops; else if (tops === false) uneven.push(label(args(id)[2]) || id);
     if (["ax","ay","bx","by","t","arc"].every(k => Number.isFinite(bent[k]))) Object.assign(wall, { a: [bent.ax,bent.ay].map(round), b: [bent.bx,bent.by].map(round), t: round(bent.t), arc: bent.arc });
-    if (body) floors[floor].height = Math.max(floors[floor].height, metres(Math.abs(body.rise[2])));
+    if (body && !tops?.tops) reaches(floor, wall.tops, metres(Math.abs(body.rise[2])));
     walls.push(wall);
     wallById.set(id, { wall, line, z: shape.m[0][2] });
   }
@@ -180,6 +208,7 @@ export async function read(file, { areas, kinds, home = {} } = {}) {
     openings.push({ id: "o" + (openings.length+1), wall: wall.id, type: (own && ({garageDoor:"garage_door",slidingDoor:"sliding_door",glazing:"glazing"})[args(id)[4]]) || (window ? "window" : "door"),
       pos: ownWords(hole).pos ?? pos, width: metres(width), height: metres(height), ...(window ? { sill: Math.max(0, metres(center[2] - z)) } : {}) });
   }
+  for (const b of bends) { b.joint = jointOf(b, openings.filter(o => o.wall === b.wall.id)); if (!b.joint) uneven.push(b.name); reaches(b.floor, b.joint && b.tops, b.rise); }
   const filled = new Set(holes.values());
   const emptyHoles = all("OPENINGELEMENT").filter(id=>!filled.has(id) && !cut.has(id));
   if (emptyHoles.length) warnings.push(["Openings without a door or window were left out: {a}.",
@@ -212,10 +241,13 @@ export async function read(file, { areas, kinds, home = {} } = {}) {
   if (north.size === 1 && !north.has(undefined)) drawing.north = [...north][0];
   else if (north.size) warnings.push(["The north directions are missing data or disagree. North was not imported."]);
   extras({ db, shape: id => safe(() => g.shape(id)), metres, floorOf, parent, roofIndex: own ? id => bodies.findIndex(b=>b.levels.some(f=>f.id===container.get(id))) : null }, drawing, kinds, left, skipped);
-  if (!own && drawing.bodies.some(b=>b.roof && b.roof.shape !== "flat")) { for (const w of walls) delete w.tops; uneven.length = 0; }   // the slope of the roof decides how high they go
+  if (!own && drawing.bodies.some(b=>b.roof && b.roof.shape !== "flat")) { for (const w of walls) delete w.tops; uneven.length = bends.length = 0; }   // the slope of the roof decides how high they go
   if (defaults.size && fillsHere(home)) for (const b of drawing.bodies) b.ceiling_from = "guess";
-  if (defaults.size) warnings.push(fillsHere(home) ? ["No ceiling height was found for {a}. {b} m was used, which is a guess: measure it.",{a:[...defaults].join(", "),b:usual.toLocaleString(home.locale?.language || home.language || "en",{minimumFractionDigits:1,maximumFractionDigits:2})}] : ["No ceiling height was found. Used 2.5 m for {a}.",{a:[...defaults].join(", ")}]);
+  if (defaults.size) warnings.push(fillsHere(home) ? ["No ceiling height was found for {a}. {b} m was used, which is a guess: measure it.",{a:[...defaults].join(", "),b:usual.toLocaleString(latin(home.locale?.language || home.language || "en"),{minimumFractionDigits:1,maximumFractionDigits:2})}] : ["No ceiling height was found. Used 2.5 m for {a}.",{a:[...defaults].join(", ")}]);
   if (estimated.size) warnings.push(["The floor was estimated from the elevation for {a}.",{a:[...estimated].join(", ")}]);
+  const folded = bends.filter(b => b.joint), aside = folded.filter(b => b.joint.moved > .05);
+  for (const b of folded) fold(b, walls, openings);
+  if (aside.length) warnings.push(["Walls where the ridge was moved to the side of a window or a door ({n}): {a}.",{n:aside.length,a:aside.map(b=>b.name+" ("+Math.round(b.joint.moved*100)+" cm)").join(", ")}]);
   if (uneven.length) warnings.push(["Walls with a top that bends were drawn with a level top ({n}): {a}.",{n:uneven.length,a:counted(uneven)}]);
   for (const warning of warnings) left.push(warning);
   return { drawing, passages: [], notes, left, unfit: [], names: floors.map(f => f.name) };

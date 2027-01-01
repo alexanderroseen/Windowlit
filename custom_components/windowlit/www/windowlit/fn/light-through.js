@@ -23,7 +23,7 @@ export function openings(card) {
   const list = out.length ? out : null; known.set(data, { plan, rooms, list }); return list;
 }
 /** The storey a lamp hangs on. */
-const roomOf = (card, k) => k.sourceRoom || roomAt(card._room, k.pos.x, k.pos.z, { y: k.pos.y });
+const roomOf = (card, k) => k.sourceRoom || roomAt(card._room, k.pos.x, k.pos.z, { y: k.pos.y, hangs: true });
 const inRing = (R, x, z) => { let s = false; R.forEach(([a, b], i) => { const [c, d] = R[(i + 1) % R.length]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) s = !s; }); return s; };
 /** A lamp that hangs in the opening itself, as over a stairwell, has the room below under it and was pulled down to its ceiling. It hangs where it was put, and belongs to the floor it hangs on: that of the room around the hole, or of the nearest one beside it. */
 export function hangInOpening(card, lamps) {

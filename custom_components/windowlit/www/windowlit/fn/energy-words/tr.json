@@ -1,0 +1,23 @@
+{
+"sun": "güneş (?:pane*|enerji*|elektri*|üretim*|santral*|sistem*)|fotovolta*|ges",
+"notSun": "lamba*|ışık*|aydınlatma*|bahçe*|tahmin*|radyasyon*|ışınım*|su ısıtıcı*|kolektör*|pompa*|duş*",
+"store": "ev (?:tipi )?(?:batarya*|akü*)|evin bataryası|güneş (?:batarya*|akü*)|(?:enerji|batarya) depola*|depolama batarya*|ev depolama*",
+"meter": "(?:elektrik |ana |akıllı )?sayaç*|sayacı|şebeke*|ana (?:şalter|pano)*|smart ?meter|p1",
+"house": "ev (?:tüketim*|gücü|güç|elektri*|toplam*)|evin (?:tüketim*|gücü)|toplam (?:ev )?tüketim*|tüm ev|bütün ev|elektrik tüketim*",
+"fill": "güç|gücü|aktif|anlık|şu an*|güncel|tüketim*|elektrik*|enerji*|toplam*|ev|evin|ana|çekilen|alınan|import*|watt|w|kw|sensör*|mevcut|akıllı",
+"pump": "ısı pomp*",
+"ground": "jeoterm*|toprak kaynak*",
+"airWater": "hava(?:dan)? su*|hava kaynak*",
+"airAir": "hava(?:dan)? hava*",
+"gas": "kombi|kombisi|doğal ?gaz(?:lı)? (?:kazan*|soba*|kombi*)|gaz (?:kazan*|soba*)|yoğuşmalı*",
+"oil": "(?:mazot*|fuel ?oil|motorin*) ?(?:kazan*|kalorifer*|soba*)",
+"boiler": "kazan(?! dairesi)|kazanı|kalorifer kazan*",
+"electricBoiler": "elektrikli (?:kombi*|kazan*)",
+"wood": "odun* (?:soba*|kazan*)|pelet*|pellet*|kuzine*",
+"hearth": "şömine*|(?<!(?:elektrikli|gaz) )soba",
+"electric": "elektrikli (?:ısıtıcı*|soba*|radyatör*|kalorifer*)|konvektör*|infrared ısıtıcı*|yağlı radyatör*",
+"district": "merkezi ısıtma|bölgesel ısıtma|merkezi sistem",
+"else": "havuz*|jakuzi*|sauna*|akvaryum*|teraryum*|araba*|araç*|aracı|kurutma*|çamaşır*|sera|nem alıcı*|fırın*|su ısıtıcı*|kettle|yazıcı*|mangal*|karavan*|şofben*|termosifon*|kazan dairesi",
+"charger": "(?:araç*|aracı|araba*|oto|ev|tesla) şarj*|şarj (?:istasyon*|ünite*|nokta*|kutusu)|elektrikli (?:araç*|araba*)",
+"notCar": "bisiklet*|scooter*|skuter*|telefon*|cep|robot*|süpürge*|çim biçme*|tablet*|laptop*|pil|piller|akü*|batarya*|diş fırça*|tıraş*|motosiklet*"
+}

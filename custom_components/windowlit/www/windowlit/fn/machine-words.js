@@ -81,6 +81,8 @@ const WARNS = { washer_warning_no_water: WATER, dishwasher_warning_no_water: WAT
   oven_warning_error: "", washer_warning_pop_up: "", washer_warning_door_is_open: DOOR, dryer_warning_door_is_open: DOOR, dishwasher_warning_door_is_open: DOOR, oven_warning_door_is_open: DOOR };
 /** A warning of HomeWhiz, whose machine never says in its state that something is wrong: { why }, or null. */
 export const warningOf = (S, E, id) => { if (E?.[id]?.platform !== "homewhiz") return null; const r = rowsBeside(E, id).find((x) => x.translation_key in WARNS && S[x.entity_id]?.state === "on"); return r ? { why: WARNS[r.translation_key] } : null; };
+/** The rows beside a machine that whyWrong() reads. An open door it finds by its device class. */
+export const tellsWhy = (r) => (r.entity_id.startsWith("event.") && r.translation_key === "error") || /^(program_blocked_)?salt_lack$/.test(r.translation_key) || r.translation_key in WARNS || r.translation_key === "door";
 export function whyWrong(S, E, id, own = S[id]) {
   const w = word(own?.state), l = rowsBeside(E, id); if (/^power_?fail(ure)?$/.test(w)) return POWER; if (w === "service") return SERVICE; if (w === "door_open") return DOOR;
   for (const r of l) {

@@ -1,4 +1,5 @@
-import { drawFloor, inReach } from "./walk-map.js";
+import { drawFloor, inReach, roomsLit } from "./walk-map.js";
+import { shutDoors } from "./outer-doors.js";
 import { hushText, secret } from "./private-find.js";
 import { icon } from "./icons.js";
 
@@ -329,10 +330,11 @@ export function firstRoom(rooms, seen, uses, afar) {
   for (const use of LIVED) { const l = rooms.filter((r) => r.box && storey(r) === storey(seen) && (uses[r.id] || {}).use === use).sort((a, z) => area(z) - area(a)); if (l.length) return l[0]; }
   return seen;
 }
-export function openView(N, x, z, yaw = 0, level = 0, room = [], far = 9) {
+export function openView(N, x, z, yaw = 0, level = 0, room = [], shut = [], sight = 9) {
+  const upTo = (dx, dz) => { let l = sight; for (const o of shut) { const c = dx * o.nx + dz * o.nz, t = ((o.x - x) * o.nx + (o.z - z) * o.nz) / c; if (t > 0 && t < l && Math.abs((x + dx * t - o.x) * o.nz - (z + dz * t - o.z) * o.nx) < o.half) l = t; } return l; };
   const boxes = room.filter((r) => r.box && levelOf(N, r) === level), at = (u, v) => boxes.find(({ box: b }) => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3]);
   const wall = (u, v) => { const k = kAt(N, u, v, level); return k < 0 || !!N.interlock[k]; }, here = at(x, z);
-  const over = (dx, dz) => { let r = here, d = 0;
+  const over = (dx, dz, far) => { let r = here, d = 0;
     for (let l = CELL / 2; l <= far; l += CELL / 2) {
       const q = at(x + dx * l, z + dz * l);
       if (q !== r) { for (let s = -0.15; s <= 0.15; s += CELL / 2) if (wall(x + dx * (l + s), z + dz * (l + s))) return d; if (!q) return d; r = q; }
@@ -341,7 +343,7 @@ export function openView(N, x, z, yaw = 0, level = 0, room = [], far = 9) {
     return d; };
   let best = yaw, most = -Infinity;
   for (let i = 0; i < 24; i++) {
-    const a = yaw + i * Math.PI / 12, dx = -Math.sin(a), dz = -Math.cos(a); let d = here ? over(dx, dz) : 0, before = kAt(N, x, z, level);
+    const a = yaw + i * Math.PI / 12, dx = -Math.sin(a), dz = -Math.cos(a), far = upTo(dx, dz); let d = here ? over(dx, dz, far) : 0, before = kAt(N, x, z, level);
     if (!here) for (let l = CELL / 2; l <= far; l += CELL / 2) { const k = kAt(N, x + dx * l, z + dz * l, level); if (k < 0 || (k !== before && !canGa(N, before, k))) break; before = k; d = l; }
     const points = d + 0.25 * Math.cos(a - yaw); if (points > most + 1e-6) { most = points; best = a; }
   }
@@ -477,9 +479,11 @@ export default {
     this.s = room.includes(r) ? levelOf(this.network, r) : this.network.ground0;
     let s = nearestReachable(this.network, this.main, cx, cz, box, undefined, this.s); if (s < 0) s = nearestFree(this.network, cx, cz, box, this.s);
     const [x, z] = s >= 0 ? middle(this.network, s) : [cx, cz];
-    this.p = { x, z }; this.yaw = openView(this.network, x, z, Math.atan2(-(x - this.before.p.x), -(z - this.before.p.z)), this.s, room); this.pitch = -0.05;
+    this.p = { x, z }; this.yaw = openView(this.network, x, z, Math.atan2(-(x - this.before.p.x), -(z - this.before.p.z)), this.s, room, shutDoors(k, this.floorAt(x, z))); this.pitch = -0.05;
     this.y = this.floorAt(x, z) + EYES[this.eyes][0];
     this.roadL = null; this.turnTo = null; this.arrive = false; this.latest = 0; this.roomId = undefined; this.waiting = null; this.sightlineE = null; this.mapF = null; this.lGoal = null; this.lampLater = null; this.placeId = null; this.varLater = null;
+    const P = k._sheet, beside = P?.v;   // Back in the browser ends the walk, as Escape does. The arrow in a panel beside it is for the panel, and one that was opened on the way is closed first
+    P?.step?.("walk", { open: () => this.turnedOn, close: () => this.of(), behind: (browser) => !browser || P.v !== beside }); P?.history?.entry();
     this.buildUi();
     k._size(); this.camera(); this.roomCheck(true);
     if (!this.settTips) this.showTips(true); else this.surface.focus();
@@ -493,7 +497,7 @@ export default {
     const k = this.k; if (!this.turnedOn) return;
     this.turnedOn = false; this.roadL = null; this.rowButton.hidden = false; this.ongoing.hidden = true;
     clearTimeout(this.sightlineT); this.sightlineT = 0; clearTimeout(this.waitT); this.waiting = null; this.roof = null; if (k._storeys) k._storeys.clip.dig(false);
-    k._sheet?.step?.("help", null); this.teardownUi(); this.inside.release();
+    k._sheet?.step?.("help", null); k._sheet?.step?.("walk", null); this.teardownUi(); this.inside.release();
     if (!silent) this.rowButton.focus();
     k._drawNow();
   },
@@ -632,7 +636,7 @@ export default {
   lookIn() {
     this.arrive = false;
     if (this.placeGoal) { const dx = this.placeGoal[0] - this.p.x, dz = this.placeGoal[1] - this.p.z; this.placeGoal = null; if (Math.hypot(dx, dz) > 0.3) return Math.atan2(-dx, -dz); }
-    const all = this.k._room || [], here = this.roomHere(), name = (r) => rent(r.nameLabel), a = openView(this.network, this.p.x, this.p.z, this.yaw, this.s, here ? all.filter((r) => name(r) === name(here)) : all); if (Math.abs(Math.atan2(Math.sin(a - this.yaw), Math.cos(a - this.yaw))) < 0.2) return null; return a; },
+    const all = this.k._room || [], here = this.roomHere(), name = (r) => rent(r.nameLabel), a = openView(this.network, this.p.x, this.p.z, this.yaw, this.s, here ? all.filter((r) => name(r) === name(here)) : all, shutDoors(this.k, this.floorAt(this.p.x, this.p.z))); if (Math.abs(Math.atan2(Math.sin(a - this.yaw), Math.cos(a - this.yaw))) < 0.2) return null; return a; },
   gaTo(x, z, box, nameLabel, level = 0, outdoors = null, radius, poly) {
     this.arrive = false; this.turnTo = null; this.placeGoal = outdoors ? [x, z] : null;
     const N = this.network, start = nearestFree(N, this.p.x, this.p.z, undefined, this.s), aim = nearestReachable(N, reachable(N, start), x, z, box, radius, level, poly);
@@ -666,7 +670,7 @@ export default {
 
   controllable(e) {
     const k = this.k; if (!e || k.profileAllows(e)) return e || null;
-    for (const r of k._data.room || []) for (const g of r.light || []) {
+    for (const r of roomsLit(k)) for (const g of r.light || []) {
       const a = k._stat(g), m = a && a.attributes && a.attributes.entity_id;
       if (k.profileAllows(g) && a && ((Array.isArray(m) && m.includes(e)) || e.replace(/_\d+$/, "") === g)) return g;
     }
@@ -870,14 +874,14 @@ export default {
     const g = ((k._data && k._data.roomGroups) || []).find((q) => q.room.includes(r.id));
     const ts = g && g.temp && k._stat(g.temp);
     if (ts && ts.state !== "unavailable" && ts.state !== "unknown" && Number.isFinite(+ts.state)) t += ` · ${number(tempHome(k._hass, ts))} ${tempUnit(k._hass)}`;
-    const light = r.light || [];
+    const light = (roomsLit(k).find((q) => q.id === r.id) || r).light || [];
     if (light.length) { const n = light.filter((e) => k._on(e)).length; t += " · " + (n ? tr(k._hass, light.length === 1 ? "{n} of 1 light on" : "{n} of {m} lights on", { n, m: light.length }) : tr(k._hass, "the lights are off")); }
     return t + ".";
   },
   update() {
     if (!this.turnedOn || !this.status) return;
     this.reply();
-    const k0 = this.k, s = (k0._data.room || []).map((r) => (r.light || []).some((e) => k0._on(e)) ? 1 : 0).join("") + (this.sightlineE ? (k0._stat(this.sightlineE) || {}).state : "");
+    const k0 = this.k, s = roomsLit(k0).map((r) => (r.light || []).some((e) => k0._on(e)) ? 1 : 0).join("") + (this.sightlineE ? (k0._stat(this.sightlineE) || {}).state : "");
     if (s !== this.lightSig) { this.lightSig = s; this.aimAtSoon(); this.mapIsDrawn = true; k0._drawNow(); }
     if (this.roadL || this.waiting || performance.now() - (this.statusTime || 0) < 4000) return;
     const t = this.roomText(this.roomHere());

@@ -144,7 +144,7 @@ export function regionOf(card, lamp) {
   const data = card._data;
   if (lamp.outdoor || !data?.drawn) return null;
   const { x, y, z } = lamp.pos, rooms = card._room;
-  const r = lamp.sourceRoom || roomAt(rooms, x, z, { y });
+  const r = lamp.sourceRoom || roomAt(rooms, x, z, { y, hangs: true });
   if (!r?.box) return null;
   let kept = known.get(data);
   if (kept?.rooms !== rooms) known.set(data, kept = { rooms, of: new Map() });

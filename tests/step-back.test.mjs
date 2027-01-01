@@ -51,6 +51,14 @@ for (const [way, go] of Object.entries(WAYS)) {
     go(h); await tick(); assert.equal(m.film, null); assert.equal(h.title(), 'Photo mode'); go(h); await tick(); assert.equal(h.title(), 'Design'); assert.equal(h.focus().dataset.flik, 'photo'); assert.equal(h.H.left, 0);
   });
 }
+test('photo mode is one of the tools that are on: leaving its page ends it, and the buttons of the house come back', async () => {
+  const { Mode } = await get('mode.js'), row = document.createElement('div'), button = document.createElement('button'), frame = { children: [button] };
+  const k = { _ovRow: () => row, _ovTakeAway() {}, _hass: { language: 'en' }, _frame_el: frame, _canvas: document.createElement('canvas'), _drawNow() {}, dispatchEvent() {} }; k._mode = new Mode(k);
+  const m = Object.create(photo); m.start({ card: k }); assert.deepEqual(k._mode.condition.tools, []);
+  Object.assign(m, { turnedOn: true, haltFilm() {}, assignFree() {}, assignDof() {} }); m.hide(true); assert.equal(button.inert, true); assert.deepEqual(k._mode.condition.tools, ['photo']);
+  await k._mode.closeAll(); assert.equal(m.turnedOn, false); assert.equal(button.inert, false); assert.equal(button.classList.contains('fotodolj'), false); assert.deepEqual(k._mode.condition.tools, []);
+  m.stop(); assert.equal(k._mode.tools.size, 0);
+});
 test('Escape in the photo panel and in the picture goes the same way as the arrow', () => {
   let back = 0, off = 0; const rad = { closest: () => ({}) }, m = Object.assign(Object.create(photo), { rad, focusSurface: { hidden: true }, film: null, of: () => off++, k: { _sheet: { v: { returnTo() {} }, back: () => back++ } } });
   m.tangentDownward({ key: 'Escape', preventDefault() {} }); assert.deepEqual([back, off], [1, 0]); m.k._sheet.v = null; m.tangentDownward({ key: 'Escape', preventDefault() {} }); assert.deepEqual([back, off], [1, 1]);
@@ -79,3 +87,24 @@ test('the arrow says where it leads in Swedish', async (c) => {
   const h = house(); c.after(h.end); h.k._hass = await speakSwedish(W); await listed(h, 'settings', 'Settings', [{ id: 'home', nameLabel: 'Your home' }]); const said = () => h.el.querySelector('.sgark-tbk').getAttribute('aria-label');
   assert.equal(said(), 'Tillbaka till huset'); h.P.chooseTab('home'); assert.equal(said(), 'Tillbaka till inställningar'); assert.equal((await get('lang.js')).say('Back to More'), 'Tillbaka till Mer');
 });
+/** A walk with the real start and end, in a house without rooms: what it takes from the picture is given. */
+async function walking(h) {
+  const V = { x: 0, y: 0, z: 0, distanceTo: () => 0 }, { Inside } = await get('indoor-camera.js'), P = Inside.prototype, own = Object.getOwnPropertyDescriptors(P);
+  Object.assign(h.k, { _scen: {}, _controls: {}, _data: { room: [], planItems: {} }, _room: [], _assignDisplayMode() {}, _size() {}, _drawNow() {} });
+  const m = Object.assign(Object.create(walk), { k: h.k, settTips: true, eyes: 'adult', vision: 'normal', ended: 0, rowButton: document.createElement('button'), ongoing: { hidden: true }, tipsEl: null, buildUi() { this.surface = h.k._canvas; }, teardownUi() {}, camera() {}, roomCheck() {}, ceilings() {}, floorAt: () => 0, places: () => [],
+    main: new Uint8Array(1), network: { levels: 1, ground0: 0, W: 1, H: 1, P: 1, floor: new Float32Array(1), interlock: new Uint8Array(1), gx0: 0, gz0: 0, ix: () => 0, iz: () => 0 }, networkData: h.k._data, parked: '', away: '', turn: h.k._placesTurn, of(...a) { if (this.turnedOn) this.ended++; return walk.of.apply(this, a); } }); h.root.append(m.rowButton);
+  Object.assign(P, { take: () => ({ p: V, t: V }), ceiling() {}, depth() {} }); try { m.onKind(); } finally { Object.defineProperties(P, own); } m.inside.release = () => {}; assert.equal(m.turnedOn, true); return m;
+}
+test('Back in the browser ends the walk and stays on the page, and the next one leaves it', async (c) => {
+  const h = house(); c.after(h.end); const m = await walking(h); assert.equal(h.H.length, 3, 'one step in the history'); h.H.back(); await tick(); assert.equal(m.turnedOn, false); assert.equal(m.ended, 1); assert.equal(h.H.left, 0); h.H.back(); await tick(); assert.equal(h.H.left, 1);
+});
+test('a walk with its help and a panel on the way: each Back takes one of them, and there is one step in the history', async (c) => {
+  const h = house(); c.after(h.end); const m = await walking(h), tips = document.createElement('div'); tips.innerHTML = '<h3 tabindex="-1">Help</h3>'; tips.hidden = true; h.root.append(tips); Object.assign(m, { tipsEl: tips, helpButton: document.createElement('button') });
+  m.showTips(true); assert.equal(h.H.length, 3); h.H.back(); await tick(); assert.equal(tips.hidden, true); assert.equal(m.turnedOn, true); await h.P.openUp({ id: 'x', title: 'X', draw() {} }); assert.equal(h.H.length, 3);
+  h.H.back(); await tick(); assert.equal(h.P.v, null); assert.equal(m.turnedOn, true, 'the panel was opened on the way'); h.H.back(); await tick(); assert.equal(m.turnedOn, false); assert.equal(h.H.left, 0); assert.equal(h.H.length, 3);
+});
+test('a walk that was started beside an open panel: Back ends the walk first, and the arrow and Escape in the panel are for the panel', async (c) => {
+  const h = house(); c.after(h.end); await h.P.openUp({ id: 'x', title: 'X', draw() {} }); const m = await walking(h); assert.equal(h.H.length, 3); h.H.back(); await tick(); assert.equal(m.turnedOn, false); assert.ok(h.P.v); h.H.back(); await tick(); assert.equal(h.P.v, null); assert.equal(h.H.left, 0);
+  await h.P.openUp({ id: 'x', title: 'X', draw() {} }); const n = await walking(h); h.el.querySelector('.sgark-tbk').click(); await tick(); assert.equal(h.P.v, null); assert.equal(n.turnedOn, true); h.H.back(); await tick(); assert.equal(n.turnedOn, false); assert.equal(h.H.left, 0);
+});
+test('a walk that was ended with Escape leaves nothing behind: Back leaves the page', async (c) => { const h = house(); c.after(h.end); const m = await walking(h); m.of(); assert.equal(h.P.inside(true), null); h.H.back(); await tick(); assert.equal(h.H.left, 1); assert.equal(m.ended, 1); });

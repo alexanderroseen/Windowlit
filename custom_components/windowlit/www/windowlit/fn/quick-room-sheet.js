@@ -6,7 +6,7 @@
 //   sheet(h, room, state, pic)   the markup; state is remembered by the card: { sel, dim, order, msg, bad, maps }
 import { drop } from "./room-picture.js";
 import { icon } from "./icons.js";
-import { esc, nameOnce, stateWord } from "./text.js";
+import { esc, nameOnce, openWord, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
 import { canControl } from "./quick-model.js";
 import { lampName, sortLamps, unfold, restButton, REST } from "./quick-lamp-sheet.js";
@@ -40,7 +40,7 @@ export const CSS = VIEW_CSS + `
   .rs-l{list-style:none;margin:0;padding:0}.rs-l>li{border-top:1px solid var(--sg-kant);padding:4px 0}.rs-l>li:first-child{border-top:0}
   .rs-l>li.vald{background:var(--sg-kontroll);border-radius:var(--sg-r);box-shadow:inset 3px 0 0 var(--sg-tand-kant)}
 ${rowCss(".ark .rs-in", CARD)}
-  .ark .rs-in .ln{gap:0 8px;padding-right:4px}.ark .rs-in .ln .to{min-height:48px;padding:4px 8px;gap:0 10px}.ark .rs-in .ln>:not(.to){margin-left:auto}
+  .ark .rs-in .ln{gap:0 8px;padding-right:4px}.ark .rs-in .ln .to{min-height:48px;padding:4px 8px;gap:0 10px}.ark .rs-in .ln>:not(.to){margin-left:auto}.ark .rs-in .ln:has(>[data-sheet=rooms])>.to{flex-basis:14rem}.ark .rs-in .ln>button+[data-sheet=rooms]:not(.to+*){margin-left:0}
   .rs-dim{display:block;padding:0 12px 4px}.ark .rs-dim input{accent-color:var(--sg-tand-kant);margin:0;cursor:pointer}
   .rs-m{margin:8px 0 0}.rs-m:empty{display:none}.rs-m.fel{padding:8px 10px;border:1px solid currentColor;border-radius:var(--sg-r)}
   .ark .rs-d{position:absolute;display:grid;place-items:center;width:44px;height:44px;min-width:0;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none}
@@ -76,6 +76,12 @@ export function crop(poly, fa, W, H, least = 0.006) {
 
 export const shapeOf = (poly, fa) => { const P = points(poly); if (P.length < 3) return 0; const xs = P.map((q) => q[0]), ys = P.map((q) => q[1]), b = Math.max(...ys) - Math.min(...ys); return b > 0 ? ((Math.max(...xs) - Math.min(...xs)) * fa) / b : 0; };
 
+/** The whole room in a box that is at most W wide and H high: { a: the width of the box through its height, css: where the house picture lies in it }. The box keeps its shape, since the picture is placed in parts of it. */
+export function framed(poly, fa, W, H) {
+  const ys = points(poly).map((q) => q[1]), part = ys.length > 2 ? Math.min(1, Math.max(0.25, (Math.max(...ys) - Math.min(...ys)) * 1.16 + 0.02)) : 1;   // as much of the picture as crop() takes
+  const a = Math.max(shapeOf(poly, fa), Math.min(W / H, fa / part)), c = crop(poly, fa, a, 1), pc = (v) => (v * 100).toFixed(3) + "%";
+  return { a: +a.toFixed(3), css: `width:${pc(1 / c.w)};left:${pc(-c.x / c.w)};top:${pc(-c.y / c.h)}` };
+}
 /** points: [{ x, y, ids }] in pixels. Two dots whose touch areas would lie on each other become one, until none do. */
 export function cluster(list, min = TOUCH) {
   const out = list.map((p) => ({ x: p.x, y: p.y, ids: [...p.ids] }));
@@ -161,7 +167,7 @@ export function thingsOf(h, f) {
 // One line per thing: its name and state open Home Assistant's own dialog, and what is done most often has a button of its own.
 function thingRow(h, x, room) {
   const e = x.entity, S = h.states[e], d = dom(e), a = S.attributes || {}, n = d === "camera" ? cameraName(h, e) : nameOnce(lampName(h, e, room.nameLabel)), ok = canControl(h, e), can = Number(a.supported_features) || 0;
-  let v = d === "binary_sensor" && /^(on|off)$/.test(S.state) ? t(h, S.state === "on" ? "Open" : "Closed") : stateWord(h, S), c = "";
+  let v = d === "binary_sensor" && /^(on|off)$/.test(S.state) ? openWord(h, S, S.state === "on") : stateWord(h, S), c = "";
   if (d === "climate" && ok) v = goalText(t, h, S, (x) => number(h, x), false) || v;
   const button = (s, text) => `<button type="button" data-sheet="svc" data-e="${esc(e)}" data-s="${s}" aria-label="${esc(`${text}: ${n}`)}">${esc(text)}</button>`;
   if (ok && TOGGLES.has(d)) c = turn(e, S.state === "on", n);

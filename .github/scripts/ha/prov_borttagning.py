@@ -349,12 +349,13 @@ async def roles(root, http):
         handlers = {n.partition("/")[2] for n in me.hass.data["websocket_api"] if n.startswith("windowlit/")}
         old = {"las": "read", "skriv": "write", "folj": "subscribe", "val": "options", "lista": "list", "radera": "delete", "exportera": "export",
                "importera": "import", "fil_lista": "list_files", "fil_ta_bort": "delete_file", "osm_hamta": "fetch_neighbourhood",
-               "area_map_read": "area_map", "area_map_fetch": "fetch_area_map", "area_rain_read": "area_rain", "area_rain_home_read": "area_rain_home",
+               "area_map_read": "area_map", "area_map_fetch": "fetch_area_map", "area_photo_read": "area_photo", "area_photo_fetch": "fetch_area_photo", "area_rain_read": "area_rain", "area_rain_home_read": "area_rain_home",
                "area_lightning_read": "area_lightning", "lights_rest_start": "lights_rest", "lights_rest_stop": "lights_rest_end"}
 
-        async def not_now(*_):
+        async def not_now(*_, **__):
             return None   # nothing is sent to the map server from here
         me.hass.data["windowlit"]["area_map"].fetch = not_now
+        me.hass.data["windowlit"]["area_photo"].fetch = not_now
         no = "unauthorized"
         rows = [   # command, arguments, administrator, ordinary user, guest
             ("options", {}, "yes", "yes", "yes"),
@@ -376,6 +377,8 @@ async def roles(root, http):
             ("fetch_neighbourhood", {"radius": 1}, "invalid_format", "invalid_format", "invalid_format"),   # nothing is sent to the internet from here
             ("area_map", {}, "yes", "yes", "yes"),
             ("fetch_area_map", {}, "too_early", no, no),
+            ("area_photo", {}, "yes", "yes", "yes"),
+            ("fetch_area_photo", {}, "too_early", no, no),
             ("area_rain", {"z": 7}, "yes", "yes", "yes"),   # no map has been fetched, so nothing is asked of a radar either
             ("area_rain_home", {}, "yes", "yes", "yes"),
             ("area_lightning", {}, "yes", "yes", "yes"),

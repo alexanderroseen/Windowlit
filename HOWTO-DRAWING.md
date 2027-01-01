@@ -1,6 +1,6 @@
 # Draw and furnish a home
 
-New here? First [draw one room and link a light](README.md#draw-your-first-room). This guide continues from there. You need an administrator account.
+New here? First [draw one room and link a light](docs/FIRST-ROOM.md). This guide continues from there. You need an administrator account.
 
 **On this page:** [the drawing tool](#the-drawing-tool) · [start from your areas](#start-from-your-areas) · [start from the map](#start-from-the-map) · [start from a file](#start-from-something-you-have) · [a larger home](#draw-a-larger-home) · [several houses](#several-houses) · [a drawing on paper](#a-drawing-with-measures-on-paper) · [an AI assistant](#let-an-ai-assistant-draw-it)
 
@@ -19,6 +19,7 @@ Open **Design → Draw the house**. The window **Drawing tool** has four steps: 
 | **Door**, **Window** | Tap a wall. Beside another door or window the new one moves aside or becomes narrower. They can stand edge to edge. |
 | **Select and move** | Tap a wall, room, door or window to change it under **Selected**. Drag a wall and the rooms beside it follow. Drag a corner to move only the corner. |
 | **Undo**, **Redo** | Go back or forward one step. The tool says what it took back, for example "Undone: wall 3 moved 30 cm." |
+| **What you have changed** | A list of every change since you opened the drawing tool, with the time. Tap one to go back to how the drawing was just after it. The later changes are still in the list, and you can go forward to them until you change something else |
 | **Floors** | Choose which floor you draw. |
 | **3D side by side** | See the result while you draw. On a phone 3D takes the place of the drawing: tap **3D** to change between them. What you have selected stays selected, and a drawing tool takes you back to the drawing. |
 
@@ -103,7 +104,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
-| A building from an architect's program, `.ifc` (IFC2X3 or IFC4) | Its floors, walls, rooms, doors, windows and stairs become a drawing, with the roof when its shape is a common one and the furniture that is in the catalogue. You see it before it is used, and what did not come along is listed. |
+| A building from an architect's program, `.ifc` (IFC2X3 or IFC4) | Its floors, walls, rooms, doors, windows and stairs become a drawing, with the roof when its shape is a common one, a gable as two walls that meet at the ridge, and the furniture that is in the catalogue. You see it before it is used, and what did not come along is listed. |
 | A room scan of one floor: `.glb` from Polycam or `.usdz` from RoomPlan | Its walls, rooms, doors and windows become a drawing. In a `.glb`, a gap through a wall without a name becomes a passage or a window. Check them, and one measure you know, before you use it. Furniture does not come along. |
 | The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](docs/3D-MODEL.md), and its walls and rooms become the drawing. |
 | A drawing saved from Windowlit, `.json` | It is opened. |
@@ -178,7 +179,7 @@ Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. T
 
 Save the drawing and close the drawing tool. Open **Design → Add**, and the catalogue opens. How to place a thing, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
-A new bed, and a new door between two rooms, starts with a usual size for the country in your Home Assistant. In the US and Canada the cooker, fridge, washing machine, dryer, dishwasher and outer door do too. Change the size as usual. What is in your home already is never changed. A drawing you read or paste gets the same sizes where it has none for a door or the ceiling, and says that they are guesses.
+A new bed, and a new door between two rooms, starts with a usual size for the country in your Home Assistant. In the US and Canada the cooker, fridge, washing machine, dryer, dishwasher and outer door do too. Change the size as usual. What is in your home already is never changed. A drawing you read or paste gets the same sizes where it has none for a door or the ceiling (in the US, Canada, Spain and Italy for a window too), and says that they are guesses.
 
 ### When you change a house that is furnished
 
@@ -294,6 +295,20 @@ Furniture that is in the floor plan, or that you tell the assistant about, comes
 **To change a part of a home that is drawn**, choose **Copy my home for a change** in the same box. Give the text to the assistant and say what you want, such as a kitchen that is 30 cm wider. Paste the answer: you see the drawing before and after, what is changed and what follows. Before and after lie on each other, with a number at each change. **Make the change** does it, and Undo takes back all of it. The names of your rooms come with the text, but no lights, locks, sensors or addresses.
 
 Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. **Compare with the original** lays the drawing over your picture of the floor plan: choose the picture, mark where one wall starts and ends, and drag **Drawing opacity**. The picture stays on your device. Windowlit has no AI of its own and sends nothing.
+
+### Ask the AI in your Home Assistant for a change
+
+Have you set up an AI Task in Home Assistant? Then the same box has **What do you want to change?**, for an administrator with a drawing. Write it as you would say it, such as "make the kitchen 30 cm wider", and press **Ask the AI**. You see the drawing before and after, and nothing is changed until you choose **Make the change**. Is your wish unclear, the AI asks a question: add the answer to what you wrote, and ask again.
+
+What you write and your drawing with the names of the rooms are sent, but no lights, locks, sensors or addresses. Home Assistant passes it on to the AI you chose, which can be a service on the internet that you pay for. An answer that cannot be used is asked about once more by itself.
+
+### Let the AI in your Home Assistant read a picture
+
+Have you set up an AI Task in Home Assistant that can read pictures? Then the same box also has **Read a picture …**, for an administrator. Choose a photo, a screenshot or a PDF of the floor plan, and who reads it. In a PDF with several pages you choose the page. Of a PDF, only the picture of that page is sent.
+
+You see the picture and what is sent before you choose **Yes, send the picture**: the picture, the instructions and the names of your areas. Home Assistant passes it on to the AI you chose, which can be a service on the internet that you pay for. The picture is made smaller, the place and time that a phone writes in it are removed, and it is taken away from Home Assistant when it has been read. Cover your name and address first.
+
+This AI cannot ask you anything. So every room, door, window and ceiling height has ≈ until you have measured it, see **Check with a tape measure**. Nothing is saved until you save the drawing.
 
 <details>
 <summary>The instructions, without your areas</summary>

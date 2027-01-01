@@ -30,15 +30,15 @@ const CSS = `
   .sgvn .hv{font-size:max(11px,calc(var(--sg-fs-s) * .9));color:var(--sg-text-2);line-height:1.1}
   .sgvn .alla{min-height:44px;justify-content:center}
   .sgvn .hus path{fill:none}
-  .kort:not(.smal) .sgvn .hus{display:none}
+  .kort:not(.smal,.sglag) .sgvn .hus{display:none}
   .sgvn .isar span{max-width:72px;line-height:1.15}
   .sgvn .nr{display:none}
   /* A narrow card: one slim column of figures, so that the house and its lamps are seen beside it. The names are still read aloud. */
-  .kort.smal .sgvn button{justify-content:center;min-width:44px;min-height:44px;padding:4px}
-  .kort.smal .sgvn button>span:not(.pr),.kort.smal .sgvn button[data-v]:not(.isar):not(.alla) svg{display:none}
-  .kort.smal .sgvn .nr{display:block;font-size:max(17px,calc(var(--sg-fs-s) * 1.3));line-height:1}
-  .kort.smal .sgvn button svg{width:26px;height:22px}.kort.smal .sgvn .tk{height:14px}.kort.smal .sgvn{margin-top:-10px}.kort.smal .sgvn :is(.isar,.alla){margin-top:0}
-  .kort.smal .sgvn .alla{margin-bottom:-44px}   /* comes and goes below the others: the button under the finger stays where it is */
+  .kort:is(.smal,.sglag) .sgvn button{justify-content:center;min-width:44px;min-height:44px;padding:4px}
+  .kort:is(.smal,.sglag) .sgvn button>span:not(.pr),.kort:is(.smal,.sglag) .sgvn button[data-v]:not(.isar):not(.alla) svg{display:none}
+  .kort:is(.smal,.sglag) .sgvn .nr{display:block;font-size:max(17px,calc(var(--sg-fs-s) * 1.3));line-height:1}
+  .kort:is(.smal,.sglag) .sgvn button svg{width:26px;height:22px}.kort:is(.smal,.sglag) .sgvn .tk{height:14px}.kort:is(.smal,.sglag) .sgvn{margin-top:-10px}.kort:is(.smal,.sglag) .sgvn :is(.isar,.alla){margin-top:0}
+  .kort:is(.smal,.sglag) .sgvn .alla{margin-bottom:-44px}   /* comes and goes below the others: the button under the finger stays where it is */
   .sgva{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .sgva span{position:absolute;left:0;top:0;visibility:hidden;padding:3px 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:max(13px,var(--sg-fs-s));font-weight:var(--sg-vikt-halv,600)}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;

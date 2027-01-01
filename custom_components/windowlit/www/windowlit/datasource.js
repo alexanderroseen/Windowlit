@@ -40,6 +40,13 @@ export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house
 export const isActiveHouse = () => { try { const id = localStorage.sg_hus_id || ""; return /^[a-z0-9]{1,12}$/.test(id) ? id : ""; } catch (e) { return ""; } };
 /** Every key that each house has one of: also the plant list, which the plant map owns, and the drafts in Design. Those two have no restore points and are not in the twin file. */
 export const PER_HOUSE = [...HOUSE_KEYS, "sg_vaxter", "sg_utkast"];
+/** Of these only a part belongs to the home, and only that part has restore points: what shows the camera when something happens is kept beside the choices of the screens.
+ *  of(v): that part, one entry for each choice. put(v, x): the same v with x as that part, and the rest of it untouched. */
+const PARTLY = { sg_hus_skarmar: {
+  of: (v) => Object.fromEntries((Array.isArray(v?.events) ? v.events : []).filter((x) => x && typeof x.id === "string").map((x) => [x.kind + ":" + x.id, x])),
+  put(v, x) { v = isMap(v) ? v : {}; const l = Object.values(x || {}); if (l.length) v.events = l; else delete v.events; return v; },
+} };
+const undone = (k) => HOUSE_KEYS.includes(k) || Object.hasOwn(PARTLY, k), partOf = (k, v) => (PARTLY[k] ? PARTLY[k].of(v) : v), withPart = (k, v, x) => (PARTLY[k] ? PARTLY[k].put(v, x) : x);
 const PROPOSALS = "sg_utkast__forslag";   // the proposals of all houses (fn/extension.js): never the drafts of a house with the id "forslag"
 export const houseKey = (k, id = isActiveHouse()) => { const own = id && PER_HOUSE.includes(k) ? k + "__" + id : k; return own === PROPOSALS && k !== own ? own + "__house" : own; };
 const LIST_KEY = "sg_hus_lista";
@@ -140,12 +147,12 @@ export function readAndWrite(source, keyName, others, form = (v) => v || {}, met
   let first = null;
   const attempt = async () => {
     const { value, version } = source.readVersion ? await source.readVersion(keyName) : { value: await source.readOut(keyName) };
-    const v = form(value), before = HOUSE_KEYS.includes(keyName) ? clone(v) : undefined;
+    const v = form(value), own = HOUSE_KEYS.includes(keyName), before = undone(keyName) ? clone(partOf(keyName, v)) : undefined;
     const r = others(v), persist = form.persist || ((x) => x);
     let out = r && typeof r === "object" && "write" in r ? r.write : v;
     if (!out && first) out = onlyMine(first, clone(before));
-    if (out && version && !first && before !== undefined && !DOC_FILE.includes(keyName)) first = { before, after: clone(out) };
-    if (out) { const saved = persist(out); await source.writeTo(keyName, saved, version); if (before !== undefined) point = { keyName, before: persist(before), after: clone(saved) }; }
+    if (out && version && !first && own && !DOC_FILE.includes(keyName)) first = { before, after: clone(out) };
+    if (out) { const saved = persist(out); await source.writeTo(keyName, saved, version); if (before !== undefined) point = { keyName, before: own ? persist(before) : before, after: clone(partOf(keyName, saved)) }; }
     return out || v;   // in the form it is used in: a small drawing is saved with the names of before
   };
   const doIt = async () => {
@@ -189,9 +196,9 @@ const latest = (list) => { const n = {}; return list.filter((p) => { const h = p
 export function normPoints(v) {
   const out = { points: [], basket: [] }, now = Date.now();
   if (!isMap(v)) return out;
-  if (Array.isArray(v.points)) out.points = latest(v.points.filter((p) => p && typeof p.id === "string" && Number.isFinite(p.t) && HOUSE_KEYS.includes(p.keyName) && validTag(p)
-    && (!p.parts || (Array.isArray(p.parts) && p.parts.every((d) => d && HOUSE_KEYS.includes(d.keyName))))));
-  if (Array.isArray(v.basket)) out.basket = v.basket.filter((x) => x && typeof x.id === "string" && Number.isFinite(x.t) && now - x.t < BASKET_MS && HOUSE_KEYS.includes(x.keyName) && typeof x.entry === "string" && validTag(x));
+  if (Array.isArray(v.points)) out.points = latest(v.points.filter((p) => p && typeof p.id === "string" && Number.isFinite(p.t) && undone(p.keyName) && validTag(p)
+    && (!p.parts || (Array.isArray(p.parts) && p.parts.every((d) => d && undone(d.keyName))))));
+  if (Array.isArray(v.basket)) out.basket = v.basket.filter((x) => x && typeof x.id === "string" && Number.isFinite(x.t) && now - x.t < BASKET_MS && undone(x.keyName) && typeof x.entry === "string" && validTag(x));
   return out;
 }
 /** Bytes as store.py counts them: Python's json.dumps puts a space after every comma and colon, and writes everything outside plain ASCII as \uXXXX. */
@@ -283,8 +290,8 @@ async function sourceOf(source, x, meta) {
 export async function restorePoint(source, point, meta = {}) {
   if (!point || point.before === null || point.before === undefined) throw new Error("The point is too large to be restored.");
   source = await sourceOf(source, point, meta);
-  const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {}), swap = (key, from, to) => readAndWrite(source, key, (v) => { if (!same(v, from)) throw new Error("Another screen has changed the same part."); return { write: clone(to) || {} }; }, undefined, { ...meta, collect: [] });
-  const parts = []; for (const d of point.parts || [{ keyName: point.keyName, before: point.before }]) parts.push({ keyName: d.keyName, before: clone(await source.readOut(d.keyName)) ?? {}, after: clone(d.before) ?? {} });
+  const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {}), swap = (key, from, to) => readAndWrite(source, key, (v) => { if (!same(partOf(key, v), from)) throw new Error("Another screen has changed the same part."); return { write: withPart(key, v, clone(to) || {}) }; }, undefined, { ...meta, collect: [] });
+  const parts = []; for (const d of point.parts || [{ keyName: point.keyName, before: point.before }]) parts.push({ keyName: d.keyName, before: clone(partOf(d.keyName, await source.readOut(d.keyName))) ?? {}, after: clone(d.before) ?? {} });
   const change = parts.filter((d) => !same(d.before, d.after)); if (!change.length) return;
   // The way back is saved first. When that fails nothing has been changed yet; a home too large for a point still has the state in this page.
   const kept = await withTime(savePoint(source, change, { ...meta, reason: "restore" }), POINT_MS), undo = kept.before !== null, done = [];
@@ -301,10 +308,11 @@ export async function restoreBasket(source, entryId, meta = {}) {
   if (!x) throw new Error("No longer in the recycle bin.");
   const main = v.basket.some((k) => k.house === undefined) && (await onlyMain(source)), of = (k) => k.house ?? (main ? "#" : UNKNOWN_HOUSE);
   source = await sourceOf(source, x, meta);
-  await readAndWrite(source, x.keyName, (d) => {
-    if (Object.prototype.hasOwnProperty.call(d, x.entry)) throw new Error("It already exists again (recreated after the deletion). Nothing has been changed.");
+  await readAndWrite(source, x.keyName, (all) => {
+    const d = partOf(x.keyName, all); if (Object.prototype.hasOwnProperty.call(d, x.entry)) throw new Error("It already exists again (recreated after the deletion). Nothing has been changed.");
     d[x.entry] = clone(x.varde);
     if (x.manual && x.keyName === "sg_nat_pos") { d._manual = Array.isArray(d._manual) ? d._manual : []; if (!d._manual.some((y) => y && y.id === x.entry)) d._manual.push(clone(x.manual)); }
+    withPart(x.keyName, all, d);
   }, undefined, Object.assign({}, meta, { reason: "papperskorgen" }));
   await readAndWrite(source, POINT_KEY, (d) => { d.basket = d.basket.filter((k) => k.id !== entryId && !(of(x) !== UNKNOWN_HOUSE && of(k) === of(x) && k.keyName === x.keyName && k.entry === x.entry)); }, normPoints);
 }

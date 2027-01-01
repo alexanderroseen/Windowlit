@@ -95,7 +95,10 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
   const entry = (p) => entryName(card, p);
   /** The walls of the home binder have the rooms they stand between, and the rows of the binder are not told apart. */
   const roomsOf = (s) => (s ? String(s).split(", ").map((x) => say(x)).join(", ") : say("outdoors"));
-  const named1 = (key, id, x) => (key === "sg_home_walls" ? (x?.sides ? say("A wall between {a} and {b}", { a: roomsOf(x.sides.plus), b: roomsOf(x.sides.minus) }) : say("Wall")) : key === "sg_home_binder" ? "" : entry(id));
+  let seen = [];
+  /** A thing or a plant by its name: as it was then, as it is now, or as another row has it. One that nobody knows any more has none, for its id says nothing. */
+  const thingName = (key, id, x) => { const old = x?.nameLabel || seen.map((v) => v?.[id]?.nameLabel).find(Boolean); if (old) return old; if (key === "sg_foremal" && FM_ID.test(id)) return (card._fmStorage || {})[id]?.nameLabel || (x ? say("Furniture") : ""); return moveName(card, { key, id }); };
+  const named1 = (key, id, x) => (key === "sg_foremal" || key === "sg_vaxt_pos" ? thingName(key, id, x) : key === "sg_home_walls" ? (x?.sides ? say("A wall between {a} and {b}", { a: roomsOf(x.sides.plus), b: roomsOf(x.sides.minus) }) : say("Wall")) : key === "sg_home_binder" ? "" : entry(key === "sg_hus_skarmar" ? id.slice(id.indexOf(":") + 1) : id));
   const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);
   /** The house shown, by the name in the list of houses. */
   const unknownText = async () => {
@@ -109,6 +112,7 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
     let v;
     try { v = await L.readPoints(source); }
     catch (e) { await dlg.content(`<p class="tvfel">${say("The changes could not be fetched ({a}). No changes were made.", { a: esc(why(e, "the source does not respond")) })}</p>`, [["close", "Close"]]); return; }
+    seen = [...v.points.flatMap((p) => (p.parts || [p]).filter((d) => d.keyName === "sg_foremal").map((d) => d.before)), ...v.basket.filter((x) => x.keyName === "sg_foremal").map((x) => ({ [x.entry]: x.varde }))];
     let h = notice ? `<p class="sam" role="status"><strong>${esc(notice)}</strong></p>` : "";
     h += `<p class="sam">${say("Every change to the house is saved as a point (the {n} latest, from all screens). Restore goes back to the state before the change and becomes a point itself, so you can undo that too.", { n: L.MAX_POINTS })}</p>`;
     const lost = L.pointTrouble();   // the change is saved, the point is not
@@ -143,18 +147,22 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       const dark = light(card, dlg, moves), ok = await answer; dark();
       if (ok !== "read") continue;
       dlg.content(`<p class="sam">Restoring …</p>`, []);
-      try { await L.restorePoint(source, p, p.unknownHouse ? { ...meta, unknownHouse: true } : meta); await rebuild(card); notice = say("{a} is restored to before {b}.", { a: whatName, b: time(p.t) }); }
+      try { await L.restorePoint(source, p, p.unknownHouse ? { ...meta, unknownHouse: true } : meta); const more = await rebuild(card, (p.parts || [p]).map((d) => d.keyName)); notice = say("{a} is restored to before {b}.", { a: whatName, b: time(p.t) }) + more; }
       catch (e) {
-        if (e?.partly) await rebuild(card);
+        if (e?.partly) await rebuild(card, e.partly);
         notice = !e?.partly ? say("Could not restore: {a}. Nothing has been changed.", { a: why(e) }) : say(e.undo ? "Only a part was restored: {a}. This was changed: {b}. To undo it, restore the newest point in the list." : "Only a part was restored: {a}. This was changed: {b}. Load your backup file if it looks wrong.", { a: why(e), b: e.partly.map(partName).join(", ") });
       }
     } else if (choice.startsWith("k:")) {
       const thing = v.basket.find((y) => y.id === choice.slice(2)), unsure = !!(thing && thing.unknownHouse);
       if (unsure && (await dlg.content(`<p class="tvfel">${esc(await unknownText())}</p><p class="sam">${say("Put back")}: <strong>${esc(named1(thing.keyName, thing.entry, thing.varde))}</strong></p>`, [["cancel", "Cancel"], ["read", "Put back"]])) !== "read") continue;
       dlg.content(`<p class="sam">Putting back …</p>`, []);
-      try { const x = thing; await L.restoreBasket(source, choice.slice(2), unsure ? { ...meta, unknownHouse: true } : meta); await rebuild(card); notice = say("{a} is back.", { a: x ? named1(x.keyName, x.entry, x.varde) : say("The entry") }); }
+      try { const x = thing; await L.restoreBasket(source, choice.slice(2), unsure ? { ...meta, unknownHouse: true } : meta); const more = await rebuild(card, x ? [x.keyName] : []); notice = say("{a} is back.", { a: x ? named1(x.keyName, x.entry, x.varde) : say("The entry") }) + more; }
       catch (e) { notice = say("Could not put back: {a}.", { a: why(e) }); }
     }
   }
 }
-async function rebuild(card) { try { await card._twinRebuild(); } catch (e) { console.error("sg-hus-3d: rebuild after restore", e); } }
+/** What is put back is seen at once. Gives a sentence when it is not. */
+async function rebuild(card, keys) {
+  let page = false; try { page = await (await import(new URL("./loaded-file.js" + V, import.meta.url).href)).show(card, keys); } catch (e) { page = true; console.error("sg-hus-3d: rebuild after restore", e); }
+  return page ? " " + say("Load the page again to see everything that has been loaded.") : "";
+}

@@ -14,7 +14,7 @@ import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, asDrawn, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug, POTTED, needsPot } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, aloft, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, asDrawn, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug, POTTED, needsPot } from "./kit.js";
 import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
@@ -73,6 +73,7 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   .fmpanel button[aria-pressed="true"]{color:var(--sg-text);background:var(--sg-yta-rad);border:2px solid var(--sg-aktiv)}
   .fmpanel button:focus-visible,.fmpanel input:focus-visible,.fmpanel select:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .fmpanel label{max-width:100%;box-sizing:border-box;display:inline-flex;flex-direction:column;gap:4px;margin:0 8px 6px 0}
+  .fmpanel .fllista label{display:flex;flex-direction:row;gap:10px;margin:0}
   .fmpanel label.rad{flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;overflow:visible}
   .fmpanel input[type=number],.fmpanel input[type=text],.fmpanel input[type=url],.fmpanel select{min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px;color-scheme:var(--sg-schema)}
   .fmpanel input[type=number]{width:6.5em}
@@ -135,7 +136,7 @@ export default {
   heldStorey() {
     const u = this.draft, k = this.k; if (!u || !u.type || !k._data) return null;
     if (u.fresh && !u.replaces && k._storey != null) return k._storey;
-    if (!this.held.has(u)) { const r = roomAt(k._data.room, u.x, u.z, { y: u.y }); if (!r) return null; this.held.set(u, r.storey || 0); }
+    if (!this.held.has(u)) { const r = roomAt(k._data.room, u.x, u.z, { y: u.y, hangs: aloft(u.type) }); if (!r) return null; this.held.set(u, r.storey || 0); }
     return this.held.get(u);
   },
 
@@ -539,7 +540,7 @@ export default {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
     if (this.draft && this.modified()) return this.notify("Save or cancel what you are holding first, then Paste.");
 
-    const t = k._controls ? k._controls.target : null, inView = t && viewRoom(k), rooms = k._data.room, fromRoom = roomAt(rooms, c.x, c.z, { y: c.y }), storey = fromRoom ? fromRoom.storey || 0 : undefined;
+    const t = k._controls ? k._controls.target : null, inView = t && viewRoom(k), rooms = k._data.room, fromRoom = roomAt(rooms, c.x, c.z, { y: c.y, hangs: aloft(c.type) }), storey = fromRoom ? fromRoom.storey || 0 : undefined;
     let p = null;
     if (!inView || !fromRoom || inView === fromRoom) {
       const v = (c.aimDir * Math.PI) / 180, ax = [Math.cos(v), -Math.sin(v)], az = [Math.sin(v), Math.cos(v)];
@@ -604,7 +605,7 @@ export default {
     const u = this.draft; if (u && !keep && !copyOf) type = firstSocket(this.k._hass, type, u); const t = TYPES[type]; if (!u || !t) return;
     const first = u.fresh && !u.replaces && !copyOf && !u.previousType && t.lm;
     const previous = u.type ? TYPES[u.type] : null, s = u.fresh && !u.replaces && !copyOf && this.startedAt, rooms = this.k._data.room || [];
-    const better = s && s.x === u.x && s.z === u.z && betterRoom(type, rooms, roomAt(rooms, u.x, u.z, { y: u.y }), (r) => useOfRoom(this.k, r));
+    const better = s && s.x === u.x && s.z === u.z && betterRoom(type, rooms, roomAt(rooms, u.x, u.z, { y: u.y, hangs: aloft(u.type) }), (r) => useOfRoom(this.k, r));
     if (better) { const b = better.box; u.x = (b[0] + b[2]) / 2; u.z = (b[1] + b[3]) / 2; this.startedAt = { x: u.x, z: u.z }; }
     u.type = type; oneIfItMust(u);
     if (!keep || !u.m) u.m = u.fresh && !u.replaces && !copyOf ? sizeHere(this.k._hass, type, t.m) : t.m.slice();

@@ -4,6 +4,7 @@
 import { t } from "../lang.js";
 import { classOf, deviceOf, isEntity, visible } from "./contract.js";
 import { panelSources, readPrefs } from "./energy-find.js";
+import { isAbroad, loadEnergyWords, says } from "./energy-words.js";
 import { named, thingIn } from "../name-words.js";
 import { isPower, name, num, plain, unitOf } from "./units.js";
 
@@ -11,7 +12,7 @@ import { isPower, name, num, plain, unitOf } from "./units.js";
 // The machines, the pool and the like are in name-words.js; here is only what nobody else asks about.
 const ALSO = /\b(pool\w*|car|vehicle|bil|elbil\w*|washing|airfryer|grill|smoker|bbq|incubator|dehumidifier|avfuktare\w*|greenhouse|vaxthus\w*|printer|kettle|vattenkokare)\b/;
 const ALSO_MORE = named("fahrzeug|elektroauto|elektrische auto|voiture|coche|samochód|gewächshaus*|treibhaus|broeikas*|drivhus*|kasvihuone*|invernadero|szklarni*|entfeuchter|luftentfeuchter|ontvochtiger|affugter|avfukter|ilmankuivain|déshumidificateur|deshumidificador|deumidificatore|osuszacz*|drucker|wasserkocher|waterkoker|elkedel|vannkoker|vedenkeitin|bouilloire|hervidor|bollitore|czajnik");
-const ELSEWHERE = { test: (s) => ALSO.test(s) || thingIn(s, "pool") || thingIn(s) || ALSO_MORE(s) };
+const ELSEWHERE = { test: (s) => ALSO.test(s) || thingIn(s, "pool") || thingIn(s) || ALSO_MORE(s) || says("else", s) };
 const WORD = {
   district: /\b(district ?heat\w*|fjarrvarm\w*|fernwarme\w*|fjernvarme\w*|stadsverwarming|stadswarmte|warmtenet|kaukolamp\w*|chauffage urbain|teleriscaldamento)\b/,
   pump: /\b(heat ?pump\w*|\w*varmepump\w*|\w*warmepump\w*|warmtepomp\w*|pompe a chaleur|lampopump\w*|pompa di calore|pompa ciepla|bomba de calor)\b|heatpump/,
@@ -52,9 +53,10 @@ function devices(h) {
 const modes = (y) => (Array.isArray(y.a.hvac_modes) ? y.a.hvac_modes : []);
 const heats = (y) => modes(y).some((m) => m === "heat" || m === "heat_cool" || m === "auto");
 
-/** What one device says about the heating: [{ id, sure, why }] */
-export function signs(h, x) {
-  const w = (k) => WORD[k].test(x.all), own = (k) => WORD[k].test(x.own), out = [], add = (id, sure, why, v) => out.push({ id, sure, why: t(h, why, { name: x.name, ...v }) });
+/** What one device says about the heating: [{ id, sure, why }]. The words of the home's own language (energy-words.js) are read together with the lists above, but in Swedish, English and German only where those say nothing. */
+export function signs(h, x) { const l = signsIn(h, x, isAbroad()); return l.length || isAbroad() ? l : Object.assign(signsIn(h, x, true), { late: true }); }   // late: goes after what the lists found
+function signsIn(h, x, more) {
+  const w = (k) => WORD[k].test(x.all) || (more && says(k, x.all)), own = (k) => WORD[k].test(x.own) || (more && says(k, x.own)), out = [], add = (id, sure, why, v) => out.push({ id, sure, why: t(h, why, { name: x.name, ...v }) });
   if (x.elsewhere) return out;
   const climate = x.entities.filter((y) => y.dom === "climate"), heater = x.entities.some((y) => y.dom === "water_heater"), temp = x.entities.some((y) => y.dom === "sensor" && y.dc === "temperature");
   const splits = climate.filter((y) => heats(y) && modes(y).some((m) => m === "dry" || m === "fan_only")), wet = heater || x.entities.some((y) => SUPPLY.test(y.text) && !AIR.test(y.text)) || x.entities.some((y) => HOT.test(y.text));
@@ -62,7 +64,7 @@ export function signs(h, x) {
   if (w("district")) add("district", true, "{name} measures district heating");
   if (w("electricBoiler")) add("electric_boiler", true, "{name} is an electric boiler");
   else if (w("oil")) add("oil", true, "{name} burns oil");
-  else if (w("gas") && !w("pump")) add("gas", true, "{name} burns gas");
+  else if (w("gas") && !w("pump") && !(more && says("wood", x.all))) add("gas", true, "{name} burns gas");
   else if (w("wood")) add("wood", acts, "{name} burns wood or pellets");
   else if (w("hearth") && acts) add("wood", false, "{name} may be a stove");
   // "Heat pump" has to be the device itself, or something that heats: a room sensor called "by the heat pump" is not one.
@@ -81,11 +83,12 @@ export function signs(h, x) {
     if (watts || own("electric")) add("electric", true, watts ? "{name} heats and measures its own electricity" : "{name} is an electric radiator");
   }
   if (!out.length && w("flame") && (w("boiler") || wet)) add("gas", false, "{name} has a burner – gas, oil or pellets");
-  else if (!out.length && own("boiler") && wet && !heater) add("gas", false, "{name} is a boiler");
+  else if (!out.length && own("boiler") && ((wet && !heater) || (more && acts && says("boiler", x.own)))) add("gas", false, "{name} is a boiler");
   return out;
 }
 
 export async function findHeat(h, card) {
+  await loadEnergyWords(h);
   const S = h.states || {}, parts = [], sources = [], found = devices(h), k = card || {};
   const source = (id, sure, why, at) => { const x = sources.find((y) => y.id === id); if (!x) sources.push({ id, sure, why, at }); else if (sure && !x.sure) Object.assign(x, { sure, why, at }); };
   const add = (role, nameLabel, itemList, why, unsure = []) => { if (itemList.length) parts.push({ role, nameLabel, itemList: itemList.slice(0, 60), why, unsure }); };
@@ -120,7 +123,7 @@ export async function findHeat(h, card) {
   const pw = mine.filter((y) => y.dc === "power" && isPower(S[y.e])), isHeat = (y) => onlyHeat(y) || THERMAL.test(y.text), DEV = t(h, "the device that heats");
   add("power", t(h, "Electricity to the heating"), ids(pw.filter((y) => !isHeat(y))), DEV);
   add("heatPower", t(h, "Heat right now"), ids(pw.filter(isHeat)), DEV);
-  const he = heatStat.filter((e) => !isEntity(e) || S[e]); add("heatEnergy", t(h, "Heat, energy"), he.length ? he : ids(mine.filter((y) => y.dc === "energy" && isHeat(y))).slice(0, 2), he.length ? t(h, "the Energy dashboard") : DEV);
+  const he = heatStat.filter((e) => !isEntity(e) || S[e]); add("heatEnergy", t(h, "Heat, energy"), he.length ? he : ids(mine.filter((y) => y.dc === "energy" && isHeat(y)).sort((a, b) => !!heating.get(a.x.key).late - !!heating.get(b.x.key).late)).slice(0, 2), he.length ? t(h, "the Energy dashboard") : DEV);
   add("cop", t(h, "Efficiency (COP)"), ids(mine.filter((y) => COP.test(y.text) && !unitOf(S[y.e]) && num(S[y.e]) != null)).slice(0, 1), DEV);
 
   return { source: "search", parts, sources: sources.map(({ id, sure, why }) => ({ id, sure, why })), gone: [], empty: parts.length || sources.length ? null : noHeating(h) };

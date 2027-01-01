@@ -1,5 +1,59 @@
 # Windowlit changelog
 
+## 1.0.21
+
+- **A list of what you have changed in the drawing**, with the time of each change. Tap one to go back to how it was then, and go forward again if you want.
+- **Ask the AI in your Home Assistant for a change of the drawing**: "make the kitchen 30 cm wider". You see before and after, and nothing is changed without your yes.
+- **The map of the area has a satellite picture** under the roads and the names, light in the day and dark at night. **Drawn map** takes the old one back. In a home that has a map already, an administrator presses **Satellite** and is asked first. Home Assistant fetches 2 to 4 MB once and keeps it. Who made the map lies behind the ⓘ beside the scale.
+- **The map of the area has the smaller roads and places near your home.** An administrator is asked first, also in a home that has a map already, for the map server can then infer the neighbourhood: a tile is about 3 to 10 km wide. If you say no, the map stays as it is.
+- **The map says how far away the lightning is**, which way and how long ago, and a ring around your home shows the distance.
+- **The corner of the foundation no longer flickers** in the 3D view.
+- **The outside walls are black again on paper**: in the drawing with measures and on the emergency sheet they were hollow.
+- **Tap an aircraft on the map** for where it comes from, where it goes and when it passes closest.
+- **The rain on the map has soft edges**, near your home you see the streets through it, and in dry weather the list of times is folded.
+- **Windowlit stays in order in Hebrew, Arabic, Persian and Urdu.** Home Assistant turns its page in these languages. The cards of Windowlit have English words there, so they go from left to right, and buttons, sliders, measures and the map are where they should be.
+- **The names of your rooms and lamps read right in those languages**, also with a number in them: the 2 in the name of a room no longer changes places with its 40 %.
+- **Long dates are written as in your country**: Tuesday, February 3 in the US, like the short ones. The clock too: 3:05 PM in the US, 3:05 p.m. in Canada and 3:05 pm in Britain.
+- **A window without a size in a drawing you read gets the usual one** in the US, Canada, Spain and Italy, marked as a guess.
+- **Prices hour by hour from aWATTar** in Germany and Austria, when a sensor keeps the list from its site.
+- **Lamps outside are no longer said to be lit elsewhere** on Home after a slow start.
+- **A file with your home is seen at once**: the light of your lamps, the kind of each door, the lamps of a motion sensor and the bus route no longer wait until the page is loaded again.
+- **What shows the camera when something happens is in Undo changes** and in the recycle bin. What you have chosen for each screen is left as it is.
+- **The camera picture comes when the garage door or the gate begins to open**, and not only when it is all the way up. A gate that turns or gets stuck gives one picture, not two.
+- **Photo-like light in Photo mode.** Hold the camera still and the light is worked out: soft shadows from the sun, the sky and every lamp, real depth of field and smooth edges. Save image gives the same picture in up to 4K. It takes some seconds on a computer and longer on a phone.
+- **Symbols of devices no longer come along in a picture** from Photo mode when symbols are hidden.
+- **Photo mode ends when you leave its page**, with the arrow, Esc or another tab, and the buttons in the picture of the house come back.
+- **The clock of the screensaver is as bright as it should be on a phone and a tablet held upright.** The shade behind the weather lay over it, and the forecast reached the clock. The icon at the bottom stands beside its words.
+- **The light line under the 3D picture is gone** on a phone. It was the edge of a ring for the keyboard, which now lies inside the picture and is not shown after a tap.
+- **In the US and Canada it says main breaker and leg**, not main fuse and phase, under Electricity and in the settings of the dashboard.
+- **A measure that does not fit says what does.** Write a room or a wall larger or smaller than there is room for in the drawing tool, and it says the largest or smallest that fits.
+- **Smoke detectors and other things under the ceiling are at the ceiling** when they come with a drawing you read or are added to a proposal. They ended up on the floor, also in the show home.
+- **Back in the browser ends the walk** before it leaves the page, like the arrow and Esc.
+- **A lamp, a smoke alarm or a speaker under a high ceiling stays in its room** when you move it, and no longer jumps up a floor.
+- **On a walk both floors have light on them**, so the stairs show the light at the other end too, also in a home with many lamps.
+- **A gable in an IFC file from another program becomes two walls that meet at the ridge**, as high as in the file and with its windows and doors in place. It was drawn with a level top before.
+- **The signs in the 3D view speak your language from the start.** The sign on an open window could stay in English, and the temperature outdoors have a decimal point, after a slow start. In Swedish and German an open window is also bent as a window, not as a door.
+- **No lines hang in the air where a wall has opened** for you in the 3D view, in any theme.
+- **The text stands beside every tick box** in the measuring guide, in the list of furniture that is moved together and under the drawing on a phone.
+- **Solar panels, a home battery, the electricity meter, what heats the home and a car charger are found by their names in 29 more languages**, in a home that has not filled in the Energy dashboard. "Placas solares", "Compteur Linky", "Kocioł gazowy" and "Auton lataus" are found, and so are "Grid power", "Gas furnace" and "Tesla charger" in English. What is found by name is still a guess and says so.
+- **One appliance, one phase or a part of the house is never taken for the whole house**, also when it has a meter of its own.
+- **A charger for a bicycle, a phone or a robot is not a car charger**, in every one of the languages.
+- **A speaker or a TV in the room sheet has its name and state on one line on a phone**, with "Play in more rooms" below.
+- **The list of sockets and LED strips names every row** at once. The names were missing until somebody had opened the catalogue.
+- **The name of a room stands beside a hole in its floor** in the drawing, and no longer over it.
+- **On a walk the small map shows which rooms have a light on** in a home you have drawn too, and the line at the top says how many.
+- **The signs of the house make room for the camera** in the corner and its lines of text when a gate opens or the car comes home.
+- **The signs of the watering zones can be read**, and stand on the ground beside the house instead of on its wall.
+- **Walk around begins with a view into the room**, not close to a shut door, also when you go to another room.
+- **Loading a file and Undo changes say what was done**, and call your furniture by its name. The box closed by itself when the house was built again.
+- **A light strip round the room shines along the walls** in the quick card, also when a mirror or a picture on the same wall has a lamp that is off.
+- **The pages of a wall in the home binder are easy to fill in on a phone**: each field is as high as a finger, with its name above.
+- **The small picture of a room on the quick card shows that room**, also a room that is higher than it is wide. It could show what lies above it.
+- **Home says when a car charger, or a machine that does not tell its time left, needs help.** Check said it before, while Home said that everything was calm.
+- **The picture of the house keeps its height when a page opens beside it**, on a tablet and in a window of medium size. It became so low that the buttons for the floors lay over the others. In a low or narrow picture the buttons are slim, as on a phone.
+- **Grass looks like grass, and a hedge like a hedge**, in 3D on Medium and above. Asphalt, gravel and paving have a surface too. They were flat colours.
+- **The AI in your Home Assistant can read a picture or a PDF of your floor plan** and make a first drawing, if you have an AI Task that reads pictures. You see what is sent and say yes first. Every measure is a guess until you have measured.
+
 ## 1.0.20
 
 - **A lamp looks the same everywhere**: its name, how bright it is, and a switch, in Control, in the room, on Home and on the quick card. A light scene has a heading of its own.

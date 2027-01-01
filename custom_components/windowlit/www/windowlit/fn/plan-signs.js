@@ -1,3 +1,4 @@
+import { keepNames } from "./text.js";
 import { roomBounds } from "./room-signs.js";
 import { THREE } from "../overview.js";
 import { PLAN_CUT, half } from "./plan-camera.js";
@@ -21,7 +22,7 @@ const marksOn = (k) => [...(k._zbOn && k._zbMesh ? k._zbMesh.values() : []), ...
 export function takenOn(k, pins = true) {
   const f = k._frame_el; if (!f || !f.getBoundingClientRect || !f.querySelectorAll) return [];
   const R = f.getBoundingClientRect(), W = f.clientWidth, H = f.clientHeight, out = [[-EDGE, -EDGE, 0, EDGE], [W, -EDGE, EDGE, EDGE], [-EDGE, -EDGE, EDGE, 0], [-EDGE, H, EDGE, EDGE]];
-  for (const e of f.querySelectorAll("button:not(.nl),.sglager>*" + (pins ? ",.nl.syns[data-s=warn] .pk,.nl.syns[data-s=warn] .et" : ""))) {
+  for (const e of f.querySelectorAll("button:not(.nl),.sglager>*,.sgev li" + (pins ? ",.nl.syns[data-s=warn] .pk,.nl.syns[data-s=warn] .et" : ""))) {
     const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.width > W * 0.95) continue;
     const b = [r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top].map(Math.round); if (b[2] > 0 && b[3] > 0 && b[0] < W && b[1] < H) out.push(b);
   }
@@ -49,7 +50,7 @@ export class PlanSigns {
   async start() {
     const [spots, out, card, vy, changes, lamp] = await Promise.all(["lamp-spots", "quick-outside", "quick-card", "sk-vy", "quick-changes", "quick-lamp-sheet"].map((f) => import(`./${f}.js`))); if (this.gone) return;
     this.S = { ...spots, ...out, roomMode: card.roomMode, layer: vy.layer, hasLitDot: lamp.hasLitDot, litEdge: lamp.litEdge }; this.changes = new changes.Changes();
-    const s = this.moved.attachShadow({ mode: "open" }); s.innerHTML = `<style>${vy.CSS}.edge{position:absolute;inset:0}</style><div class="e"></div><div class="s"></div>`; [, this.edge, this.signs] = s.children;   // in a shadow of their own: a room called Plan keeps its name
+    const s = this.moved.attachShadow({ mode: "open" }); s.innerHTML = `<style>${vy.CSS}.edge{position:absolute;inset:0}</style><div class="e"></div><div class="s"></div>`; keepNames(this.k._hass, s); [, this.edge, this.signs] = s.children;   // in a shadow of their own: a room called Plan keeps its name
     this.k._drawNow();
   }
   // The visual overlay is inert. The canvas describes even rooms too small for a sign.

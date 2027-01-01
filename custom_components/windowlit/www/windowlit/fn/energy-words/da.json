@@ -1,0 +1,23 @@
+{
+"sun": "solcelle*|solpanel*|solenergi*|sol(?:strøm|produktion)*",
+"notSun": "*lampe*|lys|belysning|*prognose*|*stråling*|solvarme*|solfanger*|pumpe",
+"store": "(?:hjemme|hus|husstands|solcelle|sol)batteri*|(?:batteri|energi)lager*|batteri til (?:huset|hjemmet)",
+"meter": "(?:el|hoved|strøm) ?måler*|elnet*|fra (?:el)?nettet|net ?forbrug|eltavle*|hovedtavle*|smart ?måler*|smart ?meter|p1",
+"house": "(?:husets|hjemmets) (?:forbrug|effekt|elforbrug|strømforbrug)|husforbrug|hele huset|(?:el|strøm|total)?forbrug (?:i |for )?(?:huset|hus|hjemmet|total*)|totalforbrug|samlet (?:el|strøm)?forbrug|hus (?:forbrug|effekt)|elforbrug",
+"fill": "effekt|aktuel*|aktiv*|nuværende|forbrug|elforbrug|strømforbrug|strøm|el|energi|total*|samlet|hus|huset|husets|hjem|hjemmet|fra|til|i|nu|måler|import*|købt|watt|w|kw|sensor|øjeblik*",
+"pump": "*varmepumpe*",
+"ground": "jordvarme*|geoterm*|væske ?vand",
+"airWater": "luft ?(?:til ?)?vand*",
+"airAir": "luft ?(?:til ?)?luft*",
+"gas": "gas(?:fyr|kedel|brænder|varme)*|naturgasfyr*",
+"oil": "olie(?:fyr|kedel|brænder|ovn)*",
+"boiler": "fyr|fyret|kedel|kedlen|centralvarmefyr*|kondenserende kedel",
+"electricBoiler": "elvarmekedel*|elpatron*",
+"wood": "brænde(?:ovn|fyr|kedel)*|pille(?:fyr|ovn|kedel)*|træpille*|stokerfyr*|flisfyr*|masseovn*|fastbrændsel*",
+"hearth": "pejs*|kamin*",
+"electric": "el ?(?:radiator|panel|varme)*|varmeblæser*",
+"district": "fjernvarme*",
+"else": "svømmebassin*|spa|spabad*|vildmarksbad*|jacuzzi|boblebad*|sauna*|akvarie*|terrarie*|bilen?|elbil*|køretøj*|*tørretumbler*|vaskemaskine*|vasketørre*|drivhus*|affugter*|elkedel*|printer*|grill*|campingvogn*|autocamper*|fyrrum*",
+"charger": "lade(?:boks|stander|station|punkt|stik)*|(?:el)?bil ?(?:lader|opladning|ladning|oplader|ladeboks|ladestander)*|(?:opladning|oplader|lader)(?: af| til)? (?:el)?bil*|elbil*|(?:ev|tesla) ?(?:lader|opladning|oplader)*",
+"notCar": "*cykel*|*løbehjul*|telefon*|mobil*|robot*|støvsuger*|plæneklipper*|tablet*|scooter*|knallert*|batterioplader*|batterier|tandbørste*|værktøj*|computer*"
+}

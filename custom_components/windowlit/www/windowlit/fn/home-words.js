@@ -11,6 +11,7 @@ const COUNTRY = { BG: "bg", HR: "hr", SI: "sl", LT: "lt", LV: "lv", EE: "et", CN
 const LATIN = new Map([..."ıабвгґдеєжзиіклмнопрстуфхцчшщъыьэюяαβγδεζηθικλμνξοπρσςτυφχψω"].map((c, i) => [c, "i a b v g g d e ie zh z i i k l m n o p r s t u f kh ts ch sh shch - y - e iu ia a b g d e z e th i k l m n x o p r s s t u ph kh ps o".split(" ")[i].replace("-", "")]));
 const plain = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[^\x00-\x7f]/g, (c) => LATIN.get(c) ?? c);   // together again: Korean and Japanese letters are taken apart too
 const rule = (list) => new RegExp("(?<![a-z\u05d0-\u05ea])(?:" + plain(list).replace(/~/g, "(?!sk|ov[aeioy]|n[aiy])*").replace(/\*/g, "[a-z]*") + ")(?![a-z\u05d0-\u05ea])", "g");
+export { plain as inLatin, rule as wordRule };   // for the words about electricity and heating: system/energy-words.js
 
 let now = [], key = "", coming = null;
 const asked = new Map(), seen = new Map();

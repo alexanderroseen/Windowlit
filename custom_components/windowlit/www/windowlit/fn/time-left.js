@@ -9,7 +9,7 @@
 // Only a machine that says that it runs has time left. A time that has passed, zero, a pause or a word nobody knows gives no answer, and never "done": that is said by done.js.
 import { t, hhmm } from "./lang.js";
 import { listsOf } from "./home-lists.js";
-import { AMISS, CHARGER_WRONG, STATE_KEY, STEP_KEY, chargerSays, doneBy, jobOf, jobOver, machineSays, partOf, rowsBeside, warningOf, whyWrong, word } from "./machine-words.js";
+import { AMISS, CHARGER_WRONG, STATE_KEY, STEP_KEY, chargerSays, doneBy, jobOf, jobOver, machineSays, partOf, rowsBeside, tellsWhy, warningOf, whyWrong, word } from "./machine-words.js";
 import { machineOf } from "./name-words.js";
 import { homeWords, says as saysHome, tongues, wordTest } from "./home-words.js";
 
@@ -175,19 +175,28 @@ export function machineList(h, now = Date.now()) {
 const SAYS_WRONG = { kinds: { sensor: true }, state: (s) => AMISS.test(s?.state) || CHARGER_WRONG.test(s?.state) }, CHARGERS = /^(easee|zaptec|wallbox|ocpp|goecharger(_api2|_mqtt)?|keba|openevse|tesla_wall_connector|peblar|myenergi|lektrico|blue_current|v2c|ohme)$/, CHARGER_STATE = /(status|state|mode|activity|car_value)(_connector(_\d+)?|_detailed|_\d+)?$/;
 const warners = new WeakMap();   // the state of the machines that have warnings in entities of their own: seldom any
 function warnersOf(E) { let l = warners.get(E); if (!l) { l = Object.keys(E).filter((e) => E[e].platform === "homewhiz" && E[e].translation_key === "state"); warners.set(E, l); } return l; }
+/** What this entity can say that something is wrong with: "charger", the kind of machine, or "". The same rule for what is told and for what is looked at. words: a function that gives wordsOf(h). */
+function tells(h, id, words) {
+  const r = h.entities?.[id], key = plain(r?.translation_key); if (CHARGERS.test(r?.platform || "")) return CHARGER_STATE.test(key || id) ? "charger" : "";
+  const own = KNOWN.has(r?.platform); if (own ? !STATE_KEY.test(key) : says(id, r, words()) !== "state") return "";
+  const d = h.devices?.[r?.device_id] || {}, kind = kindOf(key, d.name_by_user, d.name, d.model, h.states[id]?.attributes?.friendly_name, id); return own ? kind || "machine" : kind === "print" ? "" : kind;
+}
+const troubles = new WeakMap();   // one list for each registry: it is asked for once a minute. A sensor written in YAML is in no registry, so it goes by the states
+/** Every entity that amissList() reads, whatever it says now: for a screen that only looks at a few of all the entities in the home. */
+export function troubleSources(h) {
+  const E = h?.entities; if (!E || typeof E !== "object") return []; const n = listsOf(h).size, tongue = tongues(h).join(), old = troubles.get(E); if (old && old.n === n && old.devices === h.devices && old.words === homeWords() && old.tongue === tongue) return old.list;
+  let words = null; const own = Object.keys(h.states || {}).filter((e) => e.startsWith("sensor.") && tells(h, e, () => (words ||= wordsOf(h)))), list = [...new Set([...timeSources(h), ...warnersOf(E), ...own, ...[...own, ...warnersOf(E)].flatMap((e) => rowsBeside(E, e).filter(tellsWhy).map((r) => r.entity_id))])];
+  troubles.set(E, { n, devices: h.devices, words: homeWords(), tongue, list }); return list;
+}
 /** { id, device, kind, name, why }: kind as machineOf() says it, or "charger". why: what it is about, in English for t(), or "". One line for each device. */
 export function amissList(h, now = Date.now()) {
   const S = h?.states; if (!S) return []; const E = h.entities || {}, seen = new Set(), out = []; let words = null;
   for (const id of [...listsOf(h).of(SAYS_WRONG), ...warnersOf(E)]) {
-    const r = E[id], key = plain(r?.translation_key), d = h.devices?.[r?.device_id] || {}, one = r?.device_id || id; if (seen.has(one) || !S[id] || r?.hidden || r?.hidden_by || r?.disabled_by) continue;
-    const charger = CHARGERS.test(r?.platform || ""), name = d.name_by_user || d.name || S[id].attributes?.friendly_name || id; let kind = "", why = "";
-    if (charger) { if (!CHARGER_STATE.test(key || id) || chargerSays(S[id].state) !== "wrong") continue; kind = "charger"; }
-    else {
-      kind = kindOf(key, d.name_by_user, d.name, d.model, S[id].attributes?.friendly_name, id);
-      if (!(KNOWN.has(r?.platform) ? STATE_KEY.test(key) : kind && kind !== "print" && says(id, r, words ||= wordsOf(h)) === "state")) continue;
-      const m = machineNow(h, { entity_id: id, ...S[id] }, now); if (m.says !== "wrong") continue; why = m.why;
-    }
-    seen.add(one); out.push({ id, device: r?.device_id || "", kind, name, why });
+    const r = E[id], d = h.devices?.[r?.device_id] || {}, one = r?.device_id || id; if (seen.has(one) || !S[id] || r?.hidden || r?.hidden_by || r?.disabled_by) continue;
+    const name = d.name_by_user || d.name || S[id].attributes?.friendly_name || id, what = tells(h, id, () => (words ||= wordsOf(h))); let why = ""; if (!what) continue;
+    if (what === "charger") { if (chargerSays(S[id].state) !== "wrong") continue; }
+    else { const m = machineNow(h, { entity_id: id, ...S[id] }, now); if (m.says !== "wrong") continue; why = m.why; }
+    seen.add(one); out.push({ id, device: r?.device_id || "", kind: what === "machine" ? "" : what, name, why });
   }
   return out;
 }

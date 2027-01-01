@@ -134,7 +134,7 @@ export default {
       }
       const c = cloth(); c.width = 256; c.height = 80; const x2 = c.getContext("2d");
       x2.fillStyle = PF.dark; x2.beginPath(); x2.roundRect(2, 2, 252, 76, 14); x2.fill(); x2.strokeStyle = within ? PF.white : PF.yellow; x2.lineWidth = 4; x2.stroke();
-      x2.fillStyle = PF.white; x2.font = "bold 44px system-ui,sans-serif"; x2.textAlign = "center"; x2.textBaseline = "middle"; x2.fillText(`${p.error} cm${within ? "" : " !"}`, 128, 42);
+      x2.fillStyle = PF.white; x2.font = "bold 44px system-ui,sans-serif"; x2.textAlign = "center"; x2.textBaseline = "middle"; x2.direction = "ltr"; x2.fillText(`${p.error} cm${within ? "" : " !"}`, 128, 42);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, toneMapped: false })); sp.scale.set(2.2, 0.69, 1); sp.position.set(x, y + 1.1, z); sp.renderOrder = 9; sp.raycast = noneHit; sp.onBeforeRender = (r, s, cam) => { nearSign(sp, cam); }; g.add(sp);
     }

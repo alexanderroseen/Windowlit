@@ -1,5 +1,5 @@
 import { esc } from "../text.js";
-import { cycle, hhmm, say, zoneOf } from "../lang.js";
+import { clockLoc, cycle, hhmm, say, zoneOf } from "../lang.js";
 import { hourIn } from "../night-hours.js";
 import { tempHome, tempUnit, tempUnitOf } from "../home-units.js";
 export { esc };
@@ -7,7 +7,7 @@ export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(M
 export const kl = (t) => hhmm(null, t);
 /** An hour, short enough for an axis: 06, or 6 am in a home with a twelve-hour clock. end: the midnight a day ends with, 24. */
 export function tim(t, end = false) {
-  const n = hourIn(t); if (cycle(null) === "h12") return new Date(t).toLocaleString(globalThis.sgLoc || "en-GB", { hour: "numeric", hourCycle: "h12", timeZone: zoneOf() || undefined });
+  const n = hourIn(t); if (cycle(null) === "h12") return new Date(t).toLocaleString(clockLoc(null), { hour: "numeric", hourCycle: "h12", timeZone: zoneOf() || undefined });
   return end && !n ? "24" : String(n).padStart(2, "0");
 }
 const H = 3600e3, TTL = 10 * 60e3, X = ':host([data-design="2"])';

@@ -1,5 +1,6 @@
 import { deviceRows, emptyMessage } from "./fn/zigbee-rows.js";
 import { t } from "./fn/lang.js";
+import { keepNames } from "./fn/text.js";
 import { HOME_THEMES, wearHome } from "./fn/themes.js";
 
 class WindowlitZigbeeMap extends HTMLElement {
@@ -17,7 +18,7 @@ class WindowlitZigbeeMap extends HTMLElement {
     if (value?.user?.id !== this.home?.user?.id || value?.connected !== this.home?.connected) {
       this.dataUrl = this.selected = this.signature = null;
     }
-    this.home = value;
+    this.home = value; keepNames(value, this.shadowRoot);
     this.render();
   }
   _lookChanged() { this.render(); }
@@ -40,7 +41,7 @@ class WindowlitZigbeeMap extends HTMLElement {
     const root = this.shadowRoot, dark = themes?.darkMode;
     const focus = root.activeElement?.dataset.device;
     root.innerHTML = `<style>
-      :host{--paper:${dark ? "#161b22" : "#ffffff"};--ink:${dark ? "#ffffff" : "#161b22"};display:block;background:var(--paper);color:var(--ink);padding:12px;overflow-wrap:anywhere}
+      :host{--paper:${dark ? "#161b22" : "#ffffff"};--ink:${dark ? "#ffffff" : "#161b22"};display:block;direction:ltr;background:var(--paper);color:var(--ink);padding:12px;overflow-wrap:anywhere}
       section{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}
       article{border:2px solid;padding:8px;border-radius:8px;min-width:0}
       h2,h3{margin:.5em 0}button{font:inherit;background:var(--paper);color:inherit;

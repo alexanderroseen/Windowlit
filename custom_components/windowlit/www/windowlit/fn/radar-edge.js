@@ -1,6 +1,7 @@
 /** Feather the inside of a wet cell only. Never transfer water to dry or unobserved cells.
- * Keep the original dark marks on heavy rain. The caller uses nearest-neighbour scaling. */
-export function rainPixels(cells, n, colours, pixels) {
+ * Heavy rain has dark marks. From afar they are two squares wide and the caller scales with nearest neighbour.
+ * near: one square is many pixels. The marks are a quarter of every other square, and the caller smooths between the squares. */
+export function rainPixels(cells, n, colours, pixels, near = false) {
   // Convert the nine colours once before writing one complete pixel per store.
   // Both views share byte order, including on a big-endian device.
   const table = new Uint8ClampedArray(3*3*4);
@@ -16,11 +17,11 @@ export function rainPixels(cells, n, colours, pixels) {
   for (let y=0;y<n;y++) for(let x=0;x<n;x++) {
     const i=y*n+x, level=cells[i];
     if (!level || level>=4) continue;
-    const c=level===3 && x%5<2 && y%5<2 ? 0 : (level-1)*3;
+    const c=level===3 && !near && x%5<2 && y%5<2 ? 0 : (level-1)*3, dot=level===3 && near && (x+y)%2===0 ? c : 0;
     const left=Number(x>0 && dry(i-1)), right=Number(x<n-1 && dry(i+1));
     const top=c+Number(y>0 && dry(i-n)), bottom=c+Number(y<n-1 && dry(i+n));
     const start=2*(y*stride+x);
-    out[start]=palette[top+left]; out[start+1]=palette[top+right];
+    out[start]=palette[top+left-dot]; out[start+1]=palette[top+right];
     out[start+stride]=palette[bottom+left]; out[start+stride+1]=palette[bottom+right];
   }
 }

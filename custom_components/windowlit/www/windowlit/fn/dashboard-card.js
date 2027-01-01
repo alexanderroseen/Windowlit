@@ -3,7 +3,7 @@
 import { FOLD_ARROW } from "./fold-arrow.js";
 import { loadTypeface } from "./design2.js";
 import { icon } from "./icons.js";
-import { esc } from "./text.js";
+import { esc, keepNames } from "./text.js";
 import { morph } from "./quick-morph.js";
 import { FOLD, PHRASE } from "./dashboard-names.js";
 import { Few, lookAgain, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
@@ -35,7 +35,7 @@ export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, "")
 export const DARK = THEMES[DEFAULT].dark, LIGHT = THEMES[DEFAULT].light;
 
 const CSS = `${FOLD_ARROW}
-  :host{display:block}${DASH_THEMES}${DASH_SHAPES}
+  :host{display:block;direction:ltr}${DASH_THEMES}${DASH_SHAPES}
   /* The notch and the line at the bottom of a phone. Home Assistant has a name of its own for them, and its page often keeps clear of them already: only what is left is ours. */
   :host{--d-low:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--d-it:max(0px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - var(--d-top,0px)));--d-il:max(0px,calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) - var(--d-left,0px)));--d-ir:max(0px,calc(var(--safe-area-inset-right,env(safe-area-inset-right,0px)) - var(--d-right,0px)))}
   .dash{height:var(--d-h,100vh);min-height:240px;box-sizing:border-box;padding:var(--d-it) var(--d-ir) 0 var(--d-il);display:flex;flex-direction:column;position:relative;background:var(--d-bg);color:var(--d-text);font:400 1rem/1.3 "SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
@@ -114,7 +114,7 @@ class DashboardCard extends HTMLElement {
     // Without contact the last state stays on the screen, marked with its time, and nothing can be pressed.
     if (lost) { if (!this.lost) { this.lost = Date.now(); this.redraw(); } return; }
     if (this.lost) { this.lost = 0; this.say(""); if (lang(h) === "en") this._code = null; }   // the language may not have come before the contact broke: it is asked for again
-    const full = h, hides = this._hiding(h); this._h = h = hiddenHome(full, hides, false); this.eyes = hides === "sitter" ? hiddenHome(full, hides) : h;   // eyes: what Home's own rules may read
+    keepNames(h, this.shadowRoot); const full = h, hides = this._hiding(h); this._h = h = hiddenHome(full, hides, false); this.eyes = hides === "sitter" ? hiddenHome(full, hides) : h;   // eyes: what Home's own rules may read
     if (hides !== this.hides) { this.hides = hides; if (this.config) this._anew(); }
     const code = lang(h); if (first || code !== this._code) { this._code = code; loadLanguage(h).then((changed) => { if (changed || lang(this._h) !== code) { this._code = lang(this._h); this._sig = ""; this.redraw(); } }); }
     if (this._bell && this._bell.take(h, gap)) this.redraw();   // at once: someone is standing at the door
@@ -140,7 +140,7 @@ class DashboardCard extends HTMLElement {
   /** Somebody has chosen another colour theme. */
   _lookChanged() { this.redraw(); }
   connectedCallback() {
-    loadTypeface(); if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); swipeAway(this.shadowRoot, { box: (p) => p.find((n) => n.tagName === "DIALOG" && n.open && !n.matches(".far,.ring")) || null, shut: (d) => d.close() }); if (this.config) this._build(); }
+    loadTypeface(); if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); swipeAway(this.shadowRoot, { box: (p) => p.find((n) => n.tagName === "DIALOG" && n.open && !n.matches(".far,.ring")) || null, shut: (d) => d.close() }); if (this.config) this._build(); keepNames(this._h, this.shadowRoot); }
     this._fit = () => this._size(); this._path = location.pathname; this._at = onSheet(); this._pop = (ev) => { if (location.pathname !== this._path && !location.hash) return; this._path = location.pathname; if (!this._back(ev)) this._open(); };   // on the way to another view: do not show Home first
     this._see = (ev) => { this._door(); if (document.hidden) return; if (ev) this.shown = Date.now(); this.redraw(false); this._look(); }; this._touch = () => { this.touched = Date.now(); }; this._over = () => this._opened();
     this._still = (ev) => { if (Date.now() - (this.woke || 0) < GHOST_MS && ev.detail !== 0) { ev.stopPropagation(); ev.preventDefault(); } }; this.addEventListener("click", this._still, true);

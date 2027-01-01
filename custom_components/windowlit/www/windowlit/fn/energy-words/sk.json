@@ -1,0 +1,23 @@
+{
+"sun": "fotovolt*|fve|solárn* (?:panel*|elektrárn*|výrob*|energi*|výkon)|slnečn* elektrárn*",
+"notSun": "lamp*|svetl*|osvetlen*|záhrad*|predpove*|prognóz*|žiaren*|ohrev*|kolektor*|čerpadl*|termick*|sprch*|bazén*|odhad*",
+"store": "(?:domác*|domov*|solárn*) bat[eé]ri*|bat[eé]ri* (?:domu|domácnosti|fve|úložisko)|batériov* (?:úložisk*|systém*)|úložisko energie",
+"meter": "elektromer*|zo siete|odber siete|(?:elektrick*|rozvodn*) sie(?:ť|te)|hlavn* (?:istič|rozvádzač)|smart ?meter|p1",
+"house": "spotreba (?:domu|domácnosti|celkom|celková|celého domu|elektriny)|celková spotreba|celý dom|príkon domu|(?:dom|domácnosť) (?:spotreba|výkon|príkon)",
+"fill": "výkon*|príkon*|činný|aktuáln*|okamžit*|spotreba|odber|elektrin*|elektrick*|energi*|celkom|celkov*|dom|domu|domácnos*|hlavn*|teraz|z|zo|watt|w|kw|senzor|import*|inteligentný",
+"pump": "tepeln* čerpadl*",
+"ground": "geoterm*|zem voda|zemn* (?:tepeln*|kolektor*|vrt*)",
+"airWater": "vzduch voda",
+"airAir": "vzduch vzduch",
+"gas": "plynov* (?:kot*|kúren*|pec*)|kotol na plyn|kondenzačný kotol",
+"oil": "(?:olejov*|naftov*) (?:kot*|kúren*|pec*)|kotol na (?:olej|naftu)",
+"boiler": "kotol|kotla|kotly",
+"electricBoiler": "elektrokot*|elektrick* kot*",
+"wood": "kotol na (?:pelet*|drevo|biomas*|štiepk*)|pelet*|krbov* kachl*|pec na (?:drevo|pelet*)|splyňovací kotol|kachle",
+"hearth": "krb*|kozub*|(?<!(?:akumulacna|elektricka|plynova) )pec",
+"electric": "elektrick* (?:kúren*|radiátor*|ohrievač*)|konvektor*|infrapanel*|akumulačn* pec*",
+"district": "diaľkov* (?:vykurovan*|kúren*|tepl*)|czt|teplár*",
+"else": "bazén*|vírivk*|jacuzzi|spa|saun*|akvári*|terári*|auta|automobil*|elektromobil*|elektroaut*|vozidl*|sušičk*|práčk*|skleník*|odvlhčovač*|rúra|kanvic*|tlačiar*|gril*|karavan*|kotolň*",
+"charger": "nabíjačk*(?: do| pre| na)? (?:aut[aoe]|elektroaut*|elektromobil*|voz*|ev|tesl*)|nabíjan*(?: do| pre)? (?:aut[aoe]|elektroaut*|elektromobil*|voz*|ev|tesl*)|nabíjac* (?:stanic*|bod*|box*|stojan*)|elektromobil*|elektroaut*|auto nabíj*",
+"notCar": "bicyk*|elektrobicyk*|kolobežk*|telefón*|mobil*|robot*|vysávač*|kosačk*|tablet*|skúter*|notebook*|bat[eé]ri*|akumulátor*|kefk*|náradi*|motork*"
+}

@@ -26,7 +26,7 @@ const cardIn = (rt) => (rt.house || rt).k, revOf = (x) => "rev:" + (x.rev || x.a
 // ---------- what is seen of it ----------
 /** What of the tool is about the home and not about a drawing. It is not shown in a proposal, and the card refuses it besides. */
 export const CSS = `
-  .rtprop{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 8px;padding:4px 4px 4px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);color:var(--sg-text)}.rtprop[hidden]{display:none}.rtprop p{flex:1 1 11rem;margin:0;overflow-wrap:anywhere}
+  .rtprop{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 8px;padding:4px 4px 4px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);color:var(--sg-text)}.rtprop[hidden]{display:none}.rtprop p{flex:1 1 11rem;margin:0;overflow-wrap:anywhere}@media (max-width:600px){.rtprop{padding:8px}.rtprop p{flex-basis:100%}.rtprop button{flex:1 1 auto}}
   .rtin[data-proposal] .rtprop{border:2px dashed var(--sg-aktiv)}
   .rtin[data-proposal] :is([data-rt=names],[data-rt=unlinked],[data-rt=answer],.rtul,.rtvf,fieldset:has(>[data-rt=map]),fieldset:has([data-rt=have]),details:has(.rthus-f),details:has(.rtgrann)){display:none}`;
 const HERE = new Set(["names", "unlinked", "map", "have", "answer"]);
@@ -36,7 +36,7 @@ export const saveText = (rt) => say(rt.proposal ? "Save the proposal" : listOf(r
 export function show(rt) {
   const d = rt.dlg; if (!d) return; follow(rt); const p = rt.proposal, n = listOf(rt.proposals).length, h = d.querySelector("#rth"), b = d.querySelector(".rtprop"), box = d.querySelector(".rtin"), title = p ? say("Proposal: {a}", { a: p.name }) : say(n ? "Draw in the house" : "Drawing tool");
   if (h && h.textContent !== title) h.textContent = title; if (box?.dataset) { if (p) box.dataset.proposal = p.id; else delete box.dataset.proposal; }
-  for (const x of d.querySelectorAll("[data-rt=save]")) { const t = saveText(rt); if (x.textContent !== t) x.textContent = t; }
+  for (const x of d.querySelectorAll("[data-rt=save]")) { const t = saveText(rt); if (x.textContent !== t) x.textContent = t; } if (rt.r3?.cv) rt.r3Button();
   if (!b) return; const made = !p && rt.chosen, key = JSON.stringify([p?.name, n, made?.name]); b.hidden = !p && !n && !made; if (b.dataset.t === key) return; b.dataset.t = key; const button = (rtName, t) => `<button type="button" class="rtk" data-rt="${rtName}">${esc(t)}</button>`;
   b.innerHTML = p ? `<p><b>${esc(title)}</b> ${esc(say("The house is not changed."))}</p>${button("proposals", say("Proposals …"))}${button("tohouse", say("Back to the house"))}`
     : `<p>${esc(made ? say("The proposal {a} is the house now.", { a: made.name }) : say("You draw in the house, not in a proposal."))}</p>${made ? button("takeback", say("Take it back")) : ""}${button("proposals", say("Proposals …"))}`;

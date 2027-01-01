@@ -67,41 +67,59 @@ export function zoneOf(h) {
   return ZONES.get(z) ? z : "";
 }
 const inZone = (z, o) => (z ? { ...o, timeZone: z } : o);
-/** A date in other forms than shortDate(): toLocaleDateString() with the words of the card, in the right time zone. */
-export const dateText = (h, d, o) => new Date(d).toLocaleDateString(loc(h || LAST), inZone(zoneOf(h), o));
+/* Where the home is, for what is written in one way in one country and in another way in the next. tag: the language of the card with the country. dayFirst: 3 February, and not February 3. zero: the clock keeps the zero in 03:05 pm.
+   A country that has no English of its own (en-EG) would be answered as the US: then the order is that of the language the person has chosen. */
+const PLACES = new Map(), dayBefore = (f) => { const p = f.formatToParts(0).map((y) => y.type); return p.indexOf("day") < p.indexOf("month"); }, SHORT = { day: "numeric", month: "short" };
+function place(h) {
+  const x = h || LAST || {}, l = loc(h || LAST), base = l.split("-")[0], own = String((x.locale || {}).language || x.language || "").replace(/_/g, "-"), mine = own.split("-")[0].toLowerCase() === base, land = String((x.config || {}).country || "");
+  const id = `${l}|${own}|${land}`; let p = PLACES.get(id); if (p) return p;
+  const tag = mine && own.includes("-") ? own : /^[A-Z]{2}$/.test(land) ? `${base}-${land}` : mine ? own : l, make = (q) => { try { return new Intl.DateTimeFormat(q, SHORT); } catch { return null; } }, f = make(tag) || make(l), theirs = !mine && own && f.resolvedOptions().locale === base ? make(own) : null;
+  PLACES.set(id, (p = { l, tag, zero: /^(SE|DE)$/.test(land) || (!land && /^(sv|de)\b/i.test(own)), dayFirst: dayBefore(theirs || f), other: !!theirs })); return p;
+}
+/** What the date format chosen in Home Assistant says of the order: true for the day first, false for the month, null when it says nothing. A format that begins with the year says nothing. */
+function wished(h) {
+  const L = (h || LAST || {}).locale || {}, wish = L.date_format || "", form = wish === "custom" ? String(L.date_format_custom || "") : wish;
+  return wish === "system" ? dayBefore(new Intl.DateTimeFormat(undefined, SHORT)) : /^[^Y]*D[^Y]*M/.test(form) ? true : /^[^Y]*M[^Y]*D/.test(form) ? false : null;
+}
+/** The locale for a date that is written in words: that of the card, and in English the one that has the day and the month in the same order as shortDate(). */
+export function dateLoc(h) { const p = place(h); return !/^en\b/.test(p.l) || (wished(h) ?? p.dayFirst) ? p.l : p.dayFirst ? "en-US" : p.tag; }
+/** The locale for a clock with am and pm: 3:05 PM in the US, 3:05 p.m. in Canada, 3:05 pm in Britain. */
+export function clockLoc(h) { const p = place(h); return !/^en\b/.test(p.l) || p.dayFirst ? p.l : p.tag; }
+/** A date in other forms than shortDate(): toLocaleDateString() with the words of the card, in the right time zone and in the order of the home. */
+export const dateText = (h, d, o) => new Date(d).toLocaleDateString(dateLoc(h), inZone(zoneOf(h), o));
 const CLOCKS = new Map();   // to make a formatter takes far longer than to use it
-function clockText(l, c, d, z) {
+function clockText(h, l, c, d, z) {
   if (Number.isNaN(d.getTime())) return d.toLocaleTimeString(l);
-  const id = `${l}|${c}|${z || d.getTimezoneOffset()}`; let f = CLOCKS.get(id);
-  if (!f) CLOCKS.set(id, (f = new Intl.DateTimeFormat(l, inZone(z, { hour: "2-digit", minute: "2-digit", hourCycle: c }))));
+  // With am and pm English has no zero before the hour. A home in Sweden or Germany is answered as before (assignment 255).
+  const hour = c === "h12" && /^en\b/.test(l) && !place(h).zero ? "numeric" : "2-digit"; if (hour === "numeric") l = clockLoc(h);
+  const id = `${l}|${c}|${hour}|${z || d.getTimezoneOffset()}`; let f = CLOCKS.get(id);
+  if (!f) CLOCKS.set(id, (f = new Intl.DateTimeFormat(l, inZone(z, { hour, minute: "2-digit", hourCycle: c }))));
   return f.format(d);
 }
 // A clock time from a setting is no moment, so no time zone moves it: it is written as a Date on 1 January 2026 (parts.js, patterns.js, extension.js).
 const isSetting = (d) => d instanceof Date && d.getFullYear() === 2026 && d.getMonth() === 0 && d.getDate() === 1;
 /** 21:40, and 21.40 in Swedish. In the time zone of zoneOf(). */
-export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d), isSetting(d) ? "" : zoneOf(h)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
+export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(h, l, cycle(h), new Date(d), isSetting(d) ? "" : zoneOf(h)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
 const DATES = new Map();
 /** 3 Apr, or Apr 3 where the month is said first: a short date to stand beside hhmm(). The month has its name, so that 3/4 is never read as another day.
  *  The words are the card's. The order is the one chosen in Home Assistant (locale.date_format), else that of the person's language and the country of the home. h may be null, as in hhmm().
  *  In the time zone of zoneOf(). A Date at exactly midnight on this screen is a day in the calendar (new Date(2026, 8, 15)) and no moment: it is the same day everywhere. */
 export function shortDate(h, d) {
-  const x = h || LAST || {}, L = x.locale || {}, l = loc(h || LAST), at = new Date(d), base = l.split("-")[0], own = String(L.language || x.language || "").replace(/_/g, "-"), mine = own.split("-")[0].toLowerCase() === base, land = String((x.config || {}).country || "");
+  const at = new Date(d), { l, tag, dayFirst, other } = place(h);
   if (Number.isNaN(at.getTime())) return at.toLocaleDateString(l);
   const z = d instanceof Date && !(d.getHours() || d.getMinutes() || d.getSeconds() || d.getMilliseconds()) ? "" : zoneOf(h);
-  const tag = mine && own.includes("-") ? own : /^[A-Z]{2}$/.test(land) ? `${base}-${land}` : mine ? own : l, wish = L.date_format || "", form = wish === "custom" ? String(L.date_format_custom || "") : wish;
-  const id = `${tag}|${form}|${z || at.getTimezoneOffset()}`; let f = DATES.get(id);
+  const wish = wished(h) ?? (other ? dayFirst : null), id = `${tag}|${wish}|${z || at.getTimezoneOffset()}`; let f = DATES.get(id);
   if (!f) {
     const make = (q) => { try { return new Intl.DateTimeFormat(q, inZone(z, { day: "numeric", month: "short" })); } catch { return new Intl.DateTimeFormat(l, inZone(z, { day: "numeric", month: "short" })); } };
-    const dayFirst = (q) => { const p = q.formatToParts(at).map((y) => y.type); return p.indexOf("day") < p.indexOf("month"); };
-    // A format that begins with the year says nothing of how a day and the name of a month stand together: then it is as in the language.
-    const own1 = make(tag), first = wish === "system" ? dayFirst(make(undefined)) : /^[^Y]*D[^Y]*M/.test(form) ? true : /^[^Y]*M[^Y]*D/.test(form) ? false : null;
-    DATES.set(id, (f = { own: own1, turn: first !== null && first !== dayFirst(own1), first }));
+    const own1 = make(tag); DATES.set(id, (f = { own: own1, turn: wish !== null && wish !== dayBefore(own1), first: wish }));
   }
   if (!f.turn) return f.own.format(at);
   const p = f.own.formatToParts(at), v = (k) => p.find((y) => y.type === k).value, day = v("day"), month = v("month");
   if (!/^\d+$/.test(month)) return f.first ? `${day} ${month}` : `${month} ${day}`;
   return p.some((y) => y.type === "literal" && /\p{L}/u.test(y.value)) ? f.own.format(at) : p.map((y) => (y.type === "day" ? month : y.type === "month" ? day : y.value)).join("");   // 3.4. in Finnish; 4月3日 says itself which is which
 }
+/** The locale for a number: with the digits 0 to 9 also in Arabic and Persian, for the words around it are those of the card. */
+export const latin = (l) => (/^(ar|fa|ur)\b/i.test(l) && !/-u-/.test(l) ? `${l}-u-nu-latn` : l);
 const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "{a}, {b} and {n} more rooms": ["{a}, {b} and {n} more room", "{a}, {b} and {n} more rooms"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} alarms": ["{n} alarm", "{n} alarms"], "{n} other sensors": ["{n} other sensor", "{n} other sensors"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"], "{n} rooms": ["{n} room", "{n} rooms"], "{n} rows": ["{n} row", "{n} rows"], "{n} lights together": ["{n} light", "{n} lights together"], "All {n} nodes are wireless": ["The only node is wireless", "All {n} nodes are wireless"], "Measuring position … ±{a} m ({n} measurements). Stand still.": ["Measuring position … ±{a} m ({n} measurement). Stand still.", "Measuring position … ±{a} m ({n} measurements). Stand still."], "History fetched – {n} events.": ["History fetched – {n} event.", "History fetched – {n} events."], "{n} positions are locked.": ["{n} position is locked.", "{n} positions are locked."], "{n} positions are unlocked.": ["{n} position is unlocked.", "{n} positions are unlocked."], "The 3D file is ready ({n} parts, {m} MB).": ["The 3D file is ready ({n} part, {m} MB).", "The 3D file is ready ({n} parts, {m} MB)."], "Restore {n} parts more before {b}": ["Restore {n} part more before {b}", "Restore {n} parts more before {b}"], "{n} rooms are drawn. Drag a wall and the rooms beside it follow. Then save.": ["{n} room is drawn. Drag a wall and the room follows. Then save.", "{n} rooms are drawn. Drag a wall and the rooms beside it follow. Then save."], "{n} things are in their rooms.": ["{n} thing is in its room.", "{n} things are in their rooms."], "All {n} lights off": ["The light is off", "All {n} lights off"], "All {n} lights on": ["The light is on", "All {n} lights on"], "{n} blocks saved as a file.": ["{n} block saved as a file.", "{n} blocks saved as a file."], "{n} blocks loaded.": ["{n} block loaded.", "{n} blocks loaded."], "{a} long, {n} lamps.": ["{a} long, {n} lamp.", "{a} long, {n} lamps."], "{n} corners": ["{n} corner", "{n} corners"], "{n} devices": ["{n} device", "{n} devices"], "Flowerbed ({n} plants)": ["Flowerbed ({n} plant)", "Flowerbed ({n} plants)"], "Doors and locks used by somebody at home are not counted ({n} times).": ["Doors and locks used by somebody at home are not counted ({n} time).", "Doors and locks used by somebody at home are not counted ({n} times)."], "{m} had only {n} days. Only the days that both months have are compared.": ["{m} had only {n} day. Only the days that both months have are compared.", "{m} had only {n} days. Only the days that both months have are compared."], "{a} has never run. It was made {n} days ago.": ["{a} has never run. It was made {n} day ago.", "{a} has never run. It was made {n} days ago."], "Tied to {n} things": ["Tied to {n} thing", "Tied to {n} things"], "No rooms were drawn on floor {a}. {n} were found between its walls.": ["No rooms were drawn on floor {a}. {n} was found between its walls.", "No rooms were drawn on floor {a}. {n} were found between its walls."], "{n} links are only in the list.": ["{n} link is only in the list.", "{n} links are only in the list."], "This roof has a shape of its own from the file, {n} surfaces, and stays as it is when you move walls. Choose a shape above to draw a new roof in its place.": ["This roof has a shape of its own from the file, {n} surface, and stays as it is when you move walls. Choose a shape above to draw a new roof in its place.", "This roof has a shape of its own from the file, {n} surfaces, and stays as it is when you move walls. Choose a shape above to draw a new roof in its place."]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
@@ -116,7 +134,7 @@ const LAMP = {
   "{a} walls, {b} rooms, {c} doors and windows.": "Walls: {a}, rooms: {b}, doors and windows: {c}.",
   "{a} walls, {b} rooms and {c} doors and windows are in the drawing.": "In the drawing: walls {a}, rooms {b}, doors and windows {c}.",
   "Found {a} walls and {b} rooms on {c} floors. The model has {d} triangles. The converted file is {e} and the original is {f}.": "Found walls: {a}, rooms: {b}, floors: {c}. The model has {d} triangles. The converted file is {e} and the original is {f}.",
-   "Unauthorized": "your Home Assistant account may not do this", "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe",
+   "Unauthorized": "your Home Assistant account may not do this", "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Open (window)": "Open", "Closed (window)": "Closed", "Safe (sensor)": "Safe",
   "Plan (view)": "Plan",   // the overhead view, separate from the Design tab and the apartment floor selector
   // Swedish has one word for a lamp and another for a freezer. English says Turn on and Turn off for both, as Home Assistant does.
   "Switched off": "Turned off",

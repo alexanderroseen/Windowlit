@@ -68,10 +68,13 @@ export function advent(d) {
 
 const CSS = `
   .vilo-info{text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6));position:absolute;pointer-events:none;box-sizing:border-box;color:var(--sg-vila-ljus,#fff);line-height:1.25;overflow-wrap:break-word}
-  .vilo-info{z-index:1;isolation:isolate;top:18px;max-width:min(32em,calc(100% - 36px));padding:6px 10px;transition:opacity var(--sg-t-scen) ease}
-  .vilo-info::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-120px;left:-22px;right:-220px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
+  /* No layer of their own for the clock and the weather: the shade of the one reaches the other, and every shade lies under all the words. */
+  .vilo-info{top:18px;max-width:min(32em,calc(100% - 36px));padding:6px 10px}
+  .vilo-info>*,.vilo-info::before{transition:opacity var(--sg-t-scen) ease}
+  .vilo-info>*{position:relative;z-index:2}
+  .vilo-info::before{content:"";position:absolute;z-index:1;top:-18px;bottom:-120px;left:-22px;right:-220px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no::before{left:-220px;right:-22px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
-  .vilo-info.byter{opacity:0}
+  .vilo-info.byter>*,.vilo-info.byter::before{opacity:0}
   .vilo-info.vh-nv{left:22px} .vilo-info.vh-no{right:22px;text-align:right}
   .vilo-info .vt{display:block;font-size:min(8rem,22cqw);font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;overflow-wrap:normal}
   @media (max-width:640px){.vilo-info .vt{font-size:min(8rem,18cqw)}}

@@ -44,7 +44,30 @@ function straight(P, closed) {
 export const floorsOf = (data) => [...new Set((data?.room || []).filter((r) => r.box).map((r) => r.storey || 0))].sort((a, b) => a - b);
 
 /** The outlines of the things with such names at height y, one list per mesh. */
-const cuts = (data, which, y) => (data.object || []).filter((o) => which.test(o.n || "")).flatMap((o) => (o.d || []).filter((d) => d.p && d.i).map((d) => slice(d, y))).filter((l) => l.length);
+const cuts = (data, which, y) => (data.object || []).filter((o) => which.test(o.n || "")).flatMap((o) => whole((o.d || []).filter((d) => d.p && d.i).map((d) => slice(d, y)))).filter((l) => l.length);
+const keyOf = (p) => p.map((v) => Math.round(v * 1000)).join();
+/** Loose lines put together end to end, in both directions. */
+function chained(lines) {
+  const rest = new Set(lines), out = [];
+  for (const first of lines) {
+    if (!rest.delete(first)) continue; let line = [...first.line], turned = false;
+    for (;;) {
+      const end = keyOf(line.at(-1)); if (line.length > 2 && end === keyOf(line[0])) { line.pop(); out.push({ line: straight(line, true), closed: true }); line = null; break; }
+      const x = [...rest].find((q) => keyOf(q.line[0]) === end || keyOf(q.line.at(-1)) === end); if (x) { rest.delete(x); line.push(...(keyOf(x.line[0]) === end ? x.line : [...x.line].reverse()).slice(1)); continue; }
+      if (turned) break; turned = true; line.reverse();
+    }
+    if (line) out.push({ line: straight(line, false), closed: false });
+  }
+  return out;
+}
+/** Both points on one edge of an outline, to the millimetre. */
+const along = (a, b, line) => line.some((p, i) => { const q = line[(i + 1) % line.length], x = q[0] - p[0], z = q[1] - p[1], l = Math.hypot(x, z); return l > 0 && [a, b].every((e) => { const u = e[0] - p[0], v = e[1] - p[1], t = (u * x + v * z) / l; return Math.abs(u * z - v * x) / l < 0.001 && t > -0.001 && t < l + 0.001; }); });
+/** A wall with a facade has a thin slab outside, and its own side towards the slab is left out of the model, since nobody sees it there (planbuild-materials.js). On paper that side is closed again, or the wall would be hollow. parts: what slice() gave for each mesh of one thing. */
+export function whole(parts) {
+  const own = parts.map((l) => (l.some((x) => !x.closed) ? [...l.filter((x) => x.closed), ...chained(l.filter((x) => !x.closed))] : l)), slabs = own.flat().filter((x) => x.closed);
+  const shut = own.map((l) => l.map((x) => (!x.closed && slabs.some((c) => along(x.line[0], x.line.at(-1), c.line)) ? { line: straight(x.line, true), closed: true } : x))), loose = shut.flat().filter((x) => !x.closed);
+  return loose.length < 2 ? shut : [...shut.map((l) => l.filter((x) => x.closed)), ...chained(loose).map((x) => [x])];
+}
 export const width = (s, size) => String(s).length * size * 0.56;   // near enough for a sans-serif: a little too wide rather than too narrow
 
 /** How the doors of a floor open, for those the house file knows it for: a home from a 3D file may not say, and then nothing is drawn. Nothing is guessed. */

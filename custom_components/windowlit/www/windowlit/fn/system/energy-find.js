@@ -2,6 +2,7 @@
 // what is what. Without it the card looks for sensors by class and name, and says that it guessed.
 import { t } from "../lang.js";
 import { classOf, deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
+import { isApart, loadEnergyWords, says, wholeHome } from "./energy-words.js";
 import { canAsk, hasList, isSpot, notBought } from "./price-list.js";
 import { isPower, name, num, plain, watt } from "./units.js";
 
@@ -11,6 +12,10 @@ export const OUTWARD = /\b(export\w*|return\w*|produc\w*|feed ?in|inject\w*|sold
 export const SUN = /\b(solar|pv ?\d*|photovolt\w*|solcell\w*|solpanel\w*|solel|solstrom)\b/, NOT_SUN = /\b(lamp\w*|light\w*|garden|forecast|radiation|irradiance|prognos\w*)\b/;
 export const STORE = /\b(home ?battery|house ?battery|battery ?storage|powerwall|hembatteri\w*|husbatteri\w*|hausbatterie|batteriespeicher|thuisbatterij|ess)\b/;
 const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|fee|tax|avgift|skatt|natavgift|average|mean|median|min|max|lowest|highest|gas)\b/, NOT_NOW = /\b(next|previous|last)\b/, WEIGHT = /^(k?g|lbs?)(CO2\w*)?\s*\//;   // grams of carbon dioxide per kWh are no price
+
+/** Solar panels or a home battery, by name. The lists above go first; what the home calls them in its own language (energy-words.js) counts only where they find nothing. */
+const sunny = (n) => SUN.test(n) && !NOT_SUN.test(n) && !says("notSun", n), sunnyToo = (n) => says("sun", n) && !NOT_SUN.test(n) && !says("notSun", n) && !isApart(n);
+export const isSun = (n) => sunny(n) || sunnyToo(n), isStore = (n) => STORE.test(n) || says("store", n);
 
 /** The sensor with the price of electricity now. One whose prices are known hour by hour goes before one that only has a number. */
 export function findPrice(h) {
@@ -75,7 +80,7 @@ const powerAny = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) &
 
 export async function findEnergy(h) {
   if (h.entities) perDevice.delete(h.entities);
-  const { state, prefs } = await readPrefs(h), S = h.states || {}, R = h.entities || {}, at = {}, parts = [], gone = [];
+  const [{ state, prefs }] = await Promise.all([readPrefs(h), loadEnergyWords(h)]), S = h.states || {}, R = h.entities || {}, at = {}, parts = [], gone = [];
   const there = (e) => { if (isStat(e) || (isEntity(e) && S[e])) return true; if (e && !gone.includes(e)) gone.push(e); return false; };
   const add = (role, nameLabel, items, why) => {
     const p = at[role] || (at[role] = { role, nameLabel, itemList: [], more: {}, unsure: [], why }); if (!parts.includes(p)) parts.push(p);
@@ -122,15 +127,20 @@ export async function findEnergy(h) {
   // Without the dashboard: look by class and name. Everything here is a guess and is said to be one.
   const power = Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "power" && isPower(S[e]) && visible(R[e]) && okS(S[e]));
   if (!at.total && !at.house) {
-    const m = power.filter((e) => S[e].attributes.state_class === "measurement" && METER.test(e.slice(7)) && !OUTWARD.test(plain(e)) && !PHASE.test(plain(e))).sort((a, b) => watt(S[b]) - watt(S[a]))[0];
+    const most = (l) => l.sort((a, b) => watt(S[b]) - watt(S[a]))[0], of = (e) => { const d = h.devices && h.devices[deviceOf(h, e)]; return plain(e, name(h, e), d && (d.name_by_user || d.name)); };
+    const meter = (e) => METER.test(e.slice(7)) && !OUTWARD.test(plain(e)) && !PHASE.test(plain(e)) && !isApart(of(e)), m = most(power.filter((e) => S[e].attributes.state_class === "measurement" && meter(e)));
     if (m) put("total", t(h, "Power from the grid"), [{ e: m }], GUESS);
+    else if (!Object.keys(S).some((e) => e.startsWith("sensor.") && classOf(h, e) === "power" && visible(R[e]) && !okS(S[e]) && meter(e))) {   // a meter that is silent now is still the meter
+      const said = new Map(power.filter((e) => S[e].attributes.state_class === "measurement" && !isApart(of(e))).map((e) => [e, wholeHome(h, e)])), grid = most([...said.keys()].filter((e) => said.get(e) === "grid")), house = most([...said.keys()].filter((e) => said.get(e) === "house"));
+      if (grid) put("total", t(h, "Power from the grid"), [{ e: grid }], GUESS); else if (house) put("house", t(h, "The whole house"), [{ e: house }], GUESS);
+    }
   }
   if (!fromPanel) {
-    const per = new Map();
-    for (const e of power) { const n = plain(e, name(h, e)); if (SUN.test(n) && !NOT_SUN.test(n) && !(at.total && at.total.itemList.includes(e))) { const d = deviceOf(h, e) || "-"; per.set(d, [...(per.get(d) || []), e]); } }
+    const per = new Map(), home = [at.total, at.house].flatMap((p) => (p ? p.itemList : []));
+    for (const is of [sunny, sunnyToo]) for (const e of per.size && is !== sunny ? [] : power) { if (is(plain(e, name(h, e))) && !home.includes(e)) { const d = deviceOf(h, e) || "-"; per.set(d, [...(per.get(d) || []), e]); } }
     for (const l of per.values()) { const whole = l.filter((e) => !/\d/.test(e)); put("sun", t(h, "Solar panels"), ids(whole.length ? whole.sort((a, b) => a.length - b.length).slice(0, 1) : l), GUESS); }
-    const store = (e) => { const d = h.devices && h.devices[deviceOf(h, e)]; return STORE.test(plain(e, name(h, e), d && d.name, d && d.model)); };
-    put("battery", t(h, "Home battery, charge"), ids(Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "battery" && visible(R[e]) && num(S[e]) != null && store(e)).slice(0, 1)), GUESS);
+    const called = (e) => { const d = h.devices && h.devices[deviceOf(h, e)]; return plain(e, name(h, e), d && d.name, d && d.model); }, levels = Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "battery" && visible(R[e]) && num(S[e]) != null);
+    put("battery", t(h, "Home battery, charge"), ids(list(levels.find((e) => STORE.test(called(e))) || levels.find((e) => says("store", called(e))))), GUESS);
   }
   if (!at.price) {
     const p = findPrice(h);

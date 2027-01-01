@@ -23,6 +23,14 @@ test('the lamps outside are asked for without a clock that goes on after the ans
   globalThis.setTimeout = (f, ms, ...a) => { const i = real(f, ms, ...a); open.add(i); return i; }; globalThis.clearTimeout = (i) => { open.delete(i); clear(i); };
   assert.deepEqual(await drawnOutside({ config: {} }, () => ({ _base: () => '' })), []); assert.equal(open.size, 0);
 });
+test('the lamps outside are asked for again when the start was too slow, a few times and no more', async (t) => {
+  const { HomeView } = await import(W + 'fn/dashboard-home.js'), ask = HomeView.prototype.askOutside, real = globalThis.setTimeout, waits = []; t.after(() => { globalThis.setTimeout = real; });
+  const card = { config: {}, redraw() {} }, view = (base) => ({ card, house: { _base: base }, askOutside: ask }); let asked = 0;
+  const v = view(() => { asked++; return ''; }); globalThis.setTimeout = (f, ms, ...a) => (ms === 10000 ? (waits.push(f), waits.length) : real(f, ms, ...a));
+  await v.askOutside(); assert.deepEqual(card.drawn, []); while (waits.length && asked < 9) await waits.shift()();
+  assert.equal(asked, 4); globalThis.setTimeout = (f, ms, ...a) => (ms === 10000 ? (waits.push(f), waits.length) : real(f, ms, ...a));
+  card.plotLamps = Promise.resolve(['light.gate']); await v.askOutside(); assert.deepEqual(card.drawn, ['light.gate']); assert.equal(waits.length, 0, 'an answer ends it');
+});
 test('a card that is gone draws nothing after the graphics came back, and one built again behind another tab is still put away', async () => {
   const s = await read('windowlit-card.js'), stop = s.slice(s.indexOf('  _stop(warm) {'), s.indexOf('_removeWall?.()', s.indexOf('  _stop(warm) {')));
   assert.match(stop, /clearTimeout\(this\._glRedraw\)/); assert.match(stop, /if \(!warm\) clearTimeout\(this\._hideT\)/); assert.match(s, /this\._glRedraw = setTimeout\(\(\) => this\._drawNow\(\), 250\)/);

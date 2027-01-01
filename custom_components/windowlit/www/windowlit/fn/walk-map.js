@@ -2,6 +2,9 @@
 import { roomAt } from "./room-at.js";
 import { hushed, secret } from "./private-find.js";
 
+/** The rooms with their lamps. In a home that is drawn the card finds the lamps itself, and they are on its own copy of the rooms: those in the data have none. */
+export const roomsLit = (k) => k._room || k._data?.room || [];
+
 export function floorMap({rooms,items,places,walls,level,lit,here}) {
   const shape = ({box:[x,z,X,Z],poly},fill) => {
     const points=poly?.length ? poly : [[x,z],[X,z],[X,Z],[x,Z]];
@@ -21,7 +24,7 @@ export function floorMap({rooms,items,places,walls,level,lit,here}) {
 export function drawFloor(walk) {
   const {mapEl:el,k,p,yaw,s}=walk, {x,z,s:size}=walk.mapWindowPane();
   if (!el.firstElementChild || walk.mapLevel!==s || walk.mapRoom!==walk.roomId || walk.mapLight!==walk.lightSig) {
-    const floor=floorMap({rooms:k._data.room||[],items:{...k._data.planItems,...k._fmStorage},
+    const floor=floorMap({rooms:roomsLit(k),items:{...k._data.planItems,...k._fmStorage},
       places:s===walk.network.ground0?walk.places():[],walls:walk.wallL[s]||[],level:s,
       lit:r=>(r.light||[]).some(e=>k._on(e)),here:walk.roomId});
     el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" style="display:block;color:white;background:#211f1c;border-radius:inherit">'+floor+

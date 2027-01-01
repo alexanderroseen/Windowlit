@@ -99,10 +99,11 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
   let goal = floor ? (card._ytGoalG ||= alla.filter((m) => /^(golv_|mark|ground_plot)/.test(m.name || ""))) : alla;
   if (floor && deck) goal = goal.concat(card._pickGoal.filter((m) => m.isMesh && DECK.test(m.name || "")));
   if (without.length) goal = goal.filter((m) => !without.includes(m));
+  const above = (n) => !!room && (d.room || []).some((r) => r.floor === n && (r.storey || 0) > (room.storey || 0));   // where the ceiling reaches into the floor above, the ray begins inside that floor: its underside is nothing to stand on
   const lid = !floor && lidAt(d, x, z, (id) => without.some((m) => m.name === id));   // where the sink in the hand stood the worktop is whole
   for (const t of rayHits(ray, goal)) {
     if (lid && lid.y <= y0 && t.point.y < lid.y) return lid;
-    if (!t.face) continue;
+    if (!t.face || above(t.object.name)) continue;
     n.copy(t.face.normal).transformDirection(t.object.matrixWorld);
     if (Math.abs(n.y) < 0.7) continue;
     const y = t.point.y; if (own && y < own.y + 0.001) break;

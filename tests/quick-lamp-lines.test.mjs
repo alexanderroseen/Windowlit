@@ -89,6 +89,11 @@ test('a strip round the room has its middle where the ceiling lamp hangs: they a
   const P = [[0.12, 0.12], [0.48, 0.12], [0.48, 0.48], [0.12, 0.48], [0.12, 0.12]], r = room([{ entity: 'light.strip', xy: [0.3, 0.3], line: [P] }, CEILING]);
   const middle = on(S({ strip: 100, ceiling: 0 }), r, [0.3, 0.3]); assert.ok(middle > 0.3 && middle < 0.4, `a strip all the way round lights the middle a little, not as the lamp that hangs there: ${middle}`); assert.ok(on(S({ strip: 100, ceiling: 0 }), r, [0.12, 0.3]) > 0.95); assert.ok(on(S({ strip: 0, ceiling: 100 }), r, [0.12, 0.3]) < 0.15);
 });
+test('a mirror with a lamp of its own on the same wall does not take the light of a strip round the room, also on the other walls', () => {
+  const P = [[0.12, 0.12], [0.48, 0.12], [0.48, 0.48], [0.12, 0.48], [0.12, 0.12]], mirror = { entity: 'light.mirror', xy: [0.3, 0.126], line: [[[0.2, 0.126], [0.4, 0.126]]] }, r = room([{ entity: 'light.strip', xy: [0.3, 0.3], line: [P] }, CEILING, mirror]);
+  const h = S({ strip: 100, ceiling: 0, mirror: 0 }); for (const q of [[0.14, 0.3], [0.46, 0.3], [0.3, 0.46]]) assert.ok(on(h, r, q) > 0.8, `beside the strip at ${q}: ${on(h, r, q)}`);
+  assert.ok(on(h, r, [0.3, 0.3]) < 0.4, 'the ceiling lamp still looks off'); assert.ok(on(S({ strip: 0, ceiling: 0, mirror: 100 }), r, [0.3, 0.3]) < 0.1, 'the lamp of the mirror does not light the room');
+});
 test('a weak strip and a strong one: the strength follows the rule for every other lamp, and there is one layer for each lamp', () => {
   const other = { entity: 'light.other', xy: [0.3, 0.48], line: [[[0.12, 0.48], [0.48, 0.48]]] }, off = { entity: 'light.off', xy: [0.3, 0.3] }, r = room([STRIP, other, off]), h = S({ strip: 5, other: 100, off: 0 }), v = on(h, r, [0.2, 0.12]);
   assert.ok(Math.abs(v - Q.strengthOf(5)) < 0.03, String(v)); assert.equal(layers(mask(h, r)), 2); const all = room([STRIP, other]); assert.equal(layers(mask(S({ strip: 5, other: 100 }), all)), 2, 'the room as the weak one, and the strong one on top'); assert.ok(on(S({ strip: 5, other: 100 }), all, [0.2, 0.12]) < 0.6);

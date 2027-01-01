@@ -56,7 +56,7 @@ test("a wall cut by a leaning plane, and one drawn from the front, have two heig
     w.push(product("WALL", "Front", place(level, 0, 25, 0), shape(rep(add("EXTRUDEDAREASOLID", add("ARBITRARYCLOSEDPROFILEDEF", ".AREA.", null, line), at, dir(0, 0, 1), n(0.2))))));
     const ridge = [[0, 0], [5, 0], [5, 2.4], [2.5, 4], [0, 2.4]], bend = add("POLYLINE", "(" + [...ridge, ridge[0]].map((q) => point(...q)) + ")"); w.push(product("WALL", "Gable", place(level, 0, 30, 0), shape(rep(add("EXTRUDEDAREASOLID", add("ARBITRARYCLOSEDPROFILEDEF", ".AREA.", null, bend), at, dir(0, 0, 1), n(0.2))))));
     rel("CONTAINEDINSPATIALSTRUCTURE", "(" + w + ")", storey);
-  }), t = d.walls.slice(-13).filter((w) => w.tops); assert.equal(t.length, 2);
+  }), t = d.walls.filter((w) => w.tops && Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 4); assert.equal(t.length, 2); assert.equal(d.walls.filter((w) => w.tops).length, 4);   // the gable is two walls: plan-ifc-gable.test.mjs
   for (const w of t) { const h = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); near(h, 5, "length"); near(w.t, 0.2, "thickness"); near([...w.tops].sort(), [2.4, 3.4], "its heights"); }
 });
 test("rooms written as faces are read, and an opening in a floor is a hole in the room over it", async () => {

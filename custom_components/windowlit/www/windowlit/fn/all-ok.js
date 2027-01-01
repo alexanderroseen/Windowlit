@@ -11,6 +11,7 @@ import { robotState } from "./home-state.js";
 import { doubled, houseDoors, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName, zoneOf } from "./lang.js";
+import { openWord } from "./text.js";
 import { dateHere } from "./home-date.js";
 import { sameDay } from "./night-hours.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
@@ -145,7 +146,7 @@ export default {
         add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) }); }
       else if (kind === "opening") { if (twice.has(id) || (ot = doorType(k, id, dc)) === "indoor") continue;
         const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
-        const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
+        const l = openWord(h, s);
         add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F || dom === "cover" ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
       } else if (what === "waits")
         add({ keyName: id, ent: id, text: T("The alarm waits for the code") + (L.of(LISTED).filter((e) => e.startsWith("alarm_control_panel.")).length > 1 ? `: ${n}` : ""), heading: n, modeKey: T("The alarm waits for the code"), cat: sinceKl(s.last_changed), important: true, order: 0 });

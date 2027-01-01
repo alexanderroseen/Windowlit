@@ -117,7 +117,7 @@ export default {
       k._scen.add(this.sign);
     }
     this.sign.position.set(at.x, at.y, at.z);
-    this.sign.userData.draw([`${number(t)}°`]);
+    this.sign.userData.draw(() => [`${number(t)}°`]);
     lightSign(this.sign);
   },
   buildPrecipitation(type) {

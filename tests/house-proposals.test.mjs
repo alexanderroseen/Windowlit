@@ -103,6 +103,11 @@ test('what is drawn is said in the heading, on Save and under it', async () => {
   assert.equal(node['#rth'].textContent, 'Proposal: A'); assert.equal(node.save.textContent, 'Save the proposal'); assert.equal(node['.rtprop'].hidden, false); assert.match(strip(node['.rtprop'].innerHTML), /^Proposal: A The house is not changed\. Proposals … Back to the house$/); await P.toHouse(t); assert.equal(node['#rth'].textContent, 'Draw in the house'); assert.equal(node.save.textContent, 'Save the house'); assert.match(strip(node['.rtprop'].innerHTML), /^You draw in the house, not in a proposal\. Proposals …$/);
 });
 
+test('the help under the 3D picture names the button that saves as it is called now', async () => {
+  const p = page(kitchenHome()), t = await p.open(), { r3Methods } = await import(at(W + 'fn/draw3d.js')), help = (rt) => r3Methods.r3Help.call(rt, '3D is not saved – "Save the drawing" does that.'), rt = (proposal, proposals) => ({ _prop: P, proposal, proposals });
+  assert.match(help(rt(null, t.proposals)), /"Save the drawing" does/); await make(p, 'A'); assert.match(help(rt(t.proposal, t.proposals)), /"Save the proposal" does/); assert.match(help(rt(null, t.proposals)), /"Save the house" does/);
+});
+
 test('a drawing that was begun in the house goes into the proposal, and the house is the saved one again', async () => {
   const ha = kitchenHome(), store = LS(), p = page(ha, store), t = await p.open(), saved = t.saved; t.before(); t.plan.wallList[0].t = 0.31; t.after(''); await make(p, 'A'); assert.equal(t.plan.wallList[0].t, 0.31); await P.toHouse(t); assert.equal(t.saved, saved); assert.equal(t.changed(), false); assert.equal(t.canUndo(), false); assert.equal(store.m.has('windowlit-drawing'), false);
 });

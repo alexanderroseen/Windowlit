@@ -79,7 +79,7 @@ export const FEATURES = [
   { id: "watering", requires: ["plot"], nameLabel: "Watering zones", group: "Garden", cost: "low", standard: [0, 0, 1], description: "Where your irrigation valves water, as surfaces on the plot, and which one runs. A place that is only guessed is dashed. Is there only when Home Assistant has such a valve." },
   { id: "surroundings", modelRef: true, nameLabel: "The neighbourhood", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The neighbouring houses with facades, roofs and hedges as in reality, and street lights that turn on at dusk." },
   { id: "tree", modelRef: true, nameLabel: "Trees and bushes", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The garden's trees and hedges with real shapes, and the forest around the plot. The leaves follow the season and the conifers get snow on their branches." },
-  { id: "photo", nameLabel: "Photo mode", group: "Appearance", cost: "average", standard: [0, 0, 1], description: "A view for sharing: free camera, focal length, depth of field, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture." },
+  { id: "photo", nameLabel: "Photo mode", group: "Appearance", cost: "average", standard: [0, 0, 1], description: "A view for sharing: free camera, focal length, depth of field, photo-like light, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture." },
   { id: "surfaces", nameLabel: "Custom surfaces", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only administrators can change them with the Change surfaces button." },
   { id: "bildlage", modelRef: true, nameLabel: "Picture mode", group: "Appearance", cost: "low", standard: [1, 1, 0], description: "Pictures of the house (day, dusk and night, five views) with tappable lights and doors instead of 3D – for tablets that can't keep up. Turns on by itself when 3D is slow; Show 3D goes back." },
   { id: "prestanda", nameLabel: "Performance meter", group: "Appearance", cost: "low", standard: [0, 0, 0], admin: true, description: "Frames/s, draw calls and triangles in a corner – for measuring on the tablet." },
@@ -377,7 +377,7 @@ export class Features {
   async write(others) {
     if (!this.admin || !this.hass || !this.hass.callWS) throw new Error("only an administrator can do this");
     const L = await import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
-    const d = await L.readAndWrite(adaptSource(L.haSource(() => this.hass)), KEY, (v) => { others(v); }, (v) => Object.assign({ standard: {}, displays: {} }, v));
+    const d = await L.readAndWrite(adaptSource(L.haSource(() => this.hass)), KEY, (v) => { others(v); }, (v) => Object.assign({ standard: {}, displays: {} }, v), { display: this.card.displayName?.() });   // the name is for Undo changes
     this.data = d; ls.set(LS_CACHE, JSON.stringify(d));
   }
 

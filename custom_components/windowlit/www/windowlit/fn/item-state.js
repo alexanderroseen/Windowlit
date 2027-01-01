@@ -2,7 +2,7 @@
    An answer that is unknown, unavailable or missing gives the resting state, known: false: the thing looks as it does without a connection. */
 import { doneList, doneText } from "./done.js";
 import { VEHICLES } from "./inred-ha.js";
-import { hhmm, t } from "./lang.js";
+import { hhmm, latin, t } from "./lang.js";
 import { plainName } from "./name-words.js";
 import { chargerSays, machineSays } from "./machine-words.js";
 import { PRINTS, leftText, machineNow, steady, timeLeft } from "./time-left.js";
@@ -140,7 +140,7 @@ const numberOf = (entity) => { const s = String(entity?.state ?? "").trim(); ret
 /* The value with its unit, as Home Assistant writes it for the person who looks: decimals, comma or point. */
 export function reading(h, entity, person = h) {
   try { if (h?.formatEntityState) return h.formatEntityState(entity); } catch { /* an older Home Assistant: written here */ }
-  return `${new Intl.NumberFormat(person?.locale?.language || person?.language || "en", { maximumFractionDigits: 2 }).format(numberOf(entity))} ${entity.attributes.unit_of_measurement}`;
+  return `${new Intl.NumberFormat(latin(person?.locale?.language || person?.language || "en"), { maximumFractionDigits: 2 }).format(numberOf(entity))} ${entity.attributes.unit_of_measurement}`;
 }
 /* An air purifier is most often connected to its fan. A sensor for the air in the same device then says how the air is: the one that is worst. */
 function airBeside(h, entity) {

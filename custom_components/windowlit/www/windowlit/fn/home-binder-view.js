@@ -4,7 +4,7 @@ import { BINDER_KEY, backTo, fits, nextService, readBinder } from "./home-binder
 import { everyThing } from "./water-points.js";
 import { isoDay } from "./home-date.js";
 import { conflict } from "./ha-storage.js";
-import { byName, byNumber, loc, say } from "./lang.js";
+import { byName, byNumber, dateLoc, say } from "./lang.js";
 import { esc } from "../overview.js";
 import { codeOfCard } from "./drawing-code.js";
 import { listen, paperHtml } from "./drawing-paper.js";
@@ -14,7 +14,7 @@ const SOURCE = () => import(new URL("../datasource.js" + new URL(import.meta.url
 export const SOON = { service: 30, warranty: 60 };   // days ahead it is told
 const DAY = 86400e3, at = (iso) => Date.parse(iso + "T00:00:00Z");
 export const daysTo = (iso, today) => Math.round((at(iso) - at(today)) / DAY);
-const dayText = (h, iso) => new Date(at(iso)).toLocaleDateString(loc(h), { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+const dayText = (h, iso) => new Date(at(iso)).toLocaleDateString(dateLoc(h), { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
 
 const FIELDS = [
   { id: "paintCode", label: "Paint code", hint: "For example NCS S 0502-Y or RAL 9010", max: 80 },
@@ -128,7 +128,7 @@ export async function open(card, button, openUpDialog) {
     if (walls && !privateView(card)) walls = null;
     head(title); const answer = dlg.content(listHtml(h, { records: book.records, all, today, admin, chosen, said, code, undo: !!undo, walls: walls && W.listParts(h, walls, { chosen }) }), shut); q("h2").focus(); said = "";
     const reply = await answer; if (reply === "undo") { said = await takeBack(); if (closed) return; continue; } const want = reply === "pick" ? q("[data-hb=place]").value : reply.slice(5), [kind] = want.split(":"), id = want.slice(kind.length + 1); chosen = want;
-    if (kind === "wall" && id && walls) { const r = await W.edit({ h, dlg, q, B: walls, admin, closed: () => closed, head }, id); if (closed) return; said = r.said; if (r.undo) undo = { wall: r.undo }; continue; }
+    if (kind === "wall" && id && walls) { const r = await W.edit({ h, dlg, q, B: walls, admin, css: CSS, closed: () => closed, head }, id); if (closed) return; said = r.said; if (r.undo) undo = { wall: r.undo }; continue; }
     if (!["room", "item"].includes(kind) || !id) continue;
     const place = all.find((p) => keyOf(p) === want), name = place ? place.label : book.get(kind, id)?.name; head(place ? heading(place) : name ? say(name) : say(kind === "room" ? "Unknown room" : "Unknown thing"));
     if (!admin) { const back = dlg.content(readHtml(h, book.get(kind, id) || {}), [["cancel", say("Back")]]); q("h2").focus(); await back; continue; }

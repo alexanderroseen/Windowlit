@@ -22,7 +22,7 @@ quality: auto
 - Icon `mdi:home-city-outline`, title "Windowlit", URL path `/windowlit`.
 - Visible to all users (not admin only). Only administrators can edit the house or change shared settings.
 - While the card script loads you see "Loading Windowlit…". If loading fails there is a **Reload page** button.
-- Until you draw your own home it shows a fictional flat; your Home Assistant lights are kept out of that example. As an administrator, [draw a room and link its lights](README.md#draw-your-first-room).
+- Until you draw your own home it shows a fictional flat; your Home Assistant lights are kept out of that example. As an administrator, [draw a room and link its lights](docs/FIRST-ROOM.md).
 
 ## Limits
 

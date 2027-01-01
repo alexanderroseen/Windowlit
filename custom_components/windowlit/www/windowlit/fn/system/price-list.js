@@ -26,6 +26,9 @@ const LISTS = [
   // Read 2026-12-31 in the integrations' own code:
   { all: ["forecasts"], t: "start_time", v: "per_kwh" },                    // Amber, from the next interval on: github.com/home-assistant/core/blob/dev/homeassistant/components/amberelectric/sensor.py
   { all: ["prices"], t: "from", v: "price" },                               // Frank Energie, "from" and "till": github.com/HiDiHo01/python-frank-energie/blob/main/python_frank_energie/models.py (asdict), used by github.com/bajansen/home-assistant-frank_energie and github.com/HiDiHo01/home-assistant-frank_energie
+  // aWATTar has no integration of its own: a sensor of the kind "rest", or a template, with the answer of api.awattar.de/v1/marketdata (and .at) as it is, under any name. Milliseconds, and the price of the exchange in "Eur/MWh" (read there 2026-12-31),
+  // whatever unit the sensor itself has: github.com/mampfes/ha_epex_spot/blob/main/custom_components/epex_spot/EPEXSpot/Awattar/__init__.py divides it by 1000 in the same way.
+  { any: true, t: "start_timestamp", v: "marketprice", mega: true },
 ];
 // PVPC has an attribute for each hour and no list: price_00h … price_23h and price_next_day_00h …, by the clock of the home; the hour that comes twice in October has _d the second time.
 // github.com/home-assistant/core/blob/dev/homeassistant/components/pvpc_hourly_pricing/sensor.py and github.com/azogue/aiopvpc/blob/master/aiopvpc/prices.py
@@ -36,7 +39,10 @@ function clockRows(a, now, zone) {
   return out;
 }
 const rowsOf = (a, f) => (Array.isArray(a[f]) ? a[f] : []);
-const formOf = (a) => (byClock(a) ? { clock: true } : null) || LISTS.find((l) => (l.days || l.all).some((f) => rowsOf(a, f).some((r) => r && r[l.t] != null && l.v in r))) || null;
+const formOf = (a) => (byClock(a) ? { clock: true } : null) || LISTS.find((l) => (l.any ? Object.keys(a) : l.days || l.all).some((f) => rowsOf(a, f).some((r) => r && r[l.t] != null && l.v in r))) || null;
+const EURO = "EUR", perKwh = (r) => (/\/\s*kWh$/i.test(r.unit || "") ? 1 : 0.001);   // a template may have counted it over, and then it says so
+/** The rows of such a list, in the unit of the sensor. by: what turns the sensor's number into the currency per kWh. */
+const megaRows = (a, l, by) => Object.keys(a).flatMap((f) => rowsOf(a, f)).filter((r) => r && r[l.t] != null && l.v in r).map((r) => ({ start: r[l.t], end: r.end_timestamp, value: amount(r[l.v]) * perKwh(r) / by }));
 
 /** Rows to whole hours, start → { t, to, sum, n }. Quarters and half hours become the mean of the hour; a row longer than an hour counts in each. */
 function perHour(rows, kt, kv, per = new Map()) {
@@ -69,7 +75,7 @@ function found(h, s, day, now) {
   if (!s) return []; const per = new Map(); let known = false, split = true;
   for (const a of holders(h, s)) {
     const l = formOf(a); if (!l) continue; known = true;
-    if (l.clock) perHour(clockRows(a, now, h?.config?.time_zone), "start", "value", per); else if (l.days) { split = false; if (day !== "tomorrow" || a.tomorrow_valid !== false) perHour(rowsOf(a, l.days[day === "tomorrow" ? 1 : 0]), l.t, l.v, per); } else for (const f of l.all) perHour(rowsOf(a, f), l.t, l.v, per);
+    if (l.clock) perHour(clockRows(a, now, h?.config?.time_zone), "start", "value", per); else if (l.mega) perHour(megaRows(a, l, (priceUnit(h, s) || { by: 1 }).by), "start", "value", per); else if (l.days) { split = false; if (day !== "tomorrow" || a.tomorrow_valid !== false) perHour(rowsOf(a, l.days[day === "tomorrow" ? 1 : 0]), l.t, l.v, per); } else for (const f of l.all) perHour(rowsOf(a, f), l.t, l.v, per);
   }
   if (known) return split ? within(sorted(per), day, now) : sorted(per);
   const x = h && KEPT.get(h.connection || h), y = x && x.get(s.entity_id), u = y && y.hours.size && canAsk(h, s.entity_id) ? priceUnit(h, s) : null;
@@ -98,13 +104,14 @@ const dollar = (own) => { try { return own && new Intl.NumberFormat("en", { styl
 /** The unit as it is written. A sensor that says nothing has the currency of the home, never one of ours. */
 export function unitText(h, s) {
   const a = (s && s.attributes) || {}, own = a.currency || (h && h.config && h.config.currency);
+  if (!a.unit_of_measurement && formOf(a)?.mega) return Object.values(a).some((l) => Array.isArray(l) && l.some((r) => r && r.marketprice != null && perKwh(r) !== 1 && Number(r.marketprice) === Number(s.state))) ? `${EURO}/MWh` : `${EURO}/kWh`;   // the number of the sensor is one of the list, or it has been counted over
   return String(a.unit_of_measurement || (/\//.test(a.unit || "") && a.unit) || (own ? `${own}/kWh` : "")).trim();
 }
 /** What one kWh costs in the currency itself: { unit: "SEK", by } where by turns the sensor's number into it. null: the sensor does not give a price per kWh. */
 export function priceUnit(h, s) {
   const a = (s && s.attributes) || {}, says = a.unit_of_measurement || (a.current_price != null || formOf(a) ? unitText(h, s) : ""), m = /^(.+?)\s*\/\s*([kM])Wh$/i.exec(String(says).trim()); if (!m) return null;
   const cents = CENT.test(m[1]) || !!a.price_in_cents, own = h && h.config && h.config.currency, by = (cents ? 0.01 : 1) * (/M/.test(m[2]) ? 0.001 : 1);
-  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : /^kr$/i.test(m[1]) ? kronor("kr", own).code : m[1] === "$" ? dollar(own) : MAJOR[m[1]] || m[1] };
+  return { by, unit: CENT.test(m[1]) ? own || MAJOR[m[1].toLowerCase()] || m[1] : /^kr$/i.test(m[1]) ? kronor("kr", own).code : m[1] === "$" ? dollar(own) : MAJOR[m[1]] || (formOf(a)?.mega && /^eur$/i.test(m[1]) ? EURO : m[1]) };
 }
 /** ENTSO-e has its list on the sensor for the average of the day: its state is not what electricity costs now. */
 export const tellsNow = (s) => !(s && s.attributes && Array.isArray(s.attributes.prices_today));
@@ -119,7 +126,7 @@ export function sourceName(h, s, label) { const p = platformOf(h, s && s.entity_
 /** Only the price of the exchange, as far as the integration says. Tibber, Zonneplan, Octopus Energy and others give what is paid, with taxes. */
 export function isSpot(h, s) {
   const id = (s && s.entity_id) || "", p = platformOf(h, id), key = `${id} ${(p && h.entities[id].translation_key) || ""}`;
-  return ["nordpool", "omie", "entsoe"].includes(p) || (["energyzero", "easyenergy"].includes(p) && !/all_in|invoice/.test(key)) || (p === "epex_spot" && /market/.test(key)) || (p === "frank_energie" && /market_?price/.test(key)) || (p === "pvpc_hourly_pricing" && /omie/.test(id));
+  return !!formOf((s && s.attributes) || {})?.mega || ["nordpool", "omie", "entsoe"].includes(p) || (["energyzero", "easyenergy"].includes(p) && !/all_in|invoice/.test(key)) || (p === "epex_spot" && /market/.test(key)) || (p === "frank_energie" && /market_?price/.test(key)) || (p === "pvpc_hourly_pricing" && /omie/.test(id));
 }
 
 const only = (r, fits) => { const k = Object.keys(r || {}), hit = k.length === 1 ? k[0] : k.find(fits); if (hit === undefined) throw new Error("the answer has no prices for this sensor"); return r[hit]; };

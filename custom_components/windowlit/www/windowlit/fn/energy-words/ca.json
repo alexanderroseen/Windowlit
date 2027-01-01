@@ -1,0 +1,23 @@
+{
+"sun": "plaques? (?:solars?|fotovoltai*)|panells? (?:solars?|fotovoltai*)|fotovoltai*|(?:producció|energia|generació|potència) solar",
+"notSun": "làmpad*|llums?|fanal*|focus|jardí|previsi*|radiació*|irradiància|tèrmic*|escalfador*|dutxa*|bomba*",
+"store": "bateri(?:a|es)(?: de)?(?: la)? (?:casa|domèsti*|solars?|llar)|emmagatzematge(?: d)? (?:energia|bateri*)|acumulador*",
+"meter": "comptador*|xarxa elèctrica|(?:de la|potència de la|potència|consum de la|importació de la) xarxa|quadre general|smart ?meter|p1",
+"house": "consum (?:de la |de |total de la )?(?:casa|llar)|consum (?:total|elèctric|general)|casa (?:consum|potència)|potència (?:de la )?casa|tota la casa",
+"fill": "potència|activa|actual|instantani*|consum|total|elèctri*|electricitat|energia|llum|casa|llar|de|del|d|l|la|el|en|general|principal|ara|import*|intel ligent|watts?|w|kw|sensor",
+"pump": "bomb(?:a|es) de calor|aerotèrmi*",
+"ground": "geotèrm*",
+"airWater": "aerotèrmi*|aire aigua",
+"airAir": "aire aire",
+"gas": "calder(?:a|es)(?: de| a)? (?:gas|propà|butà)|calefacció de gas|estufa de (?:gas|butà)",
+"oil": "calder(?:a|es)(?: de)? (?:gasoil|gasoli)",
+"boiler": "(?<!(?:sala|quarto) de (?:la )?)calder(?:a|es)",
+"electricBoiler": "caldera elèctrica",
+"wood": "(?:estufa|estufes|caldera) de (?:llenya|pèl ?lets?|pellets?|biomassa)|pellets?|biomassa",
+"hearth": "llar de foc|xemeneia*",
+"electric": "radiador* elèctric*|estufa elèctrica|calefactor*|emissor* tèrmic*|convector*|acumulador* de calor",
+"district": "calefacció (?:urbana|de districte)|xarxa de calor",
+"else": "piscina*|jacuzzi|spa|sauna*|aquari*|terrari*|cotxe*|vehicle*|assecador*|rentadora*|hivernacle*|deshumidificador*|forn|bullidor*|impressora*|barbacoa*|caravana|(?:sala|quarto) de (?:la )?caldera*",
+"charger": "carregador*(?: de| del| per al| per a)? (?:cotxe*|vehicle*|ve|ev|tesla)|càrrega(?: de| del)? (?:cotxe*|vehicle*)|(?:punts?|estació) de (?:re)?càrrega|cotxe(?: elèctric)? (?:carregador|càrrega|carregant)|cotxe elèctric",
+"notCar": "bici*|patinet*|mòbil*|telèfon*|robot*|aspirador*|tallagespa*|tauleta*|moto|motos|scooter|portàtil*|piles|bateri*|raspall*|eines|eina"
+}

@@ -1,0 +1,23 @@
+{
+"sun": "zonnepane*|zonne ?(?:energie|stroom|installatie|dak|opbrengst|productie)|pv ?(?:installatie|opbrengst|vermogen)",
+"notSun": "*lamp|*lampen|zonnescherm*|*lampje*|*verlichting|tuin|*voorspelling*|verwacht*|*straling*|zonneboiler*|boiler|*pomp|douche|zonnecollector*",
+"store": "(?:thuis|huis)(?:batterij|accu)*|zonnebatterij*|energieopslag*|(?:batterij|accu)opslag*",
+"meter": "(?:slimme|digitale)? ?meter|(?:elektriciteits|stroom|hoofd|energie|elektra)meter|netafname|net ?verbruik|van (?:het )?net|afname (?:van )?(?:het )?net|(?:elektriciteits|stroom)net|hoofdaansluiting|hoofdschakelaar|p1|smart ?meter|dsmr",
+"house": "(?:huis|totaal|huishoud|woning|stroom)verbruik|verbruik (?:van )?(?:het )?(?:huis|woning|totaal)|huis (?:verbruik|vermogen|totaal)|hele huis|totaal (?:stroom)?verbruik",
+"fill": "vermogen|actueel|actuele|huidig*|verbruik|stroom|stroomverbruik|elektri*|energie|totaal|totale|huis|woning|van|het|de|in|nu|momenteel|momentaan|afname|actief|watt|w|kw|sensor|import|slimme|digitale",
+"pump": "*warmtepomp*",
+"ground": "bodem(?:warmte|bron|lus|energie)*|aardwarmte*|geotherm*",
+"airWater": "lucht ?water*",
+"airAir": "lucht ?lucht*",
+"gas": "gas(?:ketel|kachel|haard|verwarming)*|(?:cv|hr|combi) ?ketel*|hr ?combi",
+"oil": "olie(?:ketel|kachel|brander|verwarming|stook)*|stookolie*",
+"boiler": "ketels?|verwarmingsketel*",
+"electricBoiler": "elektrische (?:cv )?ketel",
+"wood": "hout(?:kachel|haard|ketel|vergasser)*|pellet*|speksteenkachel",
+"hearth": "haard|inbouwhaard|(?<!elektrische )kachel",
+"electric": "elektrische (?:verwarming|radiator*|kachel*|vloerverwarming)|infrarood(?:paneel|verwarming)*|olieradiator*|convector*|ventilatorkachel*|badkamerkachel*",
+"district": "stads(?:verwarming|warmte)|warmtenet*|blokverwarming",
+"else": "zwembad*|jacuzzi|bubbelbad|hottub|sauna*|aquarium*|terrarium*|elektrische auto|voertuig*|*droger|droogkast*|wasmachine*|kas|broeikas*|*ontvochtiger*|oven|waterkoker*|printer*|barbecue|camper|caravan|cv ?(?:ruimte|hok|kast)",
+"charger": "laad(?:paal|palen|station|punt|box|pas|unit)*|(?:auto|ev|tesla) ?(?:laden|lader|laadpunt|laadstation|oplader|opladen)|(?:laden|lader|oplader|opladen)(?: van)?(?: de)? (?:auto|ev|tesla)|elektrische auto*",
+"notCar": "*fiets*|e ?bike*|e ?step|telefoon*|gsm|robot*|stofzuiger*|*maaier*|tablet*|laptop*|scooter*|batterij*|accu*|*tandenborstel*|scheerapparaat|gereedschap*|mobiel*"
+}

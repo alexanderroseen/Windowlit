@@ -13,6 +13,8 @@ export const FUSES = [10, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100], NEAR = 80;  
 const US = [60, 125, 150, 200, 225, 400], MORE = { US, CA: US, GB: [30, 60], FR: [15, 30, 45, 60, 75, 90], ES: [15, 30, 45], AU: [60] };
 /** The sizes to choose between in the country of the home. */
 export const fusesHere = (h) => { const land = landOf(h); return [...new Set([...FUSES, ...(Object.hasOwn(MORE, land) ? MORE[land] : [])])].sort((a, b) => a - b); };
+/** North America: a home has a main breaker and two legs, and nobody there says fuse or phase. */
+export const breakerHere = (h) => ["US", "CA"].includes(landOf(h));
 /** What an administrator has chosen, in amperes. 0: not chosen, or more than a home has there. */
 export const fuseOf = (c, h) => { const v = Number(c && c.main_fuse); return Number.isFinite(v) && v > 0 && v <= Math.max(200, ...fusesHere(h)) ? v : 0; };
 

@@ -1,0 +1,23 @@
+{
+"sun": "fotovolt*|fve|solárn* (?:panel*|elektrárn*|výrob*|energi*|výkon)|sluneční elektrárn*",
+"notSun": "lamp*|světl*|osvětlen*|zahrad*|předpov*|prognóz*|záření|ohřev*|kolektor*|čerpadl*|termick*|sprch*|bazén*|odhad*",
+"store": "(?:domácí|domovní|solární) bateri*|bateri* (?:domu|domácnosti|fve|úložiště)|bateriov* (?:úložišt*|systém*)|úložiště energie|akumulátor* (?:fve|domu)",
+"meter": "elektroměr*|ze sítě|odběr sítě|(?:elektrick*|rozvodn*|distribuční) síť|hlavní (?:jistič|rozvaděč)|smart ?meter|p1",
+"house": "spotřeba (?:domu|domácnosti|celkem|celková|celého domu|elektřiny)|celková spotřeba|celý dům|příkon domu|(?:dům|domácnost) (?:spotřeba|výkon|příkon)",
+"fill": "výkon*|příkon*|činný|aktuáln*|okamžit*|spotřeba|odběr|elektřin*|elektrick*|energi*|celkem|celkov*|dům|domu|domácnost*|hlavní|teď|nyní|z|ze|watt|w|kw|senzor|import*|chytrý",
+"pump": "tepeln* čerpadl*",
+"ground": "geoterm*|země voda|zemní (?:tepeln*|kolektor*|vrt*)",
+"airWater": "vzduch voda",
+"airAir": "vzduch vzduch",
+"gas": "plynov* (?:kot*|topen*|kamn*|topidl*)|(?:kotel|kotle) na plyn|kondenzační kotel",
+"oil": "(?:olejov*|naftov*) (?:kot*|topen*|kamn*)|kotel na (?:olej|naftu)",
+"boiler": "kotel|kotle",
+"electricBoiler": "elektrokot*|elektrick* kot*",
+"wood": "kot(?:el|le) na (?:pelet*|dřevo|dřevn*|biomas*|štěpk*)|pelet*|krbov* kamn*|kamn* na (?:dřevo|pelet*)|zplyňovací kotel|(?<!(?:plynova|akumulacni) )kamna",
+"hearth": "krb*",
+"electric": "přímotop*|elektrick* (?:topen*|radiátor*|topidl*)|konvektor*|akumulačn* kamn*|infrapanel*",
+"district": "dálkov* (?:vytápěn*|topen*|tepl*)|czt|teplárn*",
+"else": "bazén*|vířivk*|jacuzzi|spa|saun*|akvári*|terári*|auta|automobil*|elektromobil*|elektroaut*|vozidl*|sušičk*|pračk*|skleník*|odvlhčovač*|trouba|konvic*|tiskárn*|gril*|karavan*|kotelna|kotelny",
+"charger": "nabíječk*(?: do| pro| na)? (?:aut[aou]|auto|elektroaut*|elektromobil*|voz*|ev|tesl*)|nabíjen*(?: do| pro)? (?:aut[aou]|auto|elektroaut*|elektromobil*|voz*|ev|tesl*)|(?:nabíjecí|dobíjecí) (?:stanic*|bod*|box*|stojan*)|elektromobil*|elektroaut*|(?:auto|auta) nabíj*",
+"notCar": "kol[aoe]|elektrokol*|koloběžk*|telefon*|mobil*|robot*|vysavač*|sekačk*|tablet*|skútr*|notebook*|bateri*|akumulátor*|kartáč*|nářadí|motork*"
+}

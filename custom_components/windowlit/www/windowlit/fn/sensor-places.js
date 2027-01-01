@@ -45,7 +45,7 @@ export function floorY(k, x, z, y) {
 }
 function roofY(k, x, z, g, room) { return room ? ceilingY(k._data, room) - 0.02 : g + (k._iRoom(x, z) ? ceilOf(k._data) - 0.06 : 2.4); }
 /* The room of a sensor: a saved height says the floor, and one that is dragged comes to the floor that is shown. */
-const roomOf = (k, p, x, z, snap) => roomAt(k._data.room, x, z, snap && k._storey != null ? { storey: k._storey } : { y: p.h });
+const roomOf = (k, p, x, z, snap) => roomAt(k._data.room, x, z, snap && k._storey != null ? { storey: k._storey } : { y: p.h, hangs: /^(roof|wall)$/.test(p.modeKey) });
 
 function wallGoal(k) { return k._wall ? [k._wall] : []; }
 

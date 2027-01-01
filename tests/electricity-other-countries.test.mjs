@@ -77,8 +77,8 @@ test('a home with one phase or two legs: what there is is shown, and Sweden is a
   const one = [['sensor.house_meter_current', 'House meter current']], legs = ['l1', 'l2'].map((x) => ['sensor.main_current_' + x, 'Main current ' + x.toUpperCase()]);
   for (const c of LANDS) {
     const h = withSensors(c, one), v = P.phasesNow(h, [one[0][0]], 60); lang(h); assert.deepEqual([v.list.length, v.list[0].name, v.list[0].a, v.one], [1, '', 12, true], c); assert.ok(P.anyPhases(h)); assert.equal(v.list[0].share, 20);
-    const card = phasesHtml(h, {}, one[0][0], 14); assert.match(card, />Current through the main fuse</, c); assert.match(card, />The whole home</); assert.doesNotMatch(card, />Current per phase<|undefined|NaN|<dt><\/dt>/); assert.match(card, /The whole home is close to what the main fuse is made for/);
-    const two = withSensors(c, legs), w = P.phasesNow(two, [legs[0][0]], 200); assert.deepEqual(w.list.map((x) => x.name), ['L1', 'L2'], c); assert.equal(w.one, undefined); assert.match(phasesHtml(two, {}, legs[0][0], 200), />Current per phase</); assert.ok(P.anyPhases(two));
+    const card = phasesHtml(h, {}, one[0][0], 14); const word = ['US', 'CA'].includes(c) ? 'breaker' : 'fuse'; assert.match(card, new RegExp(`>Current through the main ${word}<`), c); assert.match(card, />The whole home</); assert.doesNotMatch(card, />Current per (phase|leg)<|undefined|NaN|<dt><\/dt>/); assert.match(card, new RegExp(`The whole home is close to what the main ${word} is made for`));
+    const two = withSensors(c, legs), w = P.phasesNow(two, [legs[0][0]], 200); assert.deepEqual(w.list.map((x) => x.name), ['L1', 'L2'], c); assert.equal(w.one, undefined); const two2 = phasesHtml(two, {}, legs[0][0], 200), none = phasesHtml(two, {}, legs[0][0], 0); assert.match(two2, word === 'fuse' ? />Current per phase</ : />Current per leg</); for (const x of [card, two2, none]) { assert.ok(x.includes('main ' + word), c); assert.ok(!x.includes(word === 'fuse' ? 'breaker' : 'fuse'), c); } assert.ok(P.anyPhases(two));
   }
   assert.equal(P.phasesNow(withSensors('SE', one), [one[0][0]], 16), null); assert.equal(P.phasesNow(withSensors('SE', legs), [legs[0][0]], 16), null);
   for (const n of ['Shelly Pro 3EM, a device for each phase', 'fase R, S and T', 'DSMR: a diagnostic value, with the figure in the key']) assert.equal(P.phasesNow(withSensors('SE', THREE[n][0], THREE[n][1]), [THREE[n][2]], 16), null, n);
@@ -124,7 +124,7 @@ test('what is paid for sold electricity, a tax, gas and the price of the exchang
 });
 test('"$" is the dollar of the home', () => { for (const [c, want] of Object.entries({ US: 'USD', CA: 'CAD', AU: 'AUD', DE: 'USD', GB: 'USD' })) assert.equal(L.priceUnit(home(c), { entity_id: 'sensor.p', state: '1', attributes: { unit_of_measurement: '$/kWh' } }).unit, want, c); });
 test('a list that cannot be read is said, and not passed over in silence', () => { for (const c of LANDS) {
-  const h = home(c); lang(h); const rows = [...Array(24).keys()].map((i) => ({ start_timestamp: i * HOUR, marketprice: 90 })), s = price(h, 'sensor.p', 'template', { unit_of_measurement: '€/kWh', data: rows });
+  const h = home(c); lang(h); const rows = [...Array(24).keys()].map((i) => ({ start_timestamp: i * HOUR, cost: 90 })), s = price(h, 'sensor.p', 'template', { unit_of_measurement: '€/kWh', data: rows });
   assert.match(L.listNote(h, s), /cannot read \(data\)/, c); assert.match(powerPriceCurve(s, 'Price', 'today', h), /<p class="kalla">[^<]*cannot read/, c); assert.deepEqual(L.unknownList(h, price(h, 'sensor.q', 'template', { unit_of_measurement: '€/kWh', by_hour: Object.fromEntries(rows.map((r, i) => [i, 0.1])) })), ['by_hour']);
   for (const attributes of [{ unit_of_measurement: '€/kWh' }, { unit_of_measurement: '€/kWh', options: Array(20).fill('a') }, { unit_of_measurement: '€/kWh', prices: [1, 2, 3] }]) assert.equal(L.listNote(h, price(h, 'sensor.r', 'template', attributes)), '', c);
   assert.equal(L.listNote(home('SE'), s), ''); assert.equal(L.listNote(h, undefined), '');
@@ -173,4 +173,19 @@ test('the floors of an IFC file are called what they are called there, and the f
     const h = home(c); lang(h); const p = cellar(), text = writeIfc(p, {}, h), want = c === 'SE' ? ['Floor 1', 'Floor 2', 'Floor 3'] : LAND[c][8]; assert.deepEqual(floors(text), want, c);
     const { drawing } = await Ifc.read(new File([text], 'home.ifc'), { home: h }); assert.deepEqual([drawing.bodies[0].floors, drawing.rooms.map((r) => [r.name, r.floor])], [3, [['Room 0', 0], ['Room 1', 1], ['Room 2', 2]]], c); const { plan } = await readHome(new File([text], 'home.ifc'), h); assert.deepEqual([plan.room.length, plan.wallList.length], [3, 12], c);
   }
+});
+
+// ---------------------------------------------------------------- windows without measures
+const WINDOW = { US: [0.91, 1.22], CA: [0.91, 1.22], ES: [1.5, 1.2], IT: [1.2, 1.4] };   // land-sizes.js has the sources
+const withWindows = (...l) => ({ ...bare(), bodies: [{ id: 'k1', ceiling: 2.6 }], openings: l.map((o, i) => ({ id: 'w' + i, wall: 'c', pos: 2, type: 'window', ...o })) });
+test('a window that is read without a size gets the usual one of the country, as a guess, and where no source tells one it is as before', () => { for (const c of [...LANDS, 'SE']) {
+  const h = home(c), own = WINDOW[c]; lang(h); const r = check(withWindows({}, { pos: 6, width: 1.1 }, { wall: 'a', width: 0.6, height: 0.7, sill: 1.4 }), h), O = r.plan.openings, now = O.map((o) => [o.width, o.height, o.sill]);
+  assert.deepEqual(now, [[...(own || [1.2, 1.2]), 0.9], [1.1, own ? own[1] : 1.2, 0.9], [0.6, 0.7, 1.4]], c); assert.deepEqual(O.map((o) => guessed(o)), own ? [['width', 'height', 'sill'], ['height', 'sill'], []] : [[], [], []], c);
+  if (own) assert.match(said(r), /Windows without a size/); else assert.doesNotMatch(said(r), /Windows without/); const again = check(JSON.parse(JSON.stringify(r.plan)), h); assert.deepEqual(again.plan, r.plan, c + ' read again');
+  const plan = check(withWindows(), h).plan, o = edit(plan, { drawing: stamp(seen(plan)), changes: [{ do: 'add_opening', wall: 'c', type: 'window', pos: 2 }] }, h).plan.openings[0]; assert.deepEqual([o.width, o.height, guessed(o).length > 0], [...(own || [1.2, 1.2]), !!own], c);
+} });
+test('a window of the country that has no room is as before: a short wall, a low ceiling, another window beside it', () => {
+  const of = (c, d) => { const h = home(c); lang(h); return check(d, h).plan.openings.map((o) => [o.width, o.height]); };
+  const short = withWindows({ wall: 'f', pos: 0.7 }); short.walls.push({ id: 'f', a: [0, 5], b: [1.4, 5], t: 0.1 }); assert.deepEqual(of('ES', short), [[1.2, 1.2]]);
+  const low = withWindows({ sill: 1.25 }); assert.deepEqual(of('IT', low), [[1.2, 1.2]]); assert.deepEqual(of('ES', withWindows({ pos: 2 }, { pos: 3.3, width: 1.1, height: 1 })), [[1.2, 1.2], [1.1, 1]]);
 });

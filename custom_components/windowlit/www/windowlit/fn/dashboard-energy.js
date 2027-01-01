@@ -7,7 +7,7 @@ import { DASHBOARD_ROWS, INSET, nextArrow } from "./row-layout.js";
 import { irrigation, litres, usualWater, valveAreas } from "./water-day.js";
 import { flow, found, hoursOf, twoMonths, electricityNow, isUsing, priceUnit, usesNow } from "./system/day.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
-import { fuseOf, phasesNow } from "./system/phases.js";
+import { breakerHere, fuseOf, phasesNow } from "./system/phases.js";
 import { boundParts, normSystem, okS, visible } from "./system/contract.js";
 import { powerText, watt } from "./system/units.js";
 import { cheapestLeft, payable, typed } from "./system/contract-price.js";
@@ -382,8 +382,8 @@ export function usesHtml(h, b, power, lost = 0) {
 /** The current in each phase, or in the one there is, against the main fuse. "" when the meter does not tell it. */
 export function phasesHtml(h, b, power, fuse) {
   const p = (b && b.parts) || {}, v = phasesNow(h, [power, ...["total", "house", "gridIn"].flatMap((r) => (p[r] || []).map((x) => x.id))], fuse); if (!v) return "";
-  const amp = (a) => num(h, a, 1) + "\u00a0A", pct = (x) => num(h, x, 0) + "\u00a0%", m = v.most, say = { near: "{p} is close to what the main fuse is made for", over: "{p} takes more than the main fuse is made for" }[v.level];
-  return `<section class="card eln"><h2>${esc(t(h, v.one ? "Current through the main fuse" : "Current per phase"))}</h2>${say ? `<p class="warn">${icon("warning")}<span>${esc(t(h, say, { p: m.name || t(h, "The whole home") }))}</span></p>` : ""}<dl class="cmp fas">${v.list.map((x) => `<div><dt>${esc(x.name || t(h, "The whole home"))}</dt>${fuse ? `<dd class="br" aria-hidden="true">${x.a === null ? "" : `<i style="width:${Math.min(100, x.share).toFixed(1)}%"></i>`}</dd>` : '<dd class="br" aria-hidden="true" style="background:none"></dd>'}<dd>${x.a === null ? esc(t(h, "not responding")) : esc(amp(x.a) + (fuse ? `, ${pct(x.share)}` : ""))}</dd></div>`).join("")}</dl><p class="note">${esc(fuse ? t(h, "The main fuse is {a}.", { a: num(h, fuse) + "\u00a0A" }) : t(h, "Choose the main fuse in the settings of the card to see how much is left."))}</p></section>`;
+  const amp = (a) => num(h, a, 1) + "\u00a0A", pct = (x) => num(h, x, 0) + "\u00a0%", m = v.most, us = breakerHere(h), say = (us ? { near: "{p} is close to what the main breaker is made for", over: "{p} takes more than the main breaker is made for" } : { near: "{p} is close to what the main fuse is made for", over: "{p} takes more than the main fuse is made for" })[v.level];
+  return `<section class="card eln"><h2>${esc(t(h, us ? (v.one ? "Current through the main breaker" : "Current per leg") : v.one ? "Current through the main fuse" : "Current per phase"))}</h2>${say ? `<p class="warn">${icon("warning")}<span>${esc(t(h, say, { p: m.name || t(h, "The whole home") }))}</span></p>` : ""}<dl class="cmp fas">${v.list.map((x) => `<div><dt>${esc(x.name || t(h, "The whole home"))}</dt>${fuse ? `<dd class="br" aria-hidden="true">${x.a === null ? "" : `<i style="width:${Math.min(100, x.share).toFixed(1)}%"></i>`}</dd>` : '<dd class="br" aria-hidden="true" style="background:none"></dd>'}<dd>${x.a === null ? esc(t(h, "not responding")) : esc(amp(x.a) + (fuse ? `, ${pct(x.share)}` : ""))}</dd></div>`).join("")}</dl><p class="note">${esc(fuse ? t(h, us ? "The main breaker is {a}." : "The main fuse is {a}.", { a: num(h, fuse) + "\u00a0A" }) : t(h, us ? "Choose the main breaker in the settings of the card to see how much is left." : "Choose the main fuse in the settings of the card to see how much is left."))}</p></section>`;
 }
 /** The home's own sensor for the month's cost, when the settings name one: it may count fees that the price does not have. */
 function ownCost(h, e) {

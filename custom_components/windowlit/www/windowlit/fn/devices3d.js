@@ -82,7 +82,7 @@ function entDraw(x, cat, t) {
   else if (cat === "camera") { rr(26, 46, 54, 36, 6); x.stroke(); x.beginPath(); x.moveTo(82, 58); x.lineTo(100, 46); x.lineTo(100, 82); x.lineTo(82, 70); x.closePath(); x.stroke(); }
   else if (cat === "motion") { ring(46, 64, 8, true); for (const r of [20, 34]) { x.beginPath(); x.arc(46, 64, r, -0.85, 0.85); x.stroke(); } }
   else if (cat === "opening") { rr(44, 26, 40, 76, 3); x.stroke(); ring(74, 66, 5, true); }
-  else if (cat === "temp") { x.font = `bold ${t.text.length > 4 ? 34 : 40}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t.text, 64, 67); }
+  else if (cat === "temp") { x.font = `bold ${t.text.length > 4 ? 34 : 40}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "ltr"; x.fillText(t.text, 64, 67); }
   else if (cat === "button") { rr(42, 28, 44, 72, 10); x.stroke(); x.beginPath(); x.moveTo(54, 46); x.lineTo(74, 46); x.moveTo(54, 82); x.lineTo(74, 82); x.stroke(); ring(64, 64, 6, true); }
   else if (cat === "brand") { ring(64, 64, 26); ring(64, 64, 8, true); }
   else if (cat === "leak") { x.beginPath(); x.moveTo(64, 26); x.bezierCurveTo(78, 46, 88, 58, 88, 72); x.arc(64, 72, 24, 0, Math.PI); x.bezierCurveTo(40, 58, 50, 46, 64, 26); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(34, 104); x.lineTo(94, 104); x.stroke(); }

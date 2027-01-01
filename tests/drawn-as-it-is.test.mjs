@@ -111,10 +111,13 @@ for (const flush of [true, false]) test('a garage door that goes down to the dri
 
 test('every outer wall stands on a foundation out to its facade, and an inner wall on none', async () => {
   const plan = planForm(file()), d = await buildHouseEverything({ ...plan, groundLevel: -0.45 });
+  const feet = d.object.filter((o) => o.n.startsWith('sockel_wall_')).map((o) => [0, 2].map((axis) => span(o, axis)));
   let outer = 0;
   for (const w of plan.wallList.filter(w => !w.storey)) {
     const foot = find(d, 'sockel_wall_' + w.id), wall = find(d, 'vagg_' + w.id); if (!foot) continue;
-    outer++; for (const axis of [0, 2]) assert.deepEqual(span(foot, axis), span(wall, axis), w.id);
+    outer++; const [[x0, x1], [z0, z1]] = [0, 2].map((axis) => span(wall, axis));   // in a corner the wall stands on the foundation of its neighbour: two in the same place would flicker
+    for (let x = x0 + 2; x < x1; x += 4) for (let z = z0 + 2; z < z1; z += 4) assert.ok(feet.some((f) => x > f[0][0] && x < f[0][1] && z > f[1][0] && z < f[1][1]), `${w.id}: nothing under ${x}, ${z}`);
+    for (const axis of [0, 2]) { const f = span(foot, axis), v = span(wall, axis); assert.ok(f[0] >= v[0] && f[1] <= v[1], `${w.id}: outside its wall`); }
     assert.deepEqual(span(foot, 1), [-45, 0]);
   }
   assert.ok(outer >= 4);

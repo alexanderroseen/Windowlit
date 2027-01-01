@@ -2,12 +2,12 @@ import { settings } from "./old-words.js";
 
 import { morph } from "./quick-morph.js";
 import { Adjust, adjustmentGroup, adjustmentHint, adjustmentProblem } from "./adjust.js";
-import { esc } from "./text.js";
+import { esc, keepNames } from "./text.js";
 import { t, lang, loadLanguage } from "./lang.js";
 import { Gather } from "./gather.js";
 import { send, mayNot } from "./send.js";
 loadLanguage();
-const CSS = `:host{display:block}ha-card{padding:12px 16px;border-radius:var(--ha-card-border-radius,12px);background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color)}
+const CSS = `:host{display:block;direction:ltr}ha-card{padding:12px 16px;border-radius:var(--ha-card-border-radius,12px);background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color)}
 .r1{display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}.r1 ha-icon{--mdc-icon-size:24px;color:var(--primary-text-color)}
 .t{font-weight:500;font-size:1rem;flex:1;min-width:8ch}.s{overflow-wrap:anywhere;color:inherit;font-size:.875rem}
 .r2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
@@ -34,7 +34,7 @@ class SgAdjust extends HTMLElement {
   }
   set hass(h) {
     if ((this._gather ||= new Gather((x) => { this.hass = x; }, () => this._h)).later(h)) return;
-    this._h = h; const L = lang(h);
+    this._h = h; keepNames(h, this.shadowRoot); const L = lang(h);
     if (L !== (this._long || "sv")) { this._long = L; loadLanguage(h).then(() => { if (this._long === L) { this._sig = ""; this._draw(); } }); }
     this._draw();
   }

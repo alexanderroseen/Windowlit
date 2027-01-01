@@ -65,7 +65,7 @@ test('the rest of the words', () => {
   const pm = (v, u = 'µg/m³') => say('air', 'sensor.a', { 'sensor.a': S(v, { device_class: 'pm25', unit_of_measurement: u }) }).value.replace(/\s/g, ' ');
   assert.equal(pm('6'), 'The air is good'); assert.equal(pm('40'), '40 µg/m³'); assert.equal(pm('6', 'ppm'), '6 ppm');
   const bin = (d) => say('bins', 'calendar.a', { 'calendar.a': S('off', { message: 'Bin B', start_time: d }) }).value;
-  assert.match(bin(new Date(NOW + 864e5).toISOString()), /^Bin B tomorrow$/); assert.equal(say('bins', 'calendar.a', { 'calendar.a': 'off' }).value, 'None planned'); assert.match(bin(new Date(NOW + 20 * 864e5).toISOString()), /^Bin B 12 Jan$/);
+  assert.match(bin(new Date(NOW + 864e5).toISOString()), /^Bin B tomorrow$/); assert.equal(say('bins', 'calendar.a', { 'calendar.a': 'off' }).value, 'None planned'); assert.match(bin(new Date(NOW + 20 * 864e5).toISOString()), /^Bin B Jan 12$/);
   assert.equal(say(undefined, 'climate.spa', { 'climate.spa': S('heat', { current_temperature: 39 }) }).value, '39°'); assert.equal(say('appliances', ['sensor.w', 'binary_sensor.d'], { 'sensor.w': S('run', { friendly_name: 'Washer' }), 'binary_sensor.d': 'off' }).value, 'Running: Washer');
   assert.equal(say('cleaning', ['vacuum.a', 'vacuum.b'], { 'vacuum.a': 'docked', 'vacuum.b': 'error' }).alert, true); assert.equal(say(undefined, 'event.a', { 'event.a': 'unknown' }).value, 'None yet');
   assert.equal(say('todo', ['input_boolean.a', 'todo.b'], { 'input_boolean.a': 'on', 'todo.b': '0' }).value, '1 to do');

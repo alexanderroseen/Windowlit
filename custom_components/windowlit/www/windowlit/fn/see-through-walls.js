@@ -22,9 +22,11 @@ const through = (sh, u, top = false) => {
   sh.vertexShader = VERT + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvSgV = (modelMatrix * vec4(transformed, 1.0)).xyz;");
   sh.fragmentShader = FRAG + sh.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>" + THROW);
 };
-/* What lies on a wall opens where the wall does, or it would hang in the air as a pane of glass. */
+/* Where the walls are open, one for the whole card. Whoever asks first makes it: what lies on a wall can be there before this file has started. */
+const opening = (k) => (k._throughWalls ||= { uSgK: { value: new THREE.Vector3() }, uSgM: { value: new THREE.Vector3() }, uSgTone: { value: 0 } });
+/* What lies on a wall opens where the wall does, or it would hang in the air: a glow as a pane of glass, the lines along its top as two threads. */
 export function openWithWalls(k, material) {
-  const u = k._throughWalls; if (!u) return material;
+  const u = opening(k);
   material.onBeforeCompile = (sh) => through(sh, u); material.customProgramCacheKey = () => "sg-on-wall"; return material;
 }
 /* Is the wall open at this point? */
@@ -36,7 +38,7 @@ export function openAt(u, p) {
 
 export default {
   start(ctx) {
-    const k = (this.k = ctx.card); this.u = k._throughWalls ||= { uSgK: { value: new THREE.Vector3() }, uSgM: { value: new THREE.Vector3() }, uSgTone: { value: 0 } };
+    const k = (this.k = ctx.card); this.u = opening(k);
     this.tone = 0; this.later = 0; this.back = []; this.connect(); k._drawNow();
   },
   stop() {

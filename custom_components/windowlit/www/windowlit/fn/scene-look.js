@@ -10,6 +10,7 @@ import { startView } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
 import { RoomPick, givePick, pickStyles } from "./room-pick.js";
 import { loopsOf } from "./floor-holes.js";
+import { openWithWalls } from "./see-through-walls.js";
 
 /* Some of the steps that three.js has and that nothing here uses are given a new content. A look has to have one of its own: programs are kept by which step they have.
    There are only six, so two looks share one with another look (step and surface): their name is written on everything that is drawn, and on the last picture, and tells which of the two it is. */
@@ -428,10 +429,10 @@ export class SceneLook {
     if (L.sun && k._data) { const v = startView(k._data); this.sky = [L.sun.height, azimuth(v, L.sun.side)]; }
     r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(L.sky || colours(look).bg); const drawn = L.pencil != null; this.ink = drawn && !L.body && k._composer ? INK : null; if (drawn) { askSigns(); if (!L.body) DRAWINGS.add(scen); if (this.paper) PALE.add(scen); this.scen = scen; } else if (!L.body && !L.signs) { askSigns(); LIFTED.add(scen); this.lifted = scen; } if (L.surface) { warmSurfaces(); STYLED.set(scen, L.surface); this.styled = scen; } if (L.pick) { askAll(); this.pick = new RoomPick(k, colours(look).main); } if (L.shared) { askAll(); this.named = L.surface; nameOutput((this.output = k._outputPass), L.surface); } if (L.glaze) { this.glazes = true; warmSurfaces(); DARK.add(scen); } if (this.paper || L.floors) { askSurfaces(); PAPERS.set(scen, k); this.floors = scen; }
     this.mat = new Map(); let walls = []; const twice = drawn ? drawnTwice(k) : new Set(); scen.traverse((o) => { if (twice.has(o)) return; if (isWall(o) || drawn && isDrawn(o) || L.roof && isRoof(o)) walls.push(o); });
-    if (weak) walls = few(walls);
+    if (weak) walls = few(walls); const opens = new Set(); k._wall?.traverse?.((o) => opens.add(o));   // these lines go where the wall goes when it opens for whoever comes close
     for (const o of walls) {
       const m0 = [].concat(o.material)[0]; if (!m0) continue;
-      let m = this.mat.get(m0); if (!m) this.mat.set(m0, m = new THREE.LineBasicMaterial({ color: L.body ? new THREE.Color(...L.ink.split(",").map(Number)) : drawn ? new THREE.Color(INK, INK, INK) : L.line, fog: !drawn, transparent: true, opacity: isWall(o) || L.roof ? L.strength : L.strength * 0.9, depthWrite: false, toneMapped: drawn, clippingPlanes: m0.clippingPlanes, clipIntersection: m0.clipIntersection }));
+      const wall = opens.has(o), id = wall ? m0.uuid : m0; let m = this.mat.get(id); if (!m) { m = new THREE.LineBasicMaterial({ color: L.body ? new THREE.Color(...L.ink.split(",").map(Number)) : drawn ? new THREE.Color(INK, INK, INK) : L.line, fog: !drawn, transparent: true, opacity: isWall(o) || L.roof ? L.strength : L.strength * 0.9, depthWrite: false, toneMapped: drawn, clippingPlanes: m0.clippingPlanes, clipIntersection: m0.clipIntersection }); this.mat.set(id, wall ? openWithWalls(k, m) : m); }
       const e = edgesOf(o.geometry, 40), g = drawn ? byHand(L.thin ? thinned(e, L.thin) : e, isWall(o) ? 0 : SHORT, L.thin ? 1 : 2) : e; if (drawn && !g.getAttribute("position").count) { g.dispose(); continue; }
       const l = new THREE.LineSegments(g, m); l.name = "look_edge"; l.raycast = () => {}; l.renderOrder = 3; o.add(l); this.lines.push(l);
     }

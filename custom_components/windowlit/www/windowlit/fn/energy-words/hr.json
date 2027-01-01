@@ -1,0 +1,23 @@
+{
+"sun": "solarn* (?:panel*|elektran*|energij*|proizvodnj*|sustav*|snaga)|solari|sunčan* (?:elektran*|panel*)|fotonapon*",
+"notSun": "lamp*|svjetl*|rasvjet*|vrt*|prognoz*|zračenj*|kolektor*|pump*|bojler*|tuš*|crpk*",
+"store": "(?:kućn*|solarn*) bateri*|bateri* (?:kuće|kuća|kućna|solarn*)|(?:spremnik|pohrana) energije|baterijsk* (?:spremni*|sustav*)",
+"meter": "brojil*|strujomjer*|iz mreže|električn* mrež*|glavn* (?:osigurač*|razvod*)|smart ?meter|p1|hep",
+"house": "potrošnja (?:kuće|kuća|doma|ukupna|ukupno|kućanstva|struje|električne energije)|ukupna potrošnja|cijela kuća|kuća (?:potrošnja|snaga)|snaga kuće",
+"fill": "snag*|aktivn*|trenutn*|potrošnj*|struj*|električn*|energij*|ukupn*|kuć*|dom|doma|stan|glavn*|sada|iz|uvoz*|preuzet*|vat|w|kw|senzor|pametn*",
+"pump": "toplinsk* (?:pump*|crpk*)|dizalic* topline",
+"ground": "geoterm*|zemlja voda|tlo voda",
+"airWater": "zrak voda",
+"airAir": "zrak zrak",
+"gas": "plinsk* (?:kotao*|kotl*|bojler*|grijanj*|peć*)|kotao na plin|kondenzacijski (?:kotao|bojler)",
+"oil": "uljn* (?:kotao|kotl*|peć*|grijanj*)|(?:kotao|grijanje) na (?:lož ulje|ulje|naftu)",
+"boiler": "kotao|kotla|kotlovi",
+"electricBoiler": "električn* (?:kotao|kotl*)",
+"wood": "(?:kotao|peć|kamin) na (?:pelet*|drva|biomas*)|pelet*|kaljeva peć",
+"hearth": "kamin*|(?<!(?:elektricna|plinska|uljna|termoakumulacijska) )peć",
+"electric": "električn* (?:grijanj*|radijator*|grijalic*|peć*|konvektor*)|grijalic*|konvektor*|uljni radijator|termoakumulacijska peć",
+"district": "daljinsk* grijanj*|toplan*|centralizirano grijanje",
+"else": "bazen*|jacuzzi|spa|saun*|akvarij*|terarij*|auta|automobil*|vozil*|sušilic*|perilic*|staklenik*|odvlaživač*|pećnic*|kuhalo|printer*|pisač*|roštilj*|kamper*|kotlovnic*",
+"charger": "punjač*(?: za)? (?:aut[oae]|automobil*|vozil*|ev|tesl*)|punjenje (?:aut[oae]|automobil*|vozil*|ev|tesl*)|punionic*|stanic* za punjenje|električn* (?:auto|automobil*|vozil*)|auto punj*",
+"notCar": "bicikl*|romobil*|telefon*|mobitel*|robot*|usisavač*|kosilic*|tablet*|skuter*|laptop*|bateri*|akumulator*|četkic*|brijač*|alat*|motocikl*"
+}

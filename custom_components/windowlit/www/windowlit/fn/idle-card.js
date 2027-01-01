@@ -6,7 +6,7 @@
 import IDLE, { IDLE_MS } from "./idle.js";
 import { inNight } from "./night-hours.js";
 import { assignTheme } from "./style.js";
-import { t, loc as locOf, hhmm, zoneOf, assign as assignE } from "./lang.js";
+import { t, dateLoc, hhmm, zoneOf, assign as assignE } from "./lang.js";
 
 const CORNER = ["vh-nv", "vh-no"];
 const ROAM_MS = 15 * 60e3, JUMP_MS = 10 * 60e3, LAP_DAY = 8 * 60e3, LAP_NIGHT = 30 * 60e3;
@@ -33,7 +33,7 @@ export const REST_CSS = `
   .vilo>.vk:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-6px}
   .vilo-dim{position:absolute;inset:0;pointer-events:none;background:var(--sg-bakgrund);opacity:0}
   :host([data-tema=night]) .vilo-dim{opacity:.55}
-  @media (prefers-reduced-motion: reduce){.vilo-info,.vilo-ladd{transition:none}}
+  @media (prefers-reduced-motion: reduce){.vilo-info>*,.vilo-info::before,.vilo-ladd{transition:none}}
 `;
 
 
@@ -151,14 +151,14 @@ export class IdleCard {
     this.symb();
     if (k._themeForce !== theme) { k._themeForce = theme; assignTheme(k, k._hass, k._config); }
     const info = this.el.querySelector(".vilo-info");
-    const assign = (sel, txt) => assignE(info.querySelector(sel), txt), loc = locOf(k._hass);
+    const assign = (sel, txt) => assignE(info.querySelector(sel), txt);
     assign(".vt", hhmm(k._hass, now));
 
     const h = k._hassLive || k._hass, lost = !!h && h.connected === false;
     this.lost = lost ? this.lost || now : null;
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
-    assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", timeZone: zoneOf(h) || undefined }) + (day ? " · " + day : ""));
+    assign(".vd", now.toLocaleDateString(dateLoc(k._hass), { weekday: "long", day: "numeric", month: "long", timeZone: zoneOf(h) || undefined }) + (day ? " · " + day : ""));
     const rows = !I ? [] : lost ? [{ t: t(k._hass, "No connection to Home Assistant since {k}", { k: hhmm(k._hass, this.lost) }) }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);

@@ -1,0 +1,23 @@
+{
+"sun": "panour?i? (?:solar*|fotovoltaic*)|fotovoltaic*|(?:producție|energie|putere|sistem) solar*",
+"notSun": "lamp*|lumin*|becu*|proiector*|ghirland*|grădin*|prognoz*|estimat*|radiaț*|termic*|boiler*|duș|pomp*|apă",
+"store": "bateri*(?: de)? (?:casă|casa|casei|locuinț*|stocare|solar*|domestic*)|stocare(?: de)? energie|acumulator* (?:casă|casa|casei|solar*|fotovoltaic*)",
+"meter": "contor*|din rețea|rețea(?:ua)? (?:electric*|de energie)|(?:consum|import) rețea|tablou (?:general|principal|electric)|smart ?meter|p1",
+"house": "consum* (?:casă|casa|casei|locuinț*|total|general|electric|gospodări*)|toată casa|casa (?:consum|putere)|întreaga casă|putere(?:a)? (?:casă|casa|casei)",
+"fill": "putere*|activ*|curent*|instantane*|actual*|consum*|total*|electric*|electricitate|energie*|casă|casa|casei|locuinț*|general*|principal*|din|de|în|la|acum|import*|inteligent|watt|w|kw|senzor",
+"pump": "pomp[ae] (?:de )?căldur*",
+"ground": "geoterm*|sol apă",
+"airWater": "aer apă",
+"airAir": "aer aer",
+"gas": "(?:central*|cazan*)(?: termic*)?(?: pe| cu)? gaz*|încălzire pe gaz*|sobă pe gaz|centrală în (?:condensare|condensație)",
+"oil": "(?:central*|cazan*)(?: termic*)?(?: pe| cu)? (?:motorină|păcură)",
+"boiler": "central* termic*|cazan*|microcentral*",
+"electricBoiler": "(?:central*|cazan*)(?: termic*)? electric*",
+"wood": "(?:central*|cazan*|sob[ăae]*|șemineu*)(?: termic*)?(?: pe| cu)? (?:lemn*|pele[tț]*|biomas*)|pele[tț]i*|termoșemineu*",
+"hearth": "șemineu*|(?<!pe gaz )sobă",
+"electric": "(?:calorifer*|radiator*|convector*|încălzitor*) electric*|încălzire electric*|aerotermă*|convector*|panou* radiant*",
+"district": "termoficare*|încălzire centralizat*",
+"else": "piscin*|jacuzzi|spa|ciubăr*|saun*|acvari*|terari*|mașin* electric*|mașin* de (?:spălat|uscat)*|mașina|vehicul*|uscător*|seră|sera|dezumidificator*|cuptor*|fierbător*|imprimant*|grătar*|rulot*|autorulot*|camera centralei",
+"charger": "stați*(?: de)? (?:re)?încărcare|încărcător*(?: de| pentru)? (?:mașin*|auto|vehicul*|ev|tesl*)|încărcare(?: de| pentru)? (?:mașin*|auto|vehicul*|ev|tesl*)|(?:mașin*|auto)(?: electric*)? încărc*|mașin* electric*|punct de încărcare|priză (?:mașin*|auto)",
+"notCar": "biciclet*|trotinet*|telefon*|mobil*|robot*|aspirator*|tablet*|scuter*|laptop*|bateri*|acumulator*|periuț*|scule|motociclet*"
+}

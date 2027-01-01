@@ -26,6 +26,17 @@ test('light surfaces add one texture to the large outdoor materials only', () =>
   assert.equal(k._textures.length, 1);
   assert.equal(roof.customProgramCacheKey(), 'sg-light-surface'); assert.notEqual(sofa.customProgramCacheKey(), 'sg-light-surface');
 });
+test('the lawn, the ground round it and the hedge have a structure on Medium, High and Ultra', () => {
+  const k = card(), s = create(k), on = ['grass', 'mark', 'hedge'].map((n) => s.apply(n, new THREE.MeshLambertMaterial()));
+  assert.ok(on.every((m) => m.customProgramCacheKey() === 'sg-light-surface'));
+  assert.equal(k._textures.length, 2);   // the lawn and the ground share one
+  const real = readFileSync(new URL('realism.js', dir), 'utf8');
+  assert.match(real, /\bhedge: \{[^}]*s: "leaves"/); assert.match(real, /\bgrass: \{[^}]*s: "grass"/);
+});
+test('what lies on the ground and has a structure on Ultra has one on Medium and High too', () => {
+  const real = readFileSync(new URL('realism.js', dir), 'utf8'), s = create(card());
+  for (const n of ['grass', 'mark', 'hedge', 'asphalt', 'gravel', 'tiles']) { assert.match(real, new RegExp('\\b' + n + ': \\{[^}]*s: "')); assert.equal(s.apply(n, new THREE.MeshLambertMaterial()).customProgramCacheKey(), 'sg-light-surface', n); }
+});
 test('shader names do not collide between surface texture and screensaver fade', () => {
   const m = create(card()).apply('wall', new THREE.MeshLambertMaterial());
   const sh = {uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>'}; m.onBeforeCompile(sh);

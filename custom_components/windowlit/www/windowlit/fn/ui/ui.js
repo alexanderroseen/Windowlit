@@ -25,7 +25,9 @@ export const UI_CSS = `
 
   
   ${X} :is(button,a,summary,select,input,[tabindex]):focus-visible{outline:2px solid var(--sg-fokus);outline-offset:2px;box-shadow:0 0 0 2px var(--sg-fokus-inre)}
-  ${X} canvas:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;box-shadow:none}
+  /* [tabindex]: the rule above weighs more without it, and the ring then lay outside the picture, where only a line under it was seen */
+  ${X} canvas[tabindex]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;box-shadow:none}
+  ${X} canvas[tabindex].byhand:focus-visible{outline:none}
 
   
   ${X} .sg-knapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--sg-knapp-h);padding:0 18px;border:1px solid transparent;text-align:center;line-height:1.2}
@@ -264,6 +266,11 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
 
 
 
+/** No ring around the whole picture for somebody who points: Safari shows it when the focus comes back to the picture after a tap. The first key shows it again; keyup, for a Tab from outside the card. */
+export function ringForKeys(root, canvas) {
+  root.addEventListener("pointerdown", () => canvas.classList.add("byhand"), { capture: true, passive: true });
+  for (const type of ["keydown", "keyup"]) root.addEventListener(type, () => canvas.classList.remove("byhand"), { capture: true });
+}
 export function mountSegment(rad) {
   if (!rad || rad.querySelector(".sg-seg-mark")) return () => {};
   const m = document.createElement("span"); m.className = "sg-seg-mark"; m.setAttribute("aria-hidden", "true"); rad.append(m);

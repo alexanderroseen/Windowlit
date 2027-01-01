@@ -1,0 +1,23 @@
+{
+"sun": "solcelle*|solpanel*|solenergi*|sol(?:strøm|kraft|produksjon|anlegg)*",
+"notSun": "*lampe*|lys|belysning|hage|*prognose*|*varsel*|*stråling*|solvarme*|solfanger*|pumpe",
+"store": "(?:hjemme|hus|solcelle|sol)batteri*|(?:batteri|energi)lager*",
+"meter": "(?:el|hoved|strøm) ?måler*|ams|han|strømnett*|fra (?:strøm)?nettet|kraftnett*|sikringsskap*|hovedinntak*|hovedsikring|smart ?måler*|smart ?meter|amsleser",
+"house": "(?:husets|hjemmets) (?:forbruk|effekt|strømforbruk)|husforbruk|hele huset|(?:strøm|total)?forbruk (?:i |for )?(?:huset|hus|hjemmet|totalt)|totalforbruk|totalt (?:strøm)?forbruk|strømforbruk|hus (?:forbruk|effekt)",
+"fill": "effekt|nåværende|aktiv*|aktuell*|forbruk|strømforbruk|strøm|el|energi|total*|hus|huset|husets|hjem|hjemme|hjemmet|fra|til|i|nå|måler|import*|kjøpt|watt|w|kw|sensor|øyeblikk*|momentan*|tibber|pulse",
+"pump": "*varmepumpe*",
+"ground": "jordvarme*|bergvarme*|geoterm*|energibrønn*|væske ?vann|sjøvarme*",
+"airWater": "luft ?(?:til ?)?vann*",
+"airAir": "luft ?(?:til ?)?luft*",
+"gas": "gass?(?:kjel|fyr|peis|varme|brenner)*",
+"oil": "olje(?:fyr|kjel|brenner|fyring)*|parafin(?:ovn|fyr|kamin)*",
+"boiler": "fyrkjel*|sentralfyr*|varmekjel*|kjel|kjelen",
+"electricBoiler": "el ?(?:kjel|kolbe|kassett)*",
+"wood": "ved(?:ovn|fyr|kjel|fyring|komfyr)*|pellets*|bio(?:fyr|kjel)*|flisfyr*|kleberovn*",
+"hearth": "peis|peisen|peisovn*|peisinnsats*",
+"electric": "panelovn*|varmeovn*|stråleovn*|oljeovn*|el ?(?:varme|radiator)*|varmevifte*|vifteovn*|varmekabel*|varmekabler",
+"district": "fjernvarme*",
+"else": "basseng*|svømmebasseng*|boblebad*|badestamp*|jacuzzi|spa|badstue*|sauna*|akvari*|terrari*|bilen?|elbil*|kjøretøy*|tørketrommel*|vaskemaskin*|drivhus*|avfukter*|stekeovn*|vannkoker*|printer*|skriver*|grill*|bobil*|campingvogn*|motorvarmer*|fyrrom*",
+"charger": "lade(?:boks|stasjon|punkt|stolpe|kontakt|uttak)*|(?:el)?bil ?(?:lader|lading|ladeboks)*|(?:lader|lading)(?: av| til)? (?:el)?bil*|elbil*|(?:ev|tesla) ?(?:lader|lading)*",
+"notCar": "*sykkel*|telefon*|mobil*|robot*|støvsuger*|gressklipper*|nettbrett*|moped*|scooter*|batterilader*|batterier|tannbørste*|verktøy*|pc|båt*"
+}

@@ -57,6 +57,8 @@ const PANEL_CSS = `
   .kort.sgsida{display:grid;grid-template-columns:minmax(0,1fr) min(360px,42%);align-items:start}
   .kort.sgsida>*{grid-column:1}
   .kort.sgsida>.sgark{grid-column:2;grid-row:1;align-self:stretch;max-height:var(--sg-ramh,80vh);border-top:0;border-left:1px solid var(--sg-linje)}
+  .kort.sgsida:not(.sgfokus)>.ram.ram{height:auto;max-height:none;min-height:calc(100vh - var(--header-height,56px) - 76px)}   /* what is beside is as tall as the picture, so the picture keeps its height when it gives of its width */
+  .kort.sgsmalt>.ram>.hoger>button{width:44px;min-width:44px;padding:0;justify-content:center}.kort.sgsmalt>.ram>.hoger>button>span{position:absolute;clip-path:inset(50%)}
   @media (min-width:1280px){.kort.sgsida{grid-template-columns:minmax(0,1fr) 400px}}
   .kort.sgfokus.sgmedark:not([data-ark])>.ram{aspect-ratio:auto!important;height:max(30vh,calc(100vh - var(--sg-arkh,0px) - 16px));max-height:none}
 `;
@@ -78,7 +80,8 @@ export class Panel {
       this.ro = new ResizeObserver(() => {
         const placed = this.place(card);
         if (placed !== this.placed) { this.placed = placed; this.putAt(); }
-        card.style.setProperty("--sg-ramh", frame.offsetHeight + "px");
+        card.style.setProperty("--sg-ramh", frame.offsetHeight + "px"); const free = !card.matches(".smal,.sgdator");   // a low picture has slim buttons for the floors, a narrow one only symbols at the top
+        card.classList.toggle("sglag", free && frame.offsetHeight < 440); card.classList.toggle("sgsmalt", free && frame.offsetWidth < 600);
         const tabs = card.querySelector(":scope>.sglr"); if (tabs) { if (this.tabs !== tabs) { this.tabs = tabs; this.pull(tabs); } card.style.setProperty("--sg-flikh", tabs.offsetHeight + "px"); this.ro.observe(tabs); }
         clearTimeout(this.matT); this.matT = setTimeout(() => this.matHeight(), 220);
       });
@@ -145,12 +148,12 @@ export class Panel {
     return true;
   }
 
-  /** What lies open inside a panel or over the picture and goes away first (the help, a film that is playing): { open(), close() }, or null when it is over. */
+  /** What lies open inside a panel or over the picture and goes away first (the help, a film that is playing): { open(), close() }, or null when it is over. behind(browser): true while an open panel goes before it, as when somebody walks around with the panel beside. */
   step(name, s) { if (s) this.steps.set(name, s); else this.steps.delete(name); }
-  inside() { return [...this.steps.values()].reverse().find((s) => s.open()) || null; }
-  /** One step back: the arrow, Escape and Back in the browser all come here. False when there was nothing to go back from. */
-  async back() {
-    const s = this.inside(), v = this.v; if (s) { await s.close(); return true; }
+  inside(browser) { return [...this.steps.values()].reverse().find((s) => s.open() && !(this.v && s.behind?.(browser))) || null; }
+  /** One step back: the arrow, Escape and Back in the browser (browser) all come here. False when there was nothing to go back from. */
+  async back(browser = false) {
+    const s = this.inside(browser), v = this.v; if (s) { await s.close(); return true; }
     if (!v) return false;
     if (v.returnTo) { v.returnTo(); return true; }
     if ((await this.close({ silent: !!v.from })) && v.from) await v.from();

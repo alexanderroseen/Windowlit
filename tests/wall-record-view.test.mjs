@@ -25,6 +25,11 @@ test("the sum is said beside the drawn thickness, and the drawing is never chang
   const H = drawn(), before = JSON.stringify(H.data.sg_planritning), X = open(H); await X.ready; await X.press("open:wall:v1"); await write(X, { layers: FULL.layers }); await X.press("layer-new");
   assert.match(X.say(), /208 mm/); assert.match(X.say(), /200 mm/); await X.press("drop:4"); await X.press("read"); assert.equal(JSON.stringify(H.data.sg_planritning), before); assert.equal(H.card._plan.wallList[0].t, 0.2);
 });
+test("every page of a wall has the fields and the buttons of the binder: as high as a finger, with the name above", async () => {
+  const H = drawn(), X = open(H); await X.ready; await X.press("open:wall:v1"); await write(X, FULL);
+  const pages = X.pages.filter((p) => /class="hb[fk]"/.test(p)); assert.ok(pages.length > 8, String(pages.length));
+  for (const p of pages) assert.match(p, /\.hbf input,\.hbf select\{display:block;width:100%;min-height:44px/, p.replace(/<style>[^]*?<\/style>/g, "").slice(0, 200));
+});
 test("nothing has to be filled in, one line is enough, and an empty page saves nothing", async () => {
   const H = drawn(), X = open(H); await X.ready; await X.press("open:wall:v5"); await X.press("read"); assert.equal(H.data[KEY], undefined); await X.press("open:wall:v5"); X.fill({ note: "Moved in 1974" }); await X.press("read"); assert.equal(H.data[KEY].v5.note, "Moved in 1974"); assert.match(X.say(), /Moved in 1974/);
 });

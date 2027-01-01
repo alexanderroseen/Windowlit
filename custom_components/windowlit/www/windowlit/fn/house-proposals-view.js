@@ -17,10 +17,10 @@ import { COVERS, amountsOf, litres, paintText } from "./room-amounts.js";
 import { electricRooms } from "./electric-amounts.js";
 import { areaText, lengthText } from "./dimensions.js";
 import { filMethods } from "./drawer-file.js";
-import { loc, say, why } from "./lang.js";
+import { dateLoc, say, why } from "./lang.js";
 import { esc, number } from "../overview.js";
 
-const OWN = `<style>.hpl{list-style:none;margin:0 0 12px;padding:0}.ppruta .hpl li{margin:0 0 8px;padding:8px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.hpl b{display:block;overflow-wrap:anywhere}.hpl small{display:block;color:var(--sg-text-2);margin:0 0 8px}.hpl .pprad{margin:0}
+const OWN = `<style>.ppruta .hpl{list-style:none;margin:0 0 12px;padding:0}.ppruta .hpl li{margin:0 0 8px;padding:8px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.hpl b{display:block;overflow-wrap:anywhere}.hpl small{display:block;color:var(--sg-text-2);margin:0 0 8px}.hpl .pprad{margin:0}
 .ppruta :is(input[type=text],select){box-sizing:border-box;width:100%;min-height:44px;margin:0 0 8px;padding:0 10px;font:inherit;color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.ppruta :is(input[type=text],select):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
 .hptva{display:flex;flex-wrap:wrap;gap:0 12px}.hptva label{flex:1 1 9rem;min-width:0}.hprull{overflow-x:auto;margin:0 0 12px}.hprull table{width:100%;border-collapse:collapse}.hprull :is(th,td){padding:6px 8px;text-align:right;vertical-align:top;border-bottom:1px solid var(--sg-kant)}.hprull :is(th[scope=row],thead th:first-child,.hpg th){text-align:left}.hprull th{font-weight:600;overflow-wrap:anywhere}.hprull td small{display:block;color:var(--sg-text-2)}.hprull .hpg th{padding-top:14px}</style>`;
 const button = (what, text, more = "") => `<button type="button" data-hp="${what}"${more}>${esc(text)}</button>`, main = ' class="ppja sg-knapp primar" data-pp', kB = (n) => String(Math.ceil(n / 1000));
@@ -97,7 +97,7 @@ export function chooseHtml(home, x, G, { names = {}, lampName = (e) => e, when, 
 }
 
 export async function open(rt) {
-  const k = (rt.house || rt).k, source = await k._source(), h = k._hassLive || k._hass, when = (t) => new Date(t).toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" }), names = { ...filMethods.namesFor.call(rt), areaOf: (id) => h?.areas?.[id]?.name }, lampName = nameOf({ k });
+  const k = (rt.house || rt).k, source = await k._source(), h = k._hassLive || k._hass, when = (t) => new Date(t).toLocaleDateString(dateLoc(h), { year: "numeric", month: "long", day: "numeric" }), names = { ...filMethods.namesFor.call(rt), areaOf: (id) => h?.areas?.[id]?.name }, lampName = nameOf({ k });
   const [D, G] = await Promise.all([import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href), import("./ground-follow.js"), load(h)]), file = async () => Object.create(rt, { k: { value: k } }).fromFile(null), home = async () => homeOf(source, await file());
   let value = (rt.proposals = await read(source)), at = null, busy = false, seen = ""; if (!rt.dlg?.open || !rt.plan) return; const numbers = new Map();
   const d = document.createElement("dialog"), q = (s) => d.querySelector(s), before = k.shadowRoot?.activeElement; d.className = "ppruta"; d.setAttribute("aria-labelledby", "hp-h");

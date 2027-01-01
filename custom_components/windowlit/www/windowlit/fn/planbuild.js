@@ -438,7 +438,7 @@ function buildNormalized(plan, opt) {
   const { bx, dx, dz, m } = planMode(plan), hundred = plan.round ? x => round(x * 1e4) / 100 : x => round(x * 100 + 1e-6), cm = q => [hundred(q[0] + dx), hundred(q[1] + dz)];   // the pieces of a round wall are not in whole centimetres: each would turn a little too much or too little
 
   const measure = x => { const k = bodyOf(plan, x); return { k, up: riseOf(k, x.storey), H: round(ceilingOf(k, x.storey) * 100) }; };   // up: its floor above the lowest one of the building
-  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], doorSwings = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));
+  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], doorSwings = [], footings = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));
 
   const wallMeasure = (w, k) => {
     const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), nx = -(bz - az) / L, nz = (bx_ - ax) / L, out = w.t / 2 + 0.15;
@@ -562,12 +562,15 @@ function buildNormalized(plan, opt) {
     const footAt = (s, d) => { const r = plan.room.find(r => !r.storey && !joist(r) && inside([ax + ux * L * s - uz * (h + 0.15) * d, az + uz * L * s + ux * (h + 0.15) * d], outline.get(r))); return r ? bodyOf(plan, r).floor + (r.floor || 0) : null; };
     const outer = !w.storey && !lgh && !k.open && [0.1, 0.5, 0.9].some(s => { const a = footAt(s, 1), b = footAt(s, -1); return (a === null) !== (b === null) || a !== null && abs(a - b) > 0.05; });
     if ((entrances.length || outer) && Y > grade) {
-      const supports = [];
-      let at = start;
-      for (const [from, to] of [...entrances, [end, end]]) {
-        if (from > at + .001) supports.push({ m: "concrete", ...drawerY(beacon(at, from, w.t), grade, Y) });
-        at = to;
+      const supports = [], first = (p, edge) => footings.find(v => v.grade === grade && v.Y === Y && abs(v.ux * ux + v.uz * uz) < 0.01 && [[v.a, v.from], [v.b, v.to]].some(([q, there]) => there && hypot(q[0] - p[0], q[1] - p[1]) < 0.01) && abs(edge) < v.t + 0.3);
+      // In a corner the foundation that came first has it all. Two in the same place would flicker.
+      const s0 = first(w.a, start), s1 = first(w.b, end - L), low = s0 ? max(start, s0.t / 2) : start, high = s1 ? min(end, L - s1.t / 2) : end;
+      let at = low;
+      for (const [from, to] of [...entrances, [high, high]]) {
+        if (min(from, high) > at + .001) supports.push({ m: "concrete", ...drawerY(beacon(at, min(from, high), w.t), grade, Y) });
+        at = max(at, to);
       }
+      footings.push({ a: w.a, b: w.b, t: w.t, ux, uz, grade, Y, from: !entrances.some(([x]) => x <= start + 0.01), to: !entrances.some(([, x]) => x >= end - 0.01) });
       if (supports.length) object.push({ n: "sockel_wall_" + w.id, d: supports });
     }
     if (end > s + 0.001) parts.push(drawer(beacon(s, end, w.t), 0, H));

@@ -89,6 +89,16 @@ export function readOpenings(d) {
   known.set(d, now); return now;
 }
 
+/** The doors one cannot see through on a floor, as it is drawn now: { x, z, nx, nz, half }. A glazed door lets the eye through, and so does one that its sensor says is open. */
+export function shutDoors(k, floor = 0) {
+  const d = k._data || {}, open = new Set((d.openings || []).filter((o) => o.ent && k._hass?.states?.[o.ent]?.state === "on").flatMap((o) => o.object || [])), out = [];
+  for (const o of d.object || []) {
+    if (!(/^dorr_/.test(o.n) || NAMED.test(o.n)) || open.has(o.n) || (o.d || []).some((p) => /glas/i.test(p.m || ""))) continue;
+    const q = leaf(o); if (q && q.low < floor + 1 && q.high > floor + 1) out.push({ x: q.x, z: q.z, nx: Math.cos(q.angle * Math.PI / 180), nz: Math.sin(q.angle * Math.PI / 180), half: q.width / 2 });
+  }
+  return out;
+}
+
 /** Does the opening with this name lead out? A window and a gate do, unless the drawing has a room on both sides of it. */
 export function leadsOut(d, n) {
   if (NAMED.test(n)) return true;

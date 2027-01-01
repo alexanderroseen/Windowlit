@@ -88,6 +88,7 @@ export default {
     if (r.picture) this.show(r.picture, cams.get(r.picture.camera), S, now); else this.drop();
     this.el.hidden = over || !(active.length || r.picture);
     this.beat(!!(active.length || r.picture));
+    const lies = this.el.hidden ? "" : this.told + (r.picture ? "|picture" : ""); if (lies !== (this.lies || "")) { this.lies = lies; k._drawNow?.(); }   // the signs of the house make room for it, or come back
   },
 
   write(active, S) {

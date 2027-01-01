@@ -63,7 +63,7 @@ test('statistics that begin in the middle of last month, and a gap: never 0, and
   assert.equal(m.last.kwh.since, from); assert.equal(m.kwh.missing, 1); assert.deepEqual(m.compare.kwh, { now: 9 * 24 + 9, last: 9 * 24 + 9, from: 14, to: 23, hour: 10, hours: 9 * 24 + 9, left: 1 });
   const x = V.monthHtml(hass(() => null, now), { day: { state: 'ok' }, month: m }); assert.match(x, /starts on day 14/); assert.match(x, /1 hour is missing/); assert.ok(!x.includes('in all'));
   const young = await electricityMonth(hass(change((t) => (t < T('2026-12-10T08:00:00') ? null : 1)), now), GRID, { now }); assert.equal(young.compare.kwh, null); assert.equal(young.last.kwh, null); assert.equal(young.kwh.since, T('2026-12-10T08:00:00'));
-  assert.match(V.monthHtml(hass(() => null, now), { day: { state: 'ok' }, month: young }), /since 10 December[\s\S]*nothing from last month/);
+  assert.match(V.monthHtml(hass(() => null, now), { day: { state: 'ok' }, month: young }), /since December 10[\s\S]*nothing from last month/);
 });
 
 test('a home without a price: the hours are shown, and it is said what is missing', async () => {

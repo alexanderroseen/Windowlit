@@ -30,7 +30,7 @@ function sign(grp, text, x, y, z, all) {
   const cv = document.createElement("canvas"), c = cv.getContext("2d"), font = `600 60px ${getComputedStyle(document.body).fontFamily || "sans-serif"}`, H = 96, TIP = 20;
   c.font = font; const W = Math.ceil(c.measureText(text).width) + 64; cv.width = W; cv.height = H + TIP;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  c.font = font; c.fillStyle = "#1d1a17"; c.strokeStyle = "#efe4d0"; c.lineWidth = 4; c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = font; c.fillStyle = "#1d1a17"; c.strokeStyle = "#efe4d0"; c.lineWidth = 4; c.direction = "ltr"; c.textAlign = "center"; c.textBaseline = "middle";
   c.beginPath(); c.roundRect(3, 3, W - 6, H - 6, 30); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(W / 2 - 18, H - 5); c.lineTo(W / 2, H + TIP - 4); c.lineTo(W / 2 + 18, H - 5); c.fill(); c.stroke();
   c.fillStyle = "#efe4d0"; c.fillText(text, W / 2, H / 2 + 2);

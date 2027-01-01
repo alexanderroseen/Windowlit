@@ -1,19 +1,27 @@
+import { rainPixels, compactWeather } from "./radar-edge.js";
 // The rain on the map of the area: pictures that Home Assistant has fetched, drawn over the ground, and the list of times under it.
 // The times are always about the home, also when the map has been moved.
 import { command } from "./commands.js";
 import { hhmm, say } from "./lang.js";
 import { ask } from "./style.js";
 import { AreaSky } from "./area-sky.js";
-import { snowing } from "./rain-now.js";
+import { snowing, thunder, farAndWay, flashSaid } from "./rain-now.js";
 import { strength, words } from "./rain-words.js";
 import { needText } from "./feature-needs.js";
 
 const EVERY = 5 * 60e3, NONE = 4, STEP = 300, BACK = 30 * 60, AHEAD = 60 * 60, LEVELS = [7, 5, 3];
 export const NIGHT = ["#5596c0", "#8fcdf0", "#e8f6ff"], DAY = ["#4a8fc0", "#1f5f98", "#0b2c57"];
 export const CSS = `
+  .sgam .amrain .amfold{position:static;min-height:44px;max-width:100%;padding:4px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;background:none;color:var(--sg-text);border:1px solid currentColor}
+  .sgam .amrain.compact,.sgam.narrow .amrain.compact:not(.bare){padding:2px 6px}
+  .sgam .amrain.compact,.sgam.narrow .amrain.compact:not(.bare){width:auto}
+  .sgam .amrain.compact .amtop{display:none}
+  .sgam .amrain{max-height:70%;overflow:auto}
+  .sgam .amrain .amfold[hidden]{display:none}.sgam .amrain:not(.compact) .amfold{margin-bottom:8px}
+
   .sgam .amrain{position:absolute;left:10px;bottom:10px;width:min(620px,calc(100% - 84px));box-sizing:border-box;padding:10px 12px 6px;border-radius:var(--sg-r-l);background:var(--sg-yta-panel);color:var(--sg-text)}.sgam .amrain[hidden]{display:none}
   .sgam .amtop{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 12px}.sgam .amrain .amsource{position:static;min-height:44px;margin:-6px -6px 0 auto;padding:0 10px;border:0;background:none;color:var(--sg-text-2,var(--sg-text));font:inherit;font-size:var(--sg-fs-s);text-decoration:underline;text-underline-offset:3px;text-align:right}.sgam .amrain .amsource[hidden]{display:none}
-  .sgam .amcredit{display:none;margin:2px 0 0;font-size:12px;line-height:1.25;color:var(--sg-text-3)}.sgam.narrow .amcredit{display:block}.sgam.narrow .amrain:not(.bare){left:6px;bottom:6px;width:calc(100% - 12px);padding:8px 10px 6px}
+  .sgam.narrow .amrain:not(.bare){left:6px;bottom:6px;width:calc(100% - 12px);padding:8px 10px 6px}
   .sgam.narrow .amtop{flex-wrap:nowrap}.sgam.narrow .amsaid{flex:1 1 0;margin-bottom:2px}.sgam.narrow .amsaid b{font-size:16px}.sgam.narrow .amrain .amsource{flex:0 1 auto;max-width:42%}.sgam.narrow .amtimes{height:54px}.sgam.narrow .ambars{bottom:20px}.sgam.narrow .ambars .l3{height:32px}.sgam.narrow .ambars .l2{height:22px}.sgam.narrow .ambars .l1{height:12px}
   .sgam .amrain.bare{width:auto;padding:4px 8px}.sgam .amrain.bare .amsaid{display:none}.sgam .amrain.bare .amsource{margin:0}
   .sgam .amsaid{margin:0 0 6px;flex:1 1 180px;line-height:1.3}.sgam .amsaid b{display:block;font-size:var(--sg-fs-l,18px);font-weight:600}.sgam .amsaid span{font-size:var(--sg-fs-s);color:var(--sg-text-2,var(--sg-text))}
@@ -43,6 +51,8 @@ export function pictureAt(frames, t) {
   let i = 0; for (let j = 1; j < frames.length; j++) if (Math.abs(frames[j][0] - t) <= Math.abs(frames[i][0] - t)) i = j;
   return { i, on: 0 };
 }
+/** How much of its colour the rain has when one square of the radar is so many pixels wide. Near home one square can fill the screen: the streets are seen through it. */
+export const rainOver = (px) => 1 - 0.55 * Math.min(1, Math.max(0, Math.log2(px / 8) / 3));
 /** The bars: every five minutes from half an hour back to an hour ahead, [{ t, level, sure }]. level null: not known. */
 export function barsOf(said, now) {
   const mid = Math.floor(now / STEP) * STEP, all = said?.rain || [], found = [];
@@ -54,15 +64,22 @@ export function barsOf(said, now) {
 }
 
 /** One picture as two canvases: the rain, and stripes where no radar sees. Heavy rain has dots too, so that it is not only a colour. */
-function paint(cells, n, colours, stripe) {
-  const make = () => { const c = document.createElement("canvas"); c.width = c.height = n; return c; }, rain = make(), none = make(), a = rain.getContext("2d"), b = none.getContext("2d"), A = a.createImageData(n, n), B = b.createImageData(n, n), C = colours.map(rgb), S = rgb(stripe);
-  let unseen = false;
-  for (let i = 0; i < n * n; i++) {
-    const v = cells[i], x = i % n, y = (i / n) | 0, o = i * 4;
-    if (v > 0 && v < NONE) { const c = C[v === 3 && x % 5 < 2 && y % 5 < 2 ? 0 : v - 1]; A.data[o] = c[0]; A.data[o + 1] = c[1]; A.data[o + 2] = c[2]; A.data[o + 3] = 225; }
-    else if (v === NONE && (x + y) % 9 < 2) { unseen = true; B.data[o] = S[0]; B.data[o + 1] = S[1]; B.data[o + 2] = S[2]; B.data[o + 3] = 150; }
+function paint(cells, n, colours, stripe, near) {
+  const make = size => { const canvas = document.createElement("canvas"); canvas.width = canvas.height = size; return canvas; };
+  let rain = null;
+  if (cells.includes(1) || cells.includes(2) || cells.includes(3)) {
+    rain = make(2*n); const a = rain.getContext("2d"), image = a.createImageData(2*n, 2*n);
+    rainPixels(cells, n, colours.map(rgb), image.data, near);
+    a.putImageData(image, 0, 0);
   }
-  a.putImageData(A, 0, 0); b.putImageData(B, 0, 0); return { rain, none: unseen ? none : null };
+  if (!cells.includes(NONE)) return { rain, none: null };
+  const none = make(n), b = none.getContext("2d"), missing = b.createImageData(n,n), S = rgb(stripe);
+  for (let i=0; i<n*n; i++) if (cells[i]===NONE && (i%n + Math.floor(i/n))%9 < 2) {
+    const o = 4*i;
+    missing.data[o]=S[0]; missing.data[o+1]=S[1]; missing.data[o+2]=S[2]; missing.data[o+3]=150;
+  }
+  b.putImageData(missing,0,0);
+  return { rain, none };
 }
 async function cellsOf(text) {
   const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)), im = await createImageBitmap(new Blob([bytes], { type: "image/png" }), { colorSpaceConversion: "none" }), c = document.createElement("canvas"); c.width = c.height = im.width;
@@ -72,21 +89,30 @@ async function cellsOf(text) {
 
 export class AreaRain {
   /** map: the AreaMap it is drawn on. redraw(): asks the map to draw. */
-  constructor(k, home, redraw) { this.k = k; this.sky = new AreaSky(k, redraw); this.home = home; this.redraw = redraw; this.levels = {}; this.said = null; this.t = null; }
+  constructor(k, home, redraw) { this.k = k; this.sky = new AreaSky(k, () => { if (this.on) { this.show(); redraw(); } }); this.home = home; this.redraw = redraw; this.levels = {}; this.said = null; this.t = null; }
   get now() { return Date.now() / 1000; }
   async start() {
-    if (this.on) return; this.on = true; this.t = null; const again = () => { if (this.on && !document.hidden) this.fetch(); }; this.timer = setInterval(again, EVERY); this.sky.start(); this.show(); this.fetch();
+    if (this.on) return; this.on = true; this.expanded = false; this.t = null; const again = () => { if (this.on && !document.hidden) this.fetch(); }; this.timer = setInterval(again, EVERY); this.sky.start(); this.show(); this.fetch();
   }
-  stop() { this.on = false; this.sky.stop(); clearInterval(this.timer); this.levels = {}; }   // the pictures are large: the map asks again next time
+  stop() { this.on = false; this.request = null; this.said = null; this.held = false; this.sky.stop(); clearInterval(this.timer); this.levels = {}; }   // the pictures are large: the map asks again next time
   async fetch() {
-    try { this.said = await command(this.k._hass, "area_rain_home"); this.lost = false; } catch (e) { this.lost = true; }   // a Home Assistant that has not restarted since the update has no radar
+    const token = this.request = {};
+    try {
+      const said = await command(this.k._hass, "area_rain_home");
+      if (!this.on || token !== this.request) return;
+      this.said = said; this.lost = false;
+    } catch (e) { if (token !== this.request) return; this.lost = true; }   // a Home Assistant that has not restarted since the update has no radar
     if (!this.on) return; this.show(); if (this.z) this.need(this.z, true);
   }
   async need(z, again) {
     const l = (this.levels[z] ||= { frames: [], drawn: new Map() }); if (l.busy || (l.asked && !again) || !this.said?.source) return; l.busy = l.asked = true;
     try {
-      const r = await command(this.k._hass, "area_rain", { z }); const old = new Map(l.frames.map((f) => [f[0], f[1]]));
-      const frames = []; for (const [t, text] of r.frames || []) frames.push([t, old.get(t) || (await cellsOf(text))]);
+      const r = await command(this.k._hass, "area_rain", { z }); if (!this.on || this.levels[z] !== l) return; const old = new Map(l.frames.map((f) => [f[0], f[1]]));
+      const frames = []; for (const [t, text] of r.frames || []) {
+        if (!this.on || this.levels[z] !== l) return;
+        frames.push([t, old.get(t) || (await cellsOf(text))]);
+      }
+      if (!this.on || this.levels[z] !== l) return;
       l.frames = frames; l.move = r.move; l.credit = r.credit; for (const t of l.drawn.keys()) if (!frames.some((f) => f[0] === t)) l.drawn.delete(t);
     } catch (e) { l.asked = false; } finally { l.busy = false; }
     if (this.on) { this.redraw(); this.show(); }
@@ -96,16 +122,24 @@ export class AreaRain {
     const z = levelFor(this.home, v, w, h); if (z !== this.z) { this.z = z; this.show(); } this.need(z);
     const l = this.levels[z]?.frames.length ? this.levels[z] : Object.values(this.levels).find((q) => q.frames.length); if (!l) return;
     const own = Number(Object.keys(this.levels).find((q) => this.levels[q] === l)), at = pictureAt(l.frames, this.t ?? this.now), [time, { cells, n }] = l.frames[at.i];
-    let p = l.drawn.get(time); if (!p) l.drawn.set(time, (p = paint(cells, n, this.C, this.stripe)));
-    const q = squareOf(this.home, own), size = q.size * v.s * dpr, x = ((q.x - v.x) * v.s + w / 2) * dpr, y = ((q.y - v.y) * v.s + h / 2) * dpr, on = this.t === null ? 0 : Math.min(60, at.on), dx = (l.move?.[0] || 0) * on * size / n, dy = (l.move?.[1] || 0) * on * size / n;
+    const size = squareOf(this.home, own).size * v.s * dpr, px = size / n / dpr, near = px > 5; if (near !== l.near) { l.near = near; l.drawn.clear(); }
+    let p = l.drawn.get(time); if (!p) {
+      if (l.drawn.size >= 2) l.drawn.delete(l.drawn.keys().next().value);
+      l.drawn.set(time, (p = paint(cells, n, this.C, this.stripe, near)));
+    }
+    const q = squareOf(this.home, own), x = ((q.x - v.x) * v.s + w / 2) * dpr, y = ((q.y - v.y) * v.s + h / 2) * dpr, on = this.t === null ? 0 : Math.min(60, at.on), dx = (l.move?.[0] || 0) * on * size / n, dy = (l.move?.[1] || 0) * on * size / n;
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; if (p.none) c.drawImage(p.none, x, y, size, size);
-    c.globalAlpha = on > 30 ? 0.5 : 1; c.drawImage(p.rain, x + dx, y + dy, size, size); c.globalAlpha = 1;
+    c.imageSmoothingEnabled = near; c.globalAlpha = (on > 30 ? 0.5 : 1) * rainOver(px); if (p.rain) c.drawImage(p.rain, x + dx, y + dy, size, size); c.globalAlpha = 1; c.imageSmoothingEnabled = true;
   }
 
   // ---- the sentence and the times ----
   build(el, changed) {
-    this.changed = changed; this.el = el; el.className = "amrain"; el.innerHTML = `<div class="amtop"><p class="amsaid" role="status"><b></b><span></span></p><button type="button" class="amsource" aria-haspopup="dialog" hidden>${say("Rain radar: off")}</button></div><div class="amtimes" role="slider" tabindex="0" aria-label="${say("Rain at home. Choose a time")}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="ambars"></div><i class="amhand"></i><div class="amclock" aria-hidden="true"></div></div><p class="amcredit"></p>`; el.hidden = true;
-    this.creditEl = el.querySelector(".amcredit"); this.pickEl = el.querySelector(".amsource"); this.pickEl.addEventListener("click", () => this.pick());
+    this.changed = changed; this.el = el; el.className = "amrain"; el.innerHTML = `<div class="amtop"><p class="amsaid" role="status"><b></b><span></span></p><button type="button" class="amsource" aria-haspopup="dialog" hidden>${say("Rain radar: off")}</button></div><div class="amtimes" role="slider" tabindex="0" aria-label="${say("Rain at home. Choose a time")}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="ambars"></div><i class="amhand"></i><div class="amclock" aria-hidden="true"></div></div>`; el.hidden = true;
+    this.fold = document.createElement("button");
+    this.fold.type = "button"; this.fold.setAttribute("aria-label", say("Show details")); this.fold.className = "amfold"; this.fold.hidden = true;
+    el.prepend(this.fold);
+    this.fold.addEventListener("click", () => { this.expanded = !this.expanded; this.show(); });
+    this.pickEl = el.querySelector(".amsource"); this.pickEl.addEventListener("click", () => this.pick());
     const s = (this.strip = el.querySelector(".amtimes"));
     const pick = (e) => { const r = s.getBoundingClientRect(), n = this.bars.length; this.choose(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n)))); };
     s.addEventListener("pointerdown", (e) => { if (e.button) return; try { s.setPointerCapture(e.pointerId); } catch (x) { /* the finger is already gone */ } this.held = true; pick(e); }); s.addEventListener("pointermove", (e) => this.held && pick(e));
@@ -126,11 +160,26 @@ export class AreaRain {
   choose(i) { const b = this.bars[i]; this.t = this.now - b.t >= 0 && this.now - b.t < STEP ? null : b.t; this.mark(); this.redraw(); }
   show() {
     if (!this.el) return; const s = this.said, h = this.k._hass, may = !!this.k.isAdmin?.(), none = !s?.source, waits = !s && this.on && !this.lost; this.el.hidden = !waits && (!s || (none && !may)); if (this.el.hidden) return this.changed?.();
+    this.fold.hidden = true; this.el.classList.remove("compact");
     if (waits) { this.pickEl.hidden = this.strip.hidden = true; this.el.classList.remove("bare"); this.el.querySelector("b").textContent = say("Fetching the rain radar …"); this.el.querySelector("span").textContent = ""; return this.changed?.(); }
     this.pickEl.hidden = !may; if (this.pickEl.textContent !== sourceSaid(s)) this.pickEl.textContent = sourceSaid(s); this.el.classList.toggle("bare", none);
     if (none) { this.strip.hidden = true; for (const e of this.el.querySelectorAll(".amsaid>*")) e.textContent = ""; return this.changed?.(); }
-    const w = words(h, s, this.now, this.kind()); this.el.querySelector("b").textContent = w?.head || ""; this.el.querySelector("span").textContent = [w?.more, this.sky?.said?.()].filter(Boolean).join(" ");
-    this.strip.hidden = !!w?.down; this.bars = barsOf(s, this.now); const box = this.el.querySelector(".ambars");
+    const w = words(h, s, this.now, this.kind());
+    const near = thunder(h, s, this.now) || this.sky.flashes.some(([t,lat,lon]) =>
+      this.now-t >= 0 && this.now-t <= 1200 && farAndWay({lat:h.config.latitude,lon:h.config.longitude},{lat,lon}).far <= 30000);
+    const air = this.sky?.said?.(), flash = flashSaid(h, this.sky?.flashes || [], this.now);
+    const compact = compactWeather(w,near,this.expanded,this.t != null || this.held || this.strip.matches(":focus"));
+    this.fold.hidden = !compactWeather(w,near,false,this.t != null || this.held);
+    this.fold.setAttribute("aria-expanded", String(!compact));
+    this.el.classList.toggle("compact",compact);
+    const summary = [say("Dry at home"),flash.replace(/\.$/, ""),air].filter(Boolean).join(" · ");
+    this.fold.textContent = compact ? summary + " ▾" : say("Hide details");
+    this.fold.setAttribute("aria-label",compact ? summary + ". " + say("Show details") : say("Hide details"));
+    this.el.querySelector("b").textContent = [near && say("Thunder close by"),w?.head].filter(Boolean).join(" · ");
+    this.el.querySelector("span").textContent = [flash,w?.more,air].filter(Boolean).join(" ");
+    this.strip.hidden = compact || !!w?.down;
+    if (this.strip.hidden) return this.changed?.();
+    this.bars = barsOf(s, this.now); const box = this.el.querySelector(".ambars");
     box.replaceChildren(...this.bars.map((b) => { const e = document.createElement("i"); e.className = `l${b.level ?? "x"}${b.sure ? "" : " maybe"}`; return e; }));
     this.strip.setAttribute("aria-valuemin", "0"); this.strip.setAttribute("aria-valuemax", String(this.bars.length - 1)); this.mark(); this.changed?.();
   }

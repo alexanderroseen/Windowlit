@@ -115,3 +115,17 @@ test('the list the assistant gets: kinds that are there, with the sizes of the c
   const l = KINDS.split(',').map((s) => s.trim().split(' ')); assert.ok(l.length >= 40 && l.length <= 60, `${l.length} kinds`); assert.equal(new Set(l.map((q) => q[0])).size, l.length);
   for (const [id, size] of l) { assert.ok(types[id], id); const [w, d] = size.split('x').map(Number); assert.ok(Math.abs(w * 100 - types[id].m[0]) <= 0.51 && Math.abs(d * 100 - types[id].m[1]) <= 0.51, `${id} ${size}, the catalogue has ${types[id].m}`); }
 });
+test('what hangs from the ceiling is at the ceiling, also what has its own height there', () => {
+  const plan = planForm(good()), from = (type) => ({ list: [{ type, name: type, m: types[type].m.slice(), x: 3, z: 4, storey: 0, aimDir: 0 }], walls: new Set(plan.wallList.map((w) => JSON.stringify([w.a, w.b]))) });
+  for (const type of Object.keys(types).filter((t) => types[t].modeKey === 'roof')) {
+    const [f] = Object.values(places(plan, from(type), {}, K).fresh); assert.ok(f, type);
+    if (types[type].upDrawn === undefined) assert.ok(f.y < 0.1, `${type}: the drawing itself hangs it, y ${f.y}`);
+    else assert.ok(Math.abs(f.y + types[type].m[2] / 100 - 2.5) < 0.011, `${type} ends at ${f.y + types[type].m[2] / 100} m`);
+  }
+});
+test('the smoke detectors of the example homes are under the ceiling', async () => {
+  for (const n of ['show-home', 'villa-1-storey', 'flat-2-rooms', 'flat-two-levels']) {
+    const d = JSON.parse(await readFile(new URL(`../custom_components/windowlit/www/windowlit/demo_homes/${n}.json`, import.meta.url), 'utf8'));
+    for (const f of (d.furniture || []).filter((q) => q.type === 'smokeAlarm')) assert.ok([0, 2.8].some((floor) => Math.abs(f.y + f.m[2] / 100 - floor - d.ceilHeight) < 0.02), `${n}: ${f.name} at ${f.y}`);
+  }
+});

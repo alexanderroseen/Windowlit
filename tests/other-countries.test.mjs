@@ -15,8 +15,8 @@ const size = (h, k) => L.sizeHere(h, k, T[k].m).join('x'), out = (h, between) =>
 
 //        language, currency, floors,  figures, clock,     bed,              door between rooms, outer door, ceiling, price sensor -> what one kWh is counted in
 const TEN = {
-  US: ['en', 'USD', 2, '1 2', '02:05 pm', '152x213x100', '0.81x2.03', '0.91x2.03', 2.44, 'USD/kWh', 'USD'],
-  CA: ['en', 'CAD', 2, '1 2', '02:05 pm', '152x213x100', '0.81x2.03', '0.91x2.03', 2.44, '¢/kWh', 'CAD'],
+  US: ['en', 'USD', 2, '1 2', '2:05 PM', '152x213x100', '0.81x2.03', '0.91x2.03', 2.44, 'USD/kWh', 'USD'],
+  CA: ['en', 'CAD', 2, '1 2', '2:05 p.m.', '152x213x100', '0.81x2.03', '0.91x2.03', 2.44, '¢/kWh', 'CAD'],
   GB: ['en-GB', 'GBP', 1, '0 1', '14:05', '135x200x100', '0.76x1.98', '0.9x2.1', 2.4, 'p/kWh', 'GBP'],
   DE: ['de', 'EUR', 1, '0 1', '14:05', '180x210x100', '0.86x1.99', '0.9x2.1', 2.4, 'ct/kWh', 'EUR'],
   FR: ['fr', 'EUR', 1, '0 1', '14:05', '140x200x100', '0.73x2.04', '0.9x2.1', 2.5, '€/kWh', 'EUR'],
@@ -24,15 +24,15 @@ const TEN = {
   IT: ['it', 'EUR', 1, '0 1', '14:05', '160x200x100', '0.8x2.1', '0.9x2.1', 2.7, '€/kWh', 'EUR'],
   NL: ['nl', 'EUR', 1, '0 1', '14:05', '160x210x100', '0.9x2.1', '0.9x2.1', 2.6, 'EUR/kWh', 'EUR'],
   NO: ['nb', 'NOK', 2, '1 2', '14:05', '180x210x100', '0.9x2.1', '0.9x2.1', 2.4, 'NOK/kWh', 'NOK'],
-  AU: ['en', 'AUD', 1, '0 1', '02:05 pm', '153x213x100', '0.82x2.04', '0.9x2.1', 2.4, 'AUD/kWh', 'AUD'],
+  AU: ['en', 'AUD', 1, '0 1', '2:05 pm', '153x213x100', '0.82x2.04', '0.9x2.1', 2.4, 'AUD/kWh', 'AUD'],
   SE: ['sv', 'SEK', 2, '1 2', '14.05', '160x210x100', '0.9x2.1', '0.9x2.1', 2.4, 'öre/kWh', 'SEK'],
 };
 const two = { room: [0, 1].map((s) => ({ id: 'r' + s, storey: s, y: s * 2.7, box: [0, 0, 1, 1] })) };
 for (const [land, [l, cur, above, figures, clock, bed, between, outer, ceiling, unit, money]] of Object.entries(TEN)) test(`${land}: floors, clock, sizes and price`, () => {
   const h = home(land, l, cur), name = N.storeyNames(two, h, (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k])); lang(h);
   assert.deepEqual([name(0), name(1)], ['Ground floor', 'Floor ' + above]); assert.equal([0, 1].map((i) => N.storeyFigure(two, i, h)).join(' '), figures);
-  assert.equal(hhmm(h, new Date(2026, 11, 30, 14, 5)).replace(/\u202f|\u00a0/g, ' ').toLowerCase(), clock);
-  assert.match(tim(new Date(2026, 11, 30, 14).getTime()), clock.endsWith('pm') ? /^2.pm$/i : /^14$/);   // the hours of the prices and of the cheapest electricity
+  assert.equal(hhmm(h, new Date(2026, 11, 30, 14, 5)).replace(/\u202f|\u00a0/g, ' '), clock);
+  assert.match(tim(new Date(2026, 11, 30, 14).getTime()), /m\.?$/i.test(clock) ? /^2.p\.?m\.?$/i : /^14$/);   // the hours of the prices and of the cheapest electricity
   assert.equal(size(h, 'bed'), bed); assert.equal(out(h, true), between); assert.equal(out(h, false), outer); assert.equal(L.ceilingHere(h), ceiling);
   assert.equal(P.priceUnit(h, { entity_id: 'sensor.p', state: '1', attributes: { unit_of_measurement: unit } }).unit, money);
   assert.equal(kronor(unit, cur)?.minor, { NO: 'øre' }[land]);   // öre and øre are never said of pounds

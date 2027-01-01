@@ -26,7 +26,7 @@ test('kWh times the price of the contract, the dearest first, with the share of 
   const { a, html } = await ask(now, { use: { 'sensor.spa': () => 0.5, 'sensor.fridge': () => 0.1, 'sensor.tv': () => 0.0001 }, dev: { 'sensor.spa': 'Spa', 'sensor.fridge': 'Fridge', 'sensor.tv': 'TV' } });
   assert.equal(a.state, 'ok'); const { day, week } = a.periods; assert.deepEqual(day.rows.map((r) => r.nameLabel), ['Spa', 'Fridge']); near(day.rows[0].kwh, 12); near(day.rows[0].cost, 24); near(week.rows[0].kwh, 84); near(week.rows[0].cost, 168); near(week.rows[0].share, 0.25);
   assert.equal(week.small.n, 1); near(week.small.kwh, 0.0168); near(week.rest.kwh, 336 - 84 - 16.8 - 0.0168); assert.equal(day.from, T('2026-12-09T10:00:00')); assert.equal(week.from, T('2026-12-03T10:00:00'));
-  const s = text(html()); assert.match(s, /What it has cost/); assert.match(s, /3 Dec 10:00 – 10 Dec 10:00/); assert.match(s, /Spa About SEK\s168 84\skWh, 25 % of the house/); assert.match(s, /Only appliances that measure energy/); assert.match(s, /1 appliance under 0\.1 kWh in 7 days/); assert.match(s, /Other, not measured/); assert.ok(!/NaN|undefined|null/.test(html()));
+  const s = text(html()); assert.match(s, /What it has cost/); assert.match(s, /Dec 3 10:00 – Dec 10 10:00/); assert.match(s, /Spa About SEK\s168 84\skWh, 25 % of the house/); assert.match(s, /Only appliances that measure energy/); assert.match(s, /1 appliance under 0\.1 kWh in 7 days/); assert.match(s, /Other, not measured/); assert.ok(!/NaN|undefined|null/.test(html()));
   assert.match(text(html({ period: 'day' })), /Spa About SEK\s24 12\skWh/); assert.match(html(), /data-period="week" aria-pressed="true"/);
 });
 test('a meter that starts over gives neither a minus nor a peak', async () => {

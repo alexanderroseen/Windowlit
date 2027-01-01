@@ -4,7 +4,7 @@ Windowlit shows locks, doors, alarms and cameras that Home Assistant already has
 
 ## Doors, windows and locks
 
-Give each lock and each door or window sensor an [area](../README.md#draw-your-first-room) in Home Assistant. Then it is found without any settings.
+Give each lock and each door or window sensor an [area](FIRST-ROOM.md) in Home Assistant. Then it is found without any settings.
 
 - In 3D, **Layers → Open** marks doors and windows that are open, with colour and a sign.
 - **Check** says what is open or unlocked, and **House check** under **Control** goes through it item by item.
@@ -66,7 +66,7 @@ For a tablet with the normal 3D card, see **Idle and doorbell** in [Screensaver]
 
 ## When something happens
 
-A gate opens, the car comes home or a camera sees a parcel: the 3D view can show the camera in the corner for 15 seconds. A short line, such as *Garage is open*, stays for as long as it is so. Nothing is shown until an administrator has chosen it, and the choice holds for the whole home.
+A gate opens, the car comes home or a camera sees a parcel: the 3D view can show the camera in the corner for 15 seconds. A short line, such as *Garage is open*, stays for as long as it is so. The picture of a gate comes when it begins to open. Nothing is shown until an administrator has chosen it, and the choice holds for the whole home.
 
 1. Open **Settings → Your home → When something happens**.
 2. Choose a camera beside each gate, car or parcel sensor. If a camera is placed near the gate in the drawing, it is first in the list and marked as suggested. **Only a line of text** shows no picture.

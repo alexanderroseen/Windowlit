@@ -7,11 +7,11 @@ import { wallRows, wallSheets } from "./wall-record-sheet.js";
 import { inFeet } from "./dimensions.js";
 import { privateView } from "./private-view.js";
 import { storeyNames } from "./storey-name.js";
-import { loc, say } from "./lang.js";
+import { dateLoc, say } from "./lang.js";
 import { esc } from "../overview.js";
 
 const ROOT = "media-source://media_source", copy = (v) => JSON.parse(JSON.stringify(v)), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), level = (w) => w.storey || 0;
-const dayText = (h, iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(loc(h), { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+const dayText = (h, iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(dateLoc(h), { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
 
 /** The drawing that the walls are in, or null: an example, a finished 3D model, or somebody who may not see it. */
 export const planFor = (card) => (privateView(card) && card._data?.drawn && !card._data.exampleHouse && card._plan?.wallList?.length ? card._plan : null);
@@ -54,7 +54,7 @@ export function listParts(h, B, { chosen = "" } = {}) {
 }
 
 // ---- the page of a wall
-export const CSS = `<style>.wrface{display:block;width:100%;height:auto;max-height:60vh;color:var(--sg-text);background:var(--sg-yta);border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.wrface[data-wr-tap]{cursor:crosshair}.wrlager{margin:0 0 10px;padding:8px 10px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.wrlager legend{padding:0 4px}.wrlager .hbf{margin-bottom:6px}.wrvarn{font-weight:600}
+export const CSS = `<style>.wrface{display:block;width:100%;height:auto;max-height:60vh;color:var(--sg-text);background:var(--sg-yta);border:1px solid var(--sg-kant);border-radius:var(--sg-r);margin:0 0 10px}.wrface[data-wr-tap]{cursor:crosshair}.wrlager{margin:0 0 10px;padding:8px 10px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.wrlager legend{padding:0 4px}.wrlager .hbf{margin-bottom:6px}.wrvarn{font-weight:600}
 .wrfoto{display:block;max-width:100%;max-height:50vh;border-radius:var(--sg-r)}.hbl .wrfoto{max-height:9em}.tvinne .hbk[disabled]{opacity:.55;cursor:default}</style>`;
 const feet = (h) => inFeet(h), TV = (act, text, more = "") => `<button type="button" class="hbk" data-tv="${esc(act)}"${more}>${esc(text)}</button>`, P = (t, more = "sam") => (t ? `<p class="${more}">${esc(t)}</p>` : "");
 const field = (name, label, value, { bad = "", hint = "", type = "text", most = 0, mode = "" } = {}) => { const lines = [hint && [name + "-h", hint, ""], bad && [name + "-e", bad, ' class="tvfel"']].filter(Boolean), id = (x) => "wr-" + x.replace(/\W/g, "-");
@@ -118,11 +118,11 @@ export function take(h, d, fields, readIn = null) {
 /** The draft of a thing measured from the other corner: it stays where it is on the wall. */
 export function fromEnd(f, m, end) { if (m.from !== end) { m.p = m.p.map(([x, y]) => [Math.round((f.length - x) * 1000) / 1000, y]); m.from = end; delete m.typed; } return m; }
 
-/** One wall, until it is saved or left. ctx: { h, dlg, q, B, admin, closed(), head(text) }. Gives { said, undo: { id, before, after } }. */
+/** One wall, until it is saved or left. ctx: { h, dlg, q, B, admin, css: the fields and buttons of the binder, closed(), head(text) }. Gives { said, undo: { id, before, after } }. */
 export async function edit(ctx, id) {
   const { h, dlg, q, B, admin } = ctx, w = B.wall(id), title = B.name(id), back = ["cancel", say("Back")]; ctx.head(title);
   const fields = () => [...dlg.el.querySelectorAll("[data-wr]")].map((i) => [i.dataset.wr, i.value, !!i.validity?.badInput]), readIn = feet(h) ? (await import("./feet.js")).readFeet : null;
-  const show = (html, buttons, focus) => { const answer = dlg.content(html, buttons); pictures(ctx); const to = focus && q(focus); (to || q("h2"))?.focus?.(); return answer; };
+  const show = (html, buttons, focus) => { const answer = dlg.content((ctx.css || "") + html, buttons); pictures(ctx); const to = focus && q(focus); (to || q("h2"))?.focus?.(); return answer; };
   if (!w || !admin) for (;;) {
     const e = B.walls[id], reply = await show(readHtml(h, B, id, { admin }), [back]); if (ctx.closed() || !admin || !e) return { said: "" };
     const to = reply === "move" ? q("[data-wr=to]")?.value : id, x = reply === "move" && to ? B.wall(to) : null; if (reply === "move" ? !x : reply !== "away") { if (reply === "move") continue; return { said: "" }; }

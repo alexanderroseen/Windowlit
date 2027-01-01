@@ -125,7 +125,7 @@ const CSS = `
   .rtgrupp :is(.rtkropp,.rtmg-f,.rthus-f)>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .rtgrupp .rtlistor{padding:4px 12px 12px;display:grid;gap:8px}.rtlistor h3{margin:8px 0 0;font-weight:600;color:var(--sg-text)}
   .rtsida label{display:grid;gap:3px;font-weight:600;color:var(--sg-text-2)}
-  .rtsida .rtrad label{display:inline-flex}.rtsida label.rtrad:has(>input[type=checkbox]){display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:44px;cursor:pointer}.rtsida label.rtrad input{flex:none}
+  .rtsida .rtrad label{display:inline-flex}.rtdlg label.rtrad:has(>input[type=checkbox]),.rtsida .rtmg label{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:44px;cursor:pointer}.rtdlg label.rtrad input,.rtmg input{flex:none}.rtsida .rtmg{list-style:none;margin:0;padding:0}
   .rtdlg [hidden]{display:none!important}
   .rtsida{grid-template-columns:minmax(0,1fr)}
   .rtsida fieldset{min-inline-size:0}
@@ -133,6 +133,7 @@ const CSS = `
   .rtsida .rtvanl{display:flex;align-items:center;gap:12px}.rtvanl select{flex:1 1 auto}
   .rtyta>.rtrad{gap:6px;flex:none}.rtyta .rtrund:has(.rtlang){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 10px}
   .rtkor{display:none}
+  @media(max-width:384px){.rtyta>.rtrad{gap:0 1px;justify-content:space-between}}   /* seven buttons of 44 px in one row */
   .rtrund{border-radius:999px!important;padding:0;display:inline-grid;place-items:center}
   .rtpar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:6px;align-items:end}
   .rtsida .rtkort{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 10px;margin:4px 0;border:1px solid var(--sg-kant);border-radius:var(--sg-r);cursor:pointer}
@@ -561,7 +562,7 @@ const designer = {
         <fieldset><button type="button" class="rtk" data-rt="clear">Clear the drawing</button></fieldset></details>`;
     p.innerHTML = `<div class="rtrita" data-lage="${this.krMode || ""}"><div class="rtyta">
         <div class="rtrad" role="group" aria-label="View">
-          <button type="button" class="rtk rtrund" data-rt="undo" aria-label="Undo" title="Undo">${icon("undo")}</button><button type="button" class="rtk rtrund" data-rt="gorom" aria-label="Redo" title="Redo">${icon("redo")}</button>
+          <button type="button" class="rtk rtrund" data-rt="undo" aria-label="Undo" title="Undo">${icon("undo")}</button><button type="button" class="rtk rtrund" data-rt="gorom" aria-label="Redo" title="Redo">${icon("redo")}</button><button type="button" class="rtk rtrund" data-rt="log" aria-haspopup="dialog" aria-label="What you have changed" title="What you have changed">${icon("tasks")}</button>
           <button type="button" class="rtk rtrund" data-rt="zut" aria-label="Zoom out">${icon("minus")}</button><button type="button" class="rtk rtrund" data-rt="zin" aria-label="Zoom in">${icon("plus")}</button><button type="button" class="rtk rtrund" data-rt="adapt" aria-label="Show full drawing"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="rtlang">Show full drawing</span></button><button type="button" class="rtk rtrund" data-rt="r3" aria-pressed="false" aria-controls="r3vy" aria-label="3D side by side"><span class="rtlang">3D side by side</span><span class="rtkor">3D</span></button></div>
         <canvas class="rtcv" id="rtcv" tabindex="0" role="application" aria-roledescription="drawing canvas" aria-label="Drawing area" aria-describedby="rthjalp rtlage"></canvas><div class="r3vy" id="r3vy" hidden></div>
       </div><div class="rtsida" data-lage="${this.krMode || ""}">
@@ -665,7 +666,7 @@ const designer = {
     for (const b of this.dlg.querySelectorAll("[data-vk]")) b.setAttribute("aria-pressed", String(b.dataset.vk === this.tools));
     this.updHint();
     const a = this.dlg.querySelector('[data-rt="undo"]'), g = this.dlg.querySelector('[data-rt="gorom"]');
-    block(a, !this.canUndo()); block(g, !this.forward.length);
+    block(a, !this.canUndo()); block(g, !this.forward.length); block(this.dlg.querySelector('[data-rt="log"]'), !this.hist.length && !this.forward.length);
     const u = this.dlg.querySelector('#rtp-rum [data-rt="undo"]'), r = this.dlg.querySelector('#rtp-rum [data-rt="gorom"]');
     if (u && r && this.activeTab === "room") { block(u, !this.canUndo()); block(r, !(this.mine ? this.forward : this.fieldAgain).length); }
   },
@@ -685,7 +686,7 @@ const designer = {
     this.updTools(); this.notify(say(back ? "Undone: {a}." : "Redone: {a}.", { a: told.fieldText(el, x) }));
   },
 
-  before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; this.linksWere = areasBefore(this.plan, this.homeAreas()); this.roomsWere = this.plan.room.map((r) => r.id); this.sensorsWere = this.sensorRooms(); this.merged = null; },
+  before() { const now = JSON.stringify(this.drawingPart(this.plan)); this.hist.push(now); (this.stepTimes ||= new Map()).set(now, Date.now()); if (this.hist.length > HIST) this.stepTimes.delete(this.hist.shift()); this.forward = []; this.linksWere = areasBefore(this.plan, this.homeAreas()); this.roomsWere = this.plan.room.map((r) => r.id); this.sensorsWere = this.sensorRooms(); this.merged = null; },
   restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); if (!x.origin) delete this.plan.origin; if (!("origin" in x)) delete this.plan.origin; if (!x.brought) delete this.plan.brought; if (!x.proposal) delete this.plan.proposal; this._prop?.restored(this); if (this.many) this.many = new Set(this.plan.wallList.map((w) => w.id).filter((id) => this.many.has(id))); this.linksWere = this.sensorsWere = this.merged = null; this.linkNews = ""; this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
   undo() {
     if (this.fieldsOnly()) return this.fieldStep(this.fieldBack, this.fieldAgain, true);
@@ -701,6 +702,8 @@ const designer = {
     else if (lw && this.plan.wallList.length === n) { const w = this.plan.wallList.find((x) => x.id === lw.id); if (w && equal(w.a, lw.a)) this.chain = { start: c.start, last: w.b.slice(), pts: [...c.pts.slice(0, -1), w.b.slice()] }; }
     told.stepped(this, this.forward[this.forward.length - 1], true);
   },
+  /** What a step did, for the list of changes (drawer-log.js). */
+  stepTold(a, b) { return told.toldOf(this, a, b); },
   doAbout() { if (this.fieldsOnly()) return this.fieldStep(this.fieldAgain, this.fieldBack, false); if (!this.forward.length) return this.notify("Nothing to redo."); this.selectedWas = this.selected; this.hist.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.forward.pop()); told.stepped(this, this.hist[this.hist.length - 1], false); },
   /** The doors and windows that still have room in their wall. One that has none goes away, and that is said: "" when all are left. */
   openingsFit() {
@@ -720,7 +723,9 @@ const designer = {
   sensorsSaid() {
     const was = this.sensorsWere; this.sensorsWere = null; if (!was) return ""; const ids = new Set(this.plan.room.map((r) => r.id)), old = new Set(this.roomsWere || []);
     const moved = [...this.sensorRooms()].filter(([id, r]) => { const b = was.get(id); return r && b && b.id !== r.id && ids.has(b.id) && old.has(r.id); });
-    return moved.map(([id, r]) => say("The sensor of {a} is now in {b}.", { a: this.openingName(this.plan.openings.find((o) => o.id === id)), b: r.nameLabel || say("another room") })).join(" ");
+    if (!moved.length) return "";
+    const last = this.hist?.[this.hist.length - 1], before = Object.assign(Object.create(this), { plan: last ? { ...this.plan, ...JSON.parse(last) } : this.plan });   // called what it was called before: "Window in Kitchen", not by the room it has come to
+    return moved.map(([id, r]) => say("The sensor of {a} is now in {b}.", { a: before.openingName(before.plan.openings.find((o) => o.id === id) || this.plan.openings.find((o) => o.id === id)), b: r.nameLabel || say("another room") })).join(" ");
   },
   /** What a change made too small to be there, as a sentence or "": a wall between two corners that became one, with its doors, and a room of nothing. The drawing could not be saved with them. */
   tooSmall() {
@@ -990,7 +995,7 @@ const designer = {
     const s = e.target.closest("summary"), f = s && s.parentElement; if (f && f.dataset.fall) { (this.folds ||= {})[f.dataset.fall] = !f.open; if (f.dataset.fall === "tape") this.draw(); return; }
     const b = e.target.closest("button"); if (!b || !this.dlg.contains(b)) return;
     if (b.dataset.prp) return this._prop.things.click(this, b);
-    if (blocked(b)) { if (b.dataset.rt === "undo") this.notify("Nothing to undo."); else if (b.dataset.rt === "gorom") this.notify("Nothing to redo."); return; }
+    if (blocked(b)) { if (b.dataset.rt === "undo") this.notify("Nothing to undo."); else if (b.dataset.rt === "gorom") this.notify("Nothing to redo."); else if (b.dataset.rt === "log") this.notify("Nothing has been changed yet."); return; }
     if (b.getAttribute("role") === "tab") return this.step(b.dataset.flik === "room" ? "room" : b.dataset.kr.slice(8));
     if (b.dataset.rt === "next") return this.step(b.dataset.till);
     if (b.dataset.kr) { this.krClick(b); return; }
@@ -1023,6 +1028,7 @@ const designer = {
     if (told.sure(this, b)) return;
     if (a === "undo") return this.undo();
     if (a === "gorom") return this.doAbout();
+    if (a === "log") return import("./drawer-log.js").then((m) => m.open(this)).catch((e) => { this.k._error("the list of changes", e); this.notify("This could not be loaded. Close the menu and try again.", true); });
     if (a === "zin" || a === "zut") { const f = a === "zin" ? 1.4 : 1 / 1.4; if (!this.r3Zoom(f)) this.zoomTo(f); return; }
     if (a === "adapt") { if (this.r3Zoom(0)) return; this.adapt(); this.draw(); return; }
     if (a === "r3") return this.r3Toggle();
@@ -1128,19 +1134,24 @@ const designer = {
   lengthTo(w, L) {
     const x = wallAtEnd(w, this.vg(), lineOf); if (!x || !x.id) return false;
     const s = this.slideFrom(x.id), d = (L - this.lengthM(w)) * this.chordShare(w) * x.s; if (!s) return false;
-    this.before(); if (Math.abs(this.slideBy(s, d) - d) > 0.006) { this.undoQuiet(); this.notify(this.stopText(), true); }
+    this.before(); const by = this.slideBy(s, d); if (Math.abs(by - d) > 0.006) { this.undoQuiet(); this.notify(this.stopText(this.lengthM(w) + by / (this.chordShare(w) * x.s), L), true); }
     return true;
   },
   /** A round wall keeps its turn, so its ends come nearer by this much of what the wall is made shorter. */
   chordShare(w) { const c = curveOf(w); return c.length ? c.chord / c.length : 1; },
-  stopText() { return this.held ? LOCKED : this.holds ? HELD : "The wall cannot go further that way."; },
+  /** Why the wall stopped. fits: the measure it got to, asked: the one that was written. What is said is never more than what fits, so that it can be written. */
+  stopText(fits, asked) {
+    if (this.held) return LOCKED; if (this.holds) return HELD; if (!(fits > 0)) return "The wall cannot go further that way.";
+    const e = GRID === FEET ? 0.0127 : 0.01, more = asked > fits, n = (more ? Math.floor(fits / e + 1e-6) : Math.ceil(fits / e - 1e-6)) * e;
+    return say(more ? "The wall cannot go further that way. At most {a} m fits here." : "The wall cannot go further that way. It has to be at least {a} m here.", { a: m2(n) });
+  },
   gridCell() { return GRID.cell; }, inSteps(s) { return inSteps(s); },
   undoQuiet() { const v = this.selected; this.restore(this.hist.pop()); this.selected = v; this.updTools(); },
   insideTo(r, what, v) {
     const z = insideSize(r.p, this.vg(), true); if (!z) return; const far = this.insideFar === "near" ? 1 : 0, side = z.across[what][far], id = wallOn(side, this.vg(), lineOf), s = id && this.slideFrom(id);
     if (!s) return this.notify("There is no wall on that side to move.", true);
     const k = what === "width" ? 0 : 1, out = Math.sign(s.line.n[k]) * (far ? -1 : 1), d = (v - z[what]) * out;
-    this.before(); if (Math.abs(this.slideBy(s, d) - d) > 0.006) { this.undoQuiet(); this.drawSide(); return this.notify(this.stopText(), true); }
+    this.before(); const by = this.slideBy(s, d); if (Math.abs(by - d) > 0.006) { this.undoQuiet(); this.drawSide(); return this.notify(this.stopText(z[what] + by * out, v), true); }
     this._tape?.known.wrote(this, r.id, what); this.after(""); const n = insideSize((this.plan.room.find((q) => q.id === r.id) || r).p, this.vg()) || z;
     this.notify(say("{a}: {b} × {c} m inside.", { a: r.nameLabel || say("The room"), b: m2(n.width), c: m2(n.depth) }));
   },
@@ -1700,6 +1711,9 @@ const designer = {
       const at = this.toSk(middle(r.p)), q = r.p.map((c) => this.toSk(c)), size = (i) => Math.max(...q.map((c) => c[i])) - Math.min(...q.map((c) => c[i])), box = [size(0) - 8, size(1) - 8];
       const name = r.nameLabel ? say(r.nameLabel) : say("Room {n}", { n: this.plan.room.indexOf(r) + 1 }), area = `${this._tape?.known.mark(this, r) || ""}${m2(this.m2Room(r))} m²`;
       label.room({ id: r.id, name, area, rows: roomLabel(wide, name, area, ...box), at, box, inside: (a, b) => inside(this.toV(a, b), r.p), colours: ["#fff", selected && !(selected.type === "room" && selected.id === r.id) ? QUIET : RF.text] });
+    }
+    for (const r of ROOM) for (const h of holesOf(r)) if (Math.abs(surface(h.p)) < Math.abs(surface(r.p)) / 2) {   // the name of a room goes beside a hole in its floor, not over it
+      const P = h.p.map((c) => this.toSk(c)), X = P.map((c) => c[0]), Y = P.map((c) => c[1]); label.keep([Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]);
     }
     (this.suggestion || []).forEach((f, i) => label(say("Area {n} – room?", { n: i + 1 }), ...this.toSk(middle(f)), RF.green));
     for (const d of this.sharing || []) d.surfaces.forEach((f, i) => label(say("Part {n} – split?", { n: i + 1 }), ...this.toSk(middle(f)), RF.green));

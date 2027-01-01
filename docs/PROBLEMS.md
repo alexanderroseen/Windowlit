@@ -8,7 +8,7 @@ First of all: after an update, restart Home Assistant and reload the page.
 |---|---|
 | "Custom element doesn't exist" | Check that Windowlit is listed under **Settings → Devices & services**. Restart Home Assistant and reload the page. Do not add the scripts as resources by hand |
 | No **Windowlit** in the sidebar | Reload the page. Then look in Home Assistant's own sidebar settings: it may be hidden for you |
-| An example home instead of yours | See [If something is missing](../README.md#if-something-is-missing) |
+| An example home instead of yours | See [If something is missing](FIRST-ROOM.md#if-something-is-missing) |
 
 ## A light or a sensor is missing
 
@@ -27,7 +27,7 @@ Drawing, moving and shared settings need an administrator account. If you are on
 
 1. Set **Settings → Appearance → Picture quality** to **Auto** or **Low**.
 2. Under **Layers**, choose **House and plot** and turn off **Weather**.
-3. On a phone or an old tablet, use the [quick card](../README.md#the-quick-card) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
+3. On a phone or an old tablet, use the [quick card](../DASHBOARD.md#the-quick-card-in-yaml) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
 
 **A tablet that cannot manage 3D** can show pictures of the house instead, with lights and doors to tap: **Settings → Appearance**, **Show as images**. The button is only there when such pictures lie in `/config/windowlit/data/bild` with an `index.json`, and Windowlit has no tool that makes them yet. **Show 3D** goes back.
 

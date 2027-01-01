@@ -1,0 +1,23 @@
+{
+"sun": "saulės (?:elektrin*|modul*|baterij*|paneli*|energij*|jėgain*|gamyba)|fotovolt*|fotoelektrin*",
+"notSun": "lemp*|švies*|apšvietim*|sod*|prognoz*|spinduliuot*|kolektor*|siurbl*|dušas",
+"store": "nam(?:ų|o) (?:baterij*|akumuliator*|kaupikl*)|namin* (?:baterij*|akumuliator*)|energijos (?:kaupikl*|kaupim*|saugykl*)|baterij* kaupikl*|elektros kaupikl*",
+"meter": "skaitikl*|iš tinklo|elektros tinkl*|tinklo (?:galia|vartojimas|suvartojimas)|pagrindinis (?:skydas|automatas|skydelis)|smart ?meter|p1",
+"house": "nam(?:ų|o) (?:suvartojimas|vartojimas|galia|sąnaudos)|bendr(?:as|os) (?:suvartojimas|vartojimas|sąnaudos)|visas namas|elektros (?:suvartojimas|sąnaudos|vartojimas)",
+"fill": "gali*|aktyv*|dabartin*|momentin*|suvartojim*|vartojim*|sąnaud*|elektr*|energij*|bendr*|viso|nam(?:as|o|ų|ai)|buto|pagrindin*|dabar|iš|import*|w|kw|vat*|jutikl*|išman*",
+"pump": "šilumos siurbl*",
+"ground": "geoterm*|žemė vanduo|gruntin*",
+"airWater": "oras vanduo",
+"airAir": "oras oras",
+"gas": "dujin* (?:katil*|šildym*|kros*)|dujų katil*|kondensacinis katil*",
+"oil": "(?:skysto kuro|dyzelin*) katil*",
+"boiler": "katilas|katilo|katilai",
+"electricBoiler": "elektrin* katil*",
+"wood": "(?:kieto kuro|malk*|granul*|medžio) (?:katil*|kros*)|granulin*|pelet*",
+"hearth": "židin*|(?<!(?:elektrine|dujine) )krosn*",
+"electric": "elektrin* (?:šildytuv*|radiator*|šildym*|konvektor*|kros*)|konvektor*|tepalinis radiatorius",
+"district": "centralin* (?:šildym*|šilum*)|šilumos punktas|miesto šildym*",
+"else": "basein*|sūkurin*|kubil*|spa|saun*|pirt*|akvarium*|terarium*|automobil*|elektromobil*|transporto*|džiovykl*|džiovint*|skalb*|šiltnam*|drėgmės surinkėj*|sausintuv*|orkait*|virdul*|spausdintuv*|kepsnin*|kemper*|katilin*",
+"charger": "įkrovimo (?:stot*|prieig*|taškas)|(?:automobil*|elektromobil*|ev|tesla*) (?:įkrov*|krov*)|įkrovikl* (?:automobil*|elektromobil*)|elektromobil*",
+"notCar": "dvira*|paspirtuk*|telefon*|robot*|siurbl*|vejapjov*|žoliapjov*|planšet*|motorol*|nešiojam*|baterij*|akumuliator*|šepetėl*|skustuv*|įranki*|motocikl*"
+}

@@ -1,8 +1,8 @@
 
 
-import { nameOnce } from "./fn/text.js";
+import { nameOnce, inLine } from "./fn/text.js";
 import * as THREE from "./three.module.min.js";
-import { t as tr, hhmm } from "./fn/lang.js";
+import { t as tr, dateLoc, hhmm } from "./fn/lang.js";
 
 // The worker owns its script once constructed. The temporary URL belongs to the caller.
 export function scriptWorker(code) {
@@ -78,7 +78,7 @@ export const data = (card) => (card._data && card._data.surroundings) || {};
 export const updTime = (h, s, dead) => {
   const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return dead ? tr(h, "not responding") : "";
   const d = new Date(t), now = new Date(), min = (now - d) / 60000;
-  const day = d.toDateString() === now.toDateString() ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ";
+  const day = d.toDateString() === now.toDateString() ? "" : d.toLocaleDateString(dateLoc(null), { day: "numeric", month: "short" }) + " ";
   return tr(h, dead ? "not responding (latest {k})" : min > 60 ? "updated {k} – old value" : "updated {k}", { k: day + kl(d) });
 };
 export function coldCell() {
@@ -136,23 +136,29 @@ export function nearSign(sp, cam) {
   if (f < 1) for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= f;
   return f;
 }
+/* What stands on a sign is drawn, so the page cannot translate it afterwards. A sign that was drawn before the language had come is drawn again: its rows are given as a function. */
+const spoken = new Set();
+export function signsAgain() { for (const ref of spoken) { const s = ref.deref(); if (s) s.userData.again(); else spoken.delete(ref); } }
 export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "#ffffff", dense = false } = {}) {
   const c = document.createElement("canvas"); c.width = width; c.height = height;
   const tex = character(c);
   const sp = sprite(tex);
   sp.renderOrder = 22; sp.scale.set(scale, scale * height / width, 1);
   sp.onBeforeRender = (r, s, cam) => { nearSign(sp, cam); };
+  let wrote = null, kept = false;
+  sp.userData.again = () => { if (wrote) sp.userData.draw(...wrote); };
   sp.userData.draw = (r, opt = {}) => {
+    wrote = typeof r === "function" ? [r, opt] : null; if (wrote) { r = r(); if (!kept) { kept = true; spoken.add(new WeakRef(sp)); } }
     const x = c.getContext("2d"), n = r.length, h = (height - 20) / n, font = (i) => `${i === 0 ? "bold " : ""}${Math.round(h * (i === 0 ? 0.72 : 0.56))}px system-ui,sans-serif`;
     const need = Math.max(0, ...r.map((t, i) => { x.font = font(i); return Math.ceil((x.measureText(t) || {}).width || 0) + 44; })), wide = Math.min(SIGN_MAX, need);
     if (wide > width) { sp.scale.x *= wide / width; width = c.width = wide; tex.dispose(); }   // the picture has a new size: the old one on the graphics card is let go
     x.clearRect(0, 0, width, height);
     const rr = 26; x.beginPath(); x.moveTo(rr, 4); x.arcTo(width - 4, 4, width - 4, height - 4, rr); x.arcTo(width - 4, height - 4, 4, height - 4, rr); x.arcTo(4, height - 4, 4, 4, rr); x.arcTo(4, 4, width - 4, 4, rr); x.closePath();
     x.fillStyle = dense ? "#171512" : "rgba(23,21,18,.9)"; x.fill(); x.lineWidth = 6; x.strokeStyle = opt.frame || frame; x.stroke();
-    x.fillStyle = "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillStyle = "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "ltr";
     r.forEach((t, i) => {
       x.font = font(i);
-      x.fillText(t, width / 2, 10 + h * (i + 0.5), width - 40);
+      x.fillText(inLine(t), width / 2, 10 + h * (i + 0.5), width - 40);
       if (opt.crossOut === i) { const w = x.measureText(t).width; x.lineWidth = 7; x.strokeStyle = "#ff7d5c"; x.beginPath(); x.moveTo(width / 2 - w / 2, 10 + h * (i + 0.5)); x.lineTo(width / 2 + w / 2, 10 + h * (i + 0.5)); x.stroke(); }
     });
     tex.needsUpdate = true;

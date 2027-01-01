@@ -1,0 +1,18 @@
+{
+"sun": "solar*|sonnenenergie|sonnenstrom|photovolt*|pv ?(?:anlage|leistung|ertrag|erzeugung|strom)|balkonkraftwerk*|solaranlage*",
+"notSun": "solar(?:lampe|leuchte|licht|kette|dusche|pumpe|brunnen|heizung|thermie|kollektor|strahlung|prognose|vorhersage|ium)*|*lampe|*lampen|*leuchte|*leuchten|lichterkette*|*prognose*|*vorhersage*|solar ?thermie*|*strahlung*",
+"store": "(?:haus|heim)(?:batterie|speicher|akku)*|(?:strom|batterie|solar|energie|pv)speicher*|pv (?:speicher|batterie)*|solarbatterie*|speicherbatterie*",
+"meter": "(?:strom|haupt|haus|bezugs|zweirichtungs)?z(?:ä|ae)hler|smart ?meter|netzbezug*|netzleistung|stromnetz|vom netz|aus dem netz|hausanschluss*|p1",
+"house": "(?:haus|gesamt|haushalts)(?:strom)?verbrauch|hauslast|verbrauch (?:haus|haushalt|gesamt)|(?:ganzes|gesamtes) haus|haus (?:verbrauch|leistung|gesamt)",
+"fill": "leistung|wirkleistung|momentan*|aktuell*|verbrauch|bezug|strom|gesamt*|haus|haushalt|energie|jetzt|vom|von|aus|dem|der|des|die|das|netz|summe|watt|w|kw|sensor|wert|elektrisch*|live|digital*|intelligent*",
+"gas": "gas(?:kessel|brennwert|ofen|brenner|kamin)*|brennwert(?:therme|kessel|gerät|heizung)*|erdgasheizung*|flüssiggasheizung*",
+"boiler": "heiz(?:kessel|therme)|heizungsanlage|zentralheizung|kombitherme|therme",
+"electricBoiler": "elektro(?:heiz)?kessel*|elektrozentralheizung*",
+"electric": "elektroheiz*|infrarotheiz*|nachtspeicher*|heizstrahler*|ölradiator*",
+"wood": "holz(?:heizung|vergaser|pellet)*|scheitholz*|hackschnitzel*|schwedenofen|werkstattofen|kachelofen",
+"hearth": "feuerstelle|specksteinofen",
+"oil": "(?:ö|oe)l(?:heizung|kessel|brenner|ofen)*",
+"else": "e ?auto|elektroauto*|wagen|schwimmbad*|schwimmbecken*|whirlpool*|wäschetrockner*|wärmepumpentrockner*|heizraum*|heizungsraum*|heizungskeller*|terrarium*|wohnwagen*|wohnmobil*",
+"charger": "wallbox*|lade(?:station|säule|punkt|box)*|(?:e ?auto|elektroauto|auto|pkw|fahrzeug|tesla) ?(?:laden|lader|ladung|ladegerät|ladeleistung|ladestation|laden aktiv)|(?:laden|ladung|ladegerät) (?:e ?auto|elektroauto|auto|pkw|fahrzeug)|elektroauto*|autolader*",
+"notCar": "*fahrrad*|e ?bike*|pedelec*|handy*|smartphone*|*telefon*|*roboter*|rasenm*|mäh*|*staubsauger*|e ?roller|e ?scooter|werkzeug*|laptop*|batterieladegerät*|*zahnbürste*|rasierer*"
+}

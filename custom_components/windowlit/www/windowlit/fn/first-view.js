@@ -95,7 +95,7 @@ export function lampRooms(k) {
   for (const r of d.room || []) for (const e of r.light || []) add(r.id, e);
   for (const g of groups) if (g.room?.length === 1) for (const e of g.light || []) add(g.room[0], e);
   for (const [e, x] of Object.entries(h.entities || {})) if (e.startsWith("light.") && !x?.hidden) { const a = x?.area_id || h.devices?.[x?.device_id]?.area_id, L = a ? roomsOf(d.regions?.[a] ?? a) : []; if (L.length === 1) add(L[0], e); }
-  const at = (p, e) => { if (Number.isFinite(p?.x) && Number.isFinite(p?.z)) add(roomAt(d.room, p.x, p.z, { y: p.y })?.id, e); };
+  const at = (p, e) => { if (Number.isFinite(p?.x) && Number.isFinite(p?.z)) add(roomAt(d.room, p.x, p.z, { y: p.y, hangs: true })?.id, e); };
   for (const [id, e] of Object.entries(d.hooks?.lampObject || {})) at(d.planItems?.[id], e);
   for (const l of d.lamps || []) at(l, l.entity);
   return out;

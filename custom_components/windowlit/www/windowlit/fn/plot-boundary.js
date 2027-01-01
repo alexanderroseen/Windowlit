@@ -137,7 +137,7 @@ export default {
     this.signs = [];
     for (const f of this.itemList) {
       const entirely = f.share > 0.95;
-      const sp = textSign([f.nameLabel, `${entirely ? say("outside the plot") : say("{n} % outside", { n: Math.round(f.share * 100) })} · ${number(f.max)} m`], { frame: "#ff7d5c", scale: 2.6 });
+      const sp = textSign(() => [f.nameLabel, `${entirely ? say("outside the plot") : say("{n} % outside", { n: Math.round(f.share * 100) })} · ${number(f.max)} m`], { frame: "#ff7d5c", scale: 2.6 });
       sp.position.set(f.x, Math.min(Math.max(f.top, g0 + 0.5) + 0.9, g0 + 5), f.z); sp.name = "tomtgrans_skylt"; grp.add(sp); this.signs.push(sp);
     }
 

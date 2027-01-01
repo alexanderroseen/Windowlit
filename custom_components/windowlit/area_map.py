@@ -1,8 +1,8 @@
 """The map of the area around the home: coast, lakes, borders, larger roads and places.
 
 It is fetched once, by Home Assistant, from OpenFreeMap (OpenStreetMap data, no key) and kept here. The screens never ask the
-internet. The three levels are nine tiles each: the area, the country and the continent. The smallest tile is about 150 km wide,
-and that is all the map server is told about where the home is.
+internet. Each level covers three by three tiles. Only a client that asked for detail
+includes the town level. A legacy request discloses only the original coarse area.
 """
 import asyncio
 import logging
@@ -15,12 +15,13 @@ HOST = "https://tiles.openfreemap.org/"
 INDEX = HOST + "planet"
 SOURCE = "© OpenMapTiles © OpenStreetMap"
 VERSION = 1
-LEVELS = (3, 5, 7)
+LEVELS = (3, 5, 7, 12)
 EXTENT = 4096
 MAX_TILE = 4 * 1024 * 1024
-ROUGH = {3: 8, 5: 7, 7: 5}          # how far a line may move when points are left out, in 1/4096 of a tile
-PLACES = {3: 30, 5: 30, 7: 40}      # the most important ones in each tile
-ROADS = {5: ("motorway",), 7: ("motorway", "trunk", "primary")}
+ROUGH = {3: 8, 5: 7, 7: 5, 12: 2}          # how far a line may move when points are left out, in 1/4096 of a tile
+PLACES = {3: 30, 5: 30, 7: 40, 12: 60}      # the most important ones in each tile
+ROADS = {5: ("motorway",), 7: ("motorway", "trunk", "primary"),
+         12: ("motorway", "trunk", "primary", "secondary", "tertiary", "minor", "residential")}
 COOLDOWN_SECONDS = 60
 
 
@@ -32,10 +33,10 @@ def tile_at(lat, lon, z):
     return x, max(0, min(n - 1, y))
 
 
-def tiles_around(lat, lon):
+def tiles_around(lat, lon, detail=False):
     """Three by three on every level. The world goes round to the east and west and ends in the north and south."""
     found = []
-    for z in LEVELS:
+    for z in (LEVELS if detail else LEVELS[:-1]):
         n = 2 ** z
         x, y = tile_at(lat, lon, z)
         for dy in (-1, 0, 1):
@@ -221,7 +222,8 @@ def read_tile(b, z, x, y, language="en"):
         elif name == "transportation":
             if tags.get("class") in ROADS.get(z, ()):
                 roads += [_flat(simplify(p, rough)) for p in lines if len(p) > 1]
-        elif tags.get("class") in ("city", "town") and lines and lines[0]:
+        elif lines and lines[0] and (tags.get("class") in ("city", "town") or
+                                    z == 12 and tags.get("class") in ("village", "suburb", "neighbourhood")):
             px, py = lines[0][0]
             title = tags.get("name:" + language) or tags.get("name:latin") or tags.get("name")
             if title and 0 <= px < EXTENT and 0 <= py < EXTENT:
@@ -233,7 +235,8 @@ def read_tile(b, z, x, y, language="en"):
 
 def usable(kept, lat, lon):
     """A map that was fetched for another place, or by another version, is not the map of this home."""
-    return bool(kept) and kept.get("v") == VERSION and kept.get("at") == list(tile_at(lat, lon, 7))
+    return bool(kept) and kept.get("v") == VERSION and kept.get("at") == list(tile_at(lat, lon, 7)) and (not kept.get("detail_at") or kept["detail_at"] == list(tile_at(lat, lon, 12)))
+
 
 
 class AreaMap:
@@ -253,11 +256,11 @@ class AreaMap:
         c = self.hass.config
         return self.kept if usable(self.kept, c.latitude, c.longitude) else None
 
-    async def fetch(self, session, timeout, now=None):
+    async def fetch(self, session, timeout, now=None, *, detail=False):
         """Returns the map, or None when it is too early to try again. Two screens that ask at once get the same map."""
         async with self.lock:
             kept = await self._read()
-            if kept:
+            if kept and (kept.get("detail_at") or not detail):
                 return kept
             now = time.monotonic() if now is None else now
             if self.latest is not None and now - self.latest < COOLDOWN_SECONDS:
@@ -284,9 +287,11 @@ class AreaMap:
                     raise ValueError("the tile is too large")
                 return await self.hass.async_add_executor_job(read_tile, b, z, x, y, language) if b else None
 
-            tiles = await asyncio.gather(*(one(*t) for t in tiles_around(lat, lon)))
+            tiles = await asyncio.gather(*(one(*t) for t in tiles_around(lat, lon, detail)))
             self.kept = {"v": VERSION, "at": list(tile_at(lat, lon, 7)), "fetched": time.strftime("%Y-%m-%d"), "source": SOURCE,
                          "tiles": [t for t in tiles if t]}
+            if detail:
+                self.kept["detail_at"] = list(tile_at(lat, lon, 12))
             try:
                 await self.store.async_save(self.kept)
             except Exception as err:   # the map is shown all the same, and fetched again after a restart
@@ -308,7 +313,7 @@ def register(hass):
     @websocket_api.async_response
     async def _read(hass, connection, msg):
         kept = await area.read()
-        answer = {"exists": bool(kept), "fetched": kept["fetched"] if kept else None}
+        answer = {"exists": bool(kept), "fetched": kept["fetched"] if kept else None, "detail": bool(kept and kept.get("detail_at"))}
         if kept and not msg.get("only_whether"):
             answer["map"] = kept
         connection.send_result(msg["id"], answer)
@@ -318,7 +323,7 @@ def register(hass):
     @changes
     async def _fetch(hass, connection, msg):
         try:
-            kept = await area.fetch(async_get_clientsession(hass), aiohttp.ClientTimeout(total=30))
+            kept = await area.fetch(async_get_clientsession(hass), aiohttp.ClientTimeout(total=30), detail=msg.get("detail", False))
         except Exception as e:  # whatever the map server answered, the card says the same thing
             _LOGGER.warning("The map of the area could not be fetched: %s", e or type(e).__name__)
             connection.send_error(msg["id"], "fetch_failed", "Could not fetch the map right now, try again later")
@@ -329,4 +334,4 @@ def register(hass):
         connection.send_result(msg["id"], {"exists": True, "fetched": kept["fetched"]})
 
     add_command(hass, _read, "area_map", "area_map_read", {vol.Optional("only_whether"): bool})
-    add_command(hass, _fetch, "fetch_area_map", "area_map_fetch")
+    add_command(hass, _fetch, "fetch_area_map", "area_map_fetch", {vol.Optional("detail"): bool})

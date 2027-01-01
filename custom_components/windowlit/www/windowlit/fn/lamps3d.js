@@ -13,7 +13,7 @@ import { say } from "./lang.js";
 import { asLight, partLight } from "./light-parts.js";
 import { loadNames } from "./home-words.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
-import { TYPES, FM_ID, SHINES, givesLight, tellsState } from "./kit.js";
+import { TYPES, FM_ID, aloft, SHINES, givesLight, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
@@ -41,6 +41,8 @@ export const stripSides = (S, x, z, turn = 0) => S.map((s) => [-0.5, 0.5].flatMa
 }));
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
 /** The rooms of the storey whose floor the light map lies on: a balcony upstairs is not floor downstairs. */
+/** The floor most of the lamps are on, in metres. */
+const floorOfMost = (lamps) => { const g = lamps.filter((k) => !k.outdoor).map((k) => k.floor ?? k.sourceRoom?.y).filter(Number.isFinite).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; };
 export function storeyBoxes(k, floor) {
   const R = k._room || [], y = (r) => Math.abs((r.y || 0) - floor);
   const near = R.filter((r) => r.box).sort((a, b) => y(a) - y(b))[0], storey = (near && near.storey) || 0;
@@ -124,7 +126,7 @@ function litBox(meshes, lit) {
 }
 /* The room an item is in: the floor nearest below it, or null outdoors. An item on a table or under a ceiling still belongs to the floor. */
 function roomOfItem(d, f) {
-  const y = f.y || 0, r = roomAt(d && d.room, f.x, f.z, { y }); return r && (r.y || 0) <= y + 0.15 ? r : null;
+  const y = f.y || 0, r = roomAt(d && d.room, f.x, f.z, { y, hangs: aloft(f.type) }); return r && (r.y || 0) <= y + 0.15 ? r : null;
 }
 
 /* A lamp that is sunk in a deck or a step (its height in cm): its glass shines and lights the boards, and no glow of its own is drawn in the air over it. */
@@ -181,7 +183,7 @@ class Lamps3d {
     if (L.row) return;
     let best = null, near = Infinity;
     for (const u of this._outdoor || []) {
-      const p = !u.item && !u.inside && u.ent.includes(ent) && onePoint(u); if (!p || (L.room && roomAt(this._data.room, p[0], p[2], { y: p[1] }) !== L.room)) continue;
+      const p = !u.item && !u.inside && u.ent.includes(ent) && onePoint(u); if (!p || (L.room && roomAt(this._data.room, p[0], p[2], { y: p[1], hangs: true }) !== L.room)) continue;
       const far = Math.hypot(p[0] - L.c0.x, p[2] - L.c0.z); if (far < near) { near = far; best = u; }
     }
     if (!best) return;
@@ -367,7 +369,7 @@ class Lamps3d {
   _lampRoom(L, x, z) {
     const rooms = this._data.room, was = L.at || this._lampBase(L), same = Number.isFinite(L.h) && L.h === L.seenH;
     if (L.waits && this._storey != null) L.storey = this._storey;
-    else if (L.storey == null || !same) { const q = roomAt(rooms, x, z, { y: Number.isFinite(L.h) ? L.h : L.c0.y }); L.storey = q ? q.storey || 0 : L.storey ?? was.storey; }
+    else if (L.storey == null || !same) { const q = roomAt(rooms, x, z, { y: Number.isFinite(L.h) ? L.h : L.c0.y, hangs: L.modeKey !== "floor" }); L.storey = q ? q.storey || 0 : L.storey ?? was.storey; }
     const r = roomAt(rooms, x, z, { storey: L.storey }); if (!r) return;
     L.at = { floor: r.y || 0, ceil: ceilOf(this._data, r), storey: r.storey || 0 };
     if (same && L.modeKey === "roof") L.h += L.at.floor + L.at.ceil - was.floor - was.ceil;
@@ -376,7 +378,7 @@ class Lamps3d {
   /* The room a lamp was made in: its area's, else the one its drawn place is in. */
   _lampBase(L) {
     if (L.ceil) return { floor: L.floor || 0, ceil: L.ceil, storey: L.storey0 || 0 };
-    const r = roomAt(this._data.room, L.c0.x, L.c0.z, { y: L.c0.y }); return { floor: (r && r.y) || 0, ceil: ceilOf(this._data, r), storey: (r && r.storey) || 0 };
+    const r = roomAt(this._data.room, L.c0.x, L.c0.z, { y: L.c0.y, hangs: true }); return { floor: (r && r.y) || 0, ceil: ceilOf(this._data, r), storey: (r && r.storey) || 0 };
   }
   _lampFloor(L) { return (L.at ? L.at.floor : L.floor) || 0; }
   _lampOnStorey(L) { return this._storey == null || !!L.outdoor || !!L.waits || (L.storey ?? this._lampBase(L).storey) === this._storey; }
@@ -910,7 +912,7 @@ class Lamps3d {
     if (q.L && q.sourceRoom) return (q.sourceRoom.storey || 0) === i;   // it hangs in an opening between two floors
     if (q.L) return (q.L.storey ?? this._lampBase(q.L).storey) === i;
     if (q.room) return (q.storey || 0) === i;
-    const r = roomAt(this._data.room, q.pos.x, q.pos.z, { y: q.pos.y }); return !r || (r.storey || 0) === i;
+    const r = roomAt(this._data.room, q.pos.x, q.pos.z, { y: q.pos.y, hangs: true }); return !r || (r.storey || 0) === i;
   }
   _lampLight(st, unique) {
     this._glowInit();
@@ -926,7 +928,7 @@ class Lamps3d {
       const p = G.L.meshes[0].position, x = G.L.c0.x + p.x, y = G.L.c0.y + p.y, z = G.L.c0.z + p.z;
       colour.setHex(toHex(f.c));
       const out = !!G.L.out, g0 = out ? groundAt(this._data, x, z) : this._lampFloor(G.L), small = y - g0 < 0.7, table = !G.roof && !!G.L.item && G.L.item.y - g0 > 0.2 && G.L.item.y - g0 < 1.2 && y - G.L.item.y < 0.6;   // close to what it stands on
-      const wall = !G.roof && !small && !table && byWall(this._roomAt && this._roomAt(x, z, y), x, z);
+      const wall = !G.roof && !small && !table && byWall(this._roomAt && this._roomAt(x, z, y, true), x, z);
       G.halo.position.set(x, y, z); if (G.halo.visible) G.under(out ? G.halo.position : null);
       G.halo.scale.setScalar((G.roof ? 1.1 : small ? 0.4 : 0.65) * (0.7 + 0.3 * f.br));
       G.halo.material.color.copy(colour).multiplyScalar(0.3 + 0.35 * f.br);
@@ -962,7 +964,7 @@ class Lamps3d {
     this._treeLit(st, night);
     for (let i = known.length; i--;) { const { ent, L } = known[i]; if (L && (covered.has(L) || (!L.fm && covered.has(ent)))) known.splice(i, 1); }   // one lamp, one light: up and down is all it gives
     hangInOpening(this, known);
-    shareRoom(known, (q) => (q.L && q.sourceRoom) || this._roomAt && this._roomAt(q.pos.x, q.pos.z, q.pos.y));
+    shareRoom(known, (q) => (q.L && q.sourceRoom) || this._roomAt && this._roomAt(q.pos.x, q.pos.z, q.pos.y, true));
     for (const u of this._outdoor || []) {
       const e = u.ent[0];
       // a fixture that hangs further away lights the wall only: the porch in front of it keeps the light it had, without the spot on the ground
@@ -1026,7 +1028,7 @@ class Lamps3d {
       pl.distance = k.room ? 6 : k.roof ? 7.5 : 3.5;
       pl.intensity = (k.room ? 3 : k.roof ? 4.2 : k.small ? 0.5 : 1.6) * (k.part || 1) * Math.PI * (0.35 + 0.65 * k.br);
     });
-    if (lm) this._lightMap(st, known, night); else { if (this._ljk) this._ljk.hide(); if (this._vsk) this._vsk.hide(); }
+    if (lm) this._lightMap(st, known, night); else { if (this._ljk) this._ljk.hide(); this._ljkOther?.forEach((m) => m.hide()); if (this._vsk) this._vsk.hide(); }
   }
 
 
@@ -1056,13 +1058,28 @@ class Lamps3d {
       return;
     }
     const including = this._lightWith || new Set(this._point.map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
-    const floor = (() => { const g = known.filter((k) => !k.outdoor && Number.isFinite(k.floor)).map((k) => k.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; })();
+    const kept = this._gaOn && this._ljkFloor != null && onFloor(this, known, this._ljkFloor).some((k) => !k.outdoor) ? this._ljkFloor : null, floor = this._ljkFloor = kept ?? floorOfMost(known);   // on a walk the maps keep their floors when a lamp goes on or off
     const down = this._lightOver && !this._view2d && !(this._storeys?.apart && !this._storeys.apart.storeyOnly) ? lightDown(this, this._lightOver.filter((k) => !k.L || !this._isHidden("lamp", k.ent)), (l) => this._lightPoints(st, l, null)) : null;
-    known = onFloor(this, known, floor);
-    const light = this._lightPoints(st, known, including);
+    const rays = (on) => {
+      const light = this._lightPoints(st, on, including);
 
-    if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if ((l.region || l.rect) && (l.strip || known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2]))) light.push({ ...l, f: l.f * 2.2, spill: l.region || l.rect });
-    this._ljk.update(light, storeyBoxes(this, floor), floor, night, down);
+      if (!this._view2d && this._lightShadow !== false) for (const l of this._lightPoints(st, on.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if ((l.region || l.rect) && (l.strip || on.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2]))) light.push({ ...l, f: l.f * 2.2, spill: l.region || l.rect });
+      return light;
+    };
+    const here = onFloor(this, known, floor);
+    this._ljk.update(rays(here), storeyBoxes(this, floor), floor, night, down);
+    this._otherFloors(this._gaOn && !this._view2d ? known.filter((k) => !k.outdoor && !here.includes(k)) : [], rays, night);
+  }
+
+  /** On a walk every floor counts, and the stairs show two of them at once: each of the other floors with a lit lamp has a light map of its own, counted by itself. A lamp that goes on counts its own floor again and no other. */
+  _otherFloors(rest, rays, night) {
+    const maps = this._ljkOther ||= new Map(), on = new Set();
+    while (rest.length) {
+      const floor = floorOfMost(rest), mine = onFloor(this, rest, floor); if (!mine.length) break;
+      const key = floor.toFixed(2); on.add(key); if (!maps.has(key)) maps.set(key, new this._ljk.constructor(this));
+      maps.get(key).update(rays(mine), storeyBoxes(this, floor), floor, night); rest = rest.filter((k) => !mine.includes(k));
+    }
+    for (const [key, m] of maps) if (!this._gaOn) { m.hide(); m.close(); maps.delete(key); } else if (!on.has(key)) m.hide();
   }
 
 
@@ -1070,7 +1087,7 @@ class Lamps3d {
 
   _lightPoints(st, known, including) {
     const own = this._lightOwn, light = [];
-    const iRoom = (x, z, y) => (roomAt(this._room, x, z, { y }) || {}).box || null;
+    const iRoom = (x, z, y) => (roomAt(this._room, x, z, { y, hangs: true }) || {}).box || null;
     for (const k of known) {
       if (k.b == null || including && (k.room || including.has(k))) continue;
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
@@ -1106,7 +1123,7 @@ class Lamps3d {
     for (const k of known) {
       if (k.room || k.roof || k.small || k.line || k.force || including.has(k) || k.b == null || !k.ent) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
-      L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : (roomAt(this._room, k.pos.x, k.pos.z, { y: k.pos.y }) || {}).box || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
+      L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : (roomAt(this._room, k.pos.x, k.pos.z, { y: k.pos.y, hangs: true }) || {}).box || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
     }
     try { (this._vsk ||= new WallSheen(this)).update(L, night); } catch (e) { console.error("sg-hus-3d: wall glow", e); }
   }

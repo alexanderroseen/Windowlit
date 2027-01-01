@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // The drawing with measures on paper (SKISS-EXPORT): a true scale, the measures of dimensions.js, every room by name, for every kind of home.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
-const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { floorsOf, planSheet, slice } = await import(W + 'fn/plan-sheet.js'), B = await import(W + 'fn/planbuild.js'), { dimensionsOf, ringArea, lengthText } = await import(W + 'fn/dimensions.js');
+const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), { floorsOf, planSheet, slice, whole } = await import(W + 'fn/plan-sheet.js'), B = await import(W + 'fn/planbuild.js'), { dimensionsOf, ringArea, lengthText } = await import(W + 'fn/dimensions.js');
 globalThis.sgD = '.';
 const home = async (n) => B.buildHouse(await B.readPlan(JSON.parse(readFileSync(new URL('demo_homes/' + n + '.json', W), 'utf8'))));
 const I = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 3, 5, 0, 5, 4, 3, 2, 6, 3, 6, 5, 2, 1, 7, 2, 7, 6, 1, 0, 4, 1, 4, 7];
@@ -126,4 +126,18 @@ test('a door that opens over the edge of the sheet keeps the scale: the drawing 
   const doors = (z, n) => [{ id: '<d>', name: 'door_a', type: 'door', storey: 0, t: 0.2, a: [1, z], b: [2, z], n: [0, n] }], plain = planSheet(single(4, 3), 0), up = planSheet({ ...single(4, 3), doorSwings: doors(-0.1, -1) }, 0), wide = planSheet({ ...single(9, 5.75), doorSwings: doors(-0.1, -1) }, 0);
   assert.equal(up.scale, plain.scale); assert.match(up.svg, /<svg aria-hidden="true" x="5" y="5" width="287"[^>]*><g data-door="&lt;d&gt;"/); assert.equal(up.svg.split('<svg').length, 3); assert.equal(plain.svg.split('<svg').length, 2);
   assert.equal(wide.svg.split('<svg').length, 2, 'here there is empty paper to move into'); const [a, b] = marksOf(wide.svg)['&lt;d&gt;'].lines[0]; assert.ok(b[1] >= 9.99 && b[1] < 10.02 && a[1] > b[1], `${b}`);
+});
+
+test('a wall whose facade is a mesh of its own is still one filled outline, also when the two are turned the other way', () => {
+  const b = box(1, 2, 4, 2.2, 0, 2.4), cutUp = (n, last) => { const face = I.slice(n, n + 6), rest = [...I.slice(0, n), ...I.slice(n + 6)]; return (last ? [rest, face] : [face, rest]).map((i) => slice({ p: b.p, i }, 1.5)); }; let split = 0;
+  for (const n of [0, 6, 12, 18, 24, 30]) for (const last of [true, false]) { const parts = cutUp(n, last); if (!parts.flat().some((l) => !l.closed)) continue; split++; const l = whole(parts).flat(); assert.equal(l.length, 1, String(n)); assert.ok(l[0].closed); assert.ok(Math.abs(ringArea(l[0].line) - 0.6) < 1e-6, `${n}: ${ringArea(l[0].line)}`); }
+  assert.equal(split, 8); const loose = [[{ line: [[0, 0], [1, 0]], closed: false }], [{ line: [[5, 5], [6, 5]], closed: false }]]; assert.equal(whole(loose).flat().filter((l) => l.closed).length, 0, 'lines that do not meet are left alone');
+});
+test('a wall with a facade is black on paper: its own side towards the slab is not in the model', () => {
+  // The north wall of the show home as the card has it: a slab of 3 cm, and the wall without the face that lies against it
+  const slab = box(1.15, -4.75, 2.8, -4.72, 0, 2.5), body = box(1.18, -4.72, 2.8, -4.45, 0, 2.5), next = box(2.8, -4.72, 5, -4.45, 0, 2.5), slab2 = box(2.8, -4.75, 5, -4.72, 0, 2.5);
+  const without = (b) => { const i = []; for (let q = 0; q < b.i.length; q += 3) if (!b.i.slice(q, q + 3).every((v) => Math.abs(b.p[v * 3 + 2] + 472) < 0.01)) i.push(...b.i.slice(q, q + 3)); assert.equal(i.length, 30); return { p: b.p, i }; };
+  const cut = [slab, without(body), slab2, without(next)].map((d) => slice(d, 1.5)); assert.ok(cut.flat().some((l) => !l.closed)); const l = whole(cut).flat(); assert.ok(l.every((x) => x.closed)); assert.equal(l.length, 4);
+  assert.ok(Math.abs(l.reduce((n, x) => n + ringArea(x.line), 0) - (1.65 * 0.03 + 2.2 * 0.03 + 1.62 * 0.27 + 2.2 * 0.27)) < 1e-6);
+  assert.ok(whole([without(body)].map((d) => slice(d, 1.5))).flat().every((x) => !x.closed), 'without a slab nothing is made up');
 });

@@ -11,7 +11,7 @@ test('a missed service stays, a warranty that has ended does not, and what is fa
     { kind: 'item', id: 'ended', warrantyUntil: '2026-12-27' }, { kind: 'item', id: 'today', warrantyUntil: '2026-12-28' }, { kind: 'item', id: 'spring', warrantyUntil: '2027-04-01' }, { kind: 'room', id: 'paint', paintCode: 'RAL 9010' },
   ];
   assert.deepEqual(V.comingUp(r, today).map((x) => [x.record.id, x.what, x.days]), [['late', 'service', -352], ['today', 'warranty', 0], ['soon', 'service', 23]]);
-  assert.match(V.summary(en, r[0], today), /^Service was due 10 Jan 2026$/); assert.match(V.summary(en, r[3], today), /^Warranty ended 27 Dec 2026$/);
+  assert.match(V.summary(en, r[0], today), /^Service was due Jan 10, 2026$/); assert.match(V.summary(en, r[3], today), /^Warranty ended Dec 27, 2026$/);
 });
 test('only what was changed is saved, an emptied field is null, and what cannot be saved is pointed out', () => {
   const rec = { kind: 'room', id: 'a', paintCode: 'RAL 9010', serviceMonths: 12 };

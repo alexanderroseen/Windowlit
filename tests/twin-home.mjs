@@ -48,7 +48,7 @@ export function home(data = {}, { house = "", states = {}, fails = () => false, 
   } };
   const source = S.haSource(() => hass, house, false), frame = element({ append(el) { H.box = el; } });
   const card = { _hass: hass, _data: { room: [], tree: [], roomGroups: [] }, _config: {}, _scen: { updateMatrixWorld() {} }, _meshPerName: {}, _objBox: () => new Map(), _isItems: items, _lampInit() {}, _entSubset: () => [], _itemsBox: () => null, _name: (id) => id, houseName: () => "Home", fileName: (f) => f, displayName: () => "Phone", dispatchEvent() {}, isAdmin: () => true, _message: (t) => H.said.push(t),
-    _source: async () => source, _readOut: (k) => source.readOut(k), _twinHelp: () => ({ esc: (s) => String(s).replaceAll("<", "&lt;"), itemsStd: (n) => n, ENT_HEIGHT: {} }), _twinRebuild: async () => { H.rebuilt = (H.rebuilt || 0) + 1; }, shadowRoot: { activeElement: null, append() {}, querySelector: (s) => (s === ".ram" ? frame : null) } };
+    _source: async () => source, _readOut: (k) => source.readOut(k), _twinHelp: () => ({ esc: (s) => String(s).replaceAll("<", "&lt;"), itemsStd: (n) => n, ENT_HEIGHT: {} }), _twinRebuild: async () => { H.rebuilt = (H.rebuilt || 0) + 1; }, _buildAbout: async () => { H.built = (H.built || 0) + 1; }, shadowRoot: { activeElement: null, append() {}, querySelector: (s) => (s === ".ram" ? frame : null) } };
   Object.assign(H, { hass, source, card,
     out: async () => JSON.parse(T.fileText(await T.build(card)).text),
     /** Presses Download and gives back { text, name, html }: the file and what is said about it. */

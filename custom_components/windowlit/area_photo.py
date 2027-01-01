@@ -1,0 +1,176 @@
+"""The satellite picture under the map of the area.
+
+It is fetched once, by Home Assistant, from EOX (Sentinel-2 cloudless 2016, CC BY 4.0) and kept here. The screens never ask the
+internet. One picture for each level covers the same three by three tiles as the map (area_map.py), so the server learns no more
+about where the home is than the map server does. EOX asks for few and spread out questions, and that the pictures are kept.
+"""
+import asyncio
+import base64
+import logging
+import math
+import time
+from pathlib import Path
+
+from .area_map import tile_at
+
+_LOGGER = logging.getLogger(__name__)
+HOST = "https://tiles.maps.eox.at/wms"
+SOURCE = "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)"
+VERSION = 1
+LEVELS = (3, 5, 6, 7, 8, 9, 10, 11, 12)
+TILE = 512                                  # pixels: a picture is sharp to one level below its own, where the satellite sees no more
+HALF = math.pi * 6378137                    # metres from the middle of the map to its edge
+MOST = 4 * 1024 * 1024
+COOLDOWN_SECONDS = 60
+
+
+def pieces(lat, lon, z):
+    """(x, y, wide, high) in tiles. One piece, or two where the world ends in the east and goes on in the west."""
+    n = 2 ** z
+    x, y = tile_at(lat, lon, z)
+    top, bottom = max(0, y - 1), min(n - 1, y + 1)
+    columns = [(x + d) % n for d in (-1, 0, 1)]
+    found = []
+    for c in columns:
+        if found and c == found[-1][0] + found[-1][1]:
+            found[-1][1] += 1
+        else:
+            found.append([c, 1])
+    return [(c, top, wide, bottom - top + 1) for c, wide in found]
+
+
+def address(z, x, y, wide, high):
+    size = 2 * HALF / 2 ** z
+    box = (x * size - HALF, HALF - (y + high) * size, (x + wide) * size - HALF, HALF - y * size)
+    return (f"{HOST}?service=WMS&version=1.1.1&request=GetMap&layers=s2cloudless_3857&styles=&srs=EPSG:3857&format=image/jpeg"
+            f"&bbox={','.join(f'{v:.3f}' for v in box)}&width={wide * TILE}&height={high * TILE}")
+
+
+def place(lat, lon):
+    return list(tile_at(lat, lon, max(LEVELS)))
+
+
+def usable(kept, lat, lon):
+    return bool(kept) and kept.get("v") == VERSION and kept.get("at") == place(lat, lon)
+
+
+class AreaPhoto:
+    def __init__(self, hass, store, folder):
+        self.hass, self.store, self.folder = hass, store, Path(folder)
+        self.kept, self.loaded = None, False
+        self.lock = asyncio.Lock()
+        self.latest = None
+
+    async def read(self):
+        if not self.loaded:
+            self.kept, self.loaded = await self.store.async_load(), True
+        c = self.hass.config
+        return self.kept if usable(self.kept, c.latitude, c.longitude) else None
+
+    async def picture(self, name):
+        """One picture, by a name that the list has. None: it is not there any more."""
+        kept = await self.read()
+        if not kept or name not in [p["name"] for p in kept["pictures"]]:
+            return None
+        try:
+            return await self.hass.async_add_executor_job((self.folder / name).read_bytes)
+        except OSError:
+            return None
+
+    def _save(self, name, b):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        part = self.folder / (name + ".part")
+        part.write_bytes(b)
+        part.replace(self.folder / name)
+
+    def _whole(self, name):
+        """A picture from a fetch that stopped half way is not asked for again."""
+        try:
+            return (self.folder / name).stat().st_size > 0
+        except OSError:
+            return False
+
+    def _tidy(self, names):
+        for f in [*self.folder.glob("*.jpg"), *self.folder.glob("*.part")]:
+            if f.name not in names:
+                f.unlink(missing_ok=True)
+
+    async def fetch(self, session, timeout, now=None):
+        """Returns the list, or None when it is too early to try again. Two screens that ask at once get the same pictures."""
+        run = self.hass.async_add_executor_job
+        async with self.lock:
+            kept = await self.read()
+            if kept and all([await run(self._whole, p["name"]) for p in kept["pictures"]]):
+                return kept
+            now = time.monotonic() if now is None else now
+            if self.latest is not None and now - self.latest < COOLDOWN_SECONDS:
+                return None
+            self.latest = now
+            c = self.hass.config
+            lat, lon = c.latitude, c.longitude
+            gate = asyncio.Semaphore(2)
+
+            async def one(z, x, y, wide, high):
+                name = f"{z}-{x}-{y}-{wide}.jpg"
+                async with gate:
+                    if not await run(self._whole, name):
+                        async with session.get(address(z, x, y, wide, high), timeout=timeout) as r:
+                            r.raise_for_status()
+                            b = bytearray()
+                            async for some in r.content.iter_chunked(65536):
+                                b += some
+                                if len(b) > MOST:
+                                    raise ValueError("the picture is too large")
+                        if b[:3] != b"\xff\xd8\xff" or b[-2:] != b"\xff\xd9":   # a refusal comes as text, with the status 200
+                            raise ValueError("the answer is not a whole picture")
+                        await run(self._save, name, bytes(b))
+                return {"z": z, "x": x, "y": y, "wide": wide, "high": high, "name": name}
+
+            pictures = await asyncio.gather(*(one(z, *p) for z in LEVELS for p in pieces(lat, lon, z)))
+            self.kept = {"v": VERSION, "at": place(lat, lon), "fetched": time.strftime("%Y-%m-%d"), "source": SOURCE, "pictures": pictures}
+            try:
+                await self.store.async_save(self.kept)
+            except Exception as err:   # shown all the same, and listed again after a restart without asking EOX
+                _LOGGER.warning("The list of satellite pictures could not be saved: %s", err)
+            await run(self._tidy, {p["name"] for p in pictures})
+            return self.kept
+
+
+def register(hass):
+    import aiohttp
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.helpers.storage import Store
+    from .const import DOMAIN
+    from .websocket import add_command, changes
+
+    photo = hass.data[DOMAIN]["area_photo"] = AreaPhoto(
+        hass, Store(hass, 1, "windowlit.area_photo", atomic_writes=True), hass.config.path("windowlit", "area_photo"))
+
+    @websocket_api.async_response
+    async def _read(hass, connection, msg):
+        if "name" in msg:
+            b = await photo.picture(msg["name"])
+            connection.send_result(msg["id"], {"picture": base64.b64encode(b).decode() if b else None})
+            return
+        kept = await photo.read()
+        connection.send_result(msg["id"], {"exists": bool(kept), **({k: kept[k] for k in ("fetched", "source", "pictures")} if kept else {})})
+
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    @changes
+    async def _fetch(hass, connection, msg):
+        try:
+            kept = await photo.fetch(async_get_clientsession(hass), aiohttp.ClientTimeout(total=60))
+        except Exception as e:  # whatever the picture server answered, the card says the same thing
+            _LOGGER.warning("The satellite picture could not be fetched: %s", e or type(e).__name__)
+            connection.send_error(msg["id"], "fetch_failed", "Could not fetch the satellite picture right now, try again later")
+            return
+        if kept is None:
+            connection.send_error(msg["id"], "too_early", "Wait a minute before the next fetch")
+            return
+        connection.send_result(msg["id"], {"exists": True, "fetched": kept["fetched"]})
+
+    add_command(hass, _read, "area_photo", "area_photo_read", {vol.Optional("name"): str})
+    add_command(hass, _fetch, "fetch_area_photo", "area_photo_fetch")

@@ -1,0 +1,23 @@
+{
+"sun": "napelem*|napenergia*|fotovolt*|naperőmű*|szolár*",
+"notSun": "lámp*|fény*|világítás*|kert*|előrejelzés*|becsült*|besugárzás*|sugárzás*|napkollektor*|kollektor*|szivattyú*|zuhany*|medence*",
+"store": "(?:otthoni|házi|ház|lakossági|szolár|napelemes) (?:akku*|energiatárol*)|energiatárol*|akkumulátoros tárol*|akkutárol*",
+"meter": "villany(?:óra|mérő)*|(?:áram|fogyasztás|fő|okos) ?mérő*|hálózati (?:fogyasztás|teljesítmény|vételezés|áram)|hálózatból|(?:elektromos|villamos) hálózat*|smart ?meter|p1|főkapcsoló|főelosztó",
+"house": "(?:ház|lakás|otthon|háztartás) (?:fogyasztás*|teljesítmény*)|(?:teljes|összes) (?:fogyasztás*|ház*)|egész ház|áramfogyasztás",
+"fill": "teljesítmény*|hatásos|aktuális|pillanatnyi|jelenlegi|fogyasztás*|áram|villany|elektromos|villamos|energia*|összes*|teljes|ház|házi|lakás|otthon|fő|most|vételezés*|import*|mérő|watt|w|kw|szenzor|a|az",
+"pump": "*hőszivattyú*",
+"ground": "geoterm*|földhő*|talajhő*|talajszondás|víz víz",
+"airWater": "levegő víz",
+"airAir": "levegő levegő",
+"gas": "gáz(?:kazán(?!ház)|konvektor|fűtés|cirkó|kályha)*|cirkó*|kondenzációs kazán",
+"oil": "olaj(?:kazán|kályha|fűtés|égő)*",
+"boiler": "kazán(?!ház)*",
+"electricBoiler": "(?:elektromos|villany) ?kazán*",
+"wood": "fa(?:tüzelésű|kazán|kályha|gázosító)*|pellet*|vegyes ?tüzelésű*|cserépkályha*|(?<!hotarolos )kályha*",
+"hearth": "kandalló*",
+"electric": "elektromos (?:fűt*|radiátor*|konvektor*|padlófűtés*)|hősugárzó*|fűtőpanel*|infrapanel*|hőtárolós kályha*|villanyradiátor*",
+"district": "távhő*|távfűtés*",
+"else": "medence*|jakuzzi*|jacuzzi|dézsa*|szaun*|akvári*|terrári*|elektromos autó*|villanyautó*|jármű*|gépkocsi*|szárítógép*|mosógép*|mosó ?szárító*|üvegház*|párátlanító*|sütő*|vízforraló*|nyomtató*|grill*|lakóautó*|lakókocsi*|kazánház*",
+"charger": "(?:villany)?autó ?tölt*|(?:elektromos|villany) ?autó*|töltő(?:állomás|oszlop|pont)*|fali töltő*|töltő (?:az )?autó*|(?:ev|e autó|tesla|kocsi) ?tölt*",
+"notCar": "kerékpár*|bicikli*|roller*|telefon*|mobil*|robot*|porszívó*|fűnyíró*|tablet*|robogó*|laptop*|akku*|elem|elemtöltő*|fogkefe*|borotva*|szerszám*"
+}

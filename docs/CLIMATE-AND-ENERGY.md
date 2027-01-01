@@ -64,7 +64,7 @@ This is a suggestion. It does not replace an adjustment by a heating engineer.
 
 ## Electricity, water and gas
 
-Set up the **Energy dashboard** in Home Assistant first. Windowlit reads the same meters: electricity, solar panels, home battery, water and gas.
+Set up the **Energy dashboard** in Home Assistant first. Windowlit reads the same meters: electricity, solar panels, home battery, water and gas. Without it, Windowlit looks for the meter, the panels and the battery by their names, in your language too, and marks what it finds as a guess.
 
 With valves for watering in Home Assistant, Home shows **Irrigation** under Electricity: the zone that is running, for how long, and what is left. What is worked out or guessed from a name says so. Nothing is opened or closed from there.
 
@@ -98,6 +98,7 @@ See when electricity is cheap today, and tomorrow when those prices are out.
 - Tibber, Octopus Energy, Zonneplan, EnergyZero, easyEnergy and Green Planet Energy
 - ENTSO-e, EPEX Spot, Energi Data Service and OMIE
 - PVPC in Spain, Amber Electric in Australia (from now on) and Frank Energie in the Netherlands
+- aWATTar in Germany and Austria, when a sensor keeps the list from its site with `start_timestamp` and `marketprice` as an attribute. It is the price of the exchange, without fees and tax.
 
 There is nothing to set. The bars are in the row with the electricity under **Check** in the 3D card, and under **More → Electricity** on the whole dashboard. **Today** and **Tomorrow** change day, and the line below says where the price comes from.
 
@@ -150,7 +151,7 @@ Is **Charge the car** missing, or is there no line? Go through these in order:
 
 1. **Does it measure power?** In Home Assistant the charger needs a sensor of the type power, in W or kW. An on/off switch is not enough.
 2. **Is it in the Energy dashboard?** If you have added any individual devices there, Windowlit looks only among them. Add the charger too.
-3. **Is it known as a charger?** Common brands are found by their integration, such as Easee, Zaptec, Wallbox, go-e, Tesla Wall Connector and OCPP. Others are found by name: call the device "EV charger" in Home Assistant. A charger behind an ordinary plug is found that way too.
+3. **Is it known as a charger?** Common brands are found by their integration, such as Easee, Zaptec, Wallbox, go-e, Tesla Wall Connector and OCPP. Others are found by name: call the device "EV charger" in Home Assistant, or what a car charger is called in your language. A charger for a bicycle, a phone or a robot is not counted. A charger behind an ordinary plug is found that way too.
 4. **Or show it in the drawing.** Connect **Car charger with cable** to its power sensor. This counts in the 3D card. The dashboard knows it when the charging has been saved once in the 3D card.
 5. **Is the contract right?** The advice is only for **Hourly price**.
 

@@ -3,7 +3,7 @@
 
 import { nearestGround } from "./storey-name.js";
 
-const STAIRS = 0.15, EDGE = 0.011;   // a thing may stand this much below its floor; a point on the outline belongs to the room
+const STAIRS = 0.15, HANGING = 0.03, EDGE = 0.011;   // a thing may stand this much below its floor, but what hangs that high is under the ceiling of the room below; a point on the outline belongs to the room
 const storeyOf = (r) => r.storey || 0, floorOf = (r) => r.y || 0;
 
 /** Inside the outline, or on it. */
@@ -17,14 +17,14 @@ function holds(P, x, z) {
   return inside;
 }
 
-/** The room at x, z, or null outdoors. With y (metres): the floor nearest below. Else with storey: that floor, or the nearest below it. Else the floor at the ground.
+/** The room at x, z, or null outdoors. With y (metres): the floor nearest below, and hangs says that it is something that never stands on a stair: a lamp, a smoke alarm, a thing on a wall. Else with storey: that floor, or the nearest below it. Else the floor at the ground.
     Where the boxes of several rooms overlap the outline decides; where only one box is there, the box is enough. */
-export function roomAt(rooms, x, z, { y, storey } = {}) {
+export function roomAt(rooms, x, z, { y, storey, hangs } = {}) {
   let all = (rooms || []).filter((r) => r.box && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]);
   if (all.length < 2 && !(all.length && Number.isFinite(storey) && !Number.isFinite(y))) return all[0] || null;
   const own = all.filter((r) => !(r.poly && r.poly.length > 2) || holds(r.poly, x, z)); if (own.length) all = own;
   if (Number.isFinite(y)) {
-    const under = all.filter((r) => floorOf(r) <= y + STAIRS), level = under.length ? Math.max(...under.map(floorOf)) : Math.min(...all.map(floorOf));
+    const under = all.filter((r) => floorOf(r) <= y + (hangs ? HANGING : STAIRS)), level = under.length ? Math.max(...under.map(floorOf)) : Math.min(...all.map(floorOf));
     return all.find((r) => floorOf(r) === level);
   }
   if (Number.isFinite(storey)) all = all.filter((r) => storeyOf(r) <= storey);

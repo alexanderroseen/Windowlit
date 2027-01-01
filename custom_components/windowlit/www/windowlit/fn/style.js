@@ -8,7 +8,7 @@ import { measuresOn, sceneLookOf, screenMode, setMode, wear } from "./themes.js"
 
 
 export const STYLE_VAR = `
-  :host{display:block;--sg-topp:calc(var(--header-height,0px) + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));
+  :host{display:block;direction:ltr;--sg-topp:calc(var(--header-height,0px) + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));
     --sg-bakgrund:#11162a;--sg-yta:rgba(14,19,34,.88);--sg-yta-panel:rgba(14,19,34,.96);--sg-yta-rad:#1a2140;--sg-kontroll:#242d4a;
     --sg-text:#fff;--sg-text-2:#e3e8f7;--sg-text-3:#c9d2ea;--sg-text-gra:#a9b1c8;
     --sg-kant:#8d9bc4;--sg-kant-yta:rgba(255,255,255,.55);--sg-kant-svag:rgba(255,255,255,.3);--sg-linje:rgba(255,255,255,.18);

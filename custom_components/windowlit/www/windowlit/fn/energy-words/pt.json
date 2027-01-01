@@ -1,0 +1,23 @@
+{
+"sun": "pain(?:el|éis) (?:solar(?:es)?|fotovoltaic*)|placas? (?:solar(?:es)?|fotovoltaic*)|fotovoltaic*|(?:produção|geração|energia|potência|central|usina|sistema) solar",
+"notSun": "térmic*|estore*|persiana*|toldo*|cortina*|aquecedor*|luz|luzes|candeeiro*|lâmpada*|luminária*|refletor*|holofote*|jardim|previs*|estimad*|estimativa|radiaç*|irradiância|chuveiro*|duche*|bomba*",
+"store": "baterias?(?: d[aeo])? (?:casa|doméstic*|solar(?:es)?|residencia*|armazenamento|habitação)|armazenamento(?: de)? (?:energia|solar|bateri*)|acumulador*",
+"meter": "contador(?:es)?|medidor(?:es)?|rede elétrica|(?:da|potência da|consumo da|importação da|consumo) rede|quadro (?:geral|elétrico)|relógio de luz|smart ?meter|p1",
+"house": "consumo (?:da |total da |geral da |de )?(?:casa|residência|habitação)|consumo (?:total|geral|elétrico|doméstico)|casa (?:consumo|potência|toda|inteira)|potência (?:da |total da )?casa|toda a casa",
+"fill": "potência|activa|ativa|actual|atual|instantâne*|consumo|total|eléctric*|elétric*|eletricidade|energia|luz|casa|residência|da|de|do|a|o|em|geral|principal|import*|agora|inteligente|watts?|w|kw|sensor",
+"pump": "bombas? de calor|aerotermi*",
+"ground": "geotérmi*|geotermi*",
+"airWater": "aerotermi*|ar água",
+"airAir": "ar ar",
+"gas": "caldeiras?(?: mural)?(?: a| de)? (?:gás|gas|glp|propano)|aquecimento a gás",
+"oil": "caldeiras?(?: a| de)? (?:gasóleo|óleo|diesel)|aquecimento a gasóleo",
+"boiler": "(?<!(?:casa|sala) d[ae]s? )caldeiras?",
+"electricBoiler": "caldeiras? elétricas?",
+"wood": "salamandras?|recuperador(?:es)? (?:de calor|a lenha|a pellets?)|caldeiras?(?: a| de)? (?:lenha|pellets?|biomassa)|pellets?|lenha",
+"hearth": "lareiras?",
+"electric": "radiador(?:es)? elétricos?|aquecedor(?:es)? (?:elétricos?|a óleo)|termoventilador*|convetor*|convector*|emissor(?:es)? térmicos?|acumulador(?:es)? de calor|piso radiante elétrico",
+"district": "aquecimento (?:urbano|distrital)",
+"else": "piscina*|jacuzzi|spa|hidromassagem|sauna*|aquári*|terrári*|carro*|veículo*|viatura*|secador*|máquinas? de (?:secar|lavar)|lava e seca|estufa|desumidificador*|forno*|chaleira*|impressora*|churrasqueira*|autocaravana*|caravana*|(?:casa|sala) das? caldeira*",
+"charger": "carregador(?:es)?(?: de| do| para| para o)? (?:carros?|veículos?|viaturas?|ve|ev|tesla)|carregamento(?: de| do)? (?:carros?|veículos?|viaturas?|ve|ev|tesla)|(?:carro|veículo)(?: elétrico)? (?:a carregar|carregador|carregamento)|(?:posto|ponto|estação) de (?:carregamento|recarga)|recarga(?: de| do)? (?:carro|veículo)|(?:carro|veículo) elétrico|eletroposto",
+"notCar": "bicicleta*|bike*|trotinet*|patinete*|telemóv*|telefone*|celular*|robô*|robot*|aspirador*|corta relva|tablet*|moto|motos|scooter*|portátil|pilhas?|baterias?|escova*|ferramenta*|notebook*"
+}

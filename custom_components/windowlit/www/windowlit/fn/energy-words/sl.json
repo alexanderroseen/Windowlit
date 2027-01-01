@@ -1,0 +1,23 @@
+{
+"sun": "sončn* (?:elektrarn*|panel*|celic*|energij*|proizvodnj*)|fotovolta*|fotonapetost*|solarn* (?:panel*|energij*|proizvodnj*)",
+"notSun": "svetil*|luč*|vrt*|napoved*|sevanj*|kolektor*|črpalk*|bojler*|tuš*|lamp*",
+"store": "(?:hišn*|domač*) (?:bateri*|hranilnik*)|bateri* (?:hiše|hiša|sončn*)|hranilnik*(?: energije| elektrike)?",
+"meter": "števec*|števc*|iz omrežja|električn* omrežj*|glavn* (?:varovalk*|stikalo|omarica)|smart ?meter|p1",
+"house": "poraba (?:hiše|hiša|doma|skupna|skupaj|gospodinjstva|elektrike)|skupna poraba|cela hiša|hiša (?:poraba|moč)|moč hiše",
+"fill": "moč|moči|aktivn*|delovna|trenutn*|poraba|porabe|odjem|elektrik*|električn*|energij*|skupn*|skupaj|hiš*|dom|doma|glavn*|zdaj|iz|uvoz*|prevzet*|w|kw|vat|senzor|pametn*",
+"pump": "toplotn* črpalk*",
+"ground": "geoterm*|zemlja voda|voda voda",
+"airWater": "zrak voda",
+"airAir": "zrak zrak",
+"gas": "plinsk* (?:kotel|kotl*|peč*|ogrevanj*|bojler*)|kotel na plin|kondenzacijski kotel",
+"oil": "oljn* (?:kotel|kotl*|peč*|ogrevanj*|gorilnik*)|kotel na (?:olje|kurilno olje)",
+"boiler": "kotel|kotla",
+"electricBoiler": "električn* (?:kotel|kotl*)",
+"wood": "(?:kotel|peč|kamin) na (?:pelet*|drva|polena|biomas*)|pelet*|lončena peč|krušna peč",
+"hearth": "kamin*|(?<!(?:elektricna|plinska|oljna) )peč",
+"electric": "električn* (?:ogrevanj*|radiator*|grelnik*|peč*|konvektor*)|konvektor*|kalorifer*|oljni radiator|ir panel*",
+"district": "daljinsk* (?:ogrevanj*|toplot*)|toplarn*",
+"else": "bazen*|jacuzzi|spa|masažna kad|savn*|akvarij*|terarij*|avta|avtomobil*|vozil*|sušiln*|praln*|rastlinjak*|razvlažilnik*|pečic*|grelnik vode|kuhalnik*|tiskalnik*|žar|avtodom*|prikolic*|kotlovnic*",
+"charger": "polniln* (?:postaj*|mest*|omaric*)|polnilnic*|polnilnik*(?: za)? (?:avt[ao]|avtomobil*|vozil*|ev|tesl*)|polnjenje (?:avt[ao]|avtomobil*|vozil*|ev|tesl*)|električn* (?:avto|avtomobil*|vozil*)|avto polnjenj*",
+"notCar": "kolo|kolesa|skiro*|telefon*|robot*|sesalnik*|kosilnic*|tablic*|skuter*|prenosnik*|bateri*|akumulator*|ščetk*|brivnik*|orodj*|motor*"
+}

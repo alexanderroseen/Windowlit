@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL("http://localhost/"); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} }); globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 }; globalThis.screen ??= { width: 1280, height: 800 };
 const pen = new Proxy({}, { get: (o, p) => (p === "measureText" ? () => ({ width: 40 }) : () => {}), set: () => true }); globalThis.document ??= { createElement: () => ({ getContext: () => pen, style: {} }), addEventListener() {}, documentElement: { style: {} } };
-const W = "../custom_components/windowlit/www/windowlit/", { zonesOn, zoneWords, default: layer } = await import(W + "fn/watering.js"), { THREE } = await import(W + "overview.js"), L = await import(W + "functions.js"), { needText } = await import(W + "fn/feature-needs.js"), { moduleFile } = await import(W + "fn/module-file.js");
+const W = "../custom_components/windowlit/www/windowlit/", { zonesOn, zoneWords, default: layer, signPlace } = await import(W + "fn/watering.js"), { THREE } = await import(W + "overview.js"), L = await import(W + "functions.js"), { needText } = await import(W + "fn/feature-needs.js"), { moduleFile } = await import(W + "fn/module-file.js");
 const { buildHouseEverything, readPlan, planMode } = await import(W + "fn/planbuild.js"), villa = JSON.parse(readFileSync(new URL(W + "demo_homes/villa-1-storey.json", import.meta.url), "utf8")), now = Date.parse("2026-07-01T10:10:00Z");
 const valve = (name, state, more = {}) => ({ state, last_changed: "2026-07-01T10:00:00Z", attributes: { friendly_name: name, device_class: "irrigation", ...more } }), inside = (p, [x, z]) => { let hit = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit; return hit; };
 async function card(states) {
@@ -31,6 +31,11 @@ test("a guess is dashed, pale and says so, in 3D and in words; a known zone is n
   const was = m.grp, n = k.drawn; m.update(k._hass); assert.equal(m.grp, was, "nothing is built again while nothing changes"); assert.equal(k.drawn, n);
   k._hass = { states: { ...k._hass.states, "valve.b": valve("North", "open") } }; m.update(k._hass); assert.notEqual(m.grp, was); assert.equal(k._scen.children.length, 1); assert.match(k.rows.get("watering").innerHTML, /North · Running/);
   m.update({ states: {} }); assert.equal(k._scen.children.length, 0); assert.equal(k.rows.size, 0); m.update(k._hass); m.stop(); assert.equal(k._scen.children.length, 0); assert.equal(k.rows.size, 0);
+});
+test("the sign of a zone stands on the ground beside the house, and in the middle when nothing stands there", () => {
+  const plot = [[0, 0], [20, 0], [20, 30], [0, 30]], house = [[4, 6, 16, 18]]; assert.deepEqual(signPlace(plot), [10, 15]);
+  const [x, z] = signPlace(plot, house); assert.ok(z > 21 && z < 27 && x > 2 && x < 18, `${x}, ${z}`); assert.deepEqual(signPlace(plot, [[0, 0, 20, 30]]), [10, 15], "no ground at all: the middle");
+  const L = [[0, 0], [10, 0], [10, 2], [2, 2], [2, 10], [0, 10]], [a, b] = signPlace(L); assert.ok(inside(L, [a, b]), "the middle of a bent zone can lie outside it");
 });
 test("without a drawn plot nothing is guessed, and a broken shape is no shape", async () => {
   const k = await card({ "valve.a": valve("A", "open"), "valve.b": valve("B", "open", { zone_polygon: [[0, 0], [2, 0], [2, 2]] }), "valve.c": valve("C", "open", { zone_polygon: "x" }) }); delete k._data.plotBoundary; assert.deepEqual(zonesOn(k, k._hass, now).map((z) => z.name), ["B"]);

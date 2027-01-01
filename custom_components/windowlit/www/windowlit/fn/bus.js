@@ -166,7 +166,7 @@ export default {
     for (const [x, w] of [[L / 2 - 1.05, 1.25], [-0.2, 1.3]]) box(w, 2.35, 0.04, glass, x, 1.5, (B / 2 + 0.01) * (this.way || 1));   // the doors are towards the pavement
 
     const side = document.createElement("canvas"); side.width = 256; side.height = 64;
-    const sx = side.getContext("2d"); sx.fillStyle = "#" + new THREE.Color(ROD).getHexString(); sx.fillRect(0, 0, 256, 64); sx.fillStyle = "#ffffff"; sx.font = "bold 50px system-ui,sans-serif"; sx.textBaseline = "middle"; sx.fillText(nameLabel, 10, 34);
+    const sx = side.getContext("2d"); sx.fillStyle = "#" + new THREE.Color(ROD).getHexString(); sx.fillRect(0, 0, 256, 64); sx.fillStyle = "#ffffff"; sx.font = "bold 50px system-ui,sans-serif"; sx.textBaseline = "middle"; sx.direction = "ltr"; sx.fillText(nameLabel, 10, 34);
     const st = character(side);
     for (const z of nameLabel ? [B / 2 + 0.012, -B / 2 - 0.012] : []) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshLambertMaterial({ map: st }));
@@ -191,7 +191,7 @@ export default {
     if (!f || t === f.text) return;
     f.text = t;
     const x = f.cv.getContext("2d"); x.fillStyle = "#050505"; x.fillRect(0, 0, 256, 48);
-    x.fillStyle = "#ffb43a"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 128, 26);
+    x.fillStyle = "#ffb43a"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "ltr"; x.fillText(t, 128, 26);
     f.tex.needsUpdate = true;
   },
   sign(n) {

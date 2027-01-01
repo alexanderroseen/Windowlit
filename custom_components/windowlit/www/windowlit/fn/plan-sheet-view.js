@@ -5,7 +5,8 @@ import { emergencySheet } from "./emergency-sheet.js";
 import { inFeet } from "./dimensions.js";
 import { WATTS, electricHtml, electricOf, electricRooms, electricSheets, electricTable, keepWatts, wattsKept } from "./electric-amounts.js";
 import { symbolsOf } from "./electric-symbols.js";
-import { loc, say } from "./lang.js";
+import { TYPES, types } from "./kit.js";
+import { dateLoc, say } from "./lang.js";
 import { esc } from "../overview.js";
 import { groundStorey, storeyNames } from "./storey-name.js";
 import { tryAgain } from "./try-again.js";
@@ -38,9 +39,9 @@ export function tableHtml(T) {
 }
 
 export async function open(card, button, openUpDialog) {
-  const data = card._data, h = card._hass, dlg = openUpDialog(card, button, say("Drawing with measures"), true), floors = data ? floorsOf(data) : [], code = codeOfCard(card), date = [new Date().toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" }), code && say("Drawing {a}", { a: code })].filter(Boolean).join(" · ");   // the code beside the date on every paper
+  const data = card._data, h = card._hass, dlg = openUpDialog(card, button, say("Drawing with measures"), true), floors = data ? floorsOf(data) : [], code = codeOfCard(card), date = [new Date().toLocaleDateString(dateLoc(h), { year: "numeric", month: "long", day: "numeric" }), code && say("Drawing {a}", { a: code })].filter(Boolean).join(" · ");   // the code beside the date on every paper
   const nameOf = (n) => (n ? say(n) : n);   // paper is not followed by followLanguage: the names are written as they stand on the screen
-  const wired = electricOf(card), strips = wired.some((q) => q.sort === "strip");   // nothing electrical: the box is as it was
+  const wired = electricOf(card), strips = wired.some((q) => q.sort === "strip"), unnamed = () => wired.some((q) => q.sort !== "strip" && !TYPES[q.type]?.nameLabel);   // nothing electrical: the box is as it was
   const choice = { view: "drawing", symbols: "yes", watts: wattsKept(h), coats: 2, covers: 0, paper: inFeet(h) ? "letter" : "a4", floor: Math.max(0, floors.indexOf(card._storey ?? groundStorey(data))) }, names = storeyNames(data, h), floorName = (s) => (floors.length > 1 ? names(s) : "");
   const items = data ? equipment(card) : [], emergency = () => choice.view === "emergency";
   const marked = (s) => items.some((p) => p.storey === s);
@@ -93,6 +94,12 @@ export async function open(card, button, openUpDialog) {
     if (n === "view" && t.value === "walls") {
       const now = (q) => dlg.el.querySelector(q); let got; try { got = await (await import("./wall-record-view.js")).papers(card); } catch (e) { console.warn("sg-hus-3d: the walls on paper", e); if (!closed) { now("[data-ps=view]").value = "drawing"; choice.view = "drawing"; show(); now(".psskala").textContent = say("The table could not be loaded. Try again."); } return; }
       if (closed) return; V = got; if (now("[data-ps=view]").value !== "walls") return;
+    }
+    if (n === "view" && t.value === "electric" && unnamed()) {   // a home fetches the drawings of its own things, but their names are in the catalogue, which nobody may have opened yet
+      const now = (q) => dlg.el.querySelector(q), tell = (t) => { const s = now(".psskala"); if (s) s.textContent = t; };
+      try { await tryAgain("the catalogue", () => types(), { say: () => tell(say("The list could not be loaded. Trying again by itself.")), alive: () => !closed && unnamed() }); }
+      catch { if (!closed && unnamed()) { now("[data-ps=view]").value = choice.view = "drawing"; show(); tell(say("The table could not be loaded. Try again.")); } return; }
+      if (closed || now("[data-ps=view]").value !== "electric") return;
     }
     if (n === "covers") { const [, least, most] = A.COVERS(h), v = parseFloat(t.value); if (v > 0) choice.covers = Math.min(most, Math.max(least, v)); t.value = choice.covers; }   // nothing, or no number: the last one holds
     else if (n === "watts") { const [least, most] = WATTS(h), v = parseFloat(t.value); choice.watts = v > 0 ? Math.min(most, Math.max(least, v)) : 0; t.value = choice.watts || ""; keepWatts(h, choice.watts); }   // nothing: no power is told

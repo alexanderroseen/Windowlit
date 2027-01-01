@@ -95,13 +95,13 @@ export function selectedHome({ proposal, ...home }, said) {
   return said.furniture ? home : { ...home, furniture: undefined };
 }
 
-/** A PDF -> its page as a picture file, or null. With several pages the person looks through them and chooses one. */
-export async function askPage(file, { root }) {
+/** A PDF -> its page as a picture file, or null. With several pages the person looks through them and chooses one. reads: an AI is to read it, after a yes. */
+export async function askPage(file, { root, reads = false }) {
   const P = await import("./plan-import-pdf.js"), pdf = await P.open(file);
   try {
     let page = 1;
     if (pdf.pages > 1) page = await box(root, `<h2 id="pp-h" tabindex="-1">${esc(say("Which page is the floor plan?"))}</h2>
-      <p>${esc(say("The page becomes the picture you draw on."))}</p><canvas class="ppsida" role="img" aria-label="${esc(say("Page {a} of {b}", { a: 1, b: pdf.pages }))}" width="1" height="1"></canvas>
+      <p>${esc(say(reads ? "The page becomes the picture that the AI reads. Nothing is sent yet." : "The page becomes the picture you draw on."))}</p><canvas class="ppsida" role="img" aria-label="${esc(say("Page {a} of {b}", { a: 1, b: pdf.pages }))}" width="1" height="1"></canvas>
       <div class="pprad ppval"><button type="button" data-pp="-1">${esc(say("Previous page"))}</button><output aria-live="polite"></output><button type="button" data-pp="1">${esc(say("Next page"))}</button></div><p class="pps" role="status"></p>
       <div class="pprad ppslut"><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja sg-knapp primar" data-pp="use">${esc(say("Use this page"))}</button></div>`, (d, done) => {
       let n = 1, drawn = Promise.resolve(); const q = (s) => d.querySelector(s), canvas = q("canvas"), status = q(".pps");

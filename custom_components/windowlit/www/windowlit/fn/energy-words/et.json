@@ -1,0 +1,23 @@
+{
+"sun": "päikese(?:paneel|elekt|jaam|energia|park)*",
+"notSun": "*lamp*|*valgus*|aed|aia|aias|*prognoos*|*kiirgus*|*kollektor*|*pump*|dušš*",
+"store": "(?:kodu|maja|päikese|salvestus) ?aku*|(?:energia|aku|elektri)salvesti*",
+"meter": "(?:elektri|pea|nuti)?arvesti*|elektrimõõtja*|võrgust|elektrivõrk*|elektrivõrg*|peakilp*|peakaitse*|smart ?meter|p1",
+"house": "(?:maja|kodu|korteri|majapidamise) (?:tarbimine|võimsus|elektritarbimine|kogutarbimine)|kogutarbimine|kogu maja|elektritarbimine|kogu tarbimine",
+"fill": "võimsus*|aktiiv*|hetke*|praegu*|tarbimi*|elekt*|energia*|kogu*|kokku|maja|kodu|korter*|nüüd|import*|ost|vatt|w|kw|andur",
+"pump": "*soojuspump*",
+"ground": "maasoojus*|maaküt*|geoterm*",
+"airWater": "õhk ?vesi*",
+"airAir": "õhk ?õhk*|õhksoojuspump*",
+"gas": "gaasi(?:katel|katla|küt|põleti)*",
+"oil": "õli(?:katel|katla|küt|põleti)*",
+"boiler": "katel|katla|küttekatel*|keskküttekatel*",
+"electricBoiler": "elektrikat*",
+"wood": "puu(?:katel|küte|pliit|ahi)*|pellet*|halupuu*|hakkpuidu*",
+"hearth": "kamin|kamina|ahi|ahju",
+"electric": "elektri(?:radiaator|küte|kütte|konvektor|kamin)*|konvektor*|soojapuhur*|õliradiaator*|küttepaneel*",
+"district": "kaugküt*",
+"else": "bassein*|mullivann*|tünnisaun*|kümblustünn*|saun*|keris*|akvaarium*|terraarium*|elektriauto*|autos|sõiduk*|kuivati*|pesukuivati*|pesumasin*|kasvuhoone*|õhukuivati*|praeahi*|veekeetja*|printer*|grill*|haagissuvila*|matkaauto*|katlaruum*|katlamaja*",
+"charger": "laadimis(?:jaam|punkt|post|kapp)*|laadija (?:autole|ev)|(?:auto|ev|tesla) ?laadi*|elektriauto*",
+"notCar": "*jalgrat*|tõukerat*|tõuks*|telefon*|robot*|tolmuimeja*|*niiduk*|tahvel*|sülearvuti*|akulaadija*|akud|patarei*|hambahari*|pardel*|tööriist*|mootorrat*|roller*"
+}

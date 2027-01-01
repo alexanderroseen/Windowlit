@@ -40,6 +40,14 @@ export function typesHere(h, types) {
    IT 80 x 210: porteitaliane.com/en/blogs/blog/porte-interne-guida-completa-allacquisto
    AU 820 x 2040 mm: doorsplus.com.au/dptv/blog-informational/standard-internal-doors-sizes-in-australia */
 const DOOR = { US: { in: [0.81, 2.03], out: [0.91, 2.03] }, GB: { in: [0.76, 1.98] }, DE: { in: [0.86, 1.99] }, FR: { in: [0.73, 2.04] }, ES: { in: [0.83, 2.03] }, IT: { in: [0.8, 2.1] }, AU: { in: [0.82, 2.04] } }, DOOR_AS = { CA: "US", AT: "DE" };
+/* A window that is read without a size, in the same way. Its sill stays at 0.9, for no source tells one. Nothing here: 1.2 x 1.2 as before, which is also what is sold as a standard size in GB (everest.co.uk/windows/standard-house-window-size) and
+   the usual one with two leaves in FR (conseils.hellopro.fr/quelles-dimensions-standard-pour-une-fenetre-1-2-ou-3-vantaux-7032.html; others there say 1.2 x 1.35). No source tells one size for AU, and DE is as it was.
+   US 36 x 48 in, one of the most common: angi.com/articles/double-hung-window-sizes.htm (the page answers people only: read as a search engine quotes it)
+   ES 150 x 120, "la más habitual": habitissimo.es/presupuestos/hacer-ventanas-a-medida
+   IT 120 x 140, the middle of the usual ones with two leaves: arredamento.it/misure-finestre-il-rapporto-con-la-luce-naturale.asp */
+const WINDOW = { US: [0.91, 1.22], ES: [1.5, 1.2], IT: [1.2, 1.4] }, WINDOW_AS = { CA: "US" };
+/** The size of a window that is read without one, or null where it is as before. */
+export function windowHere(h, std) { const land = landOf(h), at = own(WINDOW, own(WINDOW_AS, land) || land); return at ? { ...std, width: at[0], height: at[1] } : null; }
 const doorOf = (h) => { const land = landOf(h); return own(DOOR, own(DOOR_AS, land) || land); };
 /** The size a new opening starts with. std: that of its type (OPENING_STD). between: it has a room on both sides. */
 export function openingHere(h, type, std, between) {

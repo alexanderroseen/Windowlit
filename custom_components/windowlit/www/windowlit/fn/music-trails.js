@@ -64,7 +64,7 @@ export function musicNow(k, h, saved) {
   for (const x of plays.sort((a, b) => a.group - b.group)) {   // a group last: it is drawn only where none of its own speakers is
     if (x.group) { const of = new Set(x.ents.flatMap((e) => { const a = h.states[e].attributes || {}; return [...[].concat(a.group_members || []), ...[].concat(a.entity_id || [])]; }).map((e) => idOf.get(e))); if (players.some((q) => of.has(q.id) || (x.cast && q.cast))) continue; }
     const at = placeOf(k, h, x, saved); if (!at) { if (!x.group || !homeless) homeless++; continue; }
-    const room = roomAt(d.room, at.x, at.z, { y: at.y }) || null; players.push({ ...x, at, room, storey: room ? room.storey || 0 : groundStorey(d) });
+    const room = roomAt(d.room, at.x, at.z, { y: at.y, hangs: true }) || null; players.push({ ...x, at, room, storey: room ? room.storey || 0 : groundStorey(d) });
   }
   players.sort((a, b) => byName(nameOn(h, a.ent), nameOn(h, b.ent)) || (a.id < b.id ? -1 : 1));
   const groups = [], trails = [], here = new Map(players.map((x) => [x.id, x]));

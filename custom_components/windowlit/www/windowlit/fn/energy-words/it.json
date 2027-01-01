@@ -1,0 +1,23 @@
+{
+"sun": "pannell[oi] (?:solar[ei]|fotovoltaic[oi])|fotovoltaic*|(?:produzione|potenza|energia|impianto) solare|solare (?:produzione|potenza)",
+"notSun": "termic*|tend[ae]|tapparell*|lampad*|luce|luci|faro|fari|farett[oi]|lampion*|giardino|prevision*|previst*|stima*|radiazione*|irraggiamento|irradianza|boiler|bollitore|doccia|pomp[ae]|acqua",
+"store": "accumul[oi]|batteri[ae] (?:di |della |per la |per )?(?:casa|domestic(?:a|he)|accumulo|fotovoltaic[ao]|solar[ei])",
+"meter": "contator[ei]|rete elettrica|(?:potenza|prelievo|consumo|importazione|energia) (?:dalla |da |di |della )?rete|dalla rete|quadro generale|smart ?meter|p1",
+"house": "consumo (?:di |della |totale |totale della )?casa|consumo (?:totale|domestico|elettrico|generale|abitazione)|casa (?:consumo|potenza|intera)|potenza (?:della )?casa|tutta la casa|intera casa",
+"fill": "potenza|attiva|attuale|istantane*|consum[oi]|total[ei]|elettric*|elettricità|energia|casa|abitazione|di|della|del|dalla|da|la|il|generale|principale|prelievo|prelevat*|importa*|watt|w|kw|sensore|corrente|luce|intelligente|enel|adesso|ora",
+"pump": "pomp[ae] di calore|pdc",
+"ground": "geotermi*",
+"airWater": "aria acqua|aerotermi*",
+"airAir": "aria aria",
+"gas": "caldai[ae](?: murale)?(?: a)? (?:gas|metano|gpl)|riscaldamento a (?:gas|metano)|stuf[ae] a (?:gas|metano)",
+"oil": "caldai[ae](?: a)? gasolio|riscaldamento a gasolio|stuf[ae] a (?:cherosene|gasolio)",
+"boiler": "caldai[ae]",
+"electricBoiler": "caldai[ae] elettric(?:a|he)",
+"wood": "stuf[ae](?: a)? (?:legna|pellet)|caldai[ae](?: a)? (?:legna|pellet|biomassa|cippato)|termostuf[ae]|termocamin[oi]|pellet|cucina a legna",
+"hearth": "camin[oi]|caminett[oi]",
+"electric": "radiator[ei] elettric[oi]|termosifon[ei] elettric[oi]|termoconvettor*|stuf[ae] elettric(?:a|he)|scaldasalviette|convettor*|riscaldamento elettrico|termoventilator*",
+"district": "teleriscaldamento*",
+"else": "piscin*|idromassaggio|jacuzzi|spa|sauna|acquari*|terrari*|automobil*|auto elettrica|macchina elettrica|veicol*|asciugatric*|lavasciuga*|lavatric*|serra|deumidificator*|forno|bollitore|stampante|barbecue|camper|roulotte|locale caldaia",
+"charger": "colonnin[ae]|ricarica(?: della| dell| di| per| per la)? (?:auto|macchina|veicol*|ev|tesla)|caricator[ei](?: per| per la| della| dell| di)? (?:auto|macchina|veicol*|ev|tesla)|caricabatteri[ae] (?:auto elettrica|ev)|(?:auto|macchina)(?: elettrica)? (?:ricarica|in carica|carica)|(?:auto|macchina) elettrica|carica auto|(?:stazione|punto|presa) di ricarica|presa auto",
+"notCar": "bici*|monopattin*|telefon*|cellular*|robot*|aspirapolvere*|tosaerba|rasaerba|tablet|scooter|moto|batteri[ae]|pile|spazzolin*|rasoio|attrezz*|portatile"
+}

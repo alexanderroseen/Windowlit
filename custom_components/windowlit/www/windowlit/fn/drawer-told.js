@@ -22,10 +22,15 @@ function giveBack(rt, h, moved) {
   const like = (e) => e.tagName === h.tag && e.id === h.id && Object.entries(h.data).every(([k, v]) => e.dataset[k] === v) && (h.id || Object.keys(h.data).length), next = h.inPanel && moved ? null : h.e.isConnected ? h.e : [...rt.dlg.querySelectorAll(h.tag)].find(like);
   (next || rt.cv || rt.dlg.querySelector("#rth"))?.focus?.({ preventScroll: true });
 }
+/** What is different from drawing a to drawing b, in words (plan-diff.js). Both are texts or drawings. */
+export function toldOf(rt, a, b) {
+  const whole = (x) => (typeof x === "string" ? { ...rt.plan, ...JSON.parse(x) } : x), named = (plan, o) => rt.openingName.call(Object.create(rt, { plan: { value: plan } }), o);
+  try { return difference(whole(a), whole(b), { nameOf: named, kindOf: (o) => say(o.passage ? "Passage" : OPENING_NAME[o.type]), areaOf: (id) => rt.homeAreas?.()?.[id]?.name }); }
+  catch (e) { rt.k._error("what was changed", e); return null; }   // the step is taken all the same
+}
 /** After a step back or forward: says what it was, chooses it and shows it. left: the drawing before the step, as text. back: it was Undo. The step is told as it was made, also when it is taken back. */
 export function stepped(rt, before, back) {
-  let d = null; try { const old = { ...rt.plan, ...JSON.parse(before) }, [a, b] = back ? [rt.plan, old] : [old, rt.plan], named = (plan, o) => rt.openingName.call(Object.create(rt, { plan: { value: plan } }), o); d = difference(a, b, { nameOf: named, kindOf: (o) => say(o.passage ? "Passage" : OPENING_NAME[o.type]), areaOf: (id) => rt.homeAreas?.()?.[id]?.name }); }
-  catch (e) { rt.k._error("what was undone", e); }   // a step back is taken all the same
+  const d = back ? toldOf(rt, rt.plan, before) : toldOf(rt, before, rt.plan);
   const held = holder(rt), was = rt.selectedWas || null, at = (d?.at || []).filter((x) => there(rt.plan, x)), first = at.find((x) => x.storey === rt.storey) || at[0]; rt.selectedWas = null;
   if (first && !rt.many && !rt.facadePick) { if (first.storey !== rt.storey && first.storey < (rt.plan.storeys || 1)) { rt.storey = first.storey; rt.chain = null; rt.ulCancel?.(); } rt.selected = { type: first.type, id: first.id }; inSight(rt, first); }
   else if (!rt.many && !d?.at.length && there(rt.plan, was)) rt.selected = was;   // nothing that can be chosen, as the roof: what was chosen still is

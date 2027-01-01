@@ -125,7 +125,7 @@ class Signs {
     const W = f.clientWidth, H = f.clientHeight, now = performance.now(); let most = 0; k._cam.updateMatrixWorld();
     if (now - this.takenAt > 1000) {
       this.takenAt = now; const R = f.getBoundingClientRect(); this.el.classList.toggle("narrow", W < 600);
-      this.taken = [...k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.tbk,.sgmerk,.sgvn button,.vilo-info,.vilo-kol")].map((q) => q.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]);
+      this.taken = [...k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.tbk,.sgmerk,.sgvn button,.sgev button,.sgev li,.vilo-info,.vilo-kol")].map((q) => q.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]);
     }
     const taken = [...this.taken], free = (r) => r[1] >= 0 && r[3] <= H && !taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     const out = [];

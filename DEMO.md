@@ -48,4 +48,4 @@ The values above are the starting values. If you have changed something, clear t
 - The plant map shows the demo garden only until you save plants of your own. The 3D demo homes do not show these plants.
 - A drawing you save on a card without `dataSource: demo` is real and is shown on all screens.
 
-The plans are in [demo_homes/](demo_homes/). Next: [draw your own home](README.md#draw-your-first-room).
+The plans are in [demo_homes/](demo_homes/). Next: [draw your own home](docs/FIRST-ROOM.md).

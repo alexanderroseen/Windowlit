@@ -14,6 +14,8 @@ test('the first look goes over the furniture and through openings, never at the 
   set(0, 0, W, 1); set(0, H - 1, W, H); set(0, 0, 1, H); set(W - 1, 0, W, H); set(24, 10, 28, 30);
   const room = [{ id: 'a', box: [0, 0, 4, 4] }, { id: 'b', box: [4, 0, 10, 4] }], east = -Math.PI / 2, off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   for (const yaw of [0, 1.6, 3]) assert.ok(off(V.openView(N, 1.5, 2, yaw, 0, room), east) < 0.5, String(yaw));
+  const door = { x: 4, z: 2, nx: 1, nz: 0, half: 2 };   // the way east is the longest, and a shut door is in it
+  assert.ok(off(V.openView(N, 3, 2, 0, 0, room, [door]), east) > 0.8, 'not at a shut door 1 m away'); assert.ok(off(V.openView(N, 3, 2, 0, 0, room, [{ ...door, z: -9 }]), east) < 0.5, 'a door beside the way hides nothing');
   set(39, 0, 41, H);   // now a wall between the rooms
   assert.ok(off(V.openView(N, 0.8, 2, Math.PI / 2, 0, room), Math.PI / 2) > 1, 'not at the wall 0.8 m away');
   assert.ok(off(V.openView(N, 2, 3.5, 0, 0, room), 0) < 0.6, 'along the longest way in the closed room');

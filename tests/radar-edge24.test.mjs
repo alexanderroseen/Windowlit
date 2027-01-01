@@ -24,3 +24,10 @@ test('only a dry uneventful timeline folds',()=>{
   for(const key of ['down','wet','coming'])assert.equal(compactWeather({[key]:true}),false);
   for(const args of [[{},true],[{},false,true],[{},false,false,true],[null]])assert.equal(compactWeather(...args),false);
 });
+test('near home heavy rain has a mark in every other square, never outside the rain',()=>{
+  const cells=Uint8Array.from({length:25},(_,i)=>i%5===0?0:3),pixels=new Uint8ClampedArray(400);
+  rainPixels(cells,5,[[1,1,1],[4,4,4],[7,7,7]],pixels,true);
+  let marks=0;
+  for(let i=0;i<100;i++){const x=i%10>>1,y=Math.floor(i/20),a=pixels[i*4+3];assert.equal(a>0,x>0);if(a&&pixels[i*4]===1){marks++;assert.equal((x+y)%2,0)}}
+  assert.equal(marks,10);
+});

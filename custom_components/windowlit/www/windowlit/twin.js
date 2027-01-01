@@ -285,7 +285,8 @@ async function readFil(card, fil, button) {
   await (await SOURCE).saveCollected(source, collect, { display: card.displayName(), reason: "loaded file" });
   await saveUnique(source, text);
   dlg.content(`<p class="sam">Rebuilding the layers …</p>`, []);
-  try { await card._twinRebuild(); } catch (e) { console.error("sg-hus-3d: ombyggnad efter import", e); }
+  let page = false;
+  try { page = await (await near("fn/loaded-file.js")).show(card, completed.map((d) => d.keyName)); } catch (e) { page = true; console.error("sg-hus-3d: ombyggnad efter import", e); }
   let s = "";
   if (completed.length) s += `<p class="sam"><strong>Loaded:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;
   if (failed.length) s += `<p class="tvfel">${esc(say("Could not write: {a}. What has already been written remains.", { a: failed.map((d) => say(d.nameLabel)).join(", ") }))}</p>`;
@@ -293,10 +294,9 @@ async function readFil(card, fil, button) {
   if (left.length) s += `<p class="sam"><strong>${esc(say("Not loaded:"))}</strong></p>${listed(esc, left.map((d) => `${say(d.nameLabel)}: ${skipped(d)}`))}`;
   s += notHere;
   if (completed.some((d) => d.keyName === PLANTS)) s += `<p class="sam">${esc(say("The plant list is not in Undo changes. The backup has the list as it was."))}</p>`;
-  if (completed.some((d) => d.keyName === EVENTS)) s += `<p class="sam">${esc(say("What shows the camera when something happens is not in Undo changes. Change it under Settings, Your home."))}</p>`;
   if (!plot) s += `<p class="sam">The backup is among your downloaded files.</p>`;
-  if (completed.length) s += `<p class="sam">${esc(say("Load the page again to see everything that has been loaded."))}</p>`;
-  if ((await dlg.content(s, [...(completed.length ? [["reload", say("Load the page again")]] : []), ["close", "Close"]])) === "reload") location.reload();
+  if (page) s += `<p class="sam">${esc(say("Load the page again to see everything that has been loaded."))}</p>`;
+  if ((await dlg.content(s, [...(page ? [["reload", say("Load the page again")]] : []), ["close", "Close"]])) === "reload") location.reload();
 }
 
 /** The drawing with measures, floor by floor: the same box as the other exports. */
@@ -315,7 +315,7 @@ export function openUpDialog(card, button, heading, whole = false) {
   frame.append(el);
   if (whole && el.showPopover && globalThis.matchMedia?.(PHONE).matches) { el.classList.add("tvhel"); el.popover = "manual"; el.showPopover(); }   // above everything, also when the card is a part of the page
   let reply = null; const closers = [];
-  const close = () => { if (card._tvDialog?.close === close) card._tvDialog = null; el.remove(); for (const f of closers.splice(0)) f(); if (button && button.isConnected && !button.hidden) button.focus(); };
+  const close = () => { if (card._tvDialog?.close === close) card._tvDialog = null; el.remove(); for (const f of closers.splice(0)) f(); if (button && button.isConnected && !button.hidden) button.focus(); else if (button) card._canvas?.focus?.({ preventScroll: true }); };
   el.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); const b = el.querySelector('[data-tv="cancel"],[data-tv="close"]'); if (b) b.click(); return; }
     if (e.key !== "Tab") return;

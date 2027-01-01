@@ -2,7 +2,7 @@
 const R = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const AROUND = 40075.017;   // km round the equator
 export const EXTENT = 4096;        // steps across one tile
-export const SCALE = { least: 2048, most: 128 * 5600, home: 30 };   // pixels across the world, and how many km the window is wide when the map opens: the town and what is beside it, as when one has just come up through the clouds
+export const SCALE = { least: 2048, most: 2 ** 30, rough: 128 * 5600, home: 4 };   // pixels across the world, and how many km the window is wide when the map opens: the town and what is beside it, as when one has just come up through the clouds
 
 export const worldOf = (lat, lon) => ({ x: (lon + 180) / 360, y: (1 - Math.asinh(Math.tan(clamp(lat, -85, 85) * R)) / Math.PI) / 2 });
 export const placeOf = ({ x, y }) => ({ lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / R, lon: x * 360 - 180 });
@@ -19,6 +19,17 @@ export function scaleBar(view, px = 90, unit = "km") {
   const per = kmAcross(view.y) / view.s / LONG[unit], most = per * px, ten = 10 ** Math.floor(Math.log10(most)), n = [5, 2, 1].find((x) => x * ten <= most * 1.0001) * ten;
   return { n, px: n / per };
 }
+/** One ring around the home says how far things are: a round number, the largest that is seen whole. { n, r in pixels }, or null when none fits. */
+export function ringOf(home, view, w, h, unit = "km") {
+  const per = kmAcross(home.y) / view.s / LONG[unit], most = Math.min(w, h) * 0.46, n = [500, 200, 100, 50, 20, 10, 5, 2, 1].find((v) => v / per <= most); return n && n / per >= 48 ? { n, r: n / per } : null;
+}
+/** Where on the ring its distance can be read: the first place that is in sight and free, or null. taken: rectangles in pixels. */
+export function ringLabel(x, y, r, w, h, taken) {
+  const k = Math.SQRT1_2; return [[0, -1], [k, -k], [-k, -k], [1, 0], [-1, 0], [k, k], [-k, k], [0, 1]].map(([a, b]) => [x + a * r, y + b * r])
+    .find(([a, b]) => a > 38 && b > 16 && a < w - 38 && b < h - 16 && !taken.some((q) => a - 34 < q[2] && a + 34 > q[0] && b - 12 < q[3] && b + 12 > q[1])) || null;
+}
+/** How many pixels above the middle the home stands when a box `low` pixels high lies at the bottom: in the middle of what is left, with the buttons at the top left out. */
+export const liftOver = (h, low) => clamp((low - 60) / 2, 0, Math.max(0, h / 2 - 90));
 /** How far in the map may go: the tiles say where it ends. */
 export function boundsOf(tiles) {
   const low = Math.min(...tiles.map((t) => t.z)), wide = tiles.filter((t) => t.z === low), n = 2 ** low;

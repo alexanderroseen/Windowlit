@@ -5,7 +5,8 @@
 // Whole hours only, by the clock: the day before a clock change has 23 or 25 of them. A meter that starts over gives neither a minus nor a peak.
 import { able, applianceName, electricitySpan, found, statistics } from "./day.js";
 import { deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
-import { METER, OUTWARD, PHASE, STORE, SUN, NOT_SUN, panelAppliances } from "./energy-find.js";
+import { METER, OUTWARD, PHASE, isStore, isSun, panelAppliances } from "./energy-find.js";
+import { wholeHome } from "./energy-words.js";
 import { name, num, plain, unitOf } from "./units.js";
 import { byName } from "../lang.js";
 
@@ -48,7 +49,7 @@ export function measured(h, prefs, b) {
     const a = (s && s.attributes) || {}; if (!e.startsWith("sensor.") || a.device_class !== "energy" || !/^[kM]?Wh$/.test(a.unit_of_measurement || "") || !/^total/.test(a.state_class || "") || Array.isArray(a.entity_id) || a.last_period !== undefined || a.meter_period !== undefined || a.cron_pattern !== undefined || !visible(R[e]) || house.has(e)) continue;
     const dev = deviceFor(h, e); if (!dev || of.has(dev) || devs.has(dev)) continue;
     const own = plain(deviceName(h, dev)), n = plain(e.slice(7), name(h, e)), rest = own ? n.replaceAll(own, " ") : n;
-    if (LONG.test(rest) || PEAK.test(rest) || MADE.test(rest) || OUTWARD.test(rest) || WHOLE.test(n) || METER.test(e.slice(7)) || STORE.test(n) || (SUN.test(n) && !NOT_SUN.test(n))) continue;
+    if (LONG.test(rest) || PEAK.test(rest) || MADE.test(rest) || OUTWARD.test(rest) || WHOLE.test(n) || METER.test(e.slice(7)) || wholeHome(h, e) || isStore(n) || isSun(n)) continue;
     if (!per.has(dev)) per.set(dev, []); per.get(dev).push({ e, bad: (PHASE.test(rest) ? 4 : 0) + (SHORT.test(rest) ? 2 : 0) + (a.state_class === "total_increasing" ? 0 : 1) });
   }
   for (const [dev, l] of per) {

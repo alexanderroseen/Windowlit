@@ -17,6 +17,7 @@ const SURFACE = {
   steel: { r: 0.35, m: 0.9 }, massing: { r: 0.3, m: 1 }, car_rim: { r: 0.25, m: 1 }, gate_read: { r: 0.3, m: 0.9 }, kitchen_gray: { r: 0.4, m: 0.6 },
   car: { r: 0.22, e: 1.3 }, black: { r: 0.45 }, marble: { r: 0.18 }, spa: { r: 0.35 }, spa_lock: { r: 0.6 },
   grass: { r: 0.95, s: "grass", k: 1.2, a: 0.22, b: 0.6 }, mark: { r: 0.95, s: "grass", k: 1.2, a: 0.22, b: 0.6 },
+  hedge: { r: 0.95, s: "leaves", k: 1.1, a: 0.35, b: 1.4 },
   asphalt: { r: 0.88, s: "asphalt", k: 1.5, a: 0.12, b: 0.5 }, gravel: { r: 1, s: "gravel", k: 0.8, a: 0.3, b: 1 },
   concrete: { r: 0.85, s: "concrete", k: 2.5, a: 0.12, b: 0.25 }, plinth: { r: 0.85, s: "concrete", k: 2.5, a: 0.12, b: 0.25 },
   tiles: { r: 0.8, s: "tiles", k: 0.8, a: 0.15, b: 1.2 }, brick: { r: 0.85, s: "brick", k: 0.5, a: 0.25, b: 1.4 },

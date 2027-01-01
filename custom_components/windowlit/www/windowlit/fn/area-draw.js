@@ -18,14 +18,23 @@ function path(lines, closed) {
 const pathsOf = (t) => (t.paths ||= { water: path(t.water, true), borders: path(t.borders), roads: path(t.roads) });
 
 /** The ground of the map. Each tile is drawn inside its own square: the edges of the lakes that were cut there lie outside it and are not seen. */
-export function drawGround(ctx, tiles, view, w, h, dpr, C) {
+/** photo(ctx) draws the satellite picture, and says whether it fills the window: then only the roads and the borders are drawn over it. */
+export function drawGround(ctx, tiles, view, w, h, dpr, C, photo = null) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.sea; ctx.fillRect(0, 0, w * dpr, h * dpr);
-  for (const t of tilesIn(tiles, view, w, h)) {
+  const seen = tilesIn(tiles, view, w, h), bare = photo && photo(ctx); if (photo && !bare) ground(ctx, seen, view, w, h, dpr, C, false), photo(ctx);
+  ground(ctx, seen, view, w, h, dpr, C, !!photo);
+}
+/** over: lines only, on what lies there already. A coarse tile then leaves out what a finer one shows: nothing covers its lines there. */
+function ground(ctx, seen, view, w, h, dpr, C, over) {
+  for (const t of seen) {
     const n = 2 ** t.z, at = (v, c, half) => Math.round(((v / n - c) * view.s + half) * dpr), x0 = at(t.x, view.x, w / 2), x1 = at(t.x + 1, view.x, w / 2), y0 = at(t.y, view.y, h / 2), y1 = at(t.y + 1, view.y, h / 2), k = (x1 - x0) / EXTENT, P = pathsOf(t);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
-    ctx.fillStyle = C.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.setTransform(k, 0, 0, (y1 - y0) / EXTENT, x0, y0); ctx.lineJoin = "round";
+    if (over) {
+      const finer = seen.filter((q) => q.z > t.z), next = finer.length && finer[0].z; if (next) { ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); const m = 2 ** next, a = (v, c, half) => Math.round(((v / m - c) * view.s + half) * dpr); for (const q of finer) if (q.z === next) { const l = a(q.x, view.x, w / 2), u = a(q.y, view.y, h / 2); ctx.rect(l, u, a(q.x + 1, view.x, w / 2) - l, a(q.y + 1, view.y, h / 2) - u); } ctx.clip("evenodd"); }
+    } else { ctx.fillStyle = C.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    ctx.setTransform(k, 0, 0, (y1 - y0) / EXTENT, x0, y0); ctx.lineJoin = "round";
     const line = (p, colour, px) => { ctx.strokeStyle = colour; ctx.lineWidth = px * dpr / k; ctx.stroke(p); };
-    line(P.roads, C.road, 1.6); ctx.fillStyle = C.sea; ctx.fill(P.water); line(P.water, C.shore, 0.8); line(P.borders, C.border, 1.2);
+    line(P.roads, C.road, 1.6); if (!over) { ctx.fillStyle = C.sea; ctx.fill(P.water); line(P.water, C.shore, 0.8); } line(P.borders, C.border, 1.2);
     ctx.restore();
   }
 }
@@ -49,19 +58,25 @@ export function drawNames(ctx, names, C, dpr, font) {
   for (const p of names) { ctx.strokeText(p.name, p.x, p.y); ctx.fillText(p.name, p.x, p.y); }
 }
 
+/** The ring around the home, with how far it is from it. */
+export function drawRing(ctx, x, y, r, text, at, C, dpr, font) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.globalAlpha = 0.55; ctx.lineWidth = 3.5; ctx.strokeStyle = C.halo; ctx.stroke(); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.3; ctx.strokeStyle = C.text; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  if (text) drawNames(ctx, [{ name: text, x: at[0], y: at[1] }], C, dpr, font);
+}
+
 /** One cloud, lit from above: many small round puffs along a flat base, each lighter at its top. Drawn once, and then only moved and made larger. */
 export function cloudPicture(size, seed, light, dark) {
   const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); let r = seed; const next = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9; i++) next();
-  const L = rgb(light), D = rgb(dark), tops = Array.from({ length: 5 }, (_, i) => [0.24 + 0.13 * i + 0.05 * (next() - 0.5), 0.1 + 0.13 * next() + 0.08 * (1 - Math.abs(i - 2) / 2)]);   // where it rises, and how high
-  const puffs = []; for (let i = 0; i < 90; i++) { const [tx, th] = tops[Math.floor(next() * 5)], up = next(), x = tx + (next() - 0.5) * 0.2, y = 0.6 - up * th * 1.5, R = (0.045 + 0.075 * next()) * (1.15 - 0.4 * up); puffs.push([x, y, R]); }
+  const L = rgb(light), D = rgb(dark), tops = Array.from({ length: 5 }, (_, i) => [0.24 + 0.13 * i + 0.05 * (next() - 0.5), 0.13 + 0.07 * next() + 0.07 * (1 - Math.abs(i - 2) / 2)]);   // where it rises, and how high
+  const puffs = []; for (let i = 0; i < 90; i++) { const [tx, th] = tops[Math.floor(next() * 5)], up = next(), x = tx + (next() - 0.5) * 0.24, y = 0.6 - up * th * 1.5, R = (0.045 + 0.075 * next()) * (1.15 - 0.25 * up); puffs.push([x, y, R]); }
   puffs.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   for (const [x, y, R] of puffs) {
-    const lit = Math.min(1, Math.max(0, (0.64 - y) / 0.34)), col = L.map((v, i) => Math.round(D[i] + (v - D[i]) * lit)), hi = L.map((v, i) => Math.round(D[i] + (v - D[i]) * Math.min(1, lit + 0.45))), X = x * size, Y = y * size, q = R * size;
+    const lit = Math.min(1, Math.max(0, (0.64 - y) / 0.34)), col = L.map((v, i) => Math.round(D[i] + (v - D[i]) * lit)), hi = L.map((v, i) => Math.round(D[i] + (v - D[i]) * Math.min(1, lit * 1.5 + 0.05))), X = x * size, Y = y * size, q = R * size;
     const p = g.createRadialGradient(X - q * 0.2, Y - q * 0.35, 0, X, Y, q); p.addColorStop(0, `rgba(${hi},.95)`); p.addColorStop(0.55, `rgba(${col},.8)`); p.addColorStop(0.82, `rgba(${col},.3)`); p.addColorStop(1, `rgba(${col},0)`); g.fillStyle = p; g.fillRect(X - q, Y - q, 2 * q, 2 * q);
   }
   return c;
 }
-/** night 0–1 and cloudiness 0–1: dark clouds in the evening, so that nobody is dazzled, and greyer ones under a grey sky. */
-export function cloudColours(night, grey) {
-  const day = mix("#ffffff", "#c6ccd3", grey), under = mix("#b4c3d2", "#7d8791", grey); return { light: mix(day, "#454e59", night), dark: mix(under, "#1b2027", night), veil: mix(mix("#cbdae7", "#a2abb4", grey), "#20262e", night) };
+// Weather controls the number of clouds. Only daylight changes the palette.
+export function cloudColours(night) {
+  return { light: mix("#ffffff", "#819bc0", night), dark: mix("#b4c3d2", "#182c4e", night), veil: mix("#cbdae7", "#18253b", night) };
 }

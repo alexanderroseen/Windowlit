@@ -6,7 +6,7 @@ import { asNew, settings } from "./old-words.js";
 import { DESIGN2_CSS, loadTypeface } from "./design2.js";
 import { pictureLooks, wear } from "./themes.js";
 import { icon } from "./icons.js";
-import { esc, stateWord } from "./text.js";
+import { esc, stateWord, keepNames } from "./text.js";
 import { codeWord } from "./code-rule.js";
 import { read, follow } from "./ha-storage.js";
 import { t, lang, wanted, loadLanguage, hhmm, why, zoneOf } from "./lang.js";
@@ -73,7 +73,7 @@ export function actionMode(h, e, over) {
 }
 
 const CSS = `
-  :host{display:block}:host([fill]){height:100%}.sk[data-fill]{height:100%;box-sizing:border-box}.sk[data-fill] .zm{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .zi{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .bild{flex:1;min-height:160px}
+  :host{display:block;direction:ltr}:host([fill]){height:100%}.sk[data-fill]{height:100%;box-sizing:border-box}.sk[data-fill] .zm{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .zi{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .bild{flex:1;min-height:160px}
   .sk{display:flex;flex-direction:column;font-size:calc(var(--sg-fs) * var(--sk-fs,1))}
   .sk[data-s=large]{--sk-fs:1.15}
   .sk.avv{border:2px solid var(--sg-fara-text)}
@@ -87,7 +87,7 @@ const CSS = `
   .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
   .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
   .avvrad{display:none;position:relative;z-index:2;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
-  .sk[data-l=image_only] .avvrad.pa{display:block}.sk[data-l=image_only][data-fill] .avvrad{padding:0 14px}.bild{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}.bild.zoom{touch-action:none}.bild img.grund,.bild .near,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button[aria-disabled=true]{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{--sg-fokus:var(--sg-p-ben);background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .near,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
+  .sk[data-l=image_only] .avvrad.pa{display:block}.sk[data-l=image_only][data-fill] .avvrad{padding:0 14px}.bild{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}.bild.zoom{touch-action:none}.bild img.grund,.bild .near,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button[aria-disabled=true]{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{--sg-fokus:var(--sg-p-ben);background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.ark .lampor small{opacity:.85}.ark .utsnitt{--h:110px}.bild img.grund,.bild .near,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
   .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
   .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
   .status li.sum{grid-template-columns:32px 1fr;align-items:center;font-size:var(--sg-fs-l,1.25rem);font-weight:var(--sg-vikt-halv);padding:6px 0}
@@ -106,7 +106,7 @@ const CSS = `
   .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
   .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
   .ark button:is([aria-pressed=true],.pa){background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}
-  .ark .utsnitt{position:relative;overflow:hidden;border-radius:var(--sg-r);max-height:min(260px,40vh);margin-bottom:8px;background:var(--sg-yta-0)}.ark .utsnitt img{position:absolute;max-width:none;display:block}.rl{position:absolute;pointer-events:none}.ark .rl .lj{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  .ark .utsnitt{position:relative;overflow:hidden;border-radius:var(--sg-r);--h:min(260px,40vh);width:100%;flex:none;max-height:var(--h);max-width:calc(var(--h)*var(--a,9));margin:0 auto 8px;background:var(--sg-yta-0)}.ark .utsnitt img{position:absolute;max-width:none;display:block}.rl{position:absolute;pointer-events:none}.ark .rl .lj{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}
   .ark .knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ark input[type=range]{width:100%;min-height:44px}
   .bild polygon.puls{animation:sg-puls .3s ease-out 1}@keyframes sg-puls{from{fill:var(--sg-tand);fill-opacity:.5}to{fill-opacity:0}}
   @media (prefers-reduced-motion:reduce){.bild polygon.puls{animation:none}}
@@ -355,7 +355,7 @@ class SgQuickCard extends HTMLElement {
   set hass(h) {
     if (!this._c && this._given) { this._held = h; return; }
     if (this._gathered.later(h)) return;
-    this._h = h; if (this.live) this.live.hass(h); if (this._many) this._many.update();
+    this._h = h; keepNames(h, this.shadowRoot); if (this.live) this.live.hass(h); if (this._many) this._many.update();
     if (statusProblem(h)) { this._draw(); return; }
     if (this._area === undefined && h && h.callWS) { this._area = null; areaInfo(h).then((i) => { if (i) { this._area = i; this._sig = ""; if (this._c) { this._build(); this._draw(); } } }); }
     const w = wanted(h); if (w !== this._want) { this._want = w; loadLanguage(h).then(() => { if (this._speak()) this._draw(); }); }
@@ -1048,10 +1048,9 @@ class SgQuickCard extends HTMLElement {
     }
     const L = r.lights.filter((e) => canControl(h, e)), on = L.filter((e) => h.states[e].state === "on"), g = this.shadowRoot.querySelector("img.grund");
     let crop = "";
-    if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
-      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, light = this._roomLight(h, r), lit = light ? light(st, (f) => `src="${esc(this._base(f + "-960.webp"))}"`) : "";
-      crop = `<div class="utsnitt lyft" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="${st}">${lit}</div>`; }
+    if (r.raw && g && g.src && this._fa) { // as wide as the height of the box needs, by the same rule as the large sheet: a box that is cut lower than its picture would show what lies above the room
+      const high = this.shadowRoot.querySelector(".sk").dataset.l === "image_only" ? 110 : Math.min(260, innerHeight * 0.4), { a, css: st } = RS.framed(r.raw, this._fa, Math.min(this.clientWidth || 380, innerWidth) - 32, high), light = this._roomLight(h, r), lit = light ? light(st, (f) => `src="${esc(this._base(f + "-960.webp"))}"`) : "";
+      crop = `<div class="utsnitt lyft" style="--a:${a};aspect-ratio:${a}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="${st}">${lit}</div>`; }
     const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "On (light)", { a: on.length, b: L.length }) : t(h, "Off (light)");
     ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);
     const html = `<div class="panel rm"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}

@@ -14,6 +14,6 @@
    ```
 
    Remove `dataSource` and `demo` to leave the demo; your own drawn house is kept.
-5. Draw your own house: **Design → Draw the house** in the card as an administrator. It replaces the example house. Step by step: [Draw your first room](../README.md#draw-your-first-room).
+5. Draw your own house: **Design → Draw the house** in the card as an administrator. It replaces the example house. Step by step: [Draw your first room](../docs/FIRST-ROOM.md).
 
 The demo houses are fictional: no real address, no real floor plan.

@@ -14,7 +14,7 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
 | **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture. On a phone a number on the button says how many layers you have turned on yourself |
-| **Map** | Through the clouds to a map of the area: the more cloudy it is outside, the more clouds you pass. Zooming out past the street does the same. Move it with a finger or the mouse, and zoom out to the country and the continent. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. It usually takes 5 to 30 seconds, which is shown, and the map opens by itself. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
+| **Map** | Through the clouds to a map of the area: the more cloudy it is outside, the more clouds you pass. Zooming out past the street does the same. Move it with a finger or the mouse, and zoom out to the country and the continent. **Satellite** and **Drawn map** change what lies under the roads and the names: the satellite picture is from 2016 and 2017, and follows day and night. Who made the map is shown for a few seconds the first time, and then lies behind the ⓘ beside the scale. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. It usually takes 5 to 30 seconds, which is shown, and the map opens by itself. Smaller roads and place names near the home come with a map fetched from 1.0.21 on: a home that has a map already is asked once, and keeps the old one if you say no. Tap an aircraft for its card, with where it comes from, where it goes and when it passes closest. In dry weather the list of times is folded: **Show details** opens it. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
 
@@ -24,7 +24,7 @@ The map shows **rain radar** once an administrator has said yes to the map. The 
 
 - **When rain is on its way**, the same sentence stands on Home and in **Check**, so you do not have to open the map. Thunder within 30 km is said there too. Home has one row for the sky, with the most important first. Press it to read the rest and to turn off the lamps outside.
 - **Source** on the map says where the rain comes from. An administrator can change it or turn it off. **RainViewer** covers most of the world, but only for private use, and it is told roughly where you live.
-- **Lightning** shows as small yellow bolts that pale over half an hour. It comes from the Blitzortung integration if you have it, otherwise from DMI in the Nordic countries. **Aircraft** show if you have a sensor that lists them, such as Flightradar24.
+- **Lightning** shows as small yellow bolts that pale over half an hour, and the box says how far away the nearest one is, which way and how long ago. A dashed ring around your home, with its distance written on it, helps you judge the rest. It comes from the Blitzortung integration if you have it, otherwise from DMI in the Nordic countries. **Aircraft** show if you have a sensor that lists them, such as Flightradar24.
 - **Northern lights possible** needs Home Assistant's own Aurora integration. It is said when it is dark and the sky is not covered. **Turn off outside for 30 min** turns off the lamps outside, and Home Assistant lights them again by itself.
 
 A house with several floors has a button for each floor, one for **All floors apart** and one for the **Whole house**. On a phone they are a slim column with figures. The floors stand on each other as a small house, with a line for the ground: a basement is under it. A floor is called what it is called in Home Assistant, otherwise **Basement**, **Ground floor** or **Floor 2**, which is **Floor 1** where floors are counted from the ground floor, as in Britain and Germany. In a house with a basement, indoors starts on the ground floor, and with all floors apart the basement stands on the lawn with the other floors behind it.
@@ -38,6 +38,8 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 ### On a phone
 
 The house fills the screen, with only **Outside / Inside** and the floors over it. **More** (⋯) holds **Search**, **Layers**, **Settings**, **Plan**, **Map of the area** and **Buttons that move the view**. The compass and **Reset view** come over the picture once you have turned or moved it.
+
+![The 3D card on a phone: the house above, the rooms with lights on below](../images/phone.webp)
 
 The panel starts folded away under its tabs. Tap **Control** or pull the tabs up to open it, and tap **Control** again to fold it away. The phone remembers what you chose. An alarm, and how many things need you, are shown all the same.
 
@@ -120,10 +122,10 @@ An administrator draws the road once:
 
 | Under **Explore** | What it does |
 |---|---|
-| **Walk around** | Stand in the house at eye level. Tap where you want to go, or choose a room under **Go to**. **Exit** takes you back |
+| **Walk around** | Stand in the house at eye level. Tap where you want to go, or choose a room under **Go to**. The stairs show the light on both floors. **Exit**, Esc or Back in the browser takes you back |
 | **Time travel** | See the lights, doors and the sun as they were, up to a day or a week back, or on a day you choose |
 | **The sun on a day** | The shadows and the hours of sun on the plot on any day, see [below](#the-sun-on-a-day) |
-| **Photo mode** | A picture without buttons, up to 4K, or a short film |
+| **Photo mode** | A picture without buttons, up to 4K, or a short film. **Photo-like light** works out soft shadows from the sun, the sky and every lamp while you hold the camera still. It ends when you leave its page |
 | **Plant map** | The garden from above. See [Plants](../PLANTS.md) |
 | **Why did it turn on?** | What starts and controls a thing or a room, and which automations are broken. For administrators |
 | **Things without a room** | Puts each thing in its room, see [below](#things-without-a-room). For administrators |
@@ -267,7 +269,7 @@ The tools are under **Design** and need an administrator.
 | **Sensor plan** | [Where a sensor is missing](SECURITY.md#where-a-sensor-is-missing) |
 | **Automation** | Habits from the last two weeks, such as a hall light that is turned on at 06:40 on weekdays. The five surest come first, and a button shows the others. Working days and days off are those of your country. **Make automation** opens the editor in Home Assistant with it filled in. Nothing is saved before you save it there |
 | **Automation → Choose a sensor and a light** | Tap a motion sensor, a door or a button in the house and then a light, or choose both in the lists. The editor in Home Assistant opens with it filled in, and nothing is saved before you save it there. Locks, alarms and garage doors cannot be chosen. Off from the start: turn on **Sensor and light → automation** under **Settings → Advanced** |
-| **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves |
+| **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves. What shows the camera when something happens is there too |
 
 ![Automation: habits from the last two weeks, each with a button that makes an automation of it](../images/habits.webp)
 

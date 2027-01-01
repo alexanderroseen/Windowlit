@@ -32,6 +32,13 @@ export function thunder(h, said, now) {
   const home = { lat: h.config?.latitude, lon: h.config?.longitude }, own = strikes(h).map((s) => { const x = farAndWay(home, s); return [x.far, x.way, s.t]; }), all = said?.lightning ? [...own, [said.lightning[0] * 1000, said.lightning[1], said.lightning[2]]] : own;
   return all.filter((x) => x[0] <= CLOSE_M && now - x[2] <= FRESH_S && now - x[2] > -120).sort((a, b) => a[0] - b[0])[0] || null;
 }
+/** The nearest flash of the last half hour within 200 km, in words: how far, which way and how long ago. flashes: [[seconds, lat, lon]]. "" when there is none. */
+export function flashSaid(h, flashes, now) {
+  const home = { lat: h.config?.latitude, lon: h.config?.longitude }; let best = null;
+  for (const [t, lat, lon] of flashes) { if (now - t > 1800 || now - t < -120) continue; const x = farAndWay(home, { lat, lon }); if (x.far <= 200e3 && (!best || x.far < best.far)) best = { ...x, t }; }
+  if (!best) return ""; const n = Math.floor((now - best.t) / 60), v = say("{v} to the {d}", { v: distance(h, best.far), d: wayWord(h, best.way) });
+  return n < 1 ? say("Nearest lightning {v}, just now.", { v }) : say("Nearest lightning {v}, {n} min ago.", { v, n });
+}
 /** The northern lights: Home Assistant's own Aurora integration says that they can be seen, it is dark and the sky is not covered. */
 export function aurora(h) {
   const is = (id, s, d) => id.startsWith(d) && (h.entities?.[id]?.platform === "aurora" || /aurora/.test(id)), all = Object.entries(h.states || {}), on = all.find(([id, s]) => is(id, s, "binary_sensor.") && s.state === "on"); if (!on) return null;

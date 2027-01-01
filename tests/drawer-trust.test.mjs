@@ -55,3 +55,9 @@ test('an assistant is asked to list, to ask and then to draw, and questions from
   const at = ['1. List what you see', '2. Ask me', 'wait for my answers', '3. When I have answered', 'What I know', '"walls"'].map((s) => INSTRUCTIONS.indexOf(s)); assert.ok(at.every((n, i) => n > (at[i - 1] ?? 0)), at.join());
   assert.match(read('Which way is north, and how high is the ceiling?').error[0], /answer it there first/);
 });
+
+test('a sensor that gets into another room is called by the room it came from', () => {
+  const rooms = [{ id: 'k', nameLabel: 'Kitchen' }, { id: 'g', nameLabel: 'Closet' }], plan = (at) => ({ room: rooms, openings: [{ id: 'o1', ent: 'binary_sensor.w', at }] });
+  const rt = Object.assign(Object.create(designer), { plan: plan('g'), hist: [JSON.stringify(plan('k'))], roomsWere: ['k', 'g'], sensorsWere: new Map([['o1', rooms[0]]]), sensorRooms: () => new Map([['o1', rooms[1]]]), openingName(o) { return `Window in ${this.plan.room.find((r) => r.id === o.at).nameLabel}`; } });
+  assert.equal(rt.sensorsSaid(), 'The sensor of Window in Kitchen is now in Closet.'); assert.equal(rt.sensorsSaid(), '');
+});

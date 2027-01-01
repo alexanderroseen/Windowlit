@@ -1,0 +1,23 @@
+{
+"sun": "(?:panel|paneles|placas?) (?:solar(?:es)?|fotovoltaic*)|fotovoltaic*|(?:producción|generación|energía|potencia|planta|instalación) solar|módulos? solar(?:es)?",
+"notSun": "lámpara*|persiana*|toldo*|estor|estores|cortina*|farol*|luz|luces|foco|focos|guirnalda*|jardín|previsi*|pronóstico*|estimad*|estimación|radiación*|irradiancia|térmic*|termo|calentador*|ducha*|bomba*|carga*",
+"store": "bater(?:ía|ías)(?: de)?(?: la)? (?:casa|hogar|domésticas?|solar(?:es)?|vivienda|almacenamiento|estacionaria)|almacenamiento(?: de)? (?:energía|solar|baterías?)|acumulador(?:es)?(?: solar(?:es)?)?",
+"meter": "contador(?:es)?|medidor(?:es)?|red eléctrica|de la red|(?:potencia|consumo|importación) (?:de )?red|acometida|cuadro general|smart ?meter|p1",
+"house": "consumo (?:de )?(?:la )?(?:casa|vivienda|total|general|eléctrico)|consumo del hogar|toda la casa|casa (?:completa|entera|consumo|potencia)|potencia (?:de )?(?:la )?casa",
+"fill": "potencia|activa|actual*|instantáne*|consumo|total|eléctric*|electricidad|energía|luz|ahora|de|la|el|del|en|casa|hogar|vivienda|general|importad*|importación|w|kw|watts?|vatios|sensor|inteligente|digital|principal|red",
+"pump": "bombas? de calor|aerotermi*|aerotérmi*",
+"ground": "geotermi*|geotérmi*",
+"airWater": "aerotermi*|aerotérmi*|aire agua",
+"airAir": "aire aire",
+"gas": "calderas?(?: mural)?(?: de| a)? (?:gas|propano|butano)|estufas? de (?:gas|butano)|calefacción (?:de|a) gas",
+"oil": "calderas?(?: de| a)? (?:gasóleo|gasoil|fuel*)|calefacción (?:de|a) (?:gasóleo|gasoil)|quemador de gasóleo|estufas? de (?:queroseno|parafina)",
+"boiler": "(?<!(?:cuarto|sala) de (?:la )?)calderas?",
+"electricBoiler": "calderas? eléctricas?",
+"wood": "estufas? (?:de|a) (?:leña|pellets?|biomasa)|calderas? (?:de|a) (?:leña|pellets?|biomasa)|biomasa|pellets?",
+"hearth": "chimeneas?",
+"electric": "radiador(?:es)? eléctricos?|calefactor*|emisor(?:es)? térmicos?|estufas? eléctricas?|acumulador(?:es)? de calor|convector*|suelo radiante eléctrico",
+"district": "calefacción (?:urbana|de distrito)|red de calor",
+"else": "piscina*|jacuzzi|spa|hidromasaje|sauna*|acuario*|terrario*|coche*|carro|vehículo*|secadora*|lavadora*|lavasecadora*|invernadero*|deshumidificador*|horno*|hervidor*|cafetera*|impresora*|barbacoa*|autocaravana*|caravana*|(?:cuarto|sala) de (?:la )?caldera*",
+"charger": "cargador(?:es)?(?: de| del| para| para el)? (?:coches?|autos?|vehículos?|carros?|ve|ev|tesla)|cargador (?:de |del )?(?:coche|vehículo|auto|carro) eléctrico|carga(?: de| del)? (?:coche|auto|vehículo|carro)|puntos? de (?:re)?carga|estación de (?:re)?carga|poste de (?:re)?carga|(?:coche|auto|vehículo|carro)(?: eléctrico)? (?:cargador|carga|cargando)|(?:coche|auto|vehículo|carro) eléctrico|electrolinera",
+"notCar": "bici*|moto|motos|motocicleta*|patinete*|móvil*|teléfono*|robot*|aspirador*|cortacésped*|tablet*|portátil*|herramienta*|pilas?|baterías?|cepillo*|afeitadora*"
+}

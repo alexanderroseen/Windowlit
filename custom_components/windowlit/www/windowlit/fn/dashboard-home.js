@@ -157,10 +157,16 @@ export class HomeView {
     try { await import("./quick-card.js"); await customElements.whenDefined(HOUSE); } catch (e) { console.error("windowlit dashboard:", e); this.failed = true; this.loading = false; this.$(".house").innerHTML = this.againHtml("The house could not be loaded"); return this.card.redraw(); }
     // The house is told its width before it asks for its first picture: else it guesses 640, and a phone fetches a larger one than it shows.
     this.loading = false; this.$(".house").replaceChildren(); const k = this.house = document.createElement(HOUSE); k.hides = () => this.card.hides; k.setConfig(houseConfig(this.card.config)); k._width ||= this.$(".house").clientWidth || 320; if (this.card.hass) k.hass = this.card.hass; this.$(".house").append(k); smaller(k.shadowRoot);
-    drawnOutside(this.card, () => this.house).then((l) => { this.card.drawn = l; this.outsideKnown = true; this.card.redraw(); });
-    this.cancelHouseDraws();
+    this.cancelHouseDraws(); this.askOutside();
     if (this.card.isConnected !== false) this.houseDraws = [400, 1500, 4000].map((ms) => setTimeout(() => this.card.redraw(), ms));   // the house reads its rooms after it is drawn: then the number of lit lamps is known
     this.card.redraw();
+  }
+  /** The lamps outside in the picture of the plot. A slow start may give no answer in time, and the lit ones would then be said to be elsewhere until the page is loaded again: it is asked for again, a few times. */
+  askOutside(left = 3) {
+    return drawnOutside(this.card, () => this.house).then((l) => {
+      this.card.drawn = l; this.outsideKnown = true; this.card.redraw();
+      if (!l.length && !this.card.plotLamps && !this.card.config.outdoor && left > 0 && this.card.isConnected !== false) (this.houseDraws ||= []).push(setTimeout(() => this.askOutside(left - 1), 10000));
+    });
   }
   againHtml(s) { const h = this.card.hass; return `<div class="wait"><p>${esc(t(h, s))}</p><button type="button" class="btn" data-again>${esc(t(h, "Try again"))}</button></div>`; }
   // Some browsers remember that a file could not be fetched. Then only a new page helps.

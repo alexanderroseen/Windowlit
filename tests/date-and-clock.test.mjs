@@ -16,8 +16,8 @@ async function speak(h) {
 }
 // country, language, clock, the date, the clock time, the axis
 const HOMES = [
-  ['US', 'en', '12', 'Apr 3', '09:40 pm', '12 am 6 am 12 pm 6 pm 12 am'], ['US', 'en', '24', 'Apr 3', '21:40', '00 06 12 18 24'],
-  ['GB', 'en-GB', '12', '3 Apr', '09:40 pm', '12 am 6 am 12 pm 6 pm 12 am'], ['GB', 'en-GB', '24', '3 Apr', '21:40', '00 06 12 18 24'],
+  ['US', 'en', '12', 'Apr 3', '9:40 PM', '12 AM 6 AM 12 PM 6 PM 12 AM'], ['US', 'en', '24', 'Apr 3', '21:40', '00 06 12 18 24'],
+  ['GB', 'en-GB', '12', '3 Apr', '9:40 pm', '12 am 6 am 12 pm 6 pm 12 am'], ['GB', 'en-GB', '24', '3 Apr', '21:40', '00 06 12 18 24'],
   ['SE', 'sv', '12', '3 apr.', '09.40 em', '12 fm 6 fm 12 em 6 em 12 fm'], ['SE', 'sv', '24', '3 apr.', '21.40', '00 06 12 18 24'],
   ['DE', 'de', '12', '3. Apr.', '09:40 PM', '12 AM 6 AM 12 PM 6 PM 12 AM'], ['DE', 'de', '24', '3. Apr.', '21:40', '00 06 12 18 24'],
   ['FI', 'fi', '12', '3.4.', '09.40 ip.', '12 ap. 6 ap. 12 ip. 6 ip. 12 ap.'], ['FI', 'fi', '24', '3.4.', '21.40', '00 06 12 18 24'],
@@ -73,7 +73,7 @@ test('the sign at the bin, the date in a photo, since when somebody is home and 
   const since = new Date(2026, 3, 3, 21, 40), eve = new Date(2026, 11, 22, 21);
   const row = (h, lat) => { const o = {}, k = { _hass: h, _data: { surroundings: { geo: { lat, lon: 1 } } }, _season: 'host' }; season.draw.call({ k, rad: { querySelectorAll: () => [], classList: { toggle() {} }, querySelector: () => null }, txt: o, openUp() {} }); return text(o.innerHTML); };
   for (const [land, language, clock, bin, year, home1, north, south] of [
-    ['US', 'en', '12', 'Dec 23', 'Apr 3, 2026', 'Apr 3 09:40 pm', 'Sep 15', 'Mar 15'], ['GB', 'en-GB', '24', '23 Dec', '3 Apr 2026', '3 Apr 21:40', '15 Sept', '15 Mar'],
+    ['US', 'en', '12', 'Dec 23', 'Apr 3, 2026', 'Apr 3 9:40 PM', 'Sep 15', 'Mar 15'], ['GB', 'en-GB', '24', '23 Dec', '3 Apr 2026', '3 Apr 21:40', '15 Sept', '15 Mar'],
     ['SE', 'sv', '24', '23 dec.', '3 apr. 2026', '3 apr. 21.40', '15 sep.', '15 mars'], ['FI', 'fi', '24', '23.12.', '3.4.2026', '3.4. 21.40', '15.9.', '15.3.']]) {
     const h = await speak(home(language, land, clock)); h.states['person.a'] = { state: 'home', last_changed: since.toISOString() };
     assert.equal(plain(binDay(h, 1, eve)), bin); assert.equal(binDay(h, 0, eve), 'Today'); assert.equal(plain(withYear(h, since)), year);
@@ -94,4 +94,17 @@ test('when nothing is chosen in Home Assistant the clock follows the language', 
   const of = (language, time_format = 'language') => L.cycle(home(language, 'XX', time_format));
   assert.deepEqual(['en', 'en-US', 'en-GB', 'sv', 'de', 'nb'].map((l) => of(l)), ['h12', 'h12', 'h23', 'h23', 'h23', 'h23']);
   assert.equal(of('en', '24'), 'h23'); assert.equal(of('sv', '12'), 'h12'); assert.equal(L.cycle({ locale: { language: 'en' }, states: {} }), 'h23', 'a home that says nothing about its clock');
+});
+
+test('a long date has the day and the month in the same order as a short one, and am and pm are written as in the country', async () => {
+  const LONG = { weekday: 'long', day: 'numeric', month: 'long' }, of = async (language, country, clock, more) => { const h = await speak(home(language, country, clock, more)); return [L.shortDate(h, at), L.dateText(h, at, LONG), L.hhmm(h, at)].map(plain); };
+  for (const [a, want] of [
+    [['en', 'US', '12'], ['Apr 3', 'Friday, April 3', '9:40 PM']], [['en', 'CA', '12'], ['Apr 3', 'Friday, April 3', '9:40 p.m.']], [['en-GB', 'GB', '12'], ['3 Apr', 'Friday 3 April', '9:40 pm']], [['en', 'AU', '12'], ['3 Apr', 'Friday 3 April', '9:40 pm']], [['en', 'US', '24'], ['Apr 3', 'Friday, April 3', '21:40']],
+    [['en', 'US', '12', { date_format: 'DMY' }], ['3 Apr', 'Friday 3 April', '9:40 PM']], [['en-GB', 'GB', '24', { date_format: 'MDY' }], ['Apr 3', 'Friday, April 3', '21:40']],
+    // The words are English, and the order is that of the language that is not there: en-EG alone would be answered as the US.
+    [['he', 'IL', '24'], ['3 Apr', 'Friday 3 April', '21:40']], [['ar', 'EG', '12'], ['3 Apr', 'Friday 3 April', '9:40 pm']], [['fa', 'IR', '24'], ['3 Apr', 'Friday 3 April', '21:40']],
+    // As before
+    [['en', 'SE', '24'], ['3 Apr', 'Friday 3 April', '21:40']], [['en', 'DE', '12'], ['3 Apr', 'Friday 3 April', '09:40 pm']], [['sv', 'SE', '24'], ['3 apr.', 'fredag 3 april', '21.40']], [['de', 'DE', '24'], ['3. Apr.', 'Freitag, 3. April', '21:40']], [['de', 'DE', '12'], ['3. Apr.', 'Freitag, 3. April', '09:40 PM']]]) {
+    if (['he', 'ar', 'fa'].includes(a[0])) { const h = home(...a); L.lang(h); assert.deepEqual([L.shortDate(h, at), L.dateText(h, at, LONG), L.hhmm(h, at)].map(plain), want, a.join()); } else assert.deepEqual(await of(...a), want, a.slice(0, 3).join());
+  }
 });

@@ -111,3 +111,15 @@ test('kronor are those of the country, and won are no kronor', async () => {
   assert.match(powerPriceFmt(s('NOK/kWh'), [{ v: 0.85 }], h('NOK')).fmt(0.85), /^85 øre.kWh$/); assert.match(powerPriceFmt(s('KRW/kWh'), [{ v: 1 }], h('KRW')).fmt(1), /KRW/);
   assert.match(priceFmt(h('DKK'), [0.85], 'DKK')(0.85), /85.øre.kWh/); assert.match(priceFmt(h('SEK'), [0.85], 'SEK')(0.85), /85.öre.kWh/);
 });
+
+test('aWATTar: the answer of its own site under any name, per MWh there, in the unit that the sensor has', () => {
+  clock(NOW);
+  const rows = [...today, ...next].map((t) => ({ start_timestamp: t, end_timestamp: t + H, marketprice: +(price(t) * 1000).toFixed(2), unit: 'Eur/MWh' })), first = rows.find((r) => r.start_timestamp === Math.floor(NOW / H) * H);   // the form of api.awattar.de/v1/marketdata, read 2026-12-31
+  for (const [unit, state, by, name] of [['ct/kWh', first.marketprice / 10, 100, 'data'], ['€/kWh', first.marketprice / 1000, 1, 'prices'], ['EUR/kWh', first.marketprice / 1000, 1, 'marketdata'], ['Eur/MWh', first.marketprice, 1000, 'data'], ['€/MWh', first.marketprice, 1000, 'my list'], [undefined, first.marketprice, 1000, 'data'], [undefined, first.marketprice / 1000, 1, 'data']]) {
+    const h = home('sensor.awattar', unit, { [name]: rows }, 'rest', { currency: 'EUR' }), s = h.states['sensor.awattar']; s.state = String(state); const l = P.priceHours(h, s, 'today', NOW), u = P.priceUnit(h, s), m = `${unit} ${state}`;
+    assert.equal(l.length, 24, m); assert.deepEqual([u.unit, +(1 / u.by).toFixed(6)], ['EUR', by], m); for (const x of l) near(x.v * u.by, +price(x.t).toFixed(5), m); assert.equal(P.priceHours(h, s, 'tomorrow', NOW).length, 24, m); assert.equal(P.listNote(h, s), '', m); assert.ok(P.isSpot(h, s), 'only the price of the exchange');
+    near(P.priceNow(h, s, NOW), l.find((x) => x.t === first.start_timestamp).v, m + ': the price now is of the same size as those in the list'); assert.match(B.powerPriceCurve(s, 'My sensor', 'today', h), /<figure/);
+  }
+  const own = home('sensor.a', 'ct/kWh', { data: rows.map((r) => ({ ...r, marketprice: r.marketprice / 1000, unit: 'EUR/kWh' })) }, 'template', { currency: 'EUR' }); near(P.priceHours(own, own.states['sensor.a'], 'today', NOW)[3].v, +price(today[3]).toFixed(5) * 100, 'counted over by the template');
+  const cut = home('sensor.a', '€/kWh', { data: rows.map(({ start_timestamp, marketprice }) => ({ start_timestamp, marketprice })) }, 'template', { currency: 'EUR' }); assert.equal(P.priceHours(cut, cut.states['sensor.a'], 'today', NOW).length, 24); near(P.priceHours(cut, cut.states['sensor.a'], 'today', NOW)[3].v, +price(today[3]).toFixed(5), 'it says no unit: that of the site');
+});

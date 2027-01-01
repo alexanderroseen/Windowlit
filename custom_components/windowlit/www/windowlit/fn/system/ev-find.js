@@ -1,6 +1,7 @@
 // The electric car: which of the measured appliances is a car charger, which car stands at it and how full that car is.
 // What somebody has placed and connected in the drawing comes first, then the integration, then the name. Nothing is claimed about a car that cannot be told from a phone.
 import { classOf, deviceOf, okS, visible } from "./contract.js";
+import { says } from "./energy-words.js";
 import { name, num, plain, unitOf } from "./units.js";
 import { kindOf } from "../item-state.js";
 import { linked } from "../inred-ha.js";
@@ -29,7 +30,7 @@ export function isCharger(h, x, items = []) {
   if (items.some((i) => kindOf(i.type) === "charger" && i.ent && (i.ent === x.id || (d && deviceOf(h, i.ent) === d)))) return true;
   if (CHARGERS.test(platformOf(h, x.id))) return true;
   const words = plain(x.nameLabel, h.states[x.id] && name(h, x.id), D && (D.name_by_user || D.name), D && D.model);
-  return CALLED.test(words) && !NOT_CAR.test(words);
+  return (CALLED.test(words) || says("charger", words)) && !NOT_CAR.test(words) && !says("notCar", words);
 }
 const levelSensor = (h, device) => short(h, sensorsOf(h, device).filter((e) => classOf(h, e) === "battery" && unitOf(h.states[e]) === "%" && !NOT_LEVEL.test(plain(e.slice(7), name(h, e)))));
 /** How full the battery of a car is: the sensor on the same device as its tracker, never the small 12 V battery or the level it is to be charged to. */

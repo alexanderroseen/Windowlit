@@ -20,6 +20,6 @@ export class StepBack {
     const P = this.P; if (this.busy) return this.entry();   // the question about what is not saved is still there
     if (P.unsaved()) this.entry();
     this.busy = true;
-    try { if (!(await P.back())) history.back(); else if (P.v || P.inside()) this.entry(); } finally { this.busy = false; }
+    try { if (!(await P.back(true))) history.back(); else if (P.v || P.inside(true)) this.entry(); } finally { this.busy = false; }
   }
 }

@@ -1,7 +1,7 @@
 /* Is a paper old? The code that stands on it (drawing-code.js) is written here, in the drawing with measures and in the home binder, and the card says whether the drawing is the same now.
    When the drawing on the paper is kept under a name (drawing-names.js) it is also told what has been changed since, in the same picture as everywhere else (plan-diff-picture.js). Nothing is saved. */
 import { codeOfCard, compareCodes, readCode } from "./drawing-code.js";
-import { loc, say } from "./lang.js";
+import { dateLoc, say } from "./lang.js";
 import { esc } from "../overview.js";
 
 const drawn = (card) => (card._data?.drawn && !card._data.exampleHouse && card._plan?.wallList ? card._plan : null), CSS = `<style>.dpk{margin:0 0 12px}.dpk summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}.dpk summary:focus-visible,.dpk :is(input,button):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.dpk p{margin:0 0 8px}
@@ -19,7 +19,7 @@ export function aboutPaper(typed, now, names, { canKeep = true, when = (t) => ne
   return { how, entry, lines };
 }
 async function answer(card, box, typed) {
-  box.innerHTML = ""; const now = codeOfCard(card), plan = drawn(card), when = (t) => new Date(t).toLocaleDateString(loc(card._hass), { year: "numeric", month: "long", day: "numeric" }); let names = null, N = null;
+  box.innerHTML = ""; const now = codeOfCard(card), plan = drawn(card), when = (t) => new Date(t).toLocaleDateString(dateLoc(card._hass), { year: "numeric", month: "long", day: "numeric" }); let names = null, N = null;
   if (readCode(typed) && readCode(typed) !== now) { if (!plan) names = []; else try { N = await import("./drawing-names.js"); names = N.listOf((await N.read(await card._source())).value); } catch (e) { console.warn("sg-hus-3d: the drawings with a name", e); } }
   const r = aboutPaper(typed, now, names, { canKeep: !!plan, when }); let html = r.lines.map((t) => `<p>${esc(t)}</p>`).join("");
   if (r.entry) try { const V = await import("./plan-diff-picture.js"), [was, is] = N.pair(plan, r.entry), P = V.changePicture(was, is, { before: say("On the paper"), after: say("Now"), areaOf: (id) => card._hass?.areas?.[id]?.name }); html += P.html + V.numbered(P.parts.map((p) => p.t)); } catch (e) { console.warn("sg-hus-3d: what has been changed since the paper", e); }

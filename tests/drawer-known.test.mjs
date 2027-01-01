@@ -71,3 +71,11 @@ test("the picture: right, slanted, set again, by its width, and the button that 
   rt.ulClick("ulprov"); assert.deepEqual([rt.ulMode, rt.ulCheck], ["scale", true]); rt.ulClick("ulskala"); assert.deepEqual([rt.ulMode, rt.ulCheck], ["scale", false], "from the check to the scale"); rt.ulClick("ulskala"); assert.equal(rt.ulMode, null);
   rt.ulOthers({ dataset: { ul: "width" }, value: "12" }); assert.deepEqual(rt.ul().measures, [{ a: [-600, 0], b: [600, 0], m: 12, near: 0 }]); const h = K.pictureHtml(rt.ul(), true); assert.match(h, /data-rt="ulprov" aria-pressed="true">Check with a second measure</);
 });
+test("a measure there is no room for says what fits, and that measure can be written", () => {
+  const ask = (what, v, near) => { const rt = tool(house()); rt.insideFar = near ? "near" : "far"; rt.insideTo(rt.r(), what, v); return [rt, rt.said.at(-1)]; };
+  for (const [what, v, word] of [["width", 9, "At most"], ["depth", 0.31, "at least"]]) {
+    const [rt, t] = ask(what, v); assert.match(t, new RegExp(`^The wall cannot go further that way\\. .*${word} [\\d.]+ m`)); assert.deepEqual(rt.r().p, tool(house()).r().p, "nothing has moved");
+    const fits = Number(t.match(/([\d.]+) m/)[1]); assert.ok(word === "At most" ? fits < v && fits >= 4.09 : fits > v && fits <= 4.09, t); assert.doesNotMatch(ask(what, fits)[1], /cannot/, `${what} ${fits}`);
+  }
+  const rt = tool(house({}, {}, { wall: { locked: true } })); rt.insideTo(rt.r(), "width", 9); assert.match(rt.said.at(-1), /cannot|locked/);
+});

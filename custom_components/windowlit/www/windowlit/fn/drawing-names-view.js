@@ -8,11 +8,11 @@ import { LENGTH, add, change, listOf, pair, read, room, sameAs, takenBack, witho
 import { changePicture, numbered } from "./plan-diff-picture.js";
 import { filMethods } from "./drawer-file.js";
 import { groundStorey } from "./storey-name.js";
-import { loc, say, why } from "./lang.js";
+import { dateLoc, say, why } from "./lang.js";
 import { esc } from "../overview.js";
 
 const WHY = { empty: "Enter a name first.", name: "There is a drawing with that name already. Choose another name: one that is saved is never changed.", nothing: "There is nothing drawn to save.", many: "There is no room for more drawings. Remove one of them first.", full: "There is no room for this drawing. Remove one of the others first." };
-const OWN = `<style>.dnl{list-style:none;margin:0 0 12px;padding:0}.ppruta .dnl li{margin:0 0 8px;padding:8px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.dnl b{display:block;overflow-wrap:anywhere}.dnl small{display:block;color:var(--sg-text-2);margin:0 0 8px}.dnl .pprad{margin:0}.ppruta input[type=text]{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 8px;padding:0 10px;font:inherit;color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.ppruta input[type=text]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}</style>`;
+const OWN = `<style>.ppruta .dnl{list-style:none;margin:0 0 12px;padding:0}.ppruta .dnl li{margin:0 0 8px;padding:8px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.dnl b{display:block;overflow-wrap:anywhere}.dnl small{display:block;color:var(--sg-text-2);margin:0 0 8px}.dnl .pprad{margin:0}.ppruta input[type=text]{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 8px;padding:0 10px;font:inherit;color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r)}.ppruta input[type=text]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}</style>`;
 const button = (what, text, more = "") => `<button type="button" data-dn="${what}"${more}>${esc(text)}</button>`, field = (id, label, value = "", hint = "") => `<label for="${id}">${esc(label)}</label><input type="text" id="${id}" maxlength="${LENGTH}" autocomplete="off" value="${esc(value)}"${hint ? ` placeholder="${esc(hint)}"` : ""}>`, kB = (n) => String(Math.ceil(n / 1000));
 
 /** The first page. */
@@ -40,7 +40,7 @@ export function goBack(rt, entry) {
 }
 
 export async function open(rt) {
-  const k = rt.k, source = await k._source(), h = k._hassLive || k._hass, when = (t) => new Date(t).toLocaleDateString(loc(h), { year: "numeric", month: "long", day: "numeric" }), names = filMethods.namesFor.call(rt), areaOf = (id) => h?.areas?.[id]?.name;
+  const k = rt.k, source = await k._source(), h = k._hassLive || k._hass, when = (t) => new Date(t).toLocaleDateString(dateLoc(h), { year: "numeric", month: "long", day: "numeric" }), names = filMethods.namesFor.call(rt), areaOf = (id) => h?.areas?.[id]?.name;
   let value = (await read(source)).value, at = null, busy = false; if (!rt.dlg?.open || !rt.plan) return;
   const d = document.createElement("dialog"), q = (s) => d.querySelector(s), before = rt.k.shadowRoot?.activeElement; d.className = "ppruta"; d.setAttribute("aria-labelledby", "dn-h");
   const write = (html, focus = "#dn-h") => { d.innerHTML = `<style>${CSS}</style>${OWN}${html}`; q(focus)?.focus(); }, entry = () => listOf(value).find((x) => x.id === at);

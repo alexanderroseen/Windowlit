@@ -1,7 +1,8 @@
 // What stands open: a red pane and a sign. A window also gets its sash, which swings with the glass. The sash is there only while the window is open or on its way,
 // so a closed one looks as it always has, and the house itself is not built again.
 import { THREE, heedSign, textSign } from "../overview.js";
-import { say } from "./lang.js";
+import { homeNow } from "./lang.js";
+import { openWord } from "./text.js";
 
 const COLOR = 0xff7d5c, FRAME = "#ff7d5c", SASH = "#f4f4f0", WIDE = 0.046, UP = new THREE.Vector3(0, 1, 0);
 
@@ -75,7 +76,7 @@ export class IsOpenSurfaces {
         m = new THREE.Mesh(new THREE.BoxGeometry(st.x, st.y, st.z)); m.position.copy(middle);
       }
       m.material = new THREE.MeshBasicMaterial({ color: COLOR, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }); m.renderOrder = 17; m.raycast = () => {};
-      const sk = heedSign(textSign([say("Open")], { width: 240, height: 96, scale: 0.9, frame: FRAME }));   // it warns, so the other signs make room for it (sign-room.js)
+      const sk = heedSign(textSign(() => [openWord(homeNow(), h.states[o.ent])], { width: 240, height: 96, scale: 0.9, frame: FRAME }));   // it warns, so the other signs make room for it (sign-room.js)
       sk.position.set(middle.x, b.max.y + 0.35, middle.z); sk.raycast = () => {};
       this.grp.add(m, sk); this.surfaces.set(o, { m, sk });
     }

@@ -50,7 +50,7 @@ export function sensorsOf(k, h, saved) {
     for (const id of ids) { const at = placeOf(id), same = at && own.find((x) => x.at.distanceTo(at) < NEAR); if (same) same.ents.push(id); else if (at) own.push({ ents: [id], at }); else rest.push(id); }
     if (!own.length) { if (!cameras.has(g)) homeless++; continue; }   // a camera sees far, and where it hangs says nothing about where somebody moved
     if (own.length === 1 && kinds.size === ids.length) own[0].ents.push(...rest);   // two of a kind on one device can look at different places
-    for (const x of own) { const room = roomAt(d.room, x.at.x, x.at.z, { y: x.at.y }) || null; out.push({ ...x, id: x.ents[0], room, storey: room ? room.storey || 0 : groundStorey(d), name: room ? room.nameLabel || room.id : nameOn(h, x.ents[0]) }); }
+    for (const x of own) { const room = roomAt(d.room, x.at.x, x.at.z, { y: x.at.y, hangs: true }) || null; out.push({ ...x, id: x.ents[0], room, storey: room ? room.storey || 0 : groundStorey(d), name: room ? room.nameLabel || room.id : nameOn(h, x.ents[0]) }); }
   }
   return { list: out, homeless };
 }

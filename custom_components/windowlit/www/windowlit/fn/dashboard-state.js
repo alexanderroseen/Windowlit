@@ -15,7 +15,7 @@ import { t, hhmm, dateText, loc, zoneOf } from "./lang.js";
 import { daysFrom, homeTime, midnight } from "./night-hours.js";
 import { tempHome } from "./home-units.js";
 import { roomStandIn } from "./room-facts.js";
-import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
+import { leftLabel, leftText, timeLeftList, troubleSources } from "./time-left.js";
 /** The kind of an entity. Asked for every entity of a home, several times over: no list is made of the parts of its name. */
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
 
@@ -122,7 +122,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
     ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity), code = codeWord(h, x.entity, "lock");   // with a code: Home Assistant's own dialog
       return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: code ? "code" : "lock", label: moving ? T("Locking …") : code || T("Lock"), primary: true } : null,
         text: s === "jammed" ? since(x.entity, "Jammed since {k}", "Jammed") : s === "open" ? since(x.entity, "Open since {k}", "Open") : since(x.entity, "Unlocked since {k}", "Unlocked") }; }),
-    ...open.map((x) => ({ id: x.entity, tone: "alert", icon: "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", "Open") })),
+    ...open.map((x) => ({ id: x.entity, tone: "alert", icon: "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", (h.states[x.entity].attributes || {}).device_class === "window" ? "Open (window)" : "Open") })),
     ...quietDoors.map((x) => ({ id: x.entity, kind: "door", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
       text: lastText(x.entity, { off: "Was closed {k}", closed: "Was closed {k}", on: "Was open {k}", open: "Was open {k}" }) })),
     // An alarm that cannot be heard from cannot warn anyone: that is not calm.
@@ -324,7 +324,7 @@ export class Few {
         if (what || OWN.has(d) || (this.music && d === "media_player")) this.own.add(e);
         if (IN_HOUSE.has(d) || (d === "sensor" && CLIMATE.has(c))) this.house.add(e); }
       for (const e of [...this.own]) if (dom(e) !== "scene") for (const m of members(h, e)) if (st[m]) this.own.add(m);   // a scene says nothing about its lamps: they are in the house
-      for (const e of timeSources(h)) if (st[e]) this.own.add(e);
+      for (const e of troubleSources(h)) if (st[e]) this.own.add(e);
       const guards = new Set([...this.own].filter((e) => isGuard(h, e)).map((e) => deviceOf(h, e)).filter(Boolean)); for (const e of all) if (guards.has(deviceOf(h, e)) && (isSeen(h, e) || isBattery(h, e))) this.own.add(e);
       this.gone = {}; for (const [e, s] of this.seen) if (!st[e]) this.gone[e] = s.gone ? s : { ...s, state: "unavailable", last_changed: new Date(now).toISOString(), gone: true };
       for (const e in this.gone) this.seen.set(e, this.gone[e]);

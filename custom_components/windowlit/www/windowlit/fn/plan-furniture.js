@@ -9,6 +9,7 @@ import { roomFloor } from "./lamps-in-file.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { say } from "./lang.js";
 import { straightPlan } from "./round-wall.js";
+import { fromCeiling } from "./wall-items.js";
 
 const { abs, hypot, min, max, round, atan2, PI } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), has = (o, k) => Object.hasOwn(o, k);
@@ -240,10 +241,10 @@ export function places(plan, from, there, { TYPES, newItemId, needsPot = () => f
   const fresh = {}; let kept = 0;
   if (!sameHouse(plan, from)) return { fresh, kept };   // undone, or drawn over: the furniture belongs to another house
   const { dx, dz } = planMode(plan), box = (f, t, low) => ({ ...f, w: f.m[0] / 100, d: f.m[1] / 100, y1: low, y2: low + f.m[2] / 100, on: t.modeKey === "surface" && t.mount !== "wall" });
-  const theirs = Object.values(there).filter((f) => f && TYPES[f.type] && Array.isArray(f.m)).map((f) => box(f, TYPES[f.type], f.y + (TYPES[f.type].modeKey === "roof" ? 2 : (TYPES[f.type].upDrawn || 0) / 100))), mine = [];
+  const theirs = Object.values(there).filter((f) => f && TYPES[f.type] && Array.isArray(f.m)).map((f) => box(f, TYPES[f.type], f.y + (fromCeiling(TYPES[f.type]) ? 2 : (TYPES[f.type].upDrawn || 0) / 100))), mine = [];
   for (const q of from.list) {
     const t = TYPES[q.type]; if (!t) continue; const room = plan.room.find((r) => (r.storey || 0) === q.storey && inside([q.x, q.z], r.p)), low = room ? roomFloor(plan, q) + FLOOR : 0, H = heights(t, q.m, (room && (room.ceilHeight || ceilingOf(bodyIn(plan, room), room.storey))) || plan.ceilHeight || 2.4);
-    let y = low + (t.modeKey === "roof" ? 0 : H.y1) - (t.mount === "wall" ? (t.upDrawn || 0) / 100 : 0);
+    let y = low + (fromCeiling(t) ? (room ? -FLOOR : 0) : t.modeKey === "roof" ? H.y1 - FLOOR : H.y1) - (t.mount === "wall" ? (t.upDrawn || 0) / 100 : 0);
     const f = { type: q.type, nameLabel: (q.name || say(t.nameLabel)).slice(0, 60), x: r2(q.x + dx), z: r2(q.z + dz), y, aimDir: q.aimDir, m: q.m.slice(), f: t.f.slice(0, 2) }, b = box(f, t, low + H.y1);
     const same = (o) => o.type === f.type && hypot(o.x - f.x, o.z - f.z) < 0.3 && abs(o.y1 - b.y1) < 0.5;
     if (theirs.some((o) => same(o) || collides(b, o))) { kept++; continue; }

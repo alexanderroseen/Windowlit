@@ -22,6 +22,8 @@ const PLACES = {
   'fn/idle-row.js': [1, 'the forecast: asks for an answer, moves nothing'],
   'fn/robots.js': [1, 'where the vacuum is: asks for an answer, moves nothing'],
   'fn/system/price-list.js': [1, 'the prices: asks for an answer, moves nothing'],
+  'fn/plan-ask.js': [1, 'a wish and the drawing for the AI the person chose: only an administrator gets the button, and the words above it say what is sent. Asks for an answer, moves nothing'],
+  'fn/plan-photo.js': [1, 'a picture of the floor plan for the AI the person chose: only an administrator gets the button, and only after a yes. Asks for an answer, moves nothing'],
   'fn/security.js': [1, 'reads the word in the history of a lock'],
   'datasource.js': [1, 'the Zigbee map: only an administrator gets the button'],
   'datasource/demo.js': [2, 'the example home: nothing real'],
