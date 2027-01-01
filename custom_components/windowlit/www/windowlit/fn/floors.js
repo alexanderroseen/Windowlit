@@ -10,8 +10,50 @@ import { loopsOf } from "./floor-holes.js";
 import { needsYou } from "./entity-names.js";
 import { groundStorey, LEVEL, storeyFigure, storeyNames } from "./storey-name.js";
 
+import { linked } from "./inred-ha.js";
+import { roofAt } from "./roof-items.js";
+import { readEnergy } from "./system/energy-view.js";
+import { powerText } from "./system/units.js";
+
+const panels = (k) => Object.values({ ...k._data?.planItems, ...k._fmStorage }).filter((f) => f && !f.hidden && /^solar(Roof|Ground)Panels$/.test(f.type)).map(linked);
+/** A sensor belongs to one plane or to the whole installation. Never divide its reading by the number of panels. */
+export function roofPower(k, h, items = panels(k)) {
+  if (k._fn?.limited?.() || !h?.states || !items.length) return [];
+  const parts = k._fn?.sysLib?.bound(k, "energy")?.parts || {}, sun = (parts.sun || []).filter((x) => !x.id || !k._hides?.(x.id));
+  const groups = new Map(), owners = new Map(), rows = [];
+  for (const f of items) {
+    const ground = f.type === "solarGroundPanels", r = !ground && roofAt(k._data, f.x, f.z);
+    const angle = (r?.turn || 0) * Math.PI / 180;
+    const intercept = r && r.y + r.fall * (f.x * Math.sin(angle) + f.z * Math.cos(angle));
+    const plane = r ? [Math.round(intercept * 100), Math.round(r.turn || 0), Math.round(r.fall * 100)].join("/") : ground ? "ground" : "roof";
+    if (!groups.has(plane)) groups.set(plane, { label: ground ? say("Ground panels") : r && !r.fall ? say("Flat roof") : say("Roof"), ids: new Set() });
+    if (!f.ent || k._hides?.(f.ent)) continue;
+    groups.get(plane).ids.add(f.ent);
+    if (!owners.has(f.ent)) owners.set(f.ent, plane);
+    else if (owners.get(f.ent) !== plane) owners.set(f.ent, null);
+  }
+  const night = h.states["sun.sun"]?.state === "below_horizon";
+  const reading = (list) => {
+    const { w } = readEnergy(h, { parts: { sun: list } }).sun;
+    return w == null ? say("No reading") : powerText(w);
+  };
+  const shared = [...owners].filter(([, p]) => !p).map(([id]) => ({ id }));
+  const common = sun.filter((x) => !owners.get(x.id));
+  if (common.length || shared.length) rows.push([say("Solar panels"), reading(common.length ? common : shared)]);
+  let n = 0;
+  for (const { label, ids } of groups.values()) {
+    const own = [...ids].filter((id) => owners.get(id)).map((id) => sun.find((x) => x.id === id) || { id });
+    if (own.length || !common.length && !shared.length) rows.push([groups.size > 1 ? label + " " + (++n) : label, reading(own)]);
+  }
+  if (night) rows.push([say("Night")]);
+  if (k._snowOn || Object.keys(h.states).some((id) => id.startsWith("weather.") && /^snowy/.test(h.states[id].state))) rows.push([say("Snow may cover the panels")]);
+  return rows;
+}
+
 const CSS = `
   .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;pointer-events:none}
+  .sgvn .solar-readings{position:absolute;left:calc(100% + 6px);top:0;min-width:min(10em,48vw);max-width:52vw;max-height:36vh;overflow:auto;pointer-events:auto;background:var(--sg-yta-panel);color:var(--sg-text);padding:8px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);font-size:var(--sg-fs-s);line-height:1.5;box-shadow:var(--sg-skugga-1);overflow-wrap:anywhere}
+  .sgvn .solar-readings:focus-visible{outline:3px solid var(--sg-fokus)}
   .sgvn[hidden]{display:none}
   .sgvn button{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:56px;padding:4px 6px;
     border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:max(12px,var(--sg-fs-s));cursor:pointer;box-shadow:var(--sg-skugga-1)}
@@ -50,6 +92,7 @@ const WINDOW = /^(fonster_|glas_karm_|vagg_foder_)/;   // the upper part of a wi
 const GABLE = `<svg class="tk" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 19.5 50 1 99 19.5Z"/></svg>`, GROUND_LINE = `<i class="mark" aria-hidden="true"></i>`;
 const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
 const HOUSE = `<svg class="hus" viewBox="0 0 48 36" aria-hidden="true"><path d="M6 18 24 3 42 18"/><path d="M11 15V33H37V15"/></svg>`;
+const PANELS = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M12 5H44L36 31H4Z"/><path d="M22.7 5 14.7 31M33.3 5 25.3 31M8 18H40"/></svg>`;
 const ROOMS = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 2H19V14H3Z"/><path d="M27 2H45V14H27Z"/><path d="M3 22H25V34H3Z"/><path d="M33 22H45V34H33Z"/></svg>`;
 const OPEN_UP = ["door", "window", "garage_door", "opening"], TOLD = { kinds: { binary_sensor: new Set([...OPEN_UP, ...TOUCHES]) } };
 
@@ -61,7 +104,7 @@ export class Storeys {
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
     el.setAttribute("role", "group"); el.setAttribute("aria-label", "Floors");
     (k._canvas || k.shadowRoot.firstChild).after(el);
-    el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) b.dataset.v === "apart" ? this.toggleApart() : b.dataset.v === "rooms" ? this.toggleRooms() : this.choose(+b.dataset.v); });
+    el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) b.dataset.v === "roof" ? this.toggleRoof() : b.dataset.v === "apart" ? this.toggleApart() : b.dataset.v === "rooms" ? this.toggleRooms() : this.choose(+b.dataset.v); });
     el.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       const L = [...el.querySelectorAll("button")], i = L.indexOf(e.target); if (i < 0) return;
@@ -122,14 +165,18 @@ export class Storeys {
     queueMicrotask(() => { if (k._scen && !this.stopped && k._apply) { k._apply(); k._drawNow(); } });
   }
   update(h) {
-    const v = this.info(); this.relight();
+    const v = this.info(), solar = !this.k._fn?.limited?.() && panels(this.k).length > 0;
+    if (this.roofView && (!solar || this.roofView.scene !== this.k._scen)) this.leaveRoof();
+    this.relight();
     this.clip.update(v, this.selected, this.resting != null); this.above();
     if (this.apart && ((v ? v.n : 1) !== this.apart.info.n || v && (v.h !== this.apart.info.h || String(v.at) !== String(this.apart.info.at)) || this.k._scen !== this.scene)) this.together();   // the drawing was changed
-    if (!v) { if (this.selected >= 0) this.choose(-1); if (!(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors
+    if (!v) { if (this.selected >= 0) this.choose(-1); if (!solar && !(this.k._displayMode === 1 && this.severalRooms())) { this.el.hidden = true; if (this.html_) this.el.innerHTML = this.html_ = ""; return; } }   // a home on one floor: only what takes its rooms apart, and only indoors
     if (v && this.toGround(v)) return;
     const H = (this.open = this.events(h)), N = this.needs(), name = storeyNames(this.k._data, h || this.k._hass);
     const house = v && !(this.k._isLgh && this.k._isLgh());   // a flat on two floors has neither roof nor ground of its own
-    let s = house ? GABLE : ""; this.told = JSON.stringify(N);
+    let s = solar ? `<button type="button" class="isar" data-v="roof" aria-pressed="${!!this.roofView}" aria-label="${esc(say("Roof"))}">${PANELS}<span>${esc(say("Roof"))}</span></button>` : "";
+    if (this.roofView) s += `<div class="solar-readings" role="status" tabindex="0" aria-label="${esc(say("Solar panels"))}">${roofPower(this.k, h).map((r) => esc(r.join(" · "))).join("<br>")}</div>`;
+    if (house) s += GABLE; this.told = JSON.stringify(N);
     for (let i = v ? v.n - 1 : -1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = name(i), need = N[i] || 0;
       s += `<button type="button" class="vn" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${need ? `, ${esc(need === 1 ? say("1 thing needs you") : say("{n} things need you", { n: need }))}` : ""}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
@@ -137,11 +184,11 @@ export class Storeys {
     }
     if (v) s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart && !this.apart.storeyOnly}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
     if (this.severalRooms()) s += `<button type="button" class="isar" data-v="rooms" aria-pressed="${!!(this.apart?.storeyOnly || this.apart?.combined)}" aria-label="${esc(say("Rooms apart"))}">${ROOMS}<span>${esc(say("Rooms apart"))}</span></button>`;
-    if (this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false" aria-label="${esc(say("Whole house"))}">${HOUSE}<span>${esc(say("Whole house"))}</span></button>`;
+    if (this.roofView || this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false" aria-label="${esc(say("Whole house"))}">${HOUSE}<span>${esc(say("Whole house"))}</span></button>`;
     if (s !== this.html_) {
-      const f = this.k.shadowRoot.activeElement, fv = f && this.el.contains(f) ? f.dataset.v : null;
+      const f = this.k.shadowRoot.activeElement, reading = f?.classList?.contains("solar-readings"), fv = f && this.el.contains(f) ? f.dataset.v : null;
       this.el.innerHTML = this.html_ = s;
-      if (fv != null) (this.el.querySelector(`[data-v="${fv}"]`) || this.el.querySelector("button")).focus();
+      if (reading) (this.el.querySelector(".solar-readings") || this.el.querySelector("button"))?.focus(); else if (fv != null) (this.el.querySelector(`[data-v="${fv}"]`) || this.el.querySelector("button")).focus();
     }
     this.el.hidden = false;
   }
@@ -166,12 +213,45 @@ export class Storeys {
   wallBase(base) { const k = this.k; if ((k._wallBase || 0) !== base) { k._wallBase = base; if (k._applyE) k._applyE(); } }
   /** For the screensaver: the floor is shown at once and by itself, without those below, and nothing is said. over: back to floor i as it is otherwise shown. */
   rest(i, over) {
+    this.leaveRoof();
     const k = this.k; if (!k._scen) return 0;
     this.resting = over ? null : i;
     const dy = i === this.selected ? 0 : this.take(i); this.html_ = ""; this.update(k._hass); return dy;
   }
 
+  roofFlow() {
+    const e = this.k._fn?.activeOnes?.get("energy");
+    if (e?.c && this.k._scen) e.draw3d();
+  }
+  toggleRoof() {
+    const k = this.k;
+    if (this.roofView) { this.leaveRoof(); this.update(k._hass); return; }
+    if (!k._controls || !k._cam || !k._scen || k._gaOn || k._view2d || k._fn?.limited?.() || !panels(k).length) return;
+    const goal = k._controls.target.clone(), pos = k._cam.position.clone(), mode = k._displayMode, floor = this.selected;
+    this.take(-1);
+    if (mode !== 0) k._assignDisplayMode(0, false);
+    this.roofView = { goal, pos, mode, floor, scene: k._scen };
+    const delta = pos.clone().sub(goal), distance = Math.max(3, delta.length());
+    if (Math.hypot(delta.x, delta.z) < 0.01) delta.z = 1;
+    delta.y = Math.max(1, Math.hypot(delta.x, delta.z) * 2);
+    k._fly(goal, goal.clone().add(delta.setLength(distance)));
+    this.roofFlow(); this.update(k._hass);
+  }
+  leaveRoof(restore = true) {
+    const saved = this.roofView, k = this.k;
+    if (!saved) return;
+    this.roofView = null;
+    if (saved.scene !== k._scen) return;
+    this.roofFlow();
+    if (k._controls && k._cam) {
+      k._cctv = null; k._controls.target.copy(saved.goal); k._cam.position.copy(saved.pos); k._controls.update();
+    }
+    if (restore && saved.mode !== k._displayMode) k._assignDisplayMode(saved.mode, false);
+    if (restore && saved.floor >= 0 && this.info()?.n > saved.floor) this.take(saved.floor);
+    k._drawNow();
+  }
   choose(i) {
+    if (this.roofView) { this.leaveRoof(i >= 0); if (this.selected === i) { this.update(this.k._hass); return; } }
     const k = this.k, v = this.info(); if (!k._scen) return;
     if (i === this.selected) i = -1;
     if (i < 0 && v && v.ground && this.selected >= 0 && k._displayMode === 1) return k._assignDisplayMode(0, !k._withoutMotion());   // seen from outside: displayMode() does the rest
@@ -212,6 +292,7 @@ export class Storeys {
   shownFloor() { return this.selected >= 0 ? this.selected : groundStorey(this.k._data) || 0; }
   /** The rooms of the floor that is shown, apart (fn/rooms-apart.js). The floor stays chosen, before and after. */
   async toggleRooms() {
+    this.leaveRoof();
     const k = this.k; if (this.apart?.storeyOnly) return this.together(true);
     if (this.apart) { const both = !this.apart.combined; this.together(); return this.toggleApart(both); }
     if (this.busy()) { this.tell("Finish what you are doing first. Then the rooms can come apart."); return; }
@@ -222,6 +303,7 @@ export class Storeys {
     this.lend(); this.apart.start(); this.tell("The rooms are shown apart."); this.html_ = ""; this.update(k._hass); k._drawNow();
   }
   async toggleApart(both = !!this.apart?.storeyOnly) {
+    this.leaveRoof();
     const k = this.k; if (this.apart?.combined) { this.together(); return this.toggleRooms(); }
     if (this.apart && !this.apart.storeyOnly) return this.together(true); if (this.apart) this.together();
     if (this.busy()) { this.tell("Finish what you are doing first. Then the floors can come apart."); return; }
@@ -247,11 +329,12 @@ export class Storeys {
   above() { this.k._storeyAbove = this.apart && !this.apart.storeyOnly ? null : this.clip.top ?? null; }
 
   displayMode() {
+    if (this.roofView && this.k._displayMode !== 0) { this.leaveRoof(false); this.update(this.k._hass); }
     if (this.apart && this.k._displayMode !== 1) this.together();
     if (!this.info()) this.update(this.k._hass);
     if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else if (!this.toGround()) { this.clip.update(this.info(), this.selected, this.resting != null); this.above(); }
   }
-  stop() { this.stopped = true; clearTimeout(this.tellT); this.together(); this.clip.clear(); delete this.k._assignDisplayMode; if (this.k._storeys === this) this.k._storeys = null; this.k._storeyBelow = this.k._storey = null; if (this.k._wallBase) { this.k._wallBase = 0; if (this.k._applyE && this.k._scen) this.k._applyE(); } this.returnTo(); this.el.remove(); this.st.remove(); }
+  stop() { this.leaveRoof(false); this.stopped = true; clearTimeout(this.tellT); this.together(); this.clip.clear(); delete this.k._assignDisplayMode; if (this.k._storeys === this) this.k._storeys = null; this.k._storeyBelow = this.k._storey = null; if (this.k._wallBase) { this.k._wallBase = 0; if (this.k._applyE && this.k._scen) this.k._applyE(); } this.returnTo(); this.el.remove(); this.st.remove(); }
 }
 export default Storeys;
 

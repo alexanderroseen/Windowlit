@@ -52,13 +52,13 @@ export const drawings = () => ({
   }),
 });
 
-export const rows = {
-  britishSocket: {"group":"Other","m":[8.6,1,8.6],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"britishSocket","pal":{"hole":"#50525b"}},
-  americanSocket: {"group":"Other","m":[7,1,11.4],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"americanSocket","pal":{"hole":"#50525b"}},
-  frenchSocket: {"group":"Other","m":[8.7,1,8.7],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"frenchSocket","pal":{"hole":"#50525b","metal":"#b9bec3"}},
-  italianSocket: {"group":"Other","m":[12,0.9,8.2],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"italianSocket","pal":{"hole":"#50525b"}},
-  swissSocket: {"group":"Other","m":[8.8,1,8.8],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"swissSocket","pal":{"hole":"#50525b"}},
-  danishSocket: {"group":"Other","m":[5,1,5],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"danishSocket","pal":{"hole":"#50525b"}},
-  australianSocket: {"group":"Other","m":[11.7,1.7,7.7],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"australianSocket","pal":{"hole":"#50525b"}},
-  networkSocket: {"group":"Other","m":[8.6,1.1,8.6],"f":["#f6f6f2","#e4e5df"],"modeKey":"floor","mount":"wall","up":20,"template":"networkSocket","pal":{"hole":"#50525b"}},
-};
+export const rows = Object.fromEntries([
+  ["britishSocket",[8.6,1,8.6],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["americanSocket",[7,1,11.4],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["frenchSocket",[8.7,1,8.7],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b","metal":"#b9bec3"}}],
+  ["italianSocket",[12,0.9,8.2],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["swissSocket",[8.8,1,8.8],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["danishSocket",[5,1,5],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["australianSocket",[11.7,1.7,7.7],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+  ["networkSocket",[8.6,1.1,8.6],["#f6f6f2","#e4e5df"],{"mount":"wall","up":20},{"pal":{"hole":"#50525b"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "floor", ...before, template, ...after } : m]));

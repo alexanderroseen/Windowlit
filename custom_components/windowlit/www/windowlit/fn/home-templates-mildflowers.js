@@ -75,12 +75,12 @@ export const drawings = growMore({
     return { out, c: { snow: "snow", leaf: "a", leaf2: "leaf_light", stalk: dry ? "straw" : "leaf_light", bloom: "b", tip: dry ? "seed_dark" : month === 6 ? "leaf_light" : "agapanthus_pale" } };
   } },
 });
-export const rows = {
-  oleander: {"group":"Outdoor","m":[200,200,240],"f":["#4f7a48","#e0628c"],"modeKey":"floor","template":"oleander","seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","oleander_pale":"#f0b5c6","snow":"#eef3fb"}},
-  chineseHibiscus: {"group":"Outdoor","m":[160,160,180],"f":["#3f7434","#d8283c"],"modeKey":"floor","template":"chineseHibiscus","seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb","yellow":"#e8c84a"}},
-  bottlebrush: {"group":"Outdoor","m":[300,300,300],"f":["#5f8250","#c8202e"],"modeKey":"floor","template":"bottlebrush","seasons":true,"pal":{"bark":"#6b5540","cane":"#8a7256","leaf_dark":"#3a5f2c","snow":"#eef3fb"}},
-  bougainvillea: {"group":"Outdoor","m":[200,50,320],"f":["#4f8038","#d42a86"],"modeKey":"floor","template":"bougainvillea","seasons":true,"pal":{"bark":"#6b5540","bougain_deep":"#a11f68","cream":"#efe6bf","leaf_dark":"#3a5f2c","snow":"#eef3fb"}},
-  commonJasmine: {"group":"Outdoor","m":[160,45,300],"f":["#4a7f3a","#f7f5ee"],"modeKey":"floor","template":"commonJasmine","seasons":true,"pal":{"bloom_pale":"#f0c3d4","cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","snow":"#eef3fb"}},
-  centuryPlant: {"group":"Outdoor","m":[200,200,180],"f":["#8fa79a","#4a3428"],"modeKey":"floor","template":"centuryPlant","seasons":true,"pal":{"agave_under":"#6f8a80","agave_young":"#a9bfae","snow":"#eef3fb"}},
-  agapanthus: {"group":"Outdoor","m":[60,60,100],"f":["#5a8f46","#4f63c4"],"modeKey":"floor","template":"agapanthus","seasons":true,"pal":{"agapanthus_pale":"#8f9fe0","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","straw":"#b8a47a"}},
-};
+export const rows = Object.fromEntries([
+  ["oleander",[200,200,240],["#4f7a48","#e0628c"],{},{"seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","oleander_pale":"#f0b5c6","snow":"#eef3fb"}}],
+  ["chineseHibiscus",[160,160,180],["#3f7434","#d8283c"],{},{"seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb","yellow":"#e8c84a"}}],
+  ["bottlebrush",[300,300,300],["#5f8250","#c8202e"],{},{"seasons":true,"pal":{"bark":"#6b5540","cane":"#8a7256","leaf_dark":"#3a5f2c","snow":"#eef3fb"}}],
+  ["bougainvillea",[200,50,320],["#4f8038","#d42a86"],{},{"seasons":true,"pal":{"bark":"#6b5540","bougain_deep":"#a11f68","cream":"#efe6bf","leaf_dark":"#3a5f2c","snow":"#eef3fb"}}],
+  ["commonJasmine",[160,45,300],["#4a7f3a","#f7f5ee"],{},{"seasons":true,"pal":{"bloom_pale":"#f0c3d4","cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","snow":"#eef3fb"}}],
+  ["centuryPlant",[200,200,180],["#8fa79a","#4a3428"],{},{"seasons":true,"pal":{"agave_under":"#6f8a80","agave_young":"#a9bfae","snow":"#eef3fb"}}],
+  ["agapanthus",[60,60,100],["#5a8f46","#4f63c4"],{},{"seasons":true,"pal":{"agapanthus_pale":"#8f9fe0","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","straw":"#b8a47a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

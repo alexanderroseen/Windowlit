@@ -38,9 +38,9 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  partyTent: {"group":"Outdoor","m":[600,300,255],"f":["#f4f4f0","#a9aeb4"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#f7f7f4","window":"#bcd2dc"},"template":"partyTent"},
-  swingSeat: {"group":"Outdoor","m":[201,119,170],"f":["#6f8579","#3a3c40"],"modeKey":"floor","pal":{"cushion":"#d9d2c0"},"template":"swingSeat"},
-  gardenStatue: {"group":"Outdoor","m":[43,36,137],"f":["#cfcabd","#b5b0a4"],"modeKey":"floor","template":"gardenStatue"},
-  gardenGnome: {"group":"Outdoor","m":[17,15,32],"f":["#b3322f","#35558f"],"modeKey":"floor","pal":{"grass":"#5f7f4a","dark":"#2b2320","trousers":"#6b5a42","gold":"#e0b24a","skin":"#dcae8c","beard":"#f2efe6"},"template":"gardenGnome"},
-};
+export const rows = Object.fromEntries([
+  ["partyTent",[600,300,255],["#f4f4f0","#a9aeb4"],{"place":"outdoor","pal":{"roof":"#f7f7f4","window":"#bcd2dc"}}],
+  ["swingSeat",[201,119,170],["#6f8579","#3a3c40"],{"pal":{"cushion":"#d9d2c0"}}],
+  ["gardenStatue",[43,36,137],["#cfcabd","#b5b0a4"]],
+  ["gardenGnome",[17,15,32],["#b3322f","#35558f"],{"pal":{"grass":"#5f7f4a","dark":"#2b2320","trousers":"#6b5a42","gold":"#e0b24a","skin":"#dcae8c","beard":"#f2efe6"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

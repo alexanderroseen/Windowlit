@@ -36,3 +36,13 @@ test('the magnifier is seen and is not under the finger', () => {
     const [cx, cy] = P.lensAt([a, b], w); assert.ok(cx >= 46 && cx <= w - 46 && cy >= 20, `${a} ${b}: ${cx} ${cy}`); assert.ok(Math.hypot(cx - a, cy - b) >= 60, `covered at ${a} ${b}`);
   }
 });
+
+test("Alt and the touch switch bypass the grid and the last corner only while active", () => {
+  for (const key of ["freehand", "freeDrag"]) {
+    const g = tool({ chain: { last: [2,2] } }), p = [2.023,2.038], [x,y] = g.toSk(p);
+    g[key] = true;
+    const free = P.begin(g,x,y).from;
+    assert.ok(Math.hypot(free[0]-p[0], free[1]-p[1]) < 0.0001);
+    g[key] = false; assert.deepEqual(P.begin(g,x,y).from,[2,2]);
+  }
+});

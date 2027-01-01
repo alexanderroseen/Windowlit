@@ -93,18 +93,18 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","mount":"wall","up":200,"template":"rolledBlind","linking":"cover"},
-  ribbedDoorMat: {"group":"Textiles","m":[80,50,1.2],"f":["#5c5e63","#2a2b30"],"modeKey":"floor","template":"ribbedDoorMat"},
-  fringedRagRug: {"group":"Textiles","m":[60,90,1.5],"f":["#e9e4d8","#d6cfbf"],"modeKey":"floor","template":"fringedRagRug"},
-  throwCushion: {"group":"Textiles","m":[45,22,43],"f":["#8b8d92","#74767b"],"modeKey":"surface","template":"throwCushion"},
-  roundShaggyRug: {"group":"Textiles","m":[80,80,3],"f":["#a39a92","#8a827b"],"modeKey":"floor","template":"roundShaggyRug"},
-  panelCurtainTrack: {"group":"Textiles","m":[135,6,225],"f":["#c9ccd1","#23252d"],"modeKey":"floor","template":"panelCurtainTrack","pal":{"line":"#4a4e58","track":"#d6d9dd"}},
-  patternedRug: {"group":"Textiles","m":[160,230,1],"f":["#8a3b34","#2f3f5c"],"modeKey":"floor","pal":{"light":"#e6dcc8","accent":"#b98a4e"},"template":"patternedRug"},
-  stripedRug: {"group":"Textiles","m":[200,300,1.2],"f":["#c9c0b0","#b3a894"],"modeKey":"floor","template":"stripedRug"},
-  linedRug: {"group":"Textiles","m":[70,200,0.8],"f":["#ded7ca","#606166"],"modeKey":"floor","template":"linedRug"},
-  spottedRug: {"group":"Textiles","m":[70,300,0.7],"f":["#dad5ca","#6f7176"],"modeKey":"floor","template":"spottedRug"},
-  venetianBlind: {"group":"Textiles","m":[100,4,155],"f":["#f2f2ef","#c9ccd1"],"modeKey":"floor","mount":"wall","up":80,"linking":"cover","template":"venetianBlind"},
-  mosquitoNet: {"group":"Textiles","m":[160,210,150],"f":["#f4f5f3","#e3e6e4"],"modeKey":"floor","template":"mosquitoNet"},
-  tatami: {"group":"Textiles","m":[95.5,191,5.5],"f":["#c9c08d","#2f4a3a"],"modeKey":"floor","pal":{"weave":"#b7ad78"},"template":"tatami"},
-};
+export const rows = Object.fromEntries([
+  ["rolledBlind",[138,6,6],["#4d4e52","#9aa0a8"],{"mount":"wall","up":200},{"linking":"cover"}],
+  ["ribbedDoorMat",[80,50,1.2],["#5c5e63","#2a2b30"]],
+  ["fringedRagRug",[60,90,1.5],["#e9e4d8","#d6cfbf"]],
+  ["throwCushion",[45,22,43],["#8b8d92","#74767b"],{"modeKey":"surface"}],
+  ["roundShaggyRug",[80,80,3],["#a39a92","#8a827b"]],
+  ["panelCurtainTrack",[135,6,225],["#c9ccd1","#23252d"],{},{"pal":{"line":"#4a4e58","track":"#d6d9dd"}}],
+  ["patternedRug",[160,230,1],["#8a3b34","#2f3f5c"],{"pal":{"light":"#e6dcc8","accent":"#b98a4e"}}],
+  ["stripedRug",[200,300,1.2],["#c9c0b0","#b3a894"]],
+  ["linedRug",[70,200,0.8],["#ded7ca","#606166"]],
+  ["spottedRug",[70,300,0.7],["#dad5ca","#6f7176"]],
+  ["venetianBlind",[100,4,155],["#f2f2ef","#c9ccd1"],{"mount":"wall","up":80,"linking":"cover"}],
+  ["mosquitoNet",[160,210,150],["#f4f5f3","#e3e6e4"]],
+  ["tatami",[95.5,191,5.5],["#c9c08d","#2f4a3a"],{"pal":{"weave":"#b7ad78"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Textiles", m, f, modeKey: "floor", ...before, template, ...after } : m]));

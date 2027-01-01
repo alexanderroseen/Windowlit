@@ -78,15 +78,15 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  dartboard: {"group":"Other","m":[101,9,63],"f":["#8a5f3c","#2b2f2e"],"modeKey":"floor","mount":"wall","up":142,"pal":{"dark":"#1f2022","cream":"#e6dcc0","red":"#b3322f","green":"#2f7a55","white":"#f4f4f0","wire":"#b9bec3"},"template":"dartboard"},
-  footballTable: {"group":"Other","m":[142,110,88],"f":["#5a3d2a","#232427"],"modeKey":"floor","pal":{"field":"#3a8a55","white":"#f4f4f0","dark":"#17181a","rod":"#c3c7cb","red":"#b3322f","blue":"#2f5f9c","skin":"#d9b08c"},"template":"footballTable"},
-  pinballMachine: {"group":"Other","m":[72,130,192],"f":["#26304a","#1d1e20"],"modeKey":"floor","pal":{"steel":"#b9bec3","field":"#d9b98a","art":"#35558f","red":"#c0392f","gold":"#e3b23c","blue":"#3f7fa8","white":"#f4f4f0","dark":"#17181a","light":"#e08a3c"},"template":"pinballMachine"},
-  arcadeMachine: {"group":"Other","m":[60,76,178],"f":["#26282b","#2f4f8f"],"modeKey":"floor","pal":{"dark":"#17181a","screen":"#1f2f45","game":"#e3b23c","sign":"#f0e6c0","red":"#c0392f","gold":"#e3a03c","steel":"#a9aeb4"},"template":"arcadeMachine"},
-  grandPiano: {"group":"Other","m":[146,151,99],"f":["#17181a","#b9955a"],"modeKey":"floor","pal":{"white":"#f4f3ec","dark":"#101113"},"template":"grandPiano"},
-  drumKit: {"group":"Other","m":[191,140,130],"f":["#8a2a30","#b9bec3"],"modeKey":"floor","pal":{"skin":"#f1efe6","brass":"#c9a24a","seat":"#232427"},"template":"drumKit"},
-  musicStand: {"group":"Other","m":[65,57,120],"f":["#26282b","#8f959a"],"modeKey":"floor","pal":{"dark":"#17181a","white":"#f6f5f0"},"template":"musicStand"},
-  microphoneStand: {"group":"Other","m":[25,25,150],"f":["#26282b","#a9aeb4"],"modeKey":"floor","pal":{"dark":"#17181a"},"template":"microphoneStand"},
-  jukebox: {"group":"Other","m":[84,68,152],"f":["#7a4326","#c9a45c"],"modeKey":"floor","pal":{"dark":"#17181a","window":"#2c2730","amber":"#e8a33d","green":"#4f9a6a","red":"#c0392f","white":"#f6f1e0"},"template":"jukebox"},
-  chessSet: {"group":"Other","m":[45,45,8.6],"f":["#dcc39a","#5a3a28"],"modeKey":"surface","template":"chessSet"},
-};
+export const rows = Object.fromEntries([
+  ["dartboard",[101,9,63],["#8a5f3c","#2b2f2e"],{"mount":"wall","up":142,"pal":{"dark":"#1f2022","cream":"#e6dcc0","red":"#b3322f","green":"#2f7a55","white":"#f4f4f0","wire":"#b9bec3"}}],
+  ["footballTable",[142,110,88],["#5a3d2a","#232427"],{"pal":{"field":"#3a8a55","white":"#f4f4f0","dark":"#17181a","rod":"#c3c7cb","red":"#b3322f","blue":"#2f5f9c","skin":"#d9b08c"}}],
+  ["pinballMachine",[72,130,192],["#26304a","#1d1e20"],{"pal":{"steel":"#b9bec3","field":"#d9b98a","art":"#35558f","red":"#c0392f","gold":"#e3b23c","blue":"#3f7fa8","white":"#f4f4f0","dark":"#17181a","light":"#e08a3c"}}],
+  ["arcadeMachine",[60,76,178],["#26282b","#2f4f8f"],{"pal":{"dark":"#17181a","screen":"#1f2f45","game":"#e3b23c","sign":"#f0e6c0","red":"#c0392f","gold":"#e3a03c","steel":"#a9aeb4"}}],
+  ["grandPiano",[146,151,99],["#17181a","#b9955a"],{"pal":{"white":"#f4f3ec","dark":"#101113"}}],
+  ["drumKit",[191,140,130],["#8a2a30","#b9bec3"],{"pal":{"skin":"#f1efe6","brass":"#c9a24a","seat":"#232427"}}],
+  ["musicStand",[65,57,120],["#26282b","#8f959a"],{"pal":{"dark":"#17181a","white":"#f6f5f0"}}],
+  ["microphoneStand",[25,25,150],["#26282b","#a9aeb4"],{"pal":{"dark":"#17181a"}}],
+  ["jukebox",[84,68,152],["#7a4326","#c9a45c"],{"pal":{"dark":"#17181a","window":"#2c2730","amber":"#e8a33d","green":"#4f9a6a","red":"#c0392f","white":"#f6f1e0"}}],
+  ["chessSet",[45,45,8.6],["#dcc39a","#5a3a28"],{"modeKey":"surface"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "floor", ...before, template, ...after } : m]));

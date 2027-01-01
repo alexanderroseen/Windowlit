@@ -48,6 +48,8 @@ export function chargerSays(state) { const w = plain(state).replace(/[^a-z0-9]+/
 export const CHARGER_WRONG = new RegExp(`^(?:error_\\w+|${[...CHARGER].filter(([, x]) => x === "wrong").map(([w]) => w.replace(/_/g, "[^a-z0-9]*")).join("|")})[^a-z0-9]*$`, "i");
 
 /* The keys of the integrations, which are the same in every language. */
+/* The entity that says which programme it is, by its key: Home Connect, Miele, LG (a dishwasher), HomeWhiz, SmartThings (a dishwasher) and Electrolux (an oven). It is only read. */
+export const PROGRAM = ["active_program", "selected_program", "program_id", "current_dish_washing_course", "washer_program", "dryer_program", "dishwasher_program", "oven_program", "program", "dishwasher_washing_course", "upperoven_oven_program", "bottomoven_oven_program"];
 export const STATE_KEY = /^(operation_state|status|state|current_state(_for_location)?|(dishwasher|dryer|washer|washer_sub|oven)_machine_state|oven_machine_state_cavity_01|((upperoven|bottomoven)_)?appliance_state|(washer|dryer)_state)$/;
 export const STEP_KEY = /^((dishwasher|dryer|washer|washer_sub|oven)_job_state|oven_job_state_cavity_01|sub_state|cycle_phase)$/;   // what it does right now: some say here that they are done, while the machine still runs
 /** A double oven and a washing machine with two drums say everything twice. */

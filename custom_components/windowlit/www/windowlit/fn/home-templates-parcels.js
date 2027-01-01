@@ -32,9 +32,9 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  parcelBox: {"group":"Outdoor","m":[38,23,105],"f":["#3b3f44","#1f2124"],"modeKey":"floor","linking":["binary_sensor","sensor"],"template":"parcelBox","pal":{"metal":"#aeb4b9","label":"#f2f2ed"}},
-  parcel: {"group":"Outdoor","m":[40,30,25],"f":["#b98d5e","#d8bd8f"],"modeKey":"floor","template":"parcel","pal":{"label":"#f7f7f3","ink":"#3a3a3a"},"linking":["binary_sensor","sensor"]},
-  parcelPile: {"group":"Outdoor","m":[90,50,62],"f":["#b98d5e","#d8bd8f"],"modeKey":"floor","template":"parcelPile","pal":{"card":"#a67c4f","bag":"#6d747b","label":"#f7f7f3","ink":"#3a3a3a"},"linking":["binary_sensor","sensor"]},
-  mailboxBank: {"group":"Outdoor","m":[95.5,31,150],"f":["#8f969c","#33373c"],"modeKey":"floor","linking":["binary_sensor","sensor"],"template":"mailboxBank","pal":{"metal":"#c3c8cc","label":"#f7f7f3"}},
-};
+export const rows = Object.fromEntries([
+  ["parcelBox",[38,23,105],["#3b3f44","#1f2124"],{"linking":["binary_sensor","sensor"]},{"pal":{"metal":"#aeb4b9","label":"#f2f2ed"}}],
+  ["parcel",[40,30,25],["#b98d5e","#d8bd8f"],{},{"pal":{"label":"#f7f7f3","ink":"#3a3a3a"},"linking":["binary_sensor","sensor"]}],
+  ["parcelPile",[90,50,62],["#b98d5e","#d8bd8f"],{},{"pal":{"card":"#a67c4f","bag":"#6d747b","label":"#f7f7f3","ink":"#3a3a3a"},"linking":["binary_sensor","sensor"]}],
+  ["mailboxBank",[95.5,31,150],["#8f969c","#33373c"],{"linking":["binary_sensor","sensor"]},{"pal":{"metal":"#c3c8cc","label":"#f7f7f3"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

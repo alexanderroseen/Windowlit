@@ -102,20 +102,20 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  rockingChair: {"group":"Furniture","m":[60.5,82,114],"f":["#8a5a38","#d8cdb8"],"modeKey":"floor","template":"rockingChair"},
-  wallBedClosed: {"group":"Furniture","m":[177,40,221.3],"f":["#f4f3ef","#fdfcf8"],"modeKey":"floor","template":"wallBedClosed","pal":{"gap":"#8d8a83","metal":"#26282b"}},
-  wallBedOpen: {"group":"Furniture","m":[177,231.8,221.3],"f":["#f4f3ef","#fdfcf8"],"modeKey":"floor","template":"wallBedOpen","pal":{"linen":"#e9e8e4","cover":"#55585e","pillow":"#74777d","metal":"#d5d6d6"}},
-  floorMirror: {"group":"Furniture","m":[50,40,160],"f":["#bcd3dd","#2b2c2f"],"modeKey":"floor","pal":{"back":"#4a4d52"},"template":"floorMirror"},
-  umbrellaStand: {"group":"Furniture","m":[26.5,26.5,85],"f":["#3a3c40","#8f3438"],"modeKey":"floor","pal":{"in":"#1d1e20","cloth":"#2f4a6b"},"template":"umbrellaStand"},
-  suitcase: {"group":"Furniture","m":[45,27,67],"f":["#5a6f78","#26282b"],"modeKey":"floor","template":"suitcase"},
-  safe: {"group":"Furniture","m":[35,25,25],"f":["#2b2d31","#8f959a"],"modeKey":"floor","pal":{"gap":"#121315","screen":"#7fa08a","key":"#d3d6d8"},"template":"safe"},
-  grandfatherClock: {"group":"Furniture","m":[48,25,196],"f":["#6b4226","#c9a45c"],"modeKey":"floor","pal":{"in":"#1f1a17","dial":"#f4f1e6"},"template":"grandfatherClock"},
-  barCabinet: {"group":"Furniture","m":[80,45,120],"f":["#8a6242","#2b2c2f"],"modeKey":"floor","pal":{"metal":"#b9955a","bottle":"#26402f","amber":"#a86a2c","red":"#8a2a30","gold":"#c9a45c"},"template":"barCabinet"},
-  magazineRack: {"group":"Furniture","m":[40,35,39],"f":["#a87a4f","#2b2c2f"],"modeKey":"floor","pal":{"red":"#b0483c","paper":"#ece8dc","blue":"#4a7391"},"template":"magazineRack"},
-  keyCabinet: {"group":"Furniture","m":[19.8,9.5,25],"f":["#c9a271","#e6d6b8"],"modeKey":"floor","mount":"wall","up":140,"pal":{"metal":"#8a8f94"},"template":"keyCabinet"},
-  foldingScreen: {"group":"Furniture","m":[146,18,170],"f":["#5a3d2a","#efe9dc"],"modeKey":"floor","template":"foldingScreen"},
-  barCart: {"group":"Furniture","m":[69.5,38.5,69.5],"f":["#b9955a","#3a2a20"],"modeKey":"floor","pal":{"dark":"#26282b","green":"#26402f","amber":"#a86a2c","red":"#8a2a30","white":"#f4f4f0"},"template":"barCart"},
-  pedestal: {"group":"Furniture","m":[30,30,90],"f":["#ece8df","#d6d0c4"],"modeKey":"floor","template":"pedestal"},
-  writingBureau: {"group":"Furniture","m":[82,38,117],"f":["#7a5236","#8d6243"],"modeKey":"floor","pal":{"metal":"#b9955a","dark":"#33231a"},"template":"writingBureau"},
-};
+export const rows = Object.fromEntries([
+  ["rockingChair",[60.5,82,114],["#8a5a38","#d8cdb8"]],
+  ["wallBedClosed",[177,40,221.3],["#f4f3ef","#fdfcf8"],{},{"pal":{"gap":"#8d8a83","metal":"#26282b"}}],
+  ["wallBedOpen",[177,231.8,221.3],["#f4f3ef","#fdfcf8"],{},{"pal":{"linen":"#e9e8e4","cover":"#55585e","pillow":"#74777d","metal":"#d5d6d6"}}],
+  ["floorMirror",[50,40,160],["#bcd3dd","#2b2c2f"],{"pal":{"back":"#4a4d52"}}],
+  ["umbrellaStand",[26.5,26.5,85],["#3a3c40","#8f3438"],{"pal":{"in":"#1d1e20","cloth":"#2f4a6b"}}],
+  ["suitcase",[45,27,67],["#5a6f78","#26282b"]],
+  ["safe",[35,25,25],["#2b2d31","#8f959a"],{"pal":{"gap":"#121315","screen":"#7fa08a","key":"#d3d6d8"}}],
+  ["grandfatherClock",[48,25,196],["#6b4226","#c9a45c"],{"pal":{"in":"#1f1a17","dial":"#f4f1e6"}}],
+  ["barCabinet",[80,45,120],["#8a6242","#2b2c2f"],{"pal":{"metal":"#b9955a","bottle":"#26402f","amber":"#a86a2c","red":"#8a2a30","gold":"#c9a45c"}}],
+  ["magazineRack",[40,35,39],["#a87a4f","#2b2c2f"],{"pal":{"red":"#b0483c","paper":"#ece8dc","blue":"#4a7391"}}],
+  ["keyCabinet",[19.8,9.5,25],["#c9a271","#e6d6b8"],{"mount":"wall","up":140,"pal":{"metal":"#8a8f94"}}],
+  ["foldingScreen",[146,18,170],["#5a3d2a","#efe9dc"]],
+  ["barCart",[69.5,38.5,69.5],["#b9955a","#3a2a20"],{"pal":{"dark":"#26282b","green":"#26402f","amber":"#a86a2c","red":"#8a2a30","white":"#f4f4f0"}}],
+  ["pedestal",[30,30,90],["#ece8df","#d6d0c4"]],
+  ["writingBureau",[82,38,117],["#7a5236","#8d6243"],{"pal":{"metal":"#b9955a","dark":"#33231a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

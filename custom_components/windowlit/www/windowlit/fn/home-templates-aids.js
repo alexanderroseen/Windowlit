@@ -84,15 +84,15 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  wheelchair: {"group":"Other","m":[63,103,93],"f":["#8f959c","#2f3a48"],"modeKey":"floor","pal":{"dark":"#1f2023","rim":"#b9bec3"},"template":"wheelchair"},
-  rollator: {"group":"Other","m":[60,65,92],"f":["#a5abb1","#2b2d31"],"modeKey":"floor","pal":{"dark":"#1f2023","net":"#5a6068"},"template":"rollator"},
-  accessRamp: {"group":"Other","m":[73,183,15],"f":["#b9bec3","#4a4d52"],"modeKey":"floor","template":"accessRamp"},
-  stairLiftRight: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftRight"},
-  stairLiftLeft: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftLeft"},
-  showerStool: {"group":"Other","m":[46,42,46],"f":["#f2f3f1","#7f8a90"],"modeKey":"floor","pal":{"metal":"#b9bec3"},"template":"showerStool"},
-  grabRail: {"group":"Other","m":[45,8.2,3.2],"f":["#c3c7cb","#a9aeb4"],"modeKey":"floor","mount":"wall","up":90,"template":"grabRail"},
-  hospitalBed: {"group":"Other","m":[102,224,100],"f":["#dfe7ea","#a9b2b8"],"modeKey":"floor","pal":{"wood":"#c9a271","dark":"#33363a","white":"#f6f7f6"},"template":"hospitalBed"},
-  patientLift: {"group":"Other","m":[64,122,180],"f":["#e9ecee","#3f6f8a"],"modeKey":"floor","pal":{"dark":"#33363a","metal":"#b9bec3"},"template":"patientLift"},
-  homeElevator: {"group":"Other","m":[105,76.5,239],"f":["#eceae4","#9a9f9d"],"modeKey":"floor","pal":{"steel":"#b9bec3","dark":"#2b2d31","glow":"#f4e8c8","stop":"#c8483a"},"template":"homeElevator"},
-};
+export const rows = Object.fromEntries([
+  ["wheelchair",[63,103,93],["#8f959c","#2f3a48"],{"pal":{"dark":"#1f2023","rim":"#b9bec3"}}],
+  ["rollator",[60,65,92],["#a5abb1","#2b2d31"],{"pal":{"dark":"#1f2023","net":"#5a6068"}}],
+  ["accessRamp",[73,183,15],["#b9bec3","#4a4d52"]],
+  ["stairLiftRight",[300,65,290],["#e6e4dd","#7b6a58"],{"pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"}}],
+  ["stairLiftLeft",[300,65,290],["#e6e4dd","#7b6a58"],{"pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"}}],
+  ["showerStool",[46,42,46],["#f2f3f1","#7f8a90"],{"pal":{"metal":"#b9bec3"}}],
+  ["grabRail",[45,8.2,3.2],["#c3c7cb","#a9aeb4"],{"mount":"wall","up":90}],
+  ["hospitalBed",[102,224,100],["#dfe7ea","#a9b2b8"],{"pal":{"wood":"#c9a271","dark":"#33363a","white":"#f6f7f6"}}],
+  ["patientLift",[64,122,180],["#e9ecee","#3f6f8a"],{"pal":{"dark":"#33363a","metal":"#b9bec3"}}],
+  ["homeElevator",[105,76.5,239],["#eceae4","#9a9f9d"],{"pal":{"steel":"#b9bec3","dark":"#2b2d31","glow":"#f4e8c8","stop":"#c8483a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "floor", ...before, template, ...after } : m]));

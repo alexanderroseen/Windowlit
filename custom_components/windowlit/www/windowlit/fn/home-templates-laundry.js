@@ -80,17 +80,17 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
-  topLoadWasher: {"group":"Laundry","m":[69,67,108],"f":["#f4f4f2","#3a3d42"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"topLoadWasher","pal":{"metal":"#c4c8cc"}},
-  dryingCabinet: {"group":"Laundry","m":[59.5,61,190],"f":["#f4f4f2","#8a9099"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"dryingCabinet","pal":{"inside":"#dcdedd","dark":"#4a4e54"}},
-  standingLaundrySink: {"group":"Laundry","m":[73,55.5,150],"f":["#b9bdc2","#fdfbf6"],"modeKey":"floor","template":"standingLaundrySink","pal":{"tile":"#ecebe6","grout":"#a3a39d"}},
-  wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},
-  utilitySink: {"group":"Laundry","m":[45,35,110],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"utilitySink"},
-  dryingRack: {"group":"Laundry","m":[180,55,105],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"dryingRack"},
-  ironingBoard: {"group":"Laundry","m":[112,37,75],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
-  laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
-  wallDryingRack: {"group":"Laundry","m":[78,46,18.6],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
-  cleaningTrolley: {"group":"Laundry","m":[99,54,114],"f":["#d3d7da","#e0b23a"],"modeKey":"floor","pal":{"blue":"#3f6fa3","red":"#b3322f","white":"#f4f4f0","dark":"#33363a","metal":"#a9aeb4","water":"#a9c3cc"},"template":"cleaningTrolley"},
-  mopBucket: {"group":"Laundry","m":[38,52,96],"f":["#e0b23a","#4a4d52"],"modeKey":"floor","pal":{"water":"#a9c3cc","dark":"#26282b","metal":"#a9aeb4"},"template":"mopBucket"},
-};
+export const rows = Object.fromEntries([
+  ["washerDryerStack",{"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}}],
+  ["topLoadWasher",{"group":"Laundry","m":[69,67,108],"f":["#f4f4f2","#3a3d42"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"topLoadWasher","pal":{"metal":"#c4c8cc"}}],
+  ["dryingCabinet",{"group":"Laundry","m":[59.5,61,190],"f":["#f4f4f2","#8a9099"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"dryingCabinet","pal":{"inside":"#dcdedd","dark":"#4a4e54"}}],
+  ["standingLaundrySink",[73,55.5,150],["#b9bdc2","#fdfbf6"],{},{"pal":{"tile":"#ecebe6","grout":"#a3a39d"}}],
+  ["wireBasketTower",[42,36,85],["#8f959c","#b9bdc2"]],
+  ["utilitySink",[45,35,110],["#fdfbf6","#9aa0a8"]],
+  ["dryingRack",[180,55,105],["#f2f0ea","#9aa0a8"]],
+  ["ironingBoard",[112,37,75],["#8a97a5","#c9ccd1"]],
+  ["laundryBasket",[45,36,58],["#c9a77c","#8f7350"],{},{"pal":{"shade":"#4f4234","cloth":"#e9e6df"}}],
+  ["wallDryingRack",[78,46,18.6],["#f2f0ea","#9aa0a8"],{"mount":"wall","up":150}],
+  ["cleaningTrolley",[99,54,114],["#d3d7da","#e0b23a"],{"pal":{"blue":"#3f6fa3","red":"#b3322f","white":"#f4f4f0","dark":"#33363a","metal":"#a9aeb4","water":"#a9c3cc"}}],
+  ["mopBucket",[38,52,96],["#e0b23a","#4a4d52"],{"pal":{"water":"#a9c3cc","dark":"#26282b","metal":"#a9aeb4"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Laundry", m, f, modeKey: "floor", ...before, template, ...after } : m]));

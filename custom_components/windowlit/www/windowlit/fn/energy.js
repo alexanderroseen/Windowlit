@@ -319,14 +319,23 @@ export default {
   },
   gives() { const v = this.c.sys && this.view; return !!v && !!((v.sun && v.sun.w >= MIN_W) || (v.battery && Math.abs(v.battery.w || 0) >= MIN_W)); },
   drawLines() {
-    const meter = this.flow ? this.meterPlace() : null, has = meter && (this.appliances.some((x) => x.w != null && x.w >= MIN_W && this.place(x.id)) || this.gives());
-    if (has && this.c.price) askPrices(this.h, this.c.price).then((fresh) => { if (fresh && this.grp) { this.draw(); this.draw3d(); } });
+    const meter = this.flow ? this.meterPlace() : null;
+    const roof = !this.flow && this.k._storeys?.roofView && !this.k._fn?.limited?.();
+    return this.drawMeterLines(roof ? this.meterPlace() : meter, roof);
+  },
+  drawMeterLines(meter, roof) {
+    const has = meter && (!roof && this.appliances.some((x) => x.w != null && x.w >= MIN_W && this.place(x.id)) || this.gives());
+    if (has && !roof && this.c.price) askPrices(this.h, this.c.price).then((fresh) => { if (fresh && this.grp) { this.draw(); this.draw3d(); } });
     if (has && !this.linesLib) { this.linesLoad ||= import(new URL("./energy-lines.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { this.linesLib = m; if (this.grp) this.draw3d(); }).catch((e) => { console.error("windowlit: the energy lines could not be loaded", e); }); return false; }
     if (!this.linesLib) return false;
     if (!has) { if (!this.lines) return false; this.lines.stop(); this.lines = null; return true; }
     this.lines ||= new this.linesLib.EnergyLines(this.k, this.grp, { color: (w) => this.lineColour(w), say: (l) => (l.kind === "battery" ? tr(this.h, l.into ? "Gives {p}" : "Charges {p}", { p: powerText(l.w) }) : ""), chosen: (l) => this.notify(l ? l.itemList.map((x) => `${x.nameLabel}: ${l.kind ? powerText(x.w) : this.catText(x)}`).join(" · ") : "") });
-    const v = this.c.sys ? this.view : null, place = (id) => this.place(id); this.level = this.byPrice ? (this.price() || {}).level || "" : "";
+    const v = this.c.sys ? this.view : null, place = (id) => roof && this.k._hides?.(id) ? null : this.place(id); this.level = this.byPrice ? (this.price() || {}).level || "" : "";
     const give = this.linesLib.sourcesFor(v, this.givers(), place, meter, { sun: tr(this.h, "Solar panels"), battery: tr(this.h, "Home battery") });
+    if (roof) {
+      for (const line of give) if (line.kind === "sun") line.tag = null;   // already in the roof readout
+      return this.lines.update(give, meter, this.total, this.meterRows(), this.meterEdge());
+    }
     const cars = this.linesLib.carLines(this.k, this.h, this.appliances, place, meter, { name: tr(this.h, "Car"), level: (n) => number(n) + " %", added: (n) => tr(this.h, "{n} kWh added", { n: number(n, 1) }) }), own = new Set(cars.map((l) => l.itemList[0].id));
     return this.lines.update([...give, ...cars, ...this.linesLib.linesFor(this.appliances.filter((x) => !own.has(x.id)), place, meter)], meter, this.total, this.meterRows(), this.meterEdge());
   },

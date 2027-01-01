@@ -12,8 +12,6 @@ export function between(c, p) { const q = near(c, p); return q.d < NEAR && q.s >
 export const wallUnder = (p, walls) => walls.find((w) => bent(w) && between(curveOf(w), p) != null);
 /** Is a corner of a room only a place along a round wall, where no wall ends? It goes where that wall goes, whatever else it happens to be in line with. moving: the walls that move as they are, with all that is on them. */
 export function onlyAlong(walls, moving = () => false) { const R = walls.filter((w) => bent(w) && !moving(w)).map(curveOf); return R.length ? (p) => R.some((c) => between(c, p) != null) && !walls.some((w) => [w.a, w.b].some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < NEAR)) : () => false; }
-/** The corners that are corners: those along a round wall are left out. */
-export function realCorners(P, walls) { const C = walls.filter(bent).map(curveOf); return C.length ? P.filter((p) => !C.some((c) => between(c, p) != null)) : P; }
 /** The walls that end on wall w between its ends. */
 export function endsOn(w, walls) { const c = curveOf(w); return bent(w) ? walls.filter((v) => v !== w && storey(v) === storey(w) && (between(c, v.a) != null || between(c, v.b) != null)) : []; }
 

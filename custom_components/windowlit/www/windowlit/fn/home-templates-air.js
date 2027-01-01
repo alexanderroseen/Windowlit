@@ -83,17 +83,17 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  airPurifier: {"group":"Heating","m":[34.3,34.3,58.7],"f":["#f4f4f2","#5a5f66"],"linking":["fan","switch","binary_sensor","sensor"],"modeKey":"floor","template":"airPurifier","pal":{"led":"#7fd0a8"}},
-  dehumidifier: {"group":"Heating","m":[35.5,25.9,56.7],"f":["#f4f4f2","#5a5f66"],"linking":["humidifier","switch","binary_sensor","sensor"],"modeKey":"floor","template":"dehumidifier","pal":{"water":"#8fb7cc"}},
-  portableAirConditioner: {"group":"Heating","m":[42.5,34.5,70],"f":["#f4f4f2","#4a4e54"],"modeKey":"floor","linking":["climate","binary_sensor","sensor"],"pal":{"hose":"#d4d6d6","led":"#7fc3d8"},"template":"portableAirConditioner"},
-  humidifier: {"group":"Heating","m":[24.5,19.2,34],"f":["#f4f4f2","#33373c"],"modeKey":"surface","linking":["humidifier","switch","binary_sensor","sensor"],"pal":{"water":"#a9c3d2","led":"#7fc3d8"},"template":"humidifier"},
-  ceilingFan: {"group":"Heating","m":[132,132,33.3],"f":["#f4f4f2","#b88c60"],"modeKey":"roof","linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"mount":"ceiling","place":"indoor","pal":{"shade":"#fbf6e6"},"template":"ceilingFan"},
-  ventilationUnit: {"group":"Heating","m":[59.8,60,61],"f":["#f4f4f2","#8f959a"],"modeKey":"floor","mount":"wall","up":140,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"screen":"#2f3a48","led":"#7fd0a8","dark":"#3a3c40"},"template":"ventilationUnit"},
-  bathroomFan: {"group":"Heating","m":[16,3.7,16],"f":["#f4f4f2","#5a5f66"],"modeKey":"floor","mount":"wall","up":215,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"led":"#7fd0a8"},"template":"bathroomFan"},
-  furnace: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[44.5,74.3,83.8],"f":["#8f979e","#a9b0b6"],"modeKey":"floor","pal":{"dark":"#2b2e32","steel":"#c9ccd0","label":"#f1efe6"},"template":"furnace"},
-  windowAirConditioner: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[54.6,47,34.3],"f":["#f1f1ee","#b9bdc0"],"modeKey":"floor","mount":"wall","up":90,"pal":{"dark":"#3a3d42","led":"#7fc3d8"},"template":"windowAirConditioner"},
-  baseboardHeater: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[122,6.4,17.1],"f":["#f2f1ec","#b9bec2"],"modeKey":"floor","place":"indoor","turn":"bort-fran-vagg","pal":{"dark":"#34373b"},"template":"baseboardHeater"},
-  spaceHeater: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[18.4,21.6,58.4],"f":["#a7abae","#2c2e32"],"modeKey":"floor","place":"indoor","turn":"mot-rum","pal":{"glow":"#3a2a24","led":"#e2873a"},"template":"spaceHeater"},
-  wallFireplace: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[127,14,54.4],"f":["#26282b","#cfd4d6"],"modeKey":"floor","place":"indoor","mount":"wall","up":45,"pal":{"dark":"#17181a","ember":"#b5562a","flame":"#e2873a","core":"#f3c56b"},"template":"wallFireplace"},
-};
+export const rows = Object.fromEntries([
+  ["airPurifier",{"group":"Heating","m":[34.3,34.3,58.7],"f":["#f4f4f2","#5a5f66"],"linking":["fan","switch","binary_sensor","sensor"],"modeKey":"floor","template":"airPurifier","pal":{"led":"#7fd0a8"}}],
+  ["dehumidifier",{"group":"Heating","m":[35.5,25.9,56.7],"f":["#f4f4f2","#5a5f66"],"linking":["humidifier","switch","binary_sensor","sensor"],"modeKey":"floor","template":"dehumidifier","pal":{"water":"#8fb7cc"}}],
+  ["portableAirConditioner",[42.5,34.5,70],["#f4f4f2","#4a4e54"],{"linking":["climate","binary_sensor","sensor"],"pal":{"hose":"#d4d6d6","led":"#7fc3d8"}}],
+  ["humidifier",[24.5,19.2,34],["#f4f4f2","#33373c"],{"linking":["humidifier","switch","binary_sensor","sensor"],"pal":{"water":"#a9c3d2","led":"#7fc3d8"},"modeKey":"surface"}],
+  ["ceilingFan",[132,132,33.3],["#f4f4f2","#b88c60"],{"linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"mount":"ceiling","place":"indoor","pal":{"shade":"#fbf6e6"},"modeKey":"roof"}],
+  ["ventilationUnit",[59.8,60,61],["#f4f4f2","#8f959a"],{"mount":"wall","up":140,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"screen":"#2f3a48","led":"#7fd0a8","dark":"#3a3c40"}}],
+  ["bathroomFan",[16,3.7,16],["#f4f4f2","#5a5f66"],{"mount":"wall","up":215,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"led":"#7fd0a8"}}],
+  ["furnace",{"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[44.5,74.3,83.8],"f":["#8f979e","#a9b0b6"],"modeKey":"floor","pal":{"dark":"#2b2e32","steel":"#c9ccd0","label":"#f1efe6"},"template":"furnace"}],
+  ["windowAirConditioner",{"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[54.6,47,34.3],"f":["#f1f1ee","#b9bdc0"],"modeKey":"floor","mount":"wall","up":90,"pal":{"dark":"#3a3d42","led":"#7fc3d8"},"template":"windowAirConditioner"}],
+  ["baseboardHeater",{"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[122,6.4,17.1],"f":["#f2f1ec","#b9bec2"],"modeKey":"floor","place":"indoor","turn":"bort-fran-vagg","pal":{"dark":"#34373b"},"template":"baseboardHeater"}],
+  ["spaceHeater",{"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[18.4,21.6,58.4],"f":["#a7abae","#2c2e32"],"modeKey":"floor","place":"indoor","turn":"mot-rum","pal":{"glow":"#3a2a24","led":"#e2873a"},"template":"spaceHeater"}],
+  ["wallFireplace",{"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[127,14,54.4],"f":["#26282b","#cfd4d6"],"modeKey":"floor","place":"indoor","mount":"wall","up":45,"pal":{"dark":"#17181a","ember":"#b5562a","flame":"#e2873a","core":"#f3c56b"},"template":"wallFireplace"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Heating", m, f, modeKey: "floor", ...before, template, ...after } : m]));

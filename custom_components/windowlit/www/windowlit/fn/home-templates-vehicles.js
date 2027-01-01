@@ -100,16 +100,21 @@ export const drawings = () => ({
   carMinivan: car({ size: [5.17, 1.99, 1.74], axles: [0.98, 4.04], r: 0.35, head: 0.34, tail: [0.95, 1.12, 0.62], sign: 0.72, grille: [0.56, 0.16, 0.36], lean: 0.2, both: 1,
     roof: [[0, 0.8], [0.12, 0.92], [0.5, 1.02], [1.12, 1.12], [1.6, 1.4], [2.1, 1.63], [2.6, 1.72], [3.2, 1.74], [4.3, 1.71], [4.75, 1.65], [5.06, 1.2], [5.17, 1.13]], waist: [[0, 0.95], [1.12, 1.05], [3.6, 1.08], [4.75, 1.14], [5.06, 1.18], [5.17, 1.13]],
     screen: [1.12, 2.1], back: [4.75, 5.06], glass: [1.36, 4.66], posts: [2.5, 3.66], doors: [1.6, 2.54, 3.68], handles: [2.38, 2.72], slide: [2.54, 3.68, 0.36, 1.0], rail: 1.0, mirror: 1.82, rails: [2.55, 4.4] }),
+  /* Electric crossover: a low closed nose, a windscreen that lies far back, a roof of glass and one long slope down to a short lip at the tail. */
+  carCrossover: car({ size: [4.75, 1.92, 1.62], axles: [0.874, 3.764], r: 0.355, head: 0.3, tail: [0.9, 1.0, 0.46], sign: 0.62, flap: 4.28, lean: 0.27,
+    roof: [[0, 0.66], [0.1, 0.77], [0.4, 0.89], [0.8, 0.98], [1.12, 1.05], [1.5, 1.29], [1.9, 1.49], [2.25, 1.59], [2.6, 1.62], [3.0, 1.605], [3.4, 1.54], [3.8, 1.42], [4.15, 1.27], [4.44, 1.13], [4.6, 1.12], [4.75, 1.02]], waist: [[0, 0.82], [1.12, 1.0], [2.6, 1.05], [3.6, 1.1], [4.44, 1.12], [4.6, 1.12], [4.75, 1.02]], low: [[0, 0.28], [0.3, 0.19], [4.35, 0.2], [4.75, 0.38]],
+    plan: [[0, 0.66], [0.1, 0.83], [0.32, 0.95], [0.75, 1], [3.9, 1], [4.55, 0.95], [4.75, 0.87]], screen: [1.12, 3.4], back: [3.5, 4.44], glass: [1.4, 4.0], posts: [2.64, 3.62], doors: [1.5, 2.66, 3.6], handles: [2.5, 3.42], mirror: 1.72 }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  carHatchback: {"group":"Outdoor","m":[428,179,146],"f":["#3f5f86","#1f2124"],"modeKey":"floor","template":"carHatchback","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
-  carEstate: {"group":"Outdoor","m":[476,185,143],"f":["#6d7378","#1f2124"],"modeKey":"floor","template":"carEstate","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
-  carSedan: {"group":"Outdoor","m":[471,183,144],"f":["#8a2f2c","#1f2124"],"modeKey":"floor","template":"carSedan","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
-  carSmallElectric: {"group":"Outdoor","m":[363,168,153],"f":["#a9c7c0","#26282b"],"modeKey":"floor","template":"carSmallElectric","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
-  carVan: {"group":"Outdoor","m":[490,190,199],"f":["#eceeef","#2b2d30"],"modeKey":"floor","template":"carVan","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
-  carPickup: {"group":"Outdoor","m":[533,186,182],"f":["#56606a","#1f2124"],"modeKey":"floor","template":"carPickup","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9","bed":"#45484c"},"linking":"device_tracker"},
-  carport: {"group":"Outdoor","m":[360,512,232],"f":["#b08d62","#3a3d41"],"modeKey":"floor","carries":"roof","template":"carport","pal":{"wood":"#c9ab80","metal":"#8b9197","seam":"#505459"}},
-  carMinivan: {"linking":"device_tracker","group":"Outdoor","m":[517,199,174],"f":["#7f8890","#232528"],"modeKey":"floor","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"template":"carMinivan"},
-};
+export const rows = Object.fromEntries([
+  ["carHatchback",[428,179,146],["#3f5f86","#1f2124"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"}],
+  ["carEstate",[476,185,143],["#6d7378","#1f2124"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"}],
+  ["carSedan",[471,183,144],["#8a2f2c","#1f2124"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"}],
+  ["carSmallElectric",[363,168,153],["#a9c7c0","#26282b"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"}],
+  ["carVan",[490,190,199],["#eceeef","#2b2d30"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"}],
+  ["carPickup",[533,186,182],["#56606a","#1f2124"],{},{"pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9","bed":"#45484c"},"linking":"device_tracker"}],
+  ["carport",[360,512,232],["#b08d62","#3a3d41"],{"carries":"roof"},{"pal":{"wood":"#c9ab80","metal":"#8b9197","seam":"#505459"}}],
+  ["carMinivan",{"linking":"device_tracker","group":"Outdoor","m":[517,199,174],"f":["#7f8890","#232528"],"modeKey":"floor","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"template":"carMinivan"}],
+  ["carCrossover",{"linking":"device_tracker","group":"Outdoor","m":[475,192,162],"f":["#31475e","#1f2124"],"modeKey":"floor","pal":{"pane":"#1d242c","head":"#e8ebee","tail":"#8f2a2a","rim":"#9a9fa5"},"template":"carCrossover"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

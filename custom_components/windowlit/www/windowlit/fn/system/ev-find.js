@@ -16,7 +16,7 @@ const CALLED = /\b(wallbox|ev ?se|(ev|car|vehicle) ?(wall ?)?charg(er|ing)|charg
 const NOT_CAR = /\b(phone|tablet|robot|vacuum|mower|bike|scooter|battery charger|telefon\w*|cykel\w*|klippare\w*|dammsugare\w*)\b/;
 const NOT_LEVEL = /\b(12 ?v\w*|aux\w*|key\w*|nyckel\w*|target\w*|limit\w*|min\w*|max\w*|goal|mal|health|halsa|soh|starter\w*|fob)\b/;
 const SESSION = /\b(session\w*|this charge|since plugged|laddning\w*|laddat|laddad|ladevorgang|laadsessie|charge added|energy added|added)\b/;
-const CAR_TYPES = /^(car|carModel|suvCar|carHatchback|carEstate|carSedan|carSmallElectric|carVan|carMinivan|carPickup|motorhome)$/;
+const CAR_TYPES = /^(car|carModel|suvCar|carHatchback|carEstate|carSedan|carSmallElectric|carVan|carMinivan|carCrossover|carPickup|motorhome)$/;
 
 const platformOf = (h, e) => String(((h.entities || {})[e] || {}).platform || "");
 const sensorsOf = (h, d) => (d ? Object.values(h.entities || {}).filter((r) => r.device_id === d && r.entity_id.startsWith("sensor.") && visible(r) && h.states[r.entity_id]).map((r) => r.entity_id) : []);

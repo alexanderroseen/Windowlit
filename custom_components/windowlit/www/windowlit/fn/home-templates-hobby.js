@@ -114,19 +114,19 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  toolBoard: {"group":"Other","m":[124,7,80],"f":["#2f3033","#b88c60"],"modeKey":"floor","mount":"wall","up":100,"template":"toolBoard","pal":{"metal":"#9aa0a8","red":"#8a2a30","blue":"#6393d4"}},
-  partyCooler: {"group":"Other","m":[45,45,93],"f":["#2f3033","#141518"],"modeKey":"floor","template":"partyCooler","pal":{"metal":"#b9bbbf","knob":"#f8f7f3"}},
-  chipboardWorkbench: {"group":"Other","m":[150,60,90],"f":["#4d4e52","#d2a871"],"modeKey":"floor","template":"chipboardWorkbench","pal":{"board":"#b88c60"}},
-  slottedSteelShelving: {"group":"Other","m":[100,40,200],"f":["#b9bbbf","#9aa0a8"],"modeKey":"floor","template":"slottedSteelShelving","pal":{"hole":"#50525b"}},
-  allInOnePrinter: {"group":"Other","m":[43.9,34.3,27.8],"f":["#eceae5","#4a4d52"],"modeKey":"surface","linking":["sensor","binary_sensor"],"pal":{"gap":"#1d1e21","paper":"#ffffff","screen":"#3f6fa3"},"template":"allInOnePrinter"},
-  enclosedPrinter: {"group":"Other","m":[38.9,38.9,45.7],"f":["#4a4d52","#2b2c2f"],"modeKey":"surface","linking":["sensor","binary_sensor"],"pal":{"metal":"#b9bbbf","plate":"#6a5d3a","screen":"#3f6fa3","print":"#e07b39"},"template":"enclosedPrinter"},
-  sewingMachine: {"group":"Other","m":[50.9,20,31.5],"f":["#f4f3ef","#7f99a8"],"modeKey":"surface","pal":{"metal":"#b9bbbf","screen":"#2f3a48"},"template":"sewingMachine"},
-  dogBed: {"group":"Other","m":[105.5,71.5,26.5],"f":["#8b8378","#d8cfc0"],"modeKey":"floor","template":"dogBed"},
-  catTree: {"group":"Other","m":[84,45,142],"f":["#a9a39a","#cbb58c"],"modeKey":"floor","pal":{"dark":"#35322e","cushion":"#ece7de","cord":"#6d675e"},"template":"catTree"},
-  litterBox: {"group":"Other","m":[39,56,38.5],"f":["#e9e8e3","#6f7d86"],"modeKey":"floor","linking":"sensor","pal":{"flap":"#aebbc2"},"template":"litterBox"},
-  birdCage: {"group":"Other","m":[54,42,154],"f":["#3a3c40","#54606a"],"modeKey":"floor","pal":{"wood":"#c39a68","bird":"#e3c53d","beak":"#d9813a"},"template":"birdCage"},
-  terrarium: {"group":"Other","m":[90,45,45],"f":["#232427","#c9a877"],"modeKey":"surface","pal":{"net":"#4a4d52","rock":"#6b5f52","stone":"#8a7c6b","wood":"#6b4a31","leaf":"#4f7a45"},"template":"terrarium"},
-  catFlap: {"group":"Other","m":[21,3,21],"f":["#f2f1ec","#8d979c"],"modeKey":"floor","linking":"lock","mount":"wall","up":10,"pal":{"dark":"#3a3c40"},"template":"catFlap"},
-  hamsterCage: {"group":"Other","m":[67,49,37.5],"f":["#6f9c94","#d4d8da"],"modeKey":"surface","pal":{"straw":"#dcc48f","wheel":"#d9702b","wood":"#c9a271","dark":"#3a2a20","white":"#f4f4f0","water":"#a9c9d8"},"template":"hamsterCage"},
-};
+export const rows = Object.fromEntries([
+  ["toolBoard",[124,7,80],["#2f3033","#b88c60"],{"mount":"wall","up":100},{"pal":{"metal":"#9aa0a8","red":"#8a2a30","blue":"#6393d4"}}],
+  ["partyCooler",[45,45,93],["#2f3033","#141518"],{},{"pal":{"metal":"#b9bbbf","knob":"#f8f7f3"}}],
+  ["chipboardWorkbench",[150,60,90],["#4d4e52","#d2a871"],{},{"pal":{"board":"#b88c60"}}],
+  ["slottedSteelShelving",[100,40,200],["#b9bbbf","#9aa0a8"],{},{"pal":{"hole":"#50525b"}}],
+  ["allInOnePrinter",[43.9,34.3,27.8],["#eceae5","#4a4d52"],{"linking":["sensor","binary_sensor"],"pal":{"gap":"#1d1e21","paper":"#ffffff","screen":"#3f6fa3"},"modeKey":"surface"}],
+  ["enclosedPrinter",[38.9,38.9,45.7],["#4a4d52","#2b2c2f"],{"linking":["sensor","binary_sensor"],"pal":{"metal":"#b9bbbf","plate":"#6a5d3a","screen":"#3f6fa3","print":"#e07b39"},"modeKey":"surface"}],
+  ["sewingMachine",[50.9,20,31.5],["#f4f3ef","#7f99a8"],{"pal":{"metal":"#b9bbbf","screen":"#2f3a48"},"modeKey":"surface"}],
+  ["dogBed",[105.5,71.5,26.5],["#8b8378","#d8cfc0"]],
+  ["catTree",[84,45,142],["#a9a39a","#cbb58c"],{"pal":{"dark":"#35322e","cushion":"#ece7de","cord":"#6d675e"}}],
+  ["litterBox",[39,56,38.5],["#e9e8e3","#6f7d86"],{"linking":"sensor","pal":{"flap":"#aebbc2"}}],
+  ["birdCage",[54,42,154],["#3a3c40","#54606a"],{"pal":{"wood":"#c39a68","bird":"#e3c53d","beak":"#d9813a"}}],
+  ["terrarium",[90,45,45],["#232427","#c9a877"],{"pal":{"net":"#4a4d52","rock":"#6b5f52","stone":"#8a7c6b","wood":"#6b4a31","leaf":"#4f7a45"},"modeKey":"surface"}],
+  ["catFlap",[21,3,21],["#f2f1ec","#8d979c"],{"linking":"lock","mount":"wall","up":10,"pal":{"dark":"#3a3c40"}}],
+  ["hamsterCage",[67,49,37.5],["#6f9c94","#d4d8da"],{"pal":{"straw":"#dcc48f","wheel":"#d9702b","wood":"#c9a271","dark":"#3a2a20","white":"#f4f4f0","water":"#a9c9d8"},"modeKey":"surface"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "floor", ...before, template, ...after } : m]));

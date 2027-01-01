@@ -92,12 +92,12 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  pitchedShed: {"group":"Outdoor","m":[442,300,254],"f":["#8a3b34","#fdfbf6"],"modeKey":"floor","carries":"roof","template":"pitchedShed","pal":{"roof":"#6c707b"}},
-  eavesShedLeft: {"group":"Outdoor","m":[450,320,270],"f":["#cdccc4","#fdfbf6"],"modeKey":"floor","place":"outdoor","carries":"roof","template":"eavesShedLeft","pal":{"roof":"#6c707b"}},
-  eavesShedRight: {"group":"Outdoor","m":[450,320,270],"f":["#cdccc4","#fdfbf6"],"modeKey":"floor","place":"outdoor","carries":"roof","template":"eavesShedRight","pal":{"roof":"#6c707b"}},
-  porchPlayhouse: {"group":"Outdoor","m":[161,248,251],"f":["#8a3b34","#3a3d42"],"modeKey":"floor","template":"porchPlayhouse","pal":{"trim":"#fdfbf6","deck":"#b88c60","door":"#6393d4","glass":"#9ccbea"}},
-  slopedWoodStore: {"group":"Outdoor","m":[279,109.6,170],"f":["#8a6a48","#3a3d42"],"modeKey":"floor","carries":"roof","template":"slopedWoodStore","pal":{"log":"#43342a","cut":"#c79c69","cut2":"#a27d54","cut3":"#7a6652"}},
-  greenhouse: {"group":"Outdoor","m":[193,319,196],"f":["#cfe6e4","#8f9a96"],"modeKey":"floor","seasons":true,"pal":{"snow":"#f4f8fd"},"template":"greenhouse"},
-  barrelSauna: {"group":"Outdoor","m":[220,240,220],"f":["#c08d5a","#5b4330"],"modeKey":"floor","linking":["climate","sensor"],"place":"outdoor","pal":{"seam":"#ab7947","roof":"#3b3d41","pane":"#3c4a4f","metal":"#a9afb4"},"template":"barrelSauna"},
-};
+export const rows = Object.fromEntries([
+  ["pitchedShed",[442,300,254],["#8a3b34","#fdfbf6"],{"carries":"roof"},{"pal":{"roof":"#6c707b"}}],
+  ["eavesShedLeft",[450,320,270],["#cdccc4","#fdfbf6"],{"place":"outdoor","carries":"roof"},{"pal":{"roof":"#6c707b"}}],
+  ["eavesShedRight",[450,320,270],["#cdccc4","#fdfbf6"],{"place":"outdoor","carries":"roof"},{"pal":{"roof":"#6c707b"}}],
+  ["porchPlayhouse",[161,248,251],["#8a3b34","#3a3d42"],{},{"pal":{"trim":"#fdfbf6","deck":"#b88c60","door":"#6393d4","glass":"#9ccbea"}}],
+  ["slopedWoodStore",[279,109.6,170],["#8a6a48","#3a3d42"],{"carries":"roof"},{"pal":{"log":"#43342a","cut":"#c79c69","cut2":"#a27d54","cut3":"#7a6652"}}],
+  ["greenhouse",[193,319,196],["#cfe6e4","#8f9a96"],{"seasons":true,"pal":{"snow":"#f4f8fd"}}],
+  ["barrelSauna",[220,240,220],["#c08d5a","#5b4330"],{"linking":["climate","sensor"],"place":"outdoor","pal":{"seam":"#ab7947","roof":"#3b3d41","pane":"#3c4a4f","metal":"#a9afb4"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

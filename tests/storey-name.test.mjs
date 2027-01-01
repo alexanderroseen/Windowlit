@@ -105,3 +105,37 @@ for (const [n, called] of Object.entries(EXAMPLES)) test(`${n}: the lowest floor
   const { plan, d } = await build(JSON.parse(fs.readFileSync(new URL(`../demo_homes/${n}.json`, import.meta.url), 'utf8')));
   assert.equal(groundStorey(plan), 0); assert.equal(groundStorey(d), 0); assert.equal(dimensionsOf(d).storey, 0); assert.ok(X.outerDoors(card(d)).every((o) => !o.room.storey)); assert.deepEqual(names(d, null, called.length), called);
 });
+
+test('Roof is opt-in, keeps common meters whole and restores the camera', async () => {
+  const { roofPower } = await at('floors.js'), { THREE } = await import(W + 'overview.js');
+  const h = hass(), k = room3({ room: [], planItems: {} }), S = storeys(k);
+  k._hass = h; S.update(h); assert.equal(S.el.hidden, true); assert.equal(S.html_, '');
+  const sensor = (state) => ({ state, attributes: { unit_of_measurement: 'W' } });
+  h.states['sensor.east'] = sensor('1535'); h.states['sensor.west'] = sensor('590');
+  const face = (n, x, y) => ({ n, d: [{ m: 'tile', p: [x,3,0, x+2,y,0, x,3,2].map((v) => v * 100), i: [0,1,2] }] });
+  k._data.object = [face('roof_a',0,4),face('roof_b',3,2)]; k._data.groups = { roof: ['roof_a','roof_b'] };
+  const items = k._data.planItems;
+  items.a = { x: .4, z: .4, type: 'solarRoofPanels', ent: 'sensor.east' };
+  S.update(h); assert.match(S.html_, /data-v="roof" aria-pressed="false"/);
+  assert.deepEqual(roofPower(k,h), [['Roof','1.5 kW']]);
+  items.b = { ...items.a, x: 3.4, ent: 'sensor.west' };
+  assert.deepEqual(roofPower(k,h).map((x) => x[1]), ['1.5 kW','590 W']);
+  items.b.ent = items.a.ent; assert.deepEqual(roofPower(k,h), [['Solar panels','1.5 kW']]);
+  h.states['sensor.east'] = sensor('unavailable'); assert.equal(roofPower(k,h)[0][1], 'No reading');
+  h.states['sun.sun'] = { state: 'below_horizon' }; assert.deepEqual(roofPower(k,h), [['Solar panels','0 W'],['Night']]);
+  k._controls = { target: new THREE.Vector3(), update() {} }; k._cam = { position: new THREE.Vector3(5,3,7) };
+  k._fly = (_, pos) => k._cam.position.copy(pos); S.toggleRoof(); assert.ok(k._cam.position.y > 6);
+  S.choose(-1); assert.deepEqual(k._cam.position.toArray(), [5,3,7]); assert.equal(S.roofView, null);
+  k._fn = { limited: () => true }; S.update(h); assert.ok(S.el.hidden); assert.deepEqual(roofPower(k,h), []);
+});
+
+test('Roof reads saved ground panels, flat roofs, snow and hidden readings', async () => {
+  const { roofPower } = await at('floors.js'), h = hass();
+  const data = { groups: { roof: ['roof_flat'] }, object: [{ n:'roof_flat', d:[{m:'tile',p:[0,300,0,500,300,0,0,300,500],i:[0,1,2]}] }],
+    planItems: { a:{type:'solarRoofPanels',x:1,z:1,entity:'sensor.roof'}, b:{type:'solarGroundPanels',ent:'sensor.ground'} } };
+  h.states['sensor.roof'] = {state:'0.3',attributes:{unit_of_measurement:'kW'}};
+  h.states['sensor.ground'] = {state:'17',attributes:{unit_of_measurement:'W'}};
+  const k = room3(data); k._snowOn = true;
+  assert.deepEqual(roofPower(k,h), [['Flat roof 1','300 W'],['Ground panels 2','17 W'],['Snow may cover the panels']]);
+  k._hides = (id) => id === 'sensor.ground'; assert.doesNotMatch(JSON.stringify(roofPower(k,h)), /17 W/);
+});

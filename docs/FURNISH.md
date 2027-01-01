@@ -127,7 +127,7 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 | Thing | What you see |
 |---|---|
 | Lamp, TV | Lit when it is on |
-| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done. A washing machine, dryer or dishwasher also says when it needs somebody |
+| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done. A washing machine, dryer or dishwasher also says when it needs somebody. A dishwasher behind a cupboard door is connected to the kitchen counter itself |
 | Curtain, blind, roller shutter | As far open as the device says |
 | Garage door | Open or closed |
 | Hot tub, pool | How warm the water is when you are near, and 37 → 39° while it heats |

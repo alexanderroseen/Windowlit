@@ -36,7 +36,7 @@ const WORKS = { cycle: ['sensor.x', 'running', {}, 'run'], heat: ['climate.x', '
 const MACHINES = Object.keys(TYPES).filter((type) => workOf(type) && !/^(show|gauge|food)$/.test(workOf(type)) && linksOf(TYPES[type]).length);   // a projector, a coffee maker, a lock and an alarm panel have no sign: a lamp in them shines. What measures has none either, nor what feeds a pet: a tap says its value
 
 test('every machine keeps its shape, and gets one sign, one more thing to draw, only while there is something to say', async () => {
-  assert.equal(MACHINES.length, 73);
+  assert.equal(MACHINES.length, 74);
   for (const type of MACHINES) for (const aimDir of [0, 130]) {
     const [ent, state, attributes, sign] = WORKS[workOf(type)], plain = home({ fm_plain01: item(type, { aimDir }) }), h = home({ fm_thing001: item(type, { aimDir, ent }) }), shape = points(plain.meshes()), extra = h.calls() - plain.calls();
     assert.equal(validItems('fm_thing001', item(type, { ent })), true, type); assert.ok(extra <= (/^(cycle|bath)$/.test(workOf(type)) ? 2 : 1), `${type} at rest: ${extra}`); if (workOf(type) === 'bath') await h.at({}); const rest = h.calls();
@@ -175,7 +175,7 @@ test('the twenty newer things say how they are when they are tapped, are never l
   }
 });
 test('a car, a boat or a bicycle that is followed is not a lamp', () => {
-  const types = Object.keys(TYPES).filter((type) => linksOf(TYPES[type])[0] === 'device_tracker'); assert.equal(types.length, 14);
+  const types = Object.keys(TYPES).filter((type) => linksOf(TYPES[type])[0] === 'device_tracker'); assert.equal(types.length, 15);
   for (const type of types) { const { k } = home({ fm_thing001: item(type, { ent: 'device_tracker.x' }) }); Object.assign(k, { _outdoor: [], _roomAt: () => ROOM }); Object.defineProperty(k, '_lampFixtures', { value() {} }); k._lampInit(); assert.deepEqual([k._lamps.filter((l) => l.ent).length, k._lampFm.length], [0, 0], type); }
 });
 test('the newer things say what they will show, and offer only that', () => {
@@ -186,5 +186,22 @@ test('the newer things say what they will show, and offer only that', () => {
   for (const [type, [found, ent, text]] of Object.entries({ saunaHeater: [...warm, 'It says how warm the sauna is'], barrelSauna: [...warm, 'It says how warm the sauna is'], aquarium: [...warm, 'It says how warm the water is'], solarRoofPanels: sun, solarGroundPanels: sun, yardMailbox: mail, mailboxBank: mail, parcelBox: mail, appliance: ['binary_sensor.door,sensor.temp', 'sensor.temp', 'It says how cold it is, or whether the door is open'], sitStandDesk: ['cover.desk,sensor.height', 'cover.desk', 'It says how high it is'], lawnSprinkler: ['binary_sensor.runs,valve.lawn', 'valve.lawn', 'A sign shows when it is watering'],
     litterBox: ['sensor.letters,sensor.robot', 'sensor.robot', 'A sign shows when it is cleaning and when the drawer is full'], backupPower: ['sensor.soc', 'sensor.soc', 'A sign shows how full it is'], gameConsole: plays, streamingBox: plays, boatOnTrailer: away, electricBicycle: away, bed: ['binary_sensor.bed', 'binary_sensor.bed', 'It says whether somebody is in the bed'], catFlap: ['lock.flap', 'lock.flap', 'It says whether it is locked'], weatherStation: ['sensor.temp,sensor.wind', 'sensor.wind', 'It says what it measures'] })) {
     assert.equal(offered(type)[0], found, type); assert.match(offered(type, ent)[1], new RegExp(text), type);
+  }
+});
+
+test('a built-in dishwasher is the first front of the counter, with no second appliance', async () => {
+  const h = home({ fm_thing001: item('kitchenRow', { ent: 'sensor.dishwasher_status', m:[180,61,90] }) });
+  await h.at(say('sensor.dishwasher_status','running'));
+  assert.equal(h.signs().length, 1); assert.ok(Math.abs(h.signs()[0].position.x - 1.4) < .02);
+  await h.at(say('sensor.dishwasher_status','unavailable')); assert.equal(h.signs().length,0);
+});
+test('both dishwashers offer state, programme, watts then the door, with no automatic choice', () => {
+  const states = { ...say('binary_sensor.dishwasher_door','off',{device_class:'door'}), ...say('sensor.dishwasher_w','23',POWER),
+    ...say('sensor.dishwasher_status','run'), ...say('sensor.dishwasher_program','eco'), ...say('sensor.dishwasher_other','unknown') };
+  for (const type of ['dishwasher','kitchenRow']) {
+    const draft = item(type), editor = Object.assign(Object.create(LAMP), { k: { _hass: { states }, _name: (x) => x }, layer: () => ({}), draft });
+    editor.lampConnectHtml(draft);
+    assert.deepEqual(editor.entEntries.map((q) => q.e), ['sensor.dishwasher_status','sensor.dishwasher_program','sensor.dishwasher_w','binary_sensor.dishwasher_door','sensor.dishwasher_other']);
+    assert.ok(editor.entEntries.every(q=>q.group)); assert.equal(draft.ent, undefined);
   }
 });

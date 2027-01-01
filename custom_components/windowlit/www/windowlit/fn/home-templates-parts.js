@@ -32,7 +32,7 @@ export const PARTS = {
   sheds: "pitchedShed eavesShedLeft eavesShedRight porchPlayhouse slopedWoodStore greenhouse barrelSauna",
   grounds: "roundSpaCover lyingSlatScreen sortingBin climbingTrellis grassPlanter concretePlanter hoseReel gardenSlide flagpole rotaryDryer gardenWall deckStep gardenEdging irrigationValve submersiblePump waterTank",
   suv: "suvCar",
-  vehicles: "carHatchback carEstate carSedan carSmallElectric carVan carPickup carport carMinivan",
+  vehicles: "carHatchback carEstate carSedan carSmallElectric carVan carPickup carport carMinivan carCrossover",
   cycles: "motorcycle moped bicycle electricBicycle pram bikeRack kickScooter electricScooter cargoBike snowmobile",
   leisure: "utilityTrailer caravan roofBox snowBlower motorhome boatOnTrailer quadBike",
   gardening: "gardenGate doubleGate wheelbarrow rideOnMower pressureWasher lawnSprinkler fireBowl fireBasket outdoorShower gardenPond gardenFountain hangingChair extensionLadder",

@@ -13,7 +13,7 @@ import { resident } from "./home-state.js";
 import { goalNumbers, goalOf, tempUnitOf } from "./home-units.js";
 import { bubblesOf, cardOf, fitsWork, hasTime, itemState, kindOf, partWords, reading, timeText, workOf, workState, workText } from "./item-state.js";
 import { hhmm, t } from "./lang.js";
-import { STATE_KEY, chargerSays, rowsBeside } from "./machine-words.js";
+import { PROGRAM, STATE_KEY, chargerSays, rowsBeside } from "./machine-words.js";
 import { plainName } from "./name-words.js";
 import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
 import { deviceOf, okS } from "./system/contract.js";
@@ -99,8 +99,6 @@ const ROWS = {
   door: (x) => { if (x.saysDoor || (x.fits && OPEN.has(cls(x.h, x.ent)))) return null; const l = doors(x); return l.length ? row("door", "Door", t(x.h, l.some((e) => x.h.states[e].state === "on") ? "Open" : "Closed"), l[0]) : null; },
   bubbles: (x) => { const e = bubblesOf(x.h, x.ent), s = e && x.h.states[e]?.state; return dom(e) === "binary_sensor" && /^(on|off)$/.test(s) ? row("bubbles", "Bubbles", stateWord(x.h, x.h.states[e]), e) : null; },
 };
-/* The entity that says which programme it is, by its key: Home Connect, Miele, LG (a dishwasher), HomeWhiz, SmartThings (a dishwasher) and Electrolux (an oven). It is only read. */
-const PROGRAM = ["active_program", "selected_program", "program_id", "current_dish_washing_course", "washer_program", "dryer_program", "dishwasher_program", "oven_program", "program", "dishwasher_washing_course", "upperoven_oven_program", "bottomoven_oven_program"];
 /* What the machine that this entity belongs to says, whichever of its entities it is, or null. */
 function machineOf(h, ent) { const r = rowsBeside(h.entities, ent).find((q) => STATE_KEY.test(q.translation_key || "") && okS(h.states[q.entity_id])); return r ? machineNow(h, { entity_id: r.entity_id, ...h.states[r.entity_id] }) : null; }
 const temps = (x) => x.all.filter((q) => dom(q) === "sensor" && cls(x.h, q) === "temperature" && !GOAL.test(partWords(x.h, q)) && number(x.h, q) !== null);
@@ -158,7 +156,7 @@ function hiding(k, h) {
 export function cardFor(k, ent, control = k._control) {
   const live = k._hassLive || k._hass, h = k._hass, f = thingOf(k, ent); if (!f) return null;
   const kind = cardOf(f.type, ent), mode = hiding(k, live), gone = mode ? hiddenOnes(h) : new Set(), secret = (e) => !!e && gone.has(e) && !(mode === "sitter" && isLock(h, e));
-  const base = { ent, kind, type: f.type, name: f.nameLabel, state: "", rows: [], buttons: [], secret: "" };
+  const base = { ent, kind, type: f.type, name: f.type === "kitchenRow" ? t(h, "Dishwasher") : f.nameLabel, state: "", rows: [], buttons: [], secret: "" };
   if (mode && (kind === "car" || secret(ent))) return { ...base, secret: mode };
   if (kind === "plant") {
     const pot = Object.keys({ ...k._data?.planItems, ...k._fmStorage }).find(id => {

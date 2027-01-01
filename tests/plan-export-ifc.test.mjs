@@ -49,3 +49,39 @@ for (const [name,source] of homes) test("IFC4 round trip "+name,async()=>{
   if (source.furniture?.length || Object.keys(p.items||{}).length) assert.match(data,/IFCFURNITURE/);
   if(process.env.IFC_SAMPLES) writeFileSync(process.env.IFC_SAMPLES+"/"+name+".ifc",data);
 });
+
+const { writeDxf, roomTable, csv } = await import(F + "plan-trades.js");
+const round = { use:true, room:[{id:"a", nameLabel:"Office", p:[[0,0],[4,3],[0,3]]}],
+  wallList:[{id:"curved",a:[0,0],b:[4,3],arc:60,t:.22},{id:"back",a:[4,3],b:[0,3],arc:-45,t:.22}],
+  openings:[{wall:"curved", type:"windowPane",width:1,pos:2,ent:"sensor.secret"}],address:"Private street" };
+for (const [name,source] of [...homes,["curves",round]]) test("DXF round trip "+name,async()=>{
+  const plan=planForm(source);
+  for(const s of new Set(plan.wallList.map((w)=>w.storey||0))) {
+    const file=writeDxf(source,s);
+    assert.doesNotMatch(file,/sensor\.secret|Private street|light\.private|Private device/);
+    const pairs=file.trim().split(/\r?\n/), entities=[];
+    for(let i=0;i<pairs.length;i+=2) {
+      if(pairs[i]==="0") entities.push({kind:pairs[i+1]});
+      else entities[entities.length-1][pairs[i]]=pairs[i+1];
+    }
+    const walls=entities.filter((e)=>e[8]==="Walls"), expected=plan.wallList.filter((w)=>(w.storey||0)===s);
+    assert.equal(walls.length,expected.length);
+    for(const [i,w] of expected.entries()) {
+      const e=walls[i], end=(a)=>[+e[10]+e[40]*Math.cos(a*Math.PI/180),-e[20]-e[40]*Math.sin(a*Math.PI/180)];
+      const points=e.kind==="ARC"?[end(e[50]),end(e[51])]:[[+e[10],-e[20]],[+e[11],-e[21]]];
+      if(w.arc>0) points.reverse();
+      for(const [j,p] of [w.a,w.b].entries()) assert.ok(Math.hypot(points[j][0]-p[0],points[j][1]-p[1])<=.001);
+    }
+    assert.equal(entities.filter(e=>e[8]==="Openings").length,plan.openings.filter(o=>expected.some(w=>w.id===o.wall)).length);
+  }
+});
+test("a DXF is plain text that an old program reads", () => {
+  const file = writeDxf({ ...round, room: [{ id: "a", nameLabel: "Kök\\P", p: round.room[0].p }] }, 0); assert.match(file, /AC1009/); assert.match(file, /K\\U\+00F6k P/); assert.doesNotMatch(file, /[^\x00-\x7f]/);
+});
+test("Room totals use the same drawing in metres and feet",async()=>{
+  const home=homes.find(([name])=>name==="flat-two-levels")[1];
+  const m=await roomTable(home,{}), ft=await roomTable(home,{config:{unit_system:{length:"mi"}}});
+  assert.equal(m.filter(r=>r[1]==="Total").length,2);
+  assert.match(ft[0][2],/ft²/); assert.ok(Math.abs(+ft[1][2]*.09290304-m[1][2])<.01);
+  assert.equal(csv([['=X','a"b']]),'"\'=X","a""b"\r\n');
+});

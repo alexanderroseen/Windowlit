@@ -107,15 +107,15 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  motorcycle: {"group":"Outdoor","m":[208.5,78,110.5],"f":["#2f5fa8","#212327"],"modeKey":"floor","template":"motorcycle","pal":{"metal":"#9aa0a6","rim":"#50555b","light":"#eef0f1","tail":"#a32b2b"}},
-  moped: {"group":"Outdoor","m":[187,73.5,114],"f":["#8fb8b5","#26282c"],"modeKey":"floor","template":"moped","pal":{"metal":"#b9bec3","rim":"#c4c8cc","light":"#eef0f1","tail":"#a32b2b"}},
-  bicycle: {"group":"Outdoor","m":[179,63,108],"f":["#3d5c4c","#25272a"],"modeKey":"floor","template":"bicycle","pal":{"metal":"#b4b9be","light":"#eef0f1","tail":"#a32b2b"}},
-  electricBicycle: {"group":"Outdoor","m":[183,63,108],"f":["#c9ccce","#25272a"],"modeKey":"floor","linking":"device_tracker","template":"electricBicycle","pal":{"metal":"#9ea4aa","light":"#eef0f1","tail":"#a32b2b"}},
-  pram: {"group":"Outdoor","m":[106,60,108],"f":["#7f8b95","#2a2c30"],"modeKey":"floor","template":"pram","pal":{"metal":"#aab0b6"}},
-  bikeRack: {"group":"Outdoor","m":[175,39,41.5],"f":["#a9afb4","#6d7277"],"modeKey":"floor","template":"bikeRack"},
-  kickScooter: {"group":"Outdoor","m":[82,38,103],"f":["#3f7fa8","#26282b"],"modeKey":"floor","pal":{"metal":"#b9bec3","wheel":"#1d1e20"},"template":"kickScooter"},
-  electricScooter: {"group":"Outdoor","m":[121,57,126.4],"f":["#4a4d52","#1d1e20"],"modeKey":"floor","pal":{"metal":"#9ea4aa","screen":"#3b5568","light":"#eef0f1","tail":"#a32b2b"},"template":"electricScooter"},
-  cargoBike: {"group":"Outdoor","m":[274,70,110],"f":["#3a4a55","#1f2124"],"modeKey":"floor","pal":{"metal":"#b4b9be","seat":"#8f959c","light":"#eef0f1","tail":"#a32b2b"},"template":"cargoBike"},
-  snowmobile: {"group":"Outdoor","m":[338,118,142],"f":["#b3322f","#1d1e20"],"modeKey":"floor","pal":{"metal":"#8f959a","spring":"#d8b23c","light":"#eef0f1","belt":"#2a2b2e","tail":"#a32b2b"},"template":"snowmobile"},
-};
+export const rows = Object.fromEntries([
+  ["motorcycle",[208.5,78,110.5],["#2f5fa8","#212327"],{},{"pal":{"metal":"#9aa0a6","rim":"#50555b","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["moped",[187,73.5,114],["#8fb8b5","#26282c"],{},{"pal":{"metal":"#b9bec3","rim":"#c4c8cc","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["bicycle",[179,63,108],["#3d5c4c","#25272a"],{},{"pal":{"metal":"#b4b9be","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["electricBicycle",[183,63,108],["#c9ccce","#25272a"],{"linking":"device_tracker"},{"pal":{"metal":"#9ea4aa","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["pram",[106,60,108],["#7f8b95","#2a2c30"],{},{"pal":{"metal":"#aab0b6"}}],
+  ["bikeRack",[175,39,41.5],["#a9afb4","#6d7277"]],
+  ["kickScooter",[82,38,103],["#3f7fa8","#26282b"],{"pal":{"metal":"#b9bec3","wheel":"#1d1e20"}}],
+  ["electricScooter",[121,57,126.4],["#4a4d52","#1d1e20"],{"pal":{"metal":"#9ea4aa","screen":"#3b5568","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["cargoBike",[274,70,110],["#3a4a55","#1f2124"],{"pal":{"metal":"#b4b9be","seat":"#8f959c","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["snowmobile",[338,118,142],["#b3322f","#1d1e20"],{"pal":{"metal":"#8f959a","spring":"#d8b23c","light":"#eef0f1","belt":"#2a2b2e","tail":"#a32b2b"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

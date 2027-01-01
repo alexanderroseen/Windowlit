@@ -38,9 +38,9 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  climbingFrame: {"group":"Outdoor","m":[318,149,303],"f":["#b88c60","#c94f3d"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#8a5a38","rope":"#d8cba8","hold":"#e3b23c"},"template":"climbingFrame"},
-  seesaw: {"group":"Outdoor","m":[200,58,63],"f":["#2f8f6b","#b88c60"],"modeKey":"floor","pal":{"metal":"#8f959c","grip":"#26282b"},"template":"seesaw"},
-  basketballHoop: {"group":"Outdoor","m":[113,173,366],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"board":"#f1f3f4","ring":"#d9622b","net":"#f4f4f0","pole":"#4a4d52"},"template":"basketballHoop"},
-  footballGoal: {"group":"Outdoor","m":[300,120,200],"f":["#f4f4f0","#b9bec3"],"modeKey":"floor","pal":{"net":"#e6e8e9"},"template":"footballGoal"},
-};
+export const rows = Object.fromEntries([
+  ["climbingFrame",[318,149,303],["#b88c60","#c94f3d"],{"place":"outdoor","pal":{"roof":"#8a5a38","rope":"#d8cba8","hold":"#e3b23c"}}],
+  ["seesaw",[200,58,63],["#2f8f6b","#b88c60"],{"pal":{"metal":"#8f959c","grip":"#26282b"}}],
+  ["basketballHoop",[113,173,366],["#b3322f","#26282b"],{"pal":{"board":"#f1f3f4","ring":"#d9622b","net":"#f4f4f0","pole":"#4a4d52"}}],
+  ["footballGoal",[300,120,200],["#f4f4f0","#b9bec3"],{"pal":{"net":"#e6e8e9"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

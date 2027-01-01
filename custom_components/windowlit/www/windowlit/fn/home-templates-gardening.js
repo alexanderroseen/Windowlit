@@ -108,18 +108,18 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  gardenGate: {"group":"Outdoor","m":[100,8,110],"f":["#e9e6dd","#d6d2c6"],"modeKey":"floor","linking":"binary_sensor","pal":{"metal":"#3a3c40"},"template":"gardenGate"},
-  doubleGate: {"group":"Outdoor","m":[300,8,110],"f":["#e9e6dd","#d6d2c6"],"modeKey":"floor","linking":"binary_sensor","pal":{"metal":"#3a3c40"},"template":"doubleGate"},
-  wheelbarrow: {"group":"Outdoor","m":[140,60,64],"f":["#4f6b4a","#8f959c"],"modeKey":"floor","pal":{"tyre":"#1d1e20","rim":"#c3c7cb"},"template":"wheelbarrow"},
-  rideOnMower: {"group":"Outdoor","m":[166.5,112.7,110],"f":["#c4561f","#2a2c2f"],"modeKey":"floor","pal":{"dark":"#1d1e20","rim":"#d8d3c4","light":"#eef0f1"},"template":"rideOnMower"},
-  pressureWasher: {"group":"Outdoor","m":[41.7,34.6,66.8],"f":["#d9b429","#26282b"],"modeKey":"floor","pal":{"metal":"#a9afb4","hose":"#3f4347","light":"#e6e8e9"},"template":"pressureWasher"},
-  lawnSprinkler: {"group":"Outdoor","m":[58,21.5,8.5],"f":["#3f4a50","#8fa3ad"],"modeKey":"floor","linking":["valve","binary_sensor"],"template":"lawnSprinkler"},
-  fireBowl: {"group":"Outdoor","m":[80,80,34],"f":["#4a3a33","#2b2c2f"],"modeKey":"floor","pal":{"log":"#6b4a31","ash":"#8a857e"},"template":"fireBowl"},
-  fireBasket: {"group":"Outdoor","m":[42,42,60],"f":["#2b2c2f","#4a4d52"],"modeKey":"floor","pal":{"log":"#6b4a31"},"template":"fireBasket"},
-  outdoorShower: {"group":"Outdoor","m":[50,50,220],"f":["#b9bec3","#a57f55"],"modeKey":"floor","pal":{"dark":"#6b7176"},"template":"outdoorShower"},
-  gardenPond: {"group":"Outdoor","m":[240,140,15],"f":["#8f8c86","#4f7f8c"],"modeKey":"floor","pal":{"stone":"#a7a39b","leaf":"#4f7a45","flower":"#f2dfe6"},"template":"gardenPond"},
-  gardenFountain: {"group":"Outdoor","m":[71,71,135],"f":["#b5b0a6","#7fb0c0"],"modeKey":"floor","template":"gardenFountain"},
-  hangingChair: {"group":"Outdoor","m":[104,100,197],"f":["#a88b62","#3a3c40"],"modeKey":"floor","pal":{"cushion":"#e6e0d3"},"template":"hangingChair"},
-  extensionLadder: {"group":"Outdoor","m":[120,103,383],"f":["#b4b9be","#8f959c"],"modeKey":"floor","pal":{"rung":"#c9cdd1","grip":"#26282b"},"template":"extensionLadder"},
-};
+export const rows = Object.fromEntries([
+  ["gardenGate",[100,8,110],["#e9e6dd","#d6d2c6"],{"linking":"binary_sensor","pal":{"metal":"#3a3c40"}}],
+  ["doubleGate",[300,8,110],["#e9e6dd","#d6d2c6"],{"linking":"binary_sensor","pal":{"metal":"#3a3c40"}}],
+  ["wheelbarrow",[140,60,64],["#4f6b4a","#8f959c"],{"pal":{"tyre":"#1d1e20","rim":"#c3c7cb"}}],
+  ["rideOnMower",[166.5,112.7,110],["#c4561f","#2a2c2f"],{"pal":{"dark":"#1d1e20","rim":"#d8d3c4","light":"#eef0f1"}}],
+  ["pressureWasher",[41.7,34.6,66.8],["#d9b429","#26282b"],{"pal":{"metal":"#a9afb4","hose":"#3f4347","light":"#e6e8e9"}}],
+  ["lawnSprinkler",[58,21.5,8.5],["#3f4a50","#8fa3ad"],{"linking":["valve","binary_sensor"]}],
+  ["fireBowl",[80,80,34],["#4a3a33","#2b2c2f"],{"pal":{"log":"#6b4a31","ash":"#8a857e"}}],
+  ["fireBasket",[42,42,60],["#2b2c2f","#4a4d52"],{"pal":{"log":"#6b4a31"}}],
+  ["outdoorShower",[50,50,220],["#b9bec3","#a57f55"],{"pal":{"dark":"#6b7176"}}],
+  ["gardenPond",[240,140,15],["#8f8c86","#4f7f8c"],{"pal":{"stone":"#a7a39b","leaf":"#4f7a45","flower":"#f2dfe6"}}],
+  ["gardenFountain",[71,71,135],["#b5b0a6","#7fb0c0"]],
+  ["hangingChair",[104,100,197],["#a88b62","#3a3c40"],{"pal":{"cushion":"#e6e0d3"}}],
+  ["extensionLadder",[120,103,383],["#b4b9be","#8f959c"],{"pal":{"rung":"#c9cdd1","grip":"#26282b"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

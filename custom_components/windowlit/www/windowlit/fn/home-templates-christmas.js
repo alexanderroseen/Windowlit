@@ -40,10 +40,10 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  adventCandlestick: {"group":"Lighting","m":[37,4,30],"f":["#b23a35","#f7f4ea"],"modeKey":"surface","linking":"light","template":"adventCandlestick"},
-  adventStar: {"group":"Lighting","m":[60,16,80],"f":["#f7efdc","#3a3c40"],"modeKey":"floor","mount":"wall","up":120,"linking":"light","template":"adventStar"},
-  christmasTree: {"group":"Lighting","m":[110,110,180],"f":["#2f5a3c","#b3322f"],"modeKey":"floor","linking":"light","template":"christmasTree"},
-  snowman: {"group":"Outdoor","m":[110,70,165],"f":["#f4f7fa","#b3322f"],"modeKey":"floor","place":"outdoor","pal":{"coal":"#1d1e20","carrot":"#d9702b","hat":"#232427","stick":"#5a4630"},"template":"snowman"},
-  maypole: {"group":"Outdoor","m":[200,36,400],"f":["#4f7a45","#f4f4f0"],"modeKey":"floor","place":"outdoor","pal":{"yellow":"#e6c94a","stone":"#8a8880"},"template":"maypole"},
-};
+export const rows = Object.fromEntries([
+  ["adventCandlestick",[37,4,30],["#b23a35","#f7f4ea"],{"linking":"light","modeKey":"surface"}],
+  ["adventStar",[60,16,80],["#f7efdc","#3a3c40"],{"mount":"wall","up":120,"linking":"light"}],
+  ["christmasTree",[110,110,180],["#2f5a3c","#b3322f"],{"linking":"light"}],
+  ["snowman",[110,70,165],["#f4f7fa","#b3322f"],{"place":"outdoor","pal":{"coal":"#1d1e20","carrot":"#d9702b","hat":"#232427","stick":"#5a4630"},"group":"Outdoor"}],
+  ["maypole",[200,36,400],["#4f7a45","#f4f4f0"],{"place":"outdoor","pal":{"yellow":"#e6c94a","stone":"#8a8880"},"group":"Outdoor"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Lighting", m, f, modeKey: "floor", ...before, template, ...after } : m]));

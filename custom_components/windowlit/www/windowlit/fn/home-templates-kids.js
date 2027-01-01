@@ -83,13 +83,13 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  slattedCot: {"group":"Furniture","m":[125,66,90],"f":["#fdfbf6","#f3f3ef"],"modeKey":"floor","template":"slattedCot"},
-  playKitchen: {"group":"Furniture","m":[56,34,100],"f":["#fdfbf6","#cfb595"],"modeKey":"floor","template":"playKitchen","pal":{"metal":"#9aa0a8","dark":"#141518","tile":"#cfc8bb","pane":"#a9b9c0","base":"#a8a196"}},
-  kidsTableSet: {"group":"Furniture","m":[98,67,50],"f":["#fdfbf6","#fdfbf6"],"modeKey":"floor","template":"kidsTableSet"},
-  schoolDesk: {"group":"Furniture","m":[60,45,55],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"schoolDesk","pal":{"dark":"#8f8a80"}},
-  growingHighChair: {"group":"Furniture","m":[46,54,79],"f":["#ebe7e2","#ebe7e2"],"modeKey":"floor","template":"growingHighChair"},
-  pictureLedges: {"group":"Furniture","m":[55,12,76],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","mount":"wall","up":95,"template":"pictureLedges"},
-  juniorBed: {"group":"Furniture","m":[165,75,68],"f":["#f2f0ea","#8fb3b0"],"modeKey":"floor","template":"juniorBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff"}},
-  toyStorage: {"group":"Furniture","m":[99,44,94],"f":["#e3cfae","#f2f0ea"],"modeKey":"floor","template":"toyStorage","pal":{"binA":"#d98f6b","binB":"#7fa7b8","shade":"#6b6a66"}},
-};
+export const rows = Object.fromEntries([
+  ["slattedCot",[125,66,90],["#fdfbf6","#f3f3ef"]],
+  ["playKitchen",[56,34,100],["#fdfbf6","#cfb595"],{},{"pal":{"metal":"#9aa0a8","dark":"#141518","tile":"#cfc8bb","pane":"#a9b9c0","base":"#a8a196"}}],
+  ["kidsTableSet",[98,67,50],["#fdfbf6","#fdfbf6"]],
+  ["schoolDesk",[60,45,55],["#fdfbf6","#e9e6df"],{},{"pal":{"dark":"#8f8a80"}}],
+  ["growingHighChair",[46,54,79],["#ebe7e2","#ebe7e2"]],
+  ["pictureLedges",[55,12,76],["#fdfbf6","#e9e6df"],{"mount":"wall","up":95}],
+  ["juniorBed",[165,75,68],["#f2f0ea","#8fb3b0"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff"}}],
+  ["toyStorage",[99,44,94],["#e3cfae","#f2f0ea"],{},{"pal":{"binA":"#d98f6b","binB":"#7fa7b8","shade":"#6b6a66"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

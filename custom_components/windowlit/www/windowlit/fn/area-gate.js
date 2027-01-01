@@ -25,14 +25,17 @@ export function fetching(k) {
 const NEAR = 0.6;         // of the furthest distance: from here the map is fetched, to be there when the fingers are
 const WHEEL_REST = 260;   // ms: a wheel says nothing when it stops
 
-const TOLD = "Home Assistant fetches a map from OpenFreeMap and a satellite picture from EOX once and keeps them, and rain radar from open weather services while somebody looks. The map servers can infer the neighbourhood from a tile about 3 to 10 km wide at most latitudes. In the Nordic countries MET Norway is told it to about a kilometre, to say when it will rain. No name or address is sent.";
-const KEEP = "windowlit_rough_map", kept = () => { try { return !!localStorage.getItem(KEEP); } catch (e) { return false; } }, keep = () => { try { localStorage.setItem(KEEP, "1"); } catch (e) { /* asked again next time */ } };
+const TOLD = "Home Assistant fetches a map from OpenFreeMap and a satellite picture from EOX once and keeps them, and rain radar from open weather services while somebody looks. The map server can infer the neighbourhood from a tile about 1 to 2 km wide at most latitudes, since the streets and houses near the home come with it. In the Nordic countries MET Norway is told it to about a kilometre, to say when it will rain. No name or address is sent.";
+const STREETS_TOLD = "Home Assistant fetches them once from OpenFreeMap and keeps them, so that the map is sharp close up. The map server can then infer the neighbourhood from a tile about 1 to 2 km wide at most latitudes, instead of 3 to 10. No name or address is sent.";
+const ROUGH = "windowlit_rough_map", UNSHARP = "windowlit_no_streets";   // a no, on this screen: to the finer map, and to the streets
+const kept = (what) => { try { return !!(what === "map" ? localStorage.getItem(ROUGH) : localStorage.getItem(UNSHARP)); } catch (e) { return false; } };
+const keep = (what) => { try { if (what === "map") localStorage.setItem(ROUGH, "1"); else localStorage.setItem(UNSHARP, "1"); } catch (e) { /* asked again next time */ } };
 
 export class AreaGate {
   constructor(k) { this.k = k; this.gate = new Gate(); this.there = null; }
   async start() {
     const k = this.k, side = k.shadowRoot?.querySelector(".hoger"), c = k._hass?.areaPlace || k._hass?.config; if (!side || !c || c.latitude == null || c.longitude == null || !k._hass.callWS) return;
-    try { const r = await command(k._hass, "area_map", { only_whether: true }); this.there = !!r.exists; this.rough = this.there && r.detail === false && k.isAdmin() && !kept(); } catch (e) { return; }   // a demo, or a Home Assistant that has not restarted since the update
+    try { const r = await command(k._hass, "area_map", { only_whether: true }); this.there = !!r.exists; const less = r.detail === false ? "map" : r.streets === false ? "streets" : ""; this.rough = this.there && less && k.isAdmin() && !kept(less) ? less : ""; this.sharp = r.streets !== undefined; } catch (e) { return; }   // a demo, or a Home Assistant that has not restarted since the update
     if (!this.there && !k.isAdmin()) return;
     const b = (this.button = document.createElement("button")); b.type = "button"; b.className = "kartk sg-bildknapp"; b.dataset.sg = "area-map"; b.title = say("Map of the area"); b.setAttribute("aria-label", b.title); b.innerHTML = `${icon("area")}<span></span>`; b.lastChild.textContent = say("Map");
     side.querySelector(".hem").before(b); b.addEventListener("click", () => this.go());
@@ -46,15 +49,17 @@ export class AreaGate {
 
   /** Fetches the code and the map once. */
   load() {
-    return (this.loading ||= Promise.all([import("./area-map.js" + new URL(import.meta.url).search), command(this.k._hass, "area_map")]).then(([m, r]) => { if (!r.map) throw { code: "no_map" }; this.map = new m.AreaMap(this.k, r.map); setTimeout(() => this.map?.ready(), 200); return this.map; }).catch((e) => { this.loading = null; throw e; }));
+    return (this.loading ||= Promise.all([import("./area-map.js" + new URL(import.meta.url).search), command(this.k._hass, "area_map")]).then(([m, r]) => { if (!r.map) throw { code: "no_map" }; this.map = new m.AreaMap(this.k, r.map, !!r.streets); setTimeout(() => this.map?.ready(), 200); return this.map; }).catch((e) => { this.loading = null; throw e; }));
   }
-  /** A map from before the fine tiles: the server learns more than the first yes said, so it is asked again, once. The old map stays if not. */
+  /** What is asked of Home Assistant: an integration from before the streets does not know the word. */
+  get all() { return this.sharp ? { detail: true, streets: true } : { detail: true }; }
+  /** A map from before the fine tiles, or before the streets: the server learns more than the first yes said, so it is asked again, once for each. The old map stays if not. */
   async finer() {
-    const k = this.k; this.rough = false;
-    if (!(await ask(k, { title: say("Fetch a more detailed map?"), text: say(TOLD) + "\n\n" + say("It usually takes 5 to 30 seconds. The map opens by itself."), ja: say("Fetch"), no: say("Keep the map as it is") }))) { keep(); return null; }
+    const k = this.k, what = this.rough, streets = what === "streets"; this.rough = "";
+    if (!(await ask(k, { title: streets ? say("Fetch the streets and houses near the home?") : say("Fetch a more detailed map?"), text: say(streets ? STREETS_TOLD : TOLD) + "\n\n" + say("It usually takes 5 to 30 seconds. The map opens by itself."), ja: say("Fetch"), no: say("Keep the map as it is") }))) { keep(what); return null; }
     const done = fetching(k);
-    try { await command(k._hass, "fetch_area_map", { detail: true }); this.map?.remove(); this.map = this.loading = null; }
-    catch (e) { this.rough = true; k._message?.(say("The map could not be fetched right now. Try again later.")); }
+    try { await command(k._hass, "fetch_area_map", this.all); this.map?.remove(); this.map = this.loading = null; }
+    catch (e) { this.rough = what; k._message?.(say("The map could not be fetched right now. Try again later.")); }
     return done;
   }
   async go() {
@@ -62,9 +67,9 @@ export class AreaGate {
     try {
       if (!this.there) {
         if (!(await ask(k, { title: say("Fetch the map of the area?"), text: say(TOLD) + "\n\n" + say("It usually takes 5 to 30 seconds. The map opens by itself."), ja: say("Fetch"), no: say("Cancel") }))) return;
-        done = fetching(k); await command(k._hass, "fetch_area_map", { detail: true }); this.there = asked = true;
+        done = fetching(k); await command(k._hass, "fetch_area_map", this.all); this.there = asked = true;
       }
-      else if (this.rough) { done = await this.finer(); asked = !!done; }
+      else if (this.rough) { const whole = this.rough === "map"; done = await this.finer(); asked = whole && !!done; }   // a yes to the streets is not a yes to the satellite picture
       await this.load(); done?.(); if (asked) this.map.fetchPhoto(); if (this.free()) this.map.enter(); else k._message?.(say("The map of the area is ready. Open it with Map."));
     } catch (e) { k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The map could not be fetched right now. Try again later.")); }
     finally { done?.(); this.busy = false; b?.removeAttribute("aria-busy"); }

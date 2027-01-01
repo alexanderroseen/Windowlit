@@ -14,11 +14,11 @@ export const pulls = (g) => pullsLine(g) || pullsArea(g) || !g.krMode && !g.ulMo
 export function begin(g, x, y) {
   if (pullsLine(g)) return { kind: "line", from: (g.roomP?.length ? g.roomP[g.roomP.length - 1] : pullTo(g, x, y)).slice(), at: [x, y] };
   const last = g.tools === "wall" && g.chain ? g.chain.last : null;
-  const from = last && apart(g.toSk(last), [x, y]) < g.reach() * 1.5 ? last : pullTo(g, x, y), area = g.krMode === "plot";
+  const from = !g.freehand && !g.freeDrag && last && apart(g.toSk(last), [x, y]) < g.reach() * 1.5 ? last : pullTo(g, x, y), area = g.krMode === "plot";
   return { kind: area ? "room" : g.tools, area, from: from.slice(), at: [x, y] };
 }
 /** Where a drag is when the finger is at x, y. On the plot also a corner of what is drawn there, as when the corners are tapped. */
-export const pullTo = (g, x, y, from = null) => { const { p } = g.snap(x, y, from); return g.krMode === "plot" ? g.outdoorCorner(p) || p : p; };
+export const pullTo = (g, x, y, from = null) => { const { p } = g.snap(x, y, from); return !g.freeDrag && !g.freehand && g.krMode === "plot" ? g.outdoorCorner(p) || p : p; };
 export const boxOf = (a, b) => [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
 
 /** What a drag that ends at the point to becomes: "tap" when the finger hardly moved, "small" for a room or an area without width, else "wall", "line" or "room". */

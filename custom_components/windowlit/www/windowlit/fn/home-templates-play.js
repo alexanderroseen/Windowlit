@@ -81,14 +81,14 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  billiardTable: {"group":"Other","m":[214,122,83],"f":["#6b4226","#2f7a55"],"modeKey":"floor","pal":{"hole":"#141416","white":"#f7f6f0","red":"#b3322f","gold":"#dcae3c","black":"#1a1a1c","cue":"#d2a871"},"template":"billiardTable"},
-  tableTennisTable: {"group":"Other","m":[274,183,91],"f":["#2f5f8f","#34363a"],"modeKey":"floor","pal":{"line":"#f4f5f5","net":"#5a6068","wheel":"#1d1e20"},"template":"tableTennisTable"},
-  guitar: {"group":"Other","m":[37,30,106],"f":["#d9a55f","#5b3421"],"modeKey":"floor","pal":{"hole":"#17110d","wire":"#d5d2c8","stand":"#26282b"},"template":"guitar"},
-  rockingHorse: {"group":"Other","m":[74,30,64],"f":["#d2a871","#8f4a3a"],"modeKey":"floor","pal":{"eye":"#2b2420"},"template":"rockingHorse"},
-  dollhouse: {"group":"Other","m":[60,30,73.4],"f":["#f6f3ec","#b5524a"],"modeKey":"floor","pal":{"wall":"#f0d9c6","wood":"#c39a68","sky":"#a9cbdc","red":"#d98a8f"},"template":"dollhouse"},
-  teepee: {"group":"Other","m":[120,120,150],"f":["#efe8da","#c9a77c"],"modeKey":"floor","pal":{"mat":"#b9c7c0","flag":"#d08a6a"},"template":"teepee"},
-  playpen: {"group":"Other","m":[100,100,70],"f":["#e2c79c","#d9dfe0"],"modeKey":"floor","pal":{"toy":"#d98a6a","ball":"#6f9fc0"},"template":"playpen"},
-  stageKeyboard: {"group":"Other","m":[98.4,35,92],"f":["#2b2d31","#17181a"],"modeKey":"floor","pal":{"metal":"#8f959a","white":"#f4f4f0","dark":"#101113","screen":"#7fa8bf"},"template":"stageKeyboard"},
-  babyGym: {"group":"Other","m":[70,59,56],"f":["#d2b48c","#6f9c94"],"modeKey":"floor","pal":{"cord":"#e6e0d3","star":"#e3b23c","ball":"#d98a7a"},"template":"babyGym"},
-};
+export const rows = Object.fromEntries([
+  ["billiardTable",[214,122,83],["#6b4226","#2f7a55"],{"pal":{"hole":"#141416","white":"#f7f6f0","red":"#b3322f","gold":"#dcae3c","black":"#1a1a1c","cue":"#d2a871"}}],
+  ["tableTennisTable",[274,183,91],["#2f5f8f","#34363a"],{"pal":{"line":"#f4f5f5","net":"#5a6068","wheel":"#1d1e20"}}],
+  ["guitar",[37,30,106],["#d9a55f","#5b3421"],{"pal":{"hole":"#17110d","wire":"#d5d2c8","stand":"#26282b"}}],
+  ["rockingHorse",[74,30,64],["#d2a871","#8f4a3a"],{"pal":{"eye":"#2b2420"}}],
+  ["dollhouse",[60,30,73.4],["#f6f3ec","#b5524a"],{"pal":{"wall":"#f0d9c6","wood":"#c39a68","sky":"#a9cbdc","red":"#d98a8f"}}],
+  ["teepee",[120,120,150],["#efe8da","#c9a77c"],{"pal":{"mat":"#b9c7c0","flag":"#d08a6a"}}],
+  ["playpen",[100,100,70],["#e2c79c","#d9dfe0"],{"pal":{"toy":"#d98a6a","ball":"#6f9fc0"}}],
+  ["stageKeyboard",[98.4,35,92],["#2b2d31","#17181a"],{"pal":{"metal":"#8f959a","white":"#f4f4f0","dark":"#101113","screen":"#7fa8bf"}}],
+  ["babyGym",[70,59,56],["#d2b48c","#6f9c94"],{"pal":{"cord":"#e6e0d3","star":"#e3b23c","ball":"#d98a7a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "floor", ...before, template, ...after } : m]));

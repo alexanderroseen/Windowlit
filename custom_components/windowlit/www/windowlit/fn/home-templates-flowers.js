@@ -142,15 +142,15 @@ export const drawings = growMore({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  magnolia: {"group":"Outdoor","m":[450,450,500],"f":["#5f9040","#d58aae"],"modeKey":"floor","template":"magnolia","seasons":true,"pal":{"bark":"#6b5540","bloom_pale":"#f0c3d4","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","sage_light":"#9fae8c","snow":"#eef3fb"}},
-  lupin: {"group":"Outdoor","m":[55,55,110],"f":["#5a8a48","#5a55a8"],"modeKey":"floor","template":"lupin","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_light":"#7da64c","lupin_tip":"#a9a6cf","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  dahlia: {"group":"Outdoor","m":[60,60,100],"f":["#4a7838","#c8386e"],"modeKey":"floor","template":"dahlia","seasons":true,"pal":{"dahlia_deep":"#8f1f4a","dead_leaf":"#7d6440","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","soil":"#5a4636"}},
-  astilbe: {"group":"Outdoor","m":[50,50,80],"f":["#4f7f3c","#d9789c"],"modeKey":"floor","template":"astilbe","seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_rod":"#8a4a3a","leaf_yellow":"#d9bb3f","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  sunflower: {"group":"Outdoor","m":[50,50,200],"f":["#4f7f3c","#f2bf2a"],"modeKey":"floor","template":"sunflower","seasons":true,"pal":{"dead_leaf":"#7d6440","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","sun_deep":"#e09a1e"}},
-  petunia: {"group":"Outdoor","m":[40,40,30],"f":["#5a8a42","#a0489a"],"modeKey":"floor","template":"petunia","seasons":true,"pal":{"dead_leaf":"#7d6440","leaf_light":"#7da64c","petunia_deep":"#5a2a6e","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  potMarigold: {"group":"Outdoor","m":[40,40,45],"f":["#6f9a50","#ef8a1e"],"modeKey":"floor","template":"potMarigold","seasons":true,"pal":{"cone_orange":"#b5562a","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}},
-  christmasRose: {"group":"Outdoor","m":[40,40,30],"f":["#3f6b3c","#f3efe6"],"modeKey":"floor","template":"christmasRose","seasons":true,"pal":{"bloom_young":"#c9d6a0","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","yellow":"#e8c84a"}},
-  crocus: {"group":"Outdoor","m":[30,30,12],"f":["#4f7f3c","#7b55b5"],"modeKey":"floor","template":"crocus","seasons":true,"pal":{"cream":"#efe6bf","crocus_pale":"#b9a3dc","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","trumpet":"#ec9a2c"}},
-  snowdrop: {"group":"Outdoor","m":[20,20,16],"f":["#6f9470","#f6f6f0"],"modeKey":"floor","template":"snowdrop","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-};
+export const rows = Object.fromEntries([
+  ["magnolia",[450,450,500],["#5f9040","#d58aae"],{},{"seasons":true,"pal":{"bark":"#6b5540","bloom_pale":"#f0c3d4","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","sage_light":"#9fae8c","snow":"#eef3fb"}}],
+  ["lupin",[55,55,110],["#5a8a48","#5a55a8"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_light":"#7da64c","lupin_tip":"#a9a6cf","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["dahlia",[60,60,100],["#4a7838","#c8386e"],{},{"seasons":true,"pal":{"dahlia_deep":"#8f1f4a","dead_leaf":"#7d6440","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["astilbe",[50,50,80],["#4f7f3c","#d9789c"],{},{"seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_rod":"#8a4a3a","leaf_yellow":"#d9bb3f","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["sunflower",[50,50,200],["#4f7f3c","#f2bf2a"],{},{"seasons":true,"pal":{"dead_leaf":"#7d6440","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","seed_dark":"#3a2a22","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","sun_deep":"#e09a1e"}}],
+  ["petunia",[40,40,30],["#5a8a42","#a0489a"],{},{"seasons":true,"pal":{"dead_leaf":"#7d6440","leaf_light":"#7da64c","petunia_deep":"#5a2a6e","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["potMarigold",[40,40,45],["#6f9a50","#ef8a1e"],{},{"seasons":true,"pal":{"cone_orange":"#b5562a","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}}],
+  ["christmasRose",[40,40,30],["#3f6b3c","#f3efe6"],{},{"seasons":true,"pal":{"bloom_young":"#c9d6a0","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","yellow":"#e8c84a"}}],
+  ["crocus",[30,30,12],["#4f7f3c","#7b55b5"],{},{"seasons":true,"pal":{"cream":"#efe6bf","crocus_pale":"#b9a3dc","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","trumpet":"#ec9a2c"}}],
+  ["snowdrop",[20,20,16],["#6f9470","#f6f6f0"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

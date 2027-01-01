@@ -33,6 +33,8 @@ When walls enclose an area, the tool lists it under **Suggested rooms**. Choose 
 
 **Do you want to start over?** Choose **Start from … → Clear the drawing**. Everything you have drawn goes away: also the floors, the roof and other buildings. The name, north and the picture under the ground floor stay, and you can undo until you close.
 
+**Should a wall stand just beside the grid?** Hold **Alt** while you draw or drag, or press **Draw without snapping** beside the zoom. Then nothing pulls at the line.
+
 **Did you measure the room with a tape?** Select the room and write **Width inside (m)** and **Depth inside (m)**: from wall to wall, to the centimetre. Choose under **The wall that moves** which side gives way. The rooms on the other side of the wall follow. It goes for rooms with four square corners. The area of a room is the floor between its walls.
 
 **Do you want to know whether the room is square?** Select it and open **Check with a tape measure**. The corners have letters in the drawing. Measure both ways across: that tells whether the room is square. The measuring guide shows how much of your home is measured, and what to measure next.
@@ -137,6 +139,8 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
 
 **Drawings with a name …** keeps the drawing as it is now, up to 12 of them, for example before you rebuild. **Compare with now** shows what has been changed, and **Go back to this drawing** brings it back. Furniture, lamps and devices stay where they are. The button is under **File**.
+
+**Room table and DXF** is beside it. The table has the area, ceiling height, perimeter, wall area, doors and windows of each room, in metres or feet, and the sum for each floor: copy it, or save it as CSV, for somebody who will paint or lay a floor. A DXF has one floor, with the metre as its unit: the middle of the walls, the openings, the names of the rooms, the lengths and the furniture as boxes. Your devices are never in it.
 
 **Save as IFC** makes a file for other drawing programs, with walls, rooms, doors, windows and furniture as boxes. The floors have the names they have in your country. The button is beside **Save as file**. The names of your devices, the name of the home and its address are never in it.
 

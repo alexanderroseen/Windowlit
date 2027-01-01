@@ -563,7 +563,7 @@ const designer = {
     p.innerHTML = `<div class="rtrita" data-lage="${this.krMode || ""}"><div class="rtyta">
         <div class="rtrad" role="group" aria-label="View">
           <button type="button" class="rtk rtrund" data-rt="undo" aria-label="Undo" title="Undo">${icon("undo")}</button><button type="button" class="rtk rtrund" data-rt="gorom" aria-label="Redo" title="Redo">${icon("redo")}</button><button type="button" class="rtk rtrund" data-rt="log" aria-haspopup="dialog" aria-label="What you have changed" title="What you have changed">${icon("tasks")}</button>
-          <button type="button" class="rtk rtrund" data-rt="zut" aria-label="Zoom out">${icon("minus")}</button><button type="button" class="rtk rtrund" data-rt="zin" aria-label="Zoom in">${icon("plus")}</button><button type="button" class="rtk rtrund" data-rt="adapt" aria-label="Show full drawing"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="rtlang">Show full drawing</span></button><button type="button" class="rtk rtrund" data-rt="r3" aria-pressed="false" aria-controls="r3vy" aria-label="3D side by side"><span class="rtlang">3D side by side</span><span class="rtkor">3D</span></button></div>
+          <button type="button" class="rtk rtrund" data-rt="zut" aria-label="Zoom out">${icon("minus")}</button><button type="button" class="rtk rtrund" data-rt="zin" aria-label="Zoom in">${icon("plus")}</button><button type="button" class="rtk rtrund" data-rt="adapt" aria-label="Show full drawing"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="rtlang">Show full drawing</span></button><button type="button" class="rtk rtrund" data-rt="r3" aria-pressed="false" aria-controls="r3vy" aria-label="3D side by side"><span class="rtlang">3D side by side</span><span class="rtkor">3D</span></button><button type="button" class="rtk" data-rt="freehand" aria-pressed="${!!this.freehand}">Draw without snapping</button></div>
         <canvas class="rtcv" id="rtcv" tabindex="0" role="application" aria-roledescription="drawing canvas" aria-label="Drawing area" aria-describedby="rthjalp rtlage"></canvas><div class="r3vy" id="r3vy" hidden></div>
       </div><div class="rtsida" data-lage="${this.krMode || ""}">
         <label class="rtvanl" for="rtvan">Floors<select id="rtvan"></select></label>
@@ -601,10 +601,11 @@ const designer = {
         <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div><button type="button" class="rtk" data-rt="unlinked">Things without a device …</button><div class="rtunlinked"></div></details>
         <details class="rtlv"${this.fold("andra")}><summary>Other houses</summary><fieldset class="rthus-f"></fieldset></details>
         ${empty ? "" : start}
-        <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File">${this.shown ? this.useHtml() : ""}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="ifc" aria-describedby="rtifch">Save as IFC</button><button type="button" class="rtk" data-rt="import">Open file</button><button type="button" class="rtk" data-rt="names">Drawings with a name …</button><button type="button" class="rtk" data-rt="proposals">Proposals of the house …</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
+        <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File">${this.shown ? this.useHtml() : ""}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="ifc" aria-describedby="rtifch">Save as IFC</button><button type="button" class="rtk" data-rt="trades" aria-expanded="false" aria-controls="tradefiles">Room table and DXF</button><button type="button" class="rtk" data-rt="import">Open file</button><button type="button" class="rtk" data-rt="names">Drawings with a name …</button><button type="button" class="rtk" data-rt="proposals">Proposals of the house …</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
           <p class="rthj">${esc(say(lgh ? "The file (JSON) contains the drawing: walls, rooms, doors, windows, balcony, neighbour walls and the underlay images." : "The file (JSON) contains the drawing: walls, rooms, doors, windows, roof and the underlay images.") + " " + say("Share it with someone else, or save a copy before you change much."))}</p>
+          <div hidden id="tradefiles"></div>
           <p class="rthj" id="rtifch">IFC is for other drawing programs. It has the walls, rooms and their names, doors, windows, floors, a simple roof, and furniture as boxes. It never has the names of devices, the name of the home or an address. The plot, colours, cameras and underlay images are not in it.</p></fieldset></details>
-        <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help">${inSteps(`<p class="rthj" id="rthjalp"><span><span class="rthus">Drag to draw a wall or a room, or tap the grid to place points. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested beside the drawing.</span><span class="rttomt">Drag to draw the plot boundary, a surface, a deck or a flowerbed, or tap the grid to place the corners.</span></span> <span class="rtfing">Move the view and zoom with two fingers.</span><span class="rtmus">Drag with Shift or with the middle button to move the view, scroll to zoom. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span> <span class="rthus">S = Split the selected wall.</span> <span class="rthus">B = Bend the selected wall.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></span></p>`)}</fieldset></details></div>
+        <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help">${inSteps(`<p class="rthj" id="rthjalp"><span><span class="rthus">Drag to draw a wall or a room, or tap the grid to place points. Hold Alt while dragging or choose Draw without snapping for free placement. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested beside the drawing.</span><span class="rttomt">Drag to draw the plot boundary, a surface, a deck or a flowerbed, or tap the grid to place the corners.</span></span> <span class="rtfing">Move the view and zoom with two fingers.</span><span class="rtmus">Drag with Shift or with the middle button to move the view, scroll to zoom. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span> <span class="rthus">S = Split the selected wall.</span> <span class="rthus">B = Bend the selected wall.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></span></p>`)}</fieldset></details></div>
       </div></div>
       <div class="rtfot">${this.shown ? "" : this.useHtml()}
         <button type="button" class="rtk" data-rt="finish" hidden>Finish the wall</button><button type="button" class="rtk" data-rt="next" aria-hidden="true">Next</button><button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
@@ -662,6 +663,12 @@ const designer = {
     this.after(say("{a} removed.", { a: this.storeyName(top) })); this.updStorey();
   },
   updTools() {
+    const files = this.tradeFiles;
+    if (files) {
+      this.tradeFiles = null;
+      files.hidden = true; files.replaceChildren();
+      this.dlg.querySelector('[data-rt="trades"]')?.setAttribute("aria-expanded", "false");
+    }
     this.keepDraft(); this._prop?.show(this);
     for (const b of this.dlg.querySelectorAll("[data-vk]")) b.setAttribute("aria-pressed", String(b.dataset.vk === this.tools));
     this.updHint();
@@ -1081,6 +1088,20 @@ const designer = {
     if (a === "save") return this.save(b);
     if (a === "krockspara") return this.save(b, true);
     if (a === "krockhamta") return this.collisionRetrieve();
+    if (a === "freehand") { this.freehand = !this.freehand; b.setAttribute("aria-pressed", String(this.freehand)); return; }
+    if (a === "trades") {
+      const area = this.dlg.querySelector("#tradefiles");
+      if (!area.hidden) { this.tradeFiles = null; area.hidden = true; b.setAttribute("aria-expanded", "false"); area.replaceChildren(); return; }
+      if (!this.plan.wallList.length && !this.plan.room.length) return this.notify("There are no walls or rooms to save yet.");
+      if (b.disabled) return;
+      b.disabled = true; b.setAttribute("aria-busy", "true");
+      try {
+        if (!await (await import("./plan-trades.js")).showFiles(this, area)) return;
+        if (area.isConnected) { this.tradeFiles = area; area.hidden = false; b.setAttribute("aria-expanded", "true"); }
+      } catch (error) { this.notify("The room table could not be prepared. Check the drawing and try again.", true); }
+      finally { b.disabled = false; b.removeAttribute("aria-busy"); }
+      return;
+    }
     if (a === "ifc") return (await import("./drawer-file.js")).filMethods.exportIfc.call(this);
     if (a === "export") return this.exportAll();
     if (a === "names") return (await import("./drawing-names-view.js")).open(this).catch((e) => { this.k._error("the drawings with a name", e); this.notify("The drawings with a name could not be read. Try again.", true); });
@@ -1122,7 +1143,7 @@ const designer = {
   async fromAreas() { return (await import("./drawer-file.js")).filMethods.fromAreas.call(this); },
   // A wall that is pulled takes its rooms with it (wall-slide.js). What it was from the start is kept until the finger is lifted.
   slideFrom(id) { const walls = this.vg(), line = lineOf(walls, id), ids = new Set(walls.map((w) => w.id)); return line && { line, walls, rooms: this.rm(), openings: this.plan.openings.filter((o) => ids.has(o.wall)), others: this.plan.wallList.filter((w) => !ids.has(w.id) && Math.abs((w.storey || 0) - this.storey) === 1) }; },
-  slideTo(s, d) { const m = this.middleOfSlide?.(s, d) ?? null, by = this.slideBy(s, m ?? settle(s.line, d, s.others)); if (m != null && Math.abs(by - m) > 0.001) this.onWall = null; return by; },
+  slideTo(s, d) { if (this.freehand || this.freeDrag) return this.slideBy(s, d); const m = this.middleOfSlide?.(s, d) ?? null, by = this.slideBy(s, m ?? settle(s.line, d, s.others)); if (m != null && Math.abs(by - m) > 0.001) this.onWall = null; return by; },
   slideBy(s, d) {   // to the millimetre: a length or a measure that was written
     // Only the distance changes until this drag ends. Keep the limits on its starting snapshot.
     s.limits ??= slideLimits(s.line, s.walls, s.rooms, s.openings);
@@ -1376,7 +1397,7 @@ const designer = {
     const at = circular(r.p); this.guides = { at, lines: r.lines.filter((q) => !equal(q, at)) }; return at;
   },
   /** Where a point goes under the finger. On a picture the middle of a wall in it comes before the grid (drawer-exact.js). */
-  snap(sx, sy, from, except) { const M = this.middleHere?.(this.toV(sx, sy), except), r = designer.snapTo.call(this, sx, sy, from, except, M); return M && !r.corner ? { p: this.toMiddle(r.p, M, from) } : r; },
+  snap(sx, sy, from, except) { if (this.freehand || this.freeDrag) return { p: this.toV(sx, sy) }; const M = this.middleHere?.(this.toV(sx, sy), except), r = designer.snapTo.call(this, sx, sy, from, except, M); return M && !r.corner ? { p: this.toMiddle(r.p, M, from) } : r; },
   snapTo(sx, sy, from, except, M) {
     const avr = gridOf(this, sx, sy, except);
     const h = this.whenCorner(sx, sy, except), R = this.tools === "room" && this.roomP && this.roomP.length >= 3 ? this.roomP[0] : null, far = (q) => { const [x, y] = this.toSk(q); return Math.hypot(x - sx, y - sy); };
@@ -1456,7 +1477,7 @@ const designer = {
   },
   pullOpening(id, sx, sy) {
     const o = this.plan.openings.find((q) => q.id === id), w = o && this.plan.wallList.find((q) => q.id === o.wall); if (!w) return;
-    const n = this.normOpening(Object.assign({}, o, { pos: avr(nearest(w, this.toV(sx, sy)).s) }), w);
+    const n = this.normOpening(Object.assign({}, o, { pos: (this.freehand || this.freeDrag ? (v) => v : avr)(nearest(w, this.toV(sx, sy)).s) }), w);
     if (n && !this.collision(n) && Math.abs(n.pos - o.pos) > 0.001) o.pos = n.pos;
     this.cv.style.cursor = "grabbing"; this.draw(); this.modeKey(say("{a}: {b} m from the start of the wall.", { a: this.openingName(o), b: m2(o.pos) }));
   },
@@ -1515,6 +1536,7 @@ const designer = {
     const c = this.cv; let down = null, drag = null, pinch = null; const fingers = new Map();
     const two = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
     c.addEventListener("pointerdown", (e) => {
+      this.freeDrag = !!e.altKey;
       const pan = e.pointerType === "mouse" && (e.button === 1 || (e.button === 0 && e.shiftKey)); if (e.button !== 0 && e.pointerType === "mouse" && !pan) return;
       if (e.button === 1) e.preventDefault();   // no scrolling circle from the browser
       c.focus({ preventScroll: true }); c.setPointerCapture(e.pointerId);
@@ -1531,6 +1553,7 @@ const designer = {
       if (!down.corner && ["choose", "door", "windowPane"].includes(this.tools)) { const t = this.hit(x, y); if (t && this.many) down.wall = t.type === "opening" ? this.plan.openings.find((o) => o.id === t.id).wall : t.type === "wall" ? t.id : null; else if (t && t.type === "opening") down.opening = t.id; else if (t && t.type === "thing") down.thing = t.id; else if (t && t.type === "wall" && this.tools === "choose") down.wall = t.id; }
     });
     c.addEventListener("pointermove", (e) => {
+      this.freeDrag = !!e.altKey;
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
       if (pinch) { if (fingers.size === 2) { const n = two(); this.view.cx -= (n.x - pinch.x) / this.view.s; this.view.cz -= (n.y - pinch.y) / this.view.s; this.zoomTo(n.d / pinch.d, n.x, n.y); pinch = n; } return; }
@@ -1561,6 +1584,10 @@ const designer = {
       c.style.cursor = knob ? "grab" : vk === "choose" && this.whenCorner(x, y) ? "move" : tr && (tr.type === "opening" || tr.type === "thing") ? "grab" : tr && tr.type === "wall" && vk === "choose" ? "move" : "";
     });
     const end = (e) => {
+      this.freeDrag = !!e.altKey;
+      try { finishPointer(e); } finally { this.freeDrag = false; }
+    };
+    const finishPointer = (e) => {
       fingers.delete(e.pointerId); if (pinch) { if (!fingers.size) pinch = null; return; }
       if (!down) return;
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, var_ = down; down = null; this.lens = null;

@@ -5,6 +5,7 @@ import { esc } from "../overview.js";
 import { partLight } from "./light-parts.js";
 import { FM_ID, TYPES, isSwitch, linksOf } from "./kit.js";
 import { isPot, plantRole } from "./indoor-plant.js";
+import { PROGRAM, STATE_KEY, STEP_KEY } from "./machine-words.js";
 import { fits, fitsWork, kindOf, workOf } from "./item-state.js";
 import { FAMILIES, catalogEntries, formSource, loadCatalog } from "./lamp-models.js";
 import { LAMP_FIELD, MAX_LENGTH, MAX_SEG, LEVELS, validNr, standardHeight, standardMeasure } from "./lamp-build.js";
@@ -19,6 +20,27 @@ import { entSearchConnect, findModelRef, searchConnect } from "./lamp-search.js"
 import { entSearchHtml, formImage, sourceHtml, searchHtml, searchStyle } from "./lamp-search-html.js";
 
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", globalThis.sgD || ","), readNumber = (el) => (String(el.value).trim() ? Number(String(el.value).replace(",", ".")) : NaN);
+/* Sorting is only a suggestion. The chosen entity changes solely on an explicit press. */
+function machineChoices(h, type, choices) {
+  const match = /^(kitchenRow|dishwasher)$/.test(type) ? /dishwasher|dish.wash|diskmaskin/i
+    : /^(dryer|dryingCabinet)$/.test(type) ? /dryer|torktumlare/i : /washer|washing.machine|tvättmaskin/i;
+  const ranked = [];
+  for (const row of choices) {
+    const id = row.e, entry = h.entities?.[id], s = h.states[id], key = entry?.translation_key || "", a = s.attributes || {};
+    if (entry?.hidden || entry?.hidden_by || entry?.disabled_by || entry?.entity_category === "config") continue;
+    const words = [key, id, row.nameLabel, h.devices?.[entry?.device_id]?.name].join(" ");
+    const known = match.test(/^(kitchenRow|dishwasher)$/.test(type) ? words : words.replace(/dishwasher/ig, ""));
+    const status = STATE_KEY.test(key) || STEP_KEY.test(key) || a.device_class === "running" || /_(operation_state|machine_state|job_state|status)$/.test(id);
+    const program = PROGRAM.includes(key) || /_program(me)?$/.test(id);
+    const power = a.device_class === "power", door = /^(door|opening)$/.test(a.device_class);
+    const order = door ? 3 : power ? 2 : status ? 0 : program ? 1 : 4;
+    const silent = /^(unavailable|unknown)$/.test(s.state);
+    const group = say(silent ? "Not responding" : ["Shows the machine state", "Shows the programme", "Power indicates activity", "Only shows the door", "Other sensor"][order]);
+    ranked.push({ ...row, group, priority: (silent ? 20 : 0) + (known && order < 4 ? 0 : 5) + order });
+  }
+  return ranked.sort((a, b) => a.priority - b.priority);
+}
+
 export const linking = (type) => linksOf(TYPES[type])[0] || "";
 export const isLampItem = (type) => !!linking(type);
 const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["mediaspelare", "The screen lights up when in use"], cover: ["curtain", "The curtain follows its position"], lock: ["lock", "The lid follows the lock"], device_tracker: ["tracker", "Shown when it is home"], calendar: ["calendar", "Highlighted before collection"], switch: ["switch", "The glow shows when on"], climate: ["termostat", "Covered when off"], lawn_mower: ["klippare", "Stripes show while the mower is mowing"] };
@@ -169,8 +191,10 @@ export const LAMP = {
     for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => byName(a[1], b[1])).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
+    if (workOf(u.type) === "cycle") this.entEntries = machineChoices(H, u.type, this.entEntries);
     const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] && links[1] !== "switch" ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || ((!light || isSwitch(u.type)) && (SHOWS[kindOf(u.type)] || ROBOT[u.type])) || SORT[dom] || SORT.light;
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
+      ${u.type === "kitchenRow" ? `<p>${esc(say("Connect the dishwasher behind the first door on the left."))}</p>` : ""}
       <p>${u.ent && isSwitch(u.type) ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. Tap it in 3D to turn this on or off." : "Connected to <strong>{a}</strong> (not found now).", { a: esc(k._name(u.ent)) }) : u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
       ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
   },

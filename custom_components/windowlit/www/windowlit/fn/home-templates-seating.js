@@ -124,20 +124,20 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  looseCushionSofa: {"group":"Furniture","m":[224,105,82],"f":["#bdab8c","#cdbc9e"],"modeKey":"floor","template":"looseCushionSofa","pal":{"leg":"#2f3033"}},
-  chaiseSofa: {"group":"Furniture","m":[340,220,82],"f":["#66686d","#75777d"],"modeKey":"floor","template":"chaiseSofa","pal":{"leg":"#2f3033"}},
-  ropeWingChair: {"group":"Furniture","m":[82,83,109],"f":["#24252a","#97806a"],"modeKey":"floor","template":"ropeWingChair","pal":{"cushion":"#4a4c52"}},
-  ropeFootstool: {"group":"Furniture","m":[66,54,45],"f":["#24252a","#97806a"],"modeKey":"floor","template":"ropeFootstool"},
-  shaggyRug: {"group":"Furniture","m":[200,250,2],"f":["#bdbab5","#b1aea9"],"modeKey":"floor","template":"shaggyRug"},
-  lidPouffe: {"group":"Furniture","m":[45,45,42],"f":["#a9a69f","#8a6a48"],"modeKey":"floor","template":"lidPouffe"},
-  familySofa: {"group":"Furniture","m":[218,88,88],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"familySofa","pal":{"leg":"#2f3033"}},
-  cornerSofaLeft: {"group":"Furniture","m":[275,203,90],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"cornerSofaLeft","pal":{"leg":"#2f3033"}},
-  cornerSofaRight: {"group":"Furniture","m":[275,203,90],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"cornerSofaRight","pal":{"leg":"#2f3033"}},
-  chaiseSofaLeft: {"group":"Furniture","m":[250,160,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"chaiseSofaLeft","pal":{"leg":"#2f3033"}},
-  chaiseSofaRight: {"group":"Furniture","m":[250,160,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"chaiseSofaRight","pal":{"leg":"#2f3033"}},
-  squarePouffe: {"group":"Furniture","m":[45,45,45],"f":["#c9bfae","#8f8472"],"modeKey":"floor","template":"squarePouffe"},
-  beanBag: {"group":"Furniture","m":[94,94,70],"f":["#8a9a8c","#6c7c70"],"modeKey":"floor","template":"beanBag"},
-  sofaBed: {"group":"Furniture","m":[225,105,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","pal":{"leg":"#2f3033"},"template":"sofaBed"},
-  massageChair: {"group":"Furniture","m":[75,92,101],"f":["#3a3d42","#55595f"],"modeKey":"floor","pal":{"leg":"#1f2124"},"template":"massageChair"},
-};
+export const rows = Object.fromEntries([
+  ["looseCushionSofa",[224,105,82],["#bdab8c","#cdbc9e"],{},{"pal":{"leg":"#2f3033"}}],
+  ["chaiseSofa",[340,220,82],["#66686d","#75777d"],{},{"pal":{"leg":"#2f3033"}}],
+  ["ropeWingChair",[82,83,109],["#24252a","#97806a"],{},{"pal":{"cushion":"#4a4c52"}}],
+  ["ropeFootstool",[66,54,45],["#24252a","#97806a"]],
+  ["shaggyRug",[200,250,2],["#bdbab5","#b1aea9"]],
+  ["lidPouffe",[45,45,42],["#a9a69f","#8a6a48"]],
+  ["familySofa",[218,88,88],["#8b8f96","#a3a7ad"],{},{"pal":{"leg":"#2f3033"}}],
+  ["cornerSofaLeft",[275,203,90],["#8b8f96","#a3a7ad"],{},{"pal":{"leg":"#2f3033"}}],
+  ["cornerSofaRight",[275,203,90],["#8b8f96","#a3a7ad"],{},{"pal":{"leg":"#2f3033"}}],
+  ["chaiseSofaLeft",[250,160,83],["#8b8f96","#a3a7ad"],{},{"pal":{"leg":"#2f3033"}}],
+  ["chaiseSofaRight",[250,160,83],["#8b8f96","#a3a7ad"],{},{"pal":{"leg":"#2f3033"}}],
+  ["squarePouffe",[45,45,45],["#c9bfae","#8f8472"]],
+  ["beanBag",[94,94,70],["#8a9a8c","#6c7c70"]],
+  ["sofaBed",[225,105,83],["#8b8f96","#a3a7ad"],{"pal":{"leg":"#2f3033"}}],
+  ["massageChair",[75,92,101],["#3a3d42","#55595f"],{"pal":{"leg":"#1f2124"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

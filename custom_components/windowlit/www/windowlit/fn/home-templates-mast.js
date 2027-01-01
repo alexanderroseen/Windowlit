@@ -45,10 +45,10 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  satelliteDish: {"group":"Outdoor","m":[73,60,80],"f":["#c9cdd0","#6b7176"],"modeKey":"floor","mount":"wall","up":220,"pal":{"lens":"#e6e8e9"},"template":"satelliteDish"},
-  tvAntenna: {"group":"Outdoor","m":[50,90,150],"f":["#c3c7cb","#8f959c"],"modeKey":"floor","mount":"wall","up":300,"pal":{"dark":"#26282b"},"template":"tvAntenna"},
-  homeWindTurbine: {"linking":["sensor"],"group":"Outdoor","m":[322,150,1200],"f":["#eceeee","#b9bec3"],"modeKey":"floor","pal":{"base":"#9b9c98"},"template":"homeWindTurbine"},
-  solarWaterHeater: {"linking":["sensor","water_heater","climate","binary_sensor"],"group":"Outdoor","m":[189.5,199.4,151.2],"f":["#e9ebec","#8b9096"],"modeKey":"floor","place":"outdoor","pal":{"tube":"#2a3346","copper":"#b98a5e"},"template":"solarWaterHeater"},
-  portableGenerator: {"group":"Outdoor","m":[71.5,55,54.5],"f":["#c4472f","#2a2c30"],"modeKey":"floor","pal":{"dark":"#1f2124","steel":"#a4a9ae"},"template":"portableGenerator"},
-};
+export const rows = Object.fromEntries([
+  ["satelliteDish",[73,60,80],["#c9cdd0","#6b7176"],{"mount":"wall","up":220,"pal":{"lens":"#e6e8e9"}}],
+  ["tvAntenna",[50,90,150],["#c3c7cb","#8f959c"],{"mount":"wall","up":300,"pal":{"dark":"#26282b"}}],
+  ["homeWindTurbine",{"linking":["sensor"],"group":"Outdoor","m":[322,150,1200],"f":["#eceeee","#b9bec3"],"modeKey":"floor","pal":{"base":"#9b9c98"},"template":"homeWindTurbine"}],
+  ["solarWaterHeater",{"linking":["sensor","water_heater","climate","binary_sensor"],"group":"Outdoor","m":[189.5,199.4,151.2],"f":["#e9ebec","#8b9096"],"modeKey":"floor","place":"outdoor","pal":{"tube":"#2a3346","copper":"#b98a5e"},"template":"solarWaterHeater"}],
+  ["portableGenerator",[71.5,55,54.5],["#c4472f","#2a2c30"],{"pal":{"dark":"#1f2124","steel":"#a4a9ae"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

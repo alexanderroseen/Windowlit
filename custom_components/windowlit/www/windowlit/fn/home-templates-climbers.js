@@ -65,9 +65,9 @@ export const drawings = growMore({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  heather: {"group":"Outdoor","m":[45,45,35],"f":["#5a7848","#b56aa6"],"modeKey":"floor","template":"heather","seasons":true,"pal":{"cane":"#8a7256","leaf_dark":"#3a5f2c","snow":"#eef3fb"}},
-  grapevine: {"group":"Outdoor","m":[180,40,200],"f":["#5f9040","#4a2f5e"],"modeKey":"floor","template":"grapevine","seasons":true,"pal":{"bark":"#6b5540","fall_red":"#b8452e","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","snow":"#eef3fb"}},
-  honeysuckle: {"group":"Outdoor","m":[120,50,300],"f":["#5a8a48","#f0dc9a"],"modeKey":"floor","template":"honeysuckle","seasons":true,"pal":{"cane":"#8a7256","honey_pink":"#c96a7e","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","rod":"#b3202c","snow":"#eef3fb"}},
-  ivy: {"group":"Outdoor","m":[150,25,250],"f":["#35592f","#6a5a48"],"modeKey":"floor","template":"ivy","seasons":true,"pal":{"ivy_light":"#5f8a50","leaf_light":"#7da64c","snow":"#eef3fb"}},
-};
+export const rows = Object.fromEntries([
+  ["heather",[45,45,35],["#5a7848","#b56aa6"],{},{"seasons":true,"pal":{"cane":"#8a7256","leaf_dark":"#3a5f2c","snow":"#eef3fb"}}],
+  ["grapevine",[180,40,200],["#5f9040","#4a2f5e"],{},{"seasons":true,"pal":{"bark":"#6b5540","fall_red":"#b8452e","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","snow":"#eef3fb"}}],
+  ["honeysuckle",[120,50,300],["#5a8a48","#f0dc9a"],{},{"seasons":true,"pal":{"cane":"#8a7256","honey_pink":"#c96a7e","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","leaf_yellow":"#d9bb3f","rod":"#b3202c","snow":"#eef3fb"}}],
+  ["ivy",[150,25,250],["#35592f","#6a5a48"],{},{"seasons":true,"pal":{"ivy_light":"#5f8a50","leaf_light":"#7da64c","snow":"#eef3fb"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

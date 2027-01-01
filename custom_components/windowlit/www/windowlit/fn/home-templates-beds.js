@@ -86,15 +86,15 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  boxSpringBed: {"group":"Furniture","m":[180,220,125],"f":["#6b6d72","#66686d"],"modeKey":"floor","template":"boxSpringBed","pal":{"linen":"#f3f3ef","pillow":"#b4b5b7","leg":"#2f3033"}},
-  drawerNightTable: {"group":"Furniture","m":[46,38,60],"f":["#fdfbf6","#b9bbbf"],"modeKey":"floor","template":"drawerNightTable","pal":{"gap":"#a9a69f"}},
-  lowPlatformBed: {"group":"Furniture","m":[121,202,55],"f":["#8c8f94","#e9e6df"],"modeKey":"floor","template":"lowPlatformBed","pal":{"line":"#f0f0ee"}},
-  bunkbed: {"group":"Furniture","m":[210,100,165],"f":["#f2f0ea","#8fb3b0"],"modeKey":"floor","template":"bunkbed","pal":{"linen":"#f4f3ef","pillow":"#ffffff"}},
-  slatHeadBed: {"group":"Furniture","m":[160,208,100],"f":["#c9a77c","#8a97a5"],"modeKey":"floor","template":"slatHeadBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff"}},
-  drawerBed: {"group":"Furniture","m":[156,209,100],"f":["#f2f0ea","#8a97a5"],"modeKey":"floor","template":"drawerBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","gap":"#8d8a83"}},
-  boxBed: {"group":"Furniture","m":[90,200,58],"f":["#8b8f96","#d8d4c8"],"modeKey":"floor","template":"boxBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","leg":"#2f3033"}},
-  loftBed: {"group":"Furniture","m":[208,98,185],"f":["#f2f0ea","#c9a77c"],"modeKey":"floor","template":"loftBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","cover":"#8fb3b0"}},
-  headboard: {"group":"Furniture","m":[160,10,110],"f":["#b9b2a6","#6f675c"],"modeKey":"floor","template":"headboard"},
-  daybed: {"group":"Furniture","m":[209,89,83],"f":["#f2f0ea","#8fa3b0"],"modeKey":"floor","pal":{"linen":"#f4f3ef","knob":"#9aa0a8"},"template":"daybed"},
-};
+export const rows = Object.fromEntries([
+  ["boxSpringBed",[180,220,125],["#6b6d72","#66686d"],{},{"pal":{"linen":"#f3f3ef","pillow":"#b4b5b7","leg":"#2f3033"}}],
+  ["drawerNightTable",[46,38,60],["#fdfbf6","#b9bbbf"],{},{"pal":{"gap":"#a9a69f"}}],
+  ["lowPlatformBed",[121,202,55],["#8c8f94","#e9e6df"],{},{"pal":{"line":"#f0f0ee"}}],
+  ["bunkbed",[210,100,165],["#f2f0ea","#8fb3b0"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff"}}],
+  ["slatHeadBed",[160,208,100],["#c9a77c","#8a97a5"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff"}}],
+  ["drawerBed",[156,209,100],["#f2f0ea","#8a97a5"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff","gap":"#8d8a83"}}],
+  ["boxBed",[90,200,58],["#8b8f96","#d8d4c8"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff","leg":"#2f3033"}}],
+  ["loftBed",[208,98,185],["#f2f0ea","#c9a77c"],{},{"pal":{"linen":"#f4f3ef","pillow":"#ffffff","cover":"#8fb3b0"}}],
+  ["headboard",[160,10,110],["#b9b2a6","#6f675c"]],
+  ["daybed",[209,89,83],["#f2f0ea","#8fa3b0"],{"pal":{"linen":"#f4f3ef","knob":"#9aa0a8"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

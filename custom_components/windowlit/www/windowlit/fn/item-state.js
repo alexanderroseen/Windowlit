@@ -9,7 +9,7 @@ import { PRINTS, leftText, machineNow, steady, timeLeft } from "./time-left.js";
 
 const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
-  ...types("door", "fridge ugn stove dishwasher glassOven doubleWallOven builtInMicrowave ovenBaseCabinet washer topLoadWasher dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
+  ...types("door", "fridge ugn stove dishwasher kitchenRow glassOven doubleWallOven builtInMicrowave ovenBaseCabinet washer topLoadWasher dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
   ...VEHICLES.map(type => [type, "car"]), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
@@ -99,7 +99,7 @@ export function awningAt(item, out) {
 
 /* What a machine is doing, shown as a sign above it: the signs are in fn/thing-signs.js. The thing itself keeps its shape. */
 const WORK = new Map([
-  ...types("cycle", "washer topLoadWasher dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace kotatsu"),
+  ...types("cycle", "washer topLoadWasher dryer washerDryerStack dryingCabinet dishwasher kitchenRow"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater furnace solarWaterHeater baseboardHeater spaceHeater wallFireplace kotatsu"),
   ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit poolHeater groundSourceHeatPump portableAirConditioner windowAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery backupPower"), ...types("leak", "waterLeakSensor"),
   ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier gameConsole streamingBox smartDisplay"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel catFlap bed sitStandDesk appliance garageDoorOpener"),
   ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor solarRoofPanels solarGroundPanels homeWindTurbine weatherStation breakerPanel waterTank powerStrip airQualityMonitor"),
@@ -339,7 +339,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
 }
 /* What done.js says about the machine, or "". */
 function doneWords(h, type, entity, now, by = entity) {
-  const key = type === "dishwasher" ? "dish" : type === "dryer" || type === "dryingCabinet" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
+  const key = type === "dishwasher" || type === "kitchenRow" ? "dish" : type === "dryer" || type === "dryingCabinet" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
   return doneText(h, { [key]: { state: by.state, last_changed: by.last_changed, attributes: {} } }, [key], now);
 }
 /* What has a programme or a print with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */

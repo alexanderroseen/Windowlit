@@ -1,5 +1,14 @@
 # Windowlit changelog
 
+## 1.0.24
+
+- **Sharp streets and houses on the map near your home**: zoom in, and every street, path and house around you is drawn over the satellite picture, with the names of the streets. An administrator is asked first, since the map server learns where you live a little more closely than before.
+- **An electric crossover in the catalogue**: a low closed nose, a roof of glass and one long slope down to the tail. Connect it like the other cars, and it comes and goes with your own.
+- **Roof, beside the buttons of the floors**: a home with solar panels turns to its roof with one tap, and sees what the panels give right now, side by side when each side of the roof has its own sensor.
+- **A table of the rooms, and a drawing for the builder**: **File → Room table and DXF** in the drawing tool has the area, ceiling height, walls, doors and windows of every room. Copy it, save it as CSV, or save a floor as DXF for a drawing program.
+- **Draw without snapping**: hold Alt, or press the button beside the zoom, when a wall or a door should stand just beside the grid.
+- **A dishwasher built into the kitchen counter** is connected to the counter, with its sign on the right door. The list of sensors says what each one shows, with the best one first.
+
 ## 1.0.23
 
 - **The button of a floor says how many things on it need you**, the same as in **Check**: an open garage door downstairs, a leak in the cellar, a lamp left on upstairs.

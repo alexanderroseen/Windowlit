@@ -76,17 +76,17 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  tableSpeaker: {"group":"Other","m":[12,13,18.3],"f":["#2b2c2f","#3a3b3f"],"modeKey":"surface","linking":["media_player"],"pal":{"mark":"#b9bcc1"},"template":"tableSpeaker"},
-  floorSpeaker: {"group":"Other","m":[26,40.2,102],"f":["#b88c60","#1d1e21"],"modeKey":"floor","linking":["media_player"],"pal":{"cone":"#a9adb3"},"template":"floorSpeaker"},
-  soundbar: {"group":"Other","m":[65.1,10,6.8],"f":["#232427","#34363a"],"modeKey":"surface","linking":["media_player"],"pal":{"mark":"#b9bcc1"},"template":"soundbar"},
-  projector: {"group":"Other","m":[30.9,28.5,12.2],"f":["#f1f1ee","#3a3c41"],"modeKey":"surface","linking":["media_player","binary_sensor"],"pal":{"rim":"#6d7178","lens":"#27384d"},"template":"projector"},
-  projectorScreen: {"group":"Other","m":[254,8,155],"f":["#f1f1ee","#fbfbf8"],"modeKey":"floor","mount":"wall","up":80,"linking":"cover","pal":{"border":"#1b1c1f"},"template":"projectorScreen"},
-  turntable: {"group":"Other","m":[36,37.3,9.8],"f":["#2b2c2f","#8f959c"],"modeKey":"surface","linking":["media_player"],"pal":{"vinyl":"#141416","label":"#b5533c","metal":"#c3c7cc"},"template":"turntable"},
-  gameConsole: {"group":"Other","m":[9.6,21.6,35.8],"f":["#f1f1ef","#1b1c1f"],"modeKey":"surface","linking":["media_player"],"pal":{"line":"#8fc7f0","slot":"#4a4d52"},"template":"gameConsole"},
-  amplifier: {"group":"Other","m":[43.4,33.9,15.1],"f":["#232427","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"window":"#0f1012","text":"#9fd0e6"},"template":"amplifier"},
-  subwoofer: {"group":"Other","m":[33,37.5,34.3],"f":["#26272a","#3c3e42"],"modeKey":"floor","pal":{"cone":"#17181a"},"template":"subwoofer"},
-  streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"led":"#f4f4f0"},"template":"streamingBox"},
-  remoteControl: {"group":"Other","m":[5.5,16.9,1.9],"f":["#26282b","#5a5e64"],"modeKey":"surface","pal":{"power":"#c0392f"},"template":"remoteControl"},
-  smartDisplay: {"linking":["media_player"],"group":"Other","m":[17.7,7,12],"f":["#f1f1ee","#c6c9ca"],"modeKey":"surface","pal":{"frame":"#fafaf8","screen":"#6f93b3","hill":"#46657a","mark":"#f2f5f7"},"template":"smartDisplay"},
-};
+export const rows = Object.fromEntries([
+  ["tableSpeaker",[12,13,18.3],["#2b2c2f","#3a3b3f"],{"linking":["media_player"],"pal":{"mark":"#b9bcc1"}}],
+  ["floorSpeaker",[26,40.2,102],["#b88c60","#1d1e21"],{"linking":["media_player"],"pal":{"cone":"#a9adb3"},"modeKey":"floor"}],
+  ["soundbar",[65.1,10,6.8],["#232427","#34363a"],{"linking":["media_player"],"pal":{"mark":"#b9bcc1"}}],
+  ["projector",[30.9,28.5,12.2],["#f1f1ee","#3a3c41"],{"linking":["media_player","binary_sensor"],"pal":{"rim":"#6d7178","lens":"#27384d"}}],
+  ["projectorScreen",[254,8,155],["#f1f1ee","#fbfbf8"],{"mount":"wall","up":80,"linking":"cover","pal":{"border":"#1b1c1f"},"modeKey":"floor"}],
+  ["turntable",[36,37.3,9.8],["#2b2c2f","#8f959c"],{"linking":["media_player"],"pal":{"vinyl":"#141416","label":"#b5533c","metal":"#c3c7cc"}}],
+  ["gameConsole",[9.6,21.6,35.8],["#f1f1ef","#1b1c1f"],{"linking":["media_player"],"pal":{"line":"#8fc7f0","slot":"#4a4d52"}}],
+  ["amplifier",[43.4,33.9,15.1],["#232427","#3a3c40"],{"linking":["media_player"],"pal":{"window":"#0f1012","text":"#9fd0e6"}}],
+  ["subwoofer",[33,37.5,34.3],["#26272a","#3c3e42"],{"pal":{"cone":"#17181a"},"modeKey":"floor"}],
+  ["streamingBox",[9.3,9.3,3.1],["#1d1e20","#3a3c40"],{"linking":["media_player"],"pal":{"led":"#f4f4f0"}}],
+  ["remoteControl",[5.5,16.9,1.9],["#26282b","#5a5e64"],{"pal":{"power":"#c0392f"}}],
+  ["smartDisplay",{"linking":["media_player"],"group":"Other","m":[17.7,7,12],"f":["#f1f1ee","#c6c9ca"],"modeKey":"surface","pal":{"frame":"#fafaf8","screen":"#6f93b3","hill":"#46657a","mark":"#f2f5f7"},"template":"smartDisplay"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Other", m, f, modeKey: "surface", ...before, template, ...after } : m]));

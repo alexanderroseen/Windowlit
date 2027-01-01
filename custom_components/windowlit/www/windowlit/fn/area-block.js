@@ -27,14 +27,14 @@ export function blockOf(data, home) {
 }
 
 /** How much of the block is seen when the window is km wide: 0 to 1. */
-export const seenAt = (km) => { const t = max(0, min(1, (SEEN[0] - km) / (SEEN[0] - SEEN[1]))); return t * t * (3 - 2 * t); };
+export const seenAt = (km, [far, near] = SEEN) => { const t = max(0, min(1, (far - km) / (far - near))); return t * t * (3 - 2 * t); };
 
 const part = (c) => (/^#(..)(..)(..)$/.exec(c)?.slice(1).map((h) => parseInt(h, 16)) || (String(c).match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number));
 const mix = (a, b, t) => { const q = part(b); return `rgb(${part(a).map((v, i) => Math.round(v + (q[i] - v) * t)).join(",")})`; };
 /** C: the colours of the map. own: the colour of what is on in the theme. Over the satellite picture the roofs are their own light. */
 export function blockColours(C, own, night = 0) {
   const P = C.photo, base = P ? mix("#c9c4ba", "#667085", night) : C.land, dark = P ? "#0b1118" : C.text, at = (t) => mix(base, dark, t);
-  return { sun: P ? at(0) : at(0.2), lee: P ? at(0.22) : at(0.32), line: P ? "rgba(11,17,24,.75)" : at(0.55), road: P ? mix("#8d8f92", "#565b66", night) : at(C.day ? 0.13 : 0.12), edge: P ? "rgba(11,17,24,.45)" : at(0.26), tree: mix(base, "#3f7d46", P ? 0.72 : 0.42), plot: mix(base, "#5f9a55", P ? 0.6 : 0.24), own, ownLine: C.text };
+  return { lane: P ? mix("#8d8f92", "#85745c", night) : at(0.26), laneEdge: P ? "rgba(11,17,24,.45)" : at(0.4), main: P ? mix("#d9c79a", "#c08d4f", night) : at(0.4), soft: P ? at(0) : at(0.1), softLine: P ? "rgba(11,17,24,.6)" : at(0.3), sun: P ? at(0) : at(0.2), lee: P ? at(0.22) : at(0.32), line: P ? "rgba(11,17,24,.75)" : at(0.55), road: P ? mix("#8d8f92", "#565b66", night) : at(C.day ? 0.13 : 0.12), edge: P ? "rgba(11,17,24,.45)" : at(0.26), tree: mix(base, "#3f7d46", P ? 0.72 : 0.42), plot: mix(base, "#5f9a55", P ? 0.6 : 0.24), own, ownLine: C.text };
 }
 
 /** Draws the block. view, w, h: as the rest of the map. wide: the window in pixels, of which w is a little more. */

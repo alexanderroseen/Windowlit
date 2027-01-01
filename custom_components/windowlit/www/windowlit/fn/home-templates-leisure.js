@@ -101,12 +101,12 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  utilityTrailer: {"group":"Outdoor","m":[311,159,87],"f":["#b9bec2","#232528"],"modeKey":"floor","template":"utilityTrailer","pal":{"metal":"#8b9197","floor":"#5b4a3a","rim":"#cfd3d6","light":"#eef0f1","tail":"#a32b2b"}},
-  caravan: {"group":"Outdoor","m":[663,230,258],"f":["#f1f1ee","#7b8894"],"modeKey":"floor","linking":"device_tracker","template":"caravan","pal":{"frame":"#c3c7ca","pane":"#2b3640","metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528"}},
-  roofBox: {"group":"Outdoor","m":[215,89,43],"f":["#3a3d42","#1f2124"],"modeKey":"surface","template":"roofBox","pal":{"metal":"#9aa0a6"}},
-  snowBlower: {"group":"Outdoor","m":[148.6,61,102.9],"f":["#e0662a","#2b2d30"],"modeKey":"floor","pal":{"metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tyre":"#232528"},"template":"snowBlower"},
-  motorhome: {"group":"Outdoor","m":[699,227,292],"f":["#f3f3f0","#5f6a75"],"modeKey":"floor","linking":"device_tracker","place":"outdoor","pal":{"frame":"#c3c7ca","pane":"#2b3640","metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528","roof":"#e4e5e3"},"template":"motorhome"},
-  boatOnTrailer: {"group":"Outdoor","m":[603,191,185],"f":["#c3c9cd","#34556f"],"modeKey":"floor","linking":"device_tracker","pal":{"in":"#8f979d","pane":"#5f7683","motor":"#26282b","metal":"#8b9197","rim":"#cfd3d6","tail":"#a32b2b","tyre":"#232528"},"template":"boatOnTrailer"},
-  quadBike: {"group":"Outdoor","m":[210.8,121.9,119.4],"f":["#4f6b46","#26282b"],"modeKey":"floor","pal":{"metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528"},"template":"quadBike"},
-};
+export const rows = Object.fromEntries([
+  ["utilityTrailer",[311,159,87],["#b9bec2","#232528"],{},{"pal":{"metal":"#8b9197","floor":"#5b4a3a","rim":"#cfd3d6","light":"#eef0f1","tail":"#a32b2b"}}],
+  ["caravan",[663,230,258],["#f1f1ee","#7b8894"],{"linking":"device_tracker"},{"pal":{"frame":"#c3c7ca","pane":"#2b3640","metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528"}}],
+  ["roofBox",[215,89,43],["#3a3d42","#1f2124"],{"modeKey":"surface"},{"pal":{"metal":"#9aa0a6"}}],
+  ["snowBlower",[148.6,61,102.9],["#e0662a","#2b2d30"],{"pal":{"metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tyre":"#232528"}}],
+  ["motorhome",[699,227,292],["#f3f3f0","#5f6a75"],{"linking":"device_tracker","place":"outdoor","pal":{"frame":"#c3c7ca","pane":"#2b3640","metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528","roof":"#e4e5e3"}}],
+  ["boatOnTrailer",[603,191,185],["#c3c9cd","#34556f"],{"linking":"device_tracker","pal":{"in":"#8f979d","pane":"#5f7683","motor":"#26282b","metal":"#8b9197","rim":"#cfd3d6","tail":"#a32b2b","tyre":"#232528"}}],
+  ["quadBike",[210.8,121.9,119.4],["#4f6b46","#26282b"],{"pal":{"metal":"#8b9197","rim":"#cfd3d6","light":"#ffffff","tail":"#a32b2b","tyre":"#232528"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

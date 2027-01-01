@@ -104,21 +104,21 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  roundSpaCover: {"group":"Outdoor","m":[186,186,74],"f":["#4a4c52","#2f3033"],"modeKey":"floor","template":"roundSpaCover"},
-  lyingSlatScreen: {"group":"Outdoor","m":[324,7,190],"f":["#b88c60","#b88c60"],"modeKey":"floor","template":"lyingSlatScreen"},
-  sortingBin: {"group":"Outdoor","m":[82,106,110],"f":["#4a6650","#2f3033"],"modeKey":"floor","template":"sortingBin","pal":{"wheel":"#2a2b30","label1":"#cca87d","label2":"#54a854","paper":"#f2f2ed"}},
-  climbingTrellis: {"group":"Outdoor","m":[499,9,240],"f":["#5a4a3a","#6d7075"],"modeKey":"floor","template":"climbingTrellis"},
-  grassPlanter: {"group":"Outdoor","m":[446,35,90],"f":["#6d7075","#7d8f55"],"modeKey":"floor","template":"grassPlanter","pal":{"soil":"#4a382a","plume":"#c7a97f"}},
-  concretePlanter: {"group":"Outdoor","m":[100,40,50],"f":["#a9a69f","#4a3b2e"],"modeKey":"floor","template":"concretePlanter"},
-  hoseReel: {"group":"Outdoor","m":[34,20,34],"f":["#2f3033","#4a6650"],"modeKey":"floor","mount":"wall","up":90,"template":"hoseReel","pal":{"stop":"#8a4a4e"}},
-  gardenSlide: {"group":"Outdoor","m":[272,60,156],"f":["#2f8f6b","#b88c60"],"modeKey":"floor","template":"gardenSlide"},
-  flagpole: {"group":"Outdoor","m":[35,35,800],"f":["#f7f7f4","#2f5fa8"],"modeKey":"floor","pal":{"base":"#9b9c98","knob":"#c9a24a","metal":"#8b9197","cord":"#dcdcd6"},"template":"flagpole"},
-  rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
-  gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
-  deckStep: {"group":"Outdoor","m":[300,30,18],"f":["#b88c60","#7d5d3c"],"modeKey":"floor","place":"outdoor","template":"deckStep"},
-  gardenEdging: {"group":"Outdoor","m":[300,10,7],"f":["#aeb1b3","#8b8f92"],"modeKey":"floor","place":"outdoor","template":"gardenEdging"},
-  irrigationValve: {"linking":["valve","binary_sensor"],"group":"Other","m":[11.1,8.4,11.4],"f":["#26282a","#33363a"],"modeKey":"floor","pal":{"screw":"#b9bdc1","hole":"#0f1011"},"template":"irrigationValve"},
-  submersiblePump: {"linking":["sensor","binary_sensor"],"group":"Other","m":[18.5,17.5,22.5],"f":["#b9bdc1","#2b2e32"],"modeKey":"floor","pal":{"float":"#2f74c8","hole":"#121315"},"template":"submersiblePump"},
-  waterTank: {"linking":"sensor","group":"Outdoor","m":[110,110,140],"f":["#3a4047","#22252a"],"modeKey":"floor","pal":{"metal":"#b4b8bc"},"template":"waterTank"},
-};
+export const rows = Object.fromEntries([
+  ["roundSpaCover",[186,186,74],["#4a4c52","#2f3033"]],
+  ["lyingSlatScreen",[324,7,190],["#b88c60","#b88c60"]],
+  ["sortingBin",[82,106,110],["#4a6650","#2f3033"],{},{"pal":{"wheel":"#2a2b30","label1":"#cca87d","label2":"#54a854","paper":"#f2f2ed"}}],
+  ["climbingTrellis",[499,9,240],["#5a4a3a","#6d7075"]],
+  ["grassPlanter",[446,35,90],["#6d7075","#7d8f55"],{},{"pal":{"soil":"#4a382a","plume":"#c7a97f"}}],
+  ["concretePlanter",[100,40,50],["#a9a69f","#4a3b2e"]],
+  ["hoseReel",[34,20,34],["#2f3033","#4a6650"],{"mount":"wall","up":90},{"pal":{"stop":"#8a4a4e"}}],
+  ["gardenSlide",[272,60,156],["#2f8f6b","#b88c60"]],
+  ["flagpole",[35,35,800],["#f7f7f4","#2f5fa8"],{"pal":{"base":"#9b9c98","knob":"#c9a24a","metal":"#8b9197","cord":"#dcdcd6"}}],
+  ["rotaryDryer",[290,290,192.5],["#b3b9be","#3d4247"],{"pal":{"line":"#7fa08a"}}],
+  ["gardenWall",[200,30,60],["#a9a59c","#969289"],{"place":"outdoor","pal":{"joint":"#5f5c56"}}],
+  ["deckStep",[300,30,18],["#b88c60","#7d5d3c"],{"place":"outdoor"}],
+  ["gardenEdging",[300,10,7],["#aeb1b3","#8b8f92"],{"place":"outdoor"}],
+  ["irrigationValve",{"linking":["valve","binary_sensor"],"group":"Other","m":[11.1,8.4,11.4],"f":["#26282a","#33363a"],"modeKey":"floor","pal":{"screw":"#b9bdc1","hole":"#0f1011"},"template":"irrigationValve"}],
+  ["submersiblePump",{"linking":["sensor","binary_sensor"],"group":"Other","m":[18.5,17.5,22.5],"f":["#b9bdc1","#2b2e32"],"modeKey":"floor","pal":{"float":"#2f74c8","hole":"#121315"},"template":"submersiblePump"}],
+  ["waterTank",{"linking":"sensor","group":"Outdoor","m":[110,110,140],"f":["#3a4047","#22252a"],"modeKey":"floor","pal":{"metal":"#b4b8bc"},"template":"waterTank"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

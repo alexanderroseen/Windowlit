@@ -142,19 +142,19 @@ export const drawings = growMore({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  potato: {"group":"Outdoor","m":[45,45,55],"f":["#4f7f3c","#f2ecf4"],"modeKey":"floor","template":"potato","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}},
-  cucumber: {"group":"Outdoor","m":[60,45,180],"f":["#5a8a42","#2f6a2c"],"modeKey":"floor","template":"cucumber","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}},
-  carrot: {"group":"Outdoor","m":[40,40,35],"f":["#5a9040","#e0762a"],"modeKey":"floor","template":"carrot","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","snow":"#eef3fb","soil":"#5a4636"}},
-  lettuce: {"group":"Outdoor","m":[30,30,25],"f":["#7db04a","#c3d98a"],"modeKey":"floor","template":"lettuce","seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}},
-  pepper: {"group":"Outdoor","m":[40,40,60],"f":["#4a7d38","#c8281e"],"modeKey":"floor","template":"pepper","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","pepper_young":"#5a8a34","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","white":"#f4f3ea"}},
-  pea: {"group":"Outdoor","m":[60,30,120],"f":["#6a9c50","#f4f3ea"],"modeKey":"floor","template":"pea","seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  onion: {"group":"Outdoor","m":[30,30,45],"f":["#5f9460","#c98a3c"],"modeKey":"floor","template":"onion","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  kale: {"group":"Outdoor","m":[50,50,60],"f":["#4f7f5c","#a9bf86"],"modeKey":"floor","template":"kale","seasons":true,"pal":{"kale_blue":"#5f8a78","snow":"#eef3fb","soil":"#5a4636"}},
-  basil: {"group":"Outdoor","m":[25,25,35],"f":["#5f9c3c","#8cbf5a"],"modeKey":"surface","template":"basil","seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}},
-  parsley: {"group":"Outdoor","m":[25,25,25],"f":["#4a8a38","#76ad4c"],"modeKey":"surface","template":"parsley","seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}},
-  rosemary: {"group":"Outdoor","m":[90,90,120],"f":["#5f7f60","#8fa0d0"],"modeKey":"floor","template":"rosemary","seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb"}},
-  thyme: {"group":"Outdoor","m":[30,30,20],"f":["#6f8a5c","#c79ac8"],"modeKey":"surface","template":"thyme","seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb"}},
-  mint: {"group":"Outdoor","m":[45,45,50],"f":["#4f8f48","#b9a3d0"],"modeKey":"surface","template":"mint","seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-  dill: {"group":"Outdoor","m":[60,60,100],"f":["#6f9c4c","#dcc840"],"modeKey":"floor","template":"dill","seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}},
-};
+export const rows = Object.fromEntries([
+  ["potato",[45,45,55],["#4f7f3c","#f2ecf4"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}}],
+  ["cucumber",[60,45,180],["#5a8a42","#2f6a2c"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","yellow":"#e8c84a"}}],
+  ["carrot",[40,40,35],["#5a9040","#e0762a"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["lettuce",[30,30,25],["#7db04a","#c3d98a"],{},{"seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["pepper",[40,40,60],["#4a7d38","#c8281e"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","pepper_young":"#5a8a34","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a","white":"#f4f3ea"}}],
+  ["pea",[60,30,120],["#6a9c50","#f4f3ea"],{},{"seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["onion",[30,30,45],["#5f9460","#c98a3c"],{},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["kale",[50,50,60],["#4f7f5c","#a9bf86"],{},{"seasons":true,"pal":{"kale_blue":"#5f8a78","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["basil",[25,25,35],["#5f9c3c","#8cbf5a"],{"modeKey":"surface"},{"seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["parsley",[25,25,25],["#4a8a38","#76ad4c"],{"modeKey":"surface"},{"seasons":true,"pal":{"leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636"}}],
+  ["rosemary",[90,90,120],["#5f7f60","#8fa0d0"],{},{"seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb"}}],
+  ["thyme",[30,30,20],["#6f8a5c","#c79ac8"],{"modeKey":"surface"},{"seasons":true,"pal":{"bark":"#6b5540","leaf_dark":"#3a5f2c","snow":"#eef3fb"}}],
+  ["mint",[45,45,50],["#4f8f48","#b9a3d0"],{"modeKey":"surface"},{"seasons":true,"pal":{"leaf_autumn":"#a8a04a","leaf_dark":"#3a5f2c","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+  ["dill",[60,60,100],["#6f9c4c","#dcc840"],{},{"seasons":true,"pal":{"cane":"#8a7256","leaf_autumn":"#a8a04a","leaf_light":"#7da64c","snow":"#eef3fb","soil":"#5a4636","straw":"#b8a47a"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

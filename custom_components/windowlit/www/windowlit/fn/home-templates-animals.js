@@ -86,15 +86,15 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  birdTable: {"group":"Outdoor","m":[55,55,144],"f":["#a9774a","#7d5d3c"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#4a4d52","seed":"#c9a45c"},"template":"birdTable"},
-  nestBox: {"group":"Outdoor","m":[26,17,31],"f":["#7f8f98","#b88c60"],"modeKey":"floor","mount":"wall","up":200,"place":"outdoor","pal":{"roof":"#4a4d52","joint":"#66757d","hole":"#17181a"},"template":"nestBox"},
-  birdBath: {"group":"Outdoor","m":[47,47,69],"f":["#b5a98f","#7fb0c0"],"modeKey":"floor","template":"birdBath"},
-  dogKennel: {"group":"Outdoor","m":[83,87,101],"f":["#b88c60","#f2efe6"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#5a3a35","joint":"#9a7249","dark":"#1f1a17"},"template":"dogKennel"},
-  chickenCoop: {"group":"Outdoor","m":[225,95,143],"f":["#8a3b34","#efeadf"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#4a4d52","joint":"#6f2f2a","dark":"#1f1a17","wire":"#8f959c","metal":"#3a3c40"},"template":"chickenCoop"},
-  rabbitHutch: {"group":"Outdoor","m":[147,53,86],"f":["#b88c60","#f2efe6"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#4f6b52","joint":"#9a7249","wire":"#8f959c","metal":"#3a3c40"},"template":"rabbitHutch"},
-  beehive: {"group":"Outdoor","m":[46,56,100],"f":["#f0ece0","#a57f55"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#b9bec3","second":"#8fb0bf","dark":"#26221e"},"template":"beehive"},
-  insectHotel: {"group":"Outdoor","m":[45.5,15,99],"f":["#b88c60","#d9bd8a"],"modeKey":"floor","place":"outdoor","pal":{"roof":"#5a4a3a","dark":"#2a211b","reed":"#e3cd9c","log":"#7a5a3e"},"template":"insectHotel"},
-  petFeeder: {"linking":"sensor","group":"Other","m":[33,31.8,38.1],"f":["#f1f1ee","#8d949a"],"modeKey":"floor","pal":{"food":"#8a5f3c","steel":"#c3c8cb","dark":"#33363a","led":"#7fb4e0"},"template":"petFeeder"},
-  dogCrate: {"group":"Other","m":[71,107,76],"f":["#2b2d31","#3c3f45"],"modeKey":"floor","template":"dogCrate"},
-};
+export const rows = Object.fromEntries([
+  ["birdTable",[55,55,144],["#a9774a","#7d5d3c"],{"place":"outdoor","pal":{"roof":"#4a4d52","seed":"#c9a45c"}}],
+  ["nestBox",[26,17,31],["#7f8f98","#b88c60"],{"mount":"wall","up":200,"place":"outdoor","pal":{"roof":"#4a4d52","joint":"#66757d","hole":"#17181a"}}],
+  ["birdBath",[47,47,69],["#b5a98f","#7fb0c0"]],
+  ["dogKennel",[83,87,101],["#b88c60","#f2efe6"],{"place":"outdoor","pal":{"roof":"#5a3a35","joint":"#9a7249","dark":"#1f1a17"}}],
+  ["chickenCoop",[225,95,143],["#8a3b34","#efeadf"],{"place":"outdoor","pal":{"roof":"#4a4d52","joint":"#6f2f2a","dark":"#1f1a17","wire":"#8f959c","metal":"#3a3c40"}}],
+  ["rabbitHutch",[147,53,86],["#b88c60","#f2efe6"],{"place":"outdoor","pal":{"roof":"#4f6b52","joint":"#9a7249","wire":"#8f959c","metal":"#3a3c40"}}],
+  ["beehive",[46,56,100],["#f0ece0","#a57f55"],{"place":"outdoor","pal":{"roof":"#b9bec3","second":"#8fb0bf","dark":"#26221e"}}],
+  ["insectHotel",[45.5,15,99],["#b88c60","#d9bd8a"],{"place":"outdoor","pal":{"roof":"#5a4a3a","dark":"#2a211b","reed":"#e3cd9c","log":"#7a5a3e"}}],
+  ["petFeeder",{"linking":"sensor","group":"Other","m":[33,31.8,38.1],"f":["#f1f1ee","#8d949a"],"modeKey":"floor","pal":{"food":"#8a5f3c","steel":"#c3c8cb","dark":"#33363a","led":"#7fb4e0"},"template":"petFeeder"}],
+  ["dogCrate",[71,107,76],["#2b2d31","#3c3f45"],{"group":"Other"}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

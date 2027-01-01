@@ -88,7 +88,13 @@ export function updateSign(k, id, item) {
   if (!key) return true;
   const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
   const m = build(sign, step, text), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, tall = workOf(item.type) === "fire" && box.max.y - box.min.y > 1.9, out = tall ? d / 2 + 0.16 : d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = HANGS_HIGH.has(item.type);   // in front of what is flat, so that the wall behind does not cut it, and of a stove up to the ceiling; below what hangs under the ceiling
-  box.getCenter(m.position); m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = tall ? box.min.y + 1.7 : low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
+  box.getCenter(m.position);
+  if (item.type === "kitchenRow") {
+    const width = item.m[0] / 100, left = width * (1 / Math.max(1, Math.round(width / 0.6)) - 1) / 2;
+    m.position.x += left * cos(turn) + d / 2 * sin(turn);
+    m.position.z += -left * sin(turn) + d / 2 * cos(turn);
+  }
+  m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = tall ? box.min.y + 1.7 : low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
   m.userData.key = key; if (sign !== "leak" && sign !== "error") tagSign(m, "work", id); else heedSign(m);   // a warning is never hidden
   on.userData.sign = m; on.add(m); return true;
 }
@@ -103,7 +109,7 @@ export const panelHtml = (h, { name, ent, state, rows = "", under = "", info = t
 export function showThing(k, ent) {
   const f = thingOf(k, ent), left = !!f && timeText(k._hass, f.type, k._stat(ent)); if (!f || !k._panel || !(left || workOf(f.type))) return false;
   const h = k._hass; k._closePanel(false); k._panel.setAttribute("aria-label", f.nameLabel);
-  k._panel.innerHTML = panelHtml(h, { name: f.nameLabel, ent, state: workText(h, f.type, k._stat(ent)) });
+  k._panel.innerHTML = panelHtml(h, { name: f.type === "kitchenRow" ? t(h, "Dishwasher") : f.nameLabel, ent, state: workText(h, f.type, k._stat(ent)) });
   clearInterval(k._thingT); if (left) k._thingT = setInterval(() => updateThing(k), 10e3);   // the minutes go on also when nothing in the home changes
   k._panel.hidden = false; k._panel.querySelector(".x")?.focus({ preventScroll: true }); return true;
 }

@@ -58,66 +58,12 @@ const filed = (fam, body) => {
 };
 const own = (o, k) => (k && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 
-/* Shapes that are only drawn here. A drawing with the same name in lamp-variants.js goes first. */
-const box = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
-function pillow(x, y, s, rings) {
-  const P = [], c = s * 0.62, r = s - c, out = [], n = 12;
-  for (let i = 0; i < n; i++) { const q = Math.floor(i / 3), v = (q + (i % 3) / 2) * Math.PI / 2, m = (q + 0.5) * Math.PI / 2; P.push([c * Math.SQRT2 * Math.cos(m) + r * Math.cos(v), c * Math.SQRT2 * Math.sin(m) + r * Math.sin(v)]); }
-  const at = ([k, z], i) => { const [a, b] = P[i % n]; return [x + ((a - b) * k) / Math.SQRT2, y + ((a + b) * k) / Math.SQRT2, z]; };
-  for (let j = 1; j < rings.length; j++) for (let i = 0; i < n; i++) {
-    const A = at(rings[j - 1], i), B = at(rings[j - 1], i + 1), C = at(rings[j], i + 1), D = at(rings[j], i);
-    out.push(...A, ...B, ...C); if (rings[j][0]) out.push(...A, ...C, ...D);
-  }
-  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
-}
-const PANEL = 0.08, STEP = PANEL / Math.SQRT2, CROSS = [[0, 0], [-2, 0], [-1, 0], [1, 0], [2, 0], [0, -2], [0, -1], [0, 1], [0, 2], [-1, -2]];
-/* The centres and the direction (1 = one arm down, -1 = one arm up) of seven Y-shaped panels, joined arm to arm as on the box. */
-const ARM = 0.12, Y_SIDE = ARM * Math.sqrt(3), Y_ROW = [[0, 0, 1], [1, 1, -1], [2, 0, 1], [3, 1, -1], [3, 3, 1], [4, 4, -1], [5, 3, 1]];
-const arms = (b, d, z, from, to) => Y_ROW.flatMap(([i, j, s]) => [-90, 30, 150].map((v) => new THREE.BoxGeometry(to - from, b, d).translate((from + to) / 2, 0, z).rotateZ((v * s * Math.PI) / 180).translate((i - 2.5) * Y_SIDE, (j + 1) * ARM, 0)));
-/* A net round a clipped bush: the lights sit in rings from the top down to 45 degrees below the middle. */
-function ball(r, n) {
-  const at = (v, u) => [r * Math.sin(v) * Math.cos(u), r * (Math.cos(v) + Math.SQRT1_2), r * Math.sin(v) * Math.sin(u)], low = Math.PI * 0.75, rings = Math.max(3, Math.round(Math.sqrt(n * 0.65))), P = [], T = [];
-  const V = Array.from({ length: rings }, (_, i) => ((i + 1) / rings) * low), sum = V.reduce((s, v) => s + Math.sin(v), 0); let left = n, share = sum;
-  V.forEach((v, i) => { const m = i === rings - 1 ? left : Math.round((left * Math.sin(v)) / share); share -= Math.sin(v); left -= m; for (let j = 0; j < m; j++) P.push(at(v, ((j + (i % 2) / 2) / m) * 2 * Math.PI)); });
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) T.push([at((j / 5) * low, (i / 4) * Math.PI), at(((j + 1) / 5) * low, (i / 4) * Math.PI)]);
-  return { P, T };
-}
-const thread = (a, b, r) => { const u = new THREE.Vector3(...a), v = new THREE.Vector3(...b).sub(u), l = v.length(); return new THREE.CylinderGeometry(r, r, l, 3, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.divideScalar(l))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
-const disc = (r1, r2, h, y, n = 24) => new THREE.CylinderGeometry(r1, r2, h, n).translate(0, y, 0);
-const DRAWN = {
-  /* Seven panels of 220 x 190 x 19 mm with a line of light along each arm. */
-  "panel:yShape": { measure: { d: 1.257, h: 0.72 }, height: () => 1.5, build: () => ({ k: arms(0.02, 0.016, 0.008, 0, ARM), l: arms(0.006, 0.003, 0.0175, 0.012, ARM - 0.006) }) },
-  "lightString:sphereNet": { measure: { len: 0.9, h: 0.768, seg: 160 }, height: (h) => 0.02 + h / 2, build: ({ len, seg, pkt = 0.014 }) => { const { P, T } = ball(len / 2 - pkt / 2, Math.max(8, seg)); return { k: T.map(([a, c]) => thread(a, c, pkt * 0.14)), l: P.map((p) => new THREE.TetrahedronGeometry(pkt / 2).translate(...p)) }; } },
-  /* Five blades, 52 inches across, with a round light below and a ring of light above. The height is estimated from the picture. */
-  "panel:ceilingFan": { measure: { d: 1.32, h: 0.46 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof) - h / 2, build: ({ d, h }) => ({
-    k: [disc(d * 0.055, d * 0.055, h * 0.15, h * 0.925), disc(0.012, 0.012, h * 0.35, h * 0.69, 8), disc(d * 0.115, d * 0.115, h * 0.2, h * 0.2), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(d * 0.4, 0.008, d * 0.095).rotateX(0.2).translate(d * 0.3, h * 0.3, 0).rotateY((i * 2 * Math.PI) / 5))],
-    l: [disc(d * 0.1, d * 0.108, h * 0.1, h * 0.05), disc(d * 0.05, d * 0.095, h * 0.2, h * 0.42)] }) },
-  /* A ring of light, 51 cm across, round a small fan with five blades. The height is estimated from the picture. */
-  "panel:ringFan": { measure: { d: 0.508, h: 0.2 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof) - h / 2, build: ({ d, h }) => { const R = d / 2, r = R * 0.81, q = h * 0.24; return {
-    k: [lathe([[R, q * 0.28], [R, q * 0.76]], 32), lathe([[r, q * 0.76], [r, q * 0.28]], 32), disc(R * 0.4, R * 0.4, h * 0.4, h * 0.8), disc(R * 0.17, R * 0.17, h * 0.5, h * 0.35, 16), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(R * 0.6, 0.004, R * 0.3).rotateX(0.45).translate(R * 0.44, h * 0.2, 0).rotateY((i * 2 * Math.PI) / 5)), ...[0, 1, 2].map((i) => thread([R * 0.38, h * 0.66, 0], [R * 0.88, q * 0.7, 0], 0.005).rotateY((i * 2 * Math.PI) / 3))],
-    l: [lathe([[r, q * 0.28], [r, 0], [R * 0.985, 0], [R, q * 0.28]], 32), lathe([[R, q * 0.76], [R * 0.985, q], [r, q], [r, q * 0.76]], 32)] }; } },
-  /* Ten square panels, 80 x 80 x 30 mm with a domed front, turned 45 degrees and laid as in the review photo. */
-  "panel:miniSquare": { measure: { d: 0.381, h: 0.324 }, height: () => 1.5, build: () => {
-    const P = CROSS.map(([u, v]) => [(u + v) * STEP, (v - u) * STEP + 0.162]), s = PANEL / 2 - 0.001;
-    return { k: P.map(([x, y]) => pillow(x, y, s, [[1, 0], [1, 0.01]])), l: P.map(([x, y]) => pillow(x, y, s, [[1, 0.01], [0.97, 0.022], [0.72, 0.029], [0, 0.03]])) };
-  } },
-  /* Small square housings with the lens facing down and a plate against the wall, 20 cm apart. The size of the housing is estimated from the picture. */
-  "lightString:downlight": { measure: { len: 4.8, seg: 25, d: 0.034, h: 0.04 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof - 0.02) - h / 2, build: ({ len, seg, alla }) => {
-    const n = Math.max(1, seg), many = (alla || n) > 30, X = modes(len, n), k = n > 1 ? [box(len, 0.003, 0.008, 0, 0.0385, -0.012)] : [], l = [];
-    for (const x of X) {
-      k.push(box(0.03, 0.026, 0.03, x, 0.025, 0.002), box(0.032, 0.04, 0.003, x, 0.02, -0.0155));
-      l.push(new THREE.CircleGeometry(0.0125, many ? 6 : 12).rotateX(Math.PI / 2).translate(x, 0.0115, 0.002));
-    }
-    return { k, l };
-  } },
-};
-const drawn = (fam, body) => own(DRAWN, fam + ":" + body);
-export const variant = (fam, body) => { const k = filed(fam, body), D = drawn(fam, body); return k ? ownVariant(...k) : D && D.build; };
+/* The variant table has both the older names and the English ones. */
+export const variant = (fam, body) => { const k = filed(fam, body); return k && ownVariant(...k); };
 export function variantMeasure(fam, body, len) {
-  const k = filed(fam, body), D = drawn(fam, body);
-  return k || !D ? ownMeasure(...(k || [fam, body]), len) : Object.assign({}, D.measure, Number.isFinite(len) ? { len } : {});
+  return ownMeasure(...(filed(fam, body) || [fam, body]), len);
 }
-const shapeHeight = (fam, body, h, outdoor, roof) => { const k = filed(fam, body); return k ? variantHeight(...k, h, outdoor, roof) : drawn(fam, body).height(h, outdoor, roof); };
+const shapeHeight = (fam, body, h, outdoor, roof) => variantHeight(...(filed(fam, body) || [fam, body]), h, outdoor, roof);
 /* Shapes that stand for one lamp at a time along the line, so a corner can fall between two lamps. */
 const single = (fam, body) => !variant(fam, body) || body === "downlight";
 

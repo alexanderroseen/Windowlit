@@ -288,3 +288,14 @@ test("the line breaks where the sensor did not answer, and not where the value s
   assert.deepEqual(read([[1, "10"], [50, "unknown"], [99, "11"], [120, "12"]]), [true], "one point per five minutes keeps the break");
   const now = { t: 9e7 }; read([[1, "10"], [901, "unavailable"]], now); assert.equal(now.gap, true);
 });
+
+test('a single power or status reading is enough to open the machine card', async () => {
+  for (const type of ['kitchenRow','dishwasher','washer']) {
+    for (const [value,attributes,expected] of [['75',{device_class:'power',unit_of_measurement:'W'},/Running/],['unavailable',{},/Not responding/]]) {
+      const x = home({ d: { name: 'Appliance', e: { 'sensor.machine': [value,attributes] } } }, { fm_1: [type,'sensor.machine'] });
+      await x.tap('sensor.machine'); assert.match(x.read().state,expected);
+    }
+    const y = home({ d: { name: 'Appliance', e: { 'sensor.machine': ['run',B('enum'),{translation_key:'operation_state'}], 'sensor.program': ['eco',{}, {translation_key:'active_program'}] } } }, { fm_1: [type,'sensor.machine'] });
+    await y.tap('sensor.machine'); assert.equal(y.read().rows.program,'Eco');
+  }
+});

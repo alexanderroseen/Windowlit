@@ -466,7 +466,8 @@ export class Features {
 
   /** The floors of a drawn house, one at a time or apart: no feature to choose, for without them the furniture upstairs hangs in the air. Every screen has them. A home on one floor has its rooms apart there, and one with a single room fetches nothing. */
   floors(h = this.hass) {
-    const k = this.card, d = k && k._data; if (!h || !d || !k._scen || !(this.storeys || d.drawn && (d.room || []).length > 1) || !this.storeys && Date.now() < (this.floorsAt || 0)) return;
+    const k = this.card, d = k && k._data; if (!h || !d || !k._scen || !(this.storeys || d.drawn && (d.room || []).length > 1 ||
+      [d.planItems, k._fmStorage].some((items) => items && Object.values(items).some((item) => /^solar(Roof|Ground)Panels$/.test(item?.type)))) || !this.storeys && Date.now() < (this.floorsAt || 0)) return;
     const own = (this.storeys ||= this._floorFile(this.floorsNo || 0).then((m) => (this.storeys === own ? new m.default(k) : null)));
     own.then((s) => { if (s && this.storeys === own) s.update(h); }).catch((e) => {
       if (this.storeys !== own) return; console.error("sg-hus-3d: floors.js", e); if (k._storeys) return;

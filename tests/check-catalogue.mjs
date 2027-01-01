@@ -35,9 +35,35 @@ export async function loadCatalogue() {
 }
 
 /* What a part says about its types: the rows of catalog.json without what is only read in the catalogue itself. */
-const ONLY_IN_CATALOGUE = ['nameLabel', 'shelf', 'search', 'source', 'noSource'], ROWS = /export const rows = \{[\s\S]*\};\n$/;
+const ONLY_IN_CATALOGUE = ['nameLabel', 'shelf', 'search', 'source', 'noSource'], ROWS = /export const rows = (?:\{|Object\.fromEntries\()[\s\S]*;\n$/;
 export const partRows = (list, types) => Object.fromEntries(list.split(' ').filter((id) => types[id]).map((id) => [id, Object.fromEntries(Object.entries(types[id]).filter(([key]) => !ONLY_IN_CATALOGUE.includes(key)))]));
-const rowsText = (rows) => `export const rows = {\n${Object.entries(rows).map(([id, row]) => `  ${id}: ${JSON.stringify(row)},\n`).join('')}};\n`;
+/* Preserve insertion order (including the keys on either side of template).
+   A part is self-contained, so loading its rows never needs another request. */
+const rowsText = (rows) => {
+  const entries = Object.entries(rows), json = JSON.stringify;
+  const common = (key) => {
+    const counts = new Map();
+    for (const [, row] of entries) counts.set(row[key], (counts.get(row[key]) || 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  const group = common('group'), modeKey = common('modeKey');
+  const lines = entries.map(([id, row]) => {
+    const keys = Object.keys(row), at = keys.indexOf('template');
+    if (at < 4 || row.template !== id || keys.slice(0, 4).join() !== 'group,m,f,modeKey') return [id, row];
+    const fields = (names) => Object.fromEntries(names.map((key) => [key, row[key]]));
+    const before = fields(keys.slice(4, at)), after = fields(keys.slice(at + 1));
+    if (row.group !== group) before.group = row.group;
+    if (row.modeKey !== modeKey) before.modeKey = row.modeKey;
+    const args = [id, row.m, row.f];
+    if (Object.keys(before).length || Object.keys(after).length) args.push(before);
+    if (Object.keys(after).length) args.push(after);
+    return args;
+  });
+  const plain = 'export const rows = {\n' + entries.map(([id, row]) => '  ' + id + ': ' + json(row) + ',\n').join('') + '};\n';
+  const compact = 'export const rows = Object.fromEntries([\n' + lines.map((args) => '  ' + json(args) + ',\n').join('') +
+    '].map(([template, m, f, before, after]) => [template, f ? { group: ' + json(group) + ', m, f, modeKey: ' + json(modeKey) + ', ...before, template, ...after } : m]));\n';
+  return compact.length < plain.length ? compact : plain;
+};
 const partFile = (part) => new URL(`home-templates-${part}.js`, base);
 export async function writeParts({ PARTS, catalogue }) {
   for (const [part, list] of Object.entries(PARTS)) {

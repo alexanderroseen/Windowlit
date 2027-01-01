@@ -91,20 +91,20 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  ladderBackChair: {"group":"Furniture","m":[42,42,85],"f":["#2f3033","#2f3033"],"modeKey":"floor","template":"ladderBackChair"},
-  kotatsu: {"group":"Furniture","m":[175,145,37],"f":["#6e4a30","#c7ab84"],"linking":["climate","binary_sensor","sensor"],"modeKey":"floor","template":"kotatsu","pal":{"band":"#4b423d"}},
-  roundGlassTable: {"group":"Furniture","m":[75,75,46],"f":["#5c666e","#f0f0ee"],"modeKey":"floor","template":"roundGlassTable"},
-  curvedBackChair: {"group":"Furniture","m":[48,52,77],"f":["#3f424a","#cfb595"],"modeKey":"floor","template":"curvedBackChair"},
-  solidWoodTable: {"group":"Furniture","m":[230,100,72],"f":["#d2a871","#2f3033"],"modeKey":"floor","template":"solidWoodTable"},
-  tripodSideTable: {"group":"Furniture","m":[52,52,46],"f":["#7c8187","#5f3b26"],"modeKey":"floor","template":"tripodSideTable"},
-  slattedBench: {"group":"Furniture","m":[62,33,42],"f":["#b98d5e","#8a6a48"],"modeKey":"floor","template":"slattedBench"},
-  roundPedestalTable: {"group":"Furniture","m":[110,110,74],"f":["#f2f0ea","#2f3033"],"modeKey":"floor","template":"roundPedestalTable"},
-  roundLegTable: {"group":"Furniture","m":[120,120,74],"f":["#c9a77c","#c9a77c"],"modeKey":"floor","template":"roundLegTable"},
-  ovalDiningTable: {"group":"Furniture","m":[200,105,74],"f":["#b98d5e","#2f3033"],"modeKey":"floor","template":"ovalDiningTable"},
-  ovalCoffeeTable: {"group":"Furniture","m":[120,65,42],"f":["#b98d5e","#6f5238"],"modeKey":"floor","template":"ovalCoffeeTable"},
-  extendingTable: {"group":"Furniture","m":[180,100,75],"f":["#c9a77c","#f2f0ea"],"modeKey":"floor","template":"extendingTable"},
-  roundExtendingTable: {"group":"Furniture","m":[160,110,74],"f":["#f2f0ea","#c9a77c"],"modeKey":"floor","template":"roundExtendingTable"},
-  dressingTable: {"group":"Furniture","m":[100,50,159],"f":["#f7f5f0","#e6e9ea"],"modeKey":"floor","pal":{"mirror":"#b9cdd8","metal":"#9aa0a8","gap":"#a9a69f"},"template":"dressingTable"},
-  gatelegTable: {"group":"Furniture","m":[89,80,74],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"gatelegTable"},
-};
+export const rows = Object.fromEntries([
+  ["ladderBackChair",[42,42,85],["#2f3033","#2f3033"]],
+  ["kotatsu",{"group":"Furniture","m":[175,145,37],"f":["#6e4a30","#c7ab84"],"linking":["climate","binary_sensor","sensor"],"modeKey":"floor","template":"kotatsu","pal":{"band":"#4b423d"}}],
+  ["roundGlassTable",[75,75,46],["#5c666e","#f0f0ee"]],
+  ["curvedBackChair",[48,52,77],["#3f424a","#cfb595"]],
+  ["solidWoodTable",[230,100,72],["#d2a871","#2f3033"]],
+  ["tripodSideTable",[52,52,46],["#7c8187","#5f3b26"]],
+  ["slattedBench",[62,33,42],["#b98d5e","#8a6a48"]],
+  ["roundPedestalTable",[110,110,74],["#f2f0ea","#2f3033"]],
+  ["roundLegTable",[120,120,74],["#c9a77c","#c9a77c"]],
+  ["ovalDiningTable",[200,105,74],["#b98d5e","#2f3033"]],
+  ["ovalCoffeeTable",[120,65,42],["#b98d5e","#6f5238"]],
+  ["extendingTable",[180,100,75],["#c9a77c","#f2f0ea"]],
+  ["roundExtendingTable",[160,110,74],["#f2f0ea","#c9a77c"]],
+  ["dressingTable",[100,50,159],["#f7f5f0","#e6e9ea"],{"pal":{"mirror":"#b9cdd8","metal":"#9aa0a8","gap":"#a9a69f"}}],
+  ["gatelegTable",[89,80,74],["#f2f0ea","#9aa0a8"]],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

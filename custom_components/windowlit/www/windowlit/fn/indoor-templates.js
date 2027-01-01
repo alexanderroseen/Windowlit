@@ -22,6 +22,8 @@ export const indoorTemplates = ({ drawer, cyl }) => {
     kitchenRow(b, d, h) {
       /* The sink is a bowl of its own in a hole through the worktop and into the cabinet. */
       const t = 0.035, top = h - 0.005, x = b >= 1 ? b / 4 : 0, W = Math.min(0.56, b * 0.9), D = d * 0.75, e = 0.03, c = b >= 1 ? "a" : "b", w = W / 2 - e, q = D / 2 - e, low = Math.max(0.12, top - 0.16), out = [drawer(0, 0, -0.03, b - 0.02, 0.1, d - 0.06, "b"), ...fronter(b, d, 0.12, h - t - 0.015)];
+      // The first front opposite the sink belongs to the built-in dishwasher.
+      for (const front of out.slice(1, 3)) front.move = "down";
       const round = (y1, y2, bb, dd, z, col) => { for (const [p1, p2, q1, q2] of [[-bb / 2, x - w, z - dd / 2, z + dd / 2], [x + w, bb / 2, z - dd / 2, z + dd / 2], [x - w, x + w, z - dd / 2, -q], [x - w, x + w, q, z + dd / 2]]) if (p2 - p1 > 1e-4 && q2 - q1 > 1e-4) out.push(drawer((p1 + p2) / 2, y1, (q1 + q2) / 2, p2 - p1, y2 - y1, q2 - q1, col)); };
       if (w > 0.05 && q > 0.05 && low < h - t - 0.02) {
         const g = 0.004; out.push(drawer(0, 0.1, -0.01, b, low - 0.1, d - 0.02)); round(low, h - t, b, d - 0.02, -0.01); round(h - t, top, b, d, 0, "b"); out.push(drawer(x, low, 0, 2 * w, 0.004, 2 * q, c), cyl(x, low + 0.004, 0, 0.04, 0.04, 0.005, c === "a" ? "b" : "a", 20));

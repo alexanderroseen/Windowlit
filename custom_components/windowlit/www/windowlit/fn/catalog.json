@@ -2044,6 +2044,7 @@
    ]
   },
   "kitchenRow": {
+   "linking": ["binary_sensor", "sensor"],
    "nameLabel": "Kitchen counter",
    "group": "Kitchen",
    "shelf": "kitchenUnits",
@@ -30338,6 +30339,43 @@
     "https://www.edmunds.com/car-comparisons/toyota-sienna-vs-honda-odyssey/"
    ],
    "template": "carMinivan"
+  },
+  "carCrossover": {
+   "linking": "device_tracker",
+   "nameLabel": "Electric crossover",
+   "group": "Outdoor",
+   "shelf": "cars",
+   "m": [
+    475,
+    192,
+    162
+   ],
+   "f": [
+    "#31475e",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "pane": "#1d242c",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#9a9fa5"
+   },
+   "search": [
+    "bil",
+    "elbil",
+    "elsuv",
+    "crossover",
+    "ev",
+    "electric suv",
+    "electric vehicle",
+    "coupe suv",
+    "tesla"
+   ],
+   "source": [
+    "https://www.tesla.com/ownersmanual/2020_2024_modely/en_cn/GUID-E47C4A6D-528E-419C-8C57-FD3864644C34.html"
+   ],
+   "template": "carCrossover"
   },
   "dogCrate": {
    "nameLabel": "Dog crate",

@@ -103,18 +103,18 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  quiltedHammock: {"group":"Outdoor","m":[330,125,119],"f":["#6a6373","#50525b"],"modeKey":"floor","template":"quiltedHammock","pal":{"trim":"#2f3033","metal":"#9aa0a8","red":"#8a2a30"}},
-  kidsPicnicTable: {"group":"Outdoor","m":[90,104,50],"f":["#fdfbf6","#f2f2ed"],"modeKey":"floor","template":"kidsPicnicTable"},
-  plankGardenTable: {"group":"Outdoor","m":[180,90,74],"f":["#5c4232","#9aa0a8"],"modeKey":"floor","template":"plankGardenTable"},
-  gasPrepTable: {"group":"Outdoor","m":[80,50,85],"f":["#2f3033","#9aa0a8"],"modeKey":"floor","template":"gasPrepTable","pal":{"bottle":"#dfe1da","valve":"#8a2a30"}},
-  foldedParasol: {"group":"Outdoor","m":[90,90,240],"f":["#4d5056","#d8d2c4"],"modeKey":"floor","template":"foldedParasol"},
-  ropeLoungeSeat: {"group":"Outdoor","m":[180,80,81],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"ropeLoungeSeat","pal":{"arm":"#b88c60"}},
-  bandedBowlChair: {"group":"Outdoor","m":[82,82,92],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"bandedBowlChair"},
-  squareTubeSofa: {"group":"Outdoor","m":[180,75,75],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"squareTubeSofa"},
-  wheeledPrepCart: {"group":"Outdoor","m":[92,57,82],"f":["#b9bdc2","#6d7075"],"modeKey":"floor","template":"wheeledPrepCart","pal":{"wheel":"#2a2b30","bottle":"#8d8983"}},
-  tripodKettleGrill: {"group":"Outdoor","m":[57,63.5,100],"f":["#1d1e20","#b4b9bd"],"modeKey":"floor","pal":{"grip":"#2b2c2f"},"template":"tripodKettleGrill"},
-  wickerSofa: {"group":"Outdoor","m":[170,75,78],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerSofa"},
-  wickerArmchair: {"group":"Outdoor","m":[70,72,78],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerArmchair"},
-  wickerTable: {"group":"Outdoor","m":[95,52,40],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerTable"},
-};
+export const rows = Object.fromEntries([
+  ["quiltedHammock",[330,125,119],["#6a6373","#50525b"],{},{"pal":{"trim":"#2f3033","metal":"#9aa0a8","red":"#8a2a30"}}],
+  ["kidsPicnicTable",[90,104,50],["#fdfbf6","#f2f2ed"]],
+  ["plankGardenTable",[180,90,74],["#5c4232","#9aa0a8"]],
+  ["gasPrepTable",[80,50,85],["#2f3033","#9aa0a8"],{},{"pal":{"bottle":"#dfe1da","valve":"#8a2a30"}}],
+  ["foldedParasol",[90,90,240],["#4d5056","#d8d2c4"]],
+  ["ropeLoungeSeat",[180,80,81],["#3a3d42","#b9b5aa"],{},{"pal":{"arm":"#b88c60"}}],
+  ["bandedBowlChair",[82,82,92],["#3a3d42","#b9b5aa"]],
+  ["squareTubeSofa",[180,75,75],["#3a3d42","#b9b5aa"]],
+  ["wheeledPrepCart",[92,57,82],["#b9bdc2","#6d7075"],{},{"pal":{"wheel":"#2a2b30","bottle":"#8d8983"}}],
+  ["tripodKettleGrill",[57,63.5,100],["#1d1e20","#b4b9bd"],{"pal":{"grip":"#2b2c2f"}}],
+  ["wickerSofa",[170,75,78],["#2f3033","#45474c"]],
+  ["wickerArmchair",[70,72,78],["#2f3033","#45474c"]],
+  ["wickerTable",[95,52,40],["#2f3033","#45474c"]],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

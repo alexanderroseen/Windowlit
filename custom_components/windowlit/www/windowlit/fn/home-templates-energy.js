@@ -71,11 +71,11 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  solarRoofPanels: {"group":"Outdoor","m":[460,320,170],"f":["#23262b","#16202e"],"modeKey":"floor","linking":"sensor","mount":"roof","template":"solarRoofPanels","pal":{"line":"#4a5a70","rail":"#a9aeb4"}},
-  solarGroundPanels: {"group":"Outdoor","m":[460,312,256],"f":["#a9aeb4","#16202e"],"modeKey":"floor","linking":"sensor","template":"solarGroundPanels","pal":{"line":"#4a5a70","rail":"#8a9097"}},
-  evCharger: {"group":"Outdoor","m":[36,16,70],"f":["#f0f1f2","#2f3338"],"modeKey":"floor","mount":"wall","up":90,"template":"evCharger","pal":{"cable":"#26292d","led":"#6fc6d8"},"linking":["binary_sensor","sensor"]},
-  heatPumpOutdoorUnit: {"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}},
-  poolHeater: {"linking":["climate","water_heater","binary_sensor","sensor"],"group":"Outdoor","m":[86.4,35.9,64.8],"f":["#4b535c","#1d1f22"],"modeKey":"floor","pal":{"dark":"#141517","guard":"#3a3f45","screen":"#cfe3ea"},"template":"poolHeater"},
-  electricityMeterCabinet: {"group":"Outdoor","m":[58.5,22,81],"f":["#f1efe6","#8b9096"],"modeKey":"floor","mount":"wall","up":100,"template":"electricityMeterCabinet","linking":"sensor","pal":{"dark":"#33373c"}},
-};
+export const rows = Object.fromEntries([
+  ["solarRoofPanels",[460,320,170],["#23262b","#16202e"],{"linking":"sensor","mount":"roof"},{"pal":{"line":"#4a5a70","rail":"#a9aeb4"}}],
+  ["solarGroundPanels",[460,312,256],["#a9aeb4","#16202e"],{"linking":"sensor"},{"pal":{"line":"#4a5a70","rail":"#8a9097"}}],
+  ["evCharger",[36,16,70],["#f0f1f2","#2f3338"],{"mount":"wall","up":90},{"pal":{"cable":"#26292d","led":"#6fc6d8"},"linking":["binary_sensor","sensor"]}],
+  ["heatPumpOutdoorUnit",{"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}}],
+  ["poolHeater",{"linking":["climate","water_heater","binary_sensor","sensor"],"group":"Outdoor","m":[86.4,35.9,64.8],"f":["#4b535c","#1d1f22"],"modeKey":"floor","pal":{"dark":"#141517","guard":"#3a3f45","screen":"#cfe3ea"},"template":"poolHeater"}],
+  ["electricityMeterCabinet",[58.5,22,81],["#f1efe6","#8b9096"],{"mount":"wall","up":100},{"linking":"sensor","pal":{"dark":"#33373c"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

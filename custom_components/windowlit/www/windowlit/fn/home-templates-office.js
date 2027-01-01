@@ -66,13 +66,13 @@ export const drawings = () => ({
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  gamingChair: {"group":"Furniture","m":[70,81,127],"f":["#2c2e36","#3a3b3f"],"modeKey":"floor","template":"gamingChair","pal":{"castor":"#2f3033","band":"#54565c"}},
-  monitorDesk: {"group":"Furniture","m":[160,80,137],"f":["#d8d2c4","#2f3033"],"modeKey":"floor","template":"monitorDesk","pal":{"mat":"#54565c","screen":"#141518","camera":"#ebe7e2"}},
-  officechair: {"group":"Furniture","m":[59,65,108],"f":["#2f2f33","#555a60"],"modeKey":"floor","template":"officechair"},
-  sitStandDesk: {"group":"Furniture","m":[160,80,74],"f":["#c9a77c","#3a3c41"],"modeKey":"floor","linking":["cover","sensor"],"template":"sitStandDesk","pal":{"panel":"#1d1e21"}},
-  cornerDeskLeft: {"group":"Furniture","m":[160,140,74],"f":["#f2f0ea","#3a3c41"],"modeKey":"floor","template":"cornerDeskLeft"},
-  cornerDeskRight: {"group":"Furniture","m":[160,140,74],"f":["#f2f0ea","#3a3c41"],"modeKey":"floor","template":"cornerDeskRight"},
-  drawerDesk: {"group":"Furniture","m":[140,60,73],"f":["#c9a77c","#f2f0ea"],"modeKey":"floor","template":"drawerDesk","pal":{"metal":"#9aa0a8"}},
-  drawerPedestal: {"group":"Furniture","m":[45,60,55],"f":["#f2f0ea","#e2ded5"],"modeKey":"floor","template":"drawerPedestal","pal":{"metal":"#9aa0a8"}},
-};
+export const rows = Object.fromEntries([
+  ["gamingChair",[70,81,127],["#2c2e36","#3a3b3f"],{},{"pal":{"castor":"#2f3033","band":"#54565c"}}],
+  ["monitorDesk",[160,80,137],["#d8d2c4","#2f3033"],{},{"pal":{"mat":"#54565c","screen":"#141518","camera":"#ebe7e2"}}],
+  ["officechair",[59,65,108],["#2f2f33","#555a60"]],
+  ["sitStandDesk",[160,80,74],["#c9a77c","#3a3c41"],{"linking":["cover","sensor"]},{"pal":{"panel":"#1d1e21"}}],
+  ["cornerDeskLeft",[160,140,74],["#f2f0ea","#3a3c41"]],
+  ["cornerDeskRight",[160,140,74],["#f2f0ea","#3a3c41"]],
+  ["drawerDesk",[140,60,73],["#c9a77c","#f2f0ea"],{},{"pal":{"metal":"#9aa0a8"}}],
+  ["drawerPedestal",[45,60,55],["#f2f0ea","#e2ded5"],{},{"pal":{"metal":"#9aa0a8"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Furniture", m, f, modeKey: "floor", ...before, template, ...after } : m]));

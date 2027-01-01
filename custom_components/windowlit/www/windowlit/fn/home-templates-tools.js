@@ -102,21 +102,21 @@ export const drawings = () => ({
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
-export const rows = {
-  logSplitter: {"group":"Outdoor","m":[94,27,51],"f":["#c4561f","#26282b"],"modeKey":"floor","pal":{"tyre":"#1d1e20","steel":"#a9aeb4","wood":"#7a5a3e","cut":"#d9b98a"},"template":"logSplitter"},
-  chainsaw: {"group":"Outdoor","m":[90,20,22],"f":["#d9702b","#26282b"],"modeKey":"floor","pal":{"steel":"#c3c7cb","chain":"#4a4d52"},"template":"chainsaw"},
-  scaffold: {"group":"Outdoor","m":[150,80,300],"f":["#b9bec3","#b88c60"],"modeKey":"floor","pal":{"tyre":"#26282b","lock":"#c4561f","dark":"#5a4630"},"template":"scaffold"},
-  movingBoxes: {"group":"Other","m":[60,40,80],"f":["#b98d5c","#dcc9a3"],"modeKey":"floor","pal":{"line":"#5f4526","label":"#f2efe6"},"template":"movingBoxes"},
-  handWaterPump: {"group":"Outdoor","m":[53,24,131],"f":["#2f5a45","#26402f"],"modeKey":"floor","pal":{"steel":"#8f959a"},"template":"handWaterPump"},
-  wateringCan: {"group":"Outdoor","m":[54.5,22,37],"f":["#9aa3a6","#7c8589"],"modeKey":"floor","template":"wateringCan"},
-  growTunnel: {"group":"Outdoor","m":[192,285,194],"f":["#6f8f6a","#b9bec3"],"modeKey":"floor","template":"growTunnel"},
-  airCompressor: {"group":"Outdoor","m":[57,36,57],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"metal":"#a9aeb4","white":"#f4f4f0"},"template":"airCompressor"},
-  tyreRack: {"group":"Outdoor","m":[120,62,180],"f":["#c9a271","#a9aeb4"],"modeKey":"floor","pal":{"rubber":"#26272a"},"template":"tyreRack"},
-  skiRack: {"group":"Outdoor","m":[122,30,117],"f":["#3a3c40","#8f959a"],"modeKey":"floor","pal":{"red":"#b3322f","blue":"#3f6fa3","white":"#eef0f1","dark":"#1d1e20"},"template":"skiRack"},
-  benchVise: {"group":"Outdoor","m":[16.3,36.3,16],"f":["#35558f","#26282b"],"modeKey":"surface","pal":{"steel":"#b9bec3"},"template":"benchVise"},
-  trolleyJack: {"group":"Outdoor","m":[35,62.5,16.5],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"metal":"#a9aeb4","dark":"#1d1e20"},"template":"trolleyJack"},
-  gasBottle: {"group":"Outdoor","m":[31,31,56],"f":["#d9dcde","#6d7278"],"modeKey":"floor","pal":{"metal":"#b9955a","dark":"#26282b","label":"#c4561f"},"template":"gasBottle"},
-  tableSaw: {"group":"Outdoor","m":[53,63,91.5],"f":["#3f6fa3","#d94f2b"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"tableSaw"},
-  drillPress: {"group":"Outdoor","m":[31,57,91],"f":["#4d6b57","#3a3d42"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"drillPress"},
-  hedgeTrimmer: {"group":"Outdoor","m":[107.7,21.3,18.3],"f":["#e0b52e","#26282b"],"modeKey":"floor","pal":{"steel":"#c3c7cb","dark":"#2f3136"},"template":"hedgeTrimmer"},
-};
+export const rows = Object.fromEntries([
+  ["logSplitter",[94,27,51],["#c4561f","#26282b"],{"pal":{"tyre":"#1d1e20","steel":"#a9aeb4","wood":"#7a5a3e","cut":"#d9b98a"}}],
+  ["chainsaw",[90,20,22],["#d9702b","#26282b"],{"pal":{"steel":"#c3c7cb","chain":"#4a4d52"}}],
+  ["scaffold",[150,80,300],["#b9bec3","#b88c60"],{"pal":{"tyre":"#26282b","lock":"#c4561f","dark":"#5a4630"}}],
+  ["movingBoxes",[60,40,80],["#b98d5c","#dcc9a3"],{"pal":{"line":"#5f4526","label":"#f2efe6"},"group":"Other"}],
+  ["handWaterPump",[53,24,131],["#2f5a45","#26402f"],{"pal":{"steel":"#8f959a"}}],
+  ["wateringCan",[54.5,22,37],["#9aa3a6","#7c8589"]],
+  ["growTunnel",[192,285,194],["#6f8f6a","#b9bec3"]],
+  ["airCompressor",[57,36,57],["#b3322f","#26282b"],{"pal":{"metal":"#a9aeb4","white":"#f4f4f0"}}],
+  ["tyreRack",[120,62,180],["#c9a271","#a9aeb4"],{"pal":{"rubber":"#26272a"}}],
+  ["skiRack",[122,30,117],["#3a3c40","#8f959a"],{"pal":{"red":"#b3322f","blue":"#3f6fa3","white":"#eef0f1","dark":"#1d1e20"}}],
+  ["benchVise",[16.3,36.3,16],["#35558f","#26282b"],{"pal":{"steel":"#b9bec3"},"modeKey":"surface"}],
+  ["trolleyJack",[35,62.5,16.5],["#b3322f","#26282b"],{"pal":{"metal":"#a9aeb4","dark":"#1d1e20"}}],
+  ["gasBottle",[31,31,56],["#d9dcde","#6d7278"],{"pal":{"metal":"#b9955a","dark":"#26282b","label":"#c4561f"}}],
+  ["tableSaw",[53,63,91.5],["#3f6fa3","#d94f2b"],{"pal":{"metal":"#b4b8bc","dark":"#26282b"}}],
+  ["drillPress",[31,57,91],["#4d6b57","#3a3d42"],{"pal":{"metal":"#b4b8bc","dark":"#26282b"}}],
+  ["hedgeTrimmer",[107.7,21.3,18.3],["#e0b52e","#26282b"],{"pal":{"steel":"#c3c7cb","dark":"#2f3136"}}],
+].map(([template, m, f, before, after]) => [template, f ? { group: "Outdoor", m, f, modeKey: "floor", ...before, template, ...after } : m]));

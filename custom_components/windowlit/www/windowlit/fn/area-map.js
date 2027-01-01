@@ -7,6 +7,7 @@ import { say } from "./lang.js";
 import { LONG, SCALE, beside, boundsOf, cloudAt, cloudsAt, cloudsFor, hold, kmAcross, kmBetween, liftOver, ringLabel, ringOf, scaleBar, worldOf, zoomAt } from "./area-math.js";
 import { cloudColours, cloudPicture, coloursOf, drawGround, drawNames, drawRing, namesIn } from "./area-draw.js";
 import { blockColours, blockOf, closest, drawBlock, drawStreetNames, pinAt, streetNames } from "./area-block.js";
+import { AreaStreets } from "./area-streets.js";
 import { cardWeather, cloudCover } from "./weather-state.js";
 import { inMiles } from "./home-units.js";
 import { AreaRain, CSS as RAIN } from "./area-rain.js";
@@ -45,9 +46,9 @@ const SEEDS = [7, 31, 101];   // the three clouds that are drawn, and used again
 
 export class AreaMap {
   /** map: what Home Assistant kept. k: the card. */
-  constructor(k, map) {
+  constructor(k, map, streets = false) {
     const c = k._hass.areaPlace || k._hass.config; this.k = k; this.home = worldOf(Number(c.latitude), Number(c.longitude)); this.tiles = map.tiles.map((t) => beside(t, this.home.x)); this.bounds = boundsOf(this.tiles); this.source = map.source; this.fine = map.tiles.some((t) => t.z === 12);
-    this.part = 0; this.fingers = new Map(); this.build();
+    this.streets = streets ? new AreaStreets(k, this.home, () => this.sharp()) : null; this.part = 0; this.fingers = new Map(); this.build();
   }
   build() {
     const k = this.k, el = (this.el = document.createElement("section")); el.className = "sgam"; el.hidden = true; el.setAttribute("aria-label", say("The area around the home"));
@@ -132,7 +133,7 @@ export class AreaMap {
       this.C = null; this.view = null; this.fit(); this.touched(); this.rain.start(); if (!this.told) { this.told = true; this.tell(true, TOLD_MS); }
     } else {
       this.rain.stop(); this.size?.disconnect(); this.dress?.disconnect(); this.tell(false); clearTimeout(this.late); clearTimeout(this.rest); cancelAnimationFrame(this.frame); this.frame = 0; this.fingers.clear(); for (const e of this.under || []) e.inert = false;
-      this.photo.close(); this.ground.width = this.ground.height = this.canvas.width = this.canvas.height = 0;   // gives the memory back to the house
+      this.photo.close(); this.streets?.close(); this.ground.width = this.ground.height = this.canvas.width = this.canvas.height = 0;   // gives the memory back to the house
       k._paused = false; k._drawNow(); if (this.byHand) k._canvas.focus({ preventScroll: true });
     }
     this.byHand = false; k._areaGate?.changed(on);
@@ -167,12 +168,12 @@ export class AreaMap {
   }
   dusk() { return Math.min(1, Math.max(0, this.k._night || 0)); }
   night() { return this.light && this.pictured ? 0 : this.dusk(); }
-  /** The ground is drawn a little larger than the window and moved as a picture while the fingers are at work. */
-  sharp() {
-    if (!this.view || this.el.hidden) return; clearTimeout(this.late); const m = 1 + 2 * MARGIN, w = Math.round(this.w * m), h = Math.round(this.h * m), g = this.ground, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr);
+  /** The ground is drawn a little larger than the window and moved as a picture while the fingers are at work. quick: they still are, so the smallest things near the home wait until they rest. */
+  sharp(quick = false) {
+    if (!this.view || this.el.hidden) return; clearTimeout(this.late); if (quick) this.late = setTimeout(() => this.sharp(), STILL); const m = 1 + 2 * MARGIN, w = Math.round(this.w * m), h = Math.round(this.h * m), g = this.ground, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr);
     if (g.width !== W || g.height !== H) { g.width = W; g.height = H; }
     if (this.pictured) { this.C = null; this.lightShown(); }   // the night has moved on
-    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, photo: this.C.photo }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
+    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); this.streets?.draw(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, this.C, this.w, quick); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, ...(this.streets?.tiles && { road: this.C.block.lane, edge: this.C.block.laneEdge }), photo: this.C.photo }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
   }
   /** The rain has something new to say: the scale stands above its panel, and its source is named. */
   rained() {
@@ -185,14 +186,14 @@ export class AreaMap {
   paint() {
     const v = this.view, d = this.drawn, { w, h, dpr } = this; if (!v || !d || !w) return; const f = v.s / d.s, dx = (d.x - v.x) * v.s + w / 2, dy = (d.y - v.y) * v.s + h / 2, L = dx - d.w * f / 2, T = dy - d.h * f / 2;
     if (d.s !== v.s || d.x !== v.x || d.y !== v.y) {
-      if (L > 0 || T > 0 || L + d.w * f < w || T + d.h * f < h || f > 1.8) return this.sharp();   // the edge came into sight
+      if (L > 0 || T > 0 || L + d.w * f < w || T + d.h * f < h || f > 1.8) return this.sharp(this.fingers.size > 0);   // the edge came into sight
       clearTimeout(this.late); this.late = setTimeout(() => this.sharp(), STILL);
     }
     const c = this.canvas.getContext("2d", { alpha: false }), C = this.colours(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = f !== 1; c.drawImage(this.ground, Math.round(L * dpr), Math.round(T * dpr), Math.round(d.w * f * dpr), Math.round(d.h * f * dpr));
     this.rain.colours(C.day, C.text); this.rain.draw(c, v, w, h, dpr); c.font = this.font; const x = (this.home.x - v.x) * v.s + w / 2, y = (this.home.y - v.y) * v.s + h / 2, [px, py] = this.block() ? pinAt(this.block(), v, w, h, x, y) : [x, y], pin = [px - 24, py - 24, px + 24, py + 24], miles = inMiles(this.k._hass) ? "mi" : "km", ring = ringOf(this.home, v, w, h, miles);
     const taken = [pin, [0, 0, 150, 64], [0, h - 76 - (this.low || 0), w * 0.6, h], w < 560 ? [w - 124, 0, w, 64] : [w - 64, h - 124, w, h], this.kindBox(w), [0, h - (this.low || 0), w, h]], at = ring && ringLabel(x, y, ring.r, w, h, taken);
     if (ring) { drawRing(c, x, y, ring.r, at && `${ring.n} ${miles}`, at, C, dpr, this.font); if (at) taken.push([at[0] - 34, at[1] - 12, at[0] + 34, at[1] + 12]); }
-    if (this.block()) { const l = streetNames(this.block(), v, w, h, (s) => c.measureText(s).width, taken); drawStreetNames(c, l, C, dpr, this.font); for (const q of l) taken.push(q.box); }
+    if (this.block() || this.streets) { const l = streetNames(this.streets ? this.streets.named(this.block(), v, w, h) : this.block(), v, w, h, (s) => c.measureText(s).width, taken); drawStreetNames(c, l, C, dpr, this.font); for (const q of l) taken.push(q.box); }
     drawNames(c, namesIn(this.tiles, v, w, h, (s) => c.measureText(s).width, taken), C, dpr, this.font); this.rain.sky.draw(c, v, w, h, dpr, C, this.font);
     const seen = px > 0 && py > 0 && px < w && py < h, unit = miles, bar = scaleBar(v, 90, unit); this.pin.style.transform = `translate(${Math.round(px - 24)}px,${Math.round(py - 24)}px)`; this.pin.hidden = !seen;
     const far = Math.hypot(x - w / 2, y - h / 2 + this.lift) > Math.min(w, h) * 0.3; if (this.back.hidden === far) this.back.hidden = !far;
