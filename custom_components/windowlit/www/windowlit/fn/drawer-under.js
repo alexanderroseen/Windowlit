@@ -1,4 +1,4 @@
-/* Several things lie in the same place in the drawing: a door in a wall between two rooms, a wall drawn on another, a deck on a lawn with a flowerbed. A press takes the one on top. Here is everything else that was under it, by name, as buttons under Selected.
+/* Several things lie in the same place in the drawing: a door in a wall between two rooms, a wall drawn on another, a deck on a lawn with a flowerbed, a table on a rug in a proposal. A press takes the one on top. Here is everything else that was under it, by name, as buttons under Selected.
    The lists in the panel have every wall, door and room of the floor, and that on the plot everything outdoors: they do not say what lies where. */
 import { esc, number } from "../overview.js";
 import { say } from "./lang.js";
@@ -8,23 +8,27 @@ import { nearest, openingAt } from "./wall-arc.js";
 const { abs, hypot, max, min } = Math, key = (t) => `${t.type}:${t.id}`;
 const toLine = (p, [a, b]) => { const u = b[0] - a[0], v = b[1] - a[1], t = max(0, min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (u * u + v * v || 1))); return hypot(p[0] - a[0] - u * t, p[1] - a[1] - v * t); };
 const onPlot = (rt) => !!rt._plot?.on(rt), chosen = (rt) => { const v = onPlot(rt) ? rt.plotPick : rt.selected; return v && (onPlot(rt) ? { type: v.kind, id: v.id } : v); };
+/** The furniture and the lamps of a proposal at a point. The house itself has none in its drawing. */
+const things = (rt, p) => (rt.proposal && !rt.krMode && rt._prop?.things?.standing(rt, p)) || [];
 /** Everything under a press, the one on top first: [{ type, id }]. u = { p: where it was, in metres, near: how close a line has to be }. */
 export function lying(rt, u) {
   if (onPlot(rt)) return rt._plot.under(rt, u.p, u.near).map((s) => ({ type: s.kind, id: s.id }));
   const by = (l) => l.filter(([d]) => d != null).sort((a, b) => a[0] - b[0]).map(([, t]) => t), wallOf = (o) => rt.plan.wallList.find((w) => w.id === o.wall);
   return [...by(rt.op().map((o) => { const w = wallOf(o); if (!w) return [null]; const { a, b } = openingAt(w, o), d = toLine(u.p, [a, b]); return [d < max(u.near, w.t / 2) ? d : null, { type: "opening", id: o.id }]; })),
+    ...things(rt, u.p).map((q) => ({ type: "thing", id: q.id })),
     ...by(rt.vg().map((w) => { const { d } = nearest(w, u.p); return [d < max(u.near, w.t / 2) ? d : null, { type: "wall", id: w.id }]; })),
     ...rt.rm().filter((r) => inside(u.p, r.p)).reverse().map((r) => ({ type: "room", id: r.id }))];
 }
 function name(rt, t) {
   if (onPlot(rt)) return rt._plot.nameOf(rt, t); const { plan } = rt;
   if (t.type === "opening") return rt.openingName(plan.openings.find((o) => o.id === t.id)); if (t.type === "wall") return say("Wall {n}", { n: plan.wallList.findIndex((w) => w.id === t.id) + 1 });
+  if (t.type === "thing") return things(rt, rt.under.p).find((q) => q.id === t.id).name;
   const i = plan.room.findIndex((r) => r.id === t.id); return plan.room[i].nameLabel || say("Room {n}", { n: i + 1 });
 }
 /** The names of what lies there. Two with the same name are told apart by their size. */
 function named(rt, list) {
   const all = list.map((t) => ({ t, text: name(rt, t) })), m = (v) => number(v, 2);
-  for (const x of all) if (all.some((q) => q !== x && q.text === x.text)) { const { t } = x, r = t.type === "room" && rt.plan.room.find((q) => q.id === t.id), o = t.type === "opening" && rt.plan.openings.find((q) => q.id === t.id); x.more = r ? `${number(abs(surface(r.p)), 1)} m²` : o ? `${m(o.width)} m` : ""; }
+  for (const x of all) if (all.some((q) => q !== x && q.text === x.text)) { const { t } = x, r = t.type === "room" && rt.plan.room.find((q) => q.id === t.id), o = t.type === "opening" && rt.plan.openings.find((q) => q.id === t.id), f = t.type === "thing" && things(rt, rt.under.p).find((q) => q.id === t.id); x.more = f && !f.lamp ? `${number(f.w * 100, 0)} × ${number(f.d * 100, 0)} cm` : r ? `${number(abs(surface(r.p)), 1)} m²` : o ? `${m(o.width)} m` : ""; }
   return all.map(({ t, text, more }) => ({ t, text: more ? `${text}, ${more}` : text }));
 }
 /** Do two straight walls lie on each other along a part of them, and not only meet? */

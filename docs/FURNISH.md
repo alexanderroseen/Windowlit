@@ -142,6 +142,8 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 
 ![The curtains in the living room are connected to their motor, and are drawn as far as it says](../images/connect-curtain.webp)
 
+A hot tub has a lid: under **When it is on**, choose **Never**, **Always** or **When there is snow**. When a lock or a sensor on the lid is connected, that decides.
+
 A lamp can also be on a smart wall switch or in a smart plug: choose the switch, and it counts as a lamp everywhere.
 
 A rocker switch or a dimmer on the wall can be connected to a lamp or a switch. Tap it in 3D to turn that on or off. The lamp keeps its own place, and one that is a light asks you to tap once more.

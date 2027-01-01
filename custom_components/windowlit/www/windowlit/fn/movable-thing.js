@@ -1,6 +1,6 @@
 import { isPot } from "./indoor-plant.js";
 import { linked, syncItem } from "./inred-ha.js";
-import { awningAt, itemState, kindOf, workOf } from "./item-state.js";
+import { awningAt, itemState, kindOf, lidChoice, workOf } from "./item-state.js";
 import { buildObject } from "./kit.js";
 import { poseDoor, shine } from "./living.js";
 import { daysFrom, homeTime, hourIn } from "./night-hours.js";
@@ -21,7 +21,7 @@ const SHUT = 0xe0412b, BEAM = 0xcfe4ff;   // the light of a projector, the same 
 function follow(k, id, f, layer) {
   const meshes = (k._meshPerName || {})[id] || [], kind = kindOf(f.type);
   const pair = kind === "parcel" && Object.values(layer).map(linked).some((g) => g.ent === f.ent && g.type !== f.type && kindOf(g.type) === "parcel");
-  const { v } = f.seen && kind === "car" ? { v: 1 } : itemState(f.type, k._stat(f.ent), { open: f.open, pair, m: f.m }), before = meshes[0]?.userData.v;
+  const { v } = f.seen && kind === "car" ? { v: 1 } : itemState(f.type, k._stat(f.ent), { open: kind === "lid" ? lidChoice(f, k._snow_on) : f.open, pair, m: f.m }), before = meshes[0]?.userData.v;
   if (!meshes.length || meshes.every((m) => m.userData.v === v)) return false;
   for (const m of meshes) m.userData.v = v;
   const having = (test) => meshes.filter((m) => test.test(m.userData.r || ""));
@@ -48,7 +48,7 @@ function known(k, id, f) {
 }
 /** Puts the meshes of one thing as Home Assistant says it is, also when they are not in the house: the copy that is shown while the thing is moved. */
 export function pose(k, f, meshes) {
-  if (!f.ent) return;
+  const bySnow = f.open === "snow"; if (!f.ent && !bySnow) return;
   const own = Object.create(k, { _meshPerName: { value: { [f.id]: meshes } } });
   syncItem(own, f.id, f);
   if (/^(car|parcel)$/.test(kindOf(f.type))) return;   // what is in the hand is seen, also when it is not at home
@@ -95,7 +95,7 @@ export function update(k, glb) {
   if (moveThings(k, layer)) { said.get(k).late = rest; k._drawNow(); return movable.update.call({ k }); }   // it stands in its other place now: what it shows is drawn again there
   for (const [id, raw] of Object.entries(layer)) {
     const f = placed(k, linked(raw)); if (f.ent && (isPot(f.type) || workOf(f.type, f.ent)) && updateSign(k, id, f)) a = true;
-    if (f.ent && kindOf(f.type)) { if (follow(k, id, f, layer)) a = true; continue; }
+    if ((f.ent || f.open === "snow") && kindOf(f.type)) { if (follow(k, id, f, layer)) a = true; continue; }
     if (known(k, id, f)) a = true;
   }
   rest.forEach(go); said.get(k).lib?.giveWay(k);

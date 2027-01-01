@@ -10,7 +10,7 @@ import { PRINTS, leftText, machineNow, steady, timeLeft } from "./time-left.js";
 const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
   ...types("door", "fridge ugn stove dishwasher kitchenRow glassOven doubleWallOven builtInMicrowave ovenBaseCabinet washer topLoadWasher dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
-  ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
+  ...types("lid", "hotTub yardSpa roundTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind rollerShutter"), ...types("parcel", "parcel parcelPile"),
   ...VEHICLES.map(type => [type, "car"]), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("motion", "motionSensor cornerMotionSensor ceilingMotionSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
   ...types("flap", "catFlap"), ...types("bed", "bed"), ...types("desk", "sitStandDesk"), ...types("cold", "appliance"), ...types("garage", "garageDoorOpener"), ...types("switch", "rockerSwitch wallDimmer"),
@@ -21,6 +21,8 @@ export const LINKS = { door: ["binary_sensor"], lid: ["lock", "binary_sensor"], 
   flap: ["lock"], bed: ["binary_sensor"], desk: ["cover"], cold: ["binary_sensor"], garage: ["cover", "binary_sensor"],
   switch: ["switch", "light"] };
 export const kindOf = (type) => KIND.get(type) || "";
+/** The choice made by hand for a lid, as itemState reads it: true is off and false is on. "snow" is on while snow lies on the ground. Nothing chosen: the round tub is drawn with its lid on, the others without. */
+export const lidChoice = (f, snow) => (f.open === "snow" ? !snow : f.open ?? (f.type !== "roundTub"));
 
 /* A sensor may measure something else than what the thing shows: a washing machine that runs does not have its door open. A sensor without a class is what the person says it is. */
 const CLASSES = { door: ["door", "opening", "window", "garage_door"], lid: ["door", "opening", "window", "garage_door"], charger: ["battery_charging", "power", "running"], parcel: ["occupancy"], lens: ["running", "power"],

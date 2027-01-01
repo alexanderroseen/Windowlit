@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The satellite picture under the map: which pictures are drawn, how they are put beside the home, and that the names can be read on them.
 const WWW = process.env.CARD_WWW || new URL('../custom_components/windowlit/www/windowlit/', import.meta.url).href;
-const { AreaPhoto, chooseLight, evenSea, lightChosen, photoColours, picturesIn, toneOf } = await import(WWW + 'fn/area-photo.js'), M = await import(WWW + 'fn/area-math.js');
+const { AreaPhoto, blank, chooseLight, evenSea, lightChosen, nearIn, photoColours, picturesIn, toneOf } = await import(WWW + 'fn/area-photo.js'), M = await import(WWW + 'fn/area-math.js');
 const LEVELS = [3, 5, 6, 7, 8, 9, 10, 11, 12], HOME = M.worldOf(59, 15);
 const around = (p) => LEVELS.map((z) => { const n = 2 ** z; return { z, x: Math.floor(p.x * n) - 1, y: Math.floor(p.y * n) - 1, wide: 3, high: 3, name: String(z) }; });
 const view = (km, w) => ({ ...HOME, s: w * M.kmAcross(HOME.y) / km });
@@ -50,4 +50,19 @@ test('at night the picture is still light enough to tell a road from the wood be
 test('a lighter map is a choice of this screen, and off from the start', () => {
   const kept = new Map(); globalThis.localStorage = { getItem: (n) => kept.get(n) ?? null, setItem: (n, v) => kept.set(n, v), removeItem: (n) => kept.delete(n) };
   assert.equal(lightChosen(), false); chooseLight(true); assert.equal(lightChosen(), true); chooseLight(false); assert.equal(lightChosen(), false); assert.equal(kept.size, 0);
+});
+test('aerial photos lie over the satellite picture close to the home, softly, and a place without them keeps the picture', async () => {
+  const home = M.worldOf(52.09, 5.12), tiles = [14, 15].flatMap((z) => { const n = 2 ** z, c = Math.floor(home.x * 2 ** 14) - 1, r = Math.floor(home.y * 2 ** 14) - 1, m = z - 13; return Array.from({ length: 9 * m * m }, (_, i) => ({ z, x: c * m + i % (3 * m), y: r * m + Math.floor(i / (3 * m)), wide: 1, high: 1, px: 1024, name: `near-${z}-${i}` })); });
+  const at = (km, w) => ({ ...home, s: w * M.kmAcross(home.y) / km });
+  for (const [w, h, dpr, km, z] of [[1280, 800, 1, 2.2, 14], [1280, 800, 1, 0.7, 15], [390, 844, 3, 0.6, 15]]) { const l = nearIn(tiles, at(km, w), w, h, dpr); assert.ok(l.length && l.every((p) => p.z === z) && l.length <= 16, `${km} km, ${w} px: ${l.map((p) => p.z)}`); }
+  let size = [], lost = new Set(); globalThis.createImageBitmap = async () => ({ close() {} });
+  const P = new AreaPhoto({ _hass: { callWS: async (m) => (m.name ? { picture: lost.has(m.name) ? null : btoa('x') } : { exists: true, source: 'S', pictures: around(home), near: true, near_source: 'N', near_pictures: tiles }) } }, home, () => {}); await P.read(); assert.equal(P.source, 'S \u00b7 N'); assert.equal(P.offered, false);
+  const ctx = { setTransform() {}, drawImage() { size.push(this.globalAlpha); }, fillRect() {} }, wait = () => new Promise((r) => setTimeout(r, 20)), show = async (km) => { P.draw(ctx, at(km, 800), 800, 600, 1, 0); await wait(); size = []; P.draw(ctx, at(km, 800), 800, 600, 1, 0); return size; };
+  assert.ok((await show(6)).every((a) => a === 1)); assert.equal(P.sharp, 0); const half = await show(2.9); assert.ok(half.some((a) => a > 0.1 && a < 0.9) && P.sharp > 0.1 && P.sharp < 0.9); await show(1); assert.equal(P.sharp, 1);
+  P.close(); for (const t of tiles) lost.add(t.name); await show(1); assert.equal(P.sharp, 0, 'the streets and the houses stay where a photo is missing'); assert.ok(size.length, 'the satellite picture is there');
+  const no = new AreaPhoto({ _hass: { callWS: async () => ({ exists: true, source: 'S', pictures: [], near: false }) } }, home, () => {}); await no.read(); assert.equal(no.offered, true);
+});
+test('an aerial photo that is partly white paper is not drawn, and white roofs are no paper', () => {
+  const of = (white) => new Uint8ClampedArray(Array.from({ length: 1024 }, (_, i) => (i < white ? [255, 255, 255, 255] : [90, 110, 80, 255])).flat());
+  assert.equal(blank(of(1024)), true); assert.equal(blank(of(100)), true); assert.equal(blank(of(8)), false); assert.equal(blank(of(0)), false);
 });

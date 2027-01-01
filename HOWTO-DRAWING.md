@@ -124,7 +124,7 @@ Is a wall made so short that a door or a window no longer fits, you are told tha
 
 A picture is saved in the media folder of Home Assistant when you save the drawing, without its location and at most 2000 pixels wide. The other files are only read in your browser, except a 3D model, which is saved with the house.
 
-**Try a change without changing the house.** Choose **File → Proposals of the house …** and make a proposal of the house as it is now. The heading shows that you are drawing in a proposal. Save it, close it and go on another day. **Compare** shows two of them side by side with floor, wall, paint and sockets. **Make this the house** puts it in the home, and **Undo** takes it back.
+**Try a change without changing the house.** Choose **File → Proposals of the house …** and make a proposal of the house as it is now. The heading shows that you are drawing in a proposal. Save it, close it and go on another day. **Compare** shows two of them side by side with floor, wall, paint and sockets. Tap a table, and the rug and the room under it are buttons with their names under **In the same place**. **Make this the house** puts it in the home, and **Undo** takes it back.
 
 ## Draw a larger home
 

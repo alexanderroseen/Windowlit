@@ -37,15 +37,15 @@ export function blockColours(C, own, night = 0) {
   return { lane: P ? mix("#8d8f92", "#85745c", night) : at(0.26), laneEdge: P ? "rgba(11,17,24,.45)" : at(0.4), main: P ? mix("#d9c79a", "#c08d4f", night) : at(0.4), soft: P ? at(0) : at(0.1), softLine: P ? "rgba(11,17,24,.6)" : at(0.3), sun: P ? at(0) : at(0.2), lee: P ? at(0.22) : at(0.32), line: P ? "rgba(11,17,24,.75)" : at(0.55), road: P ? mix("#8d8f92", "#565b66", night) : at(C.day ? 0.13 : 0.12), edge: P ? "rgba(11,17,24,.45)" : at(0.26), tree: mix(base, "#3f7d46", P ? 0.72 : 0.42), plot: mix(base, "#5f9a55", P ? 0.6 : 0.24), own, ownLine: C.text };
 }
 
-/** Draws the block. view, w, h: as the rest of the map. wide: the window in pixels, of which w is a little more. */
+/** Draws the block. C.sharp: how much of an aerial photo is under it, 0 to 1. The photo has the houses and the trees itself, so of the block the plot and the home are left. view, w, h: as the rest of the map. wide: the window in pixels, of which w is a little more. */
 export function drawBlock(ctx, B, view, w, h, dpr, C, wide = w) {
-  const metre = view.s / (kmAcross(B.at.y) * 1000), seen = seenAt(wide / 1000 / metre); if (seen <= 0.01) return false;
+  const metre = view.s / (kmAcross(B.at.y) * 1000), shown = seenAt(wide / 1000 / metre), sharp = C.sharp || 0, seen = shown * (1 - sharp); if (shown <= 0.01) return false;
   const x0 = (B.at.x - view.x) * view.s + w / 2, y0 = (B.at.y - view.y) * view.s + h / 2, far = hypot(w, h), ring = (p, closed = true) => { p.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](x, y)); if (closed) ctx.closePath(); };
   const shape = (list, fill, line, px = 1) => { ctx.beginPath(); for (const p of list) ring(p); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = px / metre; ctx.stroke(); } };
   ctx.save(); ctx.setTransform(metre * dpr, 0, 0, metre * dpr, x0 * dpr, y0 * dpr); ctx.globalAlpha = seen; ctx.lineJoin = "round"; ctx.lineCap = "round"; const near = ([x, y]) => abs(x0 + x * metre - w / 2) < far && abs(y0 + y * metre - h / 2) < far;
   if (B.plot) { ctx.globalAlpha = seen * (C.photo ? 0.45 : 1); shape([B.plot], C.plot); ctx.globalAlpha = seen; }
   for (const [colour, more] of [[C.edge, 1.6], [C.road, 0]]) for (const v of B.roads) { ctx.beginPath(); ring(v.p, false); ctx.strokeStyle = colour; ctx.lineWidth = max(v.wide, 1.5 / metre) + more / metre; ctx.stroke(); }
-  if (B.plot) shape([B.plot], null, C.line, 1.2);
+  if (B.plot) { ctx.globalAlpha = shown; shape([B.plot], null, sharp > 0.5 ? C.ownLine : C.line, 1.2); ctx.globalAlpha = seen; }
   ctx.fillStyle = C.tree; ctx.globalAlpha = seen * 0.8; ctx.beginPath(); for (const [x, y, r] of B.trees) if (near([x, y])) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 2 * PI); } ctx.fill(); ctx.globalAlpha = seen;
   const all = B.houses.filter((q) => near(q.p[0])); ctx.save(); ctx.translate(1.6, 1.9); ctx.globalAlpha = seen * 0.28; ctx.fillStyle = "#000"; ctx.beginPath(); for (const q of [...all.map((v) => v.p), ...B.whole, ...B.own]) ring(q); ctx.fill("nonzero"); ctx.restore();
   for (const { p, roof } of all) {
@@ -54,7 +54,7 @@ export function drawBlock(ctx, B, view, w, h, dpr, C, wide = w) {
     shape([low], C.lee); shape([p], null, C.line); ctx.beginPath(); ring([a, b], false); ctx.stroke();
   }
   if (B.whole.length) shape(B.whole, C.sun, C.line);
-  ctx.beginPath(); for (const p of B.own) ring(p); ctx.strokeStyle = C.ownLine; ctx.lineWidth = 0.5 + 3 / metre; ctx.stroke(); ctx.strokeStyle = C.own; ctx.lineWidth = 0.5; ctx.stroke(); ctx.fillStyle = C.own; for (const p of B.own) { ctx.beginPath(); ring(p); ctx.fill(); }
+  ctx.globalAlpha = shown; ctx.beginPath(); for (const p of B.own) ring(p); ctx.strokeStyle = C.ownLine; ctx.lineWidth = 0.5 + 3 / metre; ctx.stroke(); ctx.strokeStyle = C.own; ctx.lineWidth = 0.5; ctx.stroke(); ctx.globalAlpha = shown * (1 - 0.7 * sharp); ctx.fillStyle = C.own; for (const p of B.own) { ctx.beginPath(); ring(p); ctx.fill(); }
   ctx.restore(); return true;
 }
 

@@ -1055,7 +1055,7 @@ class SgHouse3d extends HTMLElement {
         decal(part.m, m);
         if (part.po) { m.polygonOffset = true; m.polygonOffsetFactor = -part.po; m.polygonOffsetUnits = -2 * part.po; }
         const mesh = new THREE.Mesh(geometry([arr]), m);
-        mesh.name = o.n; if (/^(?:ground_plot|mark_)/.test(o.n) && slopes(d)) softSlope(mesh.geometry); if (placed.has(o.n)) mesh.userData.roof = true; if (part.r) mesh.userData.r = part.r; if (o.s) mesh.geometry.userData.sides = o.s;
+        mesh.name = o.n; if (/^(?:ground_plot|mark_)/.test(o.n) && slopes(d)) softSlope(mesh.geometry); if (placed.has(o.n)) mesh.userData.roof = true; if (o.fm && o.d.every((q) => q.over)) mesh.userData.ceiling = true; if (part.r) mesh.userData.r = part.r; if (o.s) mesh.geometry.userData.sides = o.s;
         (draft._meshPerName[o.n] ||= []).push(mesh);
         const glass = m.transparent;
         if (part.over) mesh.userData.roof = true;
@@ -1064,7 +1064,7 @@ class SgHouse3d extends HTMLElement {
         if (o.n in floorOf) draft._floor.push({ m, room: floorOf[o.n], group: draft._roomGroup[floorOf[o.n].id] || null });
         if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) { draft._windowPane.push({ m, room: windowPaneOf[o.n] || null }); glowsOutwards(mesh, windowPaneOf[o.n]); }
         if (o.n in lampOf && !part.dark) draft._lamps.push({ m, ent: lampOf[o.n] });
-        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); draft._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
+        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); draft._snow.push({ m, snow: new THREE.Color(gray && o.cleared !== false ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
         if (o.n === d.entityList.read_object) draft._readMat = m;
         if (top || g === grp.roof) draft._roofMat.push(aboveCeiling(m, o.n));
       }

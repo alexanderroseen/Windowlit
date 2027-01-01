@@ -1,14 +1,14 @@
 /* The bubbles of a hot tub: foam that moves on the water and steam above it, only while the switch for the bubbles is on. Which switch that is, is in bubblesOf (item-state.js).
    Two or three draw calls while they are on, and none otherwise. Drawn a few times a second and only when the tub is in the picture; with reduced motion they lie still. */
 import { THREE, cloth, character } from "../overview.js";
-import { bubblesOf } from "./item-state.js";
+import { bubblesOf, itemState, lidChoice } from "./item-state.js";
 
 const { PI, sin, cos, sqrt } = Math, FOAM = 90, STEAM = 26, PACE = 90;
 /* Where the water is, in metres, from the size: how high, and how far it goes from the middle. cover: the model has its lid on, and the water is drawn on top of it. */
 const WATER = {
   hotTub: (b, d, h) => ({ y: h - 0.13, x: b / 2 - 0.13, z: d / 2 - 0.13 }),
   yardSpa: (b, d, h) => ({ y: h + 0.005, x: b / 2 - 0.15, z: d / 2 - 0.15 }),
-  roundTub: (b, d, h) => ({ y: h + 0.008, r: (Math.min(b, d) / 2 - 0.02) * 0.86, cover: true }),
+  roundTub: (b, d, h, lid) => ({ y: lid ? h + 0.008 : h - 0.045, r: (Math.min(b, d) / 2 - 0.02) * 0.86, cover: lid }),
 };
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 /* The same numbers every time, so that the picture does not jump when it is built again. */
@@ -63,8 +63,8 @@ class Bubbles {
 
 /** Starts or stops the bubbles of a tub. on: the mesh that they belong to. Returns true when something changed. */
 export function updateTub(k, on, f) {
-  const water = WATER[f.type], id = water && f.open !== false && bubblesOf(k._hass, f.ent), run = !!id && k._stat(id)?.state === "on", old = on.userData.bubbles;
+  const water = WATER[f.type], shut = !!water && !!itemState(f.type, k._stat(f.ent), { open: lidChoice(f, k._snow_on) }).v, unsaid = shut && f.open === undefined && f.type === "roundTub", id = water && (!shut || unsaid) && bubblesOf(k._hass, f.ent), run = !!id && k._stat(id)?.state === "on", old = on.userData.bubbles;
   if (run === !!old) return false;
-  if (old) { old.stop(); delete on.userData.bubbles; } else on.userData.bubbles = new Bubbles(k, on, f, water(...f.m.map((v) => v / 100)));
+  if (old) { old.stop(); delete on.userData.bubbles; } else on.userData.bubbles = new Bubbles(k, on, f, water(...f.m.map((v) => v / 100), unsaid));
   return true;
 }

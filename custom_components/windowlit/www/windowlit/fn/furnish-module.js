@@ -37,6 +37,7 @@ import { CatalogueDrag } from "./catalogue-drag.js";
 import { inHand } from "./worktop-sinks.js";
 import { hiddenText, seasonField, seasonHtml } from "./item-season.js";
 import { pose } from "./movable-thing.js";
+import { kindOf, lidChoice } from "./item-state.js";
 import { bothPlaces, oneIfItMust, placesClick, placesField, placesHtml, takeUp } from "./two-places-form.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3a2 2 0 0 0-2 2v2H6v-2a2 2 0 0 0-2-2zm-2 2a2 2 0 0 1 4 0v4h12v-4a2 2 0 0 1 4 0v6h-2v1h-2v-1H6v1H4v-1H2z"/></svg>';
@@ -806,7 +807,7 @@ export default {
     if (u.pot) entry.pot = true;
     if (u.season) entry.season = u.season;
     if (u.row && u.type === "recessedSpot") entry.row = u.row;
-    if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
+    if (typeof u.open === "boolean" && ["curtain","openCurtain"].includes(u.type) || (kindOf(u.type) === "lid" && u.open !== undefined)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
     const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
@@ -945,7 +946,7 @@ export default {
     else if (f === "neighbour") { if (el.checked) u.neighbour = true; else delete u.neighbour; }
     else if (seasonField(this.k, u, f, el) || placesField(this.k, u, f, el)) { if (done) this.draw(); return; }
     else if (f === "socket") { if (!done || !TYPES[el.value]) return; const own = u.f; this.chooseType(el.value); u.f = own; this.showRatio(); this.draw(); return this.notify(this.placeText()); }
-    else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
+    else if (f === "lid") { u.open = el.value === "snow" ? "snow" : el.value === "off"; if (u.open === true && u.type !== "roundTub" || u.open === false && u.type === "roundTub") delete u.open; this.showRatio(); }   // the usual one is not saved
     else if (this.lampOthers(f, el, done)) return;
     else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
     else if (/^f[01]$/.test(f)) { u.f[+f[1]] = el.value; this.showRatio(); }
@@ -1012,7 +1013,7 @@ export default {
           <label>Second colour (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
         ${u.mark || u.neighbour ? `<label class="rad"><input type="checkbox" data-f="neighbour"${u.neighbour ? " checked" : ""}> Belongs to a neighbour</label>` : ""}
-        ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
+        ${kindOf(u.type) === "lid" ? `<fieldset><legend>Lid</legend><label>When it is on<select data-f="lid"><option value="off"${u.open !== "snow" && lidChoice(u) ? " selected" : ""}>Never</option><option value="on"${u.open !== "snow" && !lidChoice(u) ? " selected" : ""}>Always</option><option value="snow"${u.open === "snow" ? " selected" : ""}>When there is snow</option></select></label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
         ${this.gl ? this.gl.html(this, u) : ""}
         ${placesHtml(k, u)}${seasonHtml(k, u, this.withSeasonal().length)}
         ${this.sr ? this.sr.html() : ""}${this.plantHtml(u)}${this.lampConnectHtml(u)}

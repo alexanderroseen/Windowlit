@@ -51,6 +51,7 @@ export default {
       const f = placed(k, linked(raw));
       if (f.ent && syncItem(k,id,f)) a = true;
       glb ||= f.glb; if (f.second) thing = 1;
+      if (f.open === "snow") thing = 1;
       if (f.ent && (isPot(f.type) || kindOf(f.type) || workOf(f.type) || /^(wasteBin|grill|pool|mowZone)$/.test(f.type))) { thing = 1; continue; }
       if (f.ent && syncLeaf(k, id, f)) a = true;
     }

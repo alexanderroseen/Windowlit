@@ -1,5 +1,15 @@
 # Windowlit changelog
 
+## 1.0.25
+
+- **Aerial photos on the map near the home, in the Netherlands and France**: zoom in, and the satellite picture turns softly into a photo where you can see the houses and the gardens. An administrator is asked first, and the photos are kept in Home Assistant. Everywhere else the map is as before. More countries follow, one at a time.
+- **A table on a rug in a proposal**: tap the table, and the rug, the room and everything else in the same place are buttons under **Selected**, as they already are for walls, doors and rooms.
+- **A photo behind the theme Glass can be chosen in every browser**: in some of them nothing happened. There is a button for it now, and where the camera cannot be used it says why.
+- **A room that is drawn in several parts is marked as one** when you go close to it in a theme such as Glass, Neon or Focus: a hall in two halves no longer has a line down the middle.
+- **In Glass a sloping ceiling is glass too**, like the roof over it, and the floor of a shower no longer flickers under the light round the room.
+- **The sign of a robot stays by the robot** while you turn the house. It used to make room for buttons that nobody sees.
+- **A lid on every hot tub**: choose **Never**, **Always** or **When there is snow** under **When it is on**, and the snow lies on top of it. A lock or a sensor on the lid still decides when it is connected. The show home has one in winter, and snow on its driveway.
+
 ## 1.0.24
 
 - **Sharp streets and houses on the map near your home**: zoom in, and every street, path and house around you is drawn over the satellite picture, with the names of the streets. An administrator is asked first, since the map server learns where you live a little more closely than before.

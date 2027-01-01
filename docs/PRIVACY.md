@@ -6,7 +6,7 @@ Windowlit runs in your own Home Assistant. It has no account and no server of it
 
 - The 3D view needs browser graphics support. If it feels slow, try **Plan** or the quick card.
 - Only administrators can change the drawing, objects and shared settings.
-- **Map** over the house shows the area around it. An administrator is asked first, then Home Assistant fetches the map once from OpenFreeMap and a satellite picture once from EOX, and keeps them. The server of the satellite picture can infer the neighbourhood from a tile about 3 to 10 km wide at most latitudes, and the map server from one of about 1 to 2 km, if the streets and houses near the home are fetched. A map you already have is kept as it is until an administrator says yes to them. The screens never ask it themselves.
+- **Map** over the house shows the area around it. An administrator is asked first, then Home Assistant fetches the map once from OpenFreeMap and a satellite picture once from EOX, and keeps them. The server of the satellite picture can infer the neighbourhood from a tile about 3 to 10 km wide at most latitudes, and the map server from one of about 1 to 2 km, if the streets and houses near the home are fetched. A map you already have is kept as it is until an administrator says yes to them. The screens never ask it themselves. In the Netherlands and France an administrator is also asked about aerial photos of the streets near the home: they come once from PDOK (Beeldmateriaal.nl) or from IGN (Géoplateforme), whose server can infer the neighbourhood from a tile of about 1 to 2 km.
 - **Rain radar** and lightning on the map are fetched by Home Assistant after the same yes, and only while somebody looks. SMHI, EUMETNET OPERA, NOAA and DMI are asked for a whole country or continent and not told where the home is. MET Norway is told it to about a kilometre, in the Nordic countries only. RainViewer is asked only if an administrator chooses it.
 - **Fetch the neighbourhood** and **Start from the map** in the drawing tool are optional. They send a rounded map area around your Home Assistant location to an external OpenStreetMap service. Nothing is sent until an administrator confirms.
 - **Read a picture** in the drawing tool is optional, and only there when your Home Assistant has an AI Task that reads pictures. After a yes, the picture of your floor plan and the names of your areas go to the AI you chose in Home Assistant.
@@ -35,7 +35,7 @@ This is left in your Home Assistant configuration folder:
 | `/config/.storage/windowlit.before_changes` | Your home as it was when that setting was first used |
 | `/config/.storage/windowlit.lights_rest` | The lamps outside that are off for a while and come back by themselves. Empty most of the time |
 | `/config/.storage/windowlit.area_map` | The map of the area, if you have fetched it. It can be fetched again |
-| `/config/windowlit/area_photo` and `/config/.storage/windowlit.area_photo` | The satellite picture under that map, 2 to 4 MB. It can be fetched again |
+| `/config/windowlit/area_photo` and `/config/.storage/windowlit.area_photo` | The satellite picture under that map, 2 to 4 MB, and 10 to 20 MB more with aerial photos. It can be fetched again |
 | `/config/.storage/windowlit.settings` | The settings from Devices & services |
 | `/config/windowlit/data` | Your own house files and pictures |
 | `/config/windowlit/files` | Uploaded 3D models |

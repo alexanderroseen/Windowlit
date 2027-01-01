@@ -43,19 +43,20 @@ export class AreaStreets {
   /** wide: the window in pixels, of which w is a little more. C: the colours of the map, with C.block. quick: without edges and paths, there is less to draw. */
   draw(ctx, block, view, w, h, dpr, C, wide = w, quick = false) {
     const km = wide * kmAcross(this.home.y) / view.s, seen = seenAt(km, SEEN); this.want(km); if (!this.tiles || seen <= 0.01) return false;
-    const cover = this.cover(block), B = C.block, photo = C.photo, near = km < CLOSE && !quick; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round";
-    if (photo) { ctx.globalAlpha = 0.3 * seen; ctx.fillStyle = C.land; ctx.fillRect(0, 0, w * dpr, h * dpr); }
+    const cover = this.cover(block), B = C.block, photo = C.photo, left = 1 - (C.sharp || 0), near = km < CLOSE && !quick; if (left < 0.02) return true;   // an aerial photo has the streets and the houses itself: only the names are added
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (photo) { ctx.globalAlpha = 0.3 * seen * left; ctx.fillStyle = C.land; ctx.fillRect(0, 0, w * dpr, h * dpr); }
     for (const t of this.seen(view, w, h)) {
       const n = 2 ** t.z, at = (v, c, half) => round(((v / n - c) * view.s + half) * dpr), x0 = at(t.x, view.x, w / 2), x1 = at(t.x + 1, view.x, w / 2), y0 = at(t.y, view.y, h / 2), y1 = at(t.y + 1, view.y, h / 2), k = (x1 - x0) / EXTENT, metre = view.s * dpr / (kmAcross((t.y + 0.5) / n) * 1000);
       const P = (t.paths ||= { water: path(t.water, true), houses: path(housesLeft(t, cover), true), roads: Object.fromEntries(Object.entries(t.roads).map(([kind, l]) => [kind, path(l)])) });
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
       const line = (p, colour, px) => { ctx.strokeStyle = colour; ctx.lineWidth = px / k; ctx.stroke(p); };
       if (!photo) { ctx.globalAlpha = seen; ctx.fillStyle = C.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }   // over the thin roads of the coarser tile
-      ctx.setTransform(k, 0, 0, (y1 - y0) / EXTENT, x0, y0); ctx.globalAlpha = seen * (photo ? 0.45 : 1); ctx.fillStyle = C.sea; ctx.fill(P.water); if (!photo) line(P.water, C.shore, 0.8 * dpr);
+      ctx.setTransform(k, 0, 0, (y1 - y0) / EXTENT, x0, y0); ctx.globalAlpha = seen * left * (photo ? 0.45 : 1); ctx.fillStyle = C.sea; ctx.fill(P.water); if (!photo) line(P.water, C.shore, 0.8 * dpr);
       ctx.save(); if (cover?.roads && cover.hull.length > 2) { ctx.beginPath(); ctx.rect(-EXTENT, -EXTENT, 3 * EXTENT, 3 * EXTENT); cover.hull.forEach(([x, y], i) => { const m = kmAcross(cover.at.y) * 1000; ctx[i ? "lineTo" : "moveTo"](((cover.at.x + x / m) * n - t.x) * EXTENT, ((cover.at.y + y / m) * n - t.y) * EXTENT); }); ctx.closePath(); ctx.clip("evenodd"); }
-      ctx.globalAlpha = seen; const kinds = KINDS.filter(([kind]) => P.roads[kind] && (near || kind !== "path"));
+      ctx.globalAlpha = seen * left; const kinds = KINDS.filter(([kind]) => P.roads[kind] && (near || kind !== "path"));
       for (const edge of quick ? [false] : [true, false]) for (const [kind, wide_, least] of kinds) { const px = max(wide_ * metre, least * dpr), big = kind === "main" || kind === "large"; if (kind === "path" || kind === "rail") { if (!edge) line(P.roads[kind], kind === "rail" ? B.line : B.laneEdge, px); } else line(P.roads[kind], edge ? B.laneEdge : big ? B.main : B.lane, edge ? px + 1.6 * dpr : px); }
-      ctx.restore(); ctx.globalAlpha = seen * (photo ? 0.62 : 1); ctx.fillStyle = B.soft; ctx.fill(P.houses); if (near) line(P.houses, B.softLine, 0.8 * dpr);
+      ctx.restore(); ctx.globalAlpha = seen * left * (photo ? 0.62 : 1); ctx.fillStyle = B.soft; ctx.fill(P.houses); if (near) line(P.houses, B.softLine, 0.8 * dpr);
       ctx.restore();
     }
     ctx.globalAlpha = 1; return true;

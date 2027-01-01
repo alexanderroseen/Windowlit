@@ -5,7 +5,7 @@ import { foldRow } from "./fold-row.js";
 import { ONLY, isNo, lockedRows, mark } from "./who-may.js";
 import { LOOK_KEY, OWN, SCENE_LOOKS, THEMES, chosen, dayFor, eveningOf, hear, homeNow, isEvening, lookFor, measuresOn, modeOf, onlyMode, pictureOf, sameEvening, setHome, setMeasures, setScreen, showTheme, shownNow, sunAt, usesOwn } from "./themes.js";
 import { keepSlowLook, slowLook } from "./weak-screen.js";
-import { KINDS, choose, forgetPhoto, hasCamera, hasPhoto, kind, problem, takePhoto } from "./glass-backdrop.js";
+import { KINDS, NO_CAMERA, choose, forgetPhoto, hasCamera, hasPhoto, kind, problem, takePhoto } from "./glass-backdrop.js";
 
 export const THEME_CSS = `
   .temaval{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:6px 0}
@@ -45,13 +45,13 @@ function eveningHtml(e, { sun = "up", far, now, undrawn }) {
 /** Own colour: the colour that the others are made from. */
 const ownHtml = (colour) => `<div class="fnval"><label for="tema-egen">${esc(say("Your colour:"))}</label><input type="color" id="tema-egen" value="${colour}"></div><p class="fnom">${esc(say("The other colours are made from it. It is shown lighter or darker where it would be hard to see."))}</p>`;
 
-/** Glass: what is seen behind it, on this screen. */
-const glassHtml = () => { const now = kind(); return `<div class="fnval"><label for="tema-glas">${esc(say("Behind the glass, on this screen:"))}</label><select id="tema-glas">${options(KINDS.filter(([v]) => v !== "camera" || hasCamera() || now === v), now)}</select></div>
+/** Glass: what is seen behind it, on this screen. picking: "A photo" is chosen and there is none yet. The button is there then, since many browsers only open their files after a press on a button. */
+const glassHtml = (picking) => { const now = picking ? "photo" : kind(), can = hasCamera(); return `<div class="fnval"><label for="tema-glas">${esc(say("Behind the glass, on this screen:"))}</label><select id="tema-glas">${KINDS.map(([v, name]) => `<option value="${v}"${v === now ? " selected" : ""}${v === "camera" && !can && now !== v ? " disabled" : ""}>${esc(say(name))}</option>`).join("")}</select></div>
     ${now === "photo" || hasPhoto() ? `<div class="fnval"><button type="button" data-glas-foto>${esc(say(hasPhoto() ? "Choose another photo …" : "Choose a photo …"))}</button>${hasPhoto() ? `<button type="button" data-glas-bort>${esc(say("Remove the photo"))}</button>` : ""}</div>` : ""}<input type="file" accept="image/*" data-glas-fil hidden>
-    <p class="fnom">${esc(say(now === "camera" ? "What the camera sees is only shown here. Nothing is saved or sent, and it is off when the screen rests. It suits a tablet in the hand: on a wall it only sees the wall." : now === "photo" ? "The photo stays in this browser. A picture of the wall behind the screen makes it look like glass." : "A photo or the camera can be seen behind the house."))}</p>`; };
+    <p class="fnom">${esc(say(now === "camera" ? "What the camera sees is only shown here. Nothing is saved or sent, and it is off when the screen rests. It suits a tablet in the hand: on a wall it only sees the wall." : now === "photo" ? "The photo stays in this browser. A picture of the wall behind the screen makes it look like glass." : "A photo or the camera can be seen behind the house."))}</p>${can ? "" : `<p class="fnom">${esc(say(NO_CAMERA))}</p>`}`; };
 
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. look: the theme of the day. evening: the one for the evening, as it holds here. shown: a theme from an automation. */
-export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, colour, homeColour, screenColour, shown = "", isOpen, ...at }) {
+export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, slow, evening = null, homeEvening = null, screenEvening, colour, homeColour, screenColour, shown = "", picking = false, isOpen, ...at }) {
   const one = ([id, t]) => { const only = onlyMode(t); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : id === slow ? "Only the menus here: this screen is too slow" : "The house and the menus"))}</small>${only ? `<small>${esc(say(only))}</small>` : ""}</label>`; };
   const now = evening && !locked ? say("{a}, {b} in the evening", { a: named(look), b: named(evening.look) }) : named(look);
   return foldRow(isOpen, "colours", `<span>${esc(say("Colours"))}</span>`, esc(now), `<div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
@@ -60,7 +60,7 @@ export function themeHtml({ look, mode, admin, all, locked, screen, home, measur
     ${locked ? `<p class="fnom">${esc(say("The colours are locked in the card settings (YAML)."))}</p>` : admin ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-alla${all ? " checked" : ""}><span><span class="fnn">${esc(say("For every screen in the home"))}</span> ${mark()}</span></label>` : ""}
     ${locked ? "" : eveningHtml(evening, { ...at, now: at.now && !shown })}
     ${!locked && usesOwn({ look, evening }) ? ownHtml(colour) : ""}
-    ${look === "glass" ? glassHtml() : ""}
+    ${look === "glass" ? glassHtml(picking) : ""}
     ${look === "sketch" ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-matt${measures ? " checked" : ""}><span><span class="fnn">${esc(say("Measurements on the house, on this screen"))}</span></span></label>` : ""}
     ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : !locked && (screenEvening !== undefined || screenColour) ? `<p class="fnom">${esc(say(screenColour && screenEvening === undefined ? "Only this screen has this colour." : "Only this screen has this choice for the evening."))}</p><button type="button" data-tema-folj>${esc(say("As the rest of the home"))}</button>` : ""}`) + `${locked || admin ? "" : lockedRows("For every screen in the home", [["Colours", say(THEMES[home].name)], ...(homeEvening ? [["Another theme in the evening", inWords(homeEvening)]] : [])])}`;
 }
@@ -75,12 +75,12 @@ async function undrawnIn(look, h) {
 
 /** setting: k (the card) and status(text). */
 export function mount(setting, el) {
-  const k = setting.k, admin = !!k.isAdmin?.(), locked = !!THEMES[k._config?.look], said = (s) => setting.status(say(s)); let all = admin && !chosen().screen && chosen().screenEvening === undefined, turn = 0, undrawn = "", asked = "";
+  const k = setting.k, admin = !!k.isAdmin?.(), locked = !!THEMES[k._config?.look], said = (s) => setting.status(say(s)); let all = admin && !chosen().screen && chosen().screenEvening === undefined, turn = 0, undrawn = "", asked = "", picking = false;
   const plan = () => ({ look: chosen().screen || chosen().home, evening: chosen().evening, colour: chosen().colour });
   const draw = (focus) => {
     const c = chosen(), h = homeNow(), e = c.evening, dark = k.getAttribute("data-tema") !== "bright";
     el.innerHTML = `<style>${THEME_CSS}</style>` + themeHtml({ look: dayFor(k._config), mode: dark ? "dark" : "light", admin, all, locked, slow: k.getAttribute("data-kvalitet") === "low" ? slowLook().replace("-dark", "") : "", measures: measuresOn(), ...c,
-      isOpen: setting.isOpen, shown: shownNow(), sun: sunAt(h), far: Math.abs(h?.config?.latitude) > FAR_NORTH, now: isEvening(e, h), undrawn: !!e && undrawn === e.look });
+      isOpen: setting.isOpen, picking, shown: shownNow(), sun: sunAt(h), far: Math.abs(h?.config?.latitude) > FAR_NORTH, now: isEvening(e, h), undrawn: !!e && undrawn === e.look });
     if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
     if (!locked && e && asked !== e.look) { asked = e.look; undrawnIn(e.look, h).then((yes) => { if (yes && asked === e.look) { undrawn = e.look; const at = el.querySelector("[data-ritas]"); if (at) at.innerHTML = undrawnHtml(e.look); } }).catch(() => {}); }
   };
@@ -100,8 +100,8 @@ export function mount(setting, el) {
   const evening = (o, focus) => keep({ ...plan(), evening: o && eveningOf({ ...plan().evening, ...o }) }, focus);
   el.addEventListener("change", (e) => {
     const t = e.target; e.stopPropagation();
-    if (t.id === "tema-glas") { const v = t.value; if (v === "photo" && !hasPhoto()) { draw("#tema-glas"); el.querySelector("[data-glas-fil]").click(); return; } choose(v).then((kept) => { draw("#tema-glas"); setting.status(problem() ? say(problem()) : kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }); return; }
-    if (t.matches("[data-glas-fil]")) { const f = t.files?.[0]; if (f) takePhoto(f).then((kept) => { draw("[data-glas-foto]"); setting.status(kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }).catch(() => setting.status(say("The picture could not be opened."))); return; }
+    if (t.id === "tema-glas") { const v = t.value; picking = v === "photo" && !hasPhoto(); if (picking) { draw("[data-glas-foto]"); el.querySelector("[data-glas-fil]").click(); setting.status(say("Press the button and choose a photo.")); return; } choose(v).then((kept) => { draw("#tema-glas"); setting.status(problem() ? say(problem()) : kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }); return; }
+    if (t.matches("[data-glas-fil]")) { const f = t.files?.[0]; if (f) takePhoto(f).then((kept) => { picking = false; draw("[data-glas-foto]"); setting.status(kept ? say("Saved on this screen.") : say("Cannot be saved in this browser.")); }).catch(() => setting.status(say("The picture could not be opened."))); return; }
     if (t.id === "tema-egen") {   // not drawn anew: that would close the colours in some browsers, and some do not say that the field is in use
       mixing = true; const saved = keep({ ...plan(), colour: t.value }, ""); mixing = false; saved.then(() => { const v = el.querySelector(`[value="${OWN}"]`)?.parentNode.querySelector("svg"), row = THEMES[OWN]; if (v) v.outerHTML = picture(row[modeOf(OWN, k.getAttribute("data-tema") !== "bright" ? "dark" : "light")]); }); return;
     }

@@ -89,7 +89,7 @@ export const furnitureTemplates = ({ drawer, cyl }) => ({
       const h = H - 0.055;   // the lid and its handle lie on top
       const r = Math.min(b, d) / 2 - 0.02, o = [cyl(0, 0, 0, r - 0.02, r - 0.02, h * 0.82, "a", 32)];
       for (const t of [0.14, 0.36, 0.58]) o.push(cyl(0, h * t, 0, r + 0.015, r + 0.015, h * 0.17, "a", 32));
-      o.push(cyl(0, h * 0.74, 0, r + 0.02, r + 0.02, h * 0.26, "b", 32), cyl(0, h, 0, r * 0.86, r * 0.86, 0.03, "b", 32), drawer(0, h + 0.03, 0, r * 1.3, 0.025, 0.07, "a"), drawer(r * 0.82, h * 0.45, 0, 0.05, 0.14, 0.2, "a"));
+      o.push(cyl(0, h * 0.74, 0, r + 0.02, r + 0.02, h * 0.26, "b", 32), cyl(0, h, 0, r * 0.86, r * 0.86, 0.008, "water", 32), cyl(0, h, 0, r * 0.88, r * 0.88, 0.03, "q1", 32), drawer(0, h + 0.03, 0, r * 1.3, 0.025, 0.07, "q1"), drawer(r * 0.82, h * 0.45, 0, 0.05, 0.14, 0.2, "a"));
       return o;
     },
     spaPump(b, d, h) {

@@ -10,6 +10,7 @@ import { startView } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
 import { RoomPick, givePick, pickStyles } from "./room-pick.js";
 import { loopsOf } from "./floor-holes.js";
+import { unite } from "./plot-near.js";
 import { openWithWalls } from "./see-through-walls.js";
 
 /* Some of the steps that three.js has and that nothing here uses are given a new content. A look has to have one of its own: programs are kept by which step they have.
@@ -220,7 +221,7 @@ const STYLED = new WeakMap(), STYLES = Object.values(LOOKS).map((L) => L.surface
 /** Asked by every surface as it is drawn. userData.ground: grass, stone and asphalt in one mesh (merged-meshes.js). A material that several things share is as the first of them, so that it is not made again for each. */
 export function styleSurface(scene, m, o, lit = true, sign = false) {
   const want = STYLED.get(scene) || "", have = (m.defines && STYLES.find((n) => n in m.defines)) || ""; if (want === have) return;
-  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n) || want.startsWith("LOOK_CARTOON") && CALM.test(n)) && "ON_GROUND", (o?.userData?.deck || DECK.test(n)) && "ON_DECK", ...(ground || !HOUSE.includes(want) ? [] : [ROOF.test(n) && "ON_ROOF", (WALL.test(n) || PANELS.includes(want) && FACADE.test(n)) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_DECK; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
+  if (want && !OPEN.get(m)?.[want]) { const n = o?.name || "", ground = !!o?.userData?.ground; OPEN.set(m, { ...OPEN.get(m), [want]: [(ground || UNDER_SKY.test(n)) && "OPEN_SKY", (ground || GROUND.test(n) || want.startsWith("LOOK_CARTOON") && CALM.test(n)) && "ON_GROUND", (o?.userData?.deck || DECK.test(n)) && "ON_DECK", ...(ground || !HOUSE.includes(want) ? [] : [(ROOF.test(n) || o?.userData?.ceiling) && "ON_ROOF", (WALL.test(n) || PANELS.includes(want) && FACADE.test(n)) && "ON_WALL"])].filter(Boolean) }); } const d = { ...m.defines }; delete d[have]; delete d.OPEN_SKY; delete d.ON_GROUND; delete d.ON_DECK; delete d.ON_ROOF; delete d.ON_WALL; delete d.NOT_LIT; delete d.A_SIGN; if (want) { d[want] = 1; if (!lit) d.NOT_LIT = 1; if (sign) d.A_SIGN = 1; for (const n of OPEN.get(m)[want]) d[n] = 1; } m.defines = d; m.needsUpdate = true;
 }
 const DARK = new WeakSet(), LIT = ["MeshStandardMaterial", "MeshPhysicalMaterial", "MeshLambertMaterial", "MeshPhongMaterial"];
 /** Asked by every surface as it is drawn, for surfaces come and go. It is made again only when the look is changed. */
@@ -353,6 +354,13 @@ export function spill(poly, y, wide, cell = 0.2) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, q = [a, a + 1, a + nx + 2, a + nx + 1]; if (q.some((n) => at[n][0]) && q.some((n) => at[n][1] > 0)) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(colour, 4)); g.setIndex(idx); return g;
 }
+const outlineOf = (r) => (r.poly && r.poly.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]]);
+/** A room as it is named can be drawn in several parts, such as a hall in two: they are marked as one, without a line between them. Gives { rooms, outlines }; parts that do not meet keep an outline each. */
+export function namedRoom(data, r) {
+  const ids = (data?.roomGroups || []).find((g) => g.room?.includes(r.id))?.room || [], rooms = [r, ...(data?.room || []).filter((q) => q.id !== r.id && ids.includes(q.id) && (q.box || q.poly) && (q.storey || 0) === (r.storey || 0) && Math.abs((q.y || 0) - (r.y || 0)) < 0.05)], outlines = rooms.map(outlineOf);
+  for (let i = 0; i < outlines.length; i++) for (let j = i + 1; j < outlines.length; j++) { const one = unite(outlines[i], outlines[j]); if (one) { outlines[i] = one; outlines.splice(j, 1); j = i; } }
+  return { rooms, outlines };
+}
 const OFF_WALL = 0.093;   // metres from the middle of the wall: the face of a wall of 15 cm is drawn at 0.08, and a light in that very place flickers
 /** The same light up along the walls: strongest at the floor and gone at high metres. Seen from inside the room only. */
 export function wash(poly, y, high, rows = 5) {
@@ -380,11 +388,11 @@ export function around(rooms, height, wide = 3, cell = 0.4) {
   if (!idx.length) return null; const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(colour, 4)); g.setIndex(idx); return g;
 }
 /** The edges of what stands in the room, in one set of lines. Furniture lies in the big shared meshes, each with its own place in them, or has a mesh of its own. */
-export function furnitureEdges(k, r) {
-  const parts = [], v = new THREE.Vector3(), out = [], b = r.box, y0 = (r.y || 0) - 0.1, y1 = (r.y || 0) + (r.ceilHeight || 2.6), names = new Set((k._data.object || []).filter((o) => o.fm).map((o) => o.n));
+export function furnitureEdges(k, rooms) {
+  const parts = [], v = new THREE.Vector3(), out = [], r = rooms[0], y0 = (r.y || 0) - 0.1, y1 = (r.y || 0) + Math.max(...rooms.map((q) => q.ceilHeight || 2.6)), names = new Set((k._data.object || []).filter((o) => o.fm).map((o) => o.n));
   const take = (mesh, s, len) => { const p = mesh.geometry.getAttribute("position"); if (!p || mesh.geometry.index && s != null) return; const g = mesh.geometry.index ? mesh.geometry.toNonIndexed().getAttribute("position") : p, from = (s || 0) / 3, n = len != null ? len / 3 : g.count, w = []; mesh.updateWorldMatrix(true, false);
     for (let i = from; i < from + n; i++) { v.fromBufferAttribute(g, i).applyMatrix4(mesh.matrixWorld); w.push(v.x, v.y, v.z); } return w; };
-  const inside = (w) => { let x = 0, y = 0, z = 0; const n = w.length / 3; for (let i = 0; i < w.length; i += 3) { x += w[i]; y += w[i + 1]; z += w[i + 2]; } x /= n; y /= n; z /= n; return n > 2 && x > b[0] && x < b[2] && z > b[1] && z < b[3] && y > y0 && y < y1; };
+  const inside = (w) => { let x = 0, y = 0, z = 0; const n = w.length / 3; for (let i = 0; i < w.length; i += 3) { x += w[i]; y += w[i + 1]; z += w[i + 2]; } x /= n; y /= n; z /= n; return n > 2 && y > y0 && y < y1 && rooms.some(({ box: b }) => b && x > b[0] && x < b[2] && z > b[1] && z < b[3]); };
   for (const l of Object.values(k._mobPart || {})) { const w = l.filter((p) => p.mesh.visible).map((p) => take(p.mesh, p.s, p.len)).filter(Boolean); if (inside(w.flat())) parts.push(...w); }
   for (const n of names) { const w = ((k._meshPerName || {})[n] || []).filter((m) => m.visible && !m.isInstancedMesh).map((m) => take(m)).filter(Boolean); if (inside(w.flat())) parts.push(...w); }
   if (!parts.length || parts.reduce((s, w) => s + w.length / 3, 0) > MOST) return null;
@@ -447,12 +455,12 @@ export class SceneLook {
   nearApart() {
     const k = this.k; if (!this.was) return; this.join(); if (this.named && this.output !== k._outputPass) nameOutput((this.output = k._outputPass), this.named); /* the effects were built anew */ const c = k._controls, close = !!c && !k._rest && !k._gaOn && k._lookPause == null && k._cam.position.distanceTo(c.target) < (this.room ? NEAR + 2 : NEAR), r = close ? (k._apartFocus ? k._apartFocus() : viewRoom(k)) : null;
     const bare = !!this.pick && !!k._selected && !!r;   // the chosen room has a line of its own (room-pick.js): only its furniture is drawn finer
-    if (r === this.room && bare === this.bare) return; this.room = r; this.bare = bare; this.unmark(); if (!r || bare && !k._groupData?.(k._selected)?.room?.includes(r.id)) return;
-    const y = (r.y || 0) + 0.07, P = r.poly && r.poly.length > 2 ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]], main = colours(this.look).main;
-    const L = LOOKS[this.look], flat = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide };   // two layers: a sharp line, and its light that runs out over the floor
-    this.mark = [[bare ? null : band(P, y), new THREE.MeshBasicMaterial({ ...flat, color: L.core || main, opacity: L.core ? 1 : 0.85 })], [this.weak ? null : furnitureEdges(k, r), new THREE.LineBasicMaterial({ color: L.things || main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })],
-      ...(L.spill && !this.weak && !bare ? [spill(P, y - 0.01, L.spill.wide), wash(P, y, L.spill.high)] : []).map((g) => [g, new THREE.MeshBasicMaterial({ ...flat, color: L.spill.colour || main, opacity: L.spill.much, vertexColors: true })])]
-      .filter(([g]) => g).map(([g, m]) => { const o = g.isLines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.name = "look_room"; o.raycast = () => {}; o.renderOrder = 4; k._scen.add(o); return o; });
+    if (r === this.room && bare === this.bare) return; const same = r && this.room && bare === this.bare && this.mark?.length && this.parts?.includes(r); this.room = r; if (same) return; this.bare = bare; this.unmark(); if (!r || bare && !k._groupData?.(k._selected)?.room?.includes(r.id)) return;
+    const y = (r.y || 0) + 0.07, { rooms, outlines } = namedRoom(k._data, r), main = colours(this.look).main;
+    const L = LOOKS[this.look], flat = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide };   //   // two layers: a sharp line, and its light that runs out over the floor
+    this.parts = rooms; this.mark = [...outlines.map((P) => [bare ? null : band(P, y), new THREE.MeshBasicMaterial({ ...flat, color: L.core || main, opacity: L.core ? 1 : 0.85 })]), [this.weak ? null : furnitureEdges(k, rooms), new THREE.LineBasicMaterial({ color: L.things || main, transparent: true, opacity: this.look === "neon" ? 0.9 : 0.4, depthWrite: false, toneMapped: false })],
+      ...(L.spill && !this.weak && !bare ? outlines.flatMap((P) => [spill(P, y - 0.01, L.spill.wide), wash(P, y, L.spill.high)]) : []).map((g) => [g, new THREE.MeshBasicMaterial({ ...flat, color: L.spill.colour || main, opacity: L.spill.much, vertexColors: true })])]
+      .filter(([g]) => g).map(([g, m]) => { g.computeBoundingBox(); if (!g.isLines && g.boundingBox.min.y === g.boundingBox.max.y) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); /* a shower floor or a rug just as high as the light: one of them has to win, or they take turns (also in rooms-apart.js) */ const o = g.isLines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.name = "look_room"; o.raycast = () => {}; o.renderOrder = 4; k._scen.add(o); return o; });
   }
   /** The measures of a drawing, over the picture that was just drawn. Their file is fetched the first time they are wanted. */
   measure() {

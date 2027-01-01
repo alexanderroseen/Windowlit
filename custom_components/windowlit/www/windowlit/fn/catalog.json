@@ -6844,7 +6844,9 @@
    "place": "outdoor",
    "linking": [
     "climate",
-    "water_heater"
+    "water_heater",
+    "lock",
+    "binary_sensor"
    ],
    "search": [
     "spabad",
@@ -6882,6 +6884,19 @@
       "b-0.24",
       0.02,
       "d-0.24"
+     ]
+    ],
+    [
+     "lid",
+     "q1",
+     "box",
+     [
+      0,
+      "h",
+      0,
+      "b+0.02",
+      0.06,
+      "d+0.02"
      ]
     ]
    ],
@@ -8907,9 +8922,14 @@
    ],
    "modeKey": "floor",
    "template": "roundTub",
+   "pal": {
+    "water": "#8ecbe6"
+   },
    "linking": [
     "climate",
-    "water_heater"
+    "water_heater",
+    "lock",
+    "binary_sensor"
    ],
    "search": [
     "uppblåsbart spabad",

@@ -70,7 +70,7 @@ export class AreaGate {
         done = fetching(k); await command(k._hass, "fetch_area_map", this.all); this.there = asked = true;
       }
       else if (this.rough) { const whole = this.rough === "map"; done = await this.finer(); asked = whole && !!done; }   // a yes to the streets is not a yes to the satellite picture
-      await this.load(); done?.(); if (asked) this.map.fetchPhoto(); if (this.free()) this.map.enter(); else k._message?.(say("The map of the area is ready. Open it with Map."));
+      await this.load(); done?.(); if (asked) this.map.fetchPhoto(); if (this.free()) this.map.enter(!done); else k._message?.(say("The map of the area is ready. Open it with Map."));
     } catch (e) { k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The map could not be fetched right now. Try again later.")); }
     finally { done?.(); this.busy = false; b?.removeAttribute("aria-busy"); }
   }

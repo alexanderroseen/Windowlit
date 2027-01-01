@@ -1,6 +1,7 @@
 // Plants and greenhouses placed from the catalogue follow the month and the snow. The season is never saved with the item: the shape is drawn again when it changes.
 import { THREE, release } from "../overview.js";
 import { buildObject, TYPES } from "./kit.js";
+import { itemState, lidChoice } from "./item-state.js";
 
 export const seasonKey = (season) => `${season.month}|${season.snow ? 1 : 0}`;
 
@@ -25,6 +26,11 @@ export function updateSeasonalItems(card, season, material) {
     for (const mesh of old) { group.remove(mesh); release(mesh); }
     group.add(...fresh); card._meshPerName[id] = fresh;
     card._pickGoal = card._pickGoal.filter((mesh) => !gone.has(mesh)).concat(fresh); n++;
+  }
+  for (const [id, item] of Object.entries({ ...card._data?.planItems, ...card._fmStorage })) {   // a lid that is on while snow lies. In between movable-thing.js sees to it
+    if (item?.open !== "snow") continue;
+    const meshes = card._meshPerName?.[id] || [], { v } = itemState(item.type, card._stat?.(item.ent), { open: lidChoice(item, season.snow) });
+    for (const mesh of meshes) { if (mesh.userData.r === "q1" && mesh.visible !== !!v) { mesh.visible = !!v; n++; } mesh.userData.v = v; }
   }
   return n;
 }

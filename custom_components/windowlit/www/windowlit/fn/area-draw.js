@@ -34,7 +34,7 @@ function ground(ctx, seen, view, w, h, dpr, C, over) {
     } else { ctx.fillStyle = C.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
     ctx.setTransform(k, 0, 0, (y1 - y0) / EXTENT, x0, y0); ctx.lineJoin = "round";
     const line = (p, colour, px) => { ctx.strokeStyle = colour; ctx.lineWidth = px * dpr / k; ctx.stroke(p); };
-    line(P.roads, C.road, 1.6); if (!over) { ctx.fillStyle = C.sea; ctx.fill(P.water); line(P.water, C.shore, 0.8); } line(P.borders, C.border, 1.2);
+    ctx.globalAlpha = over ? 1 - (C.sharp || 0) : 1; line(P.roads, C.road, 1.6); ctx.globalAlpha = 1; if (!over) { ctx.fillStyle = C.sea; ctx.fill(P.water); line(P.water, C.shore, 0.8); } line(P.borders, C.border, 1.2);
     ctx.restore();
   }
 }

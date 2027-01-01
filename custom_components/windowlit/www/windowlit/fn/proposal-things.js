@@ -77,7 +77,9 @@ export async function add(rt, type) {
 export function away(rt) { const q = chosen(rt); if (!q || q.lamp) return; rt.before(); write(rt, q.id, null); rt.selected = null; rt.after(say("{a} removed.", { a: q.name })); }
 
 // ---------- the finger ----------
-export function hit(rt, [x, z]) { const l = here(rt).filter((q) => { const { ax, az } = axes(q.aimDir), more = q.lamp ? 14 / rt.view.s : 0, dx = x - q.x, dz = z - q.z; return abs(dx * ax[0] + dz * ax[1]) <= max(q.w / 2, more) && abs(dx * az[0] + dz * az[1]) <= max(q.d / 2, more); }).sort((a, b) => (!!b.lamp - !!a.lamp) || a.w * a.d - b.w * b.d)[0]; return l ? { type: "thing", id: l.id } : null; }
+/** Everything that stands at a point, the one on top first: a lamp, then the smallest. */
+export const standing = (rt, [x, z]) => here(rt).filter((q) => { const { ax, az } = axes(q.aimDir), more = q.lamp ? 14 / rt.view.s : 0, dx = x - q.x, dz = z - q.z; return abs(dx * ax[0] + dz * ax[1]) <= max(q.w / 2, more) && abs(dx * az[0] + dz * az[1]) <= max(q.d / 2, more); }).sort((a, b) => (!!b.lamp - !!a.lamp) || a.w * a.d - b.w * b.d);
+export function hit(rt, p) { const q = standing(rt, p)[0]; return q ? { type: "thing", id: q.id } : null; }
 export function begin(rt, id) { const q = pieces(rt).find((x) => x.id === id); if (!q) return null; rt.before(); rt.selected = { type: "thing", id }; return { ...q, from: [q.x, q.z] }; }
 export function drag(rt, q, dx, dz) { const to = toWall(rt.plan, { ...q, x: r2(q.from[0] + dx), z: r2(q.from[1] + dz) }, here(rt)); q.to = to; write(rt, q.id, to); rt.draw(); rt.modeKey(say("{a}: {b} m.", { a: q.name, b: number(hypot(to.x - q.from[0], to.z - q.from[1]), 2) })); }
 export function drop(rt, q, cancelled) { if (cancelled || !q.to || hypot(q.to.x - q.from[0], q.to.z - q.from[1]) < 0.005) { rt.undoQuiet(); rt.drawSide(); rt.draw(); return; } rt.after(""); rt.modeKey(say("{a} moved {b} m.", { a: q.name, b: number(hypot(q.to.x - q.from[0], q.to.z - q.from[1]), 2) }), true); }

@@ -14,6 +14,7 @@ export const hasPhoto = () => read(PHOTO).startsWith("data:image/");
 export const hasCamera = () => !!globalThis.navigator?.mediaDevices?.getUserMedia;   // a page without https has none
 
 const C = THEMES.glass.dark, hosts = new Map();   // card -> its layer
+export const NO_CAMERA = "The camera can only be used when the address of Home Assistant begins with https.";
 let stream = null, asking = null, said = "", heard = false;
 export const problem = () => said;
 const idling = (el) => !!el._rest?.idling;
@@ -21,7 +22,7 @@ const wanted = () => kind() === "camera" && !document.hidden && [...hosts.keys()
 function stopCamera() { for (const t of stream?.getTracks() || []) t.stop(); stream = null; }
 /** Asks for the camera. press: somebody has just chosen it. Otherwise it is only started where it is already allowed, so that no page opens with a question. */
 export async function startCamera(press = false) {
-  if (stream || asking || !wanted()) return !!stream; if (!hasCamera()) { said = "This page cannot use the camera. It needs https, or the app."; return false; }
+  if (stream || asking || !wanted()) return !!stream; if (!hasCamera()) { said = NO_CAMERA; return false; }
   if (!press) { const p = await navigator.permissions?.query?.({ name: "camera" }).catch(() => null); if (p?.state !== "granted" || stream || asking) return !!stream; }
   asking = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 960 }, frameRate: { ideal: 15, max: 20 } } });
   try { const s = await asking; said = ""; if (!wanted()) for (const t of s.getTracks()) t.stop(); else { stream = s; s.getVideoTracks()[0]?.addEventListener("ended", () => { if (stream === s) { stream = null; all(); } }); } }

@@ -14,7 +14,7 @@ export const rows = Object.fromEntries([
   ["framedSofa",[200,78,80],["#4d4e52","#e9dfcc"],{"group":"Outdoor"}],
   ["spaPump",[44.5,23.5,30.5],["#8f99a8","#50525b"],{"group":"Outdoor"}],
   ["cookerHood",[120,60,93],["#6b7078","#6b7078"],{"linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"group":"Furniture","modeKey":"roof"}],
-  ["roundTub",[180,180,66],["#8f99a8","#717a89"],{"group":"Outdoor"},{"linking":["climate","water_heater"]}],
+  ["roundTub",[180,180,66],["#8f99a8","#717a89"],{"group":"Outdoor"},{"pal":{"water":"#8ecbe6"},"linking":["climate","water_heater","lock","binary_sensor"]}],
   ["plateStack",[61,61,101],["#50525b","#2a2b30"]],
   ["liftPlatform",[254,254,5],["#b88c60","#2a2b30"]],
   ["islandFull",[150,90,91],["#fdfbf6","#4d4e52"],{"group":"Kitchen"}],

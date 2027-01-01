@@ -36,8 +36,8 @@ The pictures on the quick card and the dashboard are drawn beforehand. After you
 
 In **Glass** each screen can show something behind the house: under the colours, choose **A photo** or **The camera of this device** at **Behind the glass, on this screen**.
 
-- **A photo** of the wall behind the screen makes a wall tablet look like a pane of glass. The photo stays in this browser and is not sent anywhere. **Remove the photo** takes it away.
-- **The camera** suits a tablet or a phone in the hand, since on a wall it only sees the wall. What it sees is only shown on the screen: nothing is saved or sent. It is off when the screensaver is on, when the page is hidden and in every other theme. The browser asks if the camera may be used. If it does not remember the answer, press **Start the camera** in the picture. The camera needs https, and it uses more battery.
+- **A photo** of the wall behind the screen makes a wall tablet look like a pane of glass. Press **Choose a photo …** and pick one. The photo stays in this browser and is not sent anywhere. **Remove the photo** takes it away.
+- **The camera** suits a tablet or a phone in the hand, since on a wall it only sees the wall. What it sees is only shown on the screen: nothing is saved or sent. It is off when the screensaver is on, when the page is hidden and in every other theme. The browser asks if the camera may be used. If it does not remember the answer, press **Start the camera** in the picture. The camera can only be used when the address of Home Assistant begins with https, and it uses more battery.
 
 Both are shown dark, so that what is written on them can be read.
 

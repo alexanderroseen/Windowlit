@@ -251,7 +251,7 @@ export async function demoSource(opt = {}) {
   if (P && (P.plan.furniture || []).length && !(permanent && ls.get("sg_foremal") != null)) {
     const pts = [...(P.plan.wallList || []).flatMap((w) => [w.a, w.b]), ...(P.plan.room || []).flatMap((r) => r.p)], xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
     const dx = DRAWN_CENTRE[0] - (Math.min(...xs) + Math.max(...xs)) / 2, dz = DRAWN_CENTRE[1] - (Math.min(...zs) + Math.max(...zs)) / 2;
-    storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f, ...(f.entity ? {entity: f.entity} : {}) }]));
+    storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f, ...(f.entity ? {entity: f.entity} : {}), ...("open" in f ? { open: f.open } : {}) }]));
   }
   const follower = new Map(); let together = null;   // the players that play together while the layer for music is on
   const listener = new Set(); let clock = null;

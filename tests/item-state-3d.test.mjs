@@ -12,6 +12,7 @@ const early = Object.fromEntries(Object.entries(TYPES).map(([id, t]) => [id, lin
 const viewer = await kit.templates({ fm_spa0001: { type: 'hotTub' } }).then(() => normLayer({ fm_spa0001: { type: 'hotTub', nameLabel: 'Spa', x: 0, y: 0, z: 0, aimDir: 0, m: [200, 200, 90], f: ['#808080'], entity: 'lock.spa' } }));
 await kit.types(json); await kit.templates({ fm_a: { type: 'evCharger' }, fm_b: { type: 'fridge' } });
 const { default: movable } = await import(W + 'fn/movable.js'), thing = await import(W + 'fn/movable-thing.js'), { Live } = await import(W + 'fn/living.js'), { kindOf } = await import(W + 'fn/item-state.js');
+const { updateSeasonalItems } = await import(W + 'fn/seasonal-items.js');
 const { default: furnish } = await import(W + 'fn/furnish-module.js'), { LAMP } = await import(W + 'fn/lamp-items.js');
 await import(W + 'windowlit-card.js'); const Card = elements['windowlit-card'];
 
@@ -203,8 +204,25 @@ test('only what the thing can show is offered, and a wrong one is refused', () =
 test('the lid is a choice in the form, and it is saved', async () => {
   const layer = { fm_spa0001: item('hotTub') }, m = Object.assign(Object.create(furnish), { k: { _meshPerName: {}, _collisionStart() {}, _drawNow() {}, _data: { ceilHeight: 2.5, object: [], furnishings: {}, room: [] }, _roomAt: () => null, _pickGoal: [], _collisionText: () => '', _isLast: () => false, _itemsName: (n) => n }, layer: () => layer, notify() {}, draw() {}, showRatio() {}, clearRatio() {}, rebuild: async () => {}, saveStart() {}, undoBars() {}, catalog: {}, furnish: { begin() {}, drawBars() {}, end() {} }, turnedOn: true, draft: null });
   m.write = async (change) => { change(layer); }; m.openUp('fm_spa0001'); assert.equal(m.modified(), false);
-  m.others({ target: { dataset: { f: 'lid' }, checked: true } }, true); assert.equal(m.draft.open, false); assert.equal(m.modified(), true); await m.save(); assert.equal(layer.fm_spa0001.open, false); assert.equal(validItems('fm_spa0001', layer.fm_spa0001), true);
-  m.draft = null; m.openUp('fm_spa0001'); m.others({ target: { dataset: { f: 'lid' }, checked: false } }, true); assert.equal(m.modified(), true); await m.save(); assert.equal('open' in layer.fm_spa0001, false);
+  m.others({ target: { dataset: { f: 'lid' }, value: 'on' } }, true); assert.equal(m.draft.open, false); assert.equal(m.modified(), true); await m.save(); assert.equal(layer.fm_spa0001.open, false); assert.equal(validItems('fm_spa0001', layer.fm_spa0001), true);
+  m.draft = null; m.openUp('fm_spa0001'); m.others({ target: { dataset: { f: 'lid' }, value: 'off' } }, true); assert.equal(m.modified(), true); await m.save(); assert.equal('open' in layer.fm_spa0001, false);
+});
+
+test('a lid that is on when there is snow comes with the snow and goes with it, and a lock that answers decides first', async () => {
+  const lid = (h) => h.meshes().some((m) => m.userData.r === 'q1' && m.visible), season = (h, snow) => updateSeasonalItems(Object.assign(h.k, { _snow_on: snow }), { month: 1, snow }, () => new THREE.MeshBasicMaterial());
+  for (const type of ['hotTub', 'yardSpa', 'roundTub']) {
+    const h = home({ fm_spa0001: item(type, { open: 'snow' }) }); assert.equal(validItems('fm_spa0001', item(type, { open: 'snow' })), true);
+    for (const snow of [true, false, true]) { season(h, snow); assert.equal(lid(h), snow, `${type}: at once, when the season changes`); await h.at({}); assert.equal(lid(h), snow, `${type}: and after the next answer`); }
+    const late = home({ fm_spa0001: item(type, { open: 'snow' }) }); late.k._snow_on = false; await late.at({}); assert.equal(lid(late), false, 'a house that was built again');
+    const lock = home({ fm_spa0001: item(type, { open: 'snow', ent: 'lock.x' }) }); lock.k._snow_on = true; for (const [x, on] of [['unlocked', false], ['locked', true], ['unlocked', false], ['unavailable', true]]) { await lock.at(say('lock.x', x)); assert.equal(lid(lock), on, `${type} ${x}`); }
+  }
+  const round = (more) => home({ fm_spa0001: item('roundTub', more) }); assert.equal(points(round({}).meshes()).join(), points(round({ open: false }).meshes()).join(), 'the round one has its lid on from the start'); assert.ok(round({ open: true }).box().max.y < round({}).box().max.y - 0.03);
+  assert.equal(validItems('fm_cur0001', item('curtain', { open: 'snow' })), 'unknown field'); assert.equal(validItems('fm_sofa001', item('sofa', { open: 'snow' })), 'unknown field');
+});
+test('the choice of lid in the form: what is usual is not saved, and the other two are', async () => {
+  for (const [type, usual] of [['hotTub', 'off'], ['yardSpa', 'off'], ['roundTub', 'on']]) for (const [value, open] of [['on', false], ['off', true], ['snow', 'snow']]) {
+    const m = Object.assign(Object.create(furnish), { showRatio() {}, draft: item(type) }); m.others({ target: { dataset: { f: 'lid' }, value } }, true); assert.equal(m.draft.open, value === usual ? undefined : open, `${type} ${value}`);
+  }
 });
 
 test('a curtain is right from the first picture: its state was here before the file that reads it', () => {

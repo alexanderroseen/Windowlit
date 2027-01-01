@@ -17,6 +17,8 @@ import { ask } from "./style.js";
 const MARGIN = 0.25;      // of the window: how much more ground is drawn on each side, to have something to move in
 const STILL = 140;        // ms without a finger before the ground is drawn sharp again
 const HOME_AFTER = 120e3; // a wall tablet goes back to the house by itself
+const NO_NEAR = "windowlit_no_aerial", unsharp = () => { try { return !!localStorage.getItem(NO_NEAR); } catch (e) { return false; } };
+const NEAR_TOLD = "Your country gives its aerial photos away, so the map can be sharp close to the home. Home Assistant fetches them once and keeps them, 10 to 20 MB. It can take a minute, and you can go on meanwhile. The server of the photos can infer the neighbourhood from a tile about 1 to 2 km wide at most latitudes. No name or address is sent.";
 const TOLD_MS = 6000;     // how long the sources are read out the first time
 const TRIP = 1200;        // ms through the clouds with the button
 const CLEAR = 700;        // ms when the sky is clear: there is only a haze to go through
@@ -61,7 +63,7 @@ export class AreaMap {
     this.style = styleEl(CSS + RAIN); const box = document.createElement("div"); el.append(box); this.rain = new AreaRain(k, this.home, () => this.draw()); this.rain.sky.attach(el, this.canvas, () => this.touched()); this.rain.build(box, () => this.rained()); k._frame_el.append(this.style, el, veil);
     q(".amback").addEventListener("click", () => this.leave()); this.pin.addEventListener("click", () => this.leave()); this.back.addEventListener("click", () => this.toHome());
     this.plus.addEventListener("click", () => this.step(1.6)); this.minus.addEventListener("click", () => this.step(1 / 1.6)); this.kind.addEventListener("click", () => this.otherGround()); this.lightBtn.addEventListener("click", () => { this.touched(); this.light = !this.light; chooseLight(this.light); this.kinds(); }); this.listen();
-    this.drawn_ = drawnChosen(); this.light = lightChosen(); this.photo = new AreaPhoto(k, this.home, () => this.sharp()); this.photo.read().then(() => this.kinds(), () => {});   // an integration from before the picture has only the drawn map
+    this.drawn_ = drawnChosen(); this.light = lightChosen(); this.photo = new AreaPhoto(k, this.home, () => this.sharp()); (this.reading = this.photo.read()).then(() => this.kinds(), () => {});   // an integration from before the picture has only the drawn map
     this.canAsk = !k._hass.demo && k.isAdmin();
   }
   // ---- the satellite picture or the drawn map ----
@@ -81,6 +83,14 @@ export class AreaMap {
     if (this.fetching || this.photo.there) return; this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kind.querySelector("span").textContent = say("Fetching the picture…");
     try { await this.photo.fetch(); if (aloud) { this.drawn_ = false; chooseDrawn(false); } }
     catch (e) { if (aloud) this.k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The satellite picture could not be fetched right now. Try again later.")); }
+    finally { this.fetching = false; this.kind.removeAttribute("aria-busy"); this.kinds(); }
+  }
+  /** A country that gives its aerial photos away has one more question, by itself: another server learns about where the home is. A no is kept on this screen. */
+  async offerNear() {
+    const k = this.k; if (!this.canAsk || unsharp()) return; try { await this.reading; } catch (e) { return; } if (!this.photo.offered || !this.pictured || !this.open || this.fetching) return;
+    if (!(await ask(k, { title: say("Fetch aerial photos of the streets near the home?"), text: say(NEAR_TOLD), ja: say("Fetch"), no: say("Keep the map as it is") }))) { try { localStorage.setItem(NO_NEAR, "1"); } catch (e) { /* asked again next time */ } return; }
+    this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kind.querySelector("span").textContent = say("Fetching the picture…");
+    try { await this.photo.fetch(true); } catch (e) { k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The aerial photos could not be fetched right now. Try again later.")); }
     finally { this.fetching = false; this.kind.removeAttribute("aria-busy"); this.kinds(); }
   }
   get open() { return this.part >= 0.5; }
@@ -121,7 +131,8 @@ export class AreaMap {
     const step = () => { const s = Math.min(1, (performance.now() - t0) / ms); this.through(from + (to - from) * s); if (s < 1) this.tripF = requestAnimationFrame(step); else done?.(); };
     step();
   }
-  enter() { this.byHand = true; this.trip(1, () => this.open && this.canvas.focus({ preventScroll: true })); }
+  /** offer: somebody pressed Map, and has not answered another question on the way. */
+  enter(offer) { this.byHand = true; this.trip(1, () => { if (!this.open) return; this.canvas.focus({ preventScroll: true }); if (offer) this.offerNear(); }); }
   leave(at) { this.byHand = true; if (at) { cancelAnimationFrame(this.tripF); this.through(0); } else this.trip(0); }
 
   show(on) {
@@ -173,7 +184,7 @@ export class AreaMap {
     if (!this.view || this.el.hidden) return; clearTimeout(this.late); if (quick) this.late = setTimeout(() => this.sharp(), STILL); const m = 1 + 2 * MARGIN, w = Math.round(this.w * m), h = Math.round(this.h * m), g = this.ground, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr);
     if (g.width !== W || g.height !== H) { g.width = W; g.height = H; }
     if (this.pictured) { this.C = null; this.lightShown(); }   // the night has moved on
-    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => this.photo.draw(c, this.view, w, h, this.dpr, this.night()) : null); this.streets?.draw(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, this.C, this.w, quick); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, ...(this.streets?.tiles && { road: this.C.block.lane, edge: this.C.block.laneEdge }), photo: this.C.photo }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
+    drawGround(g.getContext("2d", { alpha: false }), this.tiles, this.view, w, h, this.dpr, this.colours(), this.pictured ? (c) => { const full = this.photo.draw(c, this.view, w, h, this.dpr, this.night()); this.C.sharp = this.photo.sharp; return full; } : null); this.streets?.draw(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, this.C, this.w, quick); if (this.block()) drawBlock(g.getContext("2d", { alpha: false }), this.block(), this.view, w, h, this.dpr, { ...this.C.block, ...(this.streets?.tiles && { road: this.C.block.lane, edge: this.C.block.laneEdge }), photo: this.C.photo, sharp: this.C.sharp }, this.w); this.drawn = { ...this.view, w, h }; this.draw();
   }
   /** The rain has something new to say: the scale stands above its panel, and its source is named. */
   rained() {

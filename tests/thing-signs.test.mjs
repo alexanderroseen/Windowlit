@@ -115,7 +115,7 @@ test('only what a machine can show is offered', () => {
   const offered = (type, ent) => { const m = Object.assign(Object.create(furnish), LAMP, { k: { _hass: { states }, _name: (e) => e, _newerList: [] }, layer: () => ({}), draft: null }), html = m.lampConnectHtml({ id: 'fm_x', type, ent }); return [m.entEntries.map((q) => q.e).sort().join(), html]; };
   assert.equal(offered('washer')[0], 'binary_sensor.door,binary_sensor.runs,sensor.power,sensor.programme'); assert.equal(offered('homeBattery')[0], 'sensor.soc'); assert.equal(offered('waterLeakSensor')[0], 'binary_sensor.wet'); assert.equal(offered('radiator')[0], 'binary_sensor.runs,climate.room,sensor.power,sensor.programme,switch.plug'); assert.equal(offered('waterHeater')[0], 'binary_sensor.runs,climate.room,sensor.power,sensor.programme');
   assert.match(offered('washer', 'binary_sensor.door')[1], /The door is open when the sensor says so/); assert.match(offered('washer', 'sensor.power')[1], /A sign shows when it is running/); assert.match(offered('airHeatPumpIndoorUnit', 'climate.room')[1], /A sign shows when it is working/);
-  for (const type of MACHINES) for (const d of linksOf(TYPES[type])) assert.ok(WORK_LINKS[workOf(type)].includes(d) || (type === 'hotTub' && /^(lock|binary_sensor)$/.test(d)), type);
+  for (const type of MACHINES) for (const d of linksOf(TYPES[type])) assert.ok(WORK_LINKS[workOf(type)].includes(d) || (/^(hotTub|yardSpa|roundTub)$/.test(type) && /^(lock|binary_sensor)$/.test(d)), type);
 });
 test('a sign is drawn in one pass: with two, the figures that are wound the other way end up under the plate', async () => {
   const code = await readFile(new URL(W + 'fn/thing-signs.js', import.meta.url), 'utf8'); assert.match(code, /DoubleSide, forceSinglePass: true/);

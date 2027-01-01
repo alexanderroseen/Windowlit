@@ -4,7 +4,7 @@ globalThis.self ??= globalThis;
 globalThis.window ??= globalThis;
 const root = '../custom_components/windowlit/www/windowlit/';
 const { THREE } = await import(root + 'overview.js');
-const { SceneLook, wash } = await import(root + 'fn/scene-look.js');
+const { SceneLook, namedRoom, wash } = await import(root + 'fn/scene-look.js');
 const { RoomsApart, glowOf } = await import(root + 'fn/rooms-apart.js');
 
 // Quantize a fragment and the opaque surface behind it. Equal depth can
@@ -35,12 +35,22 @@ test('the two flat focus layers clear a 60 mm floor covering without moving wall
   const mode = new RoomsApart({ card: k, info: { n: 1, h: 3 }, storey: 0 });
   assert.equal(look.mark.length, 3);
   for (const o of look.mark) {
+    const { min: a, max: b } = o.geometry.boundingBox; if (a.y === b.y) for (const bits of [16, 24]) assert.equal(collisions(o.material, 8, Math.max(0, a.y - .06), bits), 0, 'and with the rooms together');
     mode.where(o);
     const { min, max } = o.geometry.boundingBox;
     if (max.y !== min.y) { assert.equal(o.material.polygonOffset, false); continue; }
     for (const bits of [16, 24]) assert.equal(collisions(o.material, 8, Math.max(0, min.y - .06), bits), 0);
   }
   look.off();
+});
+test('a hall that is drawn in two parts, and the entrance beside it, are marked as the one room they are', () => {
+  const box = (id, ...b) => ({ id, box: b }), room = [box('a', 3.58, 3.51, 6.53, 4.62), box('b', 3.58, 4.62, 6.53, 5.42), box('c', 4.61, 5.42, 6.16, 7.77), box('far', 20, 0, 22, 2), { ...box('up', 3.58, 3.51, 6.53, 4.62), storey: 1 }, box('kitchen', 6.53, 4.62, 12.39, 7.77)];
+  const data = { room, roomGroups: [{ id: 'a', room: ['a', 'b', 'c', 'far', 'up'] }, { id: 'kitchen', room: ['kitchen'] }], object: [] }, size = (p) => Math.abs(p.reduce((s, [x, z], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * z; }, 0)) / 2;
+  const all = ['a', 'b', 'c'].map((id) => namedRoom(data, room.find((r) => r.id === id)));
+  for (const { rooms, outlines } of all) { assert.deepEqual(rooms.map((r) => r.id).sort(), ['a', 'b', 'c', 'far']); assert.equal(outlines.length, 2, 'what does not meet keeps its own'); const big = outlines.sort((p, q) => size(q) - size(p))[0]; assert.ok(Math.abs(size(big) - (2.95 * 1.91 + 1.55 * 2.35)) < .02); assert.equal(big.length, 8); }
+  assert.equal(namedRoom(data, room[5]).outlines.length, 1); assert.deepEqual(namedRoom({ room }, room[0]).rooms.map((r) => r.id), ['a'], 'a home without groups');
+  const k = { _scen: new THREE.Scene(), _renderer: {}, _data: data, _mobPart: {}, _room: room, _controls: { target: new THREE.Vector3(5, 0, 4) }, _cam: { position: new THREE.Vector3(5, 8, 4) } }, look = new SceneLook(k, 'glass');
+  look.near(); const was = look.mark; assert.ok(was.length); k._controls.target.set(5, 0, 5); look.near(); assert.equal(look.mark, was, 'the other part of the same hall changes nothing'); look.off();
 });
 test('two rooms that share a line are not cut exactly in it, and what only touches a room is not drawn with it', () => {
   const at = (x0, x1) => ({ z0: 0, z1: 4, l0: x0, l1: x0, r0: x1, r1: x1, edge: [0, 0, 0, 0], box: [x0, 0, x1, 4], to: [0, 0] });

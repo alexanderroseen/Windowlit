@@ -11,12 +11,12 @@ const above = (list, [x, h, z]) => Math.max(0, ...list.filter((t) => Math.abs(t.
 
 /* The share of the ground the snow covers at least. */
 const WHITE = { woodshed: 0.95, entrancePorch: 0.8, caravan: 0.6, parcelBox: 0.9, mailboxBank: 0.95, cableCabinet: 0.95, electricityMeterCabinet: 0.95, yardMailbox: 0.95, wasteBin: 0.95, yardBin: 0.9, sortingBin: 0.9, compost: 0.95, rainbarrel: 0.95, cushionbox: 0.95, mowerDock: 0.95,
-  roofHatch: 0.65, roundSpaCover: 0.6, kettleGrill: 0.4, yardGrill: 0.65, yardGrillGas: 0.6, gasGrill: 0.4, tripodKettleGrill: 0.35, swingSeat: 0.9, parasol: 0.65, cantileverParasol: 0.45, waterTank: 0.5 };
+  roofHatch: 0.65, roundSpaCover: 0.6, roundTub: 0.5, kettleGrill: 0.4, yardGrill: 0.65, yardGrillGas: 0.6, gasGrill: 0.4, tripodKettleGrill: 0.35, swingSeat: 0.9, parasol: 0.65, cantileverParasol: 0.45, waterTank: 0.5 };
 const WITHOUT = {
   'glass, plastic or panels that are looked at or through': 'growTunnel solarRoofPanels solarGroundPanels solarWaterHeater',
   'plants without seasons, drawn as one green shape': 'shrub hedge flowerbed',
   'ground, floors, steps and earth': 'tiles yardSteppingStone plankDeck deckStairs deckStep gardenEdging jetty mowZone raisedBed yardRaisedBed concretePlanter grassPlanter',
-  'open water': 'hotTub pool yardSpa roundTub gardenPond gardenFountain birdBath poolLadder poolRobot',
+  'open water': 'hotTub pool yardSpa gardenPond gardenFountain birdBath poolLadder poolRobot',
   'tables, benches, seats and worktops': 'picnic sunLounger framedSofa foldingChair octagonTable loungeSofa loungeArmchair loungeTable quiltedHammock kidsPicnicTable plankGardenTable ropeLoungeSeat bandedBowlChair squareTubeSofa wickerSofa wickerArmchair wickerTable hangingChair workBench blockCounter gasPrepTable wheeledPrepCart outdoorkitchen yardOutdoorKitchen',
   'open hearths, ovens, chimneys and machines that are warm': 'grill pizzaOven pizzaOven2 stoneGrill stoneGrill2 paellaGrill fireBowl fireBasket patioHeater coveredChimney roofVentPipe heatPumpOutdoorUnit evCharger spaPump poolPump poolHeater portableGenerator',
   'only sides, posts, bars and thin edges': 'fence slatFence deckRail plinthTrim crossBracedDoor lyingBoardCladding lyingSlatScreen climbingTrellis gardenWall gardenGate doubleGate flagpole rotaryDryer weatherStation outdoorShower basketballHoop footballGoal satelliteDish tvAntenna homeWindTurbine roofLadder snowGuard downpipe gutter windowShutter rollerShutter externalBlind maypole scaffold extensionLadder foldedParasol yardParasol',
@@ -37,7 +37,9 @@ test('a roof or a lid under the open sky has one white part, of the colour it ha
   }
 });
 test('the hot tub has snow on its lid, and none on the water', () => {
-  for (const more of [{}, { open: true }]) assert.ok(!make('hotTub', more).o.d.some((q) => q.snow));
+  for (const type of ['hotTub', 'yardSpa']) for (const more of [{}, { open: true }]) assert.ok(!make(type, more).o.d.some((q) => q.snow), type);
+  assert.ok(!make('roundTub', { open: true }).o.d.some((q) => q.snow), 'the round one is drawn with its lid on, until somebody says that it is off');
+  for (const type of ['hotTub', 'yardSpa', 'roundTub']) { const white = make(type, { open: 'snow' }).o.d.filter((q) => q.snow); assert.equal(white.length, 1, type); assert.equal(white[0].r, 'q1', `${type}: it comes and goes with the snow`); assert.ok(make(type, { open: 'snow' }).o.d.filter((q) => q.r === 'q1').length >= 1); }
   for (const more of [{ open: false }, { ent: 'lock.x' }]) { const white = make('hotTub', more).o.d.filter((q) => q.snow); assert.equal(white.length, 1); assert.ok(faces(white).every((t) => t.mid[1] > 90)); if (more.ent) assert.equal(white[0].r, 'q1', 'it comes and goes with the lid'); }
 });
 test('every other thing outdoors without snow has a reason', () => {

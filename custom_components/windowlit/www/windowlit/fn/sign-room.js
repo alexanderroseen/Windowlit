@@ -34,12 +34,14 @@ export function makeRoom(list, fixed = []) {
   return list;
 }
 
+/* A pin of a lamp or a room (ui/nalar.js) is pressed in a wide ring round a small dot, and most of them are not shown: what is seen of it is what counts. The rings follow the house, and a sign that made room for them was pushed about when the view turned. */
+const seenPart = (b) => (b.matches?.(".nl") ? (b.matches(".syns") ? b.querySelector(".pk") : null) : b);
 const upon = (q, l) => l.some((t) => hits(q, [t], 0) > 0.25 * (q[2] - q[0]) * (q[3] - q[1]));
 /** The buttons that lie on the picture, and the lines of text of event-view.js, as rectangles in it, in the size they are seen: a sign goes out from under them. */
 export function buttonsOn(root, frame) {
   const f = frame.getBoundingClientRect?.(), list = []; if (!f?.width || !root?.querySelectorAll) return list; const dx = frame.clientWidth / f.width, dy = frame.clientHeight / f.height;
   for (const b of root.querySelectorAll("button, [role=button], summary, input, select, a[href], .sgev li")) {
-    const r = b.getBoundingClientRect(); if (!r.width || !r.height || r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom) continue;
+    const r = seenPart(b)?.getBoundingClientRect(); if (!r?.width || !r.height || r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom) continue;
     list.push([(r.left - f.left) * dx, (r.top - f.top) * dy, (r.right - f.left) * dx, (r.bottom - f.top) * dy].map(Math.round));
   }
   return list;

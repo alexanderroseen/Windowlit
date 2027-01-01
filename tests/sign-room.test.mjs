@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const store = new Map();
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } });
-const W = '../custom_components/windowlit/www/windowlit/', THREE = await import(W + 'three.module.min.js'), O = await import(W + 'overview.js'), { makeRoom, places, rankOf, SignRoom } = await import(W + 'fn/sign-room.js');
+const W = '../custom_components/windowlit/www/windowlit/', THREE = await import(W + 'three.module.min.js'), O = await import(W + 'overview.js'), { buttonsOn, makeRoom, places, rankOf, SignRoom } = await import(W + 'fn/sign-room.js');
 const one = (x, y, sort = 'power', o = {}) => ({ x, y, w: 80, h: 30, rank: rankOf(sort), stays: false, ...o });
 const box = (s) => [s.x + s.at[0] - s.w / 2, s.y + s.at[1] - s.h / 2, s.x + s.at[0] + s.w / 2, s.y + s.at[1] + s.h / 2], apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
 const clear = (l, fixed = []) => { const q = [...l.filter((s) => s.at).map(box), ...fixed]; for (let i = 0; i < q.length; i++) for (let j = 0; j < i; j++) assert.ok(apart(q[i], q[j]), `${j} and ${i}`); };
@@ -50,6 +50,11 @@ test('a sign goes out from under a button and no further, the others stay, and t
   k._frame_el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }); k.shadowRoot = { querySelectorAll: () => { asked++; return [button, gone].map((r) => ({ getBoundingClientRect: () => r })); } };
   const r = new SignRoom(k); r.frame(); assert.ok(apart(seen(k, pet), [button.left, button.top, button.right, button.bottom])); assert.ok(Math.abs(pet.center.y - 0.5) < 2.5);
   for (const s of [far, beside]) assert.deepEqual(s.center.toArray(), [0.5, 0.5], s.userData.one); r.frame(); r.frame(); assert.equal(asked, 1);
+});
+test('a sign makes room for the dot of a pin that is seen, and not for the wide ring round it or for a pin that is not shown', () => {
+  const rect = (left, top, w, h = w) => ({ left, top, right: left + w, bottom: top + h, width: w, height: h }), pin = (on, x, y) => ({ matches: (s) => s === '.nl' || (s === '.syns' && on), querySelector: () => ({ getBoundingClientRect: () => rect(x + 18, y + 18, 12) }), getBoundingClientRect: () => rect(x, y, 48) });
+  const frame = { clientWidth: 400, clientHeight: 400, getBoundingClientRect: () => rect(0, 0, 400) }, button = { getBoundingClientRect: () => rect(10, 10, 60, 40) };
+  assert.deepEqual(buttonsOn({ querySelectorAll: () => [pin(true, 100, 100), pin(false, 200, 200), button] }, frame), [[118, 118, 130, 130], [10, 10, 70, 50]]);
 });
 test('the signs, the pins and the aircraft all make room for the camera picture and the lines of text when something happens', async () => {
   const { readFileSync } = await import('node:fs'), ask = (f) => readFileSync(new URL(W + 'fn/' + f, import.meta.url), 'utf8').split('\n').filter((l) => l.includes('querySelectorAll(')).join('\n');

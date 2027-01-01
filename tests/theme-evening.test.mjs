@@ -131,6 +131,13 @@ test('an account that only reads chooses an evening for its own screen: by the s
   await change(s, '#tema-till', { value: '20:30' }); assert.equal(s.said.at(-1), 'Choose two different times.'); await change(s, '#tema-till', { value: '' }); assert.equal(JSON.parse(store.sg_look_evening).to, '07:00'); assert.match(s.words(), /By the clock at home\./);
   await pick(s, 'birch'); assert.equal(store.sg_look, 'birch'); assert.equal(JSON.parse(store.sg_look_evening).look, 'neon', 'the evening goes with it'); await change(s, '[data-tema-kvall]', { checked: false }); assert.deepEqual(store, { sg_look: 'birch' }); assert.deepEqual(s.writes, []);
 });
+test('Glass: A photo stays chosen and has its button, also where the browser does not open its files by itself, and a camera that cannot be used says why', async () => {
+  const s = await settings({ look: undefined }); await pick(s, 'glass'); const option = (v) => s.el.querySelector(`#tema-glas option[value=${v}]`) || s.el.querySelectorAll('option').find((o) => o.getAttribute('value') === v), button = () => s.el.querySelector('[data-glas-foto]'); assert.equal(button(), null);
+  assert.ok(option('camera').hasAttribute('disabled')); assert.match(s.words(), /only be used when the address of Home Assistant begins with https/);
+  await change(s, '#tema-glas', { value: 'photo' }); assert.ok(option('photo').hasAttribute('selected')); assert.ok(button(), 'a button to press'); assert.match(s.said.at(-1), /Press the button/); assert.equal(store.sg_glass, undefined, 'nothing is kept before there is a photo');
+  let opened = 0; s.el.querySelector('[data-glas-fil]').click = () => { opened++; }; button().click(); assert.equal(opened, 1);
+  await change(s, '#tema-glas', { value: 'none' }); assert.equal(button(), null);
+});
 test('an administrator chooses for the home: the theme stays where it was read before, and a refusal puts everything back', async () => {
   const s = await settings({ admin: true }); await pick(s, 'birch'); assert.deepEqual(s.value, { look: 'birch' }); await change(s, '[data-tema-kvall]', { checked: true }); assert.deepEqual(s.value, { look: 'birch', evening: { ...BY_SUN, look: 'focus' } }); assert.equal(s.said.at(-1), 'Saved for every screen.'); assert.deepEqual(store, {});
   await change(s, '[data-tema-kvall]', { checked: false }); assert.deepEqual(s.value, { look: 'birch' }); T.setHome('birch', NIGHT); const no = await settings({ admin: true, refuse: true }); await change(no, '[data-tema-kvall]', { checked: false }); assert.deepEqual(T.chosen().homeEvening, NIGHT); assert.equal(no.said.at(-1), 'Only an administrator can change this.');
