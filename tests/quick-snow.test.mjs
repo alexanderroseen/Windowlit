@@ -30,7 +30,7 @@ test('a picture with snow is shown when it has loaded, and a home without one ke
   const made = []; globalThis.Image = class { constructor() { made.push(this); } }; const defined = {}; globalThis.customElements = { get: (n) => defined[n], define: (n, c) => { defined[n] = c; } };
   globalThis.document ??= { addEventListener() {}, createElement: () => ({}), querySelectorAll: () => [] }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
   const mod = await import(W + 'quick-card.js'), Card = Object.values(defined).find((c) => c.prototype?._there) || Object.values(mod).find((c) => c?.prototype?._there); assert.ok(Card);
-  let drawn = 0; const k = { _base: (f) => '/a/' + f, _sizes: () => '100vw', _draw() { drawn++; }, _sdNow: null }, there = (f) => Card.prototype._there.call(k, f);
+  let drawn = 0; const k = { _base: (f) => '/a/' + f, _sizes: () => '100vw', _sources: (f) => f, _draw() { drawn++; }, _sdNow: null }, there = (f) => Card.prototype._there.call(k, f);
   assert.equal(there('house-dag-sno'), false); assert.equal(there('house-dag-sno'), false); assert.equal(made.length, 1, 'asked for once'); made[0].onload(); assert.equal(drawn, 1); assert.equal(there('house-dag-sno'), true);
   assert.equal(there('plan-dag-sno'), false); assert.equal(there('plan-dag-sno'), false, 'never loaded, never shown'); assert.equal(made.length, 2);
   k._sdNow = { url: new Map() }; assert.equal(there('other-dag-sno'), false); assert.equal(made.length, 2, 'a home that lists its pictures is not asked for one that is not there');

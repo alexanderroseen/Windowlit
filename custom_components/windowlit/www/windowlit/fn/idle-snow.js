@@ -35,6 +35,7 @@ function layerOf(kind, el) {
 // The snow is drawn here, picture by picture. As animations of the browser, first three sheets (1.0.3) and then one per flake (1.0.5 to 1.0.9), it stood still on an iPad
 // after a while, and nothing in the page can tell: the browser says that they run. What is drawn moves as long as the page does.
 export const FLAKES = 56;
+export const LATE = 50;   // ms: a longer wait than this between two pictures is seen
 export const PACE = 33;   // ms between two pictures at the least: snow falls slowly
 const SNOW = `.vilo-sno{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--sg-vila-sno,#fff)}
 .vilo-sno canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -50,17 +51,18 @@ export function drawSnow(g, flakes, seconds, w, h, colour) {
   g.clearRect(0, 0, w, h); g.fillStyle = colour;
   for (const q of flakes) { const [x, y] = flakeAt(q, seconds, w, h); g.globalAlpha = q.o; g.beginPath(); g.arc(x, y, q.s / 2, 0, 6.2832); g.fill(); }
 }
-const sizeOf = (d) => ({ w: d.clientWidth, h: d.clientHeight, r: Math.min(2, globalThis.devicePixelRatio || 1), colour: getComputedStyle(d).color || "#fff" });
+const sizeOf = (d) => ({ w: d.clientWidth, h: d.clientHeight, r: Math.min(1.5, globalThis.devicePixelRatio || 1), colour: getComputedStyle(d).color || "#fff" });
 const fresh = (d) => { d.querySelector("canvas")?.remove(); const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); d.append(c); return c; };
 
 /** In the thread of the page: each picture of the house holds the flakes up. Only where the other way does not work. */
 function snowHere(d, c) {
   const g = c?.getContext("2d"); if (!g) return;
-  const flakes = Array.from({ length: FLAKES }, () => flake()); let last = 0, looked = -1e9, s = { w: 0, h: 0 };
+  const flakes = Array.from({ length: FLAKES }, () => flake()); let last = 0, looked = -1e9, s = { w: 0, h: 0 }, n = 0, late = 0;
   const step = (now) => {
     if (!d.isConnected) return;   // taken away: nothing goes on
-    requestAnimationFrame(step); if (now - last < PACE) return; last = now;
-    if (now - looked > 1000) {   // the size and the colour of the theme, once a second
+    requestAnimationFrame(step); if (now - last < PACE) return; if (last) { n++; late += Math.max(0, now - last - LATE); } last = now;
+    if (now - looked > 1000) {
+      if (n) d.told?.("page", { n, ms: now - looked, late }); n = late = 0;   // the size and the colour of the theme, once a second
       looked = now; s = sizeOf(d); const W = Math.round(s.w * s.r), H = Math.round(s.h * s.r);
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; g.setTransform(s.r, 0, 0, s.r, 0, 0); }
     }
@@ -77,7 +79,7 @@ function snowApart(d, c) {
   const stop = () => { clearInterval(timer); worker.terminate(); };
   const back = () => { stop(); if (d.isConnected) snowHere(d, fresh(d)); };   // a canvas that was given away cannot be taken back
   try { worker = new Worker(new URL("./snow-worker.js", import.meta.url), { type: "module" }); } catch (e) { return false; }
-  worker.onerror = back; worker.onmessage = () => { heard = performance.now(); };
+  worker.onerror = back; worker.onmessage = ({ data }) => { heard = performance.now(); d.told?.("apart", data); };
   const off = c.transferControlToOffscreen(); worker.postMessage({ canvas: off, ...sizeOf(d) }, [off]);
   timer = setInterval(() => {
     if (!d.isConnected) return stop();
@@ -121,7 +123,7 @@ export function updateIdleWeather(board, active = true) {
       board.weatherLayers.delete(name);
     }
     if (!mesh || !(mesh.visible || mesh.userData?.still)) continue;   // still: put aside by the still picture (idle-still.js), it snows all the same
-    const layer = create(host);
+    const layer = create(host); layer.told = (thread, x) => board.k._meter?.flakes(thread, x);   // how evenly it falls, when the screens are measured (screen-measure.js)
     (board.weatherLayers ??= new Map()).set(name, {host, mesh, layer, visible:true});
     mesh.visible = false;
   }

@@ -6,6 +6,7 @@ import { codeWord } from "./code-rule.js";
 import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, NOT_PERSON, nameLabel } from "./home-status.js";
 import { amiss, isPhone, kindOf } from "./entity-names.js";
+import { openingShape } from "./door-type.js";
 import { houseDoors, notHouse } from "./house-openings.js";
 import { allAnswer } from "./silent-words.js";
 import { weatherSource } from "./weather-state.js";
@@ -122,7 +123,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
     ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity), code = codeWord(h, x.entity, "lock");   // with a code: Home Assistant's own dialog
       return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: code ? "code" : "lock", label: moving ? T("Locking …") : code || T("Lock"), primary: true } : null,
         text: s === "jammed" ? since(x.entity, "Jammed since {k}", "Jammed") : s === "open" ? since(x.entity, "Open since {k}", "Open") : since(x.entity, "Unlocked since {k}", "Unlocked") }; }),
-    ...open.map((x) => ({ id: x.entity, tone: "alert", icon: "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", (h.states[x.entity].attributes || {}).device_class === "window" ? "Open (window)" : "Open") })),
+    ...open.map((x) => ({ id: x.entity, tone: "alert", opened: true, icon: openingShape(h, x.entity) === "window" ? "fonster-oppet" : "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", (h.states[x.entity].attributes || {}).device_class === "window" ? "Open (window)" : "Open") })),
     ...quietDoors.map((x) => ({ id: x.entity, kind: "door", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
       text: lastText(x.entity, { off: "Was closed {k}", closed: "Was closed {k}", on: "Was open {k}", open: "Was open {k}" }) })),
     // An alarm that cannot be heard from cannot warn anyone: that is not calm.
@@ -170,7 +171,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
 /** What is read from three metres, and what the screensaver says: a headline and at most one line. s: from homeNow(). lost: since when there has been no contact. */
 export function sentence(h, s, lost = 0, now = Date.now()) {
   if (lost) return { tone: "lost", title: t(h, "No connection to Home Assistant"), under: t(h, "Since {k}", { k: clock(h, lost, now) }), first: null, alarm: false };
-  const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm", opened: s.urgent.filter((x) => x.icon === "dorr-oppen" && x.ent).map((x) => x.ent) };
+  const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm", opened: s.urgent.filter((x) => x.opened && x.ent).map((x) => x.ent) };
 }
 // The screensaver belongs to the 3D card, which does not have the dashboard's settings. The ones the sentence is made from are kept in the browser, so that both say the same.
 const SHARED = "windowlit-dashboard", SHARES = ["locks", "openings", "chores", "battery", "robot", "silent", "guest", "guest_ent", "vila_guest", "childGuard_entity"];

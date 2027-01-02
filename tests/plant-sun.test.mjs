@@ -55,7 +55,8 @@ test('the map is made in short pieces', async () => {
 });
 
 const card = (h, more = {}) => { const box = {}; return Object.assign(new PlantMap(), { shadowRoot: { querySelector: () => box }, _box: box, isConnected: true, _S: S, _K: K, _D: D, _sk: care, _solCache: {}, _hk: LAWN, _G: { lat0: h.config.latitude, lon0: h.config.longitude, rot: 0 }, _hass: h, _pos: { V001: [0, 0] }, _data: [{ id: 'V001', type: 'Apple' }] }, more); };
-test('the card names the month, the longest day of the place and the season', () => {
+test('the card names the month, the longest day of the place and the season', context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const says = (...at) => { const v = card(hass(...at)); v._vader(); return v._infoAnalys(v._data[0]) + v._box.innerHTML; };
   assert.match(says(63.83, 20.26), /On a June day<\/dt><dd>19\.8 h direct sun \(of 20 possible\).*Average May–September<\/dt><dd>17\.1 h/s); assert.match(says(65.59, 22.21), /21\.2 h direct sun/);
   const m = says(-37.81, 144.96); assert.match(m, /On a December day<\/dt><dd>14\.5 h direct sun \(of 14\.5 possible\)/); assert.match(m, /Average September–May/); assert.match(m, /sun on a December day/); assert.doesNotMatch(m, /June day|21 possible/);

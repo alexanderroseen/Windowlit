@@ -4,18 +4,19 @@
 
 import { FM_ID, furnitureMeasure } from "./kit.js";
 import { hhmm, say, shortDate, t as tr, why } from "./lang.js";
-import { sameDay } from "./night-hours.js";
+import { daysFrom } from "./night-hours.js";
 const V = new URL(import.meta.url).search;
 const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 
 const time = (t) => {
   const d = new Date(t), now = Date.now();
   const kl = hhmm(null, d);
-  if (sameDay(d, now)) return say("today {a}", { a: kl });
-  if (sameDay(d, now - 86400e3)) return say("yesterday {a}", { a: kl });
+  const days = daysFrom(d, now);
+  if (days === 0) return say("today {a}", { a: kl });
+  if (days === 1) return say("yesterday {a}", { a: kl });
   return `${shortDate(null, +d)} ${kl}`;
 };
-const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return say(d < 1 ? "today" : d === 1 ? "yesterday" : "{n} days ago", { n: d }); };
+const since = (t) => { const d = daysFrom(t, Date.now()); return say(d < 1 ? "today" : d === 1 ? "yesterday" : "{n} days ago", { n: d }); };
 
 
 const num = Number.isFinite, flat = (v) => (Array.isArray(v) && num(v[0]) && num(v[1]) ? [v[0], null, v[1]] : null);

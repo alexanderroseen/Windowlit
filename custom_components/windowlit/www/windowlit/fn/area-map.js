@@ -33,7 +33,7 @@ const CSS = `
   .sgam svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .sgam .amback{left:10px;top:10px}.sgam .amin,.sgam .amout{right:10px;width:48px;padding:0}.sgam .amin{bottom:66px}.sgam .amout{bottom:10px}
   .sgam .amhome{right:10px;bottom:122px;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
-  .sgam .amways{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100% - 170px);pointer-events:none}.sgam.narrow .amways{top:66px;max-width:calc(100% - 20px)}.sgam .amways button{position:static;pointer-events:auto}.sgam .amlight[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
+  .sgam .amways{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100% - 170px);pointer-events:none}.sgam.narrow .amways{top:66px;max-width:calc(100% - 20px)}.sgam .amways button{position:static;pointer-events:auto}.sgam .amways .amico{width:48px;padding:0}.sgam .amways .amico span{display:none}.sgam .amlight[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .sgam .ampin{left:0;top:0;min-width:48px;width:48px;padding:0;border-radius:50%;background:none;border:0;will-change:transform}
   .sgam .ampin i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sg-text);color:var(--sg-bakgrund);box-shadow:0 0 0 3px var(--sg-bakgrund)}
   .sgam .amfoot{position:absolute;left:10px;bottom:calc(10px + var(--am-low,0px));display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;max-width:calc(100% - 84px);box-sizing:border-box;padding:0 0 0 10px;border-radius:var(--sg-r-l);background:var(--sg-yta-panel);font-size:var(--sg-fs-s);line-height:1.35;pointer-events:none}
@@ -55,7 +55,7 @@ export class AreaMap {
   build() {
     const k = this.k, el = (this.el = document.createElement("section")); el.className = "sgam"; el.hidden = true; el.setAttribute("aria-label", say("The area around the home"));
     el.innerHTML = `<canvas tabindex="0" role="application" aria-label="${say("Map of the area around the home. Arrows move, + and − zoom, Home shows the home, Escape goes back to the house.")}"></canvas><button type="button" class="ampin" aria-label="${say("Home. Back to the house")}"><i>${icon("home")}</i></button><button type="button" class="amback">${icon("pil-v")}<span>${say("The house")}</span></button>
-      <button type="button" class="amhome" hidden>${say("Home")}</button><button type="button" class="amin" aria-label="${say("Zoom in")}">${icon("plus")}</button><button type="button" class="amout" aria-label="${say("Zoom out")}">${icon("minus")}</button><div class="amways"><button type="button" class="amlight" aria-pressed="false" hidden>${icon("sun")}<span>${say("Lighter map")}</span></button><button type="button" class="amkind" hidden>${icon("layer")}<span>${say("Satellite")}</span></button></div><div class="amfoot"><b></b><button type="button" aria-expanded="false" aria-controls="am-who" aria-label="${say("Where the map comes from")}">${icon("info")}</button><span id="am-who" hidden></span></div>`;
+      <button type="button" class="amhome" hidden>${say("Home")}</button><button type="button" class="amin" aria-label="${say("Zoom in")}">${icon("plus")}</button><button type="button" class="amout" aria-label="${say("Zoom out")}">${icon("minus")}</button><div class="amways"><button type="button" class="amlight amico" aria-pressed="false" aria-label="${say("Lighter map")}" title="${say("Lighter map")}" hidden>${icon("sun")}</button><button type="button" class="amkind" hidden>${icon("layer")}<span>${say("Satellite")}</span></button></div><div class="amfoot"><b></b><button type="button" aria-expanded="false" aria-controls="am-who" aria-label="${say("Where the map comes from")}">${icon("info")}</button><span id="am-who" hidden></span></div>`;
     const q = (s) => el.querySelector(s);
     this.canvas = q("canvas"); this.pin = q(".ampin"); this.back = q(".amhome"); this.foot = q(".amfoot b"); this.plus = q(".amin"); this.minus = q(".amout"); this.kind = q(".amkind"); this.lightBtn = q(".amlight"); this.ground = document.createElement("canvas");
     this.who = q(".amfoot span"); this.who.textContent = this.source; this.info = q(".amfoot button"); this.info.addEventListener("click", () => { this.touched(); this.tell(this.who.hidden); }); for (const b of [this.plus, this.minus, this.pin, this.info]) b.title = b.getAttribute("aria-label");
@@ -69,7 +69,9 @@ export class AreaMap {
   // ---- the satellite picture or the drawn map ----
   get pictured() { return this.photo.there && !this.drawn_; }
   /** The button says what it changes to. Somebody who may not fetch the picture is not offered one that is not there. */
-  kinds() { this.known = true; this.kind.hidden = !this.photo.there && !this.canAsk; this.kind.querySelector("span").textContent = this.pictured ? say("Drawn map") : say("Satellite"); this.lightShown(); this.C = null; if (this.view) { this.sharp(); this.rained(); } }
+  kinds() { this.known = true; this.kind.hidden = !this.photo.there && !this.canAsk; this.kindSays(this.pictured ? say("Drawn map") : say("Satellite"), this.photo.there); this.lightShown(); this.C = null; if (this.view) { this.sharp(); this.rained(); } }
+  /** With the picture at home it is only an icon, as the buttons beside it. An offer to fetch it, and the wait, are in words. */
+  kindSays(text, small = false) { const b = this.kind; b.classList.toggle("amico", small); b.title = text; b.setAttribute("aria-label", text); b.querySelector("span").textContent = text; }
   /** Lighter map is only offered when it changes something: over the satellite picture, and when it is not full day. */
   lightShown() { this.lightBtn.hidden = !this.pictured || this.dusk() < 0.05; this.lightBtn.setAttribute("aria-pressed", String(this.light)); }
   async otherGround() {
@@ -80,7 +82,7 @@ export class AreaMap {
   }
   /** aloud: somebody waits for it. Otherwise it comes in under the map when it is there. */
   async fetchPhoto(aloud) {
-    if (this.fetching || this.photo.there) return; this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kind.querySelector("span").textContent = say("Fetching the picture…");
+    if (this.fetching || this.photo.there) return; this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kindSays(say("Fetching the picture…"));
     try { await this.photo.fetch(); if (aloud) { this.drawn_ = false; chooseDrawn(false); } }
     catch (e) { if (aloud) this.k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The satellite picture could not be fetched right now. Try again later.")); }
     finally { this.fetching = false; this.kind.removeAttribute("aria-busy"); this.kinds(); }
@@ -88,8 +90,8 @@ export class AreaMap {
   /** A country that gives its aerial photos away has one more question, by itself: another server learns about where the home is. A no is kept on this screen. */
   async offerNear() {
     const k = this.k; if (!this.canAsk || unsharp()) return; try { await this.reading; } catch (e) { return; } if (!this.photo.offered || !this.pictured || !this.open || this.fetching) return;
-    if (!(await ask(k, { title: say("Fetch aerial photos of the streets near the home?"), text: say(NEAR_TOLD), ja: say("Fetch"), no: say("Keep the map as it is") }))) { try { localStorage.setItem(NO_NEAR, "1"); } catch (e) { /* asked again next time */ } return; }
-    this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kind.querySelector("span").textContent = say("Fetching the picture…");
+    if (!(await ask(k, { title: say("Fetch aerial photos of the streets near the home?"), text: this.photo.swedish ? say("Home Assistant uses your Lantmäteriet account to download and keep aerial photos. Lantmäteriet can identify your neighbourhood from the requested map tiles. This can take several minutes.") : say(NEAR_TOLD), ja: say("Fetch"), no: say("Keep the map as it is") }))) { try { localStorage.setItem(NO_NEAR, "1"); } catch (e) { /* asked again next time */ } return; }
+    this.fetching = true; this.kind.setAttribute("aria-busy", "true"); this.kindSays(say("Fetching the picture…"));
     try { await this.photo.fetch(true); } catch (e) { k._message?.(say(e?.code === "too_early" ? "Wait a minute before you try again." : "The aerial photos could not be fetched right now. Try again later.")); }
     finally { this.fetching = false; this.kind.removeAttribute("aria-busy"); this.kinds(); }
   }

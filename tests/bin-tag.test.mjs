@@ -55,3 +55,10 @@ test('light, sun and cameras go through a trellis, but not through a screen of s
   assert.equal(obstacle({ _data: at('climbingTrellis') }).length, 0); assert.equal(filled(at('climbingTrellis')), false);
   assert.equal(obstacle({ _data: at('lyingSlatScreen') }).length, 1); assert.equal(filled(at('lyingSlatScreen')), true);
 });
+
+test("a collection on leap day is not silently moved to March in an ordinary year", async () => {
+  const { daysTo } = await import("../custom_components/windowlit/www/windowlit/fn/idle-info.js");
+  const at = new Date("2026-02-28T15:00Z");
+  assert.equal(daysTo({ state: "2026-02-29" }, at, "Europe/Stockholm"), null);
+  assert.equal(daysTo({ state: "2024-02-29" }, new Date("2024-02-28T15:00Z"), "Europe/Stockholm"), 1);
+});

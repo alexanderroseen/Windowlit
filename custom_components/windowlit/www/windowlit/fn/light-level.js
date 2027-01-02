@@ -7,48 +7,19 @@ import { icon } from "./icons.js";
 import { useByArea } from "./area-icon.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
+import { ROOM_LABELS, TARGET_VALUES, targetValue } from "./room-words.js";
 import { openAt } from "./see-through-walls.js";
 import { only, validGuide } from "./saved-parts.js";
 import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from "./wall-light.js";
+export { TARGET_VALUES, targetValue };
 
-// The words for rooms, and how much light each needs: the only list of them. First the words that Swedish and English homes always have been read by; a name that has
-// none of them is looked for in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish ("*" is any letters, see name-words.js). room-use.js reads the same list.
-const ROOM_WORDS = [
-  [/garderob|klädkammare|förråd|skafferi|wardrobe|closet|storage|pantry/i, "storage", 50, "*skrubb|matkällare|klk|wic|linneskåp|walk in(?! ?[a-z])|walk in (?:robe|dressing)|larder|box ?room|store ?room|(?:linen|airing|broom) cupboard|abstell*|vorrats*|speis|(?:speise|kleider|besen)kammer*|lagerraum|lagerrom|ankleide*|voorraad*|inloopkast*|berging|berg(?:ruimte|hok|kast)|provisie(?:kast|kamer)|opslag*|pulter(?:kammer|rum)*|kott|spisekammer*|viktualierum|oppbevaring*|opbevaring*|(?:mat|sports?|inne|ute|klæs|kles)bod|klesrom|varasto*|vaatehuone*|(?!keitto)*komero|cellier|débarras|arrière cuisine|entrepôt|penderie|dressing(?! (?:room|area|table))|garde manger|rangements?|placards?|trastero|despensa|alacena|vestidor|almacén|ripostiglio|dispensa|cabina armadio|guardaroba|sgabuzzino|magazzino|spiżar*|komórka|schowek|magazyn*"],
-  [/garage/i, "garage", 50, PLACES.garage],
-  [/bastu|sauna/i, "sauna", 0, "badstu|badstue|badstuen|löyly(?:huone)?"],
-  [/kök|^kok|kitchen|pentry/i, "kitchen", 150, "(?!wasch)*küche|(?!wasch)küchen*|(?!bij)*keuken|keukentje|koch(?:en|nische|ecke)|(?!vaske)*køkken*|(?!vaske|grov)*kjøkken*|*keittiö*|keittokomero|cuisines?|cocinas?|cucin(?:a|e)|cucinotto|cucinino|coin cuisine|cocineta|angolo cottura|kuchni*|aneks kuchenny"],
-  [/bad(?!minton|stu(?!g))|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200, "powder ?room|(?:wash|rest|wet) ?room|lavatory|loo|kph|sd[be]|kylpy*|suihku*|pesuhuone*|vessa*|salle d eau|bains?|douches?|doucheruimte|dusj*|bruse(?:rum|bad|niche)|baños?|aseos?|duchas?|bagn[oi]|bagnetto|doccia|lavabos?|łazienk*|prysznic*|ubikacj*|pokój kąpielowy"],
-  [/tvätt|klädvård|laundry|utility/i, "laundry room", 200, "torkrum|strykrum|drying room|wasch(?:küche|raum|keller)|trockenraum|hauswirtschaft*|hwr|droogruimte|was(?:hok|ruimte|kamer|plaats)|vaske(?:rom|rommet|rum|rummet|kjeller|kælder|køkken|kjøkken)|kodinhoito*|khh|pesutupa*|buanderie|lingerie|lavander(?:ia|ía)|lavadero|(?:cuarto|sala|zona) de (?:lavado|(?:la )?(?:plancha|lavadora))|stireria|pralni*|suszarni*|" + PLACES.backWay],
-  [/trapp|stair/i, "stairs", 100, "treppen?|*treppe|treppenhaus|trap|trapgat|*portaat|portaikko*|porras*|escaliers?|escaleras?|scala|scale$|schody|klatka schodowa"],
-  [/kontor|arbets|office|study/i, "arbetsrum", 300, "studie(?:rum|rom|kamer)|skrivrum|arbeits(?:zimmer|raum)|*büro|werkkamer|*kantoor|studeerkamer|cuarto de trabajo|arbejdsværelse|arbeidsrom*|työhuone*|työtila|*toimisto|bureau|despacho|oficina|estudio|ufficio|studiolo|biuro|gabinet"],
-  [/gym/i, "gym", 200, "fitness ?(?:room|raum|ruimte|rom|rum|keller)?|(?:exercise|workout) room|tränings?rum|motionsrum|kraftraum|kuntohuone|trening*|sport(?:raum|ruimte|keller)|kuntosali*|salle de (?:sport|musculation)|gimnasio|palestra|siłowni*"],
-  [/sov|kids|(?:^|[^a-z])(?:child|teen)|barn(?![^a-zåäö]|$|yard|door|house)|bed ?room|nursery/i, "sovrum", 50, "sängkammare|tonårsrum*|bed [0-9]+|mh(?: [0-9]+)?|ch [0-9]+|letto [0-9]+|slpk|vær(?:else)? [0-9]+|(?:master|primary) suite|schlafen|eltern|kind(?:er)?|*schlaf(?:zimmer|raum|kammer)|*(?:kinder|baby|jugend|eltern)zimmer|*(?:slaap|kinder|baby|tiener|ouder)kamer|børne*|(?:baby|teenage|ungdoms|forældre)værelse*|(?:baby|jente|gutte|ungdoms|tenårings|foreldre)rom(?:met)?|*makuuhuone|makuuhuoneen|makuutila|(?:lasten|vauvan|nuorten|teini) ?huone|vanhempien (?:maku)?huone|chambres?|suite parentale|dormitorios?|habitaci(?:ó|o)n(?:es)?|recámara|alcoba|cuarto de(?:l| la| los| las)? (?:beb[eé]|niñ[oa]s?|hij[oa]s?|matrimonio)|(?:camera|stanza) (?:da(?! pranzo| bagno)|de(?:i|lle|gli)|del(?:la)? (?:beb[eé]|bambin[oa]|neonato|figli[oa]|ragazz[oa])|di (?!sicurezza|sorveglianza|servizio|controllo)[a-z]+|matrimoniale|padronale|principale|singola|doppia|ospiti|bambin[oi])|zona notte|camerett(?:a|e)|sypialni*|pokój (?:dziec|niemowl|nastolat|małżeń)*|pokój (?:syna|córki)"],
-  [/hall(?!on)|entr|korridor|passage|corridor|landing/i, "hold", 100, PLACES.hall],
-  [/vardag|allrum|(?:^|[^a-zåäö])tv(?![aäåi])|relax|matsal|living|lounge|dining/i, "vardagsrum", 100, "sällskapsrum*|gillestuga*|storstuga*|finrum*|(?:family|sitting|drawing|great) ?room|parlou?r|familienzimmer|fernseh(?:zimmer|raum)|familiekamer|voorkamer|zithoek|eethoek|(?:leef|woon|eet)ruimte|essen|essecke|*wohn(?:zimmer|bereich|raum|küche)|wohnen|wohn ess*|*stube|ess(?:zimmer|bereich)|(?:woon|eet|zit|huis)kamer|(?!ude|ute|sy|vaske|have|hage)*stuen?|*alrum*|allrom*|spiseplass|oleskelu(?:huone|tila)|perhehuone|oppholdsrom*|spiserom|olohuone*|ruoka(?:sali|huone|ilutila|iluhuone)|tupa|takkahuone|salons?|salonik|séjours?|salle (?:à manger|familiale)|pièce (?:à vivre|de vie)|coin repas|cuarto de estar|salita|zona (?:de estar|giorno|pranzo)|camera da pranzo|salas?(?! (?:de (?!estar|tv|(?:la )?tele)|giochi|hobby|musica|tecnica|macchine))|salón|comedor|soggiorno|salotto|salone|tinello|taverna|jadalni*|pokój (?:dzienny|telewizyjny)|duży pokój"],
-];
-// "Groventré" has the letters of an entrance in it and is where the washing is done, "Upstairs" says where and not what, and "Elcentral" is no "entré".
-const READ = [[/grov[\s-]?(?:kök|entr[eé])\p{L}*/giu, "laundry"], [/^(?:(?:master|main|guest) )?en[\s-]?suite$/i, "bath"], [/water closet/gi, "wc"], [/(?:up|down)stairs?|trappa (?:upp|ner)|[cz]entr|entre(?:p[oô]t|sol)/gi, " "]];
-const plain = (s) => READ.reduce((t, [re, to]) => t.replace(re, to), String(s ?? "").trim());
-// An "entrée" is French too: a word for another room, in any of the languages, goes before the hall.
-const known = (s) => ROOM_WORDS.some(([re, label]) => label !== "hold" && re.test(s));
-const LABEL = { bath: "badrum", laundry: "laundry room", office: "arbetsrum", bedroom: "sovrum", hall: "hold", living: "vardagsrum" };   // home-words.js says it in English
-export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (name) => { const own = said("rooms", name); if (own) return (LABEL[own.kind] || own.kind) === label; const s = plain(name); return re.test(s) || (!known(s) && other(name)); } }, label, lx]; });
-const RV_STD = ["room", 100];
 const RV_STEP = [10, 20, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
 const either = (re, more, use) => { const other = named(more); return { test: (s) => re.test(s) || other(s) || (!!use && said("rooms", s)?.kind === use) }; };
 const OUTDOOR = [[either(/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "haustür*|*eingang|voordeur*|hoveddør*|inngang*|indgang*|ulko ?ov*|etuov*|puerta|ingresso|wejści*"), "outdoor entrance", 20], [either(/altan|terrass|dack|däck|patio|terrace|deck/i, PLACES.patio, "outdoors"), "altan", 10]];
-const ROOM_LABELS = { badrum: "bathroom", arbetsrum: "study", sovrum: "bedroom", vardagsrum: "living room", hold: "hall" };
 const OUTDOOR_STD = ["path and driveway", 5], ZONE_R = 4.5;
 const IS_DARK = 0.4, STRONGLY = 6, STRONGLY_MIN = 500;
 
 export function roundTo(lx) { return lx < 2.5 ? say("under 5") : lx < 50 ? String(Math.round(lx / 5) * 5) : (Math.round(lx / 10) * 10).toLocaleString(globalThis.sgLoc || "sv-SE"); }
-/** type: what the drawing says the room is. use: what the icon of its area says (area-icon.js), for a name that says nothing. */
-export function targetValue(nameLabel, id, own, type, use) {
-  const t = (type && TARGET_VALUES.find((r) => [r[1], ROOM_LABELS[r[1]]].includes(String(type).toLowerCase()))) || TARGET_VALUES.find(([re]) => re.test(nameLabel || "")) || (use && TARGET_VALUES.find((r) => r[1] === (LABEL[use] || use))) || [null, ...RV_STD];
-  const lx = own && Number.isFinite(+own[id]) ? +own[id] : own && Number.isFinite(+own[t[1]]) ? +own[t[1]] : t[2];
-  return { type: t[1], lx };
-}
 
 export function tallyLux(job) {
   const R = job.room, out = {}, stat = R.map(() => ({ n: 0, isDark: 0, strongly: 0, lux: [] }));

@@ -31,7 +31,7 @@ export function needOf(c, level = null) {
 }
 
 /** The price of a stretch of time per kW, and its dearest hour. null when an hour in it has no price. */
-function stretch(map, from, to) {
+export function stretch(map, from, to) {
   let sum = 0, top = -Infinity; for (let t = Math.floor(from / H) * H; t < to; t += H) { const v = map.get(t); if (v == null) return null; sum += (v * (Math.min(to, t + H) - Math.max(from, t))) / H; if (v > top) top = v; }
   return { sum, top };
 }

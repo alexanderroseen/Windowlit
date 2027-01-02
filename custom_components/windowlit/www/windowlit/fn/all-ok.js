@@ -94,7 +94,8 @@ export default {
   },
   update(h, force) {
     if (!h || !h.states || !this.k._scen) return;
-    if (strypt(this, h, force)) return;
+    if (strypt(this, h, force || this.wasOffline !== offline(h))) return;
+    this.wasOffline = offline(h);
     this.h = h;
 
     const alla = this.verification(h), hiddenOnes = new Set(this.g.hiddenOnes), T = this.g.hiddenOnesTo, hidden = (p) => hiddenOnes.has(p.keyName) || (p.order > 0 && T[p.keyName] === this.stamp(p, h));
@@ -127,7 +128,15 @@ export default {
       give.tot++; if (S[id].state === "unavailable" || S[id].state === "unknown") { give.silent.push(id); continue; }
       give.responding++; give[what]++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at);
     }
-    if (!known) give.latest = 0;   // the one that is not known could be the latest
+    // A restart may bring back only part of the house: a door seen before, and now without a state, does not answer. One that is set to
+    // indoor, hidden or removed on purpose is no longer counted. Only the number is told. A different user starts afresh.
+    const user = h.user?.id, running = !h.config?.state || h.config.state === "RUNNING";
+    if (!this.doorsSeen || this.doorUser !== user) { this.doorUser = user; this.doorsSeen = new Set(); }
+    for (const id of this.doorsSeen) if (S[id] || (running && Object.keys(R).length && !R[id]) || !visible(id)) this.doorsSeen.delete(id);
+    give.absent = h.timeTravel != null ? 0 : this.doorsSeen.size;   // the history may lack a door that is there today
+    for (const id of [...house.locks, ...house.openings]) this.doorsSeen.add(id);
+    give.tot += give.absent;
+    if (!known || give.absent) give.latest = 0;   // the one that is not known could be the latest
     this.give = give;
     const twice = summed(h, L.of(OPENINGS).filter((id) => S[id].state === "on" && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
@@ -243,7 +252,7 @@ export default {
   draw() {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length, need = p.filter(needsYou).length, wait = n - need;
 
-    const G0 = (this.give && this.give.all) || this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
+    const G0 = (this.give && this.give.all) || this.give || { tot: 0, responding: 0 }, modeKey = offline(this.h) ? "lost" : n ? "fynd" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
     // Who does not answer is told in every state, and what it is. With rows in the list the others have rows of their own.
     const dead = silentWords(this.h, n ? this.give?.silent : G0.silent), deadTxt = dead ? ` <span class="ovs">· ${esc(dead)}</span>` : "";
     const sam = modeKey === "fynd" ? `<b>${need ? T(need === 1 ? "1 thing needs you" : "{n} things need you", { n: need }) : T("{n} can wait", { n: wait })}</b>${need && wait ? ` <span class="ovs">· ${T("{n} can wait", { n: wait })}</span>` : ""}${deadTxt}` :
@@ -273,8 +282,9 @@ export default {
     }
     const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="House check"><p tabindex="-1"><b>${T("{n} of {m}:", { n: this.timesI + 1, m: G.length })}</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
       <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Previous</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Next" : "Done"}</button><button type="button" data-act="gangS">Finish</button></div>` : "";
-    const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· ${tr(HS, "checked {k}", { k: hhmm(HS, clock()) })}</span>`;
-    const html = (need ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">${T("Is everything OK?")} ${sam}${checked}${hiddenOnesTxt}</span>` +
+    const absent = modeKey === "ok" && this.give?.absent;
+    const checked = absent || modeKey !== "ok" ? "" : ` <span class="ovs">· ${tr(HS, "checked {k}", { k: hhmm(HS, clock()) })}</span>`;
+    const html = (need ? ICON.warn : !absent && modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">${T("Is everything OK?")} ${absent ? esc(T("{n} sensors not responding", { n: this.give.absent })) : sam}${checked}${hiddenOnesTxt}</span>` +
       (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Go through</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show all in 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
 
     if (html === this.html) return;

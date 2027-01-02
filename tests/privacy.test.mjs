@@ -139,6 +139,7 @@ const reviewed = {
   "fn/dashboard-card.js": {"control": 3, "presence": 3, "navigation": 1},
   "fn/dashboard-care.js": {"history": 1},
   "fn/dashboard-doorbell.js": {"camera": 6, "navigation": 1},
+  "fn/cheap-machines.js": {"history": 1},   // how long the programmes of a machine have taken: only the longest time is shown, never when it ran
   "fn/dashboard-energy.js": {"navigation": 2},
   "fn/dashboard-home.js": {"history": 1},
   "fn/dashboard-lighting.js": {"history": 1},
@@ -222,7 +223,7 @@ const reviewed = {
   "fn/seasonal-objects.js": {"navigation": 1},
   "fn/security.js": {"camera": 2, "history": 2, "control": 3, "presence": 1},
   "fn/select.js": {"navigation": 2},
-  "fn/send.js": {"control": 12, "presence": 2},
+  "fn/send.js": {"control": 13, "presence": 2},
   "fn/sensors.js": {"control": 1},
   "fn/settings.js": {"navigation": 1},
   "fn/silent-list.js": {"control": 2},

@@ -12,7 +12,9 @@ const homeOf = () => house({ 'sensor.p': W(2797, 'Meter'), 'sensor.in': ['5', { 
 const wait = async () => { for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 10)); await ticks(5); } };
 const config = { energy: { power: 'sensor.p' } };
 
-test('More: the row Electricity opens the view, the keys choose an hour, and Back returns to the row', async () => {
+test('More: the row Electricity opens the view, the keys choose an hour, and Back returns to the row', async t => {
+  // The slider records the hour at draw time. Reading it may be on the next hour.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-28T19:59:58+01:00') });
   const k = await page(homeOf(), config, '#more'); await wait(); const b = [...k.shadowRoot.querySelectorAll('.r')].find((x) => /Electricity/.test(x.textContent)); assert.match(b.textContent, /2,797/); b.click(); await wait();
   const v = k._views.more, el = v.power.el; assert.ok(v.power.open && v.box.hidden && !el.hidden); assert.match(el.textContent, /Today/); assert.match(el.textContent, /so far/); assert.match(el.textContent, /Kettle/); assert.match(el.textContent, /No electricity price/);
   const plot = () => el.querySelector('[role=slider]'), was = Number(plot().getAttribute('aria-valuenow')), key = (n) => { el.dispatchEvent({ type: 'keydown', key: n, target: plot(), preventDefault() {}, stopPropagation() {} }); }; assert.equal(was, new Date().getHours());
@@ -34,7 +36,8 @@ test('without contact the tile on Home is locked, as the row in More is', async 
   const h = homeOf(), k = await page(h, config); await wait(); k.hass = { ...h, connected: false }; await wait(); const b = k.$('[data-act=electricity]'); assert.equal(b.getAttribute('aria-disabled'), 'true'); b.click(); await wait(); assert.equal(k.tab, 'home');
 });
 
-test('a home with everything: sun, battery, hot water, gas and water stand beside the electricity', async () => {
+test('a home with everything: sun, battery, hot water, gas and water stand beside the electricity', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const S = (v, u, c) => [String(v), { unit_of_measurement: u, device_class: c }], panel = { energy_sources: [{ type: 'grid', flow_from: [{ stat_energy_from: 'sensor.in' }], flow_to: [] }, { type: 'solar', stat_energy_from: 'sensor.sun', stat_rate: 'sensor.sunw' }, { type: 'battery', stat_energy_from: 'sensor.bo', stat_energy_to: 'sensor.bi', stat_soc: 'sensor.soc', stat_rate: 'sensor.bw' }, { type: 'gas', stat_energy_from: 'sensor.gas' }, { type: 'water', stat_energy_from: 'sensor.water' }], device_consumption: [] };
   const h = house({ 'sensor.p': W(1200, 'Meter'), 'sensor.in': S(5, 'kWh', 'energy'), 'sensor.sun': S(5, 'kWh', 'energy'), 'sensor.sunw': W(2100, 'Sun'), 'sensor.bo': S(5, 'kWh', 'energy'), 'sensor.bi': S(5, 'kWh', 'energy'), 'sensor.soc': S(64, '%', 'battery'), 'sensor.bw': W(0, 'Battery'), 'sensor.gas': S(5, 'm³', 'gas'), 'sensor.water': S(5, 'm³', 'water'), 'water_heater.tank': ['eco', { friendly_name: 'Boiler', current_temperature: 52, temperature: 55 }] },
     { connection: {}, config: { unit_system: { length: 'km' } }, callWS: async (m) => (m.type === 'energy/get_prefs' ? panel : m.type === 'recorder/get_statistics_metadata' ? m.statistic_ids.map((id) => ({ statistic_id: id, unit_class: 'volume' })) : callWS(m)) });

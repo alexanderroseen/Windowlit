@@ -1,9 +1,9 @@
 
 import { stripHtml, bindStrip, timeKey } from "./time-strip.js";
-import { esc, kl } from "../overview.js";
+import { esc } from "./text.js";   // not from overview.js: the doorbell on Home uses these clips, and a phone must not fetch the 3D engine for them
 import { camera } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
-import { cycle, shortDate, t as tr } from "./lang.js";
+import { cycle, hhmm, shortDate, t as tr } from "./lang.js";
 import { dateHere, isoDay } from "./home-date.js";
 import { homeTime, hourIn, minutesIn, sameDay } from "./night-hours.js";
 
@@ -149,7 +149,7 @@ export class Clips {
       if (this.k._sheet?.v?.id === "clip") this.k._sheet.close({ silent: true });
     } else this.draw();
   }
-  when(ms) { const d = new Date(ms); return (sameDay(d, Date.now()) ? "" : `${shortDate(null, +d)} `) + kl(d); }
+  when(ms) { const d = new Date(ms); return (sameDay(d, Date.now()) ? "" : `${shortDate(null, +d)} `) + hhmm(null, d); }
 
   async find(c, t) {
     this.clear();

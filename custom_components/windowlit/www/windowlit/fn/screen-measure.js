@@ -30,6 +30,8 @@ export class Meter {
     if (!was || was.part !== part || gap <= 0 || gap > 1000 || !(follows || idle)) return;   // the screensaver draws with pauses, so there the pauses count
     const p = this.d.parts[part] ||= { n: 0, ms: 0, cpu: 0 }; p.n++; p.ms += gap; p.cpu += this.clock() - now;
   }
+  /** The snow of the screensaver draws by itself (idle-snow.js). Here cpu is the time the flakes have stood still. thread: of its own (apart) or that of the page. */
+  flakes(thread, { n, ms, late }) { if (!(n > 0 && ms > 0 && ms < ASLEEP)) return; const p = this.d.parts["flakes." + thread] ||= { n: 0, ms: 0, cpu: 0 }; p.n += n; p.ms += ms; p.cpu += late; }
   opened(k) {
     if (!k._readyMs || this.seen.has(k)) return; this.seen.add(k);
     const at = (name, ms) => (ms > 0 ? { [name]: Math.round(ms) } : {});

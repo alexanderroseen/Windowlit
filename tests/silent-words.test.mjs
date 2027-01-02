@@ -51,3 +51,35 @@ test('nothing of it is in English in a Swedish home', async () => {
   for (const v of ['control', 'quick', 'home']) { assert.match(some[v], v === 'home' ? /Baksidan.*Köket|Köket.*Baksidan/ : /svarar inte: 1 lås, 1 dörr eller fönster/i, v); assert.match(one[v], v === 'home' ? /svarar inte.*Baksidan/ : /Baksidan svarar inte/i, v); }
   for (const r of [all, some, one]) for (const v of ['control', 'quick', 'home']) assert.doesNotMatch(r[v].replace(/Baksidan|Köket/g, ''), EN, v);
 });
+
+test("a missing door after restart cannot turn the remaining locks into an all clear", () => {
+  const view = Object.assign(Object.create(ok), { update() {}, k: { isAdmin: () => false, _config: {}, _data: { entityList: { garageDoor: {} }, roomGroups: [], room: [], surroundings: {} }, _entRoom: () => null, _roomGroup: {}, _scen: {}, _doorType: {}, _readOut: async () => null },
+    g: { ...STANDARD, hiddenOnesTo: {} } });
+  const h = { language: "en", states: { ...HOUSE }, entities: {}, devices: {}, user: { id: "one" }, config: { state: "RUNNING", unit_system: {} } };
+  const show = states => {
+    const next = { ...h, states };
+    const poster = view.verification(next);
+    return story({ poster, give: view.give, h: next }).sentence;
+  };
+  assert.match(show(HOUSE), /Everything is locked/);
+  show({});
+  const { "binary_sensor.win": missing, ...rest } = HOUSE;
+  assert.doesNotMatch(show(rest), /Everything is/);
+  assert.match(show(HOUSE), /Everything is locked/);
+});
+
+test("a door that is set to indoor, hidden or removed on purpose is not told to be silent", () => {
+  const view = Object.assign(Object.create(ok), { update() {}, k: { isAdmin: () => false, _config: {}, _data: { entityList: { garageDoor: {} }, roomGroups: [], room: [], surroundings: {} }, _entRoom: () => null, _roomGroup: {}, _scen: {}, _doorType: {}, _readOut: async () => null },
+    g: { ...STANDARD, hiddenOnesTo: {} } });
+  const win = "binary_sensor.win", all = Object.fromEntries(Object.keys(HOUSE).map((id) => [id, { entity_id: id }]));
+  const h = { language: "en", states: { ...HOUSE }, entities: all, devices: {}, user: { id: "one" }, config: { state: "RUNNING", unit_system: {} } };
+  const { [win]: gone, ...rest } = HOUSE, { [win]: row, ...fewer } = all;
+  const absent = (more) => { view.verification({ ...h, ...more }); return view.give.absent; };
+  assert.equal(absent({}), 0);
+  view.k._doorType = { [win]: "indoor" }; assert.equal(absent({}), 0, "set to indoor"); view.k._doorType = {};
+  assert.equal(absent({ entities: { ...all, [win]: { entity_id: win, hidden: true } } }), 0, "hidden");
+  assert.equal(absent({}), 0);
+  assert.equal(absent({ states: rest }), 1, "no state after a restart");
+  assert.equal(absent({ states: rest }), 1, "still missing the next time");
+  assert.equal(absent({ states: rest, entities: fewer }), 0, "removed");
+});

@@ -7,7 +7,7 @@ import { esc, kl, release, textSign, tagSign, lightSign, THREE, ovStatus, ovIndo
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
 import { assign, shortDate, t as tr, zoneOf } from "./lang.js";
-import { sameDay } from "./night-hours.js";
+import { daysFrom } from "./night-hours.js";
 import { onDevice } from "./quick-changes.js";
 import { ROBOTS as ROBOT_IDS, listsOf } from "./home-lists.js";
 import { robotBase } from "./house-frame.js";
@@ -38,7 +38,7 @@ let mapP = null;
 const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(asNew) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
-const day = (h, d) => { const now = Date.now(), z = zoneOf(h); return sameDay(d, now, z) ? tr(h, "today") : sameDay(d, now - 864e5, z) ? tr(h, "yesterday") : shortDate(h, +d); };
+const day = (h, d) => { const days = daysFrom(d, Date.now(), zoneOf(h)); return days === 0 ? tr(h, "today") : days === 1 ? tr(h, "yesterday") : shortDate(h, +d); };
 
 const ANY_ROOM = /^(rooms?|rum|rummet)$/;   // "Living room" is not every room that is called something with room
 const wordsOf = (name, least) => norm(name).split(/[^a-z]+/).filter((t) => t.length >= least && !ANY_ROOM.test(t)).map((t) => t.slice(0, 5));

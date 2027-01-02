@@ -1,8 +1,9 @@
+import { offline } from "./contact-state.js";
 
 
 import { esc } from "./text.js";
 import { t as T, hhmm, zoneOf } from "./lang.js";
-import { sameDay } from "./night-hours.js";
+import { daysFrom } from "./night-hours.js";
 import { silentWords } from "./silent-words.js";
 
 let H;
@@ -14,9 +15,10 @@ const ms = (iso) => Date.parse(iso || 0) || 0;
 export function sinceTxt(t, now = Date.now(), h) {
   if (!t) return "";
   const kl = hhmm(h, new Date(t)), z = zoneOf(h);
-  if (sameDay(t, now, z)) return T(h, "since {k}", { k: kl });
-  if (sameDay(t, now - 864e5, z)) return T(h, "since yesterday {k}", { k: kl });
-  return T(h, "for {n} days", { n: Math.max(2, Math.round((now - t) / 864e5)) });
+  const days = daysFrom(t, now, z);
+  if (days === 0) return T(h, "since {k}", { k: kl });
+  if (days === 1) return T(h, "since yesterday {k}", { k: kl });
+  return T(h, "for {n} days", { n: Math.max(2, days) });
 }
 
 // Which entities stand on the same device, worked out once per registry: this is asked once per lit room on every change.
@@ -71,6 +73,7 @@ const ONE = { read: "is <em>unlocked</em>", door: "stands <em>open</em>", port: 
 // lampsAnswer: false when the home has no lights, or when one of them is silent. Then nothing is said to be off.
 export function story({ includeLights = false, alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, out = 0, give = null, lampsAnswer = true, waits = false, now = Date.now(), h }) {
   H = h;
+  if (offline(h)) return { level: "lugnt", sentence: tt("No connection to Home Assistant"), under: "" };
   const koll = Array.isArray(poster);
   const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type && !p.other) : [];   // other: the lock of a car, the door of a freezer. Listed, but the sentence is about the house
   const openUp = koll ? poster.filter((p) => p.type && !p.other && !idling.has(p.keyName)) : [];
@@ -96,7 +99,7 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
   }
 
   const hasReadDoor = koll && give && (give.read || give.opened);
-  const safe = hasReadDoor && give.tot > 0 && give.responding === give.tot && h?.connected !== false && !openUpAll.length
+  const safe = hasReadDoor && give.tot > 0 && give.responding === give.tot && !openUpAll.length
     ? tt(give.read && give.opened ? "Everything is locked and closed." : give.read ? "Everything is locked." : "Everything is closed.") : "";
   const safeSince = safe && give.latest ? tt(give.read && give.opened ? "locks and doors untouched {k}" : give.read ? "locks untouched {k}" : "doors untouched {k}", { k: sinceTxt(give.latest, now, h) }) : "";
 
@@ -120,7 +123,7 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
 
   if (!includeLights) {
     // Never that all is well when something cannot be seen, and never only that it is unknown: what is missing is said.
-    const calm = h?.connected === false ? tt("No connection to <em>Home Assistant</em>.") : give?.tot && !give.responding ? (give.all?.responding ? tt("No lock or door sensor is responding") + "." : tt("No sensor <em>answers</em>.")) : (give?.tot && give.responding !== give.tot) || give?.silent?.length ? tt("All is calm according to the sensors that <em>answer</em>.")
+    const calm = give?.tot && !give.responding ? (give.all?.responding ? tt("No lock or door sensor is responding") + "." : tt("No sensor <em>answers</em>.")) : (give?.tot && give.responding !== give.tot) || give?.silent?.length ? tt("All is calm according to the sensors that <em>answer</em>.")
       : waits ? tt("Loading status …") : !hasReadDoor || !give?.tot ? tt("Nothing needs you, but the doors are <em>not measured</em>.") : tt("Nothing needs you right now.");
     return { level: "lugnt", sentence: esc(safe) || calm,
       under: under(safeSince || idlingIsOpen, safe ? source : missing, !koll && !waits && tt("locks and doors show when Is everything OK? is on")) };

@@ -1,4 +1,4 @@
-// The words for machines, and for what else is warm or cold than a room, in eleven languages. Those for rooms are in light-level.js.
+// The words for machines, and for what else is warm or cold than a room, in eleven languages. Those for rooms are in room-words.js.
 // Nine more languages have files of their own, fetched where they are spoken: home-words.js.
 // A name is a guess: what somebody has chosen or Home Assistant says goes first.
 import { homeWords, said, says } from "./home-words.js";

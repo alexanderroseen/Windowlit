@@ -34,7 +34,17 @@ export function openingKind(dc, name) {
   const window = WINDOW_NAME.test(name) || windowWord(name), door = DOOR_NAME.test(name) || doorWord(name);
   return window === door ? "opening" : window ? "window" : "door";
 }
-export function windowName(k, id) { const n = String((((k._hass && k._hass.states[id]) || {}).attributes || {}).friendly_name || ""); return WINDOW_NAME.test(n) ? !DOOR_NAME.test(n.replace(WINDOW_NAME, "")) : windowWord(n) && !doorWord(n) && !DOOR_NAME.test(n); }
+/** What a sensor sits on, for its icon: "window", "door", "opening" (nobody has said) or null for something else. What the owner has chosen goes first, then the drawing, then its name and what it calls itself. k: the card, when there is one. */
+export function openingShape(h, id, k) {
+  const s = ((h && h.states) || {})[id], dc = ((s && s.attributes) || {}).device_class, picked = obj(k && k._doorType)[id]; if (!s || !OPENING.has(dc)) return null;
+  if (picked) return picked === "windowPane" ? "window" : "door";
+  const drawn = (((k && k._data) || {}).openings || []).find((o) => o.ent === id && typeof o.door === "boolean"); if (drawn) return drawn.door ? "door" : "window";
+  const name = s.attributes.friendly_name || "";
+  if (dc === "window" || (dc !== "garage_door" && namesWindow(name))) return "window";   // most contact sensors call themselves a door, whatever they sit on
+  return openingKind(dc, name) || "door";
+}
+export function windowName(k, id) { return namesWindow((((k._hass && k._hass.states[id]) || {}).attributes || {}).friendly_name); }
+function namesWindow(name) { const n = String(name || ""); return WINDOW_NAME.test(n) ? !DOOR_NAME.test(n.replace(WINDOW_NAME, "")) : windowWord(n) && !doorWord(n) && !DOOR_NAME.test(n); }
 /** Which sensors to ask about: not a car, a fridge or a group of doors, and not what the name already answers. One that has an answer stays, so that it can be changed. */
 export function whereAsked(k, ids, others) {
   return ids.filter((id) => obj(k._doorType)[id] || !(others.has(id) || windowName(k, id)));

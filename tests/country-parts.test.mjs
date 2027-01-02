@@ -44,6 +44,6 @@ test('the bus keeps to the side of the street that the country drives on', () =>
 });
 test('the doors of the bus are towards the pavement', () => {
   globalThis.document ??= {}; document.createElement = () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) });
-  const doors = (land) => BUS.buildBus.call({ way: keepsTo(home(land)), k: { _config: {}, _level: {} } }).children.filter((o) => o.geometry.parameters.height === 2.35).map((o) => Math.sign(o.position.z));
+  const doors = (land) => BUS.buildBus.call({ way: keepsTo(home(land)), k: { _config: {}, _level: {} } }).userData.leaves.map((o) => Math.sign(o.position.z));
   assert.deepEqual(doors('SE'), [1, 1]); assert.deepEqual(doors('JP'), [-1, -1]);
 });

@@ -79,7 +79,8 @@ async function said(h, { now = Date.now(), price = {}, uses } = {}) {
   part = new V.ChargePart({ hass: () => h, redraw() {}, said() {} }); let html = draw(); for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 5)); html = draw(); } return Object.assign(html.replace(/<details[\s\S]*?<\/details>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().split('\n'), { html });
 }
 const today = (hh) => { const d = new Date(); d.setHours(hh, 0, 0, 0); return d.getTime(); }, CH = { by: '07:00', mode: 'hours', hours: 4, power: 11 };
-test('the sentence, the same for both cards, with the contract and its fees', async () => {
+test('the sentence, the same for both cards, with the contract and its fees', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   assert.match((await said(homeOf({ saved: { wallbox: CH } }), { now: today(20) }))[0], /^Charge the car Cheapest 01–05, about SEK 35\. Ready by 07\.$/);
   assert.match((await said(homeOf({ saved: { wallbox: { ...CH, power: null } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Enter the power of the charger/); assert.match((await said(homeOf({ contract: { kind: 'hourly' }, saved: { wallbox: { ...CH, max: 1 } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Enter the fees per kWh to see what it costs\. Your highest price counts when/);
   assert.match((await said(homeOf({ saved: { wallbox: { ...CH, max: 0.5 } } }), { now: today(20) }))[0], /Some of the hours cost more than your highest price/);
@@ -92,13 +93,15 @@ test('nothing chosen: it asks and shows no number; somebody who is not an admini
   const a = await said(homeOf(), { now: today(20) }); assert.match(a[0], /Choose when the car is to be ready and how much it needs/); assert.doesNotMatch(a[0], /\d/); assert.match(a.html, /data-evmode="hours"/); assert.doesNotMatch(a.html, /data-evmode="level"/, 'no car says how full it is');
   const b = await said(homeOf({ admin: false }), { now: today(20) }); assert.match(b[0], /Only an administrator can change this/); assert.doesNotMatch(b.html, /<input|<button/);
 });
-test('full, away and silent cars, and a price that does not exist', async () => {
+test('full, away and silent cars, and a price that does not exist', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const L = (car) => ({ wallbox: { by: '07:00', mode: 'level', level: 80, battery: 55, power: 11, car } }), at = { now: today(20) };
   assert.match((await said(homeOf({ cars: [['ex', '91', 'home']], saved: L('ex') }), at))[0], /The car has 91 % and does not need/); assert.match((await said(homeOf({ cars: [['ex', '20', 'not_home']], saved: L('ex') }), at))[0], /The car is away/); assert.match((await said(homeOf({ cars: [['ex', 'unavailable', 'home']], saved: L('ex') }), at))[0], /does not say how full it is/);
   assert.match((await said(homeOf({ cars: [['ex', '40', 'home']], saved: L('ex') }), at))[0], /Cheapest 01–03, about SEK 18\. Ready by 07/); assert.match((await said(homeOf({ cars: [['ex', '40', 'not_home']], saved: { wallbox: CH } }), at))[0], /The car is away/);
   const h = homeOf({ saved: { wallbox: CH } }); h.states['sensor.price'].attributes = { unit_of_measurement: 'SEK/kWh' }; assert.match((await said(h, at))[0], /There is no price per hour/);
 });
-test('two cars at two chargers: each with its own hours, and never the other car', async () => {
+test('two cars at two chargers: each with its own hours, and never the other car', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const cars = [['ex', '40', 'home'], ['xc', '90', 'home']], one = (car, o = {}) => ({ by: '07:00', mode: 'level', level: 80, battery: 55, power: 11, car, ...o }), r = await said(homeOf({ cars, chargers: ['wallbox', 'wallbox_2'], saved: { wallbox: one('ex'), wallbox_2: one('xc') } }), { now: today(20) });
   assert.match(r[0], /WALLBOX Cheapest 01–03.*WALLBOX 2 The car has 90 %|Cheapest 01–03.*The car has 90 %/i); assert.equal(r.html.match(/data-ev="/g).length, 2);
   const away = await said(homeOf({ cars: [['ex', '40', 'home'], ['xc', '10', 'not_home']], saved: { wallbox: CH } }), { now: today(20) }); assert.match(away[0], /Cheapest 01–05/, 'which of two cars stands there is not known, so none is said to be away'); assert.match(away.html, /data-evmode="level"/);
@@ -108,7 +111,8 @@ test('a charger that measures each phase is one charger, and a chosen one is kno
   assert.deepEqual(E.chargersOf(h, l).map((x) => [x.key, x.w]), [['a', 1000]]); assert.deepEqual(E.chargersOf(h, l, [], ['o']).map((x) => x.key), ['a', 'o']);
 });
 
-test('too little time: how far it gets, never a level that nobody has measured; and only an administrator can save', async () => {
+test('too little time: how far it gets, never a level that nobody has measured; and only an administrator can save', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const c = { by: '07:00', mode: 'level', level: 80, battery: 110, power: 11, car: 'ex' }, at = { now: today(5) }; assert.match((await said(homeOf({ cars: [['ex', '10', 'home']], saved: { wallbox: c } }), at))[0], /There is not time to reach 80 % by 07\. Charging from now gives about 30 %\. About SEK 55\./);
   assert.match((await said(homeOf({ saved: { wallbox: { ...CH, hours: 4.5 } } }), at))[0], /There is time for 2 of the 4\.5 hours before 07\. If the car has been charged already, nothing is needed/);
   const h = homeOf({ admin: false }), part = new V.ChargePart({ hass: () => h, redraw() {}, said() {} }); part.F = E; part.P = P; part.drafts.wallbox = { by: '07:00', mode: 'hours', hours: '4', power: '', max: '' }; await part.save({ querySelectorAll: () => [] }, 'wallbox'); assert.equal(h.store.sg_ev_plan, undefined);
@@ -137,7 +141,7 @@ test('Home Assistant says no: nothing is lost of what is written, and it is told
 });
 test('the 3D card shows the same words, and nothing in time travel', async () => {
   globalThis.document.createElementNS ??= () => ({}); const src = readFileSync(new URL('fn/energy.js', W), 'utf8'), m = /\n  drawCar\(\) \{([\s\S]*?)\n  \},/.exec(src); assert.ok(m); const run = new Function('morph', m[1]);
-  const el = { hidden: true, querySelectorAll: () => [] }, put = [], me = { curves: { x: {} }, appliances: [], h: {}, k: { _timeT: null }, evEl: el, car: { html: (h, x, u, o) => (assert.equal(o.card, me.k), 'words'), after() {} } }; run.call(me, (e, s) => put.push(s)); assert.equal(el.hidden, false); assert.deepEqual(put, ['words']); me.k._timeT = 1; run.call(me, (e, s) => put.push(s)); assert.equal(el.hidden, true);
+  const el = { hidden: true, querySelectorAll: () => [] }, put = [], me = { curves: { x: {} }, appliances: [], h: {}, k: { _timeT: null }, evEl: el, car: { html: (h, x, u, o) => (assert.equal(o.card, me.k), 'words'), after() {} }, cheap: { html: (h, x) => (assert.equal(x, me.curves.x), ' and machines'), after() {} } }; run.call(me, (e, s) => put.push(s)); assert.equal(el.hidden, false); assert.deepEqual(put, ['words and machines']); me.k._timeT = 1; run.call(me, (e, s) => put.push(s)); assert.equal(el.hidden, true);
 });
 test('advice only: no code here can start or stop anything', () => {
   const s = ['fn/system/ev-plan.js', 'fn/system/ev-find.js', 'fn/energy-lines.js', 'fn/energy.js', 'fn/dashboard-energy.js'].map((f) => [f, readFileSync(new URL(f, W), 'utf8')]); for (const [f, x] of s) assert.doesNotMatch(x, /callService|call_service|callApi|fireEvent|turn_o(n|ff)|execute_script|config\/automation/, f); assert.doesNotMatch(s[0][1], /import|callWS|fetch\(/, 'the counting reads and saves nothing');

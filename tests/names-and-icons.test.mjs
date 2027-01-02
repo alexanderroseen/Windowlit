@@ -136,7 +136,7 @@ test("opening contacts keep the class and ambiguous ones keep a neutral name", a
       for (const [dc, label, expected] of [["opening", name, "window"], ["door", name, "door"], ["window", "Door", "window"], ["opening", "X71", "opening"]]) {
         const h = { states: S(id, { device_class: dc, friendly_name: label }), entities: {} };
         assert.equal(sensorKind(label, dc), expected + " sensor", language);
-        assert.equal(itemsIcon({ _hass: h }, { ent: id }), ({ window: "fonster-oppet", door: "dorr-oppen", opening: "" })[expected]);
+        assert.equal(itemsIcon({ _hass: h }, { ent: id }), dc === "door" ? "fonster-oppet" : ({ window: "fonster-oppet", opening: "" })[expected]);   // the icon shows what it sits on, the words what Home Assistant calls it
         assert.equal(watch(h, { openings: [id] }).doors[0].kind, expected);
       }
     }

@@ -71,3 +71,8 @@ test('a start tells when the home was read, when it stood built and when everyth
   const m = new Meter(() => 0); m.opened(card({ _houseMs: 812.4, _builtMs: 2204.6, _readyMs: 7011.2 })); m.opened(card({ _readyMs: 900 }));
   assert.deepEqual(m.take().starts, [{ ms: 7011, q: 'medium', house: 812, built: 2205 }, { ms: 900, q: 'medium' }]);
 });
+
+test('the flakes of the screensaver are counted by the thread that draws them, and a sleeping page is not', () => {
+  const m = new Meter(() => 0); m.flakes('apart', { n: 30, ms: 1000, late: 0 }); m.flakes('apart', { n: 10, ms: 1000, late: 400 }); m.flakes('apart', { n: 1, ms: 9e5, late: 9e5 }); m.flakes('page', { n: 0, ms: 1000, late: 0 });
+  assert.deepEqual(m.take().parts, { 'flakes.apart': { n: 40, ms: 2000, cpu: 400 } });
+});

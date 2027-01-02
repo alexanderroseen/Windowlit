@@ -101,7 +101,7 @@ test("the door moves: the old picture goes away and a new one is fetched", async
   const x = home({ cams: { yard: SOUTH } }), l = list(x, async () => jpg()); l.pics.paint(l.root); await until(() => /<img/.test(l.html())); assert.match(l.html(), /<img/); const e = x.k._data.openings[0].ent; x.states[e] = { ...x.states[e], state: "on" }; l.pics.tick(); assert.doesNotMatch(l.html(), /<img/); await until(() => /<img/.test(l.html())); assert.equal(l.asked.length, 2); assert.match(l.html(), /<img/); l.close();
 });
 test("from the recording when the door changed, only when there is one; never called fetched, and the other way round", async () => {
-  const pad = (n) => String(n).padStart(2, "0"), id = (t) => { const d = new Date(t); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; }, noon = new Date(); noon.setHours(12, 0, 0, 0); const at = noon.getTime() - 864e5;
+  const pad = (n) => String(n).padStart(2, "0"), id = (t) => { const d = new Date(t); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; }, noon = new Date(2026, 11, 10, 12); noon.setHours(12, 0, 0, 0); const at = noon.getTime() - 864e5;
   const run = async (from, to, cam = {}, status = 200) => {
     const x = home({ cams: { ["yard"]: { ...SOUTH, platform: "reolink", ...cam } } }); x.t = at;
     x.h.callWS = async (m) => ({ children: m.media_content_id === "media-source://reolink" ? [{ title: "yard", media_content_id: "media-source://reolink/CAM|E1|3" }] : [{ title: "12:00 0:20 Person", media_content_id: `media-source://reolink/FILE|E1|3|sub|f|${id(from)}|${id(to)}` }] });

@@ -69,7 +69,7 @@ export class AreaPhoto {
   async read() {
     const r = await command(this.k._hass, "area_photo"); if (!r?.exists) return false;
     const put = (p) => { const q = beside({ ...p, x: p.x + (p.wide - 1) / 2 }, this.home.x); return { ...p, x: q.x - (p.wide - 1) / 2 }; };
-    this.list = r.pictures.map(put); this.near = (r.near_pictures || []).map(put); this.offered = r.near === false; this.source = [r.source, this.near.length && r.near_source].filter(Boolean).join(" · "); return true;
+    this.list = r.pictures.map(put); this.near = (r.near_pictures || []).map(put); this.offered = r.near === false; this.swedish = !!r.swedish; this.source = [r.source, this.near.length && r.near_source].filter(Boolean).join(" · "); return true;
   }
   async fetch(near) { await command(this.k._hass, "fetch_area_photo", near ? { near: true } : {}); return this.read(); }
   load(p) {

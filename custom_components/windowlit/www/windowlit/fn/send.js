@@ -56,11 +56,47 @@ export function mayNot(h, ents, o = {}) {
   const answer = (s) => { const x = screenNo(h, ents, s, o.rooms); return x ? t(h, x).replace(/\.$/, "") : modeNo(h, ents, o.config, o.hides); }, s = screenOf(h);
   return s && s.then ? s.then(answer) : answer(s);
 }
+// An unanswered physical command is never repeated. The device may have moved.
+export function onceConnected(h, act) {
+  const c = h?.connection;
+  const lost = () => h?.connected === false || c?.connected === false;
+  const problem = () => new Error(t(h, "Connection lost. Reconnect to Home Assistant to use the controls."));
+  if (lost()) return Promise.reject(problem());
+  let active = true, timer, drop;
+  const interrupted = new Promise((_, no) => {
+    drop = () => { active = false; no(problem()); };
+    c?.addEventListener?.("disconnected", drop);
+    timer = setTimeout(() => {
+      active = false;
+      no(new Error(t(h, "Home Assistant is not responding")));
+    }, 15000);
+  });
+  const clean = () => {
+    active = false;
+    clearTimeout(timer);
+    c?.removeEventListener?.("disconnected", drop);
+  };
+  try {
+    return Promise.race([act(() => {
+      if (!active || lost()) throw problem();
+    }), interrupted]).finally(clean);
+  } catch (e) { clean(); return Promise.reject(e); }
+}
+
 export function send(h, domain, service, data, target, o) {
   const go = () => h.callService(domain, service, data, target, false);   // false: Home Assistant shows no message of its own on top of the view's
   if (service === "update_entity") return go();   // asks how it is, moves nothing
-  const then = (no) => (no ? Promise.reject(Object.assign(new Error(no), { code: "this_screen" })) : go()), no = mayNot(h, [...list(data?.entity_id), ...list(target?.entity_id)], o);
-  return no && no.then ? no.then(then) : then(no);
+  const ids = [...list(data?.entity_id), ...list(target?.entity_id)];
+  function attempt(check) {
+    const then = no => {
+      if (no) return Promise.reject(Object.assign(new Error(no), { code: "this_screen" }));
+      check?.();
+      return go();
+    };
+    const no = mayNot(h, ids, o);
+    return no && no.then ? no.then(then) : then(no);
+  }
+  return BODILY.has(domain) || domain === "cover" || ids.some(e => guarded(h, e)) ? onceConnected(h, attempt) : attempt();
 }
 /** Home Assistant answers yes to script.turn_on also when the account may do nothing of what the script does. The script's own service says no: it is waited for a while, and a long script is started all the same. */
 export function runScript(h, e, o, ms = 3e3) {

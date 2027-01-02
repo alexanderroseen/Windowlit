@@ -53,7 +53,8 @@ export function costHtml(h, { a, x, period = "week", all = false, lost = 0, draf
     const [p, q] = { empty: ["No appliance measures its energy.", "Add appliances to the Energy dashboard in Home Assistant, or use a plug that measures kWh."], nodata: ["The appliances have no history yet.", "The first hour is shown when it has passed."], unsupported: ["The history needs Home Assistant.", ""] }[a.state] || ["The history could not be fetched.", "Try again in a while."];
     body = `<p><b>${esc(t(h, p))}</b></p>${q ? `<p class="dim">${esc(t(h, q))}</p>` : ""}${a.state === "error" ? `<button type="button" class="btn chip" data-again>${esc(t(h, "Try again"))}</button>` : ""}`;
   } else {
-    const pick = [["day", "Last 24 hours"], ["week", "Last 7 days"]].map(([k, s]) => `<button type="button" class="btn" data-period="${k}" aria-pressed="${k === period}">${k === period ? icon("tick") : ""}${esc(t(h, s))}</button>`).join("");
+    const hours = a.periods.day ? (a.periods.day.to - a.periods.day.from) / 3600e3 : 24;
+    const pick = [["day", hours === 24 ? t(h, "Last 24 hours") : new Intl.NumberFormat(h.language || "en", { style: "unit", unit: "hour", unitDisplay: "long" }).format(hours)], ["week", t(h, "Last 7 days")]].map(([k, s]) => `<button type="button" class="btn" data-period="${k}" aria-pressed="${k === period}">${k === period ? icon("tick") : ""}${esc(s)}</button>`).join("");
     const rows = w.rows.map((r) => line(r.nameLabel, r, r.e, r.sub ? t(h, "part of {a}", { a: r.sub }) : "")), few = all || rows.length <= FIRST + 1 ? rows : rows.slice(0, FIRST), tail = [];
     if (few.length < rows.length) tail.push(`<li><button type="button" class="r" data-all><span class="n">${esc(t(h, "Show {n} more", { n: rows.length - few.length }))}</span></button></li>`);
     if (w.small) tail.push(line(t(h, w.small.n === 1 ? "1 appliance under 0.1 kWh in 7 days" : "{n} appliances under 0.1 kWh in 7 days", { n: w.small.n }), w.small));

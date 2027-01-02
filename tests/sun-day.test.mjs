@@ -1,4 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises';
+// Local hours in these solar fixtures are those at the chosen coordinates.
+process.env.TZ = 'Europe/Stockholm';
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), style: {} }) };
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), load = (f) => import(new URL(f, W));

@@ -1,9 +1,9 @@
 /* What a room is used for: the only place that decides it for the heating. First what the drawing says (a balcony, a carport), then the name, then the icon of the area
    in Home Assistant, then a garage door, then what stands in the room. What none of them answers is null: nobody gets advice that is built on a guess.
-   The words are those of the light levels (TARGET_VALUES in light-level.js), so a language that is added there works here too.
+   The words are those of the light levels (TARGET_VALUES in room-words.js), so a language that is added there works here too.
    A list in the home's own file goes first, and is read by whoever asks (fn/heat.js). Only reads the model and what is furnished, saves nothing. */
 import { useByArea } from "./area-icon.js";
-import { TARGET_VALUES } from "./light-level.js";
+import { TARGET_VALUES } from "./room-words.js";
 import { said } from "./home-words.js";
 import { PLACES, named } from "./name-words.js";
 import { isPlotName } from "./room-areas.js";
@@ -45,9 +45,14 @@ export function things(k) {
     const type = f && !f.hidden && kindOf(d, all, f); if (!type) continue;
     const b = boxes.get(id), x = b ? (b.min.x + b.max.x) / 2 : f.x, z = b ? (b.min.z + b.max.z) / 2 : f.z, y = (b ? b.min.y : f.y || 0) + 0.3; if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
     const r = (d.room || []).find((q) => q.box && onLevel(d, q, y) && within(x, z, cornersOf(q))); if (!r) continue;
-    out.push({ type, room: r.id, box: b ? [b.min.x, b.min.z, b.max.x, b.max.z] : [x, z, x, z] });
+    out.push({ type, room: r.id, ...(f.ent ? { ent: f.ent } : {}), box: b ? [b.min.x, b.min.z, b.max.x, b.max.z] : [x, z, x, z] });
   }
   return out;
+}
+/** The connected things that stand in the rooms, for a picture that knows nothing else of the drawing: Map of room id → entities. A lamp is not one of them: it has its own place. */
+export function connectedIn(k) {
+  const by = new Map(); for (const { ent, room } of things(k)) if (typeof ent === "string" && !/^(light|switch)\./.test(ent) && !by.get(room)?.includes(ent)) by.set(room, [...(by.get(room) || []), ent]);
+  return by;
 }
 /** The cookers or the fireplaces of a room, as boxes [x0, z0, x1, z1]. sort: "cooker" or "fire". */
 export const hotThings = (list, room, sort) => list.filter((t) => t.room === room && HOT[sort].has(t.type)).map((t) => t.box);

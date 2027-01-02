@@ -1,3 +1,5 @@
+// The solar observations below use Central European local time.
+process.env.TZ = 'Europe/Stockholm';
 import test from 'node:test'; import assert from 'node:assert/strict';
 globalThis.self??=globalThis; globalThis.localStorage??={getItem:()=>null}; globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true}),style:{}})};
 const M=await import('../custom_components/windowlit/www/windowlit/fn/sun.js'); const {kl}=await import('../custom_components/windowlit/www/windowlit/overview.js');

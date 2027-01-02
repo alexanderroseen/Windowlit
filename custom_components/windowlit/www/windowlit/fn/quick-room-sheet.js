@@ -14,7 +14,7 @@ import { CARD, TOUCH, canDim, isOn, lampLevel, lampRow, lampSwitch, pctOf, rowCs
 import { asLight, lampsOnce } from "./quick-room-list.js";
 import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
-import { machineIcon, machineSay, machinesNow } from "./room-machines.js";
+import { machineIcon, machineSay, machinesNow, standsIn } from "./room-machines.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
 import { goalText } from "./home-units.js";
@@ -124,9 +124,9 @@ function near(h, light) {
 /** A switch that is one of the room's lamps is not listed once more among its things. */
 export const facts = (h, room, maps) => { const f = roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {}), L = lampsOnce(h, room.lights || []); return { ...f, others: f.others.filter((x) => !x.entity.startsWith("switch.") || !L.includes(asLight(h, x.entity))) }; };
 /** The machines of the room: how long each has left, or how it is. */
-const machinesOf = (h, area) => (area ? machinesNow(h).filter((m) => m.area === area) : []);
+const machinesOf = (h, area, room, rooms) => machinesNow(h).filter((m) => { const there = standsIn(h, rooms?.length ? rooms : [room], m.device); return there ? there.id === room.id : !!area && m.area === area; });
 /** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
-export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state), machinesOf(h, areaOfRoom(h, { light: room.lights })).map((m) => [m.label, machineSay(h, m)])]); };
+export const signature = (h, room, maps, rooms) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state), machinesOf(h, areaOfRoom(h, { light: room.lights }), room, rooms).map((m) => [m.label, machineSay(h, m)])]); };
 
 const number = (h, v) => new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(v);
 export function climateLine(h, f) {
@@ -215,7 +215,7 @@ export function sheet(h, given, st, pic, view, { goes3d = true, rooms = [], ligh
       return `<button type="button" class="rs-d${n > 1 ? " n" : ""}${lit ? " pa" : ""}${d.ids.some((e) => (st.sel || []).includes(e)) ? " vald" : ""}" style="left:${((d.x / s.W) * 100).toFixed(2)}%;top:${((d.y / s.H) * 100).toFixed(2)}%" data-sheet="dot" aria-pressed="${d.ids.some((e) => (st.sel || []).includes(e))}" data-ids="${esc(d.ids.join(","))}" aria-label="${esc(label)}" title="${esc(names.join(", "))}"><i>${n > 1 ? n : ""}</i></button>`;
     }).join("")}</div>`;
   }
-  const line = climateLine(h, f), { here, gone } = thingsOf(h, f), work = machinesOf(h, area);
+  const line = climateLine(h, f), { here, gone } = thingsOf(h, f), work = machinesOf(h, area, room, rooms);
   return { wide: s.wide, html: `<div class="panel rs-p" style="${s.wide ? `width:${s.w}px;height:${s.h}px` : ""}">${top}<div class="rs-in">
     <div class="topp"><div><h3>${esc(room.nameLabel)}</h3>${line ? `<p>${esc(line)}</p>` : ""}</div><button type="button" class="stang" data-sheet="close" data-first>${icon("x")}${t(h, "Close")}</button></div>
     <div class="knappar">${ok.length ? `<button type="button" class="prim" data-sheet="toggle">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}${f.vacuum ? `<button type="button" data-sheet="vac">${icon("robot")}${t(h, "Vacuum here")}</button>` : ""}</div>

@@ -7,6 +7,7 @@ import { THREE, esc, kl, ICON, data, textSign, tagSign, nextCell, release, chara
 import { follow } from "./ha-storage.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 import { streetLevel } from "./street-level.js";
+import { busModel, doorsAt, openDoors, restsFor, rollTo } from "./bus-model.js";
 
 const valid = validBus;
 
@@ -55,6 +56,7 @@ export default {
   },
   teardown() {
     this.k._panLimit = null; this.signSig = null; hideStreets(this.k, "bus");
+    for (const x of [this.forward, this.against]) if (x?.wake) clearTimeout(x.wake);
     if (this.grp) release(this.grp);
     this.grp = this.bus = this.forward = this.against = this.info = null;
   },
@@ -148,50 +150,15 @@ export default {
   },
 
   buildBus() {
-    const k = this.k, g = new THREE.Group(); g.name = "buss_fordon";
-    const m = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
-    const L = 12, B = 2.55, shadow = !!k._level.shadows, ROD = colour(k._config.busColor || (this.o && this.o.colour)), GLASS = 0x141a22;
-    const nameLabel = String(k._config.busText ?? (this.o && this.o.text) ?? "").slice(0, 10);
-    const box = (w, h, d, mat, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); g.add(b); return b; };
-    const rod = m(ROD, new THREE.Color(ROD).multiplyScalar(0.45)), glass = m(GLASS, 0xd8b070), black = m(0x16181c), gray = m(0x9aa0a6);
-    box(L, 0.3, B - 0.06, black, 0, 0.32, 0);
-    box(L, 0.85, B, rod, 0, 0.88, 0).castShadow = shadow;
-    box(L - 0.5, 1.3, B + 0.02, glass, -0.15, 1.96, 0);
-    for (const x of [-4, -1.3, 1.6, 3.4]) box(0.12, 1.3, B + 0.04, rod, x, 1.96, 0);
-    box(L, 0.42, B, rod, 0, 2.8, 0).castShadow = shadow;
-    box(L - 0.2, 0.08, B - 0.2, rod, 0, 3.05, 0);
-    box(4.2, 0.32, 1.9, gray, -2.2, 3.2, 0);
-    box(0.06, 1.6, B - 0.2, glass, L / 2 + 0.01, 1.85, 0);
-    box(0.06, 1.0, B - 0.2, glass, -L / 2 - 0.01, 2.05, 0);
-    for (const [x, w] of [[L / 2 - 1.05, 1.25], [-0.2, 1.3]]) box(w, 2.35, 0.04, glass, x, 1.5, (B / 2 + 0.01) * (this.way || 1));   // the doors are towards the pavement
-
-    const side = document.createElement("canvas"); side.width = 256; side.height = 64;
-    const sx = side.getContext("2d"); sx.fillStyle = "#" + new THREE.Color(ROD).getHexString(); sx.fillRect(0, 0, 256, 64); sx.fillStyle = "#ffffff"; sx.font = "bold 50px system-ui,sans-serif"; sx.textBaseline = "middle"; sx.direction = "ltr"; sx.fillText(nameLabel, 10, 34);
-    const st = character(side);
-    for (const z of nameLabel ? [B / 2 + 0.012, -B / 2 - 0.012] : []) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshLambertMaterial({ map: st }));
-      p.position.set(z > 0 ? -3.2 : 3.2, 0.9, z); if (z < 0) p.rotation.y = Math.PI; g.add(p);
-    }
-    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 48;
-    g.userData.front = { cv, tex: character(cv), text: null };
-    const fs = new THREE.Mesh(new THREE.PlaneGeometry(B - 0.4, 0.34), new THREE.MeshBasicMaterial({ map: g.userData.front.tex, toneMapped: false }));
-    fs.rotation.y = Math.PI / 2; fs.position.set(L / 2 + 0.05, 2.78, 0); g.add(fs);
-    g.userData.nm = [rod, glass]; const lamps = g.userData.lamps = [];
-    for (const z of [-0.95, 0.95]) { const l = box(0.05, 0.16, 0.36, m(0x777777, 0xfff3d6), L / 2 + 0.02, 0.72, z); lamps.push(l); }
-    for (const z of [-1.05, 1.05]) { const l = box(0.05, 0.42, 0.16, m(0x551111, 0xff2a1a), -L / 2 - 0.02, 1.0, z); lamps.push(l); }
-    const wheel = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 18).rotateX(Math.PI / 2), nav = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 12).rotateX(Math.PI / 2);
-    for (const x of [L / 2 - 2.7, -L / 2 + 3.1]) for (const z of [-B / 2 + 0.14, B / 2 - 0.14]) {
-      const w = new THREE.Mesh(wheel, black); w.position.set(x, 0.5, z); g.add(w);
-      const n = new THREE.Mesh(nav, gray); n.position.set(x, 0.5, z); g.add(n);
-    }
-    return g;
+    const c = this.k._config;
+    return busModel({ colour: colour(c.busColor || (this.o && this.o.colour)), text: String(c.busText ?? (this.o && this.o.text) ?? "").slice(0, 10), way: this.way || 1, shadow: !!this.k._level.shadows });
   },
   frontSign(n, bus = this.bus) {
     const t = n ? `${n.line || ""} ${n.against || ""}`.trim() : "", f = bus && bus.userData.front;
     if (!f || t === f.text) return;
     f.text = t;
     const x = f.cv.getContext("2d"); x.fillStyle = "#050505"; x.fillRect(0, 0, 256, 48);
-    x.fillStyle = "#ffb43a"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "ltr"; x.fillText(t, 128, 26);
+    x.fillStyle = "#ffb43a"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "ltr"; x.fillText(t, 128, 26, 244);
     f.tex.needsUpdate = true;
   },
   sign(n) {
@@ -221,6 +188,8 @@ export default {
     else { const f = d - star; s = track.sHold + (f < BRAKE ? V * f * f / (2 * BRAKE) : V * (f - BRAKE / 2)); }
     return s >= 0 && s <= track.s[track.s.length - 1] ? s : null;
   },
+  /** The departure the bus stands at the stop for, as [seconds since it came, seconds it stays], or null while it drives. */
+  held(t, itemList) { for (const n of itemList || []) { const d = (t - n.time.getTime()) / 1000; if (!n.setting && d >= 0 && d <= wait(n)) return [d, wait(n)]; } return null; },
   putAt(s, track = this.forward) {
     let j = 1; while (j < track.s.length - 1 && track.s[j] < s) j++;
     const a = track.p[j - 1], b = track.p[j], f = (s - track.s[j - 1]) / ((track.s[j] - track.s[j - 1]) || 1);
@@ -249,8 +218,10 @@ export default {
       const s = this.modeKey(now, track, itemList);
       track.bus.visible = s != null;
       if (s == null) continue;
-      this.putAt(s, track);
-      if (s !== track.sHold) nextCell(this.k);
+      this.putAt(s, track); rollTo(track.bus, s);
+      const still = this.k._withoutMotion(), at = s === track.sHold ? this.held(now, itemList) : null; openDoors(track.bus, still ? +(s === track.sHold) : at ? doorsAt(...at) : 0);
+      if (still) continue; const rest = at ? restsFor(...at) : 0;
+      if (!rest) nextCell(this.k); else if (!track.wake) track.wake = setTimeout(() => { track.wake = 0; if (this.k?._scen && track.bus.parent) this.k._drawNow(); }, rest * 1000);   // the doors close in time, and not when the next round comes
     }
   },
   stop() {

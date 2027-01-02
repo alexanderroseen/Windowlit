@@ -2,7 +2,7 @@ import { icon, ICONS } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";
 import { areaOfEntity, areaOfRoom, roomRobots, vacuumFor } from "./room-facts.js";
-import { machineIcon, machineSay, machinesNow } from "./room-machines.js";
+import { machineIcon, machineSay, machinesNow, standsIn } from "./room-machines.js";
 import { canDim, isOn, pctOf } from "./quick-lamp-sheet.js";
 import { lampsOnce } from "./quick-room-list.js";
 import { place } from "./quick-badges.js";
@@ -53,11 +53,12 @@ export function signHtml(h, r) {
 
 /* --- the machines ------------------------------------------------------------------------------------------------------ */
 const wide = (r) => { const q = boxOf(r); return q && r.surface !== 0 ? (q[2] - q[0]) * (q[3] - q[1]) : 0; };
-/** The things of each room, by the area that each is in: Map of room id → things. One area can be drawn as two rooms: the one that bears its name has the thing, else the larger. */
+/** The things of each room, by the area that each is in: Map of room id → things. One area can be drawn as two rooms: the one that bears its name has the thing, else the larger.
+ *  A thing that stands in the drawing is where it stands, whatever its area says: a dishwasher in the kitchen may have the area Laundry. */
 function inRooms(h, rooms, all, areaOf) {
   const by = new Map(), at = all.length ? (rooms || []).filter((r) => wide(r) > 0).map((r) => ({ r, area: areaOfRoom(h, { area_id: r.area_id, light: r.lights }) })) : [];
   for (const m of all) {
-    const area = areaOf(m), own = (r) => r.nameLabel === h.areas?.[area]?.name, [best] = area ? at.filter((q) => q.area === area).map((q) => q.r).sort((a, b) => own(b) - own(a) || wide(b) - wide(a)) : [];
+    const there = standsIn(h, at.map((q) => q.r), m.device), area = areaOf(m), own = (r) => r.nameLabel === h.areas?.[area]?.name, [best] = there ? [there] : area ? at.filter((q) => q.area === area).map((q) => q.r).sort((a, b) => own(b) - own(a) || wide(b) - wide(a)) : [];
     if (best) by.set(best.id, [...(by.get(best.id) || []), m]);
   }
   return by;
@@ -67,7 +68,7 @@ export const machinesIn = (h, rooms) => inRooms(h, rooms, machinesNow(h), (m) =>
 /** What needs somebody, where it is: the rows that Home has at the top (dashboard-state.js, urgent) by room, [[room id, [{ icon, name, text }]]]. A row about several things is in the room of each.
  *  off: the rooms that go dark when the open sheet's button is pressed (dashboard-evening.js). */
 export function marksIn(h, rooms, urgent, off = []) {
-  const all = (urgent || []).flatMap((r) => [...new Set(r.ents || [r.ent])].map((e) => ({ area: areaOfEntity(h, e), icon: r.icon, name: r.ents ? h.states[e]?.attributes?.friendly_name || r.name : r.name, text: r.text || "" })));
+  const all = (urgent || []).flatMap((r) => [...new Set(r.ents || [r.ent])].map((e) => ({ device: h.entities?.[e]?.device_id, area: areaOfEntity(h, e), icon: r.icon, name: r.ents ? h.states[e]?.attributes?.friendly_name || r.name : r.name, text: r.text || "" })));
   const by = new Map([...inRooms(h, rooms, all, (m) => m.area)].map(([id, l]) => [id, l.map(({ icon: i, name, text }) => ({ icon: i, name, text }))]));
   for (const id of off) by.set(id, [...(by.get(id) || []), { icon: "lightBulb", name: t(h, "Will turn off"), off: true }]);
   return [...by];

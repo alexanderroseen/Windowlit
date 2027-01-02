@@ -33,7 +33,8 @@ function drawn(events) {
   return [...t.el.saver.innerHTML.matchAll(/<svg viewBox="0 0 1000 (\d+)"([^>]*)>(.*?)<\/svg>/g)].map((s) => ({ high: Number(s[1]), style: s[2],
     rects: [...s[3].matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((r) => r.slice(1).map(Number)) }));
 }
-test('the tracks: events at the same time are drawn under each other, the rest as before', () => {
+test('the tracks: events at the same time are drawn under each other, the rest as before', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: LATER });
   const door = (a, b) => ({ saver: 'opening', t: a, end: b, text: '' });
   const [one] = drawn([door(at(1), at(2)), door(at(3), at(4))]);
   assert.equal(one.high, 12); assert.doesNotMatch(one.style, /height/); assert.deepEqual(one.rects.map((r) => [r[1], r[3]]), [[1, 10], [1, 10]]);
@@ -41,7 +42,8 @@ test('the tracks: events at the same time are drawn under each other, the rest a
   assert.equal(two.high, 22); assert.match(two.style, /height:22px/);
   for (const a of two.rects) { assert.ok(a[1] + a[3] <= two.high); for (const b of two.rects) if (a !== b && a[1] === b[1]) assert.ok(a[0] + a[2] <= b[0] + 0.11 || b[0] + b[2] <= a[0] + 0.11); }
 });
-test('the tracks: points a minute apart do not cover each other, and one at the very end is seen', () => {
+test('the tracks: points a minute apart do not cover each other, and one at the very end is seen', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: LATER });
   const [s] = drawn([{ saver: 'motion', t: at(5), text: '' }, { saver: 'motion', t: at(5, 1), text: '' }, { saver: 'motion', t: D1, text: '' }]);
   assert.equal(new Set(s.rects.slice(0, 2).map((r) => r[1])).size, 2);
   for (const r of s.rects) assert.ok(r[0] + r[2] <= 1000);

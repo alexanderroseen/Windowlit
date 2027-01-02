@@ -18,7 +18,7 @@ import { t, hhmm, zoneOf, assign as assignE } from "./lang.js";
 import { daysFrom, hourIn, sameDay } from "./night-hours.js";
 import { tempHome, tempWords, windHome, windMs, windUnit } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
-import { doorType } from "./door-type.js";
+import { doorType, openingShape } from "./door-type.js";
 import { wasteDay } from "./idle-bin.js";
 import { doneText } from "./done.js";
 import { timeLeftText } from "./time-left.js";
@@ -116,7 +116,7 @@ export function theMode(V) {
     if (P && P.length) {
       if (soft && !P.some((x) => x.important)) return soft;
       const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : p.modeKey === t(h, "Open (window)") || p.modeKey === t(h, "Open") ? t(h, "{a} is open", { a: p.heading }) : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });   // a key of its own: many languages bend "open" after the thing
-      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent, ents: [...new Set([p, ...P.filter((x) => x.type !== "read" && st[x.ent] && ["on", "open", "opening"].includes(st[x.ent].state))].map((x) => x.ent))] };
+      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : openingShape(h, p.ent, k) === "window" ? "fonster-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent, ents: [...new Set([p, ...P.filter((x) => x.type !== "read" && st[x.ent] && ["on", "open", "opening"].includes(st[x.ent].state))].map((x) => x.ent))] };
     }
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };

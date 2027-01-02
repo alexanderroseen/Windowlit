@@ -15,25 +15,10 @@ const FOLDED = ["time", "planera"];
 const BORROW = { show: [".chips.lager", ".entlista"], season: ['.ovrad[data-fn="season"]'], sun: ['.ovrad[data-fn="sun"]'] };
 
 
-export class LayerPanel {
-  constructor(k) { this.k = k; this.button = null; this.lan = []; this.receipt = ""; this.undo = null; this.opened = new Set(); }
-  get F() { return this.k._fn; }
-  get L() { return this.k._fnLib || {}; }
-  get open() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "layer"; }
+import { LayerButton } from "./layer-button.js";
+export class LayerPanel extends LayerButton {
+  constructor(k) { super(k); this.lan = []; this.receipt = ""; this.undo = null; this.opened = new Set(); }
 
-  mount(rotation) {
-    const b = (this.button = rotation.querySelector(".lgk")); if (!b) return;
-    b.addEventListener("click", () => (this.open ? this.k._sheet.close() : this.openUp()));
-    this.sync();
-  }
-
-  sync() {
-    const b = this.button, F = this.F; if (!b) return;
-    const hide = !F || !this.L.LAYER_GROUPS || F.limited();
-    if (hide && this.open) this.k._sheet.close();
-    b.hidden = hide;
-    b.setAttribute("aria-expanded", String(this.open));
-  }
   openUp() {
     if (!this.F || !this.k._sheet) return;
     this.receipt = ""; this.undo = null;

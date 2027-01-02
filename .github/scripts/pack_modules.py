@@ -34,7 +34,7 @@ MACHINE = {   # the part of Rollup that is made for one kind of computer
 }
 WEB = Path("custom_components/windowlit/www/windowlit")
 TOOL = Path(os.environ.get("WINDOWLIT_PACK_TOOL") or Path(__file__).resolve().parents[1] / "ut/pack-tool")   # not in git
-PACKS = ("load", "three", "start", "readings", "plan", "shared", "house", "features", "admin", "shapes", "drawing", "quick", "dashboard", "catalogue", "catalogue-indoors", "catalogue-garden")
+PACKS = ("load", "three", "start", "readings", "plan", "shared", "house", "status", "energy", "details", "rooms", "features", "admin", "shapes", "drawing", "quick", "dashboard", "catalogue", "catalogue-indoors", "catalogue-garden")
 
 
 def tool():
@@ -177,11 +177,18 @@ for (const f of [...look, ...QUICK_BY_ITSELF, ...QUICK_LATER, "fn/dashboard-home
 while (look.length) { const f = look.pop(); if (light.has(f) || f === "windowlit-card.js" || closure([f]).has("three.module.min.js")) continue; light.add(f); look.push(...linksOf(f), ...lazy(f)); }
 const both = [...light].filter((f) => house.has(f));
 put("three", [...card].filter((f) => /^(three\.|[A-Z]\w+\.js$)/.test(f)));
-put("start", [...quick, ...QUICK_BY_ITSELF, ...closure(["fn/dashboard-card.js"])].filter((f) => house.has(f)));   // the first view of the 3D card, the quick card and the dashboard
-put("readings", [...closure(QUICK_LATER)].filter((f) => house.has(f)));   // what the quick card fetches next
+// Do not pull optional home features into the first 3D request just because a lighter card needs them.
+const status = [...quick, ...QUICK_BY_ITSELF, ...closure(["fn/dashboard-card.js"])].filter(f => house.has(f));
+const readings = [...closure(QUICK_LATER)].filter(f => house.has(f));
+put("start", status.filter(f => card.has(f)));
+put("readings", readings.filter(f => card.has(f)));
+put("shared", both.filter(f => card.has(f)));
+put("house", ["windowlit-card.js"]);
+put("status", status);
+put("energy", readings);   // what the quick card fetches next
 put("plan", both.filter((f) => /^fn\/(plan|opening|road)/.test(f)));         // a drawn home
-put("shared", both);
-put("house", ["windowlit-card.js", "functions.js"]);
+put("details", both);
+put("rooms", [...closure(["fn/dashboard-home.js"])].filter(f => quick.has(f)));
 put("quick", ["fn/quick-card.js"]);
 put("dashboard", ["fn/dashboard-card.js"]);
 // What a home fetches by itself: first what everybody gets, then what only an administrator gets.
@@ -302,7 +309,7 @@ const by = new Map(chunks.map((c) => [c.fileName, c])), state = new Map(), visit
   state.set(f, 1); for (const t of by.get(f).imports) visit(t, [...trail, f]); state.set(f, 2);
 };
 for (const c of chunks) if (c.fileName.startsWith("pack/")) visit(c.fileName, []);
-for (const c of chunks) if (/^pack\/(load|start|readings|plan|shared|quick|dashboard)\.js$/.test(c.fileName) || light.has(c.fileName)) for (const t of c.imports) if (/^pack\/(three|house|features|admin|drawing)/.test(t)) stop(`${c.fileName} must not bring ${t}`);
+for (const c of chunks) if (/^pack\/(load|start|readings|plan|shared|status|energy|details|rooms|quick|dashboard)\.js$/.test(c.fileName) || light.has(c.fileName)) for (const t of c.imports) if (/^pack\/(three|house|features|admin|drawing)/.test(t)) stop(`${c.fileName} must not bring ${t}`);
 const about = chunks.filter((c) => c.fileName.startsWith("pack/")).map((c) => ({ pack: c.fileName, modules: c.moduleIds.length, kB: Math.round(Buffer.byteLength(c.code) / 1e3), packed: Math.round(zlib.gzipSync(c.code, { level: 6 }).length / 1e3), leansOn: c.imports }));
 process.stdout.write(JSON.stringify({ rollup: VERSION, files: out, maps, about, modules }));
 """

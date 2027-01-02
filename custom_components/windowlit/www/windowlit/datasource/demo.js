@@ -36,7 +36,7 @@ const retrieveJson = async (url) => { const r = await fetch(url, { cache: "no-ca
 const PRICE_DAY = [.09, .08, .08, .08, .09, .12, .19, .27, .29, .24, .18, .14, .12, .11, .12, .16, .22, .31, .34, .3, .23, .17, .13, .1];
 const DRAW_DAY = [.42, .4, .38, .38, .4, .55, 1.35, 1.6, .9, .6, .55, .7, .85, .6, .55, .7, 1.4, 2.3, 2.6, 1.9, 1.5, 1.2, .8, .5];
 const vary = (t) => 1 + 0.12 * Math.sin(t / 86400e3 * 2.3) + 0.06 * Math.sin(t / 3600e3 * 1.9);
-const spotPrice = (t) => { const d = new Date(t).setMinutes(0, 0, 0); return Math.round(PRICE_DAY[new Date(d).getHours()] * vary(d) * 1000) / 1000; };   // one price for the whole hour
+const spotPrice = (t) => { const d = Math.floor(t / 3600e3) * 3600e3; return Math.round(PRICE_DAY[new Date(d).getHours()] * vary(d) * 1000) / 1000; };   // one price for the whole hour
 const homeDraw = (t) => Math.round(DRAW_DAY[new Date(t).getHours()] * vary(t) * 1000) / 1000;
 /* Solar panels and a home battery, in kW and per cent. The sun is where it is over the home (place) under the clouds of its weather; the battery takes what is left over by day and gives it back in the evening. */
 const PEAK = 7.2, STORE = [38, 33, 29, 26, 24, 23, 22, 22, 26, 36, 50, 65, 78, 88, 95, 98, 97, 93, 85, 76, 67, 58, 50, 43];
@@ -50,15 +50,18 @@ const batteryDraw = (t, house, place) => { const over = sunDraw(t, place) - hous
 const FLOW = { sun: (t, house, place) => sunDraw(t, place), battery: batteryDraw, grid: (t, house, place) => house - sunDraw(t, place) - batteryDraw(t, house, place) };
 function priceDay(days, currency) {
   const at = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; }, l = [];
-  for (let t = at(days); t < at(days + 1); t += 3600e3) l.push({ start: new Date(t).toISOString(), end: new Date(t + 3600e3).toISOString(), value: priceIn(currency, spotPrice(t)) });
+  // Use the very same UTC buckets as the recorded prices, including a partial first hour.
+  for (let t = Math.floor(at(days) / 3600e3) * 3600e3; t < at(days + 1); t += 3600e3) l.push({ start: new Date(t).toISOString(), end: new Date(t + 3600e3).toISOString(), value: priceIn(currency, spotPrice(t)) });
   return l;
 }
 
 function busAttr(aboutMin, o = {}) {
-  const lok = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; };
+  // Both occurrences of the same wall minute must keep their own instant.
+  const instant = d => new Date(Math.floor(d.getTime() / 60000) * 60000).toISOString();
+  const clock = d => [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, "0")).join(":");
   const upcoming = [].concat(aboutMin).map((m, i) => {
     const later = i === 0 ? +o.later || 0 : 0, plan = new Date(Date.now() + (m - later) * 60000), wait = new Date(plan.getTime() + later * 60000);
-    return { index: i, line: "15", destination: "City centre", direction: "City centre", scheduled_time: lok(plan), expected_time: lok(wait), time_formatted: lok(wait).slice(11, 16),
+    return { index: i, line: "15", destination: "City centre", direction: "City centre", scheduled_time: instant(plan), expected_time: instant(wait), time_formatted: clock(wait),
       minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Local Transit" };
   });
   const f = upcoming[0];

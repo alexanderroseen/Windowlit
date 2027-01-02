@@ -19,6 +19,7 @@ import { lampAt, lampCentres, lampSpots, lampsOutside, withLoose } from "./lamp-
 import { startView, viewFrom } from "./house-frame.js";
 import { say, why } from "./lang.js";
 import { roomAt } from "./room-at.js";
+import { connectedIn } from "./room-use.js";
 import { placesOf, outline as carOutline, cutOut } from "./quick-car.js";
 import { looseThings, outOfSeason } from "./movable.js";
 import { moveThing } from "./two-places-draw.js";
@@ -29,7 +30,7 @@ import { cornerWorld } from "./lamp-bend.js";
 // the pictures follow the size of the home: the whole plot from the front, the house from high above
 export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
 
-const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plan: 4 / 3, plot: 2 }, B = 1920;
+const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plan: 4 / 3, plot: 2 }, B = 1920, UPRIGHT = 2048;   // UPRIGHT: a phone shows the standing picture wider than its screen, in three pixels a point
 // midsummer and midwinter where the home lies: south of the equator they change places
 const daysOf = (geo) => (geo && geo.lat < 0 ? ["2026-12-21", "2026-06-11"] : ["2026-06-21", "2026-12-11"]);
 export const times = (geo) => { const [s, w] = daysOf(geo); return { house: s + "T12:00", plan: s + "T12:00", plot: w + "T12:00", evening: w + "T19:00" }; };
@@ -76,7 +77,7 @@ const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480, ROUND = 0.46, STRI
 
 export function cell(set, orient = "landscape", fit = false, width = 0) {   // width: smaller pictures for a quick check
   const L = width || B;
-  if (fit) { const w = width || (orient === "portrait" ? 1280 : B), h = Math.round(w / (orient === "portrait" ? 3 / 4 : ASP[set])); return { cw: w, ch: h, x: 0, y: 0, w, h }; }
+  if (fit) { const w = width || (orient === "portrait" ? UPRIGHT : B), h = Math.round(w / (orient === "portrait" ? 3 / 4 : ASP[set])); return { cw: w, ch: h, x: 0, y: 0, w, h }; }
   const ch = Math.round(L / CANVAS[set]), h = Math.round(L / ASP[set]);
   return { cw: L, ch, x: 0, y: Math.round((ch - h) / 2), w: L, h };
 }
@@ -175,6 +176,8 @@ function projector(k, R) {
   return p;
 }
 
+/** What is connected and stands in the rooms of this group: { things: [entity] }, or nothing. */
+export const thingsOf = (stands, g) => { const l = (g.room || []).flatMap((id) => stands.get(id) || []); return l.length ? { things: l } : {}; };
 function roomPoints(k, g, proj, cut) {
   const md = k._modelRefData || k._data, th = cut || md.ceilHeight || 2.4, pts = [], source = [], boxes = [], walls = []; let floorY = 0;
   for (const id of g.room || []) { const r = (md.room || []).find((x) => x.id === id || asNow(x.id) === id); if (!r) continue;
@@ -406,7 +409,7 @@ export async function render(k, set = "house", o = {}) {
   const rooms = model.filter((r) => r.box && (!shown || shown.has(r.id))).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
   if (flat && !fit) throw new Error("The plan needs rooms");
   const step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit, o.width), d = k._data, scene = k._scen; if (flat) R.fov = PLAN_FOV;
-  const sizes = [960, R.w];
+  const sizes = [...new Set([960, ...(R.w > 1280 && orient === "portrait" ? [1280] : []), R.w])];
   const given = allGroups(d), saved = await Promise.resolve(k._readOut ? k._readOut(setKey(set, orient)) : null).catch(() => null), members = membersOf(given, k._hass && k._hass.states, ((saved && saved.room) || {}).room), ST = withMembers(k._hass && k._hass.states, members);
   const middles = lampCentres(k), { loose, all: allOut } = lampsOutside(k, given, middles, ST), every = withLoose(k._hass, given, loose, middles, model, ST), listOf = new Map(given.map((g) => [g.id, g.light]));   // listOf: the room file keeps the list of the home
   const { seen: groups, elsewhere } = calm ? splitGroups(every, model, CUT) : { seen: every, elsewhere: [] }, lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? allOut : [];
@@ -490,15 +493,15 @@ export async function render(k, set = "house", o = {}) {
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark, maskWidth(MASK, orient));
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark, maskWidth(MASK, orient)); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     const { plain: onePass, sum: allOn } = await allLit(true); await add(P + "-kvall-pa", allOn);
-    for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [R.w] : [maskWidth(FINE_MASK, orient), 5])); delete u.points; if (m.share > 0) u.m = m; }
-    const proj = projector(k, R), room = [], centres = lampCentres(k), lines = lampLines(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
+    for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [orient === "portrait" ? Math.min(R.w, 1280) : R.w] : [maskWidth(FINE_MASK, orient), 5])); delete u.points; if (m.share > 0) u.m = m; }
+    const stands = connectedIn(k), proj = projector(k, R), room = [], centres = lampCentres(k), lines = lampLines(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {
       for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id], tv = screensIn(tvs, g, proj, cutOn ? CUT : 0, pr.top);
         const lamps = lampsIn(centres, lines, g, proj, cutOn ? CUT : 0, ST); if (m) openMask(m.canvas, lamps, lines, proj, cutOn ? CUT : 0);   // before the walls cut it: nothing of it reaches the next room
         walls.push(...pr.walls); if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
         if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: listOf.get(g.id) || g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps, ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: listOf.get(g.id) || g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps, ...thingsOf(stands, g), ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well
@@ -534,7 +537,7 @@ export async function render(k, set = "house", o = {}) {
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, orient, room: { format: 2, orient, looks, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(elsewhere.length ? { elsewhere: elsewhere.map((g) => ({ id: g.id, nameLabel: g.nameLabel, light: g.light })) } : {}), ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}), ...(close ? { close: { ...close.grid, pictures: close.pictures } } : {}), ...(tracked.length ? { tracked } : {}) } };
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h], widths: sizes }, room, ...(elsewhere.length ? { elsewhere: elsewhere.map((g) => ({ id: g.id, nameLabel: g.nameLabel, light: g.light })) } : {}), ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}), ...(close ? { close: { ...close.grid, pictures: close.pictures } } : {}), ...(tracked.length ? { tracked } : {}) } };
   } finally {
     Object.assign(k._controls || {}, save.limits);
     if (k._snitt) SN_OFF(k); fewer();

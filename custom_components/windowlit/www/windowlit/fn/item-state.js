@@ -1,3 +1,4 @@
+import { offline } from "./contact-state.js";
 /* What a thing in the home shows for the state of its entity. Only functions of the type and the state: nothing is drawn here.
    An answer that is unknown, unavailable or missing gives the resting state, known: false: the thing looks as it does without a connection. */
 import { doneList, doneText } from "./done.js";
@@ -294,6 +295,7 @@ export function bubblesOf(h, id) {
     sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error, and for a bath warming (from and to, in degrees) or degrees (from). word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
     Only a state that says so makes a machine done: watts that go down can be a pause in the programme. */
 export function workState(type, entity, now = Date.now(), h = null) {
+  if (offline(h)) return { known: false, sign: "", word: "No connection to Home Assistant" };
   const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/^device_state_/, ""), id = entity?.entity_id, d = domain(id);
   const is = (sign, word) => ({ known: true, sign, word }), rest = { known: false, sign: "", word: s && s !== "unavailable" ? "Unknown" : "Not responding" };
   if (kind === "bath") return bathStatus(type, entity) || rest;
@@ -357,6 +359,7 @@ const speed = ({ entity_id: id, state, attributes: a }) => (domain(id) === "fan"
 const GIVES = { solarRoofPanels: "The sun gives {a}", solarGroundPanels: "The sun gives {a}", homeWindTurbine: "The wind gives {a}" };
 /** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "On · 40 %" for a fan, "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
+  if (offline(h)) return t(h, "No connection to Home Assistant");
   const { known, sign, word, also, from, to, by, starts } = workState(type, entity, now, h);
   if (from !== undefined) { const w = t(h, word), unit = h?.config?.unit_system?.temperature || "°C"; return `${w.charAt(0).toUpperCase() + w.slice(1)} · ${to === undefined ? "" : `${from} → `}${to ?? from} ${unit}`; }
   if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? (sign === "heat" ? `${t(h, word)} · ${reading(h, entity)}` : GIVES[type] && entity.attributes.device_class === "power" && numberOf(entity) > 0 ? t(h, GIVES[type], { a: reading(h, entity) }) : reading(h, entity)) : `${t(h, word)} · ${reading(h, entity)}`;

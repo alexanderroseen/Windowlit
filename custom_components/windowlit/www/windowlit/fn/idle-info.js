@@ -30,6 +30,8 @@ const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) ||
 function dateIn(v, zone) {
   let m = /^(\d{4})-(\d\d)-(\d\d)/.exec(v);
   if (m) {
+    const calendar = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (calendar.getUTCMonth() !== +m[2] - 1 || calendar.getUTCDate() !== +m[3]) return null;
     const d = new Date(v.replace(" ", "T")); if (!Number.isFinite(d.getTime())) return null;
     return /\d\s?(?:z|[+-]\d\d(?::?\d\d)?)$/i.test(v.slice(10)) ? homeDay(d, zone) : Date.UTC(+m[1], m[2] - 1, +m[3]);
   }

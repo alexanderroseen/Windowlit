@@ -9,13 +9,13 @@ const node = (tag) => { const n = { tagName: tag.toUpperCase(), style: {}, child
 globalThis.document = { hidden: false, createElement: node, addEventListener: (t, f) => (listeners[t] = f) };
 let state = 'prompt', asked = 0, tracks = [], refuse = null;
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { permissions: { query: async () => ({ state }) }, mediaDevices: { getUserMedia: async (w) => { asked++; assert.equal(w.audio, false); if (refuse) throw Object.assign(new Error('no'), { name: refuse }); const t = { on: true, stop() { t.on = false; }, addEventListener() {} }; tracks.push(t); return { getTracks: () => [t], getVideoTracks: () => [t] }; } } } });
-const W = '../custom_components/windowlit/www/windowlit/fn/', G = await import(W + 'glass-backdrop.js'), { THEMES } = await import(W + 'themes.js'), later = () => new Promise((r) => setTimeout(r, 5));
+const W = '../custom_components/windowlit/www/windowlit/fn/', G = await import(W + 'glass-backdrop.js'), { DASH_SHAPES, SMOKE, SMOKED, THEMES } = await import(W + 'themes.js'), later = () => new Promise((r) => setTimeout(r, 5));
 function card(look = 'glass') { const host = node('div'), canvas = node('canvas'), a = { 'data-look': look }; host.append(canvas); return { host, canvas, a, isConnected: true, shadowRoot: { querySelector: (q) => (q.startsWith('canvas') ? canvas : null) }, getAttribute: (k) => a[k] ?? null, toggleAttribute: (k, on) => { if (on) a[k] = ''; else delete a[k]; } }; }
 const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]), ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 const live = () => tracks.filter((t) => t.on).length;
 
 test('text and edges can be seen on a white wall behind the glass, and so can what is on a card over it', () => {
-  const c = THEMES.glass.dark, wall = [1, 1, 1].map(() => 255 * G.BRIGHT), over = rgb(c.card).map((v, i) => v * 0.82 + wall[i] * 0.18);
+  const c = THEMES.glass.dark, wall = [1, 1, 1].map(() => 255 * G.BRIGHT), over = rgb(c.card).map((v, i) => v * SMOKE + wall[i] * (1 - SMOKE)); assert.ok(DASH_SHAPES.includes(`[data-glass]) :is(.card,.house):not(dialog,dialog *){background-color:${SMOKED}}`) && /^#[0-9a-f]{8}$/.test(SMOKED));
   for (const f of ['text', 'dim', 'lit', 'alert', 'ok']) for (const b of [wall, over]) assert.ok(ratio(rgb(c[f]), b) >= 4.5, `${f} ${ratio(rgb(c[f]), b)}`); for (const b of [wall, over]) assert.ok(ratio(rgb(c.edge), b) >= 3);
 });
 test('a photo lies behind the house in Glass only, and goes with the theme', () => {

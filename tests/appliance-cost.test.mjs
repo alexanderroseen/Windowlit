@@ -88,3 +88,15 @@ test('more than the house used is no share', async () => { const { a } = await a
 test('names are escaped, and a price for the hour is asked once', async () => {
   const { html, h } = await ask(now, { use: { 'sensor.spa': () => 1 }, dev: { 'sensor.spa': '<b>x</b>' } }); assert.ok(!html().includes('<b>x</b>')); const n = h.asked.length, x = await electricityNow(h, { now }); await applianceCosts(h, x, { now }); assert.deepEqual(h.asked.slice(n).filter((m) => /^(recorder|energy)|read$/.test(m.type)), []);
 });
+
+test("the cost period says how many hours were counted in the home, even on a remote display", async () => {
+  for (const [at, hours] of [["2026-03-08T16:05Z", 23], ["2026-11-01T17:05Z", 25]]) {
+    const { a, html } = await ask(T(at), {
+      use: { "sensor.spa": () => 1 }, dev: { "sensor.spa": "Spa" },
+      more: { locale: { language: "en", time_zone: "server" }, config: { time_zone: "America/New_York", currency: "SEK" } }
+    });
+    near(row(a.periods.day, "Spa").kwh, hours);
+    assert.match(text(html({ period: "day" })), new RegExp(hours + " hours"));
+    assert.doesNotMatch(text(html()), /Last 24 hours/);
+  }
+});

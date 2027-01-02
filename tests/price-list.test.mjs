@@ -123,3 +123,14 @@ test('aWATTar: the answer of its own site under any name, per MWh there, in the 
   const own = home('sensor.a', 'ct/kWh', { data: rows.map((r) => ({ ...r, marketprice: r.marketprice / 1000, unit: 'EUR/kWh' })) }, 'template', { currency: 'EUR' }); near(P.priceHours(own, own.states['sensor.a'], 'today', NOW)[3].v, +price(today[3]).toFixed(5) * 100, 'counted over by the template');
   const cut = home('sensor.a', '€/kWh', { data: rows.map(({ start_timestamp, marketprice }) => ({ start_timestamp, marketprice })) }, 'template', { currency: 'EUR' }); assert.equal(P.priceHours(cut, cut.states['sensor.a'], 'today', NOW).length, 24); near(P.priceHours(cut, cut.states['sensor.a'], 'today', NOW)[3].v, +price(today[3]).toFixed(5), 'it says no unit: that of the site');
 });
+
+test("a quarter next to midnight belongs to the day of its own start", async () => {
+  const { priceStops } = await import("../custom_components/windowlit/www/windowlit/fn/system/price-list.js");
+  const { lang } = await import("../custom_components/windowlit/www/windowlit/fn/lang.js");
+  const h = { language: "en", locale: { time_zone: "server" }, config: { time_zone: "Asia/Kathmandu" } };
+  lang(h);
+  const zero = Date.parse("2026-12-31T18:15Z"), quarter = 900000;
+  const rates = Array.from({ length: 98 }, (_, i) => ({ start: zero + (i - 1) * quarter, end: zero + i * quarter, value_inc_vat: i }));
+  const got = priceStops(h, { attributes: { rates } }, "today", zero + 1000);
+  assert.deepEqual([...got.values()], Array.from({ length: 96 }, (_, i) => i + 1));
+});

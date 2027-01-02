@@ -1,6 +1,7 @@
+import { offline } from "./contact-state.js";
 let known = "";   // an entity there was last time: asked for every drawing, and to list thousands of states is slow
 export function statusProblem(h) {
-  if (h?.connected === false || h?.connection?.connected === false)
+  if (offline(h))
     return "Connection lost. Check Home Assistant and reconnect to refresh the controls.";
   if (!h?.states || typeof h.states !== "object" || Array.isArray(h.states))
     return "Waiting for Home Assistant. Reload the dashboard if this continues.";
@@ -15,7 +16,7 @@ export function statusProblem(h) {
 const USABLE_UNKNOWN = /^(light|scene|script|button|input_button)\./;
 export function canControl(h, id) {
   const state = h?.states?.[id]?.state;
-  return h?.connected !== false && h?.connection?.connected !== false &&
+  return !offline(h) &&
     typeof state === "string" && !!state.trim() && state !== "unavailable" && (state !== "unknown" || USABLE_UNKNOWN.test(id));
 }
 const validEntity = x => typeof x?.entity === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(x.entity);

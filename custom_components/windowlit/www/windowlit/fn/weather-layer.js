@@ -56,12 +56,12 @@ export class Lightning {
     const night = Math.min(1, Math.max(0, this.k._night || 0));
     return (this.shown = this.from === null ? 1 : 1 + bolt(now - this.from) * (0.3 + 4.7 * night));   // a dark sky needs more to be seen at all
   }
-  /** The weather is new, or a picture has been drawn: when the next one is needed. The screensaver draws by itself. */
+  /** The weather is new, or a picture has been drawn: when the next one is needed. The screensaver draws by itself, but not while it rains. */
   after() {
     const k = this.k; if (!mayFlash(k)) { clearTimeout(this.t); this.t = 0; return; } this.hook();
-    if (k._rest?.idling) return; if (this.from !== null || this.shown !== 1) return nextCell(k);
+    if (k._rest?.idling && !k._rest.falling?.()) return; if (this.from !== null || this.shown !== 1) return nextCell(k);
     const now = performance.now(); this.next ??= now + this.gap();
-    if (!this.t) this.t = setTimeout(() => { this.t = 0; if (mayFlash(k) && !k._rest?.idling) k._drawNow(); }, Math.max(0, this.next - now) + 5);
+    if (!this.t) this.t = setTimeout(() => { this.t = 0; if (mayFlash(k) && (!k._rest?.idling || k._rest.falling?.())) k._drawNow(); }, Math.max(0, this.next - now) + 5);
   }
   hook() {
     const k = this.k, s = k._scen; k._lightning = this; if (k._lightningScene === s) return; k._lightningScene = s; const f = s.onBeforeRender;

@@ -31,7 +31,7 @@ function answers(h, o = {}) {
   if (need.level === 'alarm') need.ents.forEach((e) => put(b, 'alarm', e));
   else { if (says(/waits for the code/)) need.waits.forEach((e) => put(b, 'waits', e)); if (says(/needs help/)) put(b, 'stuck', need.stuck.ent); if (says(/Cold: /)) need.cold.forEach((e) => put(b, 'cold', e)); if (says(/batter/i)) need.flat.ents.forEach((e) => put(b, 'flat', e)); }
   const H = D.homeNow(h, { robot: own.robot }, { indoor });
-  for (const u of H.urgent) { if (u.id === 'alarm') u.ents.forEach((e) => put(c, 'alarm', e)); else put(c, u.icon === 'las-oppet' ? 'unlocked' : u.icon === 'dorr-oppen' ? 'open' : u.id.startsWith('waits:') ? 'waits' : u.id === 'help' ? 'stuck' : u.icon === 'thermometer' ? 'cold' : u.kind === 'battery' ? 'flat' : 'other:' + u.name, u.ent); }
+  for (const u of H.urgent) { if (u.id === 'alarm') u.ents.forEach((e) => put(c, 'alarm', e)); else put(c, u.icon === 'las-oppet' ? 'unlocked' : u.opened ? 'open' : u.id.startsWith('waits:') ? 'waits' : u.id === 'help' ? 'stuck' : u.icon === 'thermometer' ? 'cold' : u.kind === 'battery' ? 'flat' : 'other:' + u.name, u.ent); }
   if (H.tasks && H.tasks.icon === 'battery') homeStatus(h, {})[2].flat.ents.forEach((e) => put(c, 'flat', e));
   return { three: sorted(a), quick: sorted(b), home: sorted(c), text: T.text, need, doors, H };
 }
@@ -105,7 +105,8 @@ test('one row for each flat battery, and none for a phone', () => {
   const r = same('a doorbell in Swedish is no watch', home({ 'sensor.d': pct('4', 'Dörrklocka batteri'), 'binary_sensor.k': low('Knob battery low') }), { flat: ['binary_sensor.k', 'sensor.d'] }); assert.equal(r.need.under, 'Knob and Dörrklocka 4 %');
   assert.equal(answers(home(b('battery'))).need.under, '', 'no made-up percentage');
 });
-test('the mower has its winter in every view', () => { same('winter', home({ 'lawn_mower.x': st('error', T) }, { north: true }), {}); });
+test('the mower has its winter in every view', context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') }); same('winter', home({ 'lawn_mower.x': st('error', T) }, { north: true }), {}); });
 
 // ---------- the weather ----------
 const window_ = { 'binary_sensor.w': st('on', { device_class: 'window', friendly_name: 'Bedroom window' }) }, sky = (s, t = 2) => st(s, { temperature: t, temperature_unit: '°C', friendly_name: 'Weather' });

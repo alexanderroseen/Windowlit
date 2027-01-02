@@ -1,6 +1,7 @@
-export function imageSources(base, stem) {
-  const width = stem.includes("-portrait-") ? 1280 : 1920;
-  return [960, width].map(size => base(stem + "-" + size + ".webp") + " " + size + "w").join(", ");
+// widths: what the description of the picture says it was drawn in. Pictures from before 1.0.26 say nothing: then the two that every home has.
+export function imageSources(base, stem, widths = null, limit = Infinity) {
+  const upright = stem.includes("-portrait-"), list = (upright && Array.isArray(widths) && widths.filter((w) => w > 0 && w <= limit)) || [];
+  return (list.length ? list : [960, upright ? 1280 : 1920]).map(size => base(stem + "-" + size + ".webp") + " " + size + "w").join(", ");
 }
 
 export const imageSet = (set) => set === "plan" ? "plan" : set === "rooms" ? "rum" : (set === "plot" || set === "including" || set === "tomt") ? "tomt" : "hus";

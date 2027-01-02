@@ -7,7 +7,7 @@ import { nameOn } from "../overview.js";
 import { say } from "./lang.js";
 import { feelAgain } from "./lamp-models.js";
 import { thumbnail, thumbnailMesh } from "./lamp-build.js";
-import { doorWord, openingKind, windowWord } from "./door-type.js";
+import { doorWord, openingKind, openingShape, windowWord } from "./door-type.js";
 import { named } from "./name-words.js";
 
 
@@ -67,10 +67,9 @@ export function itemsIcon(k, p) {
   if (dc === "battery") return "battery";
   if (dc === "moisture") return "leak";
   if (dc === "humidity") return "damp";
-  const kind = openingKind(dc, nameOn(h, p.ent));
+  const kind = openingShape(h, p.ent, k);
   if (kind) return kind === "window" ? "fonster-oppet" : kind === "door" ? "dorr-oppen" : "";
   if (/f[öo]nster/i.test(nameOn(h, p.ent))) return "fonster-oppet";
-  if (["door", "garage_door", "opening"].includes(dc)) return "dorr-oppen";
   return "";
 }
 export function needRoom(k, p) {

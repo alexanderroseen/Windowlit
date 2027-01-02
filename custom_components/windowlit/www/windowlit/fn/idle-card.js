@@ -1,3 +1,4 @@
+import { offline } from "./contact-state.js";
 
 
 
@@ -113,14 +114,14 @@ export class IdleCard {
 
   // Standing still, the picture is only drawn again when the texts have moved enough to need another place for the house.
   freeAgain() {
-    const g = this.free && this.free.goal; if (!g || !this.b || !this.calm || !this.p) return;
-    this.p(true, (this.k._config || {}).idle_motion === "varv", true); if (this.free.goal !== g && this.s && this.s.force) this.s.force();
+    const g = this.free && this.free.goal, held = !this.calm && this.falling(); if (!g || !this.b || !(this.calm || held) || !this.p) return;
+    this.p(!held, (this.k._config || {}).idle_motion === "varv", true, held); if (this.free.goal !== g && this.s && this.s.force) this.s.force();
   }
 
   layer(id) { if (id === "weather" && this.T?.noGround(this.k)) return false; return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
 
   wakeUp() {
-    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); if (this.free) this.free.of(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
+    const k = this.k; this.idling = false; this.driftOf(); this.later = this.vT = Date.now(); if (this.free) this.free.of(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
     if (k._fn) k._fn.apply();
     if (this.floorWas != null && k._storeys) { const dy = k._storeys.rest(this.floorWas, true); if (dy && k._controls) { k._cam.position.y += dy; k._controls.target.y += dy; } }
     this.floorWas = null;
@@ -154,7 +155,7 @@ export class IdleCard {
     const assign = (sel, txt) => assignE(info.querySelector(sel), txt);
     assign(".vt", hhmm(k._hass, now));
 
-    const h = k._hassLive || k._hass, lost = !!h && h.connected === false;
+    const h = k._hassLive || k._hass, lost = offline(h);
     this.lost = lost ? this.lost || now : null;
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
@@ -177,19 +178,41 @@ export class IdleCard {
 
   async symb() {
     const m = this.fm = (await import("./photo.js")).default, sc = this.k._scen, f = sc && sc.onBeforeRender;
-    m.symbolsShow.call(this.g = this.g || { k: this.k }, !this.idling); this.k._drawNow();
+    const again = !!this.g; m.symbolsShow.call(this.g ||= { k: this.k }, !this.idling); if (!again || !this.falling()) this.k._drawNow();
     if (f && !f.sgV) (sc.onBeforeRender = (...a) => { f.apply(sc, a); this.idling && m.symbolsShow.call(this.g, false); }).sgV = 1;
   }
 
 
   /** The camera sways, so the next picture comes within a tenth of a second anyway: what twinkles and moves goes along with it instead of asking for one of its own. */
-  drawing() { return this.idling && !this.calm && performance.now() - (this.beat || -1e9) < 250; }
+  drawing() { return this.idling && (this.falling() || !this.calm && performance.now() - (this.beat || -1e9) < 250); }
+  /** Snow or rain in front of the house. Each picture of the house keeps the graphics chip busy, on a tablet for a fifth of a second, and what falls stops meanwhile, also in a thread of its own
+      (measured on a wall tablet, SNO-HACK). So the house is drawn a little at a time (idle-drift.js), and whole only when something in the home changes. Where that cannot be done it stands still. */
+  falling() { return !!this.idling && !!this.tv?.weatherLayers?.size; }
+
+  /** What falls goes on evenly and the house sways all the same: drawn a little at a time (idle-drift.js). False until the file is there, and where it cannot be done. */
+  drifts(t, lap) {
+    if (this.drift === undefined) { this.drift = null; import("./idle-drift.js").then((m) => { this.Drift = m.default; }, () => {}); }
+    if (!this.Drift || this.noDrift) return false;
+    try { return (this.drift ||= new this.Drift(this)).step(t, (ms) => { this.phase += ms / (this.k._themeForce === "night" ? LAP_NIGHT : LAP_DAY); this.p(false, lap, false, false, true); }); }
+    catch (e) { console.error("windowlit: the sway in snow", e); this.noDrift = true; this.driftOf(); this.k._drawNow(); return false; }
+  }
+  driftOf() { if (!this.drift) return; this.drift.of(); this.drift = null; }
+  /** The card is about to draw the house: true when the sway in snow has done it. */
+  draws() {
+    if (!this.drift) return false; if (!this.idling || this.calm || !this.falling()) { this.driftOf(); return false; }
+    try { return this.drift.frame(); } catch (e) { console.error("windowlit: the sway in snow", e); this.noDrift = true; this.driftOf(); return false; }
+  }
 
   turn(t) {
     const k = this.k;
     if (!this.idling || !this.p || !k._controls || !k._cam || document.hidden || !k.getClientRects().length) { this.laterT = 0; return; }
     const r = (k._config || {}).idle_motion, still = !!this.s && this.s.step(t), calm = still || k._withoutMotion() || r === "stilla" || r === "of";
     this.calm = calm;
+    if (!calm && this.b && this.falling()) {   // it stays where it was, and goes on from there; a little step now and then, for the screen
+      this.laterT = 0; if (this.drifts(t, r === "varv")) { this.heldT = 0; return; } if (this.heldT && Date.now() - this.heldT < JUMP_MS) return;
+      if (this.heldT) { this.phase += 0.01; this.p(false, r === "varv", false, true); } this.heldT = Date.now(); return;
+    }
+    this.heldT = 0; this.driftOf();
     if (calm) {
       if (this.b && Date.now() - this.jumpT < JUMP_MS) return;
       this.jumpT = Date.now(); this.phase += this.b && r !== "of" ? 0.05 : 0;

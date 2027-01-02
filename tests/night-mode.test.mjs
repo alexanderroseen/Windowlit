@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { home, kinds, body, ticks } from './dashboard-page.mjs';
+// Local hours in these solar fixtures are those at the chosen coordinates.
+process.env.TZ = 'Europe/Stockholm';
 const store = {}; let full = false;
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { if (full) throw new Error('full'); store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const W = '../custom_components/windowlit/www/windowlit/', load = (f) => import(W + f);

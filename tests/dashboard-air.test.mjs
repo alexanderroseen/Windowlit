@@ -45,7 +45,8 @@ test('the day when the clocks change has 23 or 25 hours, and no history or an er
   const h = house({ 'sensor.d': damp(50) }); assert.match(text(A.kindHtml(h, E, 'humidity', 'sensor.d', { kind: 'humidity', state: 'nodata', rooms: [] })), /no history from today/); assert.match(A.kindHtml(h, E, 'humidity', 'sensor.d', { kind: 'humidity', state: 'error', rooms: [] }), /data-air-again/);
 });
 
-test('Rooms: a room with a sensor opens its day, the keys choose an hour, and Back returns to the row', async () => {
+test('Rooms: a room with a sensor opens its day, the keys choose an hour, and Back returns to the row', async context => {
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T11:00:00Z') });
   const wait = async () => { for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 8)); await ticks(4); } };
   const h = house({ 'light.k1': ['on', {}], 'sensor.c': co2(650), 'sensor.d': damp(41) }, { connection: {}, areas, entities: reg({ 'light.k1': 'kitchen', 'sensor.c': 'kitchen', 'sensor.d': 'kitchen' }), callWS: stats((id) => (id === 'sensor.c' ? 650 : 41), Date.now) });
   const k = await page(h, {}, '#rooms'); await wait(); const v = k._views.rooms, row = v.el.querySelector('[data-air]'); assert.match(row.textContent, /Kitchen.*The air is good/); row.click(); await wait();

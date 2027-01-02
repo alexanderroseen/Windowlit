@@ -106,7 +106,7 @@ This has been tried with made-up data only, not with a real mower in a home draw
 
 ## The bus on the street
 
-**Check** says when the next bus leaves. In the last minutes it also says when you have to leave home. When the road is drawn, the bus comes rolling along it in the picture.
+**Check** says when the next bus leaves. In the last minutes it also says when you have to leave home. When the road is drawn, the bus comes rolling along it in the picture. At the stop it opens its doors, and it closes them before it leaves.
 
 ![The next bus from the stop, in Check and on the street](../images/bus.webp)
 

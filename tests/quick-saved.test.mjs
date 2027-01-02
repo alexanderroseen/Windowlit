@@ -1,3 +1,5 @@
+// The solar observations below use Central European local time.
+process.env.TZ = 'Europe/Stockholm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.self ??= globalThis;

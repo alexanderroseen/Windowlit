@@ -352,7 +352,9 @@ export class Picture {
     this.surface?.update();
     if (this.U) this.neighbour(); else if (this.K) this.outsideOf();
     if (this.only && !partOn(k._config || {}, "tradfram")) this.obscures(); this.sheenVision(); this.flatColor(); this.theFlag(); this.theBus(); sopCursor(this, daysTo); this.shadows(); updateIdleWeather(this);
-    k._drawNow();
+    const look = [this.stowed.size, this.faded.size, ...this.sheen.map(({ sp }) => sp.visible && sp.material.color.getHex() + "|" + sp.material.opacity.toFixed(2))].join();
+    if (k._rest?.falling?.() && look === this.look && (k._rest.drift || Date.now() - this.drawnAt < 60e3)) return;   // asked every five seconds: in snow and rain it is drawn when it looks different, and once a minute where the house stands still
+    this.look = look; this.drawnAt = Date.now(); k._drawNow();
   }
 
 

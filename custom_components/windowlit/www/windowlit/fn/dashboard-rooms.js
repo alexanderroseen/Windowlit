@@ -31,9 +31,11 @@ export const CSS = HOME_CSS + `
   .rooms h2{margin:16px 0 2px;font-size:.9375rem;font-weight:600;color:var(--d-dim)}.rooms ul{margin:0;padding:0;list-style:none}
   .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}${rowCss(".rooms", DASH)}
   .rooms li>.ln{flex:1;min-width:0;flex-wrap:nowrap}.rooms .ln .to[data-room]{min-width:0;min-height:56px;flex-wrap:nowrap}.rooms .ln .to[data-room] .n{min-width:0;overflow-wrap:anywhere}.big .rooms .ln .to[data-room]{flex-wrap:wrap}.big .rooms .ln .to[data-room] .n{min-width:min-content}
+  @container (max-width:340px){.rooms .ln,.rooms .ln .to[data-room]{column-gap:6px}.rooms .ln:not(.on) .to[data-room] .v,.rooms li.quiet .to[data-room] .v{display:none}}   /* beside the house on a tablet: the name of a room stays in one piece. That it is off is said by the heading and the switch, and where a lamp does not answer that takes the place of the level */
   .rooms .pic{flex:none;position:relative;width:${PIC_W}px;height:${PIC_H}px;border-radius:10px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.rooms .pic img{position:absolute;max-width:none;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .lost .rooms .sw{opacity:.5}
   .big .rooms .pic{display:none}
+  @container (max-width:16rem){.rooms .rooms-l .pic{display:none}.rooms li>.ln{flex-wrap:wrap}.rooms .ln .to[data-room]{flex-wrap:wrap;min-width:min-content}.rooms .ln .to[data-room] .n{min-width:min-content;max-width:100%;overflow-wrap:break-word}}   /* large text in a narrow column, also on a phone on its side: whole words, and what does not fit goes to the next row */
   .rooms .rooms-l .none{display:none}.narrow .rooms .rooms-l .none{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px 0}.narrow .rooms .rooms-l .none+.wait{display:none}   /* on a phone the frame of the house is not seen: the list says it */
   .low .rooms .rooms-c{padding:8px 0 0 ${INSET}}
   .narrow .home.rooms .right{display:block}.narrow .rooms .rooms-c{display:block;padding:0;background:none;border-radius:0}.narrow .rooms .rooms-h{padding:0}.narrow .rooms .rooms-l{overflow:visible;padding:0}
@@ -159,7 +161,7 @@ export function headHtml(h, S, lost = 0) {
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));
   const row = (id) => { const l = by.get(id), on = S.shown(l), busy = S.pending.has(id);
-    return `<li>${lampRow({ on, lead: thumb(l, pic), name: esc(l.name), note: phrases(lineText(h, l, l.usable.length > 0)), level: l.usable.length ? roomWord(h, l.usable, on) : "", open: `data-room="${esc(id)}" aria-haspopup="dialog"`, arrow: nextArrow(),
+    return `<li${l.quiet ? ' class="quiet"' : ""}>${lampRow({ on, lead: thumb(l, pic), name: esc(l.name), note: phrases(lineText(h, l, l.usable.length > 0)), level: l.usable.length ? roomWord(h, l.usable, on) : "", open: `data-room="${esc(id)}" aria-haspopup="dialog"`, arrow: nextArrow(),
       sw: l.usable.length ? lampSwitch(on, `data-sw="${esc(id)}"`, t(h, "Lights in {a}", { a: l.name }), { busy, off: !!lost }) : "" })}</li>`; };
   return GROUPS.filter(([g]) => S.order[g].length).map(([g, name]) => `<h2>${esc(t(h, name))}</h2><ul>${S.order[g].map(row).join("")}</ul>`).join("");
 }

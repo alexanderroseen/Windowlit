@@ -77,6 +77,7 @@ test('nothing is sent and nothing is said to be lit while the connection is gone
 
 test('a scene that has never been run can be shown; a missing one says why', async (t) => {
   quiet(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-01-05T00:00Z') });
   const old = '2026-01-01T00:00:00Z', h = { connected: true, config: { state: 'RUNNING' }, states: { 'scene.never': { state: 'unknown', last_changed: old, attributes: { id: '17', entity_id: ['light.a'] } }, 'light.a': { state: 'off', last_changed: old, attributes: {} } } };
   h.callApi = async () => ({ entities: { 'light.a': { state: 'on', brightness: 80 } } });
   assert.deepEqual(await readScene(h, 'scene.never', true), { entities: { 'light.a': { state: 'on', brightness: 80 } } });

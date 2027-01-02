@@ -1,3 +1,4 @@
+import { offline } from "./contact-state.js";
 /* The card of a connected thing that is tapped in 3D: its name, how it is in words, the values that matter for its kind, and More info. The same layout for every kind.
    The values come from the other entities of the same device in Home Assistant: by their class, their unit, and the words that the integration itself uses for them. Never by the name of the thing in the drawing.
    A value that is missing or does not answer has no row. When the device has nothing more to say than before, showCard gives the panel of thing-signs.js or false, and the tap does what it always did.
@@ -158,6 +159,7 @@ export function cardFor(k, ent, control = k._control) {
   const kind = cardOf(f.type, ent), mode = hiding(k, live), gone = mode ? hiddenOnes(h) : new Set(), secret = (e) => !!e && gone.has(e) && !(mode === "sitter" && isLock(h, e));
   const base = { ent, kind, type: f.type, name: f.type === "kitchenRow" ? t(h, "Dishwasher") : f.nameLabel, state: "", rows: [], buttons: [], secret: "" };
   if (mode && (kind === "car" || secret(ent))) return { ...base, secret: mode };
+  if (offline(live)) return { ...base, disconnected: true, state: t(h, "No connection to Home Assistant") };
   if (kind === "plant") {
     const pot = Object.keys({ ...k._data?.planItems, ...k._fmStorage }).find(id => {
       const row = k._fmStorage?.[id] || k._data?.planItems?.[id];
@@ -181,15 +183,15 @@ export function cardFor(k, ent, control = k._control) {
   return more ? { ...base, state, history, heard: kind === "car" ? lastHeard(h, ent) : "", rows: rows.map(({ key, label, text }) => ({ key, label: t(h, label), text })), buttons } : null;
 }
 
-const shape = (c) => [c.secret, c.pot, c.canWater, c.history?.ent, c.history?.unit, c.rows.map((r) => [r.key, r.label]), !!c.heard, c.buttons.map((b) => b.ent)].join("|");
+const shape = (c) => [c.disconnected, c.secret, c.pot, c.canWater, c.history?.ent, c.history?.unit, c.rows.map((r) => [r.key, r.label]), !!c.heard, c.buttons.map((b) => b.ent)].join("|");
 const button = (control, b) => `<div class="sg-rad" data-control="${esc(b.ent)}">${control.breaker(b.ent, { nameLabel: b.name })}</div>`;
 function draw(k, c, control) {
-  const h = k._hass, P = k._panel, ask = !c.secret && /^(cold|oven|detail)$/.test(c.kind) && asksDoor(k, c.ent);   // the box of a door asked which kind of door it is, and still does
+  const h = k._hass, P = k._panel, ask = !c.disconnected && !c.secret && /^(cold|oven|detail)$/.test(c.kind) && asksDoor(k, c.ent);   // the box of a door asked which kind of door it is, and still does
   const rows = c.rows.map((r) => `<dt>${esc(r.label)}</dt><dd data-value="${r.key}">${esc(r.text)}</dd>`).join(""), under = historyHtml(c) + (c.pot ? '<div data-watering><p></p><span role="status"></span><button type="button" class="alla" data-key="water" style="min-height:44px;min-width:44px;white-space:normal" disabled>' + esc(t(h, "Watered")) + '</button></div>' : "") + c.buttons.map((b) => button(control, b)).join("") + (ask ? doorHtml(k, c.ent) + whyHtml(k) + roomHtml(k, c.ent) : "");
   if (!ask) whyOut(k);
   P.setAttribute("aria-label", c.name);
-  P.innerHTML = panelHtml(h, { name: c.name, ent: c.ent, state: c.secret ? t(h, c.secret === "sitter" ? "Babysitter mode is on" : "Guest mode is on") : c.state, rows, under, info: !c.secret && !k._hides?.(c.ent) });
-  drawDetails(k, c, thingOf(k, c.ent)?.f);
+  P.innerHTML = panelHtml(h, { name: c.name, ent: c.ent, state: c.secret ? t(h, c.secret === "sitter" ? "Babysitter mode is on" : "Guest mode is on") : c.state, rows, under, info: !c.disconnected && !c.secret && !k._hides?.(c.ent) });
+  if (!c.disconnected) drawDetails(k, c, thingOf(k, c.ent)?.f);
   if (c.pot) drawWatering(k, c);
   if (ask) { doorIn(k, P, c.ent); whyIn(k, P, c.ent); roomIn(k, P, c.ent); }
 }

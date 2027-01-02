@@ -42,6 +42,15 @@ A ground source heat pump can show where its heat comes from, and how it reaches
 
 You see the borehole or the loop, and the way to the rooms with underfloor heating. The depth is shortened in the picture; the sign has the right figure. Until you choose, nothing is drawn. It needs [a plot](PLOT.md).
 
+### Steam in the bathroom
+
+A bathroom in the 3D view has soft steam while its air is very damp, from 70 % humidity, as after a shower. The more humid, the more steam, and it is gone when the humidity is below 65 %. Turn it off under **Layers → Steam in the bathroom**.
+
+- The room needs a humidity sensor that belongs to the same area in Home Assistant, or stands in the room in the drawing.
+- Windowlit knows a bathroom by its name, by the icon of its area, or by a shower, a bathtub or a toilet in it.
+- **Bathroom fan** in the catalogue shows a sign when the fan runs, once it is [connected](FURNISH.md#connect-it-to-a-device).
+- The screensaver has no steam, so that an older tablet keeps up. With reduced motion the steam stands still.
+
 ## The heat balance
 
 Is one bedroom always cold while the living room is too warm? The heat balance compares the rooms over a week or a month, and says what to turn and which way. It only gives advice. Nothing in your heating is changed.
@@ -78,6 +87,8 @@ With valves for watering in Home Assistant, Home shows **Irrigation** under Elec
 ![Where the power goes in the middle of the day: lines from the solar panels and the battery to the things that use power](../images/where-the-power-goes.webp)
 
 ![What the house uses now, the car charger and the price of electricity hour by hour](../images/electricity-price.webp)
+
+The days follow the time zone of the home. The night the clock is changed has 23 or 25 hours, and the button for the last day says so.
 
 Signs in the way? **Settings → Appearance → 3D labels** hides them, a whole sort or one at a time, such as the electricity meter, the solar panels or the home battery.
 
@@ -162,11 +173,26 @@ Is **Charge the car** missing, or is there no line? Go through these in order:
 | "The car does not say how full it is. Choose hours or kWh instead." | The battery of the car is not found or does not answer. The 12 V battery is not used |
 | "There is no price per hour to go by." | The price sensor has no list of hours. See [the price hour by hour](#the-price-hour-by-hour) |
 
+### Machines that can wait
+
+"Cheapest to start at 02:00, 41 % less than now. Done about 03:36." It is in the same places as the advice for the car, for washing machines, dryers and dishwashers that report to Home Assistant, and needs the contract set to **Hourly price**.
+
+1. Write the time under **Ready by**. It is 07:00 until you change it, and is kept on each screen.
+2. Load the machine, turn it on, choose the programme and close the door.
+3. Tap the button with the start time. The machine waits by itself from then on, also when Home Assistant is off. **Cancel the start** takes it back.
+
+| How it works | |
+|---|---|
+| Nothing starts by itself | One tap starts one programme, once. If the cheapest time has changed when you tap, nothing is sent and you see the new time |
+| The button is for Home Connect | Bosch, Siemens, Neff and Gaggenau, with remote start turned on. For other machines you see how long to wait, and set the delay on the machine |
+| How long the programme takes | What the machine says, or else the longest of its last five runs with the same programme in the last ten days. When neither is known you choose the hours |
+| The percentage | Compared with starting now, counted with the same power all the time. It is shown when the fees are written in |
+
 ## Machines, robots and the car
 
 A washing machine, a dryer or a dishwasher that reports to Home Assistant shows its time left, and says when it is done. [Connect it to its furniture](FURNISH.md#connect-it-to-a-device). The vacuum, the mower and the car are chosen under **Settings → Devices & services → Windowlit → Configure**, step **Entities**. For a map of the robot, see [Robot maps](SETTINGS.md#robot-maps).
 
 - When a machine needs somebody, the thing, its card, Check, the quick card and Home say so. What it is about is said when the machine tells it: no water comes in, the door is open, the salt has run out. An oven is understood too.
 - A machine that waits for its start says that, with the time when it is known. A programme that was stopped is never said to be done.
-- A tap on the machine shows which programme it runs, when Home Assistant knows it. Nothing in Windowlit starts it.
+- A tap on the machine shows which programme it runs, when Home Assistant knows it. Nothing in Windowlit starts it by itself.
 - A car charger that is connected to its status says whether it charges, is done, waits for the car or has a fault. With a fault the lamp on it is red.

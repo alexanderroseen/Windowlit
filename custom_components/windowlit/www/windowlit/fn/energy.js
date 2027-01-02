@@ -116,7 +116,7 @@ export default {
     if (!this.curves) {
       this.dayLoad ||= import(new URL("./dashboard-energy.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => {
         this.dayLib = m; const st = document.createElement("style"); st.textContent = m.CSS; this.dayHead = document.createElement("summary"); this.dayBox = document.createElement("div"); this.dayEl.append(st, this.dayHead, this.dayBox);
-        this.curves = new m.EnergyCurves(() => { if (this.k) this.update(this.k._hass, true); }); this.curves.wire(this.dayEl); this.car = new m.ChargePart({ hass: () => this.h, redraw: () => { if (this.k) this.drawCar(); }, said: (s) => this.notify(s) }); this.car.wire(this.evEl); this.dayBox.addEventListener("click", (e) => { if (e.target.closest("[data-again]")) { this.curves.ask(this.h, this.dayAsk, true); } }); if (this.h) this.askDay(this.h);
+        this.curves = new m.EnergyCurves(() => { if (this.k) this.update(this.k._hass, true); }); this.curves.wire(this.dayEl); this.car = new m.ChargePart({ hass: () => this.h, redraw: () => { if (this.k) this.drawCar(); }, said: (s) => this.notify(s) }); this.car.wire(this.evEl); this.cheap = new m.CheapMachines({ hass: () => this.h, redraw: () => { if (this.k) this.drawCar(); }, said: (s) => this.notify(s), rates: m.pricesFor }); this.cheap.wire(this.evEl); this.dayBox.addEventListener("click", (e) => { if (e.target.closest("[data-again]")) { this.curves.ask(this.h, this.dayAsk, true); } }); if (this.h) this.askDay(this.h);
       }).catch((e) => { this.dayLoad = null; console.error("windowlit: the day's electricity could not be loaded", e); });
       return;
     }
@@ -128,10 +128,10 @@ export default {
     const head = [tr(h, "The day and the month"), m.shortWords(h, x)].filter(Boolean).join(" · "); if (this.dayHead.textContent !== head) this.dayHead.textContent = head;
     if (el.open) { const html = this.curves.day(h, { prices: !this.elKey || !this.elEl.firstChild || this.c.price !== x.price }) + `<div class="man">${m.monthHtml(h, x)}</div>`; if (html !== this.dayHtml) { this.dayHtml = html; morph(this.dayBox, html); } }
   },
-  // When it is cheapest to charge the car: the same words as in the dashboard. Nothing without a charger and a contract by the hour.
+  // When it is cheapest to charge the car, and to run a machine: the same words as in the dashboard. Nothing without a charger and a contract by the hour.
   drawCar() {
-    const x = this.curves && this.curves.x, html = x && this.car && this.k._timeT == null ? this.car.html(this.h, x, this.appliances, { card: this.k }) : ""; if (this.evEl.hidden !== !html) this.evEl.hidden = !html;
-    if (html !== this.evHtml) { this.evHtml = html; morph(this.evEl, html); } this.car.after(this.evEl);
+    const x = this.curves && this.curves.x, html = x && this.car && this.k._timeT == null ? this.car.html(this.h, x, this.appliances, { card: this.k }) + this.cheap.html(this.h, x) : ""; if (this.evEl.hidden !== !html) this.evEl.hidden = !html;
+    if (html !== this.evHtml) { this.evHtml = html; morph(this.evEl, html); } this.car.after(this.evEl); this.cheap?.after(this.evEl);
   },
   drawPowerPrice() {
     const s = this.c.price && this.h.states[this.c.price], d2 = this.k.getAttribute("data-design") === "2" && this.k._timeT == null;
@@ -298,7 +298,7 @@ export default {
     }
     for (const id of [...this.signs.keys()]) if (!remaining.has(id)) { this.takeAway(id); modified = true; }
     if (this.grp.visible === this.mapData) { this.grp.visible = !this.mapData; modified = true; }
-    if (modified) k._drawNow();
+    if (modified && !k._rest?.falling?.()) k._drawNow();   // the signs are not shown there, and each picture of the house holds the snow up
   },
 
   // Lines from the meter to what draws the most. Without a place for the meter there are none, and the numbers stand by the appliances as before.

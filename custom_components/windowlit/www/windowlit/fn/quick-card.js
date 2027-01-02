@@ -19,6 +19,8 @@ import { areaOf, roomTemp, roomOpen, tvOn, tvLights, factText, CSS as BRICK_CSS,
 import { carAt, carAsks, carLayers } from "./quick-car.js";
 import { OUTSIDE, outsideLayers, outsideMasks, outsideDots, outsideSpots } from "./quick-outside.js";
 import { join } from "./quick-mask-join.js";
+import { screenLimit } from "./weak-screen.js";
+import { oldApple } from "./live-picture.js";
 import { CSS as PRICK_CSS, dotList, applyZoom, zoomedIn, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
 import { edgeColours, edgeFade } from "./quick-edge.js";
@@ -465,7 +467,7 @@ class SgQuickCard extends HTMLElement {
       const beside = r && r.orient && !sd ? base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-portrait-rooms.json") : "", up = beside && upright ? await loadRoom(beside) : null;
       if (r && !sd && (up || !beside)) standing.set(P, up);
       if (r && this._base === base) {
-      this._plan2 = this._view === "plan"; const every = roomsOf(r); this._room = every; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._outside = r.outside; this._cars = r.cars; this._parts = r.close; this._looks = r.looks; this._land = { looks: r.looks, room: every, outside: r.outside, cars: r.cars, close: r.close, fa: this._fa, p: P, orient: r.orient, north: r.compassDegrees, from: { camera: r.camera, view: r.view } }; this._altP = up ? beside : null; const q = up || (sd && sd.alt); this._alt = q ? { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, close: q.close, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: P + "-portrait", north: q.compassDegrees, from: { camera: q.camera, view: q.view } } : null; if (beside) this._land.url = beside; this._about();
+      this._plan2 = this._view === "plan"; const every = roomsOf(r); this._room = every; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._outside = r.outside; this._cars = r.cars; this._parts = r.close; this._looks = r.looks; this._widths = (r.image || {}).widths; this._land = { widths: this._widths, looks: r.looks, room: every, outside: r.outside, cars: r.cars, close: r.close, fa: this._fa, p: P, orient: r.orient, north: r.compassDegrees, from: { camera: r.camera, view: r.view } }; this._altP = up ? beside : null; const q = up || (sd && sd.alt); this._alt = q ? { widths: (q.image || {}).widths, looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, close: q.close, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: P + "-portrait", north: q.compassDegrees, from: { camera: q.camera, view: q.view } } : null; if (beside) this._land.url = beside; this._about();
     } else if (!r && view === "plan" && c.photo === true && this._base === base) { this._noPlan = true; this._build(); } });
     if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("quick-plan.json")), roomP()]).then(([p, r]) => {
       if (this._base !== base) return;
@@ -526,7 +528,7 @@ class SgQuickCard extends HTMLElement {
     const rooms = imageMode && this._room ? [imageMode.evening, imageMode.mode, ...imageMode.room.map((r) => C.mark(r)), ...(imageMode.elsewhere || []).map((r) => C.mark(r)), C.keep("car", [this._cars], carAsks(this._cars, c), () => (carAt(h, this._cars, c) || {}).at), C.keep("outside", [this._outside], (e) => (this._outside || []).some((l) => l.light.includes(e)), () => (this._outside || []).flatMap((l) => l.light.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness])))] : imageMode;
     const vals = this._values(h, C), toldVals = vals !== this._vals; this._vals = vals;
     const left = leftPill(h), told = left !== this._left; this._left = left;   // the minutes are not in the signature: when only they change, only the text is written
-    const sig = JSON.stringify([!!left, stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), rooms, this._px, off, noPic, user, this._pend, mode, this._snow, this._wxInfo(h), this._sheet, this._roomNow() ? RS.signature(h, this._roomNow(), this._sheet.maps) : 0, this._sheet && this._L ? (this.rooms.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, C.mark(lit), this._hm && imageMode ? [this._hm, modeKey(h, this._hm, imageMode.room, this.cleaning)] : 0, this._climate(h), (event || {}).at, C.mark(on)]);
+    const sig = JSON.stringify([!!left, stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), rooms, this._px, off, noPic, user, this._pend, mode, this._snow, this._wxInfo(h), this._sheet, this._roomNow() ? RS.signature(h, this._roomNow(), this._sheet.maps, this.rooms) : 0, this._sheet && this._L ? (this.rooms.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, C.mark(lit), this._hm && imageMode ? [this._hm, modeKey(h, this._hm, imageMode.room, this.cleaning)] : 0, this._climate(h), (event || {}).at, C.mark(on)]);
     if (sig === this._sig) { if (told && this._L) this._overlay(this._L); if (toldVals) this._valuesTold(h); return; }
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
@@ -588,18 +590,18 @@ class SgQuickCard extends HTMLElement {
   _there(f) {
     const l = (this._loaded ||= new Map()), key = this._base(f); if (l.has(key)) return l.get(key);
     l.set(key, false); if (!hasPicture(this._sdNow, f)) return false;
-    const i = new Image(); i.onload = () => { l.set(key, true); this._sig = ""; this._draw(); }; i.sizes = this._sizes(); i.srcset = imageSources(this._base, f); i.src = this._base(f + "-960.webp"); return false;
+    const i = new Image(); i.onload = () => { l.set(key, true); this._sig = ""; this._draw(); }; i.sizes = this._sizes(); i.srcset = this._sources(f); i.src = this._base(f + "-960.webp"); return false;
   }
 
   _drawImage(L) {
     this.toggleAttribute("data-guess", this.guess);
     if (this._plan) { this._L = L; return this._drawPlan(L); }
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
-    const base = this._base, set = (f) => imageSources(base, f), g = b.querySelector("img.grund");
+    const base = this._base, set = (f) => this._sources(f), g = b.querySelector("img.grund");
     const P = this._px, nm = VY.file(P, MODE_FILE[L.mode || (L.evening ? "evening" : "day")], this._view), fb = P + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") && this._there(nm + "-sno") ? nm + "-sno" : null, nm, fb].find((x) => x && ((!fl.has(x) && hasPicture(this._sdNow, x)) || x === fb));
     this._lastPic = fb; const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, fixed = ASPECT[mi.aspect]; b.style.aspectRatio = mi.aspect === "fill" ? "" : fixed || this._fa;
     let round; const ab = fixed || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L), (round = this._round(L)) || fill || fixed ? this._best(b, () => (round ? indoors(L.room) : L.room).map(polyOf), this._fa, L) : null); L = fr.L; this._L = L;
-    const rect = placed(fr.f);
+    const rect = placed(fr.f); this._across = fr.f.w;
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     const lift = L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none"; if (this.style.getPropertyValue("--sg-lyft") !== lift) this.style.setProperty("--sg-lyft", lift);
     const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L, this._outsideIn(fr.f)); else if (pk && this._h && !mi.hide.includes("lamp_dots")) pieces(pk, dotList(this._h, [...L.room, ...this._outsideIn(fr.f)]));
@@ -642,9 +644,9 @@ class SgQuickCard extends HTMLElement {
   get _px() { return lookStem(this._p, this._looks, pictureLooks(this)); }
   _pickOrient() {
     if (!this._land) return;
-    if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, close: q.close, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait", north: q.compassDegrees, from: { camera: q.camera, view: q.view } }; this._about(); } }); }
+    if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { widths: (q.image || {}).widths, looks: q.looks, room: roomsOf(q), outside: q.outside, cars: q.cars, close: q.close, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait", north: q.compassDegrees, from: { camera: q.camera, view: q.view } }; this._about(); } }); }
     const s = this._alt && this._wantPortrait() ? this._alt : this._land;
-    if (this._room !== s.room) { this._room = s.room; this._outside = s.outside; this._cars = s.cars; this._parts = s.close; this._looks = s.looks; this._fa = s.fa; this._p = s.p; }
+    if (this._room !== s.room) { this._room = s.room; this._outside = s.outside; this._cars = s.cars; this._parts = s.close; this._looks = s.looks; this._widths = s.widths; this._fa = s.fa; this._p = s.p; }
   }
   /** The whole light of the evening as one layer: the rooms and the lamps outside. list: [[mask, strength, parts]]. While a new one is made the light stays as it was. null: draw them one by one. what: which light, by day the rooms and the lamps outside are two. */
   _oneLight(list, what = "evening") {
@@ -774,9 +776,11 @@ class SgQuickCard extends HTMLElement {
   }
   _valuesTold(h) { const b = this.shadowRoot.querySelector(".bild"); if (this._sheet && this._sheet.value) this._drawSheet(h); if (b && this._L) this._tags(b); }
   _sizes() {
+    // Beside the buttons the picture has a bit more than half of the card. Alone, as on Home, it has all of it: with half, a phone took the small file and drew it twice as large (HEM-BILDSKARPA)
     const z = this._z && this._z.s > 1 ? Math.ceil(this._z.s * 2) / 2 : 1;
-    return `${Math.min(innerWidth < 700 ? 1100 : 1e5, Math.round(Math.max(320, (this._width || 640) * (this._m && this._m.layout === "below" ? 1 : 0.56)) * z))}px`;
+    return `${Math.min(innerWidth < 700 ? 1100 : 1e5, Math.round(Math.max(320, (this._width || 640) * (/^(below|image_only)$/.test(this._m?.layout) ? 1 : 0.56) * Math.max(1, this._across || 1)) * z))}px`;
   }
+  _sources(f) { return imageSources(this._base, f, this._widths, screenLimit() === "low" || oldApple() ? 1280 : Infinity); }
   /** How a picture is read. Once somebody has zoomed a larger file takes the place of the one that is seen, and then the browser must not show an empty picture while it reads it. */
   _dec() { return this._sharp || (this._z && this._z.s > 1) ? (this._sharp = "sync") : "async"; }
   _zApply() {

@@ -1,6 +1,6 @@
 # Features
 
-Windowlit has 53 features. This list shows what each one does, where you find it, and whether it is on from the start on a phone, a tablet and a computer. **Tap a name to read how to use it.**
+Windowlit has 54 features. This list shows what each one does, where you find it, and whether it is on from the start on a phone, a tablet and a computer. **Tap a name to read how to use it.**
 
 - **Layers** is the button on top of the 3D view. It changes what you see in the picture on this screen.
 - **Settings** is the gear button on top of the 3D view.
@@ -48,6 +48,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | [Weather](docs/3D-VIEW.md#choose-what-is-shown) | Rain and snowfall, trees moving in the wind, cloudiness and the outdoor temperature on the facade. | Layers → Weather | heavy on a tablet | off | on | on | `weather` |
 | [Aircraft](docs/3D-VIEW.md#choose-what-is-shown) | The five nearest aircraft that fly past, round the house in the direction and at the height above the horizon where they are seen from the home, with a thin line where they were. A sign says the airline, from and to, altitude and speed, and a tap tells the rest. Also in the screensaver. Needs a sensor in Home Assistant with a list of aircraft, such as the integration Flightradar24. Windowlit fetches nothing itself. Not with low picture quality. | Layers → Aircraft | average | off | off | off | `aircraft` |
 | [Indoor climate](docs/CLIMATE-AND-ENERGY.md#temperature-and-air) | Temperature and humidity in every room. The Heat map button colours the floors by temperature, with the figure in every room. | Check | light | yes | yes | yes | `climate` |
+| [Steam in the bathroom](docs/CLIMATE-AND-ENERGY.md#steam-in-the-bathroom) | Soft steam in a bathroom while its humidity is 70 % or more, as after a shower. The more humid, the more steam. Needs a humidity sensor in the room. | Layers → Steam in the bathroom | light | on | on | on | `bath-steam` |
 | [Warmth and air](docs/CLIMATE-AND-ENERGY.md#warmth-and-air-between-the-rooms) | A calm arrow through an opening shows which way warm air goes: from the warmer room to the cooler, up an open stair, and out through a window that is open. It is wider when the difference is greater, and dashed when nobody knows if the door is open. A fan, an air purifier or a heat pump that runs shows where it blows. The panel says the same in words. An estimate from the thermometers, not a measurement. | Layers → Warmth and air | light | off | off | off | `air-trails` |
 | [Power right now](docs/CLIMATE-AND-ENERGY.md#electricity-water-and-gas) | How much the house uses now, the electricity price and which appliances use power – with the power in 3D. | Check | light | yes | yes | yes | `energy` |
 

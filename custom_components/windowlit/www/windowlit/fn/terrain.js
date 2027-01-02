@@ -107,7 +107,7 @@ async function each(file,add) {
   else fail(bad);
 }
 // Easting and northing of drawing (0,0), in the source projected metre system. null: the middle of the file is the middle of the plot.
-export async function terrain(file,{plot,east=0,north=0,angle=0,unit="m",house=[],level=[]}) {
+export async function terrain(file,{plot,east=0,north=0,angle=0,unit="m",house=[],level=[],survey}) {
   const guess=east===null && north===null;
   if(guess) east=north=0;
   if(unit!=="m") fail("units");
@@ -149,6 +149,16 @@ export async function terrain(file,{plot,east=0,north=0,angle=0,unit="m",house=[
   const under=grid.filter(q=>house.some(p=>within(q.x,q.z,p)));
   const heights=(under.length?under:grid).map(q=>q.y).sort((a,b)=>a-b);
   const zero=heights[Math.floor(heights.length/2)];
+  if(survey) {
+    // Least squares plane through the measured cells, before levelling the house and decks.
+    const mean=f=>valid.reduce((sum,q)=>sum+f(q),0)/valid.length;
+    const cx=mean(q=>q.x), cz=mean(q=>q.z);
+    const xx=mean(q=>(q.x-cx)**2), zz=mean(q=>(q.z-cz)**2), xz=mean(q=>(q.x-cx)*(q.z-cz));
+    const xy=mean(q=>(q.x-cx)*q.sum/q.n), zy=mean(q=>(q.z-cz)*q.sum/q.n), det=xx*zz-xz*xz;
+    if(det<=1e-8 || valid.length<grid.filter(q=>within(q.x,q.z,plot)).length*.8) fail("location");
+    survey.level=round(zero);
+    survey.slope=round(100*Math.hypot(xy*zz-zy*xz,zy*xx-xy*xz)/det);
+  }
   const result=level.map(p=>({p,h:0}));
   for(const {x,z,y} of grid) {
     if(!within(x,z,plot)) continue;

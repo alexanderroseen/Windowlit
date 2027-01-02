@@ -1,5 +1,24 @@
 # Windowlit changelog
 
+## 1.0.26
+
+- **The bus is finer from close by**: windows to see through, with seats and light inside, wheels that roll, lamps and a windscreen in two panes. At the stop the doors open, and close again before it leaves. [The bus on the street](docs/3D-VIEW.md#the-bus-on-the-street).
+- **Steam in the bathroom**: the bathroom in the 3D view fills with soft steam while the air is very damp, as after a shower. It needs a humidity sensor in the room. [Steam in the bathroom](docs/CLIMATE-AND-ENERGY.md#steam-in-the-bathroom).
+- **Machines that can wait**: with a contract by the hour, the electricity view says when it is cheapest to start the washing machine, the dryer or the dishwasher and still have it done in time. A machine from Home Connect is set to start with one tap. Nothing starts by itself. [How it works](docs/CLIMATE-AND-ENERGY.md#machines-that-can-wait).
+- **When Home Assistant cannot be reached, every view says so**: the house, the cards of things, Home, the quick card, the screensaver and **Check** no longer show that everything is locked, or that the washing is done, from before the contact was lost. A door that is missing after a restart is told as not responding. [When the contact is lost](docs/PROBLEMS.md#when-the-contact-is-lost).
+- **A lock, an alarm or a garage door is never sent again by itself**: if the contact is lost, or no answer comes within 15 seconds, you are told. Look at the door before you try again.
+- **Days and prices follow the time zone of the home**, also the night the clock is changed: "yesterday" is yesterday, a price by the quarter stands on the right day, and the cost of a day says 23 or 25 hours when that is what it was.
+- **The house fetches less before it is shown**: **Layers** comes a moment later, and tries again if it could not be fetched.
+- **Charge the car** in the electricity view no longer has one line written on top of the next.
+- **The menus in the theme Glass are black**, as in Graphite, and no longer blue glass. With a photo or the camera behind the house, the cards on the dashboard are smoked glass. The house is as before.
+- **A sensor on a window has the icon of a window**, also when Home Assistant calls it a door: on Home, in Check, on the screensaver and in what happened while you were away. What you have chosen goes first, then the drawing, then its name.
+- **The buttons on the map are smaller**: **Lighter map** and **Drawn map** are icons beside the zoom, and no longer cover the map.
+- **Choose which side of a thing stays when you type its size**: a bookcase in a corner grows out from the corner instead of into the wall. What hangs on a wall keeps its back there by itself.
+- **Snow and rain fall evenly on the screensaver, and the house sways all the same**: it is drawn a little at a time between the flakes. Before, every picture of the house made the snow stop for a moment on a wall tablet.
+- **The house on Home is sharper on a phone**: the large picture is used where the small one was stretched to twice its size. Pictures that are drawn from now on are sharper still: the standing ones have more than twice as many points, for phones that can show them.
+- **A machine is shown in the room where it stands in the drawing**, also when its device has another area in Home Assistant: a dishwasher in the kitchen is no longer in the laundry. Connect it to the thing in the drawing. It shows when the pictures of the house have been drawn again.
+- **Home fetches less on a phone**: the tabs of Home took the whole 3D engine with them, which a phone never shows there. The state of the home is seen without scrolling on a small phone, and the names of the rooms stay in one piece with large text.
+
 ## 1.0.25
 
 - **Aerial photos on the map near the home, in the Netherlands and France**: zoom in, and the satellite picture turns softly into a photo where you can see the houses and the gardens. An administrator is asked first, and the photos are kept in Home Assistant. Everywhere else the map is as before. More countries follow, one at a time.

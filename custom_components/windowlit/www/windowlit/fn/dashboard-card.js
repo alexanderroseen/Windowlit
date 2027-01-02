@@ -1,3 +1,4 @@
+import { offline } from "./contact-state.js";
 // The whole dashboard as one card: the menu (Home, Rooms, Lighting, More), one view at a time. Each view is fetched the first time it is opened.
 // The card is as high as the space below Home Assistant's own header, so nothing is cut off on a lower screen: the house shrinks first.
 import { FOLD_ARROW } from "./fold-arrow.js";
@@ -110,7 +111,7 @@ class DashboardCard extends HTMLElement {
   }
   set hass(h) {
     if (h) this._raw = h;
-    const first = !this._h, gap = !!this.lost, lost = !h || h.connected === false || h.connection?.connected === false;
+    const first = !this._h, gap = !!this.lost, lost = !h || offline(h);
     // Without contact the last state stays on the screen, marked with its time, and nothing can be pressed.
     if (lost) { if (!this.lost) { this.lost = Date.now(); this.redraw(); } return; }
     if (this.lost) { this.lost = 0; this.say(""); if (lang(h) === "en") this._code = null; }   // the language may not have come before the contact broke: it is asked for again

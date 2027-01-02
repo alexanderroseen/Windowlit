@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
 const { parcelsOf, parcelText, openParcels } = await import('../custom_components/windowlit/www/windowlit/fn/parcels.js');
 const p = (o) => ({ carrier: 'PostNord', barcode: '1', sender: 'A shop', status: 'in_transit', delivered: false, planned_from: '2026-12-30T17:00:00Z', planned_to: '2026-12-30T19:00:00Z', url: 'https://example.com/1', ...o });
-const home = (lists) => ({ config: { time_zone: 'UTC' }, states: { 'sensor.count': { state: '2', attributes: {} }, ...Object.fromEntries(Object.entries(lists).map(([e, parcels]) => [e, { state: String(parcels.length), attributes: { parcels } }])) } });
+const home = (lists) => ({ locale: { time_zone: 'server' }, config: { time_zone: 'UTC' }, states: { 'sensor.count': { state: '2', attributes: {} }, ...Object.fromEntries(Object.entries(lists).map(([e, parcels]) => [e, { state: String(parcels.length), attributes: { parcels } }])) } });
 test('each parcel once, with the place to collect it, the first to arrive first, and nothing that is delivered or sent from home', () => {
   const h = home({ 'sensor.in': [p({ barcode: '2', sender: 'B', planned_from: '2026-12-31T08:00:00Z' }), p(), p({ barcode: '3', delivered: true })], 'sensor.pickup': [p({ pickup_point: 'The corner shop' })], 'sensor.out': [p({ barcode: '4', sender: null, receiver: 'Somebody' })] });
   const l = parcelsOf(h, 'sensor.count'); assert.deepEqual(l.map((x) => x.barcode), ['1', '2']); assert.equal(l[0].pickup_point, 'The corner shop'); assert.equal(parcelsOf(h, 'sensor.pickup').length, 1, 'a sensor with a list of its own is enough');

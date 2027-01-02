@@ -22,7 +22,7 @@ export const THEMES = {
   gold: { name: "Gold thread", dark: row("080706 131110 1d1a16 3b3d3e 2e281e 8f7d56 f6eeda b9ac8e c6dbe4 0c1a20 ffd27a ff8d78 8fd3a0") },
   watercolour: { name: "Watercolour", light: row("f6f1e6 fffdf7 f2ecdf d5dfe6 e0d8c8 75705f 24262b 565860 27506e ffffff 8a4b00 a52a1b 1f5f3a") },
   cardmodel: { name: "Architect model", dark: row("15161a 1f2126 2a2c32 44474f 34373e 8b8e97 f3f1ec b3b2ae d3dff2 17181b f5b545 ff8a75 7ccf93") },
-  glass: { name: "Glass", dark: row("071019 0d1b27 142735 17475a 1d3b4b 4f97ad eafaff a9c6d2 7fe9ff 04202a ffc25c ff8d82 7fe3ac") },
+  glass: { name: "Glass", dark: row("0a0a0b 161617 212123 3a3a3f 2c2c30 919197 ecebe8 b4b2ad e9e6df 151515 f5b545 ff8a75 7ccf93") },
   cartoon: { name: "Cartoon", dark: row("0f1730 18224a 222f60 2f4a8c 2b386b 8794cf f4f6ff b9c3e8 9fc2ff 0c1a3a ffc93c ff9088 84dba0"), light: row("d9eefb ffffff eef6fc cfe0ff c4d9e6 4a6273 17202a 47535f 1f4fa8 ffffff 8a4b00 b3261e 17653a") },
   bridge: { name: "Bridge", dark: row("0a0710 17111f 231a2f 3f3560 33283f 9585b5 fff3da c9b9cf a9c8ff 0d1530 ffc04f ff8a80 8fdca0") },
   [OWN]: { name: "Own colour", ...rowsOf(OWN_START) },
@@ -147,11 +147,13 @@ const dashRules = (id, t) => ["dark", "light"].filter((m) => t[m]).map((m) => `:
 /** For the dashboard: --d-*. */
 export const DASH_THEMES = `:host{${dashVars(THEMES[DEFAULT].dark)};color-scheme:dark}:host([data-theme=light]){${dashVars(THEMES[DEFAULT].light)};color-scheme:light}`
   + added.map(([id, t]) => dashRules(id, t)).join("");
+/** A card in Glass with something behind it: the colour of the card, and how much of it (tests/glass-backdrop.test.mjs). */
+export const SMOKE = 0.6, SMOKED = THEMES.glass.dark.card + Math.round(255 * SMOKE).toString(16);
 /** What the cards of the dashboard look like in three themes. Bridge: a coloured field along the side and a large round corner, as on the panels of a ship; how the home is blue, music and numbers apricot, people pink. The words say the same, the colours only help to find it.
-    Cartoon: an ink line round every card. Glass: a thin line of light, and what is behind the screen is seen through the card when there is something (glass-backdrop.js). */
+    Cartoon: an ink line round every card. Glass: calm and black, and only when a photo or the camera is chosen (glass-backdrop.js) the cards are smoked glass, so that it is seen through them. A dialog lies over other text and is never seen through. */
 export const DASH_SHAPES = `:host([data-look=bridge]) :is(.card,.house){border-radius:30px 8px 8px 30px;border:0;border-inline-start:14px solid var(--d-main)}:host([data-look=bridge]) :is(.play,.tile,.agenda .card){border-inline-start-color:#f2c38b}:host([data-look=bridge]) :is(.pers,.visit .card){border-inline-start-color:#e6a3c8}
   :host([data-look=bridge]) nav{border-top:10px solid #e6a3c8;border-image:linear-gradient(90deg,#f2c38b 0 22%,var(--d-bg) 22% 22.6%,var(--d-main) 22.6% 64%,var(--d-bg) 64% 64.6%,#e6a3c8 64.6%) 1}
-  :host([data-look=glass]) :is(.card,.house){border:1px solid var(--d-edge);box-shadow:inset 0 0 18px #7fe9ff1f}:host([data-look=glass][data-glass]){--d-card:#0d1b27d1}
+  :host([data-look=glass][data-glass]) :is(.card,.house):not(dialog,dialog *){background-color:${SMOKED}}
   :host([data-look=cartoon]) :is(.card,.house){border:2.5px solid var(--d-text);box-shadow:3px 3px 0 var(--d-text)}:host([data-look=cartoon][data-theme=dark]) :is(.card,.house){border-color:var(--d-edge);box-shadow:3px 3px 0 #0006}`;
 /** The same colours under the names of the 3D card and the quick card. What is not here (shadows, the colours of danger) belongs to the mode.
     pic: the dark colours of the theme. What lies on a picture of the home is dark in every theme and mode, so what is chosen there has to be seen on dark. */

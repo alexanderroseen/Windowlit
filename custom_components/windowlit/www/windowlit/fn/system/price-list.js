@@ -72,19 +72,29 @@ function holders(h, s) {
   const dev = h.entities[id].device_id, kind = p === "entsoe" ? "sensor." : "event.";
   return dev ? Object.values(h.entities).filter((r) => r.device_id === dev && r.entity_id.startsWith(kind) && there(r.entity_id)).map((r) => S[r.entity_id].attributes) : [a];
 }
-function found(h, s, day, now) {
+// Statistics use UTC hours. Quarter prices belong to their own local date,
+// including the part of a UTC hour before or after local midnight.
+function found(h, s, day, now, samples = false) {
+  function choose(list) {
+    if (!samples) return within(list, day, now);
+    const i = day === "tomorrow" ? 1 : 0, zone = zoneOf(h);
+    const from = midnight(now, i, zone), to = midnight(now, i + 1, zone);
+    return list.filter(p => p.to > from && p.t < to).map(p => ({
+      ...p, samples: p.samples?.filter(([at]) => at >= from && at < to)
+    }));
+  }
   if (!s) return []; const per = new Map(); let known = false, split = true;
   for (const a of holders(h, s)) {
     const l = formOf(a); if (!l) continue; known = true;
     if (l.clock) perHour(clockRows(a, now, h?.config?.time_zone), "start", "value", per); else if (l.mega) perHour(megaRows(a, l, (priceUnit(h, s) || { by: 1 }).by), "start", "value", per); else if (l.days) { split = false; if (day !== "tomorrow" || a.tomorrow_valid !== false) perHour(rowsOf(a, l.days[day === "tomorrow" ? 1 : 0]), l.t, l.v, per); } else for (const f of l.all) perHour(rowsOf(a, f), l.t, l.v, per);
   }
-  if (known) return split ? within(sorted(per), day, now) : sorted(per);
+  if (known) return split ? choose(sorted(per)) : sorted(per);
   const x = h && KEPT.get(h.connection || h), y = x && x.get(s.entity_id), u = y && y.hours.size && canAsk(h, s.entity_id) ? priceUnit(h, s) : null;
-  return u ? within(sorted(y.hours), day, now).map((p) => ({ ...p, sum: p.sum / u.by, samples: p.samples?.map(([at, v, end]) => [at, v / u.by, end]) })) : [];
+  return u ? choose(sorted(y.hours)).map((p) => ({ ...p, sum: p.sum / u.by, samples: p.samples?.map(([at, v, end]) => [at, v / u.by, end]) })) : [];
 }
 // A missing quarter stays empty. The hourly mean continues to drive bills and bars.
 export function priceStops(h, s, day, now) {
-  const rows = found(h, s, day, now), map = new Map();
+  const rows = found(h, s, day, now, true), map = new Map();
   const quarter = rows.some(p => p.samples?.some(([at, , end]) => (at - p.t) % (H / 2) === H / 4 || end - at === H / 4));
   if (quarter) {
     for (const p of rows) for (const [at, v] of p.samples || []) map.set(at, v);

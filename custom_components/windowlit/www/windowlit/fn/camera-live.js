@@ -1,6 +1,6 @@
 
 
-import { esc } from "../overview.js";
+import { esc } from "./text.js";
 import { camera, ptzFor, saveCamera } from "./camera-data.js";
 import { aimState, reading, settled, learned, presetDirections } from "./camera-aim.js";
 import { assign, hhmm, shortDate, t as tr, zoneOf } from "./lang.js";

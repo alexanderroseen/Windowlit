@@ -83,3 +83,23 @@ test('nothing goes dark on the way in: a larger file is read before it is shown,
   assert.deepEqual(pic, { sizes: '960px', decoding: 'sync' }); assert.equal(k._dec(), 'sync'); k._z = { s: 1, x: 0, y: 0 }; assert.equal(k._dec(), 'sync', 'also on the way out');
   const src = fs.readFileSync(new URL('fn/quick-card.js', DATA), 'utf8'); assert.match(src, /return \[k, this\._parts \?/, 'one key and one element, with and without pieces');
 });
+
+test('the browser is told how wide the picture really is, so that it takes the large file where the small one would be stretched (HEM-BILDSKARPA)', async () => {
+  let kind; const was = customElements.define, wide = globalThis.innerWidth; customElements.define = (n, c) => { if (c.prototype?._zoomInit) kind = c; }; await import(W + 'fn/quick-card.js?wide'); customElements.define = was;
+  const sizes = (width, layout, z) => parseInt(kind.prototype._sizes.call({ _width: width, _m: { layout }, _z: z }));
+  try {
+    globalThis.innerWidth = 430; assert.equal(sizes(379, 'image_only'), 379, 'Home on a phone: all of the card'); assert.ok(sizes(379, 'image_only') * 3 > 960, 'three pixels a point: the small file is too small');
+    assert.equal(sizes(379, 'below'), 379); assert.equal(sizes(379, 'beside'), 320, 'never less'); assert.equal(sizes(379, 'image_only', { s: 4 }), 1100, 'a phone has a limit for its memory');
+    globalThis.innerWidth = 1024; assert.equal(sizes(1000, 'beside'), 560, 'beside the buttons'); assert.equal(sizes(1000, 'image_only'), 1000);
+    globalThis.innerWidth = 430; assert.equal(parseInt(kind.prototype._sizes.call({ _width: 430, _m: { layout: 'image_only' }, _across: 1.64 })), 705, 'a picture that is wider than the card says so');
+  } finally { globalThis.innerWidth = wide; }
+});
+
+test('a standing picture has a third, sharper file, and only a home that was drawn with it is asked for it (HEM-BILDSKARPA)', async () => {
+  const { imageSources } = await import(W + 'fn/quick-files.js'), base = (f) => f, widths = (...a) => imageSources(base, ...a).split(', ').map((s) => s.split(' ')[1]).join(' ');
+  const up = 'snabbkort-hus-portrait-dag', lying = 'snabbkort-hus-dag';
+  assert.equal(widths(up), '960w 1280w', 'pictures from before'); assert.equal(widths(up, [960, 1280, 2048]), '960w 1280w 2048w');
+  assert.equal(widths(up, [960, 1280, 2048], 1280), '960w 1280w', 'a screen with little memory'); assert.equal(widths(lying, [960, 1280, 2048]), '960w 1920w', 'the lying ones never have it');
+  assert.equal(imageSources(base, up, [960, 2048]), `${up}-960.webp 960w, ${up}-2048.webp 2048w`);
+  const { cell } = await import(W + 'fn/quick-render.js'); assert.deepEqual([cell('house', 'portrait', true).w, cell('house', 'landscape', true).w], [2048, 1920]);
+});

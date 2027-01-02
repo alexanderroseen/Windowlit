@@ -14,6 +14,8 @@ import { cheapestLeft, payable, typed } from "./system/contract-price.js";
 import { stripHtml, timeKey, timeWords } from "./time-strip.js";
 import { listNote, priceHours, priceStops } from "./system/price-list.js";
 import { saverError } from "./commands.js";
+import { CheapMachines } from "./cheap-machines.js";
+export { CheapMachines };
 import { kronor } from "./lang-terms.js";
 import { read } from "./ha-storage.js";
 import { morph } from "./quick-morph.js";
@@ -48,7 +50,7 @@ export const CSS = `
   .eln .cmp .br{height:18px}.eln .cmp .br i{display:block;box-sizing:border-box;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--e-ink)}.eln .cmp div+div .br i{background:transparent;border:2px solid var(--e-edge)}
   .eln details{margin-top:6px}.eln summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--e-dim)}.eln summary:focus-visible,.eln .scroll:focus-visible{outline:3px solid var(--e-focus);outline-offset:2px;border-radius:6px}
   .eln .scroll{overflow-x:auto}.eln table{border-collapse:collapse;width:100%}.eln th,.eln td{padding:6px 12px 6px 0;text-align:right;font-weight:400;border-top:1px solid var(--e-line);white-space:nowrap}.eln th:first-child{text-align:left}.eln thead th{border:0;color:var(--e-dim);font-size:.9375rem}.eln tr[aria-current] th,.eln tr[aria-current] td{font-weight:600}
-  .eln .say{margin-top:4px;font-size:1.125rem}.eln .ev+.ev{margin-top:12px;padding-top:4px;border-top:1px solid var(--e-line)}.eln .evf{display:grid;gap:12px;justify-items:start}.eln .evf .pick{display:flex;flex-wrap:wrap;gap:8px}.eln .evf .btn.chip{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;margin:0}.eln .evf .btn .sg-i{width:18px;height:18px}.eln .evf .btn[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;font-weight:600}
+  .eln .answer{margin-top:4px;font-size:1.125rem}.eln .answer+.evf{margin-top:8px}.eln .ev+.ev{margin-top:12px;padding-top:4px;border-top:1px solid var(--e-line)}.eln .evf{display:grid;gap:12px;justify-items:start}.eln .evf .pick{display:flex;flex-wrap:wrap;gap:8px}.eln .evf .btn.chip{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;margin:0}.eln .evf .btn .sg-i{width:18px;height:18px}.eln .evf .btn[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;font-weight:600}
   .eln .evf label{display:grid;gap:4px;width:100%;max-width:22rem}.eln .evf label span{font-size:.9375rem;color:var(--e-dim)}.eln .evf input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--e-edge);border-radius:12px;background:transparent;color:inherit;font:inherit;color-scheme:inherit}.eln .evf input:focus-visible{outline:3px solid var(--e-focus);outline-offset:2px}.eln .evf input[aria-invalid=true]{border-width:2px}.eln .evf [role=alert]:empty{display:none}
   .eln .cmp.fas div .br{border-radius:0 4px 4px 0;background:var(--e-pick)}.eln .cmp.fas div .br i{background:var(--e-ink);border:0;max-width:100%}.eln .warn{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:500}.eln .warn .sg-i{flex:none;color:var(--d-alert,currentColor)}
   @container (max-width:19rem){.eln .hrs span:nth-child(even){display:none}.eln .cmp{grid-template-columns:minmax(0,1fr) max-content}.eln .cmp .br{grid-column:1/-1;grid-row:auto;order:0}.eln .cmp div{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;margin-bottom:6px}}
@@ -339,7 +341,7 @@ export class ChargePart {
     return `<h2>${esc(t(h, "Charge the car"))}</h2>${kept.v ? l.map((q, i) => {
       const c = kept.v[q.key] || null, car = c && c.mode === "level" ? cars.find((y) => y.device === c.car) : cars.length === 1 && l.length === 1 && !(q.w >= P.CHARGES_FROM) ? cars[0] : null;
       const some = rates.prices.some((y) => y.to > now), p = { now, ...(c && c.by && !some ? { state: "none" } : P.planCharge(c, { prices: rates.prices, now, wall: (at, days, hour, min) => midnight(at, days, zoneOf(h), hour, min), level: car && c && c.mode === "level" ? car.level : null, away: !!(car && car.away), w: q.w, paid: rates.paid })) }, [first, ...more] = chargeWords(h, p, c, { ...rates, boss });
-      return `<div class="ev" data-ev="${esc(q.key)}">${l.length > 1 ? `<h3>${esc(q.nameLabel)}</h3>` : ""}<p class="say">${esc(first)}</p>${more.map((s) => `<p class="dim">${esc(s)}</p>`).join("")}${boss ? this.form(h, q, i, c, cars, rates.unit, lost) : ""}</div>`;
+      return `<div class="ev" data-ev="${esc(q.key)}">${l.length > 1 ? `<h3>${esc(q.nameLabel)}</h3>` : ""}<p class="answer">${esc(first)}</p>${more.map((s) => `<p class="dim">${esc(s)}</p>`).join("")}${boss ? this.form(h, q, i, c, cars, rates.unit, lost) : ""}</div>`;
     }).join("") : `<p class="dim">${esc(t(h, "What is chosen for the charging could not be read. Try again in a while."))}</p>`}`;
   }
   /** What stands in the fields: what is being written, else what is saved. */
@@ -414,7 +416,7 @@ function hotWater(h, saved) {
 }
 /** The view inside More, as Care is. The card closes it with Back. */
 export class EnergyPage {
-  constructor(card, el, done) { this.card = card; this.el = el; this.done = done; this.open = false; const redraw = () => { if (this.open) this.card.redraw(); }; this.curves = new EnergyCurves(redraw); this.curves.wire(el); this.car = new ChargePart({ hass: () => this.card.hass, redraw, said: (s) => this.card.say(s) }); this.car.wire(el); }
+  constructor(card, el, done) { this.card = card; this.el = el; this.done = done; this.open = false; const redraw = () => { if (this.open) this.card.redraw(); }; this.curves = new EnergyCurves(redraw); this.curves.wire(el); this.car = new ChargePart({ hass: () => this.card.hass, redraw, said: (s) => this.card.say(s) }); this.car.wire(el); this.cheap = new CheapMachines({ hass: () => this.card.hass, redraw, said: (s) => this.card.say(s), rates: pricesFor }); this.cheap.wire(el); }
   // What each appliance has cost, in a file of its own that is fetched when the view is.
   costHtml(h, x, lost) {
     if (!this.cost) { this.costLoad ||= import("./energy-cost-view.js").then((m) => { const st = document.createElement("style"); st.textContent = m.CSS; this.el.parentElement.prepend(st); const redraw = () => { if (this.open) this.card.redraw(); }; this.cost = new m.CostPart(this.card, redraw, { money, kwh }); this.cost.saved = () => { this.curves.asked = 0; redraw(); }; this.cost.wire(this.el); redraw(); }, (e) => { this.costLoad = null; console.error("windowlit: the cost of the appliances could not be loaded", e); }); return ""; }
@@ -446,12 +448,12 @@ export class EnergyPage {
     if (!lost && this.known(h)) this.curves.ask(h, { saved: this.saved, power });
     if (!lost) this.askMeters(h);
     const more = this.meters || [], title = more.length ? listCard(h, ["Electricity", ...new Set(more.map((m) => OF[m.role].name))].map((n, i) => (i && !/^de/.test(loc(h)) ? t(h, n).toLocaleLowerCase(loc(h)) : t(h, n))), 3) : t(h, "Electricity");
-    const x = this.curves.x, told = lost ? t(h, "No connection. Last known {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
+    const x = this.curves.x, told = lost ? t(h, "No connection. Last known {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "", waits = x ? this.cheap.html(h, x, { lost }) : "";
     // Without a meter the page begins with what is known: what is used right now, then that the meter is missing and the price.
     const uses = `<section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>`, today = `<section class="card eln">${x ? this.curves.day(h) : wait}</section>`;
     const known = !!x && x.day.state === "empty" && (total(h, x.b, power).w != null || usesNow(h, x.b, { total: power }).some(isUsing));
-    const rest = `${known ? "" : uses}${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config, h)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${lost ? "" : irrigationHtml(h,now,this.card._plan)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}`;
+    const rest = `${known ? "" : uses}${x ? phasesHtml(h, x.b, power, fuseOf(this.card.config, h)) : ""}${car ? `<section class="card eln">${car}</section>` : ""}${waits ? `<section class="card eln">${waits}</section>` : ""}${lost ? "" : irrigationHtml(h,now,this.card._plan)}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}`;
     const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2${rest || more.length ? "" : " one"}">${known ? `<div class="side">${uses}${today}</div>` : today}${rest || more.length ? `<div class="side">${rest}</div>` : ""}${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
-    if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
+    if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); this.cheap.after(this.el); }
   }
 }

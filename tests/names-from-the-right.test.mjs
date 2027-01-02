@@ -79,7 +79,7 @@ test('every root goes from the left, so what is dragged, pointed at and drawn is
   const roots = F.filter((f) => /attachShadow\(/.test(src[f])); assert.ok(roots.length >= 9, roots.join()); for (const f of roots) if (!INSIDE.includes(f)) assert.match(src[STYLE[f] || f], /:host\s*\{[^]{0,400}?direction:ltr/, `${f} has a root that would be turned with the page`);
   assert.deepEqual(F.filter((f) => /direction\s*[:=]\s*["']?rtl|dir\s*=\s*["']rtl/.test(src[f])), ['fn/names-in-line.js'], 'nothing else turns anything');
   // A canvas that is not on the page takes the direction of the whole page, and the signs and the saved picture are drawn on such ones. Those of the drawing tool and the map are on the page, inside a root.
-  for (const [f, n] of [['overview.js', 1], ['fn/bin-markers.js', 1], ['fn/bus.js', 2], ['fn/devices3d.js', 1], ['fn/lawn.js', 1], ['fn/photo.js', 1]]) assert.equal(src[f].match(/\w\.direction = "ltr"/g)?.length, n, `${f} draws words on a surface of its own`);
+  for (const [f, n] of [['overview.js', 1], ['fn/bin-markers.js', 1], ['fn/bus.js', 1], ['fn/bus-model.js', 1], ['fn/devices3d.js', 1], ['fn/lawn.js', 1], ['fn/photo.js', 1]]) assert.equal(src[f].match(/\w\.direction = "ltr"/g)?.length, n, `${f} draws words on a surface of its own`);
   assert.match(src['fn/dashboard-pages.js'], /\.cell\{direction:var\(--direction,ltr\)/, 'the cards of others follow Home Assistant');
 });
 

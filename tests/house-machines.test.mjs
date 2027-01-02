@@ -46,3 +46,17 @@ test('the sheet of the room lists its machines with the same words', async () =>
   const room = { ...ROOMS[1], lights: ['light.k'], lamps: [] }, html = sheet(h, room, {}, null, [1200, 800]).html; assert.match(html, /Also in the room.*data-e="sensor.dishwasher_program_finish_time".*Dishwasher<\/b><\/span><span class="v">4[67] min left, done /s);
   const quiet = home([dish('ready')]); quiet.states['light.k'] = h.states['light.k']; quiet.entities['light.k'] = h.entities['light.k']; assert.notEqual(signature(h, room), signature(quiet, room));
 });
+
+test('the drawing goes before the area: a dishwasher that stands in the kitchen is there, on the sign and in the sheet, although its area is the laundry (MASKIN-RUM)', async () => {
+  const { sheet, signature } = await import(W + 'quick-room-sheet.js'), { marksIn } = await import(W + 'house-mode.js'), h = home([dish('run', at(47), 'dishwasher', 'wash'), ['washer', 'wash', 'home_connect', { operation_state: 'ready', program_finish_time: 'unavailable' }]]); h.user = {};
+  for (const [a, area] of [['light.k', 'kitchen'], ['light.w', 'wash']]) { h.states[a] = { entity_id: a, state: 'off', attributes: {} }; h.entities[a] = { entity_id: a, area_id: area }; }
+  const drawn = [{ ...ROOMS[0], lights: ['light.w'], lamps: [] }, { ...ROOMS[1], lights: ['light.k'], lamps: [], things: ['sensor.dishwasher_operation_state'] }], before = drawn.map(({ things, ...r }) => r);
+  assert.deepEqual(Object.keys(does(h, before)), ['r1'], 'a picture from before says nothing: the area, as it was'); const now = does(h, drawn); assert.match(now.r2.join(), /Dishwasher: left/); assert.equal(now.r1.length, 1); assert.doesNotMatch(now.r1.join(), /Dishwasher/);
+  const html = (i) => sheet(h, drawn[i], {}, null, [1200, 800], { rooms: drawn }).html; assert.match(html(1), /Dishwasher<\/b>/); assert.doesNotMatch(html(0), /Dishwasher<\/b>/); assert.notEqual(signature(h, drawn[0], {}, drawn), signature(h, before[0], {}, before));
+  const row = { icon: 'laundry', name: 'Dishwasher needs help', ent: 'sensor.dishwasher_operation_state' }; assert.deepEqual(marksIn(h, drawn, [row]).map(([id]) => id), ['r2']); assert.deepEqual(marksIn(h, before, [row]).map(([id]) => id), ['r1']);
+});
+test('the picture is told what stands in its rooms', async () => {
+  const { connectedIn } = await import(W + 'room-use.js'), { thingsOf } = await import(W + 'quick-render.js');
+  const room = [{ id: 'kitchen', box: [0, 0, 4, 4] }, { id: 'hall', box: [4, 0, 8, 4] }], k = { _data: { room, planItems: { a: { type: 'dishwasher', x: 1, z: 1, y: 0, ent: 'sensor.dish' }, b: { type: 'floorLamp', x: 2, z: 2, y: 0, ent: 'light.lamp' }, c: { type: 'chair', x: 5, z: 1, y: 0 }, d: { type: 'washer', x: 1, z: 2, y: 0, ent: 'sensor.gone', hidden: true } } } };
+  const by = connectedIn(k); assert.deepEqual([...by], [['kitchen', ['sensor.dish']]]); assert.deepEqual(thingsOf(by, { room: ['hall', 'kitchen'] }), { things: ['sensor.dish'] }); assert.deepEqual(thingsOf(by, { room: ['hall'] }), {});
+});

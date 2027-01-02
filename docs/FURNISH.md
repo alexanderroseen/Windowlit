@@ -7,7 +7,7 @@ Furnish the rooms and the garden from a catalogue of more than 800 shapes, and c
 1. Save the drawing and close the drawing tool. Open **Design → Add**. The catalogue opens.
 2. Choose a shape, or type in **Search objects**. The search also understands the language of Home Assistant, for example Spanish, German or Portuguese.
    You can also drag a shape straight into the picture. With a finger, hold it a moment first.
-3. Drag the object to its place, or use the buttons. What hangs on a wall follows the wall you point at, also up and down. A lamp or a vase from the catalogue goes to the table you point at. Enter **Width (cm)**, **Depth (cm)** and **Height (cm)**, and choose the colours.
+3. Drag the object to its place, or use the buttons. What hangs on a wall follows the wall you point at, also up and down. A lamp or a vase from the catalogue goes to the table you point at. Enter **Width (cm)**, **Depth (cm)** and **Height (cm)**, and choose the colours. When you type a new width or depth, choose which side stays under the numbers: a bookcase in a corner then grows out from it, and what hangs on a wall keeps its back there.
 4. Choose **Add**. Nothing is saved until you do. The tool stays open for the next thing: choose **Add object**.
 
 A new thing starts in a room it belongs in, for example a sofa in the living room. Go up to a room first, and it starts there instead.
@@ -127,7 +127,7 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 | Thing | What you see |
 |---|---|
 | Lamp, TV | Lit when it is on |
-| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done. A washing machine, dryer or dishwasher also says when it needs somebody. A dishwasher behind a cupboard door is connected to the kitchen counter itself |
+| Washing machine, dryer, dishwasher, 3D printer | The time left, and when it is done. A washing machine, dryer or dishwasher also says when it needs somebody. A dishwasher behind a cupboard door is connected to the kitchen counter itself. In the picture of the house on Home it is in the room where it stands in the drawing, whatever area it has in Home Assistant |
 | Curtain, blind, roller shutter | As far open as the device says |
 | Garage door | Open or closed |
 | Hot tub, pool | How warm the water is when you are near, and 37 → 39° while it heats |

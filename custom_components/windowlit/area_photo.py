@@ -16,6 +16,9 @@ import time
 from pathlib import Path
 
 from .area_map import NEAR as CLOSE, tile_at
+from . import lantmateriet as lm
+
+SWEDEN = {"source": lm.PHOTO, "box": (55.0, 10.9, 69.1, 24.3)}
 
 _LOGGER = logging.getLogger(__name__)
 HOST = "https://tiles.maps.eox.at/wms"
@@ -54,7 +57,7 @@ def pieces(lat, lon, z):
 
 def near_source(country, lat, lon):
     """The row of the country the home is in, or None. A home that is said to be in the country but lies outside it has none."""
-    found = NEAR.get((country or "").upper())
+    found = SWEDEN if (country or "").upper() == "SE" else NEAR.get((country or "").upper())
     return found if found and found["box"][0] <= lat <= found["box"][2] and found["box"][1] <= lon <= found["box"][3] else None
 
 
@@ -93,7 +96,7 @@ class AreaPhoto:
         self.hass, self.store, self.folder = hass, store, Path(folder)
         self.kept, self.loaded = None, False
         self.lock = asyncio.Lock()
-        self.latest = None
+        self.latest = self.latest_near = None
 
     async def read(self):
         if not self.loaded:
@@ -108,7 +111,15 @@ class AreaPhoto:
     def near(self, kept):
         """The aerial photos that are kept for this home, or None."""
         found, c = (kept or {}).get("near"), self.hass.config
-        return found if found and found.get("at") == list(tile_at(c.latitude, c.longitude, CLOSE)) else None
+        source = self.source()
+        z = CLOSE + int(source is SWEDEN)
+        return found if (found and source and found.get("source") == source["source"]
+                         and found.get("at") == list(tile_at(c.latitude, c.longitude, z))) else None
+
+    async def offered(self):
+        if self.source() is not SWEDEN:
+            return bool(self.source())
+        return await self.hass.async_add_executor_job(lambda: bool(lm.account(self.hass.config, "photo")))
 
     async def picture(self, name):
         """One picture, by a name that the list has. None: it is not there any more."""
@@ -177,9 +188,13 @@ class AreaPhoto:
             if kept and (close or not source):
                 return kept
             now = time.monotonic() if now is None else now
-            if self.latest is not None and now - self.latest < COOLDOWN_SECONDS:
+            latest = self.latest_near if source and kept else self.latest
+            if latest is not None and now - latest < COOLDOWN_SECONDS:
                 return None
-            self.latest = now
+            if not kept:
+                self.latest = now
+            if source:
+                self.latest_near = now
             c = self.hass.config
             lat, lon = c.latitude, c.longitude
             gate = asyncio.Semaphore(2)
@@ -201,7 +216,18 @@ class AreaPhoto:
                 kept = {"v": VERSION, "at": place(lat, lon), "fetched": time.strftime("%Y-%m-%d"), "source": SOURCE, "pictures": pictures,
                         **({"near": self.kept["near"]} if self.near(self.kept) else {})}
                 await self._keep(kept)
-            if source and not close:
+            if source is SWEDEN and not close:
+                z = CLOSE + 1
+                x, y = tile_at(lat, lon, z)
+                tiles = await run(lm.fetch, c, "photo", z, x, y, SHARP)
+                pictures = []
+                for i, j, data in tiles:
+                    name = f"se-{z}-{i}-{j}.jpg"
+                    await run(self._save, name, data)
+                    pictures.append({"z": z, "x": i, "y": j, "wide": 1, "high": 1, "px": SHARP, "name": name})
+                await self._keep({**kept, "near": {"at": [x, y], "fetched": time.strftime("%Y-%m-%d"),
+                                                   "source": lm.PHOTO, "pictures": pictures}})
+            elif source and not close:
                 pictures = await asyncio.gather(*(sharp(*p) for p in near_pieces(lat, lon)))
                 await self._keep({**kept, "near": {"at": list(tile_at(lat, lon, CLOSE)), "fetched": time.strftime("%Y-%m-%d"), "source": source["source"], "pictures": pictures}})
             return self.kept
@@ -227,7 +253,7 @@ def register(hass):
             return
         kept = await photo.read()
         connection.send_result(msg["id"], {"exists": bool(kept), **({k: kept[k] for k in ("fetched", "source", "pictures")} if kept else {}),
-                                                **({"near": photo.near(kept) is not None} if photo.source() else {}),
+                                                **({"near": photo.near(kept) is not None, "swedish": photo.source() is SWEDEN} if await photo.offered() else {}),
                                                 **({"near_source": near["source"], "near_pictures": near["pictures"]} if (near := photo.near(kept)) else {})})
 
     @websocket_api.require_admin
@@ -237,7 +263,7 @@ def register(hass):
         try:
             kept = await photo.fetch(async_get_clientsession(hass), aiohttp.ClientTimeout(total=60), near=msg.get("near", False))
         except Exception as e:  # whatever the picture server answered, the card says the same thing
-            _LOGGER.warning("The satellite picture could not be fetched: %s", e or type(e).__name__)
+            _LOGGER.warning("Picture fetch failed (%s)", type(e).__name__)
             connection.send_error(msg["id"], "fetch_failed", "Could not fetch the satellite picture right now, try again later")
             return
         if kept is None:
@@ -245,5 +271,26 @@ def register(hass):
             return
         connection.send_result(msg["id"], {"exists": True, "fetched": kept["fetched"]})
 
+    last_ground = None
+
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    @changes
+    async def _ground(hass, connection, msg):
+        nonlocal last_ground
+        now = time.monotonic()
+        if photo.source() is not SWEDEN:
+            return connection.send_error(msg["id"], "unsupported", "Outside Sweden")
+        if last_ground is not None and now - last_ground < COOLDOWN_SECONDS:
+            return connection.send_error(msg["id"], "too_early", "Wait a minute")
+        last_ground = now
+        c = hass.config
+        try:
+            result = await hass.async_add_executor_job(lm.fetch, c, "ground", c.latitude, c.longitude)
+        except Exception:
+            return connection.send_error(msg["id"], "fetch_failed", "Ground heights unavailable")
+        connection.send_result(msg["id"], result)
+
+    add_command(hass, _ground, "fetch_ground_heights", "ground_heights_fetch")
     add_command(hass, _read, "area_photo", "area_photo_read", {vol.Optional("name"): str})
     add_command(hass, _fetch, "fetch_area_photo", "area_photo_fetch", {vol.Optional("near"): bool})

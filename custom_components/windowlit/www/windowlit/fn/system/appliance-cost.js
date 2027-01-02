@@ -8,7 +8,8 @@ import { deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
 import { METER, OUTWARD, PHASE, isStore, isSun, panelAppliances } from "./energy-find.js";
 import { wholeHome } from "./energy-words.js";
 import { name, num, plain, unitOf } from "./units.js";
-import { byName } from "../lang.js";
+import { byName, zoneOf } from "../lang.js";
+import { midnight, minutesIn } from "../night-hours.js";
 
 const H = 3600e3, CAP = 25, TINY = 0.1;   // no single thing in a home takes more than 25 kWh in an hour; below 0.1 kWh in seven days it is one of the small ones
 const LONG = /\b(month\w*|manad\w*|monat\w*|maand\w*|year\w*|arlig\w*|ar|jahr\w*|jaar\w*|week\w*|vecka\w*|veckan|woche\w*)\b/, PEAK = /\b(peak\w*|max|maximum|topp|toppar|effekttopp\w*|demand|forecast|prognos\w*|yesterday|igar|gestern)\b/;
@@ -111,7 +112,9 @@ export async function applianceCosts(h, x, { now = Date.now() } = {}) {
   const f = await found(h, now); if (f && f.panel === "unreadable") return { ...base, state: "error" };
   const b = x && x.b, list = measured(h, f && f.prefs, b), silent = list.filter((q) => h.states[q.e] && !okS(h.states[q.e])).map((q) => ({ e: q.e, nameLabel: q.nameLabel }));
   if (!list.length) return { ...base, state: "empty" };
-  const back = (t, n) => { const d = new Date(t); d.setDate(d.getDate() - n); return d.getTime(); }; let to = Math.floor(now / H) * H; const from = back(to, 7), paid = [...new Set(list.map((q) => q.cost && q.cost.e).filter(Boolean))];
+  // The meter supplies whole UTC hours. Match the wall clock in the chosen zone.
+  const zone = zoneOf(h);
+  const back = (t, n) => Math.ceil(midnight(t, -n, zone, 0, minutesIn(t, zone)) / H) * H; let to = Math.floor(now / H) * H; const from = back(to, 7), paid = [...new Set(list.map((q) => q.cost && q.cost.e).filter(Boolean))];
   const [d, S] = await Promise.all([statistics(h, { start_time: new Date(from - H).toISOString(), end_time: new Date(to).toISOString(), statistic_ids: [...new Set([...list.map((q) => q.e), ...paid])], period: "hour", types: ["change", "state"], units: { energy: "kWh" } }, now), electricitySpan(h, b, { from, to, now, price: x && x.rate, contract: x && x.contract })]);
   if (S.how === "spot") { S.costUnit = null; for (const q of S.hours) q.pay = null; }   // no contract chosen: the price of the exchange alone is not what an appliance costs
   if (!d.rows) return { ...base, state: "error", how: S.how, silent };

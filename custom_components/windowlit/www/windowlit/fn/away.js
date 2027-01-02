@@ -6,7 +6,7 @@
 // - Never "nothing has happened" when something did not answer for the whole period, or when the history begins after you left: that is said out loud.
 // - Somebody who is not an administrator never sees who came or went, nor that a door was used by somebody at home.
 //   decide(), absence(), report() and headline() are pure. Away is what a view talks to: it fetches the history, once, and words() is all that is to be drawn.
-import { doorType, doorWord, openingKind, OPENING, windowWord } from "./door-type.js";
+import { doorType, doorWord, openingKind, openingShape, OPENING, windowWord } from "./door-type.js";
 import { guestOn, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
@@ -64,7 +64,7 @@ export function watch(h, o = {}) {
   };
   const own = (l) => (l && l.length ? l.filter((id) => S[id]) : null), locks = own(o.locks), openings = own(o.openings);
   for (const id of locks || []) W.doors.push({ id, kind: "lock" });
-  for (const id of openings || []) W.doors.push({ id, kind: dom(id) === "cover" ? "gate" : kindOf(id, attr(S, id).device_class) });
+  for (const id of openings || []) W.doors.push({ id, kind: dom(id) === "cover" ? "gate" : kindOf(id, attr(S, id).device_class), shape: openingShape(h, id, o.doors) });
   for (const id of Object.keys(S)) {
     if (R[id] && (R[id].hidden || R[id].hidden_by || R[id].disabled_by)) continue;
     const d = dom(id), dc = attr(S, id).device_class;
@@ -74,7 +74,7 @@ export function watch(h, o = {}) {
     else if (d === "lock" || (d === "binary_sensor" && lock(id))) { if (!locks) W.doors.push({ id, kind: "lock" }); }
     else if (openings) continue;
     else if (gate(id)) W.doors.push({ id, kind: "gate" });
-    else if (d === "binary_sensor" && OPENING.has(dc) && doorType(o.doors || { _doorType: {} }, id, dc) !== "indoor") W.doors.push({ id, kind: kindOf(id, dc) });
+    else if (d === "binary_sensor" && OPENING.has(dc) && doorType(o.doors || { _doorType: {} }, id, dc) !== "indoor") W.doors.push({ id, kind: kindOf(id, dc), shape: openingShape(h, id, o.doors) });
   }
   W.sums = new Set([...W.doors.map((d) => d.id), ...W.alarms].filter((id) => helper(h, id)));   // "Any door open": says what a door of its own already says
   return W;
@@ -181,16 +181,16 @@ export function report(q) {
 
   // 2. doors, gates and locks; windows that are open now are oddities (one row together)
   const windows = [];
-  for (const { id, kind } of W.doors) {
-    const lock = kind === "lock", active = lock ? isUnlocked : isOpen, all = own(id, kind, told(id, kind, active));
+  for (const { id, kind, shape } of W.doors) {
+    const leaf = kind === "window" || shape === "window" ? "fonster-oppet" : "dorr-oppen", lock = kind === "lock", active = lock ? isUnlocked : isOpen, all = own(id, kind, told(id, kind, active));
     const p = all[all.length - 1], n = q.name(id), on = p && ongoing(id, p, active) && start(id, p) < to - OPEN_LONG, stuck = live(id) === "jammed";
     if (on && kind === "window") windows.push({ id, n, t: start(id, p) });
-    else if (on) rows.push({ key: id, order: 2, icon: lock ? "las-oppet" : "dorr-oppen", ent: id, text: [stuck ? "{a} is jammed" : lock ? "{a} is unlocked" : "{a} is open", { a: n }], word: stuck ? "Jammed now" : lock ? "Unlocked now" : "Open now", t: start(id, p), end: null });
+    else if (on) rows.push({ key: id, order: 2, icon: lock ? "las-oppet" : leaf, ent: id, text: [stuck ? "{a} is jammed" : lock ? "{a} is unlocked" : "{a} is open", { a: n }], word: stuck ? "Jammed now" : lock ? "Unlocked now" : "Open now", t: start(id, p), end: null });
     const used = all.filter((x) => inside(x) && !(on && x === p)), odd = used.filter((x) => unexplained(x.t));
     ordinary += used.length - odd.length;
     if (on || !odd.length) continue;
     const x = odd[odd.length - 1], many = odd.length > 1;
-    rows.push({ key: id, order: 3, icon: lock ? "las-oppet" : kind === "window" ? "fonster-oppet" : "dorr-oppen", ent: id, n: odd.length,
+    rows.push({ key: id, order: 3, icon: lock ? "las-oppet" : leaf, ent: id, n: odd.length,
       text: [lock ? (many ? "{a} was unlocked {n} times" : "{a} was unlocked") : many ? "{a} was opened {n} times" : "{a} was opened", { a: n, n: odd.length }], t: x.t, end: x.end, note: admin ? "nobody was home" : "" });
   }
 

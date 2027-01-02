@@ -1,3 +1,4 @@
+import { offline } from "./contact-state.js";
 
 
 import { cardWord, WORD } from "./text.js";
@@ -6,7 +7,7 @@ import { listCard, say, why } from "./lang.js";
 import { linked } from "./inred-ha.js";
 import { cardOf, houseCar, timeText, workOf } from "./item-state.js";
 import { ON_OF, asksOff, OFF_WORDS } from "./ask-first.js";
-import { modeNo } from "./send.js";
+import { modeNo, onceConnected } from "./send.js";
 import { lampButton, lampLevel } from "./lamp-row.js";
 
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
@@ -21,7 +22,7 @@ import { showDoor } from "./door-choice.js";
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
 /** Home Assistant is not reachable: the states are the last known ones and nothing can be controlled. */
-export const offline = (h) => h?.connected === false || h?.connection?.connected === false;
+export { offline };
 const onMode = (e, s) => (dom(e) === "media_player" ? !["off", "standby"].includes(s.state) : s.state === "on");
 const TV_THINGS = new Set(["on", "off", "standby", "playing", "paused", "buffering"]);
 export const cleanEnt = (e) => String(e || "").replace(/#\d+$/, "");
@@ -127,7 +128,12 @@ export class Control {
       if (!(await ask(k, { title: `${f[0]}: ${k._name(ent)}?`, text: f[1], ja: f[0], no: "Cancel", dangerous: !/lock\.lock|close_/.test(d + "." + t) }))) return false;
       if (this.blocked(ent)) return false;
     }
-    try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra), undefined, false); return true; }   // false: Home Assistant shows no message of its own on top of the one below
+    try {
+      const go = () => k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra), undefined, false);
+      if (PHYSICAL.has(d) || this.physical(ent)) await onceConnected(k._hassLive || k._hass, go);
+      else await go();
+      return true;
+    }   // false: Home Assistant shows no message of its own on top of the one below
     catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (o.refused) o.refused(e); if (!o.silent) this.receipt(!(e && e.code) ? say("{a} could not be controlled. Try again.", { a: k._name(ent) }) : e instanceof Error && /\.$/.test(e.message) ? why(e) : say("{a} could not be controlled: {b}.", { a: k._name(ent), b: why(e).replace(/\.$/, "") }), { error: true }); return false; }
   }
 

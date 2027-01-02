@@ -31,6 +31,7 @@ import { say, why, byName } from "./lang.js";
 import { HANG, canRaise, hangs } from "./wall-items.js";
 import { firstSocket } from "./sockets.js";
 import { sizeHere } from "./land-sizes.js";
+import { canStay, resize, sidesHtml, keptSide } from "./size-side.js";
 import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
 import { CatalogueDrag } from "./catalogue-drag.js";
@@ -948,7 +949,8 @@ export default {
     else if (f === "socket") { if (!done || !TYPES[el.value]) return; const own = u.f; this.chooseType(el.value); u.f = own; this.showRatio(); this.draw(); return this.notify(this.placeText()); }
     else if (f === "lid") { u.open = el.value === "snow" ? "snow" : el.value === "off"; if (u.open === true && u.type !== "roundTub" || u.open === false && u.type === "roundTub") delete u.open; this.showRatio(); }   // the usual one is not saved
     else if (this.lampOthers(f, el, done)) return;
-    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
+    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { const i = +f[1], moved = i < 2 && canStay(u, TYPES[u.type]) && resize(u, i, v, keptSide(this.held, u, TYPES[u.type], i)); u.m[i] = v; if (moved || f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
+    else if (f === "stay0" || f === "stay1") { if (this.held?.id !== u.id) this.held = { id: u.id }; this.held[+f[4]] = Number(el.value); }
     else if (/^f[01]$/.test(f)) { u.f[+f[1]] = el.value; this.showRatio(); }
     else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { this.sr?.turn(Math.round(v) - u.aimDir); u.aimDir = ((Math.round(v) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); } }
     if (done && (/^(m[012]|rikt)$/.test(f) || (u.roof && f === "aimDir"))) this.draw();
@@ -1007,6 +1009,7 @@ export default {
           <label>Width (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m0" value="${u.m[0]}"></label>
           <label>Depth (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m1" value="${u.m[1]}"></label>
           <label>${roof ? "Drop from the ceiling (cm)" : this.roofLeans(u) ? "Height (cm), from the slope of the roof" : "Height (cm)"}<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m2" value="${u.m[2]}"${this.roofLeans(u) ? " readonly" : ""}></label>
+          ${sidesHtml(this.held, u, t)}
           ${this.hangHtml(u, t)}${this.raiseHtml(u, t)}
           ${TURN_ROW(u)}
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>

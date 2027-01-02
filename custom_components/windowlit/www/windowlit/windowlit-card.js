@@ -62,7 +62,7 @@ import { ScheduleSheet } from "./fn/planning-sheet.js";
 import { mountProfileView } from "./fn/profile-view.js";
 import { SettingsButton } from "./fn/settings-button.js";
 import { CheckSheet, ExploreSheet, LayerChips } from "./fn/mode-sheet.js";
-import { LayerPanel } from "./fn/layers.js";
+import { LayerButton } from "./fn/layer-button.js";
 import { SearchPanel } from "./fn/search.js";
 import { Laptop } from "./fn/laptop.js";
 import { Mode, registerTheCard } from "./fn/mode.js";
@@ -587,7 +587,7 @@ class SgHouse3d extends HTMLElement {
     this._modesSheet = { planera: this._schedule, koll: this._check, utforska: this._explore };
     this._layerChips = new LayerChips(this); this._layerChips.mount(s);
     this._searchPanel = new SearchPanel(this); this._searchPanel.mount(s);
-    this._layerPanel = new LayerPanel(this); this._layerPanel.mount(s);
+    this._layerPanel = new LayerButton(this); this._layerPanel.mount(s);
     this._laptop = new Laptop(this); this._laptop.mount(s);
     this._entChipsBuild();
     this._panel.addEventListener("click", (e) => this._panelClick(e));
@@ -734,6 +734,7 @@ class SgHouse3d extends HTMLElement {
     this._drawNow();
     this._readyMs = performance.now() - this._t0; this._meter?.opened(this);
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
+    this._layerPanel?.warm?.();
     import("./fn/ground-snow.js").then((m) => m.connect(this)).catch((e) => console.warn("windowlit: ground-snow.js", e));   // the history of the weather, when no entity says whether there is snow
     if (!shown) this._wakeUp();
     try { this._rest = designOn(this) && idleMode(this._config) ? new IdleCard(this) : null; if (this._rest) this._rest.start(); } catch (e) { console.error("sg-hus-3d: vilokortet", e); idleCoverAway(this); this._rest = null; }
@@ -3203,7 +3204,7 @@ class SgHouse3d extends HTMLElement {
     this._plantStrings?.frame(now);
     if (t && this._calm?.prepare()) return;   // without a time it is asked for at once: the size has just changed
     if (this._turnSize?.frame(now, !!this._touch && !this._rest, continued, this._sharpPr)) this._size();
-    if (this._plan2d?.flat()) this._plan2d.floor.draw(); else if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
+    if (this._plan2d?.flat()) this._plan2d.floor.draw(); else if (this._rest?.draws()); else if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
     this._calm?.drawn(now);
     if (this._fn) this._fn.instant(now);
     this._meter?.frame(this, now, dt > 0);

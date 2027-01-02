@@ -34,11 +34,29 @@ test('every door, window and room with a sensor has the thing in the home, on a 
     assert.ok(Math.abs(out - w.t / 2) < 0.03, `${f.name}: ${out} from the middle of the wall`); const beside = along - o.width / 2, above = up - (o.sill || 0) - (o.height || 2.1); assert.ok((beside > 0 && beside < 0.15 && above < 0) || (beside < 0 && above >= 0 && above < 0.15), `${f.name}: ${beside} beside, ${above} above`);
   }
 });
-test('a bus goes past the show home: its departures belong to the route, and a route drawn again keeps them', async () => {
+test('a bus goes past the show home: its departures belong to the route, and a route drawn again keeps them', async t => {
+  const prior = process.env.TZ;
+  t.after(() => { if (prior === undefined) delete process.env.TZ; else process.env.TZ = prior; });
+  process.env.TZ = 'Europe/Stockholm';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-25T01:03:00Z') });
   const s = await demoSource({ plan, planName: 'show-home', language: 'en', permanent: false, guest: true }), h = s.hass, v = await h.callWS({ type: 'frontend/get_system_data', key: 'sg_buss' }).then((x) => x.value ?? x);
   assert.deepEqual(v, plan.bus); assert.ok(v.route[v.hold]);
   const a = h.states[v.sensor].attributes; assert.equal(a.upcoming.length, 3); assert.ok(a.upcoming.every((x) => Date.parse(x.scheduled_time) > Date.now() - 60000)); assert.ok(!('$departure_about_min' in a));
   const bus = (await import(new URL('fn/bus.js', W))).default, about = { ...bus, k: { _data: {}, _config: {}, _drawNow() {} }, teardown() {}, buildSurroundings() {}, text() {}, awake() {} };
   about.assign(v); assert.equal(about.o.sensor, v.sensor); assert.equal(about.departures(h).length, 3);
   const bare = { ...about, sig: undefined }; bare.assign({ route: v.route, hold: 1 }); assert.equal(bare.departures(h), null);   // a route without a sensor shows no departures, as before
+});
+
+test("the current demo rate agrees with the hourly graph in a quarter-offset zone", async t => {
+  const prior = process.env.TZ;
+  try {
+    process.env.TZ = "Asia/Kathmandu";
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2024-02-29T05:30Z") });
+    const demo = await demoSource({ plan, planName: "show-home", language: "en", permanent: false, guest: true });
+    const p = demo.hass.states["sensor.demo_electricity_price"];
+    const list = priceHours(null, p);
+    const current = list.find(x => x.t <= Date.now() && Date.now() < x.to);
+    assert.equal(current.v, Number(p.state));
+    for (const q of p.attributes.raw_today) assert.equal(Date.parse(q.start) % 3600000, 0);
+  } finally { if (prior === undefined) delete process.env.TZ; else process.env.TZ = prior; }
 });

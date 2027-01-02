@@ -32,15 +32,47 @@ export async function write(h, key, value, version) {
 /** Follows a key until the returned function is called. Subscribes again by itself after a restart: the connection's own way gives up when
  *  Home Assistant answers before Windowlit has started. */
 export function follow(h, key, cb) {
-  let of = null, end = false, turn = 0; const put = inOrder((v) => { if (!end) cb(v); }), c = h.connection;
-  const open = () => {
-    const mine = ++turn; of = null;
-    hasHx(h).then((ja) => patiently(h, () => c.subscribeMessage(
-      (e) => (ja && e && !there(e) ? sd(h, key).then(put, () => cb(null)) : put(e ? e.value : null)),
-      { type: ja ? type("subscribe", ja === "old") : "frontend/subscribe_system_data", key }, { resubscribe: false })))
-      .then((u) => { if (end || mine !== turn) u(); else of = u; }).catch(() => { const again = setTimeout(() => { if (!end && mine === turn) open(); }, AGAIN_MS); again?.unref?.(); });   // a server that is busy answers later
-  };
+  let of, end = false, turn = 0, again;
+  const c = h.connection;
+  function close() {
+    ++turn;
+    clearTimeout(again);
+    const stop = of;
+    of = null;
+    if (stop) try { Promise.resolve(stop()).catch(() => {}); } catch {} // the old socket may already be gone
+  }
+  function open() {
+    if (end) return;
+    close();
+    const mine = turn, current = () => !end && mine === turn;
+    let revision = 0;
+    const put = inOrder(v => { if (current()) cb(v); });
+    function take(ja, event) {
+      if (!current()) return;
+      const at = ++revision;
+      if (!ja || !event || there(event)) return put(event ? event.value : null);
+      // A newer change wins over a slow lookup. A failed read is not a deletion: it is asked again, so nobody waits for ever.
+      const ask = () => sd(h, key).then(v => { if (current() && at === revision) put(v); }, () => {
+        if (!current() || at !== revision) return;
+        again = setTimeout(() => { if (current() && at === revision) ask(); }, AGAIN_MS);
+        again?.unref?.();
+      });
+      ask();
+    }
+    hasHx(h).then(ja => patiently(h, () => {
+      if (!current()) return () => {};
+      return c.subscribeMessage(e => take(ja, e),
+        { type: ja ? type("subscribe", ja === "old") : "frontend/subscribe_system_data", key }, { resubscribe: false });
+    })).then(stop => {
+      if (!current()) return stop();
+      of = stop;
+    }).catch(() => {
+      if (!current()) return;
+      again = setTimeout(open, AGAIN_MS);
+      again?.unref?.();
+    });
+  }
   open();
   c?.addEventListener?.("ready", open);
-  return () => { end = true; c?.removeEventListener?.("ready", open); if (of) of(); };
+  return () => { end = true; c?.removeEventListener?.("ready", open); close(); };
 }

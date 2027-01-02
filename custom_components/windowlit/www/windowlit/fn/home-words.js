@@ -1,4 +1,4 @@
-/* What a room, a lamp, a machine, the filter of a robot, a doorbell, a parcel or the waste is called in the languages that are not in the big lists of light-level.js, zigbee-shapes.js and name-words.js: Portuguese, Czech, Slovak,
+/* What a room, a lamp, a machine, the filter of a robot, a doorbell, a parcel or the waste is called in the languages that are not in the big lists of room-words.js, zigbee-shapes.js and name-words.js: Portuguese, Czech, Slovak,
    Hungarian, Romanian, Turkish, Russian, Ukrainian and Greek. Eleven more have a file with the doorbell, the waste and the washing machine only: what a room is, the icon of its area says (area-icon.js). A small file for each, names/<code>.json, is fetched only in a home that speaks the language. "Baie" is a
    bathroom in Romania and a bay in France: so the words of one home never change an answer in another.
    In the file: | between words, * any letters, ~ the endings of a noun but not of an adjective made of it, "none" for what only looks like one, "last" when the last word says what it is,

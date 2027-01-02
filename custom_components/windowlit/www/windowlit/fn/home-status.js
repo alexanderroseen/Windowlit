@@ -34,13 +34,13 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const other = notHouse(h);   // the car and the freezer have doors too, but they are not the doors of the house
   const by = { lock: [], opening: [], alarm: [], siren: [], cold: [], battery: [] }; for (const e of alla) { const k = kindOf(e, st[e]); if (k) by[k].push(e); }
   const doors = houseDoors(h, { indoor: c.indoor, ids: by.lock.concat(by.opening) });   // hidden in Home Assistant: not counted, unless it is chosen in the settings
-  const read = (picked(c.read) || doors.locks).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
-  const opening = (picked(c.openings) || doors.openings).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
+  const read = (picked(c.read) || doors.locks).filter((e) => !(c.indoor && c.indoor.has(e)));
+  const opening = (picked(c.openings) || doors.openings).filter((e) => !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => amiss(e, st[e], 0, "lock"));
   const allOpen = opening.filter((e) => amiss(e, st[e], 0, "opening")), twice = picked(c.openings) ? new Set() : summed(h, allOpen), openUp = allOpen.filter((e) => !twice.has(e));
   // Silent sensors: some have just gone silent (wait), some are silenced by an administrator (until they answer), the rest are told about by name.
-  const total = read.length + opening.length, silents = [...read, ...opening].filter((e) => DEAD.has(st[e].state));
-  const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e].last_changed) < WAIT_MS)), mute = told.length;
+  const total = read.length + opening.length, silents = [...read, ...opening].filter((e) => !st[e] || DEAD.has(st[e].state));
+  const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e]?.last_changed) < WAIT_MS)), mute = told.length;
   const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} open", { a: nameLabel(h, e) }))];
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => changedAt(h, e, now)));   // 0 when one of them has been open since before a restart
   const silent = [silentWords(h, told), hushed.length ? t(h, "{n} silenced", { n: hushed.length }) : ""].filter(Boolean).join(" · ");

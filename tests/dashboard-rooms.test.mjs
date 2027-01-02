@@ -23,7 +23,7 @@ function screen(h = home()) {
   o.end = () => { o.S.closed(); [...o.S.pending.keys()].forEach((id) => o.S.settle(id)); };
   return o;
 }
-const li = (html, id) => html.split('<li>').find((x) => x.includes(`data-room="${id}"`)).split('</li>')[0].replace(/<span class="ph">(.*?)<\/span>/g, '$1');   // what is said, without where the line may break
+const li = (html, id) => html.split(/<li(?: class="quiet")?>/).find((x) => x.includes(`data-room="${id}"`)).split('</li>')[0].replace(/<span class="ph">(.*?)<\/span>/g, '$1');   // what is said, without where the line may break
 
 test('lit rooms first, then the ones that are off, and last those that cannot be said to be either', () => {
   const o = screen(); assert.deepEqual(o.read(), { lit: ['living', 'kitchen'], off: ['bath', 'study'], other: ['garage', 'pantry'] });
@@ -138,6 +138,6 @@ test('a home with 40 rooms and 3000 entities is read fast enough for a tablet', 
 });
 
 test('the line of a room: each part is kept together, so that it takes two rows beside the picture and not three', () => {
-  const o = screen(); o.set('light.l2', 'unavailable'); const html = o.html().split('<li>').find((x) => x.includes('data-room="living"')), parts = [...html.matchAll(/<span class="ph">(.*?)<\/span>/g)].map((m) => m[1]);
+  const o = screen(); o.set('light.l2', 'unavailable'); const html = o.html().split(/<li(?: class="quiet")?>/).find((x) => x.includes('data-room="living"')), parts = [...html.matchAll(/<span class="ph">(.*?)<\/span>/g)].map((m) => m[1]);
   assert.equal(parts.at(-1), '1 not responding'); assert.equal(parts.at(-2), '1 on,'); assert.ok(li(o.html(), 'garage').includes('<small>1 light is not responding</small>'), 'alone it says what does not respond');
 });

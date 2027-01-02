@@ -23,7 +23,18 @@ A light that is there but in the wrong place is moved with **Design → Move**. 
 
 Drawing, moving and shared settings need an administrator account. If you are one, look at **Settings → Screen**: **View only** may be on, or another profile than **All features**. Tools can also be hidden under **Settings → Advanced → Tools on this screen**.
 
+## When the contact is lost
+
+Every view says **No connection to Home Assistant** until it is back, and shows nothing old as if it were true. You do not need to reload the page.
+
+A lock, an alarm or a garage door gets your tap once. If the contact is lost, or no answer comes within 15 seconds, you are told that it could not be controlled. It may still have moved: look at it before you try again. Windowlit never sends it again by itself.
+
+After a restart some devices come back later than others. A door that is missing is counted as **not responding** in **Check** until it is back.
+
 ## The 3D view is slow
+
+The house comes first and **Layers** a moment later. If **Layers** could not be fetched, tap it again.
+
 
 1. Set **Settings → Appearance → Picture quality** to **Auto** or **Low**.
 2. Under **Layers**, choose **House and plot** and turn off **Weather**.
