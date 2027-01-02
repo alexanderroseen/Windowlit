@@ -96,7 +96,7 @@ export default {
     if (this.stopped || !this.k) return;
     this.h = h || this.k._hass;
     this.admin = this.k.isAdmin?.() ?? this.admin;
-    this.k._clipSheet?.check();
+    this.k._clipSheet?.check(); this.lining?.check(); this.laid?.check();
     this.clips?.check();
     if (!cameraMode(this.k)) return this.conceal();
     if (!this.admin) this.image = null;
@@ -116,6 +116,7 @@ export default {
   },
   conceal() {
     if (this.moves) this.cancelMove();
+    this.lining?.end(); this.laid?.end();
     this.live?.close();
     this.clips?.clear();
     this.image = this.html = null;
@@ -129,7 +130,7 @@ export default {
     const f = o.dead ? COLOR_DEAD : o.active ? COLOR_ACTIVE : COLOR;
     o.surface.material.color.setHex(f); o.edge.material.color.setHex(f);
     o.surface.material.opacity = o.active ? (turnedOn ? 0.2 : 0.07) : o.dead ? 0.08 : 0.16;
-    o.grp.visible = this.open || !!this.moves || !!o.someone;
+    o.grp.visible = (this.open || !!this.moves || !!o.someone) && ![this.lining, this.laid].some((x) => x && this.ko.get(x.id) === o);   // the picture lies there instead
   },
   // The camera with the direction it has right now. In Time travel the direction then is not known, so the saved one is shown.
   now(id) { return aimNow(this.k, camera(this.k, id)); },
@@ -197,6 +198,7 @@ export default {
       if (this.admin) {
         buttons = `<span class="ovk-in"><button type="button" data-act="image" data-id="${c.id}" aria-pressed="${this.image === c.id}">Snapshot</button>` +
           `<button type="button" data-act="live" data-id="${c.id}">Live</button>` +
+          (c.tilt != null && this.mayLineUp(c) ? `<button type="button" data-act="lay" data-id="${c.id}" aria-pressed="${this.laid?.id === c.id}">${esc(tr(h, "On the ground"))}</button>` : "") +
           (this.positions(c) ? `<button type="button" data-act="look" data-id="${c.id}" aria-pressed="${!!this.moves && this.moves.id === c.id && this.moves.what === "look"}">${esc(tr(h, "Look here"))}</button>` : "") +
           `<button type="button" data-act="mow" data-id="${c.id}" aria-expanded="${this.clips.id === c.id}">Clips</button>` +
           `<button type="button" data-act="placed" data-id="${c.id}" aria-expanded="${this.placed === c.id}">Position</button>` +
@@ -204,8 +206,9 @@ export default {
         if (this.placed === c.id) buttons += (c.model ? `<p class="ovs">${esc(tr(h, "The field of view starts at the model of the camera. Move or turn the model to change it."))}</p>` : "") + `<span class="ovk-in">` +
           (c.model ? "" : `<button type="button" data-act="relocate" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "modeKey"}">Move in 3D</button>`) +
           (c.model || aimState(live, c) === "follows" ? "" : `<button type="button" data-act="rikta" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "goal"}">Aim in 3D</button>`) +
-          `<label>Field of view <select data-act="fov" data-id="${c.id}">${[60, 90, 110, 140, 180].map((v) => `<option value="${v}"${v === c.fov ? " selected" : ""}>${v}°</option>`).join("")}</select></label>` +
-          `<label>Range <select data-act="range" data-id="${c.id}">${[5, 7, 10, 14, 20, 30].map((v) => `<option value="${v}"${v === c.range ? " selected" : ""}>${v} m</option>`).join("")}</select></label></span>` + aimHtml(live, c, esc, this.moves && this.moves.id === c.id && this.moves.what === "looks");
+          (this.mayLineUp(c) ? `<button type="button" data-act="lineup" data-id="${c.id}" aria-pressed="${this.lining?.id === c.id}">${esc(tr(h, "Line up with the picture"))}</button>` : "") +
+          `<label>Field of view <select data-act="fov" data-id="${c.id}">${[...new Set([60, 90, 110, 140, 180, c.fov])].sort((p, q) => p - q).map((v) => `<option value="${v}"${v === c.fov ? " selected" : ""}>${v}°</option>`).join("")}</select></label>` +
+          `<label>Range <select data-act="range" data-id="${c.id}">${[...new Set([5, 7, 10, 14, 20, 30, c.range])].sort((p, q) => p - q).map((v) => `<option value="${v}"${v === c.range ? " selected" : ""}>${v} m</option>`).join("")}</select></label></span>` + aimHtml(live, c, esc, this.moves && this.moves.id === c.id && this.moves.what === "looks");
       }
       const image = this.admin && this.image === c.id ? this.imageHtml(c) : "";
       const mow = this.admin && this.clips.id === c.id ? this.clips.html(c) : "";
@@ -259,6 +262,8 @@ export default {
     else if (a === "look") this.beginLook(id, c);
     else if (a === "forget") this.save(id, (x) => { delete x.heading; delete x.presets; }, tr(this.k._hass, "{name}: the saved directions are gone.", { name: c.nameLabel }));
     else if (a === "placed") { this.placed = this.placed === id ? null : id; if (!this.placed) this.cancelMove(null); this.html = null; this.draw(); }
+    else if (a === "lineup") await this.lineUp(id);
+    else if (a === "lay") await this.lay(id);
     else if (a === "relocate" || a === "rikta") this.beginMove(id, a === "relocate" ? "modeKey" : "goal");
   },
   async othersChoice(sel) {
@@ -267,8 +272,44 @@ export default {
     await this.save(id, (x) => { x[f] = v; }, tr(this.k._hass, f === "fov" ? "{a}: field of view {n}°." : "{a}: range {n} m.", { a: camera(this.k, id).nameLabel, n: v }));
   },
   async save(id, others, text) {
-    try { await saveCamera(this.k, id, others); this.build3d(); this.sig3d = null; this.update(this.k._hass); this.notify(text + tr(this.k._hass, " Saved for all screens.")); }
-    catch (err) { this.notify(saverError(err)); }
+    try { await saveCamera(this.k, id, others); this.build3d(); this.sig3d = null; this.update(this.k._hass); this.notify(text + tr(this.k._hass, " Saved for all screens.")); return true; }
+    catch (err) { this.notify(saverError(err)); this.why = saverError(err); return false; }
+  },
+  // The still image laid on the ground while the direction, the tilt, the field of view and the height are changed (camera-picture.js).
+  mayLineUp(c) { return this.admin && this.k._timeT == null && !this.k._fn?.only?.() && canSe(this.k, c); },
+  async lineUp(id) {
+    const k = this.k, was = this.lining?.id, live = () => k._hassLive || k._hass; this.lining?.end(); if (was === id || !this.mayLineUp(camera(k, id))) return;
+    this.cancelMove(null); this.laid?.end();
+    const m = await import("./camera-picture.js"); if (this.stopped || this.lining || !this.mayLineUp(camera(k, id))) return;
+    const c = this.now(id), name = c.nameLabel; let before = null;
+    const mine = this.lining = { id, end() {}, check() {} };
+    Object.assign(mine, m.begin(k, { c, follows: aimState(live(), c) === "follows", ground: this.ground || groundHeight(k), may: () => !this.stopped && this.mayLineUp(camera(k, id)),
+      picture: () => { before = reading(live(), c); const src = live().states[c.image]?.attributes.entity_picture; return src ? src + (src.includes("?") ? "&" : "?") + "t=" + Date.now() : null; },
+      save: async (v, say) => {
+        const now = reading(live(), c); if (before && now?.pan !== before.pan) { say("{name} turned meanwhile. Wait until it is still and take a new picture.", { name }); return false; }
+        const ok = await this.save(id, (x) => {
+          Object.assign(x, v); const t = this.tiltNow(c); if (t == null) delete x.tiltAt; else x.tiltAt = t; if (!v.goal) return; if (!x.modeKey) x.modeKey = c.modeKey;
+          const r = now ? addPoint(c.heading, now, directionTo(c.modeKey, v.goal)) : {}; if (r.points) x.heading = r.points;   // the same as "It looks here now"
+        }, tr(live(), "{a} is lined up with its picture.", { a: name }));
+        if (!ok) say(this.why); return ok;
+      },
+      done: (focus) => { if (this.lining === mine) this.lining = null; if (this.stopped) return; this.html = null; this.draw(); this.blink(true); if (focus) this.indoor.querySelector('[data-act="lineup"]')?.focus({ preventScroll: true }); } }));
+    this.html = null; this.draw(); this.blink(true);
+  },
+  // What the camera says about its tilt. The number has no unit, so it only tells whether the camera is tilted as when it was lined up.
+  tiltNow(c) { return c.position?.tilt ? reading(this.k._hassLive || this.k._hass, { position: { pan: c.position.tilt } })?.pan ?? null : null; },
+  // The picture of a camera that is lined up, on the ground it covers, until the button is pressed again.
+  async lay(id) {
+    const k = this.k, was = this.laid?.id, at = () => camera(k, id); this.laid?.end(); if (was === id || !this.mayLineUp(at()) || at().tilt == null) return;
+    const m = await import("./camera-picture.js"); if (this.stopped || this.laid || this.lining || !this.mayLineUp(at())) return;
+    const mine = this.laid = { id, end() {}, check() {} }, name = at().nameLabel, again = () => { this.html = null; this.draw(); this.blink(true); };
+    Object.assign(mine, m.keep(k, { c: () => this.now(id), ground: this.ground || groundHeight(k), may: () => !this.stopped && this.mayLineUp(at()) && at().tilt != null,
+      fits: () => { const c = at(); return c.tiltAt == null || Math.abs((this.tiltNow(c) ?? Infinity) - c.tiltAt) <= 1; },
+      picture: () => { const src = (k._hassLive || k._hass).states[at().image]?.attributes.entity_picture; return src ? src + (src.includes("?") ? "&" : "?") + "t=" + Date.now() : null; },
+      done: (why) => { mine.over = true; if (this.laid === mine) this.laid = null; if (this.stopped) return; again();
+        if (why) this.notify(tr(k._hass, why === "tilted" ? "{a} is not tilted as when it was lined up, so its picture would lie in the wrong place." : "No image from {a} right now.", { a: name })); } }));
+    if (mine.over) return; again(); this.notify(tr(k._hass, "The picture from {a} lies on the ground.", { a: name })); const c = this.now(id), part = c.range * 0.4 / (Math.hypot(c.goal[0] - c.modeKey[0], c.goal[1] - c.modeKey[1]) || 1);
+    k._flyTo(c.modeKey[0] + (c.goal[0] - c.modeKey[0]) * part, c.modeKey[1] + (c.goal[1] - c.modeKey[1]) * part, Math.max(14, c.range * 1.6));   // to the picture, not to the camera
   },
   beginLook(id, c) {
     const h = this.k._hassLive || this.k._hass, options = this.positions(c); if (!options) return;
@@ -292,7 +333,7 @@ export default {
   },
   beginMove(id, what) {
     if (this.moves && this.moves.id === id && this.moves.what === what) return this.cancelMove("Cancelled.");
-    this.cancelMove(null);
+    this.cancelMove(null); this.lining?.end();
     this.moves = { id, what }; this.html = null; this.draw();
     const n = camera(this.k, id).nameLabel, h = this.k._hassLive || this.k._hass, before = what === "looks" || what === "look" ? reading(h, camera(this.k, id)) : null;
     if ((what === "looks" || what === "look") && !before) return this.cancelMove(tr(h, "{name} does not report how it is turned right now. Try again later.", { name: n }));
@@ -352,7 +393,7 @@ export default {
     if (this.live) { this.live.moving = null; this.live.close(); }
     if (this.k && this.k._cctvLayer === this) this.k._cctvLayer = null;
     this.stopped = true; if (!this.k) return;
-    this.cancelMove(null); this.closeMow(null);
+    this.cancelMove(null); this.lining?.end(); this.laid?.end(); this.closeMow(null);
     this.takeAway3d(); this.k._ovTakeAway("cameras"); this.k._drawNow();
   },
 };

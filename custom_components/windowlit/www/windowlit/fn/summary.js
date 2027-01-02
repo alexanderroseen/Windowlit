@@ -5,6 +5,7 @@ import { esc } from "./text.js";
 import { t as T, hhmm, zoneOf } from "./lang.js";
 import { daysFrom } from "./night-hours.js";
 import { silentWords } from "./silent-words.js";
+import { NEWS, NEWS_MANY } from "./house-news.js";
 
 let H;
 const itemList = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + T(H, " and ") + a[a.length - 1];
@@ -104,6 +105,17 @@ export function story({ includeLights = false, alarm = [], poster = null, idling
   const safeSince = safe && give.latest ? tt(give.read && give.opened ? "locks and doors untouched {k}" : give.read ? "locks untouched {k}" : "doors untouched {k}", { k: sinceTxt(give.latest, now, h) }) : "";
 
   const idlingIsOpen = hasReadDoor && openUpAll.length ? tt("{n} open or unlocked hidden or snoozed", { n: openUpAll.length }) : "";
+  // What makes an open window matter right now is said first, in parts that each lead to their place: parts = [{ html, ents }]. The rest that is open is one part more.
+  const told = openUp.filter((p) => p.news);
+  if (told.length) {
+    const parts = ["rain", "heat"].map((kind) => [kind, told.filter((p) => p.news === kind)]).filter(([, l]) => l.length).map(([kind, l]) => {
+      const fixed = tt(NEWS[kind], { a: "" }) + ".";
+      return { ents: l.map((p) => p.ent), html: `${l.length === 1 ? tt(NEWS[kind], { a: `<em>${esc(label(l[0].nameLabel || "", fixed))}</em>` }) : tt(NEWS_MANY[kind], { n: l.length })}.` }; });
+    const others = openUp.filter((p) => !p.news), count = (t) => others.filter((p) => p.type === t).length;
+    if (others.length) parts.push({ ents: others.map((p) => p.ent), html: `<em>${esc(itemList(["read", "port", "door", "windowPane"].filter(count).map((t) => WORD[t](count(t)))))}</em>.` });
+    const since = Math.min(...told.map((p) => ms(p.t)));
+    return { level: "isOpen", parts, sentence: parts.map((p) => p.html).join(" "), under: under(since ? (told.length > 1 ? tt("oldest ") : "") + sinceTxt(since, now, h) : "", source) };
+  }
   if (openUp.length) {
     let sentence;
     if (openUp.length === 1) { const p = openUp[0], end = " " + tt(ONE[p.type] || "stands <em>open</em>") + "."; sentence = esc(label(large(p.nameLabel || ""), end)) + end; }

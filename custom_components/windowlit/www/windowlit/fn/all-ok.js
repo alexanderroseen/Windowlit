@@ -8,11 +8,13 @@ import { amissList } from "./time-left.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { batteryLabel, lockLabel, ALARM as RINGS, GATES, amiss, flatOnes, kindOf, needsYou } from "./entity-names.js";
-import { robotState } from "./home-state.js";
+import { nightLight, robotState } from "./home-state.js";
 import { doubled, houseDoors, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName, zoneOf } from "./lang.js";
 import { openWord } from "./text.js";
+import { openNews } from "./house-news.js";
+import { openingShape } from "./door-type.js";
 import { dateHere } from "./home-date.js";
 import { sameDay } from "./night-hours.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
@@ -99,7 +101,8 @@ export default {
     this.h = h;
 
     const alla = this.verification(h), hiddenOnes = new Set(this.g.hiddenOnes), T = this.g.hiddenOnesTo, hidden = (p) => hiddenOnes.has(p.keyName) || (p.order > 0 && T[p.keyName] === this.stamp(p, h));
-    this.poster = alla.filter((p) => !hidden(p)); this.hiddenOnes = alla.filter(hidden);
+    if (this.wasOffline) { this.timesL = null; this.openEntry = null; }
+    this.poster = this.wasOffline ? [] : alla.filter((p) => !hidden(p)); this.hiddenOnes = this.wasOffline ? [] : alla.filter(hidden);
     this.draw(); this.k._storeys?.counted();   // the button of each floor tells how many there are on it
   },
   stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6 || p.daily) return dateHere(clock(), zoneOf(h)).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
@@ -132,7 +135,7 @@ export default {
     // indoor, hidden or removed on purpose is no longer counted. Only the number is told. A different user starts afresh.
     const user = h.user?.id, running = !h.config?.state || h.config.state === "RUNNING";
     if (!this.doorsSeen || this.doorUser !== user) { this.doorUser = user; this.doorsSeen = new Set(); }
-    for (const id of this.doorsSeen) if (S[id] || (running && Object.keys(R).length && !R[id]) || !visible(id)) this.doorsSeen.delete(id);
+    for (const id of this.doorsSeen) if (S[id] || (running && Object.keys(R).length && !R[id] && ![...house.locks, ...house.openings].some((e) => !R[e] && e.split(".")[0] === id.split(".")[0])) || !visible(id)) this.doorsSeen.delete(id);
     give.absent = h.timeTravel != null ? 0 : this.doorsSeen.size;   // the history may lack a door that is there today
     for (const id of [...house.locks, ...house.openings]) this.doorsSeen.add(id);
     give.tot += give.absent;
@@ -140,6 +143,7 @@ export default {
     this.give = give;
     const twice = summed(h, L.of(OPENINGS).filter((id) => S[id].state === "on" && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
+    const news = openNews(h, house.openings.filter((id) => !twice.has(id) && amiss(id, S[id], 0, "opening")), { weather: atPos, now: clock(), shape: (id) => openingShape(h, id, k) });
     const when = (id) => { const at = sinceWhen(h, id, again); return at ? new Date(at).toISOString() : ""; };   // from the history: a restart is not when the window was opened
     const flat = new Set(flatOnes(h, L.of(BATTERIES).filter(active), g.battery));
     for (const id of L.of(LISTED)) { let ot;
@@ -154,9 +158,9 @@ export default {
       else if (dom === "cover" && (dc !== "window" || E.garageDoor[id])) { if (gate(id, dc))
         add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) }); }
       else if (kind === "opening") { if (twice.has(id) || (ot = doorType(k, id, dc)) === "indoor") continue;
-        const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
+        const coldly = outdoorT != null && outdoorT < 5, nw = news.get(id), v = nw === "rain" || (!other.has(id) && ot === "outdoor" && (coldly || rain));
         const l = openWord(h, s);
-        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F || dom === "cover" ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
+        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F || dom === "cover" ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain || nw === "rain" ? T("precipitation") : "", nw === "heat" ? T("the heating is on") : ""].filter(Boolean).join(" · "), important: v, news: nw, order: v ? 1 : nw ? 3 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
       } else if (what === "waits")
         add({ keyName: id, ent: id, text: T("The alarm waits for the code") + (L.of(LISTED).filter((e) => e.startsWith("alarm_control_panel.")).length > 1 ? `: ${n}` : ""), heading: n, modeKey: T("The alarm waits for the code"), cat: sinceKl(s.last_changed), important: true, order: 0 });
       else if (what === "alarm" && !SENSOR[dc])   // the alarm of the house, a siren, heat and danger: in the same words as on the quick card
@@ -188,7 +192,7 @@ export default {
     const byMotion = Object.keys(k._touchControl || {}).length > 0;
     for (const gr of byMotion ? [] : d.roomGroups) {
       const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn) continue;
-      const lit = gr.light.filter((e) => S[e] && S[e].state === "on" && !A.has(e)); if (!lit.length) continue;
+      const lit = gr.light.filter((e) => S[e] && S[e].state === "on" && !A.has(e) && !nightLight(S[e])); if (!lit.length) continue;
       const min = Math.round((clock() - r.latest) / 60000);
       if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("On without motion")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("On without motion"), cat: T("no motion for {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} light" : "{n} lights", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });
     }
@@ -233,7 +237,7 @@ export default {
       add({ keyName: "svarar:" + dv, ent: x.ids[0], text: `${T("Not responding")}: ${n}`, heading: n, modeKey: T("Not responding"), cat: `${x.ids.length > 1 ? T("{n} parts", { n: x.ids.length }) + " · " : ""}${T("for {d}", { d: since(x.latest) })}`, order: 7 });
     }
     for (const row of thirstyRooms(k, h)) add(row);
-    return out.sort((a, b) => (b.important - a.important) || a.order - b.order || byName(a.text, b.text));
+    return out.sort((a, b) => (b.important - a.important) || (b.news === "rain") - (a.news === "rain") || a.order - b.order || byName(a.text, b.text));
   },
   /** The baths that get colder although they are on, and those that are off and could freeze. The rule is in bath-cools.js, fetched when the home has something that could be a bath. */
   baths(h, visible, outC, again) {
@@ -272,7 +276,7 @@ export default {
     };
     const first = n ? `<ul class="okl">${p.slice(0, 2).map((x) => entry(x)).join("")}</ul>` : "", rest = p.slice(2);
     let itemList = "";
-    if (rest.length || admin) {
+    if (modeKey !== "lost" && (rest.length || admin)) {
       itemList = `<details class="ovlista"${this.open ? " open" : ""}><summary>${rest.length ? T("{n} more", { n: rest.length }) : T("Details")}</summary><ul class="okl">${rest.map((x) => entry(x)).join("")}</ul>`;
       if (admin && this.hiddenOnes.length) itemList += `<button type="button" data-act="hiddenOnes" aria-expanded="${this.showHiddenOnes}">${this.showHiddenOnes ? T("Hide hidden") : T(this.hiddenOnes.length === 1 ? "{n} hidden item · show" : "{n} hidden items · show", { n: this.hiddenOnes.length })}</button>` + (this.showHiddenOnes ? `<ul class="okl">${this.hiddenOnes.map((x) => entry(x, true)).join("")}</ul>` : "");
       const LA = (this.k._touchAlways || []).filter((e) => this.h.states[e]);
@@ -297,7 +301,7 @@ export default {
 
     const km = this.k.shadowRoot.querySelector('.sglr [data-lage="koll"] .mrk'), kt = km && km.querySelector(".mrkt"), ktxt = tr(this.k._hass, keyItems === 1 ? "1 important" : "{n} important", { n: keyItems });
     if (km) { km.hidden = !keyItems; if (kt.textContent !== ktxt) kt.textContent = ktxt; km.lastChild.textContent = keyItems; }
-    if (this.count != null && this.count !== n) this.notify(tr(this.k._hass, n ? (n === 1 ? "1 thing to check." : "{n} things to check.") : modeKey === "ok" ? "Everything looks fine now." : modeKey === "silent" ? "No sensor is responding." : "No sensors connected.", { n }));
+    if (modeKey !== "lost" && this.count != null && this.count !== n) this.notify(tr(this.k._hass, n ? (n === 1 ? "1 thing to check." : "{n} things to check.") : modeKey === "ok" ? "Everything looks fine now." : modeKey === "silent" ? "No sensor is responding." : "No sensors connected.", { n }));
     this.count = n;
     if (this.show3d) this.cursors();
     if (!n && this.show3d) this.assign3d(false);

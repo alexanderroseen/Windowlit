@@ -12,7 +12,7 @@ export function equipment(k) {
   }));
 }
 
-const name = (room) => (room.nameLabel ? say(room.nameLabel) : room.id);   // inside a longer text and on paper nobody else turns it into the language of the screen
+export const name = (room) => (room.nameLabel ? say(room.nameLabel) : room.id);   // inside a longer text and on paper nobody else turns it into the language of the screen
 export function legend(items) {
   return [...new Set(items.map((p) => p.type))].sort((a, b) => Object.keys(kinds).indexOf(a) - Object.keys(kinds).indexOf(b)).map((type) => {
     const group = items.filter((p) => p.type === type), { number, title } = group[0];
@@ -37,19 +37,22 @@ function through(rooms, parts, start, end) {
   return out;
 }
 
+/** Where a sensor is: { id, room, x, z }, from where it is placed in the house, else from its room. null when nobody knows. */
+export function sensorPlace(k, id) {
+  const mesh = k._entMesh?.get(id), pos = mesh?.userData?.place === "saved" && mesh.position;
+  const room = (pos && k._roomAt(pos.x, pos.z, pos.y)) || k._data.room.find((r) => r.id === sensorRoom(k, id));
+  if (!room?.box) return null;
+  const [x, z, right, back] = room.box;
+  return { id, room, x: pos ? pos.x : (x + right) / 2, z: pos ? pos.z : (z + back) / 2 };
+}
+
 export async function leakDirections(k, ids) {
   const taps = equipment(k).filter((p) => p.type === "waterMeterShutoff");
   if (!taps.length) return ids.map(() => say("No main water shut-off is marked on the plan."));
   const rooms = k._data.room, floor = storeyNames(k._data, k._hass), several = new Set(rooms.map((r) => r.storey || 0)).size > 1;
   const place = (r) => [several && floor(r.storey || 0), name(r)].filter(Boolean).join(" · ");
   const unknown = () => say("Main water shut-off") + ": " + [...new Set(taps.map((p) => place(p.room)))].join(", ") + ". " + say("No route found.");
-  const origins = ids.map((id) => {
-    const mesh = k._entMesh?.get(id), pos = mesh?.userData?.place === "saved" && mesh.position;
-    const room = (pos && k._roomAt(pos.x, pos.z, pos.y)) || rooms.find((r) => r.id === sensorRoom(k, id));
-    if (!room?.box) return null;
-    const [x, z, right, back] = room.box;
-    return { id, room, x: pos ? pos.x : (x + right) / 2, z: pos ? pos.z : (z + back) / 2 };
-  });
+  const origins = ids.map((id) => sensorPlace(k, id));
   let ways, point;
   if (origins.some((s) => s && !taps.some((t) => t.room === s.room))) {
     try {

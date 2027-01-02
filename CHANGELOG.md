@@ -1,5 +1,18 @@
 # Windowlit changelog
 
+## 1.0.27
+
+- **An open window is told first when it matters**: when it rains, or when the heating is on in the same room. The sentence at the top of **Control** in the 3D view, Home and the quick card say it in the same words, and a tap on the sentence takes you there. [An open window](docs/CLIMATE-AND-ENERGY.md#an-open-window-while-it-rains-or-the-heating-is-on).
+- **Ask the house**: enter a question or a wish in **Search** in the 3D view, as "Is a window open upstairs?" or "Turn off the kitchen". The assistant you have chosen in Home Assistant answers, and the house turns to the room it is about. On Home, **More → Ask Home Assistant** opens its own box, where you can also speak. [Ask the house](docs/3D-VIEW.md#ask-the-house).
+- **The ways out at smoke or gas**: the alarm in the 3D view says which door to leave by from each room, through the doors and stairs you have drawn and never through the room where the alarm sounds. If it is not known in which room an alarm sounds, no way is shown. It follows the drawing and is no promise. Guests and children see it too. [The ways out](docs/SECURITY.md#the-ways-out-at-smoke-or-gas).
+- **Line up a camera with its picture**: a still image from the camera lies on the ground in the 3D view while you change its direction, tilt, field of view and height, until the picture fits the drawing. Or tap the same four to eight spots in the picture and in the drawing, and Windowlit works the values out. It says so when the spots are not enough, and which one does not fit. After that, **On the ground** keeps the picture where it belongs in the 3D view, with a new one every ten seconds. The cone then shows what the camera really sees. [Line up a camera](docs/SECURITY.md#line-up-a-camera-with-its-picture).
+- **Sweden: enter the login to Lantmäteriet in the settings**, instead of writing a file by hand. Windowlit tries it before it is saved, and no restart is needed. It is for aerial photos on the map and ground heights in the drawing tool. [Map](docs/PRIVACY.md).
+- **Tap the sign of a thing that works**, as the note over a speaker that plays or the sign of a washing machine, and its panel opens. Until now the tap went to the room.
+- **A night light is not told as a light that was left on**: lamps at 10 % or less are left out of **While you were away**, **Since you last looked** and **Check**. A lamp that has been on for a long time has the buttons **Turn off** and **Always on**, and its name is said. [3D view](docs/3D-VIEW.md).
+- **Since you last looked** says what has been checked: how many locks, doors, windows and alarms, instead of a number of sensors.
+- **Field of view and Range of a camera show what is set**, also before you have chosen anything.
+- **Warm air between two halves of an open room is shown** also when an outer door stands close to the opening.
+
 ## 1.0.26
 
 - **The bus is finer from close by**: windows to see through, with seats and light inside, wheels that roll, lamps and a windscreen in two panes. At the stop the doors open, and close again before it leaves. [The bus on the street](docs/3D-VIEW.md#the-bus-on-the-street).

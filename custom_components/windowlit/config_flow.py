@@ -1,7 +1,7 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import entity_registry, selector
-from . import kept_settings
+from . import kept_settings, lantmateriet
 from .const import DOMAIN
 from .options import HOMES, PROFILES, LINKS, clean, clean_links, found, language_choices, model_url_error
 from .data_area import languages, replace_key
@@ -40,6 +40,45 @@ class WindowlitOptions(config_entries.OptionsFlow):
         self._new_key = False
 
     async def async_step_init(self, user_input=None):
+        """Homes in Sweden choose first: the settings, or the login for aerial photos and ground heights."""
+        return await (self.async_step_start() if self.hass.config.country == "SE" else self.async_step_general())
+
+    async def async_step_start(self, user_input=None):
+        return self.async_show_menu(step_id="start", menu_options=["general", "lantmateriet"])
+
+    async def async_step_lantmateriet(self, user_input=None):
+        """The login is kept in a file of its own, not among the settings: they can be read in a diagnostics file."""
+        run, config, errors = self.hass.async_add_executor_job, self.hass.config, {}
+        saved = await run(lantmateriet.accounts, config)
+        user = next((login[0] for login in saved.values()), "")
+        chosen = {product: product in saved or not saved for product in lantmateriet.PRODUCTS}
+        if user_input is not None:
+            user, password = (user_input.get("username") or "").strip(), user_input.get("passphrase") or ""
+            chosen = {product: bool(user_input.get(product)) for product in lantmateriet.PRODUCTS}
+            logins = {}
+            for product in [p for p in lantmateriet.PRODUCTS if user and chosen[p]]:
+                old = saved.get(product) or next(iter(saved.values()), None)
+                secret = password or (old[1] if old and old[0] == user else "")   # left empty: as before
+                if ":" in user or not secret:
+                    errors["username" if ":" in user else "passphrase"] = "invalid_login" if ":" in user else "password_missing"
+                    break
+                logins[product] = user, secret
+                why = await run(lantmateriet.refused, logins[product], product)
+                if why:
+                    errors[product if why == "invalid_login" else "base"] = why
+            if not errors:
+                try:
+                    await run(lantmateriet.keep_accounts, config, logins)
+                    return self.async_create_entry(title="", data=dict(self._entry.options))
+                except OSError:
+                    errors["base"] = "login_not_saved"
+        return self.async_show_form(step_id="lantmateriet", errors=errors, data_schema=vol.Schema({
+            vol.Optional("username", description={"suggested_value": user}): selector.TextSelector(selector.TextSelectorConfig(autocomplete="off")),
+            vol.Optional("passphrase"): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD, autocomplete="off")),
+            **{vol.Optional(product, default=on): selector.BooleanSelector() for product, on in chosen.items()},
+        }))
+
+    async def async_step_general(self, user_input=None):
         errors = {}
         now = clean(self._entry.options)
         if user_input is not None:
@@ -61,7 +100,7 @@ class WindowlitOptions(config_entries.OptionsFlow):
             vol.Optional("save_changes", default=now.get("save_changes", False)): selector.BooleanSelector(),
             vol.Optional("new_data_key", default=self._new_key): selector.BooleanSelector(),
         })
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="general", data_schema=schema, errors=errors)
 
     async def async_step_display(self, user_input=None):
         now = clean(self._entry.options if user_input is None else user_input)

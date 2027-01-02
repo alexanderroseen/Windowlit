@@ -9,6 +9,7 @@
 //     A row that needs someone wears a mark, and its group comes first. The order is settled when the view is opened and then left alone.
 //   pages: [{ name, icon, cards, guests }]   pages of the home's own with any cards (dashboard-pages.js), in a group below the others. Guests and the babysitter only get one with guests: true
 //   groupsOf(h, c, x)   the groups with their entities, seldom worked out anew      stateOf(h, row, now)   what a row says right now
+import { canAsk } from "./ask-house.js";
 import { dom, watched, starting, quietOf, isLock, lockState, isAlarm, alarming, bins, player, number, temperature, clock, daysUntil, dead, entries, nameOf } from "./dashboard-state.js";
 import { CarePage, careThings, careCount, quietDevice, CSS as CARE } from "./dashboard-care.js";
 import { outdoorLamps } from "./dashboard-lamps.js";
@@ -228,7 +229,10 @@ export function pagesOf(h, c, hides = "") {
 }
 const pagesGroup = (h, card) => { const rows = pagesOf(h, card.config, card.hides); return rows.length ? [{ title: t(h, "Your own pages"), rows }] : []; };
 /** The last group, also below rows of the home's own: what is chosen for the screen itself (dashboard-settings.js). */
-const screenGroup = (h, card) => ({ title: t(h, "This screen"), rows: [{ name: t(h, "Settings"), icon: "settings", path: "", kind: "", ents: [], settings: true, get value() { return t(h, THEMES[lookFor(card.config)].name); } }] });
+/** Home Assistant's own box for its assistant, where one can also speak. Not for guests: they get no such group. */
+const askRow = (h, card) => (canAsk(h, card.hides) ? [{ name: t(h, "Ask Home Assistant"), icon: "ask", path: "", kind: "", ents: [], ask: true }] : []);
+const ASK = { action: "tap", config: { tap_action: { action: "assist", pipeline_id: "preferred", start_listening: false } } };   // the microphone is opened by the one who wants to speak
+const screenGroup = (h, card) => ({ title: t(h, "This screen"), rows: [...askRow(h, card), { name: t(h, "Settings"), icon: "settings", path: "", kind: "", ents: [], settings: true, get value() { return t(h, THEMES[lookFor(card.config)].name); } }] });
 
 // Where the list was when a row led away, so that Back returns to the same row. It outlives the card: Home Assistant may build a new one.
 let left = null;
@@ -285,6 +289,7 @@ export class MoreView {
     if (this.card.lost) { if (this.list.open) this.list.close(); return this.card.say(t(h, "No connection to Home Assistant")); }
     if (b.dataset.c) return this.card.more(b.dataset.e); if (b.dataset.e) { this.list.close(); return this.card.more(b.dataset.e); }   // Home Assistant's own box would open behind this one
     const [i, j] = b.dataset.r.split("."), r = this.groups[i] && this.groups[i].rows[j]; if (!r) return;
+    if (r.ask) return void this.card.dispatchEvent(new CustomEvent("hass-action", { bubbles: true, composed: true, detail: ASK }));
     if (r.settings) return this.openSettings(b.dataset.r); if (r.cards) return this.openOwn(r, b.dataset.r);
     const path = (this.card.narrow && r.phone) || r.path; if (path) return this.go(path, b.dataset.r);
     if (r.kind === "care") return this.openPage(this.care, b.dataset.r); if (r.kind === "power") return this.openPower(b.dataset.r);

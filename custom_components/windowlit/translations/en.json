@@ -12,7 +12,31 @@
   },
   "options": {
     "step": {
-      "init": {
+      "start": {
+        "title": "Windowlit",
+        "description": "What do you want to change?",
+        "menu_options": {
+          "general": "Settings for all cards",
+          "lantmateriet": "Aerial photos and ground heights in Sweden"
+        }
+      },
+      "lantmateriet": {
+        "title": "Aerial photos and ground heights",
+        "description": "Optional. Lantmäteriet has free aerial photos and ground heights of Sweden. Order Ortofoto Nedladdning and Markhöjdmodell Nedladdning at geotorget.lantmateriet.se and enter the login you got there. It is tried when you choose Submit, at a place in Uppsala and not at your home.",
+        "data": {
+          "username": "Username",
+          "passphrase": "Password",
+          "photo": "Aerial photos on the map",
+          "ground": "Ground heights in the drawing tool"
+        },
+        "data_description": {
+          "username": "Clear it to take the login away. What has been fetched stays, so you can do that as soon as you have seen the photos.",
+          "passphrase": "Leave empty to keep the saved one. It is kept in your Home Assistant configuration folder and is part of your backups.",
+          "photo": "Requires Ortofoto Nedladdning.",
+          "ground": "Requires Markhöjdmodell Nedladdning."
+        }
+      },
+      "general": {
         "title": "Windowlit: settings",
         "description": "Applies to all Windowlit cards. What a card's own configuration (YAML) says wins, and a language chosen on the screen itself wins over the language here.",
         "data": {
@@ -66,7 +90,11 @@
     "error": {
       "invalid_model_url": "The address must start with / or http(s):// and end with .json, with no spaces.",
       "invalid_broker": "Enter a wss:// address without credentials.",
-      "data_key_failed": "The private address could not be replaced and still works. Check that Home Assistant can write to its configuration folder, then try again."
+      "data_key_failed": "The private address could not be replaced and still works. Check that Home Assistant can write to its configuration folder, then try again.",
+      "invalid_login": "Lantmäteriet does not accept this login for this product. Check the login and that your order is approved.",
+      "cannot_reach": "Lantmäteriet could not be reached. Nothing was saved. Try again later.",
+      "password_missing": "Enter the password.",
+      "login_not_saved": "The login could not be saved. Check that Home Assistant can write to its configuration folder."
     }
   },
   "selector": {

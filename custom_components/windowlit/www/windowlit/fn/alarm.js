@@ -3,6 +3,7 @@
 import { esc, styleEl, kl } from "../overview.js";
 import { say } from "./lang.js";
 const TYPE = { smoke: "Smoke", gas: "Gas", carbon_monoxide: "Carbon monoxide", moisture: "Water leak" };
+const FIRE = new Set([TYPE.smoke, TYPE.gas, TYPE.carbon_monoxide]);
 const LS = "sg_larm_sett";
 
 const CSS = `
@@ -13,6 +14,11 @@ const CSS = `
   .sglarm svg{flex:0 0 auto;width:28px;height:28px;fill:currentColor}
   .sglarm .t{flex:1 1 16ch;min-width:0;overflow-wrap:anywhere}
   .sglarm .t p{margin:0}
+  .sglarm .ways{order:1;flex:1 1 100%;min-width:0;max-height:38vh;overflow:auto;overflow-wrap:anywhere;font-size:var(--sg-fs)}
+  .sglarm .ways:empty{display:none}
+  .sglarm .ways p,.sglarm .ways ul{margin:0 0 4px}
+  .sglarm .ways summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+  .sglarm .ways summary:focus-visible{outline:3px solid currentColor;outline-offset:-3px}
   .sglarm button{min-height:48px;min-width:48px;padding:0 14px;font:inherit;font-size:var(--sg-fs);color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r);cursor:pointer}
   .sglarm button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
 `;
@@ -35,7 +41,7 @@ export class Alarm {
     try { this.sett = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { this.sett = {}; }
 
     const el = (this.el = document.createElement("div")); el.className = "sglarm"; el.hidden = true;
-    el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2m1 16h-2v-2h2v2m0-4h-2V9h2v5z"/></svg><div class="t" role="alert"></div><div class="kn"></div>`;
+    el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2m1 16h-2v-2h2v2m0-4h-2V9h2v5z"/></svg><div class="t" role="alert"></div><div class="ways"></div><div class="kn"></div>`;
     this.k._card.prepend(el);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
@@ -51,8 +57,9 @@ export class Alarm {
     if (cleared) this.save();
     const now = (this.now = alla.filter((x) => this.sett[x.id] !== x.t)), sig = profile + now.map((x) => x.id + x.t).join("|");
     const leaks = profile === "alla" ? now.filter((x) => x.type === TYPE.moisture) : [];
-    if (sig === this.sig && (!leaks.length || (this.data === k._data && this.items === k._fmStorage))) return;
-    this.data = leaks.length ? k._data : null; this.items = leaks.length ? k._fmStorage : null;
+    const fires = now.filter((x) => FIRE.has(x.type)), read = leaks.length || fires.length;   // the way out is for everybody, guests and children too
+    if (sig === this.sig && (!read || (this.data === k._data && this.items === k._fmStorage))) return;
+    this.data = read ? k._data : null; this.items = read ? k._fmStorage : null;
     const turn = this.turn = (this.turn || 0) + 1;
     this.sig = sig; this.el.hidden = !now.length; k._card.classList.toggle("sgharlarm", !!now.length);
     const ring = (k._config && k._config.ring) || (profile === "barn" ? say("an adult") : say("whoever lives here"));
@@ -64,6 +71,19 @@ export class Alarm {
         if (lines && turn === this.turn) this.el.querySelectorAll(".route").forEach((el, i) => { el.textContent = " · " + lines[i]; });
       }).catch(() => { /* Keep the original warning even if the plan cannot be read. */ });
     }
+    this.waysOut(fires, turn);
     this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Show where</button> <button type="button" data-a="sett">I have seen it</button>` : "";
+  }
+  /** From every room to an outer door, past no room where an alarm sounds. What cannot be read is left out: the alarm itself always stands. */
+  waysOut(fires, turn) {
+    const box = this.el.querySelector(".ways"), open = !!box?.querySelector?.("details")?.open; if (!box) return; box.innerHTML = "";
+    if (!fires.length) return;
+    box.textContent = say("No route found.");
+    if (!this.k._data?.room) return;
+    import("./way-out.js").then(({ wayOutWords }) => {
+      const w = turn === this.turn && wayOutWords(this.k, fires.map((x) => x.id)); if (!w) return;
+      box.innerHTML = `<p><b>${say("Ways out, by the drawing")}:</b> ${say("Smoke can have spread. Turn back if you meet it.")}</p>` + w.lines.map((l) => `<p>${esc(l).replace(/^[^:.]+:/, "<b>$&</b>")}</p>`).join("") +
+        (w.each.length ? `<details${open ? " open" : ""}><summary>${say("The way from each room")}</summary><ul>${w.each.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul></details>` : "");
+    }).catch(() => { /* Keep the original warning even if the plan cannot be read. */ });
   }
 }

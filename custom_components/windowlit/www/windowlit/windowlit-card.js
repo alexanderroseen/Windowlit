@@ -72,6 +72,7 @@ import { refit, roomsFirst, startFor } from "./fn/plot-fit.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, roomFirst, storeyNow } from "./fn/room-at.js";
+import { pickSign } from "./fn/thing-signs.js";
 import { frontDoor, frontLock, lockText, LOCKS } from "./fn/outer-doors.js";
 import { listsOf } from "./fn/home-lists.js";
 import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
@@ -915,7 +916,7 @@ class SgHouse3d extends HTMLElement {
       const now = performance.now();
       if (now - (this._hoverT || 0) < 80) return;
       this._hoverT = now;
-      const vx = this._pickUpPlant(e) || this._pickUpZb(e) || (this._networkLayer && this._networkLayer.pickUp(e)) || (this._robotLayer && this._robotLayer.pickUp(e)) || (this._cctvLayer && this._cctvLayer.pickUp(e)) || this._pickUpEnt(e);
+      const vx = this._pickUpPlant(e) || this._pickUpZb(e) || (this._networkLayer && this._networkLayer.pickUp(e)) || (this._robotLayer && this._robotLayer.pickUp(e)) || (this._cctvLayer && this._cctvLayer.pickUp(e)) || this._pickUpEnt(e) || pickSign(this, e);
       const tr = vx ? null : this._pickUp(e);
       const g = vx ? null : this._group(tr);
       const kl = !vx && tr && this._clickableItems(tr.object.name) ? tr.object.name : null;
@@ -1898,7 +1899,7 @@ class SgHouse3d extends HTMLElement {
   _holdEnt(e) {
     if (this._pressHook || this._entChoosing || this._entMove || this._lampMove || this._plantMove || this._zbMove || this._gaOn) return null;
     if (this._pickUpPlant(e) || this._pickUpZb(e) || (this._networkLayer && this._networkLayer.pickUp(e)) || (this._robotLayer && this._robotLayer.pickUp(e))) return null;
-    return this._pickUpEnt(e) || (this._pickUpAlways(e) ? null : this._pickUpEntity(e) || "");
+    return this._pickUpEnt(e) || pickSign(this, e) || (this._pickUpAlways(e) ? null : this._pickUpEntity(e) || "");
   }
 
   _hold(e) {
@@ -1933,6 +1934,8 @@ class SgHouse3d extends HTMLElement {
     if (ka) return this._cctvLayer.show(ka);
     const en = this._pickUpEnt(e);
     if (en) return this._entMove ? this._showEnt(en) : this._control.press(en);
+    const sign = pickSign(this, e);
+    if (sign) return this._control.press(sign);
     const al = this._pickUpAlways(e);
     if (al) return this._showAlways(al);
     const ent = this._pickUpEntity(e), first = ent && this._roomBefore(ent);
@@ -1964,22 +1967,25 @@ class SgHouse3d extends HTMLElement {
     if (this._thingOpen()) this._closePanel(false);   // one thing at a time: the card of a robot or a plant gives way to the room
     if (L) L.noteChoice(id);
     this._selected = id; this._lampWord = null;
-    if (fly) {
-      if (this._displayMode !== 1) this._assignDisplayMode(1, !this._withoutMotion());
-
-      let x1 = 1e9, z1 = 1e9, x2 = -1e9, z2 = -1e9;
-      for (const r of this._room) if (g.room.includes(r.id)) { x1 = Math.min(x1, r.box[0]); z1 = Math.min(z1, r.box[1]); x2 = Math.max(x2, r.box[2]); z2 = Math.max(z2, r.box[3]); }
-      const goal = new THREE.Vector3((x1 + x2) / 2, 0.4, (z1 + z2) / 2);
-      if (this._inPicture) this._inPicture(goal, 0.4 + ((this._room.find((r) => g.room.includes(r.id)) || {}).y || 0));   // floors apart: where the room is seen (fn/floors-apart.js)
-      const dist = Math.max(17, Math.max(x2 - x1, z2 - z1) * 2.8);
-      const direction = this._cam.position.clone().sub(this._controls.target).normalize();
-      direction.y = Math.max(direction.y, 0.72); direction.normalize();
-      this._fly(goal, goal.clone().addScaledVector(direction, dist));
-    }
+    if (fly) this._flyGroup(g);
     this._floorColor();
     this._updateChips();
     this._renderPanel(true);
     this._drawNow();
+  }
+
+  /** Turns the house to the rooms of a group, without choosing them. */
+  _flyGroup(g) {
+    if (this._displayMode !== 1) this._assignDisplayMode(1, !this._withoutMotion());
+    const first = this._room.find((r) => g.room.includes(r.id)), up = this._storeys?.toRoom?.(first) || 0;   // a room upstairs is seen on its own floor
+    let x1 = 1e9, z1 = 1e9, x2 = -1e9, z2 = -1e9;
+    for (const r of this._room) if (g.room.includes(r.id)) { x1 = Math.min(x1, r.box[0]); z1 = Math.min(z1, r.box[1]); x2 = Math.max(x2, r.box[2]); z2 = Math.max(z2, r.box[3]); }
+    const goal = new THREE.Vector3((x1 + x2) / 2, 0.4 + up, (z1 + z2) / 2);
+    if (this._inPicture) this._inPicture(goal, 0.4 + ((first || {}).y || 0));   // floors apart: where the room is seen (fn/floors-apart.js)
+    const dist = Math.max(17, Math.max(x2 - x1, z2 - z1) * 2.8);
+    const direction = this._cam.position.clone().sub(this._controls.target).normalize();
+    direction.y = Math.max(direction.y, 0.72); direction.normalize();
+    this._fly(goal, goal.clone().addScaledVector(direction, dist));
   }
 
   _flyTo(x, z, dist, y) {

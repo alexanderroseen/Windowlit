@@ -9,6 +9,7 @@ import { changedAt } from "./restart-time.js";
 import { t, itemList, listCard as card } from "./lang.js";
 import { WAIT_MS } from "./quiet-sensors.js";
 import { silentWords } from "./silent-words.js";
+import { NEWS, NEWS_MANY, openNews } from "./house-news.js";
 import { amissList } from "./time-left.js";
 
 const picked = (a) => a && a.length ? a : null;
@@ -37,17 +38,19 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const read = (picked(c.read) || doors.locks).filter((e) => !(c.indoor && c.indoor.has(e)));
   const opening = (picked(c.openings) || doors.openings).filter((e) => !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => amiss(e, st[e], 0, "lock"));
-  const allOpen = opening.filter((e) => amiss(e, st[e], 0, "opening")), twice = picked(c.openings) ? new Set() : summed(h, allOpen), openUp = allOpen.filter((e) => !twice.has(e));
+  const allOpen = opening.filter((e) => amiss(e, st[e], 0, "opening")), twice = picked(c.openings) ? new Set() : summed(h, allOpen), still = allOpen.filter((e) => !twice.has(e)), news = openNews(h, still, { weather: c.weather, now });
+  const openUp = [...still].sort((a, b) => (news.get(b) === "rain") - (news.get(a) === "rain")), rained = openUp.filter((e) => news.get(e) === "rain"), newsText = (e) => t(h, NEWS[news.get(e)] || "{a} open", { a: nameLabel(h, e) });
+  const inWords = (l) => { const warm = l.filter((e) => news.get(e) === "heat"), many = (k, x) => t(h, NEWS_MANY[k], { n: x.length }); return l === rained ? (l.length > 1 ? [many("rain", l)] : l.map(newsText)) : [...(warm.length > 1 ? [many("heat", warm)] : warm.map(newsText)), ...l.filter((e) => !warm.includes(e)).map(newsText)]; };   // several are their number: it is not said twice that it rains
   // Silent sensors: some have just gone silent (wait), some are silenced by an administrator (until they answer), the rest are told about by name.
   const total = read.length + opening.length, silents = [...read, ...opening].filter((e) => !st[e] || DEAD.has(st[e].state));
   const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e]?.last_changed) < WAIT_MS)), mute = told.length;
-  const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} open", { a: nameLabel(h, e) }))];
+  const error = [...inWords(rained), ...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...inWords(openUp.filter((e) => !rained.includes(e)))];
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => changedAt(h, e, now)));   // 0 when one of them has been open since before a restart
   const silent = [silentWords(h, told), hushed.length ? t(h, "{n} silenced", { n: hushed.length }) : ""].filter(Boolean).join(" · ");
   const quietly = { mute, missing: silents.length, told, hushed };   // missing: how many gave no answer, whether they are told about or not
   const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
     : silents.length === total ? { ...quietly, unheard: true, level: "info", text: t(h, "No lock or door sensor is responding"), under: silent }
-    : error.length ? { told, hushed, level: "warning", ents: [...unlocked, ...openUp], text: large(card(h, error)), under: [Number.isFinite(oldest) && oldest ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
+    : error.length ? { told, hushed, level: "warning", news, ents: [...rained, ...unlocked, ...openUp.filter((e) => !rained.includes(e))], text: large(card(h, error)), under: [Number.isFinite(oldest) && oldest ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
     : { ...quietly, level: silents.length ? "info" : "ok", text: t(h, silents.length ? (opening.length ? "Nothing is open among those that respond" : "Nothing is unlocked among those that respond") : read.length && opening.length ? "Everything is locked and closed" : read.length ? "Everything is locked" : "Everything is closed"),
       under: [[read.length ? t(h, "{n} locks", { n: read.length }) : "", opening.length ? t(h, "{n} doors and windows", { n: opening.length }) : ""].filter(Boolean).join(", "), silent].filter(Boolean).join(" · ") };
 

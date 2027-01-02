@@ -1,6 +1,7 @@
 
 
 import { seesPeople } from "./home-lists.js";
+import { nightLight } from "./home-state.js";
 import { normTouch } from "./saved-parts.js";
 export const TOUCH_KEY = "sg_rorstyr";
 const ids = (v, out = []) => { if (typeof v === "string") out.push(...v.split(/[\s,]+/)); else if (v && typeof v === "object") for (const [n, x] of Object.entries(v)) if (!/bypass|condition|förbi/i.test(n)) ids(x, out); return out; };
@@ -50,7 +51,7 @@ export async function controlAlways(k, e, s, fresh) {
 export function touchLit(k, S, min, now) {
   const K = k._touchControl || {}, out = [], done = new Set();
   for (const l of Object.keys(K).sort((a, b) => !!(S[b] && S[b].attributes.entity_id) - !!(S[a] && S[a].attributes.entity_id))) {
-    if (done.has(l) || !S[l] || S[l].state !== "on") continue;
+    if (done.has(l) || !S[l] || S[l].state !== "on" || nightLight(S[l])) continue;
     const s = K[l].map((e) => S[e]).filter((x) => x && (x.state === "on" || x.state === "off"));
     if (!s.length || s.some((x) => x.state === "on")) continue;
     const t = Math.max(...s.map((x) => Date.parse(x.last_changed || 0)));

@@ -3,6 +3,7 @@ import base64
 import http.client
 import json
 import math
+import os
 import re
 import time
 from io import BytesIO
@@ -12,20 +13,64 @@ PHOTO = "Ortofoto Nedladdning ©Lantmäteriet (modified, CC BY 4.0)"
 GROUND = "Markhöjdmodell Nedladdning ©Lantmäteriet (modified, CC BY 4.0)"
 HOST = "dl1.lantmateriet.se"
 MIB = 1024 * 1024
+FILE = ".windowlit-lantmateriet.json"
+PRODUCTS = "photo", "ground"
+TRY_AT = 17.63, 59.85, 17.65, 59.87   # the middle of Uppsala: the login is tried there, never where the home is
+
+
+def accounts(config):
+    """{product: (username, password)}. The file is outside the integration, static files and the drawing's data directory."""
+    try:
+        with Path(config.path(FILE)).open(encoding="utf-8-sig") as f:
+            entries = json.loads(f.read(8192))
+    except (OSError, ValueError):
+        return {}
+    found = {}
+    for product in PRODUCTS:
+        entry = entries.get(product) if isinstance(entries, dict) else None
+        user, password = (entry.get("username"), entry.get("password")) if isinstance(entry, dict) else (None, None)
+        if isinstance(user, str) and isinstance(password, str) and user and password and ":" not in user:
+            found[product] = user, password
+    return found
+
+
+def basic(login):
+    return base64.b64encode(":".join(login).encode()).decode("ascii")
 
 
 def account(config, product):
-    """The file is outside the integration, static files and the drawing's data directory."""
+    login = accounts(config).get(product)
+    return basic(login) if login else None
+
+
+def keep_accounts(config, logins):
+    """Only Home Assistant may read the file. Without any login it is taken away."""
+    path = Path(config.path(FILE))
+    if not logins:
+        path.unlink(missing_ok=True)
+        return
+    new = path.with_name(path.name + ".new")
+    new.unlink(missing_ok=True)
     try:
-        path = Path(config.path(".windowlit-lantmateriet.json"))
-        with path.open(encoding="utf-8-sig") as f:
-            entry = json.loads(f.read(8192))[product]
-        user, password = entry["username"], entry["password"]
-        if isinstance(user, str) and isinstance(password, str) and user and password and ":" not in user:
-            return base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return None
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+            json.dump({product: {"username": user, "password": password} for product, (user, password) in logins.items()}, f, ensure_ascii=False)
+        os.replace(new, path)
+    finally:
+        new.unlink(missing_ok=True)
+
+
+def refused(login, product):
+    """None when the login may download the product, otherwise "invalid_login" or "cannot_reach"."""
+    job = Download(basic(login))
+    try:
+        path, _, size = job.search(TRY_AT, product == "ground")[0]
+        job.connection.request("GET", path, headers={"Range": "bytes=0-15", "Authorization": "Basic " + job.token})
+        status = job.connection.getresponse().status
+        return None if status == 206 else "invalid_login" if status in (401, 403) else "cannot_reach"
+    except (OSError, ValueError, KeyError, IndexError, TypeError, http.client.HTTPException):
+        return "cannot_reach"
+    finally:
+        job.connection.close()
 
 
 def sweref(lat, lon):

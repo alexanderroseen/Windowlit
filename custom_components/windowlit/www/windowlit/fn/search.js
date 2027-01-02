@@ -1,6 +1,3 @@
-
-
-
 export class SearchPanel {
   constructor(k) { this.k = k; this.button = null; this.field = null; this.lan = []; }
   get open() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "search"; }
@@ -46,7 +43,7 @@ export class SearchPanel {
   draw(el) {
     this.restore(); el.replaceChildren();
     const f = document.createElement("div"); el.appendChild(f);
-    this.field = new this.lib.FindField(this.k, f, { id: "sg-sok", label: "Search the view", example: "Room, object, light or sensor", groups: true, suggestion: true });
+    this.field = new this.lib.FindField(this.k, f, { id: "sg-sok", label: "Search the view", example: this.lib.mayAsk(this.k) ? "Room, object, light or a question" : "Room, object, light or sensor", groups: true, suggestion: true });
 
     this.field.inp.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.field.inp.value) { e.preventDefault(); e.stopPropagation(); this.k._sheet.back(); } });
     const pl = this.k.shadowRoot.querySelector(".chips.platser");

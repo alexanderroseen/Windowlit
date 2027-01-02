@@ -38,3 +38,14 @@ test("Control while it loads: one message, and Unknown is never said", async () 
   const lit = P.html({ ...L0, loading: false, poster: [], isLit: [{ g: { id: "k", nameLabel: "Kitchen", light: [] }, p: [] }] }); assert.match(lit, /slackallt/); assert.doesNotMatch(lit, /sg-knapp primar/);
   const later = P.html({ ...L0, loading: false, poster: [], B: { ...L0.B, under: "According to 10 of 10 sensors" }, came: [{ text: "Bin day" }], status: [{ id: "climate", text: "21°" }] }); assert.match(later, /<p class="under">According to 10 of 10 sensors<\/p>/, "one subject under the headline");
 });
+
+test("an interrupted call on each open dashboard tab keeps the outage visible",async t=>{
+  for(const tab of ["#home","#rooms","#lighting","#more"]) {
+    const h=calmHome(), calls=[], pending=[];
+    h.callWS=m=>{calls.push(m.type);return new Promise((ok,no)=>pending.push(no));};
+    const k=await page(h,{},tab);t.after(clean);
+    k.hass={...h,connected:false}; for(const no of pending) no(new Error("offline"));
+    await ticks(); assert.match(k.shadowRoot.textContent,/No connection/,tab);
+    assert.ok(calls.length,tab); clean();
+  }
+});

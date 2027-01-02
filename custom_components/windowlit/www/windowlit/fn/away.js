@@ -7,7 +7,7 @@
 // - Somebody who is not an administrator never sees who came or went, nor that a door was used by somebody at home.
 //   decide(), absence(), report() and headline() are pure. Away is what a view talks to: it fetches the history, once, and words() is all that is to be drawn.
 import { doorType, doorWord, openingKind, openingShape, OPENING, windowWord } from "./door-type.js";
-import { guestOn, robotState } from "./home-state.js";
+import { guestOn, nightLight, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
 import { TEXT as MACHINE, doneList } from "./done.js";
@@ -220,12 +220,12 @@ export function report(q) {
   const alone = (a, b) => { let sum = 0; for (let x = a; x < b; x += 10 * MIN) if (empty(x)) sum += Math.min(10 * MIN, b - x); return sum; };
   const lit = [];
   for (const g of W.lamps) {
-    let since = null;
-    for (const id of g.ids) { if (live(id) !== "on") continue; const l = periods(hist.get(id), (s) => s === "on"), p = l[l.length - 1]; if (!p || p.end != null) continue; const b = start(id, p); if (!since || b < since.t) since = { t: b, id }; }
-    if (since && since.t < to && (now - since.t >= LIT_LONG || alone(Math.max(since.t, from), to) >= LIT_ALONE)) lit.push({ ...since, n: g.room });
+    let since = null; const ids = [], long = (lit0) => lit0 < to && (now - lit0 >= LIT_LONG || alone(Math.max(lit0, from), to) >= LIT_ALONE);
+    for (const id of g.ids) { if (live(id) !== "on" || nightLight(S[id])) continue; const l = periods(hist.get(id), (s) => s === "on"), p = l[l.length - 1]; if (!p || p.end != null) continue; const b = start(id, p); if (long(b) && !S[id].attributes?.entity_id) ids.push(id); if (!since || b < since.t) since = { t: b, id }; }
+    if (since && long(since.t)) lit.push({ ...since, n: g.room, ids: ids.length ? ids : [since.id] });
   }
   lit.sort((a, b) => a.t - b.t);
-  if (lit.length) rows.push({ key: "lit", order: 8, icon: "lampItem", ent: lit[0].id, names: lit.map((x) => x.n), text: ["{a}: the light has been on for a long time", null], word: "Lit now", t: lit[0].t, end: null });
+  if (lit.length) rows.push({ key: "lit", order: 8, icon: "lampItem", ent: lit[0].id, names: lit.map((x) => x.n), text: ["{a}: the light has been on for a long time", null], word: "Lit now", t: lit[0].t, end: null, lit: [...new Set(lit.flatMap((x) => x.ids))] });
 
   // 6. what has finished, and for administrators who came and went
   for (const id of W.robots) {
@@ -410,14 +410,14 @@ export class Away {
     else if (r && !r.total) lines.push(`${period} · ${T("The home has no locks, doors, windows or alarms to follow.")}`);
     else if (!r || !r.history || !r.covered) lines.push(`${period} · ${T("Home Assistant has no history for this period.")}`);
     else {
-      lines.push(`${period} · ${T("According to {n} sensors", { n: r.covered })}`);
+      lines.push(`${period} · ${T("Locks, doors, windows and alarms checked: {n}", { n: r.covered })}`);
       if (r.silent.length) lines.push(T("Did not answer the whole time: {a}.", { a: listCard(h, r.silent.map((id) => this.o.name(id))) }));
       lines.push(admin && r.ordinary ? T("Doors and locks used by somebody at home are not counted ({n} times).", { n: r.ordinary }) : T("Doors and locks used by somebody at home are not counted."));
     }
     if (p.cut && ready && !this.error) lines.push(T("There is no history before {a}. What happened earlier is not known.", { a: this.time(p.from) }));
     const text = ({ text: [s, v, name], names }) => (name ? `${T(s)}: ${name}` : T(s, names ? { a: listCard(h, names) } : v || undefined));
     return { title: T(p.kind === "seen" ? "Since you last looked" : "While you were away"), ready, level: ready ? top.level : "loading", answer: ready ? T(...top.text) : T("Checking what has happened …"), lines,
-      rows: (r ? r.rows : []).map((x) => ({ row: x, icon: x.icon, text: text(x), word: x.word ? T(x.word) : "", sub: [this.when(x), x.note ? T(x.note) : ""].filter(Boolean).join(" · ") })),
+      rows: (r ? r.rows : []).map((x) => ({ row: x, icon: x.icon, text: text(x), word: x.word ? T(x.word) : "", sub: [x.lit?.length === 1 ? this.o.name(x.lit[0]) : "", this.when(x), x.note ? T(x.note) : ""].filter(Boolean).join(" · ") })),
       more: r && r.more ? T("{n} more do not fit here.", { n: r.more }) : "", retry: this.error, travel: ready && admin && !!r && r.history };
   }
 }

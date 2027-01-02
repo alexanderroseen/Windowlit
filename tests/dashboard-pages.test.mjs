@@ -135,3 +135,9 @@ test('the editor: a switch for guests, off until somebody turns it on, and gone 
 test('the editor: a card nobody has written yet is an empty field, so that what is pasted stands alone', async () => {
   const k = await editor({ pages: [{ name: 'A', cards: [{ type: '' }, { type: 'tile' }] }] }); assert.deepEqual(k.e.forms.get('q0r0|yaml').data, {}); assert.deepEqual(k.e.forms.get('q0r1|yaml').data, { v: { type: 'tile' } });
 });
+test('a home with an assistant gets a row that opens Home Assistant\'s own box for it, with the microphone off, and guests get none', async () => {
+  const h = home(); h.config = { ...h.config, components: ['conversation'] }; h.callWS ||= async () => ({});
+  const k = await page(h, {}, '#more'), V = k._views.more, i = V.groups.length - 1, g = V.groups[i]; assert.deepEqual(g.rows.map((r) => r.name), ['Ask Home Assistant', 'Settings']);
+  const sent = []; k.addEventListener('hass-action', (e) => sent.push(e.detail)); const b = k.shadowRoot.querySelectorAll('button').find((x) => x.dataset.r === `${i}.0`); b.click(); await ticks();
+  assert.deepEqual(sent, [{ action: 'tap', config: { tap_action: { action: 'assist', pipeline_id: 'preferred', start_listening: false } } }]);
+});

@@ -83,6 +83,9 @@ export function changedSince(st, pers, c, lists) {
 
 
 export const mowerWinter = (c, h) => mowRest(h, c && c.mowSeason);
+/** Lit so weakly that it is meant to be: a night light, which is nothing to tell about. */
+export const nightLight = (s) => !!s && s.state === "on" && s.attributes?.brightness > 0 && s.attributes.brightness <= 26;   // 26 of 255 is 10 %
+
 export function robotState(st, c, h) {   // h: where the home lies, for the winter of the mower
   const winter = mowerWinter(c, h), chosen = partEnt(c, "robot");
   let run = null;

@@ -7,6 +7,7 @@ import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, NOT_PERSON, nameLabel } from "./home-status.js";
 import { amiss, isPhone, kindOf } from "./entity-names.js";
 import { openingShape } from "./door-type.js";
+import { NEWS, openNews } from "./house-news.js";
 import { houseDoors, notHouse } from "./house-openings.js";
 import { allAnswer } from "./silent-words.js";
 import { weatherSource } from "./weather-state.js";
@@ -109,21 +110,24 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   const rang = (x) => /^(on|triggered)$/.test((last.get(x.entity) || {}).state), mute = quiet(alarms.map((entity) => ({ entity }))).sort((a, b) => rang(b) - rang(a));
   const quietLocks = quiet(locks), quietDoors = quiet(openings), quietChores = quiet(entries(c.chores));
   const loose = locks.filter((x) => !dead(h, x.entity) && !stale(h, x.entity, now) && amiss(x.entity, h.states[x.entity], 0, "lock")), open = openings.filter((x) => amiss(x.entity, h.states[x.entity], 0, "opening"));
+  const news = openNews(h, open.map((x) => x.entity), { weather: c.weather, now }), wet = (x) => news.get(x.entity) === "rain";   // rain in through a window cannot wait: before a door that is unlocked
   const need = homeStatus(h, { battery: c.battery, robot: c.robot, noRobot: c.robot === false }, now).find((s) => s.id === "need") || {}, weak = need.level === "alarm" ? null : need.flat || null;
   const chores = entries(c.chores).filter((x) => (x.state ? state(h, x.entity) === x.state : state(h, x.entity) === "on"));
 
   const silentDevices = new Set([...mute, ...quietLocks].map((x) => deviceOf(h, x.entity)).filter(Boolean)), low = wait ? [] : weakGuards(h, c).filter((x) => !silentDevices.has(x.device));
   const guardName = (x) => { const own = locks.find((l) => l.entity === x.guard && l.name), d = (h.devices || {})[x.device] || {}; return own ? own.name : d.name_by_user || d.name || nameLabel(h, x.guard); }, flat = (weak ? weak.ents : []).map((e, i) => { const s = deviceLabel(h, e); return s === nameLabel(h, e) ? weak.which[i] : s; });
 
+  const openRow = (x) => ({ id: x.entity, tone: "alert", opened: true, icon: openingShape(h, x.entity) === "window" ? "fonster-oppet" : "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T(NEWS[news.get(x.entity)] || "{a} is open", { a: nameOf(h, x) }), text: [{ rain: T("It is raining"), heat: T("The heating is on") }[news.get(x.entity)], since(x.entity, "Open since {k}", (h.states[x.entity].attributes || {}).device_class === "window" ? "Open (window)" : "Open")].filter(Boolean).join(" · ") });
   const urgent = [
     ...(need.level === "alarm" ? [{ id: "alarm", tone: "alert", icon: "warning", name: need.text, text: need.ents.every((e) => ms(h.states[e].last_changed) <= start) ? "" : need.under, ent: need.ents[0], ents: need.ents, title: need.text }] : []),
     ...(need.waits || []).map((e) => ({ id: "waits:" + e, tone: "alert", icon: "warning", name: (need.waits.length > 1 || alarms.filter((x) => dom(x) === "alarm_control_panel").length > 1 ? nameOf(h, { entity: e }) + ": " : "") + T("The alarm waits for the code"), text: "", ent: e, title: T("The alarm waits for the code") })),
     ...quietLocks.map((x) => ({ id: x.entity, kind: "lock", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: again(x.entity),
       text: lastText(x.entity, isLock(h, x.entity) && dom(x.entity) !== "lock" ? { off: "Was locked {k}", on: "Was unlocked {k}" } : { locked: "Was locked {k}", unlocked: "Was unlocked {k}", open: "Was open {k}" }) })),
+    ...open.filter(wet).map(openRow),
     ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity), code = codeWord(h, x.entity, "lock");   // with a code: Home Assistant's own dialog
       return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: code ? "code" : "lock", label: moving ? T("Locking …") : code || T("Lock"), primary: true } : null,
         text: s === "jammed" ? since(x.entity, "Jammed since {k}", "Jammed") : s === "open" ? since(x.entity, "Open since {k}", "Open") : since(x.entity, "Unlocked since {k}", "Unlocked") }; }),
-    ...open.map((x) => ({ id: x.entity, tone: "alert", opened: true, icon: openingShape(h, x.entity) === "window" ? "fonster-oppet" : "dorr-oppen", name: nameOf(h, x), ent: x.entity, title: T("{a} is open", { a: nameOf(h, x) }), text: since(x.entity, "Open since {k}", (h.states[x.entity].attributes || {}).device_class === "window" ? "Open (window)" : "Open") })),
+    ...open.filter((x) => !wet(x)).map(openRow),
     ...quietDoors.map((x) => ({ id: x.entity, kind: "door", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
       text: lastText(x.entity, { off: "Was closed {k}", closed: "Was closed {k}", on: "Was open {k}", open: "Was open {k}" }) })),
     // An alarm that cannot be heard from cannot warn anyone: that is not calm.
@@ -322,7 +326,7 @@ export class Few {
       this.start = restarted(st);
       for (const e of all) { const d = dom(e), c = st[e].attributes.device_class, what = kindOf(e, st[e]), safe = /^(lock|opening|alarm)$/.test(what);
         if (safe && !this.named.has(e)) this.seen.set(e, st[e]);
-        if (what || OWN.has(d) || (this.music && d === "media_player")) this.own.add(e);
+        if (what || OWN.has(d) || d === "climate" || c === "precipitation" || (this.music && d === "media_player")) this.own.add(e);
         if (IN_HOUSE.has(d) || (d === "sensor" && CLIMATE.has(c))) this.house.add(e); }
       for (const e of [...this.own]) if (dom(e) !== "scene") for (const m of members(h, e)) if (st[m]) this.own.add(m);   // a scene says nothing about its lamps: they are in the house
       for (const e of troubleSources(h)) if (st[e]) this.own.add(e);

@@ -12,7 +12,7 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 |---|---|
 | **Outside** / **Inside** | Shows the house from outside, or without its roof so that you see the rooms. A new home opens inside, with a lit room in the picture. From outside each room is a dot, yellow when a light is on. The room you have chosen and rooms where something happens have their name, at most two |
 | **Plan** | The same home from above, with the walls cut at one metre, like the plan of the quick card: a filled dot is a lamp that is on, a ring one that is off or not responding, and each room has a sign with its name and temperature. When the plan has a saved picture you see that, with your layers on top; close up it is drawn live. **Lamps as dots** and **Signs on the rooms** in the settings of the card turn them off |
-| **Search** | Finds a room, a thing or a light and flies to it. Below the field are shortcuts to your rooms and places outdoors |
+| **Search** | Finds a room, a thing or a light and flies to it. It also takes a question: [Ask the house](#ask-the-house). Below the field are shortcuts to your rooms and places outdoors |
 | **Layers** | What is shown in the picture. On a phone a number on the button says how many layers you have turned on yourself |
 | **Map** | Through the clouds to a map of the area: the more cloudy it is outside, the more clouds you pass. Zooming out past the street does the same. Zoom in and you see your own block: the houses, the streets with their names, the trees, your plot and your home. Around it the streets and houses of about 2 km are drawn sharp over the satellite picture, when an administrator has said yes to fetching them. Move it with a finger or the mouse, and zoom out to the country and the continent. **Lighter map** shows the satellite picture as in the day also at night. **Satellite** and **Drawn map** change what lies under the roads and the names: the satellite picture is from 2016 and 2017, and follows day and night. In the Netherlands and France aerial photos take its place close to the home, when an administrator has said yes to fetching them. Who made the map is shown for a few seconds the first time, and then lies behind the ⓘ beside the scale. **The house**, or pinching in with the home in the middle, takes you back. A wall tablet goes back by itself after two minutes. An administrator is asked before the map is fetched the first time. It usually takes 5 to 30 seconds, which is shown, and the map opens by itself. Smaller roads and place names near the home come with a map fetched from 1.0.21 on: a home that has a map already is asked once, and keeps the old one if you say no. Tap an aircraft for its card, with where it comes from, where it goes and when it passes closest. In dry weather the list of times is folded: **Show details** opens it. With rain radar you drag along the list of times to see the rain move, and **Source** changes where it comes from |
 | **Reset view** | Back to the start |
@@ -47,6 +47,16 @@ The panel starts folded away under its tabs. Tap **Control** or pull the tabs up
 
 The line that says how to turn and zoom can be closed, or turned off under **Settings → Appearance → Help text**. The same help is always there under **How to control the view**.
 
+### Ask the house
+
+Enter a question or a wish in **Search**, as "Is a window open upstairs?" or "Turn off the lights in the kitchen", and choose the line under **Ask Home Assistant**. The answer stands under it, and the house turns to the room it is about when there is one.
+
+- The assistant that answers is the one you have chosen under **Settings → Voice assistants** in Home Assistant. It knows and controls only what you have exposed to it there.
+- Windowlit has no assistant of its own. If yours uses a service on the internet, your question goes there.
+- On Home, **More → Ask Home Assistant** opens the box of Home Assistant itself. There you can also speak.
+- A wish is sent once. If no answer comes, look at the house before you ask again.
+- It cannot be used while there are guests, on a screen for a child or a babysitter, or when you look back in time.
+
 ## Turn lights on and off
 
 **Control** lists the rooms with something on, and all rooms below them.
@@ -65,7 +75,9 @@ A window with a sensor swings open in the same way, with a red mark in its sash:
 
 ![The back of the show home in the evening with two windows open](../images/window-open.webp)
 
-When you come home, **Control** begins with **While you were away**: at most five things that happened since you left, the most important first. It says so if a sensor did not answer the whole time.
+When you come home, **Control** begins with **While you were away**: at most five things that happened since you left, the most important first. It says so if a sensor did not answer the whole time. The line below tells how many locks, doors, windows and alarms it has checked. A lamp that has been on for a long time can be turned off there, or chosen as **Always on** by an administrator. Lamps at 10 % or less count as night lights and are left out.
+
+A small round sign over a thing shows that it works: a note when a speaker plays, an arrow when a machine runs. Tap the sign to open the panel of the thing.
 
 **House check** goes through everything that is open, unlocked or on, one thing at a time.
 

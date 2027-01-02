@@ -51,6 +51,17 @@ A bathroom in the 3D view has soft steam while its air is very damp, from 70 % h
 - **Bathroom fan** in the catalogue shows a sign when the fan runs, once it is [connected](FURNISH.md#connect-it-to-a-device).
 - The screensaver has no steam, so that an older tablet keeps up. With reduced motion the steam stands still.
 
+### An open window while it rains or the heating is on
+
+An open window is told before other things that are open when it matters right now:
+
+- **It is raining, and a window is open.** A rain sensor of your own goes before the weather service. Doors are not counted, and neither is snow.
+- **The heating is on, and a window or a door out is open in the same room.** It has to have been open for two minutes, and it has to be colder outside than in the room.
+
+You see it at the top of **Control** in the 3D view, on Home and on the quick card. In the 3D view every part of the sentence is a button: one window takes you to it in the house, several take you to the list in **Check**.
+
+You need a sensor on the window, and a weather service or a rain sensor. For the heating, the sensor and the thermostat have to be in the same area in Home Assistant. Nothing is turned off by itself.
+
 ## The heat balance
 
 Is one bedroom always cold while the living room is too warm? The heat balance compares the rooms over a week or a month, and says what to turn and which way. It only gives advice. Nothing in your heating is changed.

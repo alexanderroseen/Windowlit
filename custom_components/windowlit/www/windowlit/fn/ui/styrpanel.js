@@ -31,7 +31,7 @@ const CSS = `
   :host([data-design="2"]) .kort[data-lage=styr].sgmedark:not(.sgdator):not(.sgsida) :is(.sgber,.chips.rum,.sgvan){display:none!important}   
   :host([data-design="2"]) .kort[data-lage=styr] .sgvan .hela{display:none}   
   .sgber .mening{margin:0;font-family:var(--sg-typ-text);font-size:var(--sg-fs-xl);font-weight:var(--sg-vikt-fet);line-height:1.2;color:var(--sg-text);letter-spacing:-.01em}
-  :host([data-design="2"]) .sgber .mening button{display:block;width:100%;min-height:44px;margin:0;padding:4px 0;border:0;border-radius:var(--sg-r-data);background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+  :host([data-design="2"]) .sgber .mening button{display:block;width:100%;min-height:44px;margin:0 0 6px;padding:6px 12px;border:0;border-radius:var(--sg-r-data);background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
   .sgber .mening button:hover{text-decoration:underline;text-underline-offset:.2em}
   .sgber .mening .chev{--sg-ikon-storlek:1rem;margin-left:6px;vertical-align:-.05em;color:var(--sg-text-3)}
   .sgber .mening em{font-style:normal;color:var(--sg-ljus-text)}
@@ -181,7 +181,7 @@ export class ControlPanel {
     const says = (...type) => L.need.filter((p) => type.includes(p.type)).length;
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
     const under = L.B.under;   // one subject: since when, and how many sensors it rests on. What is coming up and the temperature have places of their own
-    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
+    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.parts ? L.B.parts.map((p, i) => `<button type="button" data-b="place" data-i="${i}" data-key="place-${i}">${p.html}${icon("pil-h", { cls: "chev" })}</button>`).join("") : L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
       const n = esc(p.keyName);
       const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() }) : "";
@@ -323,6 +323,8 @@ export class ControlPanel {
       case "slackallt": { if (k._touch6) { k._touch6.turnOffEverything(L.isLit, s); return; }
         const alla = L.isLit.flatMap((x) => x.p); if (alla.length && s) s.assign(alla, false, { nameLabel: "Whole house", undo: true }); return; }
       case "turnOff": { const p = L.need.find((x) => x.keyName === b.dataset.n); if (p && p.turnOff && s) s.assign(p.turnOff, false, { nameLabel: p.nameLabel, undo: true }); return; }
+      // One thing: the picture goes to it. Several: the list they stand in, where each has a button of its own.
+      case "place": { const p = L.B.parts?.[b.dataset.i]; if (!p) return; if (p.ents.length > 1 && k._mode) return void k._mode.swap("koll"); if (!k._flyToEnt(p.ents[0])) k._moreInfo(p.ents[0]); return; }
       case "show": if (b.dataset.e) k._moreInfo(b.dataset.e); return;
       case "koll": if (k._mode) k._mode.swap("koll"); return;
       case "hela": if (k._common) k._common.openUp(); return;

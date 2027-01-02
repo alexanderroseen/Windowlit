@@ -53,7 +53,7 @@ function screen() {
     return [clean(s.sentence), workState("washer", h.states[washer], undefined, h).sign || "—",
       item?.state || workText(h, "washer", h.states[washer]), sentence(data, now, dashboard.lost).title,
       statusProblem(h) || homeStatus(h, { read: ["lock.front"], openings: ["binary_sensor.door"] })[1].text,
-      clean(rows.innerHTML || "") || "—", clean(check.innerHTML).slice(0, 100)];
+      clean(rows.innerHTML || "") || "—", clean(check.innerHTML)];
   };
 }
 const faults = {
@@ -100,4 +100,11 @@ test("every disruption is followed by a fresh state on the same screen", async t
   }
   if (process.env.WINDOWLIT_MATRIX) writeFileSync(process.env.WINDOWLIT_MATRIX, matrix.map(row => row.join("\t")).join("\n"));
   assert.deepEqual(errors, []);
+});
+
+test("Check drops stale details and notices a renamed lock during a partial restart", () => {
+  const see = screen(), h = home(); see(home()); faults.renamed(h);
+  assert.doesNotMatch(see(h)[6], /Everything looks good/);
+  const lost = home(); faults["socket 3h"](lost);
+  assert.doesNotMatch(see(lost)[6], /Details|Limits|Show all|unlocked/);
 });

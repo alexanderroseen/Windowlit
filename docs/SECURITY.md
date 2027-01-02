@@ -27,7 +27,8 @@ Cameras are found by themselves. Open **Check** and the row about the cameras:
 
 1. Choose **Position** beside a camera. Then choose **Move in 3D** and tap the ground where it is mounted, and **Aim in 3D** and tap where it is pointing. A camera that you have added from [the catalogue](FURNISH.md#add-something) and connected is aimed by turning it there.
 2. A cone on the ground now shows roughly what it sees. Set how wide and how far with **Field of view** and **Range**. The cone is drawn while the list is open, or when the camera sees a person, a vehicle or an animal.
-3. Use **Snapshot**, **Live** or **Clips** to look. **Hide** takes away a camera that does not watch the home.
+3. **Line up with the picture**, also under **Position**, makes the cone exact. [How to do it](#line-up-a-camera-with-its-picture).
+4. Use **Snapshot**, **Live** or **Clips** to look. **Hide** takes away a camera that does not watch the home.
 
 The daily list under **Clips** shows events and gaps. A sensor can detect movement while the camera is offline. [How recordings work](CAMERA-RECORD.md) explains the limits.
 
@@ -37,9 +38,45 @@ A camera that can turn and has saved positions also has **Look here**. Choose it
 
 Only administrators open camera pictures in the 3D view. Two pictures come by themselves for everybody at home: the one when someone rings, and the one [when something happens](#when-something-happens), if you have chosen it. **Design → Sensor plan → Camera coverage** shows what no camera sees.
 
+### Line up a camera with its picture
+
+Open **Check** and the row about the cameras, and choose **Position** beside the camera. **Line up with the picture** lays a still image from the camera on the ground, seen from above. Change one value at a time until a path, an edge or a corner in the picture lies on the same one in the drawing:
+
+1. **Direction** turns the picture around the camera. You can also tap the ground where the middle of the picture belongs.
+2. **Tilt** moves it nearer or farther away.
+3. **Field of view** makes it wider or narrower.
+4. **Height** is how high above the ground the camera is mounted.
+
+Choose **Save** when it fits. Nothing is changed before that. Only what lies on the ground can fit: walls, cars and people are stretched away from the camera. Edges near the camera are easiest to compare.
+
+**Tap the same spots instead** works the values out for you. Tap a spot on the ground in the picture, such as the corner of a path or the foot of a post, and then the same spot in the drawing. Windowlit works out how sure it can be, and takes nothing that it is not sure of.
+
+- Four spots are needed at least, or three when the model of the camera decides the direction. Up to eight can be used.
+- Choose spots that are spread over the picture, both near and far away and on both sides. If they say too little, the panel asks for one more.
+- If one spot does not fit with the others, the panel says which one, and you can remove it.
+- Set the height of the camera first if you know it. It makes the rest surer.
+- **Undo** takes away the last one. **Change the values** takes you back to the sliders, where you can adjust the result. With a keyboard, use the sliders.
+
+A camera that is connected to a model in the house has its direction and height from the model, so only **Tilt** and **Field of view** are shown.
+
+When a camera has been lined up, **On the ground** beside **Live** keeps its picture on the ground it covers, with a new still image every ten seconds, until you choose it again. If the camera reports its tilt and is no longer tilted as when it was lined up, the picture is taken away instead of lying in the wrong place. A camera that turns without reporting its tilt is trusted to be tilted the same.
+
+The picture is never saved, and only administrators can open it.
+
 ## When water leaks
 
 Place the main water shut-off from [the catalogue](FURNISH.md#add-something) where it is in your home. A leak alert then says which way to go to it, room by room. Nothing is turned off for you.
+
+## The ways out at smoke or gas
+
+When an alarm for smoke, gas or carbon monoxide sounds, the red box at the top of the 3D view says which way leads out from each room: "Out from Hall: Bedroom, Office". **The way from each room** shows it door by door, with the stairs.
+
+- A way never goes through the room where an alarm sounds. A room that can only be left that way is told apart, with what to do if there is smoke there.
+- A balcony and a door upstairs are not ways out. A garage door is taken last, since it may need electricity.
+- It follows your drawing: a door that is not drawn is not known, and a room without a drawn door is told so.
+- The alarm must have a room: give it an area in Home Assistant, or place it in the house.
+
+It is a help and no promise. Smoke moves, and Windowlit does not know where it has spread or whether a door is locked. Plan and practise your ways out beforehand, and never rely on a screen for it.
 
 ## Where a sensor is missing
 

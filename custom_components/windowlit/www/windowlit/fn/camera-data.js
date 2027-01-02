@@ -124,7 +124,7 @@ export function normal(v) {
     const x = /^[a-z0-9_]{1,60}$/.test(id) ? k[id] : null; if (!x || typeof x !== "object") continue;
     const y = {};
     if (number2(x.modeKey)) y.modeKey = x.modeKey; if (number2(x.goal)) y.goal = x.goal;
-    if (within(x.height, 0.2, 8)) y.height = x.height; if (within(x.fov, 20, 180)) y.fov = x.fov; if (within(x.range, 2, 40)) y.range = x.range;
+    if (within(x.height, 0.2, 8)) y.height = x.height; if (within(x.fov, 20, 180)) y.fov = x.fov; if (within(x.tilt, -10, 89)) y.tilt = x.tilt; if (within(x.range, 2, 40)) y.range = x.range; if (Number.isFinite(x.tiltAt)) y.tiltAt = x.tiltAt;
     const at = (Array.isArray(x.heading) ? x.heading : []).filter((p) => p && within(p.pan, -1e6, 1e6) && within(p.dir, -180, 180)).slice(0, 2).map(({ pan, dir }) => ({ pan, dir }));
     if (at.length) y.heading = at[1] && at[1].pan === at[0].pan ? [at[0]] : at;
     const names = new Set(), known = (Array.isArray(x.presets) ? x.presets : []).filter((p) => p && typeof p.name === "string" && p.name && p.name.length <= 100 && within(p.pan, -1e6, 1e6) && !names.has(p.name) && names.add(p.name)).slice(0, 64).map(({ name, pan }) => ({ name, pan }));

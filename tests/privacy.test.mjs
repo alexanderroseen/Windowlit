@@ -59,6 +59,7 @@ for (const [i, role] of ["user","admin","guest","child","sitter","wall"].entries
     }
     for (const [id, values] of Object.entries(matrix))
       assert.equal(results[id], values[i] === "1", id);
+    assert.equal(!!Object.assign(Object.create(cameras), {k, admin:true}).mayLineUp(c), allowed);
     if (!allowed) {
       let asked = 0;
       k._hassLive.callWS = () => asked++;
@@ -80,11 +81,11 @@ test("an active sheet, video, still and markers disappear in the update, before 
   clips.el = {tagName:"VIDEO", pause:()=>calls.push("pause"), remove:()=>calls.push("remove")};
   k._sheet = {v:{id:"clip"}, close:()=>calls.push("close")};
   const layer = Object.assign(Object.create(cameras), {k, image:c.id, custom:[c], indoor:{textContent:"frame"},
-    statusEl:{textContent:"name"}, live:{close:()=>calls.push("live")}, takeAway3d:()=>calls.push("markers")});
+    statusEl:{textContent:"name"}, live:{close:()=>calls.push("live")}, takeAway3d:()=>calls.push("markers"), lining:{check:()=>{}, end:()=>calls.push("lining")}, laid:{check:()=>{}, end:()=>calls.push("laid")}});
   k._config.childGuard_entity = "input_boolean.care";
   k._hassLive.states["input_boolean.care"] = {state:"on"};
   layer.update(k._hassLive);
-  assert.deepEqual(calls, ["pause","remove","close","live","markers"]);
+  assert.deepEqual(calls, ["pause","remove","close","lining","laid","live","markers"]);
   assert.deepEqual([layer.image,layer.indoor.textContent,layer.statusEl.textContent,clips.v],[null,"","",null]);
   assert.equal(k._clipSheet,null);
   globalThis.location.search = "?panel=vagg";
@@ -130,7 +131,8 @@ const reviewed = {
   "fn/camera-data.js": {"camera": 1},
   "fn/camera-live.js": {"camera": 15, "control": 7},
   "fn/camera-save.js": {"camera": 1},
-  "fn/cameras.js": {"camera": 11, "control": 2, "navigation": 1},
+  "fn/camera-picture.js": {"navigation": 1},   // Escape closes it. Opened and kept open only by mayLineUp in cameras.js
+  "fn/cameras.js": {"camera": 12, "control": 2, "navigation": 1},
   "fn/car-drive.js": {"presence": 2},
   "fn/catalogue-drag.js": {"navigation": 1},
   "fn/climate.js": {"control": 1},

@@ -6,6 +6,7 @@ import { hhmm, shortDate, say, byName, zoneOf } from "./lang.js";
 import { sameDay } from "./night-hours.js";
 import { hidden, hushed, hushText, secret } from "./private-find.js";
 import { pictureHtml, mount } from "./person-picture.js";
+import { ask, canAsk, roomOf } from "./ask-house.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .hittaf input[type=search]{font:inherit;font-size:var(--sg-fs);min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 10px;flex:1 1 200px;max-width:360px;min-width:0}
@@ -23,7 +24,13 @@ export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8
   .hittaf .hrad.hrad li>button{width:100%;min-height:3.5rem;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-radius:0;background:none;line-height:1.3;overflow-wrap:break-word}
   .hittaf .hrad.hrad li>button:hover{text-decoration:underline;text-underline-offset:.2em}
   .hittaf .hstat{flex:1 1 100%;margin:0;font-size:var(--sg-fs);color:var(--sg-text-2);min-height:0}
-  .hittaf .hstat:empty{display:none}`;
+  .hittaf .hstat:empty{display:none}
+  .hittaf .hask{flex:1 1 100%;display:flex;flex-direction:column;gap:6px}
+  .hittaf .hask[hidden]{display:none}
+  .hittaf .hask>button{min-height:3.5rem;box-sizing:border-box;padding:6px 12px;text-align:left;font:inherit;line-height:1.3;overflow-wrap:anywhere;border:1px solid var(--sg-kant);border-radius:16px;background:var(--sg-kontroll);color:var(--sg-text)}
+  .hittaf .hask>button[aria-busy=true]{color:var(--sg-text-2)}
+  .hittaf .hask>p{margin:0 0 8px;font-size:var(--sg-fs);line-height:1.4;color:var(--sg-text);white-space:pre-line;overflow-wrap:anywhere}
+  .hittaf .hask>p:empty{display:none}`;
 
 const TYPE = { light: "lampItem", switch: "breaker", fan: "fan", cover: "garage door or blind", lock: "lock", binary_sensor: "sensor", sensor: "sensor",
   climate: "heating", media_player: "player", camera: "camera", vacuum: "robot", lawn_mower: "robot", alarm_control_panel: "alarm", person: "person" };
@@ -113,17 +120,21 @@ export function searchExample(rooms, what = "smoke alarm") {
   return say(room ? "e.g. {a}, {b}, freezer" : "e.g. {b}, freezer", { a: room, b: say(what) });
 }
 
+export const mayAsk = (k) => canAsk(k._hass, hushed(k));
+
 export class FindField {
   constructor(k, el, { id = "hitta-sok", label = "Find", what, example, groups = false, suggestion = false } = {}) {
     this.k = k; this.el = el; this.hits = []; this.q = ""; this.groups = groups; this.suggestion = suggestion;
     el.classList.add("hittaf");
     const hint = example || searchExample(((k._data && k._data.roomGroups) || []).map((g) => g.nameLabel), what);
     el.innerHTML = `<label for="${id}" class="dolt">${esc(label)}</label><input id="${id}" type="search" placeholder="${esc(hint)}" autocomplete="off" enterkeyhint="search">
-      <div class="hres"></div><p class="hstat" role="status" aria-live="polite"></p>`;
+      <div class="hres"></div><p class="hstat" role="status" aria-live="polite"></p>${groups ? `<div class="hask" hidden><h3 class="hgrp">Ask Home Assistant</h3><button type="button" data-ask aria-label="Ask Home Assistant"></button><p role="status" aria-live="polite"></p></div>` : ""}`;
+    this.askBox = el.querySelector(".hask"); if (this.askBox) this.askBox.querySelector("button").addEventListener("click", () => this.ask());
     this.inp = el.querySelector("input"); this.ul = el.querySelector(".hres"); this.stat = el.querySelector(".hstat");
-    this.inp.addEventListener("input", () => { this.q = this.inp.value; this.draw(); });
+    this.inp.addEventListener("input", () => { this.ticket = null; this.q = this.inp.value; if (this.askBox) this.askBox.querySelector("p").textContent = ""; this.draw(); });   // an answer never stands under another question
     this.inp.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && this.hits[0] && this.q.trim().length >= 2) { e.preventDefault(); this.choose(0); }
+      else if (e.key === "Enter" && !this.hits.length && this.words() > 1 && this.askable()) { e.preventDefault(); this.ask(); }
       else if (e.key === "Escape" && this.inp.value) { e.stopPropagation(); this.inp.value = this.q = ""; this.draw(); }
     });
     el.addEventListener("keydown", (e) => {
@@ -149,7 +160,37 @@ export class FindField {
       this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul class="hrad" aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
     }
     this.stat.textContent = card ? "" : t.length ? say(t.length === 1 ? "{n} hit." : "{n} hits.", { n: t.length }) : say("Nothing found. Try another word, for example a room.") + (hushed(this.k) ? " " + hushText() : "");
-    this.why = hushed(this.k);
+    this.why = hushed(this.k); this.drawAsk(t.length);
+  }
+  words() { return this.q.trim().split(/\s+/).filter(Boolean).length; }
+  askable() { return !!this.askBox && mayAsk(this.k); }
+  /** A whole sentence, or a word that nothing in the house has, can be asked. A word that gave results is a search and nothing else. */
+  drawAsk(hits) {
+    const A = this.askBox; if (!A) return;
+    const may = (this.may = this.askable()), q = this.q.trim(), on = may && q.length > 2 && (!hits || this.words() > 1), b = A.querySelector("button");
+    if (!may) { this.ticket = null; A.querySelector("p").textContent = ""; this.talk = null; }   // an answer may tell about people and locks: it goes when the guests come
+    A.hidden = !on && !A.querySelector("p").textContent; b.hidden = !on; if (!this.busy) this.nameAsk(b, q);
+    if (on && !hits && this.words() > 1) this.stat.textContent = say("Press Enter to ask Home Assistant.");
+  }
+  nameAsk(b, q) { b.textContent = q; b.setAttribute("aria-label", say("Ask Home Assistant: {a}", { a: q })); }
+  async ask() {
+    const q = this.q.trim(), k = this.k; if (!q || this.busy || !this.askable()) return;
+    const b = this.askBox.querySelector("button"), p = this.askBox.querySelector("p");
+    this.busy = true; b.setAttribute("aria-busy", "true"); this.nameAsk(b, q); p.textContent = say("Asking Home Assistant …"); this.askBox.hidden = false;
+    const ticket = this.ticket = {}, user = k._hass.user?.id, current = () => this.ticket === ticket && !this.gone && this.askable() && k._hass.user?.id === user && this.q.trim() === q;
+    let a = null, told = "";
+    try { a = await ask(k._hass, q, { id: this.talk, current }); told = a.text || say(a.error ? "Home Assistant could not answer that." : "Done."); }
+    catch (e) { k._error("find: ask", e); told = say(e && e.code === "late" ? "No answer came. Look at the house before you ask again: it may have been done." : "Home Assistant could not answer that."); }
+    this.busy = false; b.removeAttribute("aria-busy");
+    if (this.gone) return;
+    if (!current()) { p.textContent = ""; this.talk = null; return this.drawAsk(this.hits.length); }
+    if (a) this.talk = a.id;
+    p.textContent = told; this.drawAsk(this.hits.length); this.stat.textContent = ""; if (!a || a.error) return;
+    try {
+      const d = k._data, G = k._roomGroup, of = (r) => (r && G[r] ? G[r].id : null);   // an open kitchen and living room are one place
+      const id = roomOf(a, q, d.roomGroups.map((g) => ({ id: g.id, name: g.nameLabel })), { ofArea: (x) => of((d.regions || {})[x]), ofEntity: (x) => of(k._entRoom(x)) }), g = id && k._groupData(id);
+      if (g) { k._flyGroup(g); k._drawNow(); }
+    } catch (e) { k._error("find: turn to the room", e); }
   }
   choose(i) {
     const x = this.hits[i]; if (!x) return;
@@ -158,8 +199,8 @@ export class FindField {
     this.k._message(txt); clearTimeout(this.withT); this.withT = setTimeout(() => this.k._message(""), 4000);
   }
   /** The guests came or went while the results were on the screen. */
-  update() { if (hushed(this.k) !== this.why) this.draw(); }
-  stop() { clearTimeout(this.withT); }
+  update() { if (hushed(this.k) !== this.why) this.draw(); else if (this.askBox && this.askable() !== this.may) this.drawAsk(this.hits.length); }
+  stop() { clearTimeout(this.withT); this.gone = true; }
 }
 
 export default {

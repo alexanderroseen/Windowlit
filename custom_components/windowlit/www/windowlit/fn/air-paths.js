@@ -56,7 +56,8 @@ export function waysOf(k) {
   const walls = obstacle(k).filter((o) => !drawn[o.n] && !DOORLIKE.test(o.n)), leaves = d.drawn ? [] : [...parts.keys()].filter((n) => DOORLIKE.test(n)).map((n) => ({ n, p: placeOf(parts.get(n)) })).filter((x) => x.p);
   for (const g of gaps(d, indoors, walls)) {
     const near = (p, more = 0) => Math.hypot(p.at[0] - g.at[0], p.at[2] - g.at[2]) < Math.max(g.half, p.half) + more && onLevel(d, g.a, p.at[1]);
-    if (ways.some((w) => w.kind !== "gap" && near(w, 0.2))) continue;
+    const inIt = (w) => (w.a === g.a && w.b === g.b) || (w.a === g.b && w.b === g.a) || (Math.abs(w.n[0] * g.n[0] + w.n[1] * g.n[1]) > 0.7 && Math.abs((w.at[0] - g.at[0]) * g.n[0] + (w.at[2] - g.at[2]) * g.n[1]) < 0.5);   // a door in the wall beside a wide opening does not close it
+    if (ways.some((w) => w.kind !== "gap" && inIt(w) && near(w, 0.2))) continue;
     const leaf = leaves.filter((x) => near(x.p)); ways.push({ ...g, kind: leaf.length ? "door" : "gap", names: leaf.map((x) => x.n), sure: !leaf.length && (!!d.drawn || g.half * 2 >= WIDE) });   // only a drawing says for certain that a narrow opening has no door
   }
   kept.set(d, { object: d.object, ways }); return ways;
@@ -71,12 +72,12 @@ function gaps(d, rooms, walls) {
     for (let j = 0; j < P.length; j++) {
       const [x0, z0] = P[j], [x1, z1] = P[(j + 1) % P.length], L = Math.hypot(x1 - x0, z1 - z0); if (L < NARROW) continue;
       const u = [(x1 - x0) / L, (z1 - z0) / L], mid = [(x0 + x1) / 2, (z0 + z1) / 2]; let n = [-u[1], u[0]]; if (inside(r, mid[0] + n[0] * 0.02, mid[1] + n[1] * 0.02)) n = [-n[0], -n[1]];
-      let run = null; const end = (to) => { if (run && to - run.from >= NARROW - 1e-6) { const s = (run.from + to) / 2; out.push({ a: r, b: run.o, at: [x0 + u[0] * s, y, z0 + u[1] * s], n, half: (to - run.from) / 2 }); } run = null; };
+      let run = null; const end = (to) => { if (run && to - run.from >= NARROW - 1e-6) { const s = (run.from + to) / 2; out.push({ a: r, b: run.o, at: [x0 + u[0] * s, y, z0 + u[1] * s], n, half: (to - run.from) / 2, far: run.far }); } run = null; };
       const count = Math.floor(L / STEP + 1e-6), step = L / count;
       for (let c = 0; c < count; c++) {
         const s = (c + 0.5) * step, x = x0 + u[0] * s, z = z0 + u[1] * s, o = across(d, rooms, r, i, x, z, n, y);
         const open = o && inside(r, x - n[0] * 0.25, z - n[1] * 0.25) && !isObscured(near, ray.set(new THREE.Vector3(x - n[0] * 0.25, y, z - n[1] * 0.25), new THREE.Vector3(n[0], 0, n[1])), 0.001, o.far + 0.4);
-        if (run && (!open || run.o !== o.room)) end(c * step); if (open && !run) run = { o: o.room, from: c * step };
+        if (run && (!open || run.o !== o.room)) end(c * step); if (open && !run) run = { o: o.room, from: c * step, far: o.far };
       }
       end(L);
     }

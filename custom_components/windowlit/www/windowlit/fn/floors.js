@@ -250,6 +250,12 @@ export class Storeys {
     if (restore && saved.floor >= 0 && this.info()?.n > saved.floor) this.take(saved.floor);
     k._drawNow();
   }
+  /** Shows the floor a room is on, when it is not the one that is seen. Gives how high up the room is, 0 on the lowest and while the floors stand apart: there every room is seen. */
+  toRoom(r) {
+    const v = this.info(), i = (r && r.storey) || 0; if (!r || !v || this.apart) return 0;
+    if (i !== this.selected && (this.selected >= 0 || i !== (v.ground || 0))) this.choose(i);
+    return i === this.selected ? Math.max(0, r.y || 0) : 0;
+  }
   choose(i) {
     if (this.roofView) { this.leaveRoof(i >= 0); if (this.selected === i) { this.update(this.k._hass); return; } }
     const k = this.k, v = this.info(); if (!k._scen) return;

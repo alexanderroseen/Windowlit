@@ -12,7 +12,31 @@
   },
   "options": {
     "step": {
-      "init": {
+      "start": {
+        "title": "Windowlit",
+        "description": "Vad vill du ändra?",
+        "menu_options": {
+          "general": "Inställningar för alla kort",
+          "lantmateriet": "Flygbilder och markhöjder i Sverige"
+        }
+      },
+      "lantmateriet": {
+        "title": "Flygbilder och markhöjder",
+        "description": "Frivilligt. Lantmäteriet har fria flygbilder och markhöjder över Sverige. Beställ Ortofoto Nedladdning och Markhöjdmodell Nedladdning på geotorget.lantmateriet.se och skriv in inloggningen du fick där. Den provas när du väljer Skicka, på en plats i Uppsala och inte hemma hos dig.",
+        "data": {
+          "username": "Användarnamn",
+          "passphrase": "Lösenord",
+          "photo": "Flygbilder på kartan",
+          "ground": "Markhöjder i ritverktyget"
+        },
+        "data_description": {
+          "username": "Töm fältet för att ta bort inloggningen. Det som är hämtat finns kvar, så det kan du göra så fort du har sett bilderna.",
+          "passphrase": "Lämna tomt för att behålla det sparade. Det ligger i Home Assistants konfigurationsmapp och följer med i dina säkerhetskopior.",
+          "photo": "Kräver Ortofoto Nedladdning.",
+          "ground": "Kräver Markhöjdmodell Nedladdning."
+        }
+      },
+      "general": {
         "title": "Inställningar",
         "description": "Gäller alla kort från Windowlit. Det som står i ett korts egen konfiguration (YAML) går före, och ett språk som är valt direkt på skärmen går före språket här.",
         "data": {
@@ -66,7 +90,11 @@
     "error": {
       "invalid_model_url": "Adressen måste börja med / eller http(s):// och sluta med .json, utan mellanslag.",
       "invalid_broker": "Ange en wss://-adress utan inloggningsuppgifter.",
-      "data_key_failed": "Den privata adressen kunde inte bytas och fungerar fortfarande. Kontrollera att Home Assistant kan skriva i sin konfigurationsmapp och försök igen."
+      "data_key_failed": "Den privata adressen kunde inte bytas och fungerar fortfarande. Kontrollera att Home Assistant kan skriva i sin konfigurationsmapp och försök igen.",
+      "invalid_login": "Lantmäteriet godtar inte inloggningen för den här produkten. Kontrollera uppgifterna och att beställningen är godkänd.",
+      "cannot_reach": "Det gick inte att nå Lantmäteriet. Inget sparades. Försök igen senare.",
+      "password_missing": "Skriv lösenordet.",
+      "login_not_saved": "Inloggningen kunde inte sparas. Kontrollera att Home Assistant kan skriva i sin konfigurationsmapp."
     }
   },
   "selector": {

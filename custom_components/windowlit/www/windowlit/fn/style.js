@@ -364,7 +364,7 @@ export const CARD_CSS = `${FOLD_ARROW}
   .ovk-in select{min-height:44px}
   .ovbalans{flex:1 1 100%;display:grid;gap:6px;min-width:0}
   .ovbalans p{margin:0;line-height:1.4;overflow-wrap:anywhere}
-  .ovk-in{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}
+  .ovk-in{display:inline-flex;flex-wrap:wrap;align-items:flex-end;gap:6px;vertical-align:middle}
   .ovlista li.ovs{display:block;line-height:1.4;overflow-wrap:anywhere}
   .ovlista li.ovs button{margin:4px 6px 0 0}
   .ovform select{font:inherit;font-size:var(--sg-fs);min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 8px;width:100%;color-scheme:var(--sg-schema)}

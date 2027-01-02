@@ -7,6 +7,7 @@ import { items } from "./item-names.js";
 import { data, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
+import { touchAlways } from "./motion-control.js";
 
 const MIN = 60e3, FRESH = 5 * MIN;
 const CSS = `
@@ -19,6 +20,7 @@ const CSS = `
   .sgaway .under{overflow-wrap:break-word}
   .sgaway li .txt .lage{color:var(--sg-varning)}
   .sgaway .aw-btn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .sgaway li .aw-btn{margin:2px 0 10px}
   .sgaway::after{content:"";display:block;margin-top:12px;border-bottom:1px solid var(--sg-harlinje)}
 `;
 
@@ -67,9 +69,15 @@ export class AwaySection {
   /** Called for every new state of the home. */
   update() { if (!this.ran && this.usable()) this.run(); else if (this.away.follow()) this.draw(); }
 
+  // What can be done about a lamp that has been left on: turn it off, or say that it is meant to be on. The same choice as in Check.
+  lampButtons(l) {
+    const k = this.k, T = (s, v) => this.away.T(s, v), b = (text, act, label) => `<button type="button" class="sg-knapp sekundar liten" data-aw="${act}" data-key="${act}" data-e="${esc(l.join(" "))}" aria-label="${esc(label)}"><span>${esc(text)}</span></button>`, name = l.length === 1 ? this.name(l[0]) : T("{n} lights", { n: l.length });
+    if (k._timeT != null || !l.every((e) => k._control?.controllable(e))) return "";
+    return `<div class="aw-btn">${b(T("Turn off"), "off", T("Turn off {a}", { a: name }))}${l.length === 1 && k.isAdmin() ? b(T("Always on"), "always", T("{a} always lit – do not warn", { a: name })) : ""}</div>`;
+  }
   html(w) {
     const T = (s, v) => this.away.T(s, v), button = (text, act, type) => `<button type="button" class="sg-knapp ${type} liten" data-aw="${act}" data-key="${act}"><span>${esc(text)}</span></button>`;
-    const row = (x, i) => `<li><span class="bilder" aria-hidden="true">${icon(x.icon)}</span><div class="sgrw"><button type="button" class="txt" data-aw="fly" data-i="${i}" data-key="r-${esc(x.row.key)}" title="${esc(T("Show in the house"))}"><span>${esc(x.text)}</span><small>${x.word ? `<span class="lage">${esc(x.word)}</span> · ` : ""}${esc(x.sub)}</small></button></div></li>`;
+    const row = (x, i) => `<li><span class="bilder" aria-hidden="true">${icon(x.icon)}</span><div class="sgrw"><button type="button" class="txt" data-aw="fly" data-i="${i}" data-key="r-${esc(x.row.key)}" title="${esc(T("Show in the house"))}"><span>${esc(x.text)}</span><small>${x.word ? `<span class="lage">${esc(x.word)}</span> · ` : ""}${esc(x.sub)}</small></button>${x.row.lit ? this.lampButtons(x.row.lit) : ""}</div></li>`;
     const buttons = (w.retry ? button(T("Try again"), "again", "sekundar") : "") + (w.travel ? button(T("Show everything in Time travel"), "time", "spok") : "");
     return `<div class="aw-top"><div><h3 id="aw-h">${esc(w.title)}</h3><p class="aw-answer" data-level="${w.level}">${esc(w.answer)}</p></div><button type="button" class="aw-x" data-aw="close" data-key="close" aria-label="${esc(T("Close {a}", { a: w.title }))}">${icon("x")}</button></div>`
       + (w.rows.length ? `<ul>${w.rows.map(row).join("")}</ul>` : "") + (w.more ? `<p class="fler">${esc(w.more)}</p>` : "") + w.lines.map((x) => `<p class="under">${esc(x)}</p>`).join("") + (buttons ? `<div class="aw-btn">${buttons}</div>` : "");
@@ -90,6 +98,8 @@ export class AwaySection {
   click(e) {
     const b = e.target.closest("button[data-aw]"); if (!b) return; const k = this.k, act = b.dataset.aw;
     if (act === "close") { this.away.close(); this.seen = Date.now(); this.remove(); const f = k.shadowRoot.querySelector(".sglr [aria-selected=true]"); if (f) f.focus({ preventScroll: true }); }
+    else if (act === "off") { const l = b.dataset.e.split(" "); k._control.assign(l, false, { nameLabel: l.length === 1 ? this.name(l[0]) : this.away.T("{n} lights", { n: l.length }), undo: true }); }
+    else if (act === "always") touchAlways(k, b.dataset.e, true).then(() => this.run({ ...this.away.p, at: Date.now() })).catch(console.error);
     else if (act === "again") this.run({ ...this.away.p, at: Date.now() });
     else if (act === "time") k._mode && Promise.resolve(k._mode.swap("utforska", "time")).catch(console.error);
     else if (act === "fly") {
