@@ -186,7 +186,7 @@ export class IdleCard {
   /** The camera sways, so the next picture comes within a tenth of a second anyway: what twinkles and moves goes along with it instead of asking for one of its own. */
   drawing() { return this.idling && (this.falling() || !this.calm && performance.now() - (this.beat || -1e9) < 250); }
   /** Snow or rain in front of the house. Each picture of the house keeps the graphics chip busy, on a tablet for a fifth of a second, and what falls stops meanwhile, also in a thread of its own
-      (measured on a wall tablet, SNO-HACK). So the house is drawn a little at a time (idle-drift.js), and whole only when something in the home changes. Where that cannot be done it stands still. */
+      (measured on a wall tablet, SNO-HACK). So the house is drawn a little at a time (idle-drift.js), also when something in the home changes. Where that cannot be done it stands still. */
   falling() { return !!this.idling && !!this.tv?.weatherLayers?.size; }
 
   /** What falls goes on evenly and the house sways all the same: drawn a little at a time (idle-drift.js). False until the file is there, and where it cannot be done. */

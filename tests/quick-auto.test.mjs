@@ -59,6 +59,7 @@ test('lit lights, names of devices and moved sensors are not changes; a renamed 
   s.k._hass.states['light.hall'] = { state: 'on' }; H.store.sg_enheter_pos = { x: 1 }; H.store.sg_kameror = { c: 1 }; H.store.sg_namn = { 'light.hall': 'Roof' }; H.store.sg_dolda = { 'zb:1': {} };
   assert.equal(await A.signature(s.k), a);
   s.k._fmStorage = { fm_car: { type: 'suvCar', entity: 'device_tracker.car' } }; s.k._meshPerName = { fm_car: [{}] }; assert.notEqual(await A.signature(s.k), a, 'a connected car has a picture of its own: drawn once more'); s.k._fmStorage.fm_car.entity = undefined; assert.equal(await A.signature(s.k), a, 'one that is not connected is part of the house as before'); delete s.k._fmStorage;
+  H.store.sg_look = { look: 'graphite', colour: '#3f86c6' }; assert.equal(await A.signature(s.k), a, 'the ordinary colours'); H.store.sg_look = { look: 'glass' }; const glass = await A.signature(s.k); assert.notEqual(glass, a, 'the theme of the home is drawn in pieces'); H.store.sg_look = { look: 'glass', colour: '#aabbcc' }; assert.equal(await A.signature(s.k), glass, 'only the theme counts'); delete H.store.sg_look; assert.equal(await A.signature(s.k), a);
   H.store.sg_namn = { 'rum:hall': 'Entrance' }; assert.notEqual(await A.signature(s.k), a);
 });
 test('two resting screens do the work once', async () => {

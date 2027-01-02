@@ -1,13 +1,16 @@
 // Uses the same history and opening checks as manual edits. What is chosen is kept in the drawing until it is saved: link-edits.js.
-import { unlinked, changeLinks } from "./unlinked.js";
+import { unlinked, changeLinks, roomMatches } from "./unlinked.js";
 import { say } from "./lang.js";
 import { linksOf, types } from "./kit.js";
 import { itemsOf, linked } from "./drawer-stays.js";
 import { setWithout, without } from "./link-edits.js";
 
 export async function showLinks(drawer,button,current) {
+  const user=drawer.k._hass?.user?.id;
+  const currentUser=()=>drawer.k._hass?.user?.id===user && (!drawer.k._fn?.profile || drawer.k._fn.profile()==="alla" || drawer.k._fn.fullTo>Date.now());
+  if (!currentUser()) return;
   const catalogue=await types();
-  if (!button.isConnected) return;
+  if (!currentUser() || !button.isConnected || drawer.proposal || !drawer.dlg?.open) return;
   const h=()=>drawer.k._hassLive||drawer.k._hass;
   const plan=()=>({...drawer.plan,items:itemsOf(drawer)});
   const options={
@@ -32,7 +35,23 @@ export async function showLinks(drawer,button,current) {
     const rows=unlinked(plan(),h(),options);
     const heading=make(host,"strong",say("Unlinked")+" ("+rows.length+")");
     heading.tabIndex=-1; heading.focus();
-    if(rows.some(r=>r.safe)) make(host,"button",say("Link safe matches"),()=>apply({}));
+    const selected=new Map(), rooms=new Map();
+    const offer=(map,key,id,text)=>{
+      map.set(key,id);
+      const b=make(host,"button",[say("Suggestion"),...text].join(" · "),()=>{
+        if(map.has(key)) map.delete(key); else map.set(key,id);
+        b.setAttribute("aria-pressed",String(map.has(key)));
+        b.textContent=(map.has(key)?"✓ ":"")+label;
+      });
+      const label=b.textContent; b.textContent="✓ "+label; b.setAttribute("aria-pressed","true");
+    };
+    for(const row of rows) if(row.safe) {
+      const room=drawer.plan.room.find(r=>r.id===row.place.room);
+      const label=row.group==="openings"?drawer.openingName(drawer.plan.openings[row.index]):row.label;
+      offer(selected,row.key,row.safe,[room?.nameLabel,label,row.suggestions[0].label].filter(Boolean));
+    }
+    for(const x of roomMatches(drawer.plan,h())) offer(rooms,x.room.id,JSON.stringify([x.id,x.area]),[x.room.nameLabel,say("Area in HA"),h().areas[x.area].name,x.label]);
+    if(selected.size||rooms.size) make(host,"button",say("Link safe matches"),()=>apply({selected,rooms}));
     for(const row of rows) {
       const field=make(host,"fieldset","");
       make(field,"legend",row.label+" · "+row.id);
@@ -43,9 +62,12 @@ export async function showLinks(drawer,button,current) {
     }
   }
   function apply(action) {
+    if (!currentUser() || !host.isConnected || !drawer.dlg.open || drawer.proposal) return;
     const before=plan(), result=changeLinks(before,h(),action,options);
-    if(!result.changed.length) return render();
+    const matched=roomMatches(drawer.plan,h()).filter(x=>action.rooms?.get(x.room.id)===JSON.stringify([x.id,x.area]));
+    if(!result.changed.length && !matched.length) return render();
     drawer.before();
+    for(const x of matched) x.room.area_id=x.area;
     linked(drawer,before.items,result.plan.items);
     drawer.plan.openings=result.plan.openings; setWithout(drawer.plan,without(result.plan));
     drawer.after("");

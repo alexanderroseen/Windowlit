@@ -1,12 +1,12 @@
 // Someone rings: the dashboard shows the camera at the door for a minute, over whatever is open, and then everything is as it was. A visit nobody saw stays on Home
 // with its time and picture, and with the recording from that moment (clip.js, the same clips as in Cameras), until someone takes it away.
-//   doorbell: { entity: event.x | binary_sensor.x | button.x, camera: camera.x, seconds: 60 }      without it this file is never fetched
+//   doorbell: { entity: event.x | binary_sensor.x | button.x, camera: camera.x, seconds: 60 }      without a camera: the doorbell's own, else the one on Home. Without doorbell this file is never fetched
 // Only a press that happens while the page is looking counts: not what the page finds when it opens, not a restart, not an entity that comes back.
 // Nothing can be unlocked here. An alarm goes first, and so does a question that waits for an answer.
 //   pressed(old, s)       the time of a new press, or 0
 //   pick(r, at, now)      which of the camera's clips shows the visit: { clip }, { wait: true } or { none: true }
 //   Doorbell              what the card and Home talk to
-import { entry, starting, dead, clock, nameOf } from "./dashboard-state.js";
+import { entry, starting, dead, clock, nameOf, bellCamera } from "./dashboard-state.js";
 import { focusBack } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
@@ -60,12 +60,14 @@ const playing = (el) => { for (const v of [el, ...(el.querySelectorAll ? el.quer
 
 export class Doorbell {
   constructor(card) {
-    this.card = card; const c = card.config.doorbell; this.bell = (entry(c) || {}).entity || ""; this.cam = entry(c.camera) || entry(card.config.camera);
+    this.card = card; const c = card.config.doorbell; this.bell = (entry(c) || {}).entity || "";
     const s = Number(c.seconds); this.ms = (s > 0 ? Math.min(s, 600) : SHOW_S) * 1e3; this.until = 0; this.now = null; this.alarm = false; this.key = `${STORE}:${this.bell}`;
     try { const l = JSON.parse(localStorage.getItem(this.key) || "[]"); this.list = Array.isArray(l) ? l.filter((v) => v && v.at > 0) : []; } catch (e) { this.list = []; }
     const st = document.createElement("style"); st.textContent = CSS; this.root = card.shadowRoot.querySelector(".dash"); this.root.append(st);
     if (card.hass) this.take(card.hass);   // what the bell says now is where we start from
   }
+  /** The one that is chosen, else the doorbell's own, else the camera on Home. Asked each time: what belongs to what is known a moment after the page has opened. */
+  get cam() { const c = this.card.config; return entry((c.doorbell || {}).camera) || bellCamera(this.card.hass, this.bell) || entry(c.camera); }
   save() {
     const put = (l) => { try { localStorage.setItem(this.key, JSON.stringify(l.map(({ at, img, none }) => ({ at, img, none })))); return true; } catch (e) { return false; } };
     if (!put(this.list)) put(this.list.map((v, i) => (i ? { ...v, img: "" } : v))) || put(this.list.map((v) => ({ ...v, img: "" })));   // no room: the time is worth more than the picture

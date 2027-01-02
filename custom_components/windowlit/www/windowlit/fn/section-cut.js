@@ -108,7 +108,8 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, around = null,
     const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: CONTOUR, transparent: true, opacity: 0.9, clippingPlanes: sides, fog: false, depthWrite: false }));
     ln.userData.snittKap = true; ln.frustumCulled = false; ln.renderOrder = 5; sc.add(ln); caps.push(ln); }
   const undo = [], ute = hus ? dampaUte(k, hus, h, undo) : 0;
-  k._snitt = { plane, caps, joined: !!around, previous, capMats: [...capMats.values()], undo };
+  const also = (m) => { if (!done.has(m)) { done.add(m); applyCut(m, planes); } };   // light on a wall whose lamp was off when the house was cut: it hung where the wall had been
+  k._snitt = { plane, caps, joined: !!around, previous, capMats: [...capMats.values()], undo, also };
   if (around) k._pSam?.together();
   return { klippta: done.size, kapor: caps.length, ute };
 }

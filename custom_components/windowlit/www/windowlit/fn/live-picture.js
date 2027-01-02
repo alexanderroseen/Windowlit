@@ -83,7 +83,7 @@ export class LivePicture {
   into(b) { const at = b.querySelector(".aktiv"); if (at) b.insertBefore(this.box, at); else b.append(this.box); }
   /** The quick card builds its page anew when the view is changed, and a 3D card that is taken out of the page gives everything back. This one is kept for as long as it is ours, as the screensaver does (idle-park.js). */
   park(k) {
-    k._rest = { tidy() {}, park: (end) => { if (this.k !== k || !this.on) return false; this.end = end; this.later(); return true; },
+    k._rest = { tidy() {}, draws: () => false, park: (end) => { if (this.k !== k || !this.on) return false; this.end = end; this.later(); return true; },
       back: () => { if (!this.end) return false; this.end = null; if (this.shown && !this.resting) clearTimeout(this.awayT); return true; } };
   }
   /** Not seen and not drawn, but still there. */

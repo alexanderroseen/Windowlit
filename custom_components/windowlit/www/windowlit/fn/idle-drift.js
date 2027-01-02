@@ -42,6 +42,13 @@ export class Parts {
   }
 }
 
+/** Is the camera where the sway could have taken it since a picture was drawn? Then that picture can be turned a little longer. a, b: poses, goal: what the camera looks at. */
+export function near(a, b, goal) {
+  const v = a.v?.enabled ? a.v : null, w = b.v?.enabled ? b.v : null, off = (p, i) => (p ? p[i ? "offsetY" : "offsetX"] / p[i ? "fullHeight" : "fullWidth"] : 0);
+  return a.p.distanceTo(b.p) < 0.12 * b.p.distanceTo(goal) && [0, 1].every((i) => Math.abs(off(v, i) - off(w, i)) < 0.05);
+}
+/** What changes while a picture is being drawn: it is begun again, but not for ever. A home where something changes every second would never get a new picture. */
+export const LATE_MS = 12e3;
 const pose = (c) => ({ p: c.position.clone(), q: c.quaternion.clone(), v: c.view && { ...c.view } });
 function stand(c, s) {
   c.position.copy(s.p); c.quaternion.copy(s.q); const v = s.v;
@@ -99,15 +106,21 @@ export default class Drift {
       try { c.render(); } finally { delete first.render; c.renderToScreen = on; } colour = c.readBuffer.texture;
     }
     this.copy(colour, T.depthTexture, into, 1); r.setRenderTarget(null); this.perPart = work.parts.total / PARTS;
-    return { at: into, back: work.seen.clone().invert() };
+    return { at: into, back: work.seen.clone().invert(), pose: work.pose, scene: k._scen };
   }
 
-  /** The card is about to draw the house. Somebody else has asked for it: something has changed, so it is drawn whole, and the sway goes on from there. */
+  /** The card is about to draw the house. Somebody else has asked for it: something has changed. Drawn whole it would hold the flakes up (SNO-RYCK), so the change comes with the next picture, a few things at a time.
+      Whole only when there is nothing to turn meanwhile: the first one, another size, another house, or a camera that stands somewhere else. */
   frame() {
     if (!Drift.can(this.k)) { this.empty(); return false; }
-    this.rooms(); const work = { parts: new Parts(), seen: seenBy(this.k._cam) };
-    if (this.starting) { work.pose = pose(this.k._cam); this.work = work; return true; }
-    this.work = this.next = null; this.some(work, Infinity); this.now = this.finish(work); this.show(); return true;
+    this.rooms(); const at = performance.now(), here = pose(this.k._cam), work = { parts: new Parts(), seen: seenBy(this.k._cam), pose: here };
+    if (this.starting) { this.work = work; this.since ||= at; return true; }
+    const last = this.next || this.now;
+    if (last && last.scene === this.k._scen && near(last.pose, here, this.k._controls.target)) {
+      if (this.work && at - this.since < LATE_MS) this.work = null;   // what is half drawn shows the home as it was
+      this.show(at); return true;
+    }
+    this.work = this.next = null; this.since = 0; this.some(work, Infinity); this.now = this.finish(work); this.show(); return true;
   }
 
   show(at = performance.now()) {
@@ -129,7 +142,7 @@ export default class Drift {
     const here = pose(c), phase = this.rest.phase, begins = !this.work;
     try {
       if (!this.work) { this.quietly(() => move(AHEAD_MS)); this.starting = true; k._frame(0); }
-      else { stand(c, this.work.pose); const w = this.work; if (this.some(w, this.perPart)) { this.next = { ...this.finish(w), t: at }; this.work = null; } }
+      else { stand(c, this.work.pose); const w = this.work; if (this.some(w, this.perPart)) { this.next = { ...this.finish(w), t: at }; this.work = null; this.since = 0; } }
     } finally { this.starting = false; this.rest.phase = phase; stand(c, here); if (begins) this.quietly(() => k._controls.update()); }
     return true;
   }

@@ -1,5 +1,21 @@
 # Windowlit changelog
 
+## 1.0.28
+
+- **Sharp when you zoom in, also in your theme and in the garden**: the picture of the house on Home and in the quick card was sharp close up only in the ordinary colours and only over the rooms. The walls in the theme Glass are clear glass, without dots or a pattern of squares. It comes the next time the pictures are drawn.
+- **A room with one weak lamp lit is easy to read in the evening**: the furniture is seen in the light of the room, where a flat tone lay over all of it. In the theme Glass the furniture stands out more from the floor in the dark.
+- **Snow falls on evenly when something changes at home**: a lamp that is turned on comes with the next picture of the house, and no longer stops the flakes for a moment.
+- **The live house on a wide Home keeps up again**: since 1.0.27 it could stop at its first picture, so a lamp you turned on did not show.
+- **A lamp by a wall no longer shines in the garden**: in the picture of the house on Home and in the quick card, the light on the wall behind a lamp hung in the air above the cut wall, as a round spot outdoors. The picture is right when it is drawn again.
+- **Find in the drawing**: open **List of walls, rooms, doors and windows** and choose **Find**. Enter takes you to the first match, on any floor. [Drawing guide](HOWTO-DRAWING.md#find-in-the-drawing).
+- **Suggestions for what belongs to a door, a window, a blind or a room** under **Things without a device**: untick the ones you do not want and link the rest together. A sensor that is already used somewhere says so wherever you choose one. [Drawing guide](HOWTO-DRAWING.md).
+- **The sun in the rooms knows your blinds**: a curtain, blind or awning that you have drawn and linked stops the sun as far as it is closed right now. [Furnishing](docs/FURNISH.md).
+- **Let two rooms change places in a proposal**, with their furniture and lamps: **Rooms ↔**, for rooms of the same size. [Drawing guide](HOWTO-DRAWING.md).
+- **Stairs where two levels meet on the plot**: choose the deck or the higher area and take one of the suggestions. Only places with room for the stairs are offered. [The plot](docs/PLOT.md).
+- **See if north is right**: in the drawing tool a small sun on the compass shows where the sun stands right now, and a line under **North on the drawing** says it in words. The letter N also stood on the wrong side of the arrow when north was to the left or right, and the arrow did not turn until something else was drawn. [Drawing guide](HOWTO-DRAWING.md).
+- **In the theme Sketch the measures of a room go with it** when the rooms are drawn apart, and the width of the whole house is left out for as long.
+- **A doorbell with a camera of its own shows that camera** when someone rings, also when you have only chosen the button. The settings of the dashboard say which camera it is. [When someone rings](docs/SECURITY.md#when-someone-rings).
+
 ## 1.0.27
 
 - **An open window is told first when it matters**: when it rains, or when the heating is on in the same room. The sentence at the top of **Control** in the 3D view, Home and the quick card say it in the same words, and a tap on the sentence takes you there. [An open window](docs/CLIMATE-AND-ENERGY.md#an-open-window-while-it-rains-or-the-heating-is-on).

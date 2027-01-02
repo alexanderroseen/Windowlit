@@ -142,6 +142,8 @@ Under **Connect to Home Assistant (optional)**, choose the device. The thing the
 
 ![The curtains in the living room are connected to their motor, and are drawn as far as it says](../images/connect-curtain.webp)
 
+A connected curtain, blind or awning also stops the sun: the sun in the rooms is worked out from how far it is closed right now, and the text says so when its state is not known.
+
 A hot tub has a lid: under **When it is on**, choose **Never**, **Always** or **When there is snow**. When a lock or a sensor on the lid is connected, that decides.
 
 A lamp can also be on a smart wall switch or in a smart plug: choose the switch, and it counts as a lamp everywhere.

@@ -45,3 +45,26 @@ test("area from device, translations and drawer opening validation",()=>{
   assert.equal(r.plan.items.light.ent,"light.left");assert.equal(r.plan.items.dish.ent,"switch.geschirrspuler");
   assert.equal(changeLinks(p,h,{}).plan.openings[0].ent,"binary_sensor.d");
 });
+
+test("already linked in the drawing is named and sorted last",async()=>{
+  const {markUsed}=await import(F+"unlinked.js");
+  assert.deepEqual(markUsed({tree:[{ent:"sensor.a",nameLabel:"Oak"}]},[["sensor.a","A"],["sensor.b","B"]],null,(_,x)=>x.a),[["sensor.b","B"],["sensor.a","A · Oak"]]);
+});
+test("five homes: named openings, covers, ties, sixty sensors and one undo",async()=>{
+  const {roomMatches}=await import(F+"unlinked.js");
+  for(const [name,side,n,area] of [["Kök","Vänster",1,true],["Kitchen","East",2,true],["Küche","West",60,true],["Kök","Höger",3,false],["Bath","South",2,true]]) {
+    const ids=Array.from({length:n},(_,i)=>"binary_sensor.w"+i), h=home(ids);
+    ids.forEach((id,i)=>h.states[id].attributes={friendly_name:name+" "+(i && name!=="Bath"?"Other":side),device_class:"window"});
+    if(!area) h.entities={};
+    const p={room:[{id:"r",nameLabel:name,p:[[0,0],[4,0],[4,4],[0,4]],area_id:area?"a":null}],
+      openings:[{type:"windowPane",id:"w",x:2,z:2,nameLabel:side}]};
+    const [r]=unlinked(p,h);assert.equal(r.safe,name==="Bath"?null:ids[0]);
+    const choices=new Map(); assert.equal(changeLinks(p,h,{selected:choices}).plan,p);
+    choices.set(r.key,ids[0]);const a=changeLinks(p,h,{selected:choices});
+    assert.equal(a.changed.length,name==="Bath"?0:1);assert.equal(a.undo(),p);
+    h.states["cover.one"]={state:"open",attributes:{device_class:"blind"}};h.entities["cover.one"]={area_id:"a"};
+    assert.equal(unlinked({items:{c:item("curtain")}},h)[0].safe,"cover.one");
+    h.areas={a:{name}};h.states["sensor.one"]={state:"18",attributes:{device_class:"temperature"}};h.entities["sensor.one"]={area_id:"a"};
+    assert.equal(roomMatches({room:[{id:"r",nameLabel:name}]},h)[0].id,"sensor.one");
+  }
+});

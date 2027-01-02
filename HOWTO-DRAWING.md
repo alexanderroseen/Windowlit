@@ -126,13 +126,15 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 
 **Try a change without changing the house.** Choose **File → Proposals of the house …** and make a proposal of the house as it is now. The heading shows that you are drawing in a proposal. Save it, close it and go on another day. **Compare** shows two of them side by side with floor, wall, paint and sockets. Tap a table, and the rug and the room under it are buttons with their names under **In the same place**. **Make this the house** puts it in the home, and **Undo** takes it back.
 
+In a proposal two rooms can change places: choose **Rooms** with the two arrows, then the two rooms. Walls, doors, furniture and lamps go along. It works for rectangular rooms of the same size that have no wall in common, and Undo takes it back.
+
 ## Draw a larger home
 
 1. Under **What are you drawing?**, choose **House or townhouse** or **Apartment**. An apartment has no roof and no plot.
 2. Draw the outside walls. End the last wall where the first one started. Then draw the inside walls.
 3. Make each area a room. Give every room a name. If an area in Home Assistant has the same name, they are linked by themselves. Otherwise choose its **Area in HA**. The room keeps its area when you give it another name. An area called Garden or Outdoor, in any of 24 languages, is taken as the plot; choose another one under **The plot**.
 4. Add doors and windows.
-5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number.
+5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number. Below it you read where the sun is right now on the drawing, and a small sun shows it on the compass: if it comes from another side at your home, north is wrong.
 6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms. A floor with a higher or lower ceiling than the others gets it under **Floors**, **Ceiling height on each floor (m)**. Beside a loft, or in a room of double height, a window can go on up through both floors: write its whole height in **Height (m)**.
 7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**. Once the drawing is shown, that choice is under **File**.
 
@@ -189,7 +191,11 @@ A new bed, and a new door between two rooms, starts with a usual size for the co
 
 Walls, furniture and lamps that you do not touch stay where they are, also when you pull an outside wall. What stood by the wall that you moved does not follow it: you find it in the list **Check the drawing**, with how far away the wall is now. Move it under **Furnish**.
 
-**Things without a device**, under **List of walls, rooms, doors and windows**, has everything you have drawn or placed that no device is linked to. Link it there, or choose **Leave without a device**. The drawing keeps it when you save.
+**Things without a device**, under **List of walls, rooms, doors and windows**, has everything you have drawn or placed that no device is linked to. Link it there, or choose **Leave without a device**. The drawing keeps it when you save. Where the name and the room say what belongs together you get a **Suggestion** that is already ticked. Untick what is wrong, then choose **Link safe matches**. Two that fit equally well give no suggestion.
+
+### Find in the drawing
+
+Open **List of walls, rooms, doors and windows** and choose **Find**. Write a room, a thing, a door or a lamp, such as "kitchen window". Enter takes you to the first match, and the drawing changes floor by itself.
 
 ### Round walls and bays
 

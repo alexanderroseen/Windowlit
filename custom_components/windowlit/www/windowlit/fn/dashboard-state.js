@@ -75,6 +75,12 @@ let ran = null;
 export const starting = (h) => { const s = h && h.config && h.config.state; return typeof s === "string" && s !== "RUNNING" && ran !== h.config; };
 /** Asked, and it has started: the settings the page has are old. */
 export const hasStarted = (config) => { ran = config; };
+/** The camera of the doorbell itself: on the same device, one that answers before one that does not, the large picture before the small one. null for a button without a camera. */
+export function bellCamera(h, bell) {
+  const R = (h && h.entities) || {}, dev = bell && (R[bell] || {}).device_id; if (!dev) return null;
+  const all = Object.keys(R).filter((e) => e.startsWith("camera.") && R[e].device_id === dev && !R[e].hidden && h.states[e]).sort((a, b) => dead(h, a) - dead(h, b) || (a < b ? -1 : 1));
+  const e = all.find((x) => dead(h, x) === dead(h, all[0]) && !/_(sub|low|fluent|snapshots?|ext)(_|$)/.test(x)) || all[0]; return e ? { entity: e } : null;
+}
 export const nameOf = (h, x) => x.name || deviceLabel(h, x.entity);
 const ms = (iso) => Date.parse(iso || 0) || 0;
 

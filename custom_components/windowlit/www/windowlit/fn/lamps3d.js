@@ -1207,6 +1207,7 @@ class Lamps3d {
           m.lookAt(vx + n.x, m.position.y, vz + n.z);
           m.scale.set(len * 0.55, up ? len : -len, 1);
           m.material.color.copy(colour).multiplyScalar(0.5 * br * (0.25 + 0.75 * night));
+          this._snitt?.also(m.material);   // the lamp was off when the house was cut: its cone hung in the air over the wall
         }
 
 

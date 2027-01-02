@@ -11,8 +11,26 @@ test('the pieces cover the house, and each reaches a little into the next', () =
   const p = [0, 1, 2, 3, 4, 5].map((i) => C.pieceAt(GRID, i, 0.75)), near = (a, b) => Math.abs(a - b) < 0.003;
   assert.ok(near(p[0][0], 0.2) && near(p[0][1], 0.1) && near(p[5][0] + p[5][2], 0.8) && near(p[5][1] + p[5][3], 0.7));
   assert.ok(p[0][0] + p[0][2] > p[1][0], 'side by side'); assert.ok(p[0][1] + p[0][3] > p[2][1], 'above each other');
-  assert.deepEqual(C.gridOf([[[0.3, 0.2], [0.6, 0.2], [0.6, 0.9]]], 'portrait'), { cols: 2, rows: 3, box: [0.285, 0.185, 0.615, 0.915] });
   assert.equal(C.gridOf([[[0, 0], [1, 1]]], 'landscape').cols, 3); assert.deepEqual(C.gridOf([[[0, 0], [1, 1]]], 'landscape').box, [0, 0, 1, 1]); assert.equal(C.gridOf([], 'portrait'), null);
+});
+test('walls of glass have no dots close up: every point is the mean of one that is glass and three that are not', async () => {
+  const { DOTTED } = await load('quick-render.js'), look = fs.readFileSync(new URL('fn/scene-look.js', DATA), 'utf8'); assert.match(look.slice(look.indexOf('#ifdef LOOK_GLASS')), /mod\( floor\( gl_FragCoord\.xy \), 2\.0 \); if \( dot4\.x \+ dot4\.y > 0\.5 \) discard/);
+  const glass = (x, y) => x % 2 + y % 2 < 0.5, edge = 448;
+  for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [7, 12]]) assert.equal(DOTTED.glass.filter(([dx, dy]) => glass(x + edge + dx, y + edge + dy)).length, 1);
+  // the whole picture too: made smaller, the points became a pattern of squares
+  assert.match(fs.readFileSync(new URL('fn/quick-render.js', DATA), 'utf8'), /else if \(dx \|\| dy\) cam\.setViewOffset\(W, H, -dx, -dy, W, H\);/);
+});
+test('the garden that is seen round the house is as sharp as the rooms (SKARP-TEMA)', () => {
+  const tub = [0.5, 0.25], g = C.gridOf([[[0.23, 0.357], [0.77, 0.357], [0.77, 0.642]]], 'portrait'), has = (q, [x, y]) => x > q.box[0] && x < q.box[2] && y > q.box[1] && y < q.box[3];
+  assert.ok(has(g, tub), 'a hot tub above the house'); assert.deepEqual([g.cols, g.rows], [2, 7]); const size = (q, i) => (q.box[i + 2] - q.box[i]) / (i ? q.rows : q.cols);
+  assert.ok(size(g, 0) < 0.285 * 1.15 && size(g, 1) < 0.105 * 1.15, 'nearly as many points to the metre as for the house alone');
+  const wide = C.gridOf([[[0.13, 0.03], [0.87, 0.03], [0.87, 0.97]]], 'landscape'); assert.deepEqual([wide.cols, wide.rows, wide.box], [4, 2, [0, 0, 1, 1]], 'lying: all of the picture');
+  const small = C.gridOf([[[0.48, 0.48], [0.52, 0.48], [0.52, 0.52]]], 'landscape'); assert.deepEqual([small.cols, small.rows], [3, 2], 'a house that is small in its picture: the house alone, never a hundred files');
+});
+test('a screen never holds more than eight pieces of a picture, and those in the middle go first', () => {
+  const g = { cols: 2, rows: 7, box: [0.19, 0.15, 0.81, 0.85] }, z = at(1.5, -100, -150), all = C.seen(g, ALL, z, 400, 600, 0.75), few = C.nearest(g, all, ALL, z, 400, 600, 0.75);
+  assert.ok(all.length > C.MOST); assert.equal(few.length, C.MOST); assert.ok([6, 7].every((i) => few.includes(i)), 'the middle row'); assert.ok(few.every((i) => all.includes(i))); assert.deepEqual(few, [...few].sort((a, b) => a - b));
+  const two = C.seen(g, ALL, at(4, -600, -900), 400, 600, 0.75); assert.equal(C.nearest(g, two, ALL, at(4, -600, -900), 400, 600, 0.75), two, 'close up: all that is seen');
 });
 test('only the pieces that are in the frame are asked for', () => {
   assert.deepEqual(C.seen(GRID, ALL, at(1, 0, 0), 400, 600, 0.75), [0, 1, 2, 3, 4, 5]);
@@ -56,10 +74,10 @@ test('saved pieces get an address only when they are asked for', async () => {
 
 const house = cachedDrawing(async (name) => { const s = await demoSource({ plan: JSON.parse(fs.readFileSync(new URL('demo_homes/' + name + '.json', DATA), 'utf8')), planName: name, language: 'en', permanent: false, guest: true }); return buildHouseEverything(await readPlan(await s.readOut('sg_planritning')), { lat: 65, lon: 21 }); });
 /** A red box in the middle of the largest room, drawn whole and in pieces. */
-async function drawnHouse(set, more) {
+async function drawnHouse(set, more, card = {}) {
   const d = await house('villa-1-storey'), scene = new THREE.Scene(), b = d.room.filter((r) => r.box).map((r) => r.box).sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0];
   const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), new THREE.MeshLambertMaterial()); m.position.set((b[0] + b[2]) / 2, 0.2, (b[1] + b[3]) / 2); scene.add(m);
-  const k = { _data: d, _fmStorage: {}, _scen: scene, _meshPerName: {}, _hass: { states: {} }, _stat: () => null, _drawNow() {}, _config: {} }; return { k, p: (await pictures(W, THREE, k, [{ name: 'box', colour: [220, 40, 40], meshes: () => [m] }], [set], more))[set] };
+  const k = { _data: d, _fmStorage: {}, _scen: scene, _meshPerName: {}, _hass: { states: {} }, _stat: () => null, _drawNow() {}, _config: {}, ...card }; return { k, p: (await pictures(W, THREE, k, [{ name: 'box', colour: [220, 40, 40], meshes: () => [m] }], [set], more))[set] };
 }
 const red = (b) => { let x = 0, y = 0, n = 0; for (let j = 0; j < b.height; j++) for (let i = 0; i < b.width; i++) { const q = (j * b.width + i) * 4; if (b.px[q] > b.px[q + 1] * 2 && b.px[q] > 40) { x += i + 0.5; y += j + 0.5; n++; } } return n ? { x: x / n / b.width, y: y / n / b.height, n } : null; };
 for (const set of ['house portrait', 'plan']) test(`a thing lies in the same place in the pieces as in the whole picture: ${set}`, async () => {
@@ -69,6 +87,15 @@ for (const set of ['house portrait', 'plan']) test(`a thing lies in the same pla
   for (let i = 0; i < c.cols * c.rows; i++) { const r = red(p.files[C.pieceName(stem, i)]), [px, py, w, h] = C.pieceAt(c, i, aspect); if (r) { x += (px + r.x * w) * r.n; y += (py + r.y * h) * r.n; n += r.n; } }
   assert.ok(whole && n > whole.n * 4, 'larger in the pieces'); assert.ok(Math.abs(x / n - whole.x) < 0.012 && Math.abs(y / n - whole.y) < 0.012, `${x / n},${y / n} and ${whole.x},${whole.y}`);
   assert.ok(!k._cam.view || !k._cam.view.enabled, 'the camera sees the whole picture again');
+});
+test('the themes in use are drawn in pieces too, in the dark and lit, and no other theme (SKARP-TEMA)', async () => {
+  const T = await load('themes.js'); assert.deepEqual(T.picturesOf(['glass', 'graphite', '', undefined]), ['glass']); assert.deepEqual(T.picturesOf(['birch']), ['birch', 'birch-dark']); assert.deepEqual(T.picturesOf(['focus-green']), ['focus']);
+  assert.deepEqual(T.homeThemes({ look: 'glass', evening: { look: 'neon' } }), ['glass', 'neon']); assert.deepEqual(T.homeThemes(null), []); assert.deepEqual(T.homeThemes({ look: 'gone' }), []);
+  const themed = { _sceneLook() { this._lookOn = this._lookPause; this._lookIs = { was: true }; }, _readOut: async (n) => (n === 'sg_look' ? { look: 'glass', evening: { look: 'neon' } } : null) };
+  const { p } = await drawnHouse('house portrait', { close: 32 }, themed), c = p.room.close, looks = c.pictures.filter((q) => T.PICTURE_LOOKS.some((l) => q.includes(`-${l}-`)));
+  assert.ok(p.room.looks.length > 10, 'every theme has its ordinary pictures'); assert.deepEqual(looks.sort(), ['glass-kvall-av', 'glass-kvall-pa', 'neon-kvall-av', 'neon-kvall-pa'].map((x) => 'snabbkort-hus-portrait-' + x));
+  for (const q of looks) for (let i = 0; i < c.cols * c.rows; i++) assert.ok(p.files[C.pieceName(q, i)], q + i);
+  const none = (await drawnHouse('house portrait', {}, themed)).p; assert.ok(!Object.keys(none.files).some((n) => /-t\d/.test(n)), 'a job without pieces');
 });
 test('the ordinary pictures are the same with and without pieces, and nothing is drawn in pieces unless asked for', async () => {
   const a = (await drawnHouse('house', {})).p, b = (await drawnHouse('house', { close: 64 })).p; assert.equal(a.room.close, undefined); assert.ok(!Object.keys(a.files).some((n) => /-t\d/.test(n)));

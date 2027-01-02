@@ -100,7 +100,7 @@ test('a draft of a proposal is never a draft of the house, nor the other way rou
 test('what is drawn is said in the heading, on Save and under it', async () => {
   const p = page(kitchenHome()), t = await p.open(), node = {}; t.dlg.querySelector = (s) => (node[s] ||= element('x')); t.dlg.querySelectorAll = (s) => (s === '[data-rt=save]' ? [node.save ||= element('b')] : []);
   P.show(t); assert.equal(node['#rth'].textContent, 'Drawing tool'); assert.equal(node.save.textContent, 'Save the drawing'); assert.equal(node['.rtprop'].hidden, true); await make(p, 'A'); P.show(t);
-  assert.equal(node['#rth'].textContent, 'Proposal: A'); assert.equal(node.save.textContent, 'Save the proposal'); assert.equal(node['.rtprop'].hidden, false); assert.match(strip(node['.rtprop'].innerHTML), /^Proposal: A The house is not changed\. Proposals … Back to the house$/); await P.toHouse(t); assert.equal(node['#rth'].textContent, 'Draw in the house'); assert.equal(node.save.textContent, 'Save the house'); assert.match(strip(node['.rtprop'].innerHTML), /^You draw in the house, not in a proposal\. Proposals …$/);
+  assert.equal(node['#rth'].textContent, 'Proposal: A'); assert.equal(node.save.textContent, 'Save the proposal'); assert.equal(node['.rtprop'].hidden, false); assert.match(strip(node['.rtprop'].innerHTML), /^Proposal: A The house is not changed\. Proposals … Back to the house Rooms ↔$/); await P.toHouse(t); assert.equal(node['#rth'].textContent, 'Draw in the house'); assert.equal(node.save.textContent, 'Save the house'); assert.match(strip(node['.rtprop'].innerHTML), /^You draw in the house, not in a proposal\. Proposals …$/);
 });
 
 test('the help under the 3D picture names the button that saves as it is called now', async () => {

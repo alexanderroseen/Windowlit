@@ -187,8 +187,8 @@ export const LAMP = {
     if (!isLampItem(u.type)) return "";
     const k = this.k, H = k._hass || {}, S = H.states || {}, without = new Set((k._newerList || []).map((n) => n.id)), nr = String(u.nr || "").toUpperCase(), links = linksOf(TYPES[u.type]);
     const modelRef = (e) => { const q = H.entities && H.entities[e], d = q && q.device_id && H.devices && H.devices[q.device_id]; return d ? [d.model_id, d.model].filter((x) => typeof x === "string").flatMap((x) => x.toUpperCase().split(/\s*\/\s*/)) : []; };
-    const others = new Set(Object.entries(this.layer()).filter(([id, f]) => id !== u.id && f.ent).map(([, f]) => f.ent)), G = { same: [], without: [], finns: [] };
-    for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
+    const others = new Map(Object.entries(this.layer()).filter(([id, f]) => id !== u.id && f.ent).map(([id, f]) => [f.ent, f.nameLabel || f.name || id])), G = { same: [], without: [], finns: [] };
+    for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : !others.has(e) && without.has(e) ? G.without : G.finns).push([e, others.has(e) ? [k._name(e), say("already in: {a}", { a: others.get(e) })].join(" · ") : k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => byName(a[1], b[1])).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
     if (workOf(u.type) === "cycle") this.entEntries = machineChoices(H, u.type, this.entEntries);

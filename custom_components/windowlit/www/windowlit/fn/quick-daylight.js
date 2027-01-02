@@ -9,8 +9,9 @@ export { clipOf } from "./quick-lamp-sheet.js";
 import { maskCss, strengthOf, roomPoints as points } from "./quick-lamp-sheet.js";
 
 export const STEPS = 4;
-const VEIL = "rgba(38,52,92,.19)", WARM = "sepia(.42) saturate(1.6) brightness(1.06)", WARM_SNOW = "sepia(.4) saturate(1.7) brightness(.94)", AMBER = "rgba(255,176,72,.15)", AMBER_EVENING = "rgba(255,176,72,.12)", GLOW = "rgba(255,190,96,.8)";
+const VEIL = "rgba(38,52,92,.19)", WARM = "sepia(.42) saturate(1.6) brightness(1.06)", WARM_SNOW = "sepia(.4) saturate(1.7) brightness(.94)", AMBER = "rgba(255,176,72,.15)", GLOW = "rgba(255,190,96,.8)";
 const shape = (r) => r.area || r.poly;   // the walls stand up in front of what is behind them: with them the light would lie on the deck outside
+const LEAST = 0.25;   // of the picture with everything lit, over the floor of a room where something is on
 const MOST = 0.6;   // of the evening's light in the day picture: more would make the room dark round the lamps
 
 /** Several rooms as one mask that fades out over the last bit, so that no sharp line runs across an open floor. Plain strokes and no blur filter: every browser draws them. strong: how much of the light each room gets, all of it when left out; the rooms with the same strength are drawn together. */
@@ -22,9 +23,10 @@ export function softMask(polys, fa, strong = null) {
   return `-webkit-mask-image:${url};mask-image:${url}`;
 }
 
-/** The least light a lit room has: a thin warm tone over all of its floor, one layer for the whole picture. The evening picture can be dark just where the lamp stands (a lamp in a window), and a black floor has nothing that a warmer tone could show. */
-export function leastLight(rooms, fa, evening = false) {
-  const lit = rooms.filter((r) => r.turnedOn && points(shape(r)).length > 2).map(shape); return lit.length ? [["amber", `<i class="lj amber" style="background:${evening ? AMBER_EVENING : AMBER};${softMask(lit, fa)}"></i>`]] : [];
+/** The least light a lit room has, over all of its floor and as one layer for the whole picture. By day a thin warm tone. In the evening, img(css): a little of the picture with everything lit, so that the floor is warm and the furniture is seen. One tone over it all was mud on a blue house, and hid what stands there (SLACKT-GLAS). */
+export function leastLight(rooms, fa, img = null) {
+  const lit = rooms.filter((r) => r.turnedOn && points(shape(r)).length > 2).map(shape); if (!lit.length) return [];
+  return img ? [["least", img(`opacity:${LEAST};${softMask(lit, fa)}`)]] : [["amber", `<i class="lj amber" style="background:${AMBER};${softMask(lit, fa)}"></i>`]];
 }
 
 export function dayLayers(h, rooms, fa, img, mask, snow = false, outside = [], one = () => null) {

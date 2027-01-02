@@ -136,7 +136,7 @@ test("neighbours, streets, a pet and the house are counted from the same point, 
 // ---------- links ----------
 /** So much of a page as the list Unlinked needs. */
 function page() {
-  const make = (tag) => { const on = {}, e = { tag, children: [], style: {}, textContent: "", isConnected: true, append(...l) { e.children.push(...l); }, appendChild(c) { e.children.push(c); return c; }, replaceChildren() { e.children = []; }, addEventListener(k, f) { on[k] = f; }, dispatchEvent() {}, focus() {}, click: () => on.click?.(), all: () => e.children.flatMap((c) => [c, ...c.all()]) }; return e; };
+  const make = (tag) => { const on = {}, e = { tag, children: [], style: {}, textContent: "", isConnected: true, setAttribute(k,v) { e[k] = v; }, append(...l) { e.children.push(...l); }, appendChild(c) { e.children.push(c); return c; }, replaceChildren() { e.children = []; }, addEventListener(k, f) { on[k] = f; }, dispatchEvent() {}, focus() {}, click: () => on.click?.(), all: () => e.children.flatMap((c) => [c, ...c.all()]) }; return e; };
   const host = make("div"), button = { isConnected: true, nextElementSibling: host }, had = globalThis.document; globalThis.document = { createElement: make };
   return { host, button, press: async (text) => { const b = host.all().find((e) => e.tag === "button" && text.test(e.textContent)); assert.ok(b, `${text}: ${host.all().map((e) => e.textContent).join(" | ")}`); b.click(); await new Promise((ok) => setTimeout(ok, 5)); }, texts: () => host.all().map((e) => e.textContent).join(" | "), stop() { if (had === undefined) delete globalThis.document; else globalThis.document = had; } };
 }

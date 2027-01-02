@@ -38,7 +38,7 @@ export function show(rt) {
   if (h && h.textContent !== title) h.textContent = title; if (box?.dataset) { if (p) box.dataset.proposal = p.id; else delete box.dataset.proposal; }
   for (const x of d.querySelectorAll("[data-rt=save]")) { const t = saveText(rt); if (x.textContent !== t) x.textContent = t; } if (rt.r3?.cv) rt.r3Button();
   if (!b) return; const made = !p && rt.chosen, key = JSON.stringify([p?.name, n, made?.name]); b.hidden = !p && !n && !made; if (b.dataset.t === key) return; b.dataset.t = key; const button = (rtName, t) => `<button type="button" class="rtk" data-rt="${rtName}">${esc(t)}</button>`;
-  b.innerHTML = p ? `<p><b>${esc(title)}</b> ${esc(say("The house is not changed."))}</p>${button("proposals", say("Proposals …"))}${button("tohouse", say("Back to the house"))}`
+  b.innerHTML = p ? `<p><b>${esc(title)}</b> ${esc(say("The house is not changed."))}</p>${button("proposals", say("Proposals …"))}${button("tohouse", say("Back to the house"))}<button type="button" class="rtk" data-rt="swap-rooms" aria-expanded="false">${esc(say("Rooms"))} ↔</button><span></span>`
     : `<p>${esc(made ? say("The proposal {a} is the house now.", { a: made.name }) : say("You draw in the house, not in a proposal."))}</p>${made ? button("takeback", say("Take it back")) : ""}${button("proposals", say("Proposals …"))}`;
 }
 /** The drawing that is in the tool now takes the whole page. */

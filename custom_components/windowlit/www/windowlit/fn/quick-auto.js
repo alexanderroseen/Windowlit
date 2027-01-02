@@ -4,9 +4,10 @@ import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
 import { seenRooms } from "./quick-areas.js";
 import { looseThings, trackedCars } from "./movable.js";
+import { LOOK_KEY, homeThemes, picturesOf } from "./themes.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
-const LOOK = 5;                       // raise when the drawing rules change: every home gets new pictures once
+const LOOK = 6;                       // raise when the drawing rules change: every home gets new pictures once
 export const TICK_MS = 30e3, REST_MS = 120e3, CALM_MS = 120e3;   // look this often · nobody has touched the screen · the home has stayed the same
 const LEASE_MS = 10 * 60e3, SETTLE_MS = 3000;                    // a screen that disappears blocks the others this long · time for two claims to meet
 const OLD_MS = 25 * 3600e3;                                      // an open quick card has links to the old files that last 24 hours
@@ -46,7 +47,8 @@ export async function signature(k) {
   const rooms = (k._data || {}).room || [], cut = seenRooms(rooms).size < rooms.filter((r) => Array.isArray(r.box)).length ? "one storey " : "";   // drawn with every storey in one picture before: once more
   const lines = k._lampM || k._lampFm ? (await import("./quick-render.js")).hasLines(k) : false;   // saved before the pictures knew where a strip runs: once more, and only in a home that has one
   const { connectedOnWalls } = await import("./wall-items.js"), things = { ...(k._data || {}).planItems, ...k._fmStorage }, low = connectedOnWalls(k._data || {}, rooms, (n) => (things[n] || {}).type).length > 0;   // drawn before those were lowered with their walls: once more, and only in a home that has one
-  return hash(LOOK + cut + canonical(unmoved(k._data), HOUSE_NOT) + (lines ? "lines" : "") + (low ? "low" : "") + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : "") + (looseThings(k).some((c) => c.thing || !c.own) ? "things" : ""));
+  const sharp = picturesOf(homeThemes(await k._readOut(LOOK_KEY))).join();   // the themes of the home are sharp when somebody zooms in: another theme, another drawing. The ordinary colours need none
+  return hash(LOOK + cut + canonical(unmoved(k._data), HOUSE_NOT) + (lines ? "lines" : "") + (low ? "low" : "") + sharp + canonical(saved, STORED_NOT) + (trackedCars(k).length ? "cars" : "") + (looseThings(k).some((c) => c.thing || !c.own) ? "things" : ""));
 }
 
 const job = (v) => { const o = obj(v); return { ...o, pending: o.pending || [], trash: o.trash || [], runs: o.runs || [] }; };

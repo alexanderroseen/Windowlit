@@ -1,8 +1,10 @@
+import { unlinked } from "./unlinked.js";
+import { itemsOf } from "./drawer-stays.js";
 
 
 import { esc, number } from "../overview.js";
 import { OPENING_STD, GATE_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 import { inside } from "./planbuild.js";
 import { bodyIn, ceilingOf } from "./storey-heights.js";
 import { tallLimit, wantsUp, whyLower } from "./tall-windows.js";
@@ -121,11 +123,19 @@ export const openingMethods = {
   openingText(o) {
     return `${this.openingName(o)}: ${m2(o.width)} × ${m2(o.height)} m` + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent && !o.passage ? say(", with sensor") : "") + words(o);
   },
-  sensorChoice(picked, port) {
+  sensorChoice(picked, port, opening) {
     const h = this.k._hassLive || this.k._hass, S = (h && h.states) || {};
     const itemList = Object.keys(S).filter((e) => { const dc = (S[e].attributes || {}).device_class || ""; return e.startsWith("binary_sensor.") ? /^(door|window|opening|garage_door)$/.test(dc) : port && e.startsWith("cover.") && /^(garage|gate|door)$/.test(dc); }).sort();
+    const plan = this.plan, items = plan && itemsOf(this), used = new Map();
+    for (const q of plan?.openings || []) if (q !== opening && q.ent) used.set(q.ent, this.openingName(q));
+    for (const q of Object.values(items || {})) if (q?.ent || q?.entity || q?.entity_id) used.set(q.ent || q.entity || q.entity_id, q.nameLabel || q.name || say(q.type));
+    const row = opening && !picked && unlinked({ ...plan, items }, h || {}).find(r => r.group === "openings" && r.id === opening.id);
+    const score = e => row?.suggestions.find(s => s.id === e)?.score || 0;
+    const label = e => S[e]?.attributes?.friendly_name || e;
+    itemList.sort((a,b) => Number(used.has(a))-Number(used.has(b)) || score(b)-score(a) || byName(label(a),label(b)));
+    const note = e => used.has(e) ? say("already in: {a}", { a: used.get(e) }) : row?.safe === e ? say("Suggestion") : "";
     if (picked && !itemList.includes(picked)) itemList.unshift(picked);
-    return `<option value="">No sensor</option>` + itemList.map((e) => `<option value="${esc(e)}"${e === picked ? " selected" : ""}>${esc(((S[e] || {}).attributes || {}).friendly_name || e)}</option>`).join("");
+    return `<option value="">No sensor</option>` + itemList.map((e) => `<option value="${esc(e)}"${e === picked ? " selected" : ""}>${esc([label(e),note(e)].filter(Boolean).join(" · "))}</option>`).join("");
   },
   // The room on one side of the wall, at the opening: d = 1 where you stand when the wall is seen from the front, -1 behind it.
   roomBeside(o, w, d) {
@@ -175,7 +185,7 @@ export const openingMethods = {
         ${openingHtml(o)}${this.reachText(o, ow)}${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "door" ? `<label for="rtopa">${esc(say("In the opening"))}<select id="rtopa" data-ov="passage">${[["", "A door"], ["wall", "No door, wall above"], ["ceiling", "No door, open to the ceiling"]].map(([v, t]) => `<option value="${v}"${v === (o.passage || "") ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>` : ""}
         ${o.passage ? "" : `<label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>${into ? esc(into[0]) : "Right of the wall"}</option><option value="-1"${o.out === -1 ? " selected" : ""}>${into ? esc(into[1]) : "Left of the wall"}</option></select></label>
-        <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>`}
+        <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor", o)}</select></label>`}
         ${o.passage ? "" : `<details class="rtlv"${this.fold("openinglook")}><summary>${esc(say("Appearance"))}${lookName(o) ? `<small>${esc(say(lookName(o)))}</small>` : ""}</summary><div class="rtfas">
         ${o.type === "garageDoor" ? `<div class="rtpar"><label for="rtogp">Panels<input id="rtogp" data-ov="panels" inputmode="numeric" value="${esc(String(o.panels ?? GATE_STD.panels))}" autocomplete="off"></label>
         <label for="rtogd">Goes below the floor (m)<input id="rtogd" data-ov="down" inputmode="decimal" value="${esc(m2(o.down ?? GATE_STD.down))}" autocomplete="off"></label></div>

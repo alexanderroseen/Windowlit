@@ -179,7 +179,7 @@ export const styles = `#ifndef NOT_LIT
   #elif defined( ON_GROUND )
     outgoingLight = outgoingLight * ( 0.12 + 0.88 * warm );
   #else
-    outgoingLight += vec3( 0.02, 0.11, 0.15 ) * edge;
+    outgoingLight = outgoingLight * mix( min( 0.6 + 1.6 * sqrt( l ), 1.25 ), 1.0, warm ) + vec3( 0.02, 0.11, 0.15 ) * edge * ( 1.6 - 0.6 * warm );   // in a dark room the furniture is told from the floor by how pale it is
   #endif
 }
 #endif

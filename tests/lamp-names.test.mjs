@@ -556,6 +556,12 @@ test('a wall lamp outside gives the same light in "all on at max" as when it is 
   for (const s of Object.values(k._hass.states)) s.state = 'off'; assert.deepEqual(by(level(k, 'max')), now, 'also when they are off'); assert.equal(pylons(), before, 'counting draws nothing');
   k._isHidden = (_, e) => e === 'light.shed'; assert.ok(!level(k, 'max').some(([e]) => e === 'light.shed'), 'a hidden lamp is not counted');
 });
+test('a lamp that shines up and down and comes on after the cut has its light cut with the wall (BILD-SKIVA)', async () => {
+  const h = structuredClone(d), box = (x, y, z, w, high) => { const g = new THREE.BoxGeometry(w * 200, high * 200, w * 200).translate(x * 100, y * 100, z * 100); return { m: 'black', p: [...g.attributes.position.array], i: [...g.index.array] }; };
+  h.object.push({ n: 'armatur_uppner_drive_fot', d: [box(9, 1.6, 9, 0.03, 0.04)] }, { n: 'armatur_uppner_drive_kropp', d: [{ ...box(9, 1.6, 9.06, 0.04, 0.1), m: 'grey' }] }); h.outdoorLamps = [{ ent: ['light.drive'], style: 'lykta', p: [[9, 1.6, 9.1]] }];
+  const k = await lampHome(h), cut = new Set(), cones = k._upDownward[0].pylon; k._hass.states['light.drive'].state = 'off'; k._apply(); k._snitt = { also: (m) => cut.add(m) }; k._apply(); assert.ok(!cones.some((m) => cut.has(m.material)));
+  k._hass.states['light.drive'].state = 'on'; k._apply(); assert.ok(cones.every((m) => m.visible && cut.has(m.material)));
+});
 test('a floodlight counts where its light lands, and a room counts every lamp that is not drawn, also in "all on at max"', async () => {
   const h = structuredClone(d); h.outdoorLamps = [{ ent: ['light.flood'], style: 'cold', p: [[9, 3, 6]] }]; for (const r of h.room.slice(0, 2)) r.light = ['light.one', 'light.two', 'light.three'];
   const on = Object.fromEntries(['light.flood', ...h.room[0].light].map((e) => [e, 'on'])), k = await lampHome(h, { states: on }), now = level(k, 'now'), max = level(k, 'max'), of = (l, type) => l.filter((x) => x[1] === type);

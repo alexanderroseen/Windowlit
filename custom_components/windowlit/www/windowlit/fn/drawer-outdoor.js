@@ -1,3 +1,4 @@
+import { markUsed } from "./unlinked.js";
 
 
 import { esc, number } from "../overview.js";
@@ -28,7 +29,7 @@ const TOOLS = [["tgrans", "Plot boundary"], ["tmark", "Ground surface"], ["tdack
 function valveField(rt, m, at) {
   const S = (rt.k?._hassLive || rt.k?._hass)?.states || {}, own = new Set(irrigation(S, 0).map((z) => z.id)), ids = Object.keys(S).filter((id) => id.startsWith("valve.")); if (m.ent && !ids.includes(m.ent)) ids.push(m.ent); if (!ids.length) return "";
   const l = ids.map((id) => [id, S[id]?.attributes?.friendly_name || id]).sort((a, b) => own.has(b[0]) - own.has(a[0]) || byName(a[1], b[1]));
-  return `<label for="${at}w-${esc(m.id)}">Watered by<select id="${at}w-${esc(m.id)}" data-ute="valve:${esc(m.id)}">${choice([["", "No valve"], ...l], m.ent || "")}</select></label>`;
+  return `<label for="${at}w-${esc(m.id)}">Watered by<select id="${at}w-${esc(m.id)}" data-ute="valve:${esc(m.id)}">${choice([["", "No valve"], ...markUsed(rt.plan, l, m.ent, tell)], m.ent || "")}</select></label>`;
 }
 /** What to say when a surface goes that was the zone of a valve: nobody knows any more where that one waters. "" when nothing is lost. ent: the valve it had. */
 export function zoneLost(rt, ent) {

@@ -32,6 +32,10 @@ export const SCENE_LOOKS = ["focus", "focus-green", "neon", "sketch", "sketch-da
 /** The look whose pictures of the home it uses: they show no chosen room, so Focus green has those of Focus. */
 export const pictureOf = (look) => (look === "focus-green" ? "focus" : look);
 export const PICTURE_LOOKS = SCENE_LOOKS.filter((l) => pictureOf(l) === l);
+/** The pictures that these themes are shown with, light and dark: themes as they are named in THEMES. */
+export const picturesOf = (themes) => PICTURE_LOOKS.filter((l) => themes.some((t) => t && [t, `${t}-dark`].some((x) => SCENE_LOOKS.includes(x) && pictureOf(x) === l)));
+/** The themes that the home has chosen, for the day and for the evening. v: what is saved under LOOK_KEY. */
+export const homeThemes = (v) => [good(v?.look), good(v?.evening?.look)].filter(Boolean);
 /** Which of them a card shows, "" for none. el: a card that wears a theme. */
 export const sceneLookOf = (el) => sceneName(el.getAttribute?.("data-look") || "", (el.getAttribute?.("data-tema") || "isDark") !== "bright");
 const sceneName = (look, dark) => (dark && SCENE_LOOKS.includes(`${look}-dark`) ? `${look}-dark` : SCENE_LOOKS.includes(look) ? look : ""), days = new WeakMap();   // card -> the look of the day, while it shows another one

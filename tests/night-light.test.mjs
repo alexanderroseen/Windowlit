@@ -36,3 +36,9 @@ test("a sign is tapped where it is seen: not beside it, not when it is hidden an
   wall = { distance: 5 }; assert.equal(at(200, 200), null); wall = { distance: 9.8 }; assert.equal(at(200, 200), "media_player.a"); wall = null;
   thing.visible = false; assert.equal(at(200, 200), null); thing.visible = true; scene.remove(thing); assert.equal(at(200, 200), null);
 });
+
+test("the first tap does not eagerly load the sign renderer",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const card=readFileSync(new URL("../custom_components/windowlit/www/windowlit/windowlit-card.js",import.meta.url),"utf8");
+  assert.doesNotMatch(card,/^import .*from ".*thing-signs\.js"/m);
+});

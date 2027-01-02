@@ -41,6 +41,7 @@ import { hasTops } from "./wall-top.js";
 import { floorArea, holesOf } from "./floor-holes.js";
 import { beginHere, openingHere } from "./land-sizes.js";
 import { betweenRooms } from "./opening-styles.js";
+import { compass, sunOnPlan, sunWords } from "./sun-on-plan.js";
 const latestPkt = (o) => o.pull ? (o.pull.kind === "wall" ? o.pull.from : null) : (o.tools === "wall" && o.chain ? o.chain.last : o.tools === "room" && o.roomP ? o.roomP[o.roomP.length - 1] : null);
 
 let viCharging = null, viStyle = "";
@@ -591,6 +592,7 @@ const designer = {
           ${lgh ? "" : `<p class="rthj" id="rtglh">From 0 to 150. Decks by the house, stairs, lights and everything on the plot follow.</p>`}
           <div class="rtpar"><label for="rtnorr">North on the drawing<select id="rtnorr" data-hus="north">${steps(pl.north, northText)}</select></label>
           <label for="rtnorg">Angle (degrees)<input id="rtnorg" data-hus="northAngle" inputmode="decimal" value="${esc(deg(turn(pl.north)))}" autocomplete="off"></label></div>
+          <p class="rthj" id="rtsun"${sunWords(this.sunNow()) ? "" : " hidden"}>${esc(sunWords(this.sunNow()))}</p>
           <p class="rthj">${lgh ? "North controls where the sun is in 3D and when it shines in through the windows. Walls facing a neighbour or stairwell and the balcony you choose on the wall or room (Select and move)." : "North controls where the sun is in 3D. You choose the roof in the Roof on top mode."}</p></fieldset></details>
         <details class="rtlv"${this.fold("van")}><summary>${lgh ? "Plan" : "Floors"}<small class="rtvann"></small></summary><fieldset aria-label="Floors"><p class="rthj">${lgh ? "A multi-level apartment is drawn one floor at a time; the floor below is shown dashed to draw against. With lowered walls in 3D the lower floor is visible." : "Draw one floor at a time; the floor below is shown dashed to trace. Indoors in 3D shows the ground floor."}</p>
           <div class="rtrad"><button type="button" class="rtk" data-rt="vankopia">${lgh ? "New level with the same walls" : "New floor with the same walls"}</button><button type="button" class="rtk" data-rt="vanny">${lgh ? "New empty floor" : "New empty floor"}</button>
@@ -598,7 +600,7 @@ const designer = {
         ${lgh ? `<details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><fieldset class="rtgrann"></fieldset></details>` : ""}
         <details class="rtlv rtkr"${this.fold("byggnader", (pl.bodyList || []).length > 1)}><summary>More buildings</summary><fieldset class="rtkropp"></fieldset></details>
         <details class="rtlv"${this.fold("mat")}><summary>Measuring guide</summary><div class="rtfas rtmch"></div><fieldset class="rtmg-f"></fieldset></details>
-        <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div><button type="button" class="rtk" data-rt="unlinked">Things without a device …</button><div class="rtunlinked"></div></details>
+        <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><button type="button" class="rtk" data-rt="drawing-find" aria-expanded="false">Find</button><div class="rtfind"></div><div class="rtlistor"></div><button type="button" class="rtk" data-rt="unlinked">Things without a device …</button><div class="rtunlinked"></div></details>
         <details class="rtlv"${this.fold("andra")}><summary>Other houses</summary><fieldset class="rthus-f"></fieldset></details>
         ${empty ? "" : start}
         <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File">${this.shown ? this.useHtml() : ""}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="ifc" aria-describedby="rtifch">Save as IFC</button><button type="button" class="rtk" data-rt="trades" aria-expanded="false" aria-controls="tradefiles">Room table and DXF</button><button type="button" class="rtk" data-rt="import">Open file</button><button type="button" class="rtk" data-rt="names">Drawings with a name …</button><button type="button" class="rtk" data-rt="proposals">Proposals of the house …</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
@@ -782,7 +784,9 @@ const designer = {
     const d = this.dlg, pl = this.plan, s = (id, v) => { const e = d.querySelector(id); if (e && e !== this.k.shadowRoot.activeElement) e.value = v; };
     s("#rthn", pl.nameLabel); s("#rtth", number(pl.ceilHeight, 2)); told.ceilingLine(this); this.updNorth();
   },
-  updNorth() { const g = this.plan.north, l = this.dlg.querySelector("#rtnorr"), a = this.dlg.querySelector("#rtnorg"); if (l && l.value !== String(turn(g))) l.innerHTML = steps(g, northText); if (a && a !== this.k.shadowRoot.activeElement) a.value = deg(turn(g)); },
+  updNorth() { const g = this.plan.north, l = this.dlg.querySelector("#rtnorr"), a = this.dlg.querySelector("#rtnorg"); if (l && l.value !== String(turn(g))) l.innerHTML = steps(g, northText); if (a && a !== this.k.shadowRoot.activeElement) a.value = deg(turn(g));
+    const p = this.dlg.querySelector("#rtsun"), t = sunWords(this.sunNow()); if (p && p.textContent !== t) p.textContent = t; if (p) p.hidden = !t; },
+  sunNow() { return sunOnPlan(this.k._data, this.k._hassLive || this.k._hass, this.plan.north); },
   newItemId(pre, itemList) { let i = itemList.length + 1; while (itemList.some((x) => x.id === pre + i)) i++; return pre + i; },
   addWall(a, b, t, arc = 0) {
     if (this.plan.wallList.length >= LIMIT.wallList) { this.notify(say("At most {n} walls.", { n: LIMIT.wallList }), true); return null; }
@@ -877,14 +881,14 @@ const designer = {
   },
   pickedText(t) {
     const pl = this.plan;
-    if (!t) return "Nothing here."; if (t.type === "thing") return say("{a} selected.", { a: this._prop.things.said(this, t.id) });
+    if (!t) return "Nothing here."; if (t.type === "located") return say("{a} selected.", { a: t.row.label }); if (t.type === "thing") return say("{a} selected.", { a: this._prop.things.said(this, t.id) });
     if (t.type === "wall") return say("{a} selected.", { a: this.wallText(pl.wallList.find((w) => w.id === t.id), pl.wallList.findIndex((w) => w.id === t.id)) });
     if (t.type === "opening") return say("{a} selected.", { a: this.openingText(pl.openings.find((o) => o.id === t.id)) });
     return say("{a} selected.", { a: this.roomText(pl.room.find((r) => r.id === t.id)) });
   },
   takeAway() {
     if (this._plot?.on(this)) { this._plot.away(this); this.cv?.focus(); return; }
-    const v = this.selected; if (!v) return this.notify("Nothing is selected. Select a wall, a room, a door or a window first."); if (v.type === "thing") { this._prop.things.away(this); return this.cv?.focus(); }
+    const v = this.selected; if (!v) return this.notify("Nothing is selected. Select a wall, a room, a door or a window first."); if (v.type === "located") return this.notify("Nothing is selected. Select a wall, a room, a door or a window first."); if (v.type === "thing") { this._prop.things.away(this); return this.cv?.focus(); }
     this.before();
     if (v.type === "opening") { const o = this.plan.openings.find((x) => x.id === v.id), t = o ? this.openingName(o) : say("The opening"); this.plan.openings = this.plan.openings.filter((x) => x.id !== v.id); this.selected = null; this.after(say("{a} removed.", { a: t })); }
     else if (v.type === "wall") { const i = this.plan.wallList.findIndex((w) => w.id === v.id), n = this.plan.openings.filter((o) => o.wall === v.id).length; this.plan.wallList.splice(i, 1); this.plan.openings = this.plan.openings.filter((o) => o.wall !== v.id); this.selected = null; this.after(say(n > 1 ? "Wall {a} removed with {n} doors and windows." : n ? "Wall {a} removed with its door or window." : "Wall {a} removed.", { a: i + 1, n })); }
@@ -1068,6 +1072,7 @@ const designer = {
       const f = this.dlg.querySelector("#rtnl"); if (f) f.focus();
       return;
     }
+    if (a === "drawing-find") return (await import("./drawing-find.js")).openFind(this, b);
     if (a === "unlinked") { const at = () => this.dlg.querySelector('[data-rt="unlinked"]'); return (await import("./unlinked-view.js")).showLinks(this, b, at); }
     if (a === "nyrum") {
       const pp = this.readCorner(this.dlg.querySelector("#rtnrh").value);
@@ -1105,6 +1110,7 @@ const designer = {
     if (a === "ifc") return (await import("./drawer-file.js")).filMethods.exportIfc.call(this);
     if (a === "export") return this.exportAll();
     if (a === "names") return (await import("./drawing-names-view.js")).open(this).catch((e) => { this.k._error("the drawings with a name", e); this.notify("The drawings with a name could not be read. Try again.", true); });
+    if (a === "swap-rooms" || a === "fit-stairs") return (await import("./proposal-fit.js")).changePlan(this,b);
     if (a === "proposals") return (await import("./house-proposals-view.js")).open(this).catch((e) => { this.k._error("the proposals", e); this.notify("The proposals could not be read. Try again.", true); });
     if (a === "tohouse") return this._prop.toHouse(this);
     if (a === "takeback") return this._prop.undoChoice(this);
@@ -1235,7 +1241,7 @@ const designer = {
       if (f === "northAngle") { const g = degreesOf(t); if (g == null) { this.hist.pop(); t.value = deg(turn(pl.north)); return this.notify("The angle must be between 0 and 360 degrees.", true); } pl.north = g; t.value = deg(g); this.updNorth(); }
       if (f === "ceilHeight") { const v = num(t.value); if (v >= 2 && v <= 5) { pl.ceilHeight = v; told.ceilingSure(pl); return this.after(""); } else { this.hist.pop(); t.value = number(pl.ceilHeight, 2); return this.notify("The ceiling height must be between 2 and 5 metres.", true); } }
       if (f === "groundLevel") return (this.grounding = this.groundTo(t));
-      this.updTools(); this.r3Upd(); return;
+      this.updTools(); this.r3Upd(); if (f.startsWith("north")) this.draw(); return;
     }
     if (t.id === "rtnr") { this.dlg.querySelector("#rtng").value = deg(Number(t.value)); return; }
     if (t.id === "rtng") { const g = degreesOf(t), l = this.dlg.querySelector("#rtnr"); if (g == null) return this.notify("The angle must be between 0 and 360 degrees.", true); l.innerHTML = steps(g, wayText); return; }
@@ -1759,6 +1765,10 @@ const designer = {
     if (this.proposal && !this.krMode) this._prop.things.draw(this, x, RF);
     this._tape.drawCorners(this, label.canvas(x), RF);
     if (this.tools === "choose" && !this.many) for (const q of this.corner(false)) { const [a, b] = this.toSk(q); x.fillStyle = RF.dark; x.strokeStyle = RF.current; x.lineWidth = 2; x.beginPath(); x.rect(a - 5, b - 5, 10, 10); x.fill(); x.stroke(); }
+    if (selected?.type === "located") {
+      const r = selected.row, [a,b] = this.toSk([r.x,r.z]);
+      x.save(); x.beginPath(); x.arc(a,b,13,0,Math.PI*2); x.strokeStyle="#fff"; x.lineWidth=7; x.stroke(); x.strokeStyle="#111"; x.lineWidth=3; x.stroke(); x.restore();
+    }
     label.keep(this._round?.draw(this, x, RF));
 
     for (const q of this.inLine()) {   // the corner that the point is in line with, however far away
@@ -1801,12 +1811,10 @@ const designer = {
 
     x.beginPath(); x.moveTo(14, s.h - 16); x.lineTo(14 + sl, s.h - 16); x.moveTo(14, s.h - 21); x.lineTo(14, s.h - 11); x.moveTo(14 + sl, s.h - 21); x.lineTo(14 + sl, s.h - 11); x.strokeStyle = "rgba(15,13,11,.9)"; x.lineWidth = 6; x.stroke(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.stroke();   // a dark edge and no box: a box hid what is drawn in the corner
     x.textAlign = "left"; plain(`${sk} m`, 20 + sl, s.h - 16); label.keep([8, s.h - 34, 68 + sl, s.h - 8]);
-    const nr = pl.north * Math.PI / 180, nx = s.w - 30, fresh = 32;
-    x.fillStyle = "rgba(15,13,11,.8)"; x.beginPath(); x.arc(nx, fresh, 27, 0, 7); x.fill();
-    x.save(); x.translate(nx, fresh); x.rotate(nr); x.fillStyle = "#fff"; x.beginPath(); x.moveTo(0, -16); x.lineTo(7, 8); x.lineTo(0, 3); x.lineTo(-7, 8); x.closePath(); x.fill(); x.restore();
+    const nx = s.w - 38, fresh = 36;
     if (this.reviewAt?.storey === this.storey && told.stands(this, this.reviewAt)) label.keep(this.markReview(this.reviewAt, x, (p) => this.toSk(p), this));
     told.marks(this, label);
-    x.textAlign = "center"; plain("N", nx - Math.sin(nr) * 26, fresh - 0 - Math.cos(nr) * 26 + 0); label.keep([nx - 36, 0, s.w, fresh + 36]);
+    compass(x, [nx, fresh], pl.north || 0, this.sunNow(), plain); label.keep([nx - 36, 0, s.w, fresh + 36]);
     finish(this, x, label, s, RF, this.dlg?.querySelector(".rtleft"));
     if (this.lens) {
       const box = this.boxInside(), p = this.pull && this.pull.kind !== "room" ? this.pull.from : null;

@@ -2,14 +2,18 @@
 import { screenLimit } from "./weak-screen.js";
 import { oldApple } from "./live-picture.js";
 
-export const FROM = 1.5, UNTIL = 1.3, REST_MS = 250, WIDE = 1280, LAP = 4;   // the zoom where the pieces come, and where they go again · how long the fingers have rested · points across a piece · points that two pieces share, so that no line is seen between them
-const EDGE = 0.015;
+export const FROM = 1.5, UNTIL = 1.3, REST_MS = 250, WIDE = 1280, LAP = 4, MOST = 8;   // the zoom where the pieces come, and where they go again · how long the fingers have rested · points across a piece · points that two pieces share, so that no line is seen between them · pieces on a picture at once: the ones at the edge wait, a phone has a limit for its memory
+const EDGE = 0.015, PLENTY = 24;
+const REACH = { portrait: [0.62, 0.7], landscape: [1, 1] };   // how much of the picture a card shows with the house in the middle: the garden in it is as sharp as the rooms
 
-/** The part of the picture that the house fills, and how it is divided: { cols, rows, box: [x0, y0, x1, y1] }, 0 to 1. polys: the rooms in the picture. */
+/** The house and the garden that is seen round it, and how that is divided: { cols, rows, box: [x0, y0, x1, y1] }, 0 to 1. polys: the rooms in the picture. */
 export function gridOf(polys, orient) {
   const q = polys.flat(); if (!q.length) return null;
   const at = (f, i) => f(...q.map((p) => p[i])), r = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4, box = [r(at(Math.min, 0) - EDGE), r(at(Math.min, 1) - EDGE), r(at(Math.max, 0) + EDGE), r(at(Math.max, 1) + EDGE)];
-  return box[2] - box[0] > 0.05 && box[3] - box[1] > 0.05 ? { ...(orient === "portrait" ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 }), box } : null;
+  if (!(box[2] - box[0] > 0.05 && box[3] - box[1] > 0.05)) return null;
+  const g = { ...(orient === "portrait" ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 }), box }, reach = REACH[orient] || REACH.landscape, wide = [...box], n = [g.cols, g.rows];
+  for (const i of [0, 1]) { const mid = (box[i] + box[i + 2]) / 2, size = box[i + 2] - box[i]; wide[i] = r(Math.min(box[i], mid - reach[i] / 2)); wide[i + 2] = r(Math.max(box[i + 2], mid + reach[i] / 2)); n[i] = Math.max(n[i], Math.ceil((wide[i + 2] - wide[i]) / (size / n[i]) - 0.25)); }   // as many points to the metre as for the house alone, or nearly
+  return n[0] * n[1] > PLENTY ? g : { cols: n[0], rows: n[1], box: wide };
 }
 export const pieceName = (stem, i) => `${stem}-t${i + 1}-${WIDE}.webp`;
 
@@ -26,6 +30,13 @@ export function seen(close, f, z, W, H, aspect) {
     if (a < W && b < H && a + w * f.w * W * z.s > 0 && b + h * f.h * H * z.s > 0) out.push(i);
   }
   return out;
+}
+
+/** The pieces in the middle of the frame, when more are seen than a screen should hold. */
+export function nearest(close, list, f, z, W, H, aspect) {
+  if (list.length <= MOST) return list;
+  const far = (i) => { const [x, y, w, h] = pieceAt(close, i, aspect); return Math.hypot((f.ox + (x + w / 2) * f.w) * W * z.s + z.x - W / 2, (f.oy + (y + h / 2) * f.h) * H * z.s + z.y - H / 2); };
+  return [...list].sort((a, b) => far(a) - far(b)).slice(0, MOST).sort((a, b) => a - b);
 }
 
 /** May this screen have them? Not one with little memory, and not one that saves data. */
@@ -47,7 +58,7 @@ export class Close {
   }
   async look() {
     const n = this.allowed && this.now(); if (!n || !n.close || n.zoom.s < (this.on.size ? UNTIL : FROM)) return this.clear();
-    if (n.busy) return; const stems = n.stems.filter((s) => (n.close.pictures || []).includes(s)), list = seen(n.close, n.frame, n.zoom, n.W, n.H, n.aspect), key = JSON.stringify([stems, list]); if (key === this.key && this.source === n.close) return;
+    if (n.busy) return; const stems = n.stems.filter((s) => (n.close.pictures || []).includes(s)), at = [n.frame, n.zoom, n.W, n.H, n.aspect], list = nearest(n.close, seen(n.close, ...at), ...at), key = JSON.stringify([stems, list]); if (key === this.key && this.source === n.close) return;
     this.key = key; this.source = n.close;
     const run = ++this.run, on = new Map(), kept = new Map();
     try {

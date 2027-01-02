@@ -32,14 +32,67 @@ const iRoom = (x, z, r) => { const P = polyOf(r), b = r.box; return P ? inside(x
 const aboveOf = (k, r) => (k._room || []).filter((q) => q.box && (q.y || 0) > (r.y || 0) + 1);
 const underFloor = (p, d, above) => d.y > 1e-6 && above.some((q) => { const s = (q.y - p.y) / d.y; return iRoom(p.x + d.x * s, p.z + d.z * s, q); });
 
+// Only the drawn panel intercepts a ray. Use one snapshot for the whole calculation.
+const percent = v => (typeof v === "number" || (typeof v === "string" && v.trim())) && v >= 0 && v <= 100 ? Number(v) / 100 : null;
+export function panels(k) {
+  const h=k._hass || k._hassLive, rows=[];
+  for(const f of Object.values({...k._data?.planItems,...k._fmStorage})) {
+    const id=f?.ent || f?.entity;
+    if(!/^cover\./.test(id) || f.hidden || !/^(curtain|openCurtain|slidingPanel|awningOpen|blind|roller|pleated|verticalBlind)$/.test(f.type)) continue;
+    const s=h?.states?.[id], a=s?.attributes||{}, dc=a.device_class;
+    if(["garage","gate","door","damper"].includes(dc)) continue;
+    const tilt=percent(a.current_tilt_position);
+    const kind=f.type==="pleated"||dc==="shade"?"pleated":f.type==="verticalBlind"||(f.type==="slidingPanel"&&tilt!==null)?"vertical":dc==="awning"||f.type==="awningOpen"?"awning":
+      dc==="curtain"||(!dc && /curtain/i.test(f.type))?"curtain":f.type==="slidingPanel"?"side":tilt!==null?"slats":"roller";
+    const value=percent(a.current_position) ?? ({open:1,closed:0})[s?.state];
+    const [width,depth,height]=f.m||[], ang=(f.aimDir||0)*Math.PI/180;
+    const known=h?.connected!==false && h?.connection?.connected!==false && s && !["unknown","unavailable"].includes(s.state) &&
+      [value,f.x,f.z,f.y??0,width,height].every(Number.isFinite) && width>0 && height>0;
+    rows.push({kind,x:f.x,z:f.z,y:f.y??0,w:width/100,h:height/100,depth:depth/100,cos:Math.cos(ang),sin:Math.sin(ang),tilt,open:known?value:null});
+  }
+  return rows;
+}
+export const panelKey=k=>JSON.stringify(panels(k));
+export function shades(c,p,d) {
+  if(c.open===null) return false;
+  const normal=d.x*c.sin+d.z*c.cos, across=d.x*c.cos-d.z*c.sin;
+  const x=p.x-c.x, z=p.z-c.z, dist=x*c.sin+z*c.cos;
+  if(c.kind==="awning") {
+    // HA reports extension: fully open means fully deployed.
+    if(d.y<=0 || !c.open) return false;
+    const t=(c.y+c.h-p.y)/d.y, v=dist+t*normal;
+    return t>0 && v>=0 && v<=c.depth*c.open && Math.abs(x*c.cos-z*c.sin+t*across)<=c.w/2;
+  }
+  if(Math.abs(normal)<1e-8) return false;
+  const t=-dist/normal, u=(x*c.cos-z*c.sin+t*across)/c.w+.5, v=(p.y+t*d.y-c.y)/c.h;
+  if(t<=0 || u<0 || u>1 || v<0 || v>1 || c.open===1) return false;
+  if(c.kind==="curtain") return Math.abs(u-.5)>=c.open/2;
+  if(c.kind==="side") return u>=c.open;
+  if(c.kind==="pleated") return v<=1-c.open;
+  if(v<c.open) return false;
+  if(c.tilt===null) return true;
+  // Parallel slats one pitch wide. Tilt goes from closed to horizontal.
+  const vertical=c.kind==="vertical", slope=(vertical?across:d.y)/Math.abs(normal);
+  const a=c.tilt*Math.PI/2, projected=Math.abs(Math.cos(a)+slope*Math.sin(a));
+  const phase=(vertical?u*c.w:v*c.h)/(vertical ? .09 : .05);
+  return phase-Math.floor(phase)<projected;
+}
+const notes=new WeakMap();
+function mark(rows,u) {
+  if(u.panels.length) notes.set(rows,u.panels.some(c=>c.open===null));
+  return rows;
+}
+export const panelNote=rows=>!notes.has(rows)?"":[say("Curtain"),notes.get(rows)?say("unknown state"):say("Now")].join(" · ");
+const note=rows=>!notes.has(rows)?"":"<p>"+esc(panelNote(rows))+"</p>";
+
 const when = (p, d, r, o) => {
   if (o.lgh && !underRoof(p, d, r.box, (r.y || 0) + o.th - 0.05)) return false;
   if (underFloor(p, d, o.above)) return false;
-  o.ray.set(p, d); return !isObscured(o.occ, o.ray, 0.05);
+  o.ray.set(p, d); return !isObscured(o.occ, o.ray, 0.05) && (!o.panels.length || !o.panels.some(c=>shades(c,p,d)));
 };
 /** How high the light comes in from: the ceiling of the room, or the top of a window that goes up through the floor above it. */
 const ceilingIn = (k, r, usual) => Math.max(r.ceilHeight || usual, ...(r.windowPane || []).flatMap((n) => (k._meshPerName && k._meshPerName[n]) || []).map((m) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y + 0.05 - (r.y || 0); }));
-const underlay = (k) => ({ occ: obstacle(k), lgh: !!(k._isLgh && k._isLgh()), th: k._data.ceilHeight || 2.4, ray: new THREE.Ray() });
+const underlay = (k) => ({ panels: panels(k), occ: obstacle(k), lgh: !!(k._isLgh && k._isLgh()), th: k._data.ceilHeight || 2.4, ray: new THREE.Ray() });
 const innerRoom = (k) => (k._room || []).filter((r) => r.box && !r.outdoor && r.type !== "balcony");
 const againstTheSun = (k, s) => { const [rx, rz] = direction(k, s.az), c = Math.cos(s.elev * Math.PI / 180); return new THREE.Vector3(rx * c, Math.sin(s.elev * Math.PI / 180), rz * c); };
 
@@ -64,7 +117,7 @@ export async function sunITheRooms(k, day, geo, waiting) {
     for (const t of sun) { const s = per[per.length - 1]; if (s && t.m - s.end <= JOINT) { s.end = t.m; s.az.push(t.az); } else per.push({ start: t.m, end: t.m, az: [t.az] }); }
     res.push({ id: r.id, nameLabel: r.nameLabel || r.id, per: per.map((p) => ({ start: new Date(t0.getTime() + p.start * 60000), end: new Date(t0.getTime() + (p.end + STEP) * 60000), from: compassPoint(p.az[Math.floor(p.az.length / 2)]) })) });
   }
-  return res;
+  return mark(res,u);
 }
 
 export function sunHtml(res, now) {
@@ -74,7 +127,7 @@ export function sunHtml(res, now) {
     const times = r.per.map((p) => `${kl(+p.start)}–${kl(+p.end)} <span class="ovs">${say("from {a}", { a: say(p.from) })}</span>`).join(", ");
     return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ` <span class="solnu">${say("sun now")}</span>` : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
   };
-  return (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : `<p>${say("No room gets direct sun through the windows this day.")}</p>`) +
+  return note(res) + (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : `<p>${say("No room gets direct sun through the windows this day.")}</p>`) +
     (without.length ? `<p class="ovs">${say("No direct sun: {a}.", { a: without.map((r) => esc(r.nameLabel)).join(", ") })}</p>` : "");
 }
 
@@ -94,7 +147,7 @@ export async function sunOnTheFloor(k, t, geo, waiting) {
     }
     if (cells.length) out.push({ id: r.id, nameLabel: r.nameLabel || r.id, floor: r.floor, y: r.y || 0, x0, z0, dx, dz, surface: cells.length * dx * dz, cells });
   }
-  return out.sort((a, b) => b.surface - a.surface);
+  return mark(out.sort((a, b) => b.surface - a.surface),u);
 }
 
 export function drawFloor(k, res) {
@@ -123,6 +176,6 @@ export function drawFloor(k, res) {
 
 const m2 = (v) => (v < 0.1 ? say("less than 0.1") : v.toLocaleString(globalThis.sgLoc || "sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) + " m²";
 export function floorHtml(res, t) {
-  if (!res.length) return say("<b>{k}:</b> no direct sun on the floors.", { k: kl(t) });
-  return `<b>${say("{k}, sun on the floor:", { k: kl(t) })}</b> ${res.map((r) => `${esc(r.nameLabel)} ${m2(r.surface)}`).join(", ")}. <span class="ovs">${say("Yellow on the floor in 3D, visible indoors. Applies in clear weather.")}</span>`;
+  if (!res.length) return note(res) + say("<b>{k}:</b> no direct sun on the floors.", { k: kl(t) });
+  return note(res) + `<b>${say("{k}, sun on the floor:", { k: kl(t) })}</b> ${res.map((r) => `${esc(r.nameLabel)} ${m2(r.surface)}`).join(", ")}. <span class="ovs">${say("Yellow on the floor in 3D, visible indoors. Applies in clear weather.")}</span>`;
 }

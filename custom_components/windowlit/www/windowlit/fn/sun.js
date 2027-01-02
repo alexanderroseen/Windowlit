@@ -151,13 +151,14 @@ export default {
     this.sunBeamButton.setAttribute("aria-expanded", String(!!this.sunBeamOpen)); this.sunBeamBox.hidden = !this.sunBeamOpen;
     if (!this.sunBeamOpen) { this.sunBeamNr = (this.sunBeamNr || 0) + 1; this.sunBeamSig = null; this.floorAway(); return; }
     this.sunFloor(now);
-    const itemList = this.sunBeamBox.querySelector(".solinlista"), sig = midnight(now) + "|" + (this.g.north || "") + "|" + (this.k._data && this.k._data.object ? this.k._data.object.length : 0);
+    const itemList = this.sunBeamBox.querySelector(".solinlista"), sig = (this.panelKey?.(this.k) || "") + midnight(now) + "|" + (this.g.north || "") + "|" + (this.k._data && this.k._data.object ? this.k._data.object.length : 0);
     this.sunBeamBox.querySelector(".solinrub").innerHTML = `Direct sun through the windows <b>${dateText(null, now, { day: "numeric", month: "long" })}</b> <span class="ovs">· follows Season and Time travel · computed on the 3D model: only what is drawn casts shadows</span>`;
     if (sig === this.sunBeamSig) { if (this.sunBeamRes) itemList.innerHTML = this.sunBeamHtml(this.sunBeamRes, now); return; }
     this.sunBeamSig = sig; this.sunBeamRes = null;
     const nr = this.sunBeamNr = (this.sunBeamNr || 0) + 1;
     itemList.setAttribute("aria-busy", "true"); itemList.textContent = "Calculating the sun in the rooms …";
-    import("./sun-in.js").then(({ sunITheRooms, sunHtml }) => {
+    import("./sun-in.js").then(({ sunITheRooms, sunHtml, panelKey }) => {
+      this.panelKey = panelKey;
       this.sunBeamHtml = sunHtml;
       return sunITheRooms(this.k, now, this.g, () => new Promise((r) => setTimeout(() => r(nr === this.sunBeamNr), 0)));
     }).then((res) => {
@@ -167,7 +168,7 @@ export default {
   },
 
   async sunFloor(now) {
-    const k = this.k, sig = [Math.floor(+now / 300000), this.g.north || "", k._data && k._data.object ? k._data.object.length : 0].join("|");
+    const k = this.k, sig = [this.panelKey?.(k), Math.floor(+now / 300000), this.g.north || "", k._data && k._data.object ? k._data.object.length : 0].join("|");
     if (sig === this.floorSig || this.floorRun) return;
     const nr = this.floorNr = (this.floorNr || 0) + 1, remaining = () => nr === this.floorNr, p = this.sunBeamBox.querySelector(".solingolv");
     this.floorSig = sig; this.floorRun = true;

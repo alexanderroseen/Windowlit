@@ -72,7 +72,6 @@ import { refit, roomsFirst, startFor } from "./fn/plot-fit.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, roomFirst, storeyNow } from "./fn/room-at.js";
-import { pickSign } from "./fn/thing-signs.js";
 import { frontDoor, frontLock, lockText, LOCKS } from "./fn/outer-doors.js";
 import { listsOf } from "./fn/home-lists.js";
 import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
@@ -100,7 +99,7 @@ import { FloorFlow } from "./fn/room-flow.js";
 import { openGlass } from "./fn/open-glass.js";
 import { softAngle } from "./fn/sheet-pull.js";
 import { LoadCalm } from "./fn/load-calm.js";
-import { SignRoom } from "./fn/sign-room.js";
+import { SignRoom, pickSign } from "./fn/sign-room.js";
 import { connect as joinParts } from "./fn/floor-texture.js";
 import { listening, canKeep, hold, giveBack, kept, keptEffects, takeUp, drop } from "./fn/kept-gl.js";
 

@@ -1,3 +1,4 @@
+import { markUsed } from "./unlinked.js";
 
 
 import { esc, number } from "../overview.js";
@@ -33,10 +34,10 @@ export const greeneryMethods = {
   greeneryLine() { return this._lineSort || "fence"; },
   greenerySpecies() { return this._treeSpecies || "birch"; },
   greeneryHa(domain, now) {
-    const h = this.k._hassLive || this.k._hass || {}, s = h.states || {}; if (domain === "light") return [["", "No lamp"], ...lampChoices(h, now)];
+    const h = this.k._hassLive || this.k._hass || {}, s = h.states || {}; if (domain === "light") return [["", "No lamp"], ...markUsed(this.plan, lampChoices(h, now), now, say)];
     const ids = Object.keys(s).filter((id) => id.startsWith(domain + ".") && ((s[id].attributes || {}).device_class === "moisture" || /soil|jordfukt|vaxt|plant/.test(id)));
     if (now && !ids.includes(now)) ids.push(now);
-    return [["", "No sensor"], ...ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => byName(a[1], b[1]))];
+    return [["", "No sensor"], ...markUsed(this.plan, ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => byName(a[1], b[1])), now, say)];
   },
 
   greeneryPanel(v) {

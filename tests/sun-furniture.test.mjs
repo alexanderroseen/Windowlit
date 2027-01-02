@@ -19,3 +19,42 @@ test('a room has as much sun with furniture as without', async () => {
   const hours = async (items) => { const d = await drawn(plan(items)); return JSON.stringify(await sunITheRooms({ _data: d, _room: d.room }, new Date(2026, 5, 21), { lat: 59.3, lon: 18 }, async () => true), (k, v) => (k === 'room' || k === 'r' ? v.id : v)); };
   const bare = await hours(undefined), { fm_shelf01, fm_shelf02 } = ITEMS; assert.ok(bare.length > 40, bare); assert.equal(await hours({ fm_shelf01, fm_shelf02 }), bare);
 });
+
+test("panel apertures at three elevations and two slat axes",async()=>{
+  const {shades,panels}=await import(W+"sun-in.js");
+  const c={x:0,z:0,y:0,w:2,h:2,depth:2,sin:0,cos:1,open:.5,tilt:null};
+  for(const slope of [.25,.5,1.5]){
+    const ray=(kind,u,v,tilt=null)=>shades({...c,kind,tilt},{x:2*u-1,z:-.2,y:2*v-.2*slope},{x:0,y:slope,z:1});
+    assert.equal(ray("roller",.5,.3),false); assert.equal(ray("roller",.5,.8),true);
+    assert.equal(ray("pleated",.5,.3),true); assert.equal(ray("pleated",.5,.8),false);
+    assert.equal(ray("curtain",.1,.4),true); assert.equal(ray("curtain",.5,.4),false);
+    assert.equal(ray("side",.7,.3),true); assert.equal(ray("side",.3,.3),false);
+    assert.equal(ray("slats",.5,.76,1),slope>.4);
+    assert.equal(ray("vertical",.51,.76,1),false); assert.equal(ray("vertical",.51,.76,0),true);
+    assert.equal(ray("awning",.5,.8),slope>=.5);
+  }
+  const f={type:"openCurtain",ent:"cover.c",m:[200,10,200],x:0,z:0};
+  for(const [state,open] of [["closed",0],["open",1],["unavailable",null]]) assert.equal(panels({_data:{planItems:{f}},_hass:{states:{"cover.c":{state}}}})[0].open,open);
+});
+test("a missing cover leaves the bare floor and times intact and says unknown", async()=>{
+  const {sunOnTheFloor,floorHtml,sunHtml}=await import(W+"sun-in.js");
+  const day=new Date("2026-06-21T12:00Z"), geo={lat:50,lon:0}, k={_data:empty,_room:empty.room};
+  for(const [calc,html] of [[sunOnTheFloor,floorHtml],[sunITheRooms,sunHtml]]){
+    const bare=await calc(k,day,geo,async()=>true);
+    const unknown=await calc({...k,_fmStorage:{c:{type:"curtain",ent:"cover.c",m:[300,10,240],x:0,z:0}}},day,geo,async()=>true);
+    assert.deepEqual(unknown,bare);assert.match(html(unknown,day),/unknown state/);
+    assert.doesNotMatch(html(bare,day),/Curtain/);
+  }
+});
+
+test("a lowered blind cuts the real rays in the room and on its floor",async()=>{
+  const {sunOnTheFloor,panelKey}=await import(W+"sun-in.js");
+  const day=new Date("2026-03-21T16:00Z"),geo={lat:50,lon:0}, wait=async()=>true;
+  const k={_data:empty,_room:empty.room,_fmStorage:{f:{type:"curtain",x:x0+.1,z:z0+4,aimDir:90,m:[750,10,250],ent:"cover.b"}},
+    _hass:{states:{"cover.b":{state:"open",attributes:{device_class:"blind",current_position:100}}}}};
+  const key=panelKey(k), floor=await sunOnTheFloor(k,day,geo,wait), rooms=await sunITheRooms(k,day,geo,wait);
+  k._hass.states["cover.b"].attributes.current_position=0;
+  assert.notEqual(key,panelKey(k));
+  assert.ok(floor[0]?.surface>( (await sunOnTheFloor(k,day,geo,wait))[0]?.surface||0));
+  assert.notDeepEqual(await sunITheRooms(k,day,geo,wait),rooms);
+});

@@ -87,3 +87,18 @@ export class SignRoom {
     }
   }
 }
+
+const FINGER = 22, FRONT = 0.4;   // pixels from the middle of a sign that a finger always hits, and metres that the thing itself may lie in front of it
+/** The entity of the sign that is tapped, or null. A sign behind a wall is not seen, so it cannot be tapped either. */
+export function pickSign(k, e) {
+  if (!k._cam || !k._scen) return null;
+  const r = k._canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = new THREE.Vector3(); let best = null, near = Infinity;
+  for (const m of signsMade()) {
+    if (m.name !== "thing_sign" || !m.userData.ent) continue;
+    let top = m; while (top.visible && top.parent) top = top.parent; if (top !== k._scen || !top.visible) continue;
+    const far = m.getWorldPosition(v).distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1 || m.scale.y < 1e-3) continue;
+    const half = m.scale.y / 2 * r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * far) * (k._cam.zoom || 1), d = Math.hypot((v.x + 1) / 2 * r.width - x, (1 - v.y) / 2 * r.height - y);
+    if (d <= Math.max(FINGER, half) && d < near) { near = d; best = { ent: m.userData.ent, far, through: !m.material.depthTest }; }
+  }
+  if (!best) return null; const house = best.through ? null : k._pickUp(e); return house && house.distance < best.far - FRONT ? null : best.ent;
+}

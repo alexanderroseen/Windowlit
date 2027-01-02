@@ -81,6 +81,8 @@ The boards lie along the longest side of the deck. When it snows the boards are 
 
 A step is a narrow, lower deck along the side. It goes along when you change the deck: out with its side, as long as the side when it reaches from corner to corner, and together with the next step round a corner. Type the corners as numbers, and the steps stay where they are.
 
+Where a deck or a higher area meets lower ground, choose it and then the button **Stairs** with the word **Suggestion**. You get the places that have room for the stairs, with as many steps as the height needs. Doors, walls, trees and things in the way are left free. It is no building advice.
+
 A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. A pool on a deck is set into it, with the water just under the boards and a rim all the way round. Not sure where to build one? **Design → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.
 
 ## A kerb

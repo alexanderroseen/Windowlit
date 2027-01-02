@@ -26,6 +26,12 @@ test('a building that stands askew is measured along its own walls', () => {
   const t = 0.4, turn = ([x, z]) => [x * Math.cos(t) - z * Math.sin(t), x * Math.sin(t) + z * Math.cos(t)], poly = [[0, 0], [6, 0], [6, 3], [0, 3]].map(turn), xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
   const D = dimensionsOf({ room: [{ id: 'a', poly, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }], object: [] }), [w, d] = [D.bodies[0].w, D.bodies[0].d].sort((a, b) => b - a); near(w, 6); near(d, 3); near(D.rooms[0].area, 18);
 });
+test('with the rooms apart a measure goes with its room in one piece, also an end on the wall to the next room', () => {
+  const D = dimensionsOf(home()), lines = linesFor(D, [3, 8, 20], true), [a, b] = D.rooms, left = Math.min(a.box[0], b.box[0]), first = a.box[0] === left ? a : b, next = first === a ? b : a, edge = Math.max(first.box[2], next.box[0]);
+  const shift = (x) => (x < edge ? [-1, 0, 0] : [1, 0.5, 0]), out = apartLines(lines, D.rooms, shift, true), of = (l, id) => l.filter((x) => x.room === id);
+  assert.ok(lines.some((l) => l.size >= 1000)); assert.ok(out.every((l) => l.room), 'the house has come apart and has no width'); assert.ok(apartLines(lines, D.rooms, shift, false).some((l) => l.size >= 1000), 'floors apart: it still has one');
+  for (const [r, dx, dy] of [[first, -1, 0], [next, 1, 0.5]]) of(out, r.id).forEach((l, i) => { const was = of(lines, r.id)[i]; near(l.y, was.y + dy); l.ways.forEach((w, j) => { near(w.a[0], was.ways[j].a[0] + dx); near(w.b[0], was.ways[j].b[0] + dx); }); });
+});
 test('each floor has its own rooms, the lowest unless one is chosen', () => {
   const d = { room: [{ id: 'up', storey: 1, y: 2.7, box: [0, 0, 3, 3] }, { id: 'down', storey: 0, y: 0, box: [0, 0, 5, 3] }], object: [] }; assert.equal(dimensionsOf(d).rooms[0].id, 'down'); assert.equal(dimensionsOf(d, 1).rooms[0].id, 'up'); assert.equal(dimensionsOf(d, 1).bodies[0].y, 2.7);
 });
@@ -54,7 +60,7 @@ test('the switch is only there in Sketch, and is kept on the screen', async () =
 
 // Outdoors (SKISS-MATT-UTE): the decks, the sides of the plot and the shortest way from a building to its boundary.
 globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
-const { textOf } = await import(W + 'scene-measures.js'), { buildHouseEverything, readPlan } = await import(W + 'planbuild.js'), { readFileSync } = await import('node:fs');
+const { apartLines, textOf } = await import(W + 'scene-measures.js'), { buildHouseEverything, readPlan } = await import(W + 'planbuild.js'), { readFileSync } = await import('node:fs');
 const example = async (f, change = () => {}) => { const raw = JSON.parse(readFileSync(new URL('../demo_homes/' + f, W))), p = raw.plan || raw; change(p); return dimensionsOf(await buildHouseEverything(await readPlan(p), {})); };
 const box = (x, z, w, d) => [[x, z], [x + w, z], [x + w, z + d], [x, z + d]], spin = (t, P) => P.map(([x, z]) => [x * Math.cos(t) - z * Math.sin(t), x * Math.sin(t) + z * Math.cos(t)]), ring = (r, n, x = 0, z = 0) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 2 * Math.PI), z + r * Math.sin(i / n * 2 * Math.PI)]);
 /** The first example home with one deck of this outline, far from the house. */

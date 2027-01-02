@@ -1,6 +1,7 @@
 /* The house of the full picture comes alive: the 3D card is laid on the finished picture from the same place, and a screen that cannot keep up goes on with the picture. */
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './dashboard-page.mjs';
 const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const { LivePicture, Stage, cameraOf, inPicture, may, oldApple } = await import('../custom_components/windowlit/www/windowlit/fn/live-picture.js');
@@ -70,4 +71,8 @@ test('the quick card builds its page anew: the house is moved into the new one, 
   const page = () => { const n = document.createElement('div'); n.innerHTML = '<span class="aktiv"></span>'; return n; };
   box.remove(); out(); l.place(page(), 'left:0', null, 4 / 3); assert.equal(torn, 0); const b2 = page(); l.place(b2, 'left:0', FROM, 4 / 3); assert.ok(k._rest.back()); assert.equal(b2.querySelector('.live'), box); assert.ok(l.on && box.classList.contains('on'));
   await later(90); assert.ok(l.on); box.remove(); out(); await later(100); assert.equal(torn, 1, 'nobody asked for it again'); assert.ok(!l.on); assert.equal(k._rest.park(() => {}), false, 'not ours any more');
+});
+test('what the 3D card asks of the one that holds it, before every picture, the living house answers', async () => {
+  const src = readFileSync(new URL('../custom_components/windowlit/www/windowlit/windowlit-card.js', import.meta.url), 'utf8'), asked = [...new Set([...src.matchAll(/_rest\?\.(\w+)\(/g)].map((m) => m[1]))]; assert.ok(asked.includes('draws'));
+  const k = card(), { l } = make(k); l.show(true); await ready(k); assert.ok(l.on); for (const n of asked) assert.equal(typeof k._rest[n], 'function', `without ${n} every picture is an error and the house stands still`); assert.equal(k._rest.draws(), false, 'the card draws as usual');
 });

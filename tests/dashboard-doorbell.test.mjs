@@ -34,6 +34,17 @@ test('only a new press counts, whatever kind of entity the bell is', () => {
   assert.equal(D.pressed(s('switch.x', 'off'), s('switch.x', 'on')), 0);
 });
 
+test('a doorbell with a camera of its own shows that one when none is chosen', async () => {
+  const on = (device_id) => ({ device_id }), entities = { [E]: on('d1'), 'camera.door_sub': on('d1'), 'camera.door_main': on('d1'), 'camera.yard': on('d2') }, pic = (n) => ['idle', { friendly_name: n, entity_picture: '/api/camera_proxy/' + n }];
+  const states = { 'camera.door_sub': pic('Small'), 'camera.door_main': pic('Door'), 'camera.yard': pic('Yard') }, which = async (c, more = {}, over = {}) => { const k = await board({ ...states, ...over }, c, '', more); return k.bell.cam?.entity; };
+  assert.equal(await which({ doorbell: E, camera: 'camera.yard' }, { entities }), 'camera.door_main', 'before the camera on Home, and the large picture');
+  assert.equal(await which({ doorbell: { entity: E, camera: 'camera.yard' } }, { entities }), 'camera.yard', 'what is chosen goes first');
+  assert.equal(await which({ doorbell: E, camera: 'camera.yard' }, { entities: { [E]: on('d9') } }), 'camera.yard', 'a button without a camera');
+  assert.equal(await which({ doorbell: E }, { entities }, { 'camera.door_main': ['unavailable', {}] }), 'camera.door_sub', 'the one that answers');
+  assert.equal(await which({ doorbell: E }, {}), undefined);
+  const k = await board(states, { doorbell: E }); await k.next({ ...k.hass, entities }); await ring(k); assert.equal(shown(k), true); assert.match(k.$('dialog.live .under').textContent, /^Door ·/, 'the devices came after the page');
+});
+
 test('without the setting nothing is fetched and nothing happens', async () => {
   const k = await board({}, {}); assert.equal(k.bell, null); await ring(k); assert.equal(k.$('dialog.live'), null); assert.equal(count.images.length, 0); assert.equal(k.$('.missed'), null);
 });

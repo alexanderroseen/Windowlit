@@ -113,7 +113,7 @@ export class WallSheen {
           const roof = (pl.roof ??= roofAbove(this.k._data || {}, m.position.x + pl.wall.n.x * 0.1, L.pos.y, m.position.z + pl.wall.n.z * 0.1));
           if (roof < Infinity) { high = Math.min(high, Math.max(high / 2, 2 * (roof - m.position.y))); m.position.y = Math.min(m.position.y, roof - high / 2); }
         }
-        m.scale.set(w, high, 1);
+        m.scale.set(w, high, 1); this.k._snitt?.also(m.material);
         m.material.color.copy(L.colour).multiplyScalar(Math.min(0.9, KW * L.f * time * Math.min(1.4, 0.35 / spacing + 0.6)));
         m.visible = true;
       }

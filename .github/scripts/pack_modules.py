@@ -207,12 +207,14 @@ put("catalogue-indoors", parts("furniture beds seating office kids play worktop 
 put("catalogue-garden", parts("gardening sheds yard plants cycles energy grounds outdoor suv").filter(has));
 
 const abs = (f) => path.join(root, f), rel = (id) => path.relative(root, id).replaceAll("\\", "/"), LOAD = "\0windowlit-load", HANDS_ON = "\0windowlit-at:";
-const loader = () => `const ROOT = new URL("../", import.meta.url).href;
 // Where a module lives when its address is put together while running. Everything else is fetched as before.
+// "?v=5" on the address of a card is told to what the card fetches, as when every module had its own address (fn/version.js looks for a newer one).
+// "#1" means: it failed before. Some browsers remember that for as long as the page is open, although the file can be fetched by now. Only then,
+// and never while the usual address can still give the pack (that would be a second copy), it is asked for under a new one.
+const loader = () => `const ROOT = new URL("../", import.meta.url).href;
 const PACKED = {
 ${[...home].map(([f]) => `  ${JSON.stringify(f)}: () => import(${JSON.stringify(abs(f))}),`).join("\n")}
 };
-// "?v=5" on the address of a card is told to what the card fetches, as when every module had its own address (fn/version.js looks for a newer one).
 export const __here = { search: "" };
 const again = new Map();   // pack -> the copy that came under a new address
 const online = async (url) => { try { return (await fetch(url, { cache: "no-store" })).ok; } catch { return false; } };
@@ -223,8 +225,6 @@ export async function __load(address, from) {
   if (again.has(pack)) return pick(await again.get(pack));
   try { return pick(await get()); }
   catch (e) {
-    // "#1" means: it failed before. Some browsers remember that for as long as the page is open, although the file can be fetched by now. Only then,
-    // and never while the usual address can still give the pack (that would be a second copy), it is asked for under a new one.
     if (!url.hash || !(await online(new URL(pack, import.meta.url).href))) throw e;
     try { return pick(await get()); } catch { /* remembered */ }
     if (!again.has(pack)) { const copy = import(new URL(pack, import.meta.url).href + url.hash); again.set(pack, copy); copy.catch(() => again.delete(pack)); }

@@ -18,7 +18,7 @@ import { cornersOf, readOpenings } from "./outer-doors.js";
 import { obstacle } from "./rays.js";
 import { ask } from "./style.js";
 import { compassPoint, sunGeo, sunMode } from "./sun.js";
-import { drawFloor, sunOnTheFloor } from "./sun-in.js";
+import { drawFloor, sunOnTheFloor, panelKey, panelNote } from "./sun-in.js";
 import { button } from "./ui/ui.js";
 import { south } from "./home-units.js";
 
@@ -470,9 +470,10 @@ class ExtensionTool {
     const k = this.k, q = this.q, g = sunGeo(k._data, k._hass), el = this.el.querySelector(".sun"), nr = (this.sunNr = (this.sunNr || 0) + 1), on = () => nr === this.sunNr && !this.isOver && this.q === q; if (!g || !el) return;
     const D = this.when(), p = sunMode(D, g.lat, g.lon), wait = () => new Promise((r) => setTimeout(() => r(on()), 0)), parts = this.parts, P = deckAsRoom(k, q, parts), lit = (F) => F.reduce((n, f) => n + f.surface, 0);
     const F = await sunOnTheFloor(P, D, g, wait); if (!F || !on()) return;
-    const area = measureAll(parts).area, at = (d) => hhmm(this.h, +d), z = zoneOf(this.h), key = midnight(D, 0, z) + JSON.stringify(parts), show = (x) => { el.lastElementChild.textContent = x; };
+    const area = measureAll(parts).area, at = (d) => hhmm(this.h, +d), z = zoneOf(this.h), key = midnight(D, 0, z) + JSON.stringify(parts) + panelKey(P), show = (x) => { el.lastElementChild.textContent = x; };
     el.firstElementChild.textContent = p.elev < 0 ? this.T("{a}: the sun is down.", { a: at(D) })
       : this.T("{a}: the sun is in the {b}, {c}° up. Sun on {d} of {e} m².", { a: at(D), b: this.T(compassPoint(p.az)), c: Math.round(p.elev), d: number(Math.min(area, lit(F)), 1), e: number(area, 1) });
+    if (panelNote(F)) el.firstElementChild.textContent += " · " + panelNote(F);
     (this.sunny || []).forEach(release); this.sunny = this.day && this.shown && !k._level.shadows ? drawFloor(P, F) : null; k._drawNow();   // yellow where the sun is, when the picture has no shadows
     if (this.sunKey === key && el.lastElementChild.textContent) return;
     this.sunKey = null; show(this.T("Calculating the day …")); const per = [];   // every half hour: does at least half the deck have sun?

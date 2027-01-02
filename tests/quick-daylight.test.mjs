@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
-const { clipOf, softMask, dayLayers } = await import('../custom_components/windowlit/www/windowlit/fn/quick-daylight.js');
+const { clipOf, softMask, dayLayers, leastLight } = await import('../custom_components/windowlit/www/windowlit/fn/quick-daylight.js');
 const square = (x, y) => `${x},${y} ${x + 0.1},${y} ${x + 0.1},${y + 0.1} ${x},${y + 0.1}`, h = { states: { 'light.a': { state: 'on', attributes: { brightness: 255 } } } };
 const room = (id, level, o = {}) => ({ id, turnedOn: level > 0, level, mask: id + '.png', poly: square(0.1, 0.1), area: '', lights: ['light.a'], lamps: [], box: null, ...o });
 const draw = (rooms, snow) => dayLayers(h, rooms, 1.5, (which, css) => `${which}|${css}`, (r) => r.mask, snow);
@@ -14,6 +14,11 @@ test('the veil comes first, then one warm picture for all the rooms, then the li
   const l = draw([room('a', 100), room('b', 90), room('c', 20), room('d', 0)]);
   assert.deepEqual(l.map((x) => x[0]), ['veil', 'warm', 'amber', 'day a', 'day b', 'day c']);
   const o = (k) => Number(/opacity:([\d.]+)/.exec(l.find((x) => x[0] === k)[1])[1]); const g = [...decodeURIComponent(l[1][1]).matchAll(/<g opacity='([\d.]+)'><g/g)].map((x) => +x[1]); assert.deepEqual([...new Set(g)], [0.59], 'the weak room is weaker, the two strong ones are drawn whole'); assert.ok(o('day a') > o('day c'));
+});
+test('in the evening a room where something is on gets a little of the lit picture, never one flat tone over the furniture (SLACKT-GLAS)', () => {
+  const asked = [], l = leastLight([room('a', 3), room('b', 90), room('d', 0)], 1.5, (css) => { asked.push(css); return `<img style="${css}">`; });
+  assert.deepEqual(l.map((x) => x[0]), ['least'], 'one layer however many rooms are lit'); assert.equal(asked.length, 1); assert.match(asked[0], /^opacity:0\.\d+;.*mask-image/); assert.doesNotMatch(l[0][1], /background/);
+  assert.deepEqual(leastLight([room('d', 0)], 1.5, () => assert.fail('no picture is asked for')), []); assert.deepEqual(leastLight([room('a', 3)], 1.5).map((x) => x[0]), ['amber'], 'by day, as before');
 });
 test('the light stops at the floor of the room, so that none of the dark evening picture stains the lawn', () => {
   const l = draw([room('a', 100, { area: square(0.5, 0.5) })]); assert.match(l.find((x) => x[0] === 'day a')[1], /clip-path:polygon\(50% 50%/); assert.match(decodeURIComponent(l[1][1]), /M750 500L/);

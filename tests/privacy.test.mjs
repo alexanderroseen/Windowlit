@@ -153,6 +153,7 @@ const reviewed = {
   "fn/draw-wall.js": {"navigation": 1},
   "fn/draw3d.js": {"navigation": 1},
   "fn/drawer.js": {"navigation": 2},
+  "fn/drawing-find.js": {"navigation": 1},
   "fn/drawing-names-view.js": {"navigation": 1},
   "fn/house-proposals-view.js": {"navigation": 1},
   "fn/drawing-paper.js": {"navigation": 1},

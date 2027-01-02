@@ -139,6 +139,7 @@ export class Apart {
     own("_apartFocus", () => this.focusRoom());
     own("_pickUp", (e) => this.pickUp(e)); own("_beam", (e) => { this.pickUp(e); });
     own("_towards", (p, goal) => this.towards(p, goal)); own("_inPicture", (p, y = p.y) => { p.y = y; return this.put(p); });
+    if (this.pieces) own("_roomsApart", () => true);   // the house has no width of its own now (scene-measures.js)
     own("_restoreView", (silent) => this.look(silent));
     if (k._touchCam) { const t = k._touchCam; t.grab = (at) => { const h = k._pickUp({ clientX: at.x, clientY: at.y }); return t.ground(at, h ? this.put(h.point.clone()).y : k._plantG0 || 0); }; }
     k._viewTop = levelY(this.info, this.info.n) - this.base + (this.info.n - 1) * this.gap;

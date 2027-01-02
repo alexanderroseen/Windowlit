@@ -2,7 +2,7 @@ import { PLAN_CUT, PLAN_FOV, planView } from "./plan-camera.js";
 import { imageSet, pictureName, setKey } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
 import { asNew, asNow, ready } from "./old-words.js";
-import { PICTURE_LOOKS } from "./themes.js";
+import { LOOK_KEY, PICTURE_LOOKS, chosen, homeThemes, picturesOf } from "./themes.js";
 import { WIDE, gridOf, pieceAt, pieceName } from "./quick-close.js";
 
 
@@ -134,24 +134,30 @@ export { planView };   // plan-camera.js: the 2D view of the 3D card has the sam
 const lensOf = (cam) => ({ aspect: cam.aspect, fov: cam.fov, near: cam.near, far: cam.far });
 function lens(cam, R) { cam.aspect = R.cw / R.ch; cam.fov = R.fov || 30; if (R.fov) { cam.near = 1; cam.far = 5000; } cam.updateProjectionMatrix(); }
 
-const MARGIN = 64;   // points round a piece that are drawn and cut off: the glow of a lamp next to it reaches in
+const MARGIN = 64, LIT_MARGIN = 448;   // points round a piece that are drawn and cut off: the glow of a lamp next to it reaches in, and a whole string of them reaches far (the widest step of UnrealBloomPass)
+/** Themes whose walls are every fourth point (scene-look.js, LOOK_GLASS). Close up the points are seen, and a picture that is made smaller turns them into a pattern of squares, so it is drawn once for each place the point can have, and is the mean of them. */
+export const DOTTED = { glass: [[0, 0], [1, 0], [0, 1], [1, 1]] };
+const ONCE = [[0, 0]];
 /** part: [x, y, w, h] of the picture, 0 to 1, drawn wide points across. The lens and the place are those of the whole picture. */
-function capture(k, R, parts, wide, signal) {
-  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam), was = cam.view;
+function capture(k, R, parts, wide, signal, lit = false) {
+  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam), was = cam.view, edge = lit ? LIT_MARGIN : MARGIN;
   let lastW, lastH;
   const draw = (part = null) => {
     if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
-    const all = part && wide / part[2], w = part ? wide : R.w, h = part ? Math.round(part[3] * all * R.h / R.w) : R.h, W = part ? w + 2 * MARGIN : R.cw, H = part ? h + 2 * MARGIN : R.ch;
+    const all = part && wide / part[2], w = part ? wide : R.w, h = part ? Math.round(part[3] * all * R.h / R.w) : R.h, W = part ? w + 2 * edge : R.cw, H = part ? h + 2 * edge : R.ch;
     if (W !== lastW || H !== lastH) {
       r.setSize(W, H, false); c?.setSize(W, H); lastW = W; lastH = H;
     }
     cam.view = was && { ...was }; // setViewOffset mutates an existing view
     lens(cam, R);
-    if (part) cam.setViewOffset(all, all * R.h / R.w, part[0] * all - MARGIN, part[1] * all * R.h / R.w - MARGIN, W, H);
-    if (c) c.render(); else r.render(k._scen, cam);
-    const out = document.createElement("canvas"); out.width = w; out.height = h;
-    out.getContext("2d").drawImage(r.domElement, part ? MARGIN : R.x, part ? MARGIN : R.y, w, h, 0, 0, w, h);
-    return out;
+    const out = document.createElement("canvas"), x = out.getContext("2d"); out.width = w; out.height = h;
+    for (const [i, [dx, dy]] of (((part || !was?.enabled) && DOTTED[k._lookPause]) || ONCE).entries()) {
+      if (part) cam.setViewOffset(all, all * R.h / R.w, part[0] * all - edge - dx, part[1] * all * R.h / R.w - edge - dy, W, H);
+      else if (dx || dy) cam.setViewOffset(W, H, -dx, -dy, W, H);
+      if (c) c.render(); else r.render(k._scen, cam);
+      x.globalAlpha = 1 / (i + 1); x.drawImage(r.domElement, (part ? edge : R.x) + dx, (part ? edge : R.y) + dy, w, h, 0, 0, w, h);
+    }
+    x.globalAlpha = 1; return out;
   };
   try {
     r.setPixelRatio(1);
@@ -444,7 +450,7 @@ export async function render(k, set = "house", o = {}) {
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     const quiet = calm && !k._lookPause && t !== TIME[set] && k._dygnGrad !== GRADE.skymning && k._dygnGrad !== GRADE["skymning-sno"];   // the dusk has an evening sky of its own
     try {
-      hideSigns(); const cv = capture(k, R, pieces && close?.at, close?.wide, o.signal), more = cv.pieces; latest = light; if (!quiet) return cv;
+      hideSigns(); const cv = capture(k, R, pieces && close?.at, close?.wide, o.signal, turnedOn.length > 0), more = cv.pieces; latest = light; if (!quiet) return cv;
       const still = (cv, was, inside) => { const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), dark = !turnedOn.length && t === TIME.evening ? im.data.slice() : was;
         calmDark(im.data, turnedOn.length && dark ? dark : im.data, inside); x.putImageData(im, 0, 0); return dark; };
       unlit.set(car, still(cv, unlit.get(car) || unlit.get(null), within)); if (more) more.forEach((c, j) => { close.unlit[j] = still(c, close.unlit[j], close.within[j]); });
@@ -519,12 +525,13 @@ export async function render(k, set = "house", o = {}) {
     for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m], null, true)); }
     k._dygnGrad = save.grade;
     // Focus and Neon: the evening, without lights and with all of them. The rooms and the lamps are where they are in the ordinary picture, so its masks fit here too.
-    const looks = [];
+    // Sharp when somebody zooms in only for the themes that are in use, those of the home and of this screen: all of them would be a thousand files.
+    const inUse = close ? picturesOf([...homeThemes(await Promise.resolve(k._readOut?.(LOOK_KEY)).catch(() => null)), chosen().screen, chosen().screenEvening?.look]) : [], looks = [];
     for (const look of LOOKS) {
       if (!(await wearLook(k, look, o.signal))) continue;
       const car = (kind, lamps) => async (without) => { for (const c of shapesOf) await add(`${P}-${look}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, TIME.evening, "The car", c.group), without, c.body)); };
-      const off = await modeKey([], TIME.evening, "evening picture without lights"); await car("kvall-av", [])(off); await add(`${P}-${look}-kvall-av`, off);
-      const { sum } = await allLit(false, car("kvall-pa", allSeen)); await add(`${P}-${look}-kvall-pa`, sum);
+      const near = inUse.includes(look), off = await modeKey([], TIME.evening, "evening picture without lights", null, near); await car("kvall-av", [])(off); await add(`${P}-${look}-kvall-av`, off);
+      const { sum } = await allLit(near, car("kvall-pa", allSeen)); await add(`${P}-${look}-kvall-pa`, sum);
       looks.push(look);
     }
     await wearLook(k, "", o.signal);

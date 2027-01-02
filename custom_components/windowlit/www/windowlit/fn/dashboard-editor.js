@@ -8,7 +8,7 @@
 // A picker comes from Home Assistant (ha-form). The rest is drawn here, and a field is never replaced while someone is writing in it.
 import { anyPhases, breakerHere, fuseOf, fusesHere } from "./system/phases.js";
 import { FOLD_ARROW } from "./fold-arrow.js";
-import { watched, people, temperatures, entries, entry, nameOf } from "./dashboard-state.js";
+import { watched, people, temperatures, entries, entry, nameOf, bellCamera } from "./dashboard-state.js";
 import { lightScenes } from "./dashboard-lighting.js";
 import { KINDS, groupsOf } from "./dashboard-more.js";
 import { houseConfig } from "./dashboard-home.js";
@@ -159,7 +159,11 @@ export class DashboardEditor extends HTMLElement {
     return [el("h4", {}, this.T(O.title)), el("p", { class: "help" }, this.T(O.none)), this.needs(O), this.form(k, this.T("Chosen here"), { entity: { filter: O.filter } }, () => idOf(this.c[k]) || undefined, (e) => this.save(put(this.c, k, e ? keep(e) : undefined))),
       ...(k === "guest" ? [this.guestLine()] : []),
       ...(k === "camera" && x ? this.names(k, [x], (id, name) => this.save(put(this.c, k, named(this.c[k], name))), () => this.c[k]) : []),
-      ...(k === "doorbell" && x ? [this.form("doorbell camera", this.T("Camera at the door"), { entity: { filter: ONES.camera.filter } }, () => idOf(entry(this.c.doorbell)?.camera) || undefined, (e) => this.save(put(this.c, k, put(entry(this.c.doorbell), "camera", e)))), el("p", { class: "help" }, this.T("Empty = the camera on Home."))] : [])];
+      ...(k === "doorbell" && x ? [this.form("doorbell camera", this.T("Camera at the door"), { entity: { filter: ONES.camera.filter } }, () => idOf(entry(this.c.doorbell)?.camera) || undefined, (e) => this.save(put(this.c, k, put(entry(this.c.doorbell), "camera", e)))), el("p", { class: "help" }, this.T("Empty = the doorbell's own camera, or the camera on Home if it has none.")), this.bellLine()] : [])];
+  }
+  /** Which camera is shown when none is chosen. */
+  bellLine() {
+    const p = el("p", { role: "status" }); this.values.push(() => { const b = entry(this.c.doorbell), c = b && !entry(b.camera) && (bellCamera(this.h, b.entity) || entry(this.c.camera)), s = c ? this.T("Shown now: {a}", { a: nameOf(this.h, c) }) : ""; if (p.textContent !== s) p.textContent = s; p.hidden = !s; }); return p;
   }
   /** Which switch is listened to, or that there is none. It follows Home Assistant, for one that is made or renamed while the settings are open. */
   guestLine() {

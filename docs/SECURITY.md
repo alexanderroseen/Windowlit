@@ -99,6 +99,8 @@ type: custom:windowlit-dashboard-card
 doorbell: { entity: event.front_door_ring, camera: camera.front_door }
 ```
 
+A doorbell with a camera of its own needs only the button: leave out the camera, and the doorbell's own is shown. Without one it is the camera on Home.
+
 For a tablet with the normal 3D card, see **Idle and doorbell** in [Screensaver](../SCREENSAVER.md#for-a-normal-card-on-a-wall-tablet).
 
 ## When something happens
